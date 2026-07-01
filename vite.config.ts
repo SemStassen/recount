@@ -1,11 +1,32 @@
+import ultraciteOxfmt from "ultracite/oxfmt";
+import ultraciteOxlintAstro from "ultracite/oxlint/astro";
+import ultraciteOxlintCore from "ultracite/oxlint/core";
+import ultraciteOxlintReact from "ultracite/oxlint/react";
+import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import { defineConfig } from "vite-plus";
 
+import { testLint } from "./tooling/vite-plus/check.ts";
+
 export default defineConfig({
-  fmt: {},
+  fmt: {
+    ...ultraciteOxfmt,
+  },
   lint: {
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    extends: [
+      ultraciteOxlintCore,
+      ultraciteOxlintReact,
+      ultraciteOxlintTanstack,
+      ultraciteOxlintAstro,
+      testLint,
+    ],
     options: { typeAware: true, typeCheck: true },
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      "eslint/sort-keys": "off",
+      "eslint/func-style": "off",
+    },
+    ignorePatterns: ultraciteOxlintCore.ignorePatterns,
   },
   run: {
     cache: true,
