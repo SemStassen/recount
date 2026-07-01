@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+
+  "extends": "./base.json",
+
+  "compilerOptions": {
+    // Browser environment
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+
+    // React
+    "jsx": "react-jsx"
+  }
+}
