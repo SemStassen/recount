@@ -10,10 +10,12 @@
   "type": "module",
   "scripts": {
     "ready": "vp check && vp run -r test && vp run -r build",
+    "clean": "bun tools/scripts/clean.ts",
     "dev": "vp run website#dev",
     "prepare": "lefthook install"
   },
   "devDependencies": {
+    "@recount/config": "workspace:*",
     "lefthook": "^2.1.9",
     "ultracite": "7.8.3",
     "vite": "catalog:",

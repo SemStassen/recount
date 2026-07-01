@@ -1,0 +1,16 @@
+{
+  "name": "@recount/config",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./base.tsconfig.json": "./src/base.tsconfig.json",
+    "./react.tsconfig.json": "./src/react.tsconfig.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "check": "vp check"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}

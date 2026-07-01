@@ -5,7 +5,7 @@ import ultraciteOxlintReact from "ultracite/oxlint/react";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import { defineConfig } from "vite-plus";
 
-import { testLint } from "./tooling/vite-plus/check.ts";
+import { testLint } from "./tools/vite-plus/check";
 
 export default defineConfig({
   fmt: {
@@ -26,7 +26,7 @@ export default defineConfig({
       "eslint/sort-keys": "off",
       "eslint/func-style": "off",
     },
-    ignorePatterns: ultraciteOxlintCore.ignorePatterns,
+    ignorePatterns: ultraciteOxlintCore.ignorePatterns ?? [],
   },
   run: {
     cache: true,

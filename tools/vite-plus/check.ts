@@ -3,7 +3,7 @@ import type { OxlintConfig } from "vite-plus/lint";
 
 export const testLint = {
   ...ultraciteOxlintVitest,
-  overrides: ultraciteOxlintVitest.overrides?.map((override) => ({
+  overrides: (ultraciteOxlintVitest.overrides ?? []).map((override) => ({
     ...override,
     rules: {
       ...override.rules,
