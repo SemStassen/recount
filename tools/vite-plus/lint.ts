@@ -1,5 +1,6 @@
+import ultraciteOxlintReact from "ultracite/oxlint/react";
 import ultraciteOxlintVitest from "ultracite/oxlint/vitest";
-import type { OxlintConfig } from "vite-plus/lint";
+import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
 
 export const testLint = {
   ...ultraciteOxlintVitest,
@@ -11,3 +12,8 @@ export const testLint = {
     },
   })),
 } satisfies OxlintConfig;
+
+export const reactLint = {
+  plugins: ultraciteOxlintReact.plugins ?? [],
+  rules: ultraciteOxlintReact.rules ?? {},
+} satisfies Omit<OxlintOverride, "files">;

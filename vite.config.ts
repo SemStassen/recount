@@ -1,32 +1,52 @@
 import ultraciteOxfmt from "ultracite/oxfmt";
 import ultraciteOxlintAstro from "ultracite/oxlint/astro";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
-import ultraciteOxlintReact from "ultracite/oxlint/react";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import { defineConfig } from "vite-plus";
+import type { OxlintOverride } from "vite-plus/lint";
 
-import { testLint } from "./tools/vite-plus/check";
+import { reactLint, testLint } from "./tools/vite-plus/lint";
+
+const scopeOverrides = (
+  scope: string,
+  overrides: OxlintOverride[]
+): OxlintOverride[] =>
+  overrides.map((override) => ({
+    ...override,
+    files: override.files.map((file) => `${scope}/${file}`),
+  }));
 
 export default defineConfig({
   fmt: {
     ...ultraciteOxfmt,
   },
   lint: {
-    extends: [
-      ultraciteOxlintCore,
-      ultraciteOxlintReact,
-      ultraciteOxlintTanstack,
-      ultraciteOxlintAstro,
-      testLint,
-    ],
+    extends: [ultraciteOxlintCore, testLint],
     options: { typeAware: true, typeCheck: true },
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
-      "eslint/sort-keys": "off",
+
       "eslint/func-style": "off",
+      "no-use-before-define": "off",
+      "eslint/sort-keys": "off",
     },
     ignorePatterns: ultraciteOxlintCore.ignorePatterns ?? [],
+    overrides: [
+      {
+        files: ["packages/interface/**"],
+        ...reactLint,
+      },
+      ...scopeOverrides(
+        "packages/interface",
+        ultraciteOxlintTanstack.overrides ?? []
+      ),
+      {
+        files: ["apps/landing/**"],
+        ...reactLint,
+      },
+      ...scopeOverrides("apps/landing", ultraciteOxlintAstro.overrides ?? []),
+    ],
   },
   run: {
     cache: true,
