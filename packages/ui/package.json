@@ -1,0 +1,20 @@
+{
+  "name": "@recount/ui",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {},
+  "dependencies": {
+    "@base-ui/react": "^1.6.0",
+    "@stylexjs/stylex": "catalog:react",
+    "react": "catalog:react",
+    "react-dom": "catalog:react"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react"
+  }
+}

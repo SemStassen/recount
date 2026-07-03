@@ -1,4 +1,5 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
+import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
@@ -32,7 +33,7 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
@@ -47,6 +48,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               {
                 name: "Tanstack Router",
                 render: <TanStackRouterDevtoolsPanel />,
+              },
+              {
+                name: "Tanstack Form",
+                render: <FormDevtoolsPanel />,
               },
             ]}
           />

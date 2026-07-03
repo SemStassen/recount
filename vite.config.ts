@@ -9,8 +9,8 @@ import { reactLint, testLint } from "./tools/vite-plus/lint";
 
 const scopeOverrides = (
   scope: string,
-  overrides: OxlintOverride[]
-): OxlintOverride[] =>
+  overrides: Array<OxlintOverride>
+): Array<OxlintOverride> =>
   overrides.map((override) => ({
     ...override,
     files: override.files.map((file) => `${scope}/${file}`),
@@ -23,18 +23,21 @@ export default defineConfig({
   lint: {
     extends: [ultraciteOxlintCore, testLint],
     options: { typeAware: true, typeCheck: true },
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      "@stylexjs/eslint-plugin",
+    ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
-
       "eslint/func-style": "off",
-      "no-use-before-define": "off",
+      "eslint/no-inline-comments": "off",
+      "eslint/no-use-before-define": "off",
       "eslint/sort-keys": "off",
+      "typescript/array-type": ["error", { default: "generic" }],
     },
-    ignorePatterns: ultraciteOxlintCore.ignorePatterns ?? [],
     overrides: [
       {
-        files: ["packages/interface/**"],
+        files: ["packages/interface/**", "packages/ui/**"],
         ...reactLint,
       },
       ...scopeOverrides(
