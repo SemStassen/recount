@@ -4,6 +4,7 @@
   "private": true,
   "workspaces": [
     "packages/*",
+    "packages/modules/*",
     "apps/*",
     "tools/*"
   ],
@@ -18,7 +19,7 @@
   "devDependencies": {
     "@effect/language-service": "^0.86.2",
     "@recount/config": "workspace:*",
-    "@stylexjs/eslint-plugin": "workspace:react",
+    "@stylexjs/eslint-plugin": "catalog:react",
     "lefthook": "^2.1.9",
     "typescript": "^6.0.2",
     "ultracite": "7.8.3",
@@ -41,6 +42,7 @@
   },
   "catalogs": {
     "effect": {
+      "@effect/sql-pg": "^4.0.0-beta.93",
       "effect": "^4.0.0-beta.93"
     },
     "react": {

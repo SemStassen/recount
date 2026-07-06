@@ -1,5 +1,5 @@
 {
-  "name": "@recount/time",
+  "name": "@recount/time-tracking",
   "private": true,
   "type": "module",
   "imports": {

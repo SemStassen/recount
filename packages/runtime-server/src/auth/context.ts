@@ -1,0 +1,28 @@
+import type { WorkspaceId } from "@recount/core";
+import { Context } from "effect";
+
+// import type { Session, User } from "#modules/identity/index";
+// import type { WorkspaceMember } from "#modules/workspace-member/index";
+// import type { Workspace } from "#modules/workspace/index";
+
+// export interface SessionContextShape {
+//   session: Session;
+//   user: User;
+// }
+
+// export class SessionContext extends Context.Service<
+//   SessionContext,
+//   SessionContextShape
+// >()("@recount/shared/SessionContext") {}
+
+export interface WorkspaceContextShape {
+  // workspaceMember: WorkspaceMember;
+  workspace: {
+    id: WorkspaceId;
+  };
+}
+
+export class WorkspaceContext extends Context.Service<
+  WorkspaceContext,
+  WorkspaceContextShape
+>()("@recount/shared/WorkspaceContext") {}
