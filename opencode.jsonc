@@ -4,5 +4,16 @@
     "effect": {
       "repository": "https://github.com/Effect-TS/effect-smol",
     },
+    // Effect references
+    "hazelChat": {
+      "repository": "https://github.com/HazelChat/hazel",
+    },
+    // Structure references
+    "medusa": {
+      "repository": "https://github.com/medusajs/medusa",
+    },
+    "twenty": {
+      "repository": "https://github.com/twentyhq/twenty",
+    },
   },
 }

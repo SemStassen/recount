@@ -29,7 +29,15 @@ export default defineConfig({
     ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
+      "eslint/func-names": [
+        "error",
+        "as-needed",
+        {
+          generators: "never",
+        },
+      ],
       "eslint/func-style": "off",
+      "eslint/max-classes-per-file": "off",
       "eslint/no-inline-comments": "off",
       "eslint/no-use-before-define": "off",
       "eslint/sort-keys": "off",

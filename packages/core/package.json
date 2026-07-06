@@ -1,0 +1,19 @@
+{
+  "name": "@recount/core",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./entity-schema": "./src/entity-schema.ts"
+  },
+  "scripts": {},
+  "dependencies": {
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

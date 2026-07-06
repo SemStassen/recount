@@ -1,0 +1,11 @@
+import { pgTable, text } from "drizzle-orm/pg-core";
+
+import { primaryIdColumn, metadataColumns } from "../snippets";
+
+export const workspacesTable = pgTable("workspaces", {
+  ...primaryIdColumn(),
+  // Columns
+  name: text("name").notNull(),
+  slug: text("slug").notNull(),
+  ...metadataColumns(),
+});

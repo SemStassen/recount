@@ -1,0 +1,24 @@
+{
+  "name": "@recount/runtime-client",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
+  "exports": {},
+  "scripts": {},
+  "dependencies": {
+    "@effect/sql-pg": "catalog:effect",
+    "@recount/core": "workspace:*",
+    "@recount/project": "workspace:*",
+    "@recount/workspace": "workspace:*",
+    "drizzle-orm": "v1.0.0-rc.4",
+    "effect": "catalog:effect",
+    "pg": "^8.22.0"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/pg": "^8.20.0",
+    "drizzle-kit": "v1.0.0-rc.4"
+  }
+}
