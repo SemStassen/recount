@@ -1,0 +1,23 @@
+{
+  "name": "@recount/backend",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {},
+  "scripts": {
+    "dev": "bun --env-file=../../.env.local --env-file=.env.local --watch src/index.ts"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "catalog:effect",
+    "@recount/auth": "workspace:*",
+    "@recount/db": "workspace:*",
+    "@recount/notifications": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

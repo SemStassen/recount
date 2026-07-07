@@ -42,6 +42,7 @@ export default defineConfig({
       "eslint/no-use-before-define": "off",
       "eslint/sort-keys": "off",
       "typescript/array-type": ["error", { default: "generic" }],
+      "typescript/no-deprecated": "off",
     },
     overrides: [
       {

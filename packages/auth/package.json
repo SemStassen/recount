@@ -1,0 +1,22 @@
+{
+  "name": "@recount/auth",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {},
+  "dependencies": {
+    "@recount/core": "workspace:*",
+    "@recount/db": "workspace:*",
+    "@recount/notifications": "workspace:*",
+    "better-auth": "catalog:",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

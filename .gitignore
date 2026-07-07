@@ -30,5 +30,9 @@ dist-ssr
 !.vscode/settings.json
 !.vscode/extensions.json
 
-# Agens
+# Agents
 .agents
+
+# Misc.
+!.env.local
+!**/.env.local

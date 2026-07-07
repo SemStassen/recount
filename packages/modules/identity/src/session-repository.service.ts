@@ -1,0 +1,16 @@
+import type { RepositoryError } from "@recount/core";
+import type { Effect } from "effect";
+import { Context } from "effect";
+
+import type { Session } from "./session.entity";
+
+interface SessionRepositoryShape {
+  readonly insert: (
+    session: typeof Session.entity.Type
+  ) => Effect.Effect<typeof Session.entity.Type, RepositoryError>;
+}
+
+export class SessionRepository extends Context.Service<
+  SessionRepository,
+  SessionRepositoryShape
+>()("@recount/identity/SessionRepository") {}

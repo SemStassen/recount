@@ -1,4 +1,5 @@
 import { RepositoryError, ProjectId, WorkspaceId } from "@recount/core";
+import { Database, projectsTable } from "@recount/db";
 import { Project, ProjectRepository } from "@recount/project";
 import {
   createInsertSchema,
@@ -6,9 +7,6 @@ import {
 } from "drizzle-orm/effect-schema";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
-
-import { projectsTable } from "#/db/schema/index.ts";
-import { Database } from "#db/client.ts";
 
 const ProjectSelect = createSelectSchema(projectsTable, {
   id: ProjectId,
@@ -36,13 +34,10 @@ export const projectRepositoryLayer = Layer.effect(
 
     return ProjectRepository.of({
       insertMany: Effect.fn("projectRepository.insertMany")(
-        function* (params) {
-          return yield* insertProjects(
-            params.projects.map((p) => ({
-              ...p,
-              workspaceId: params.workspaceId,
-            }))
-          ).pipe(Effect.flatMap(Effect.forEach(projectFromSelect)));
+        function* (projects) {
+          return yield* insertProjects(projects).pipe(
+            Effect.flatMap(Effect.forEach(projectFromSelect))
+          );
         },
         Effect.mapError((e) => new RepositoryError({ cause: e }))
       ),
