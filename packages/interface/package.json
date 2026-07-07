@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@posthog/react": "^1.7.0",
+    "@recount/ui": "workspace:*",
     "@t3-oss/env-core": "^0.13.10",
     "@tanstack/match-sorter-utils": "latest",
     "@tanstack/react-devtools": "latest",
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@recount/config": "workspace:*",
     "@rolldown/plugin-babel": "^0.2.3",
+    "@stylexjs/unplugin": "catalog:react",
     "@tanstack/devtools-vite": "latest",
     "@tanstack/router-cli": "^1.132.0",
     "@types/react": "catalog:react",

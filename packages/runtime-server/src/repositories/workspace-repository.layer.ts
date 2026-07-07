@@ -7,8 +7,8 @@ import {
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { Database } from "#db/client.ts";
-import { workspacesTable } from "#db/schema/workspace.js";
+import { Database } from "../../../db/src/client.js";
+import { workspacesTable } from "../../../db/src/schema/workspace.js";
 
 const WorkspaceSelect = createSelectSchema(workspacesTable, {
   id: WorkspaceId,

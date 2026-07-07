@@ -13,7 +13,7 @@ export class Project extends EntitySchema.Class<Project>("Project")({
   }),
   isBillable: EntitySchema.Field({
     entity: Schema.Boolean,
-    create: Schema.Boolean,
+    create: Schema.optionalKey(Schema.Boolean),
     patch: Schema.optionalKey(Schema.Boolean),
   }),
 }) {}

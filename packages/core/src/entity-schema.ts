@@ -11,7 +11,7 @@ const {
   extract,
   fieldEvolve,
 } = VariantSchema.make({
-  variants: ["entity", "create", "patch"],
+  variants: ["entity", "create", "patch", "draft"],
   defaultVariant: "entity",
 });
 

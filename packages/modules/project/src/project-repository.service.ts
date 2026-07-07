@@ -1,14 +1,13 @@
-import type { RepositoryError, WorkspaceId } from "@recount/core";
+import type { RepositoryError } from "@recount/core";
 import type { Effect } from "effect";
 import { Context } from "effect";
 
 import type { Project } from "./project.entity";
 
 interface ProjectRepositoryShape {
-  readonly insertMany: (params: {
-    workspaceId: WorkspaceId;
-    projects: ReadonlyArray<typeof Project.create.Type>;
-  }) => Effect.Effect<
+  readonly insertMany: (
+    projects: ReadonlyArray<typeof Project.entity.Type>
+  ) => Effect.Effect<
     ReadonlyArray<typeof Project.entity.Type>,
     RepositoryError
   >;

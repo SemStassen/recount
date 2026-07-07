@@ -37,11 +37,15 @@
     "node": ">=22.18.0"
   },
   "catalog": {
+    "better-auth": "^1.6.23",
+    "drizzle-orm": "v1.0.0-rc.4",
+    "drizzle-kit": "v1.0.0-rc.4",
     "vite": "npm:@voidzero-dev/vite-plus-core@latest",
     "vite-plus": "latest"
   },
   "catalogs": {
     "effect": {
+      "@effect/platform-bun": "^4.0.0-beta.93",
       "@effect/sql-pg": "^4.0.0-beta.93",
       "effect": "^4.0.0-beta.93"
     },
@@ -50,6 +54,7 @@
       "@stylexjs/eslint-plugin": "^0.19.0",
       "@stylexjs/postcss-plugin": "^0.19.0",
       "@stylexjs/stylex": "^0.19.0",
+      "@stylexjs/unplugin": "^0.19.0",
       "@types/react": "^19.2.0",
       "@types/react-dom": "^19.2.0",
       "postcss": "^8.5.16",

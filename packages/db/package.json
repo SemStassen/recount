@@ -1,0 +1,28 @@
+{
+  "name": "@recount/db",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "db:generate": "bun --env-file=../../.env.local x drizzle-kit generate --config=drizzle-dev.config.ts",
+    "db:migrate": "bun --env-file=../../.env.local x drizzle-kit migrate --config=drizzle-dev.config.ts",
+    "db:pull": "bun --env-file=../../.env.local x drizzle-kit pull --config=drizzle-dev.config.ts",
+    "db:push": "bun --env-file=../../.env.local x drizzle-kit push --config=drizzle-dev.config.ts"
+  },
+  "dependencies": {
+    "@effect/sql-pg": "catalog:effect",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:effect",
+    "pg": "^8.22.0"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/pg": "^8.20.0",
+    "drizzle-kit": "catalog:"
+  }
+}

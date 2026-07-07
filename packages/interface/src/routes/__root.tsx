@@ -5,7 +5,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import PostHogProvider from "../integrations/posthog/provider";
 
-import appCss from "../styles.css?url";
+import appCss from "../stylex.css?url";
 
 export const Route = createRootRoute({
   head: () => ({

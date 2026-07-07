@@ -1,4 +1,5 @@
 import babel from "@rolldown/plugin-babel";
+import stylex from "@stylexjs/unplugin";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -10,6 +11,9 @@ const config = defineConfig({
     lazyPlugins(() => [
       devtools(),
       tanstackStart(),
+      stylex.vite({
+        useCSSLayers: true,
+      }),
       viteReact(),
       babel({ presets: [reactCompilerPreset()] }),
     ]) ?? [],

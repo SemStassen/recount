@@ -5,6 +5,9 @@
   "imports": {
     "#/*": "./src/*"
   },
+  "exports": {
+    "./*": "./src/components/*.tsx"
+  },
   "scripts": {},
   "dependencies": {
     "@base-ui/react": "^1.6.0",
