@@ -9,6 +9,8 @@ export {
   WorkspaceMemberId,
   WorkspaceInvitationId,
   ProjectId,
+  CommandId,
+  TrackedTimeId,
 } from "./ids";
 
 export { Email } from "./primitives";

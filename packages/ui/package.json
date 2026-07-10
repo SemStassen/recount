@@ -6,7 +6,8 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/components/*.tsx"
+    "./*": "./src/components/*.tsx",
+    "./tokens.stylex": "./src/tokens.stylex.ts"
   },
   "scripts": {},
   "dependencies": {

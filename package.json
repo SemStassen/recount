@@ -6,7 +6,8 @@
     "packages/*",
     "packages/modules/*",
     "apps/*",
-    "tools/*"
+    "tools/*",
+    "tools/sketchpad/*"
   ],
   "type": "module",
   "scripts": {

@@ -1,0 +1,15 @@
+{
+  "name": "@sketchpad/optimistic-mvp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "bun src/smoke.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "vite": "catalog:"
+  }
+}

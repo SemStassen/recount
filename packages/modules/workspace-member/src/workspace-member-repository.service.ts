@@ -1,0 +1,16 @@
+import type { RepositoryError } from "@recount/core";
+import type { Effect } from "effect";
+import { Context } from "effect";
+
+import type { WorkspaceMember } from "./workspace-member.entity";
+
+interface WorkspaceMemberRepositoryShape {
+  readonly insert: (
+    workspaceMember: typeof WorkspaceMember.create.Type
+  ) => Effect.Effect<typeof WorkspaceMember.entity.Type, RepositoryError>;
+}
+
+export class WorkspaceMemberRepository extends Context.Service<
+  WorkspaceMemberRepository,
+  WorkspaceMemberRepositoryShape
+>()("@recount/workspace-member/WorkspaceMemberRepository") {}
