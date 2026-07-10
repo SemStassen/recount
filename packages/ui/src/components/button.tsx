@@ -1,7 +1,14 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 
-import { colorVars, radiusVars } from "../tokens.stylex";
+import {
+  colorVars,
+  fontSizeVars,
+  fontWeightVars,
+  radiusVars,
+  sizeVars,
+  spacingVars,
+} from "../tokens.stylex";
 
 const styles = stylex.create({
   base: {
@@ -11,30 +18,55 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radiusVars.lg,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "transparent",
+    fontSize: fontSizeVars.sm,
+    fontWeight: fontWeightVars.medium,
+    backgroundClip: "padding-box",
+    whiteSpace: "nowrap",
+    userSelect: "none",
+    outline: {
+      ":focus-visible": colorVars.ring,
+    },
+    opacity: {
+      ":disabled": 0.6,
+    },
   },
 });
 
-const variantVariants = stylex.create({
+const variantStyles = stylex.create({
   primary: {
     backgroundColor: {
       default: colorVars.primary,
-      ":hover": `${colorVars.primary}/80`,
+      ":hover": colorVars.primaryHover,
     },
     color: colorVars.primaryForeground,
   },
+  secondary: {
+    backgroundColor: {
+      default: colorVars.secondary,
+      ":hover": colorVars.secondaryHover,
+    },
+    color: colorVars.secondaryForeground,
+  },
 });
 
-const sizeVariants = stylex.create({
+const sizeStyles = stylex.create({
   md: {
-    height: 32,
-    gap: 6,
-    paddingInline: 10,
+    height: sizeVars.controlMd,
+    gap: spacingVars[1.5],
+    paddingInline: spacingVars[2.5],
+  },
+  xl: {
+    height: sizeVars.controlXl,
+    paddingInline: spacingVars[4],
   },
 });
 
 type ButtonProps = ButtonPrimitive.Props & {
-  variant?: keyof typeof variantVariants;
-  size?: keyof typeof sizeVariants;
+  variant?: keyof typeof variantStyles;
+  size?: keyof typeof sizeStyles;
 };
 
 export function Button({
@@ -45,11 +77,7 @@ export function Button({
   return (
     <ButtonPrimitive
       {...props}
-      {...stylex.props(
-        styles.base,
-        variantVariants[variant],
-        sizeVariants[size]
-      )}
+      {...stylex.props(styles.base, variantStyles[variant], sizeStyles[size])}
     />
   );
 }

@@ -15,6 +15,7 @@
   "dependencies": {
     "@posthog/react": "^1.7.0",
     "@recount/ui": "workspace:*",
+    "@stylexjs/stylex": "catalog:react",
     "@t3-oss/env-core": "^0.13.10",
     "@tanstack/match-sorter-utils": "latest",
     "@tanstack/react-devtools": "latest",
@@ -23,10 +24,10 @@
     "@tanstack/react-router": "latest",
     "@tanstack/react-router-devtools": "latest",
     "@tanstack/react-router-ssr-query": "latest",
-    "@tanstack/react-start": "latest",
     "@tanstack/react-table": "latest",
     "@tanstack/router-plugin": "^1.132.0",
     "effect": "catalog:effect",
+    "motion": "^12.42.2",
     "posthog-js": "^1.358.1",
     "react": "catalog:react",
     "react-dom": "catalog:react"
@@ -37,6 +38,7 @@
     "@stylexjs/unplugin": "catalog:react",
     "@tanstack/devtools-vite": "latest",
     "@tanstack/router-cli": "^1.132.0",
+    "@tanstack/router-plugin": "latest",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@vitejs/plugin-react": "^6.0.1",

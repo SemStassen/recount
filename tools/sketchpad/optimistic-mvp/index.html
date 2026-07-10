@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Optimistic Shared Core MVP</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Sketchpad</p>
+          <h1>Optimistic Shared Core MVP</h1>
+          <p class="lede">
+            One shared command interpreter runs against an optimistic client
+            store and an authoritative server store.
+          </p>
+        </div>
+        <button id="reset" type="button" class="secondary">Reset</button>
+      </section>
+
+      <section class="panel controls" aria-labelledby="controls-title">
+        <h2 id="controls-title">Commands</h2>
+        <div class="button-row">
+          <button id="start-timer" type="button">Start Timer</button>
+          <button id="stop-timer" type="button">Stop Timer</button>
+          <button id="create-entry" type="button">Create 25m Entry</button>
+        </div>
+        <div class="button-row subtle-row">
+          <button id="server-conflict" type="button" class="secondary">
+            Server Secretly Starts Timer
+          </button>
+          <button id="client-clear" type="button" class="secondary">
+            Clear Client Only
+          </button>
+        </div>
+        <p class="hint">
+          This actor can start and stop timers, but cannot create manual time
+          entries. Try “Create 25m Entry” to see server authz roll back an
+          optimistic client update.
+        </p>
+      </section>
+
+      <section class="grid" aria-label="Runtime state">
+        <article class="panel">
+          <h2>Client Store</h2>
+          <pre id="client-state"></pre>
+        </article>
+        <article class="panel">
+          <h2>Server Store</h2>
+          <pre id="server-state"></pre>
+        </article>
+      </section>
+
+      <section class="panel" aria-labelledby="log-title">
+        <h2 id="log-title">Command Log</h2>
+        <ol id="log" class="log"></ol>
+      </section>
+    </main>
+
+    <script type="module" src="./src/app.ts"></script>
+  </body>
+</html>

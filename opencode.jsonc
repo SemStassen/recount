@@ -8,6 +8,9 @@
     "hazelChat": {
       "repository": "https://github.com/HazelChat/hazel",
     },
+    "executor": {
+      "repository": "https://github.com/UsefulSoftwareCo/executor",
+    },
     // Structure references
     "medusa": {
       "repository": "https://github.com/medusajs/medusa",

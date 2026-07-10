@@ -1,121 +1,50 @@
-<!--VITE PLUS START-->
+# Recount Agent Notes
 
-# Using Vite+, the Unified Toolchain for the Web
+## Tooling
 
-This project is using Vite+, a unified toolchain built on top of Vite, Rolldown, Vitest, tsdown, Oxlint, Oxfmt, and Vite Task. Vite+ wraps runtime management, package management, and frontend tooling in a single global CLI called `vp`. Vite+ is distinct from Vite, and it invokes Vite through `vp dev` and `vp build`. Run `vp help` to print a list of commands and `vp <command> --help` for information about a specific command.
+- Use Vite+ (`vp`) rather than raw `vite`, `vitest`, `oxlint`, or `oxfmt`; package management is Bun via `vp install` / `bun.lock`.
+- The repo requires Node `>=22.18.0` and Bun `1.3.14` (`package.json` `devEngines` can download Bun on fail).
+- Run `vp install` after pulling dependency changes; `bunfig.toml` sets `install.peer = false`.
+- `vp check` formats, lints, and type-checks using the root `vite.config.ts`; pre-commit runs `bun x vp check` and stages fixes.
+- Full verification is `vp run ready`, which runs `vp check && vp run -r test && vp run -r build`.
+- List task names with `vp run`; run one task as `vp run package#task` or filter with `vp run -r --filter <package-or-path> <task>`.
 
-Docs are local at `node_modules/vite-plus/docs` or online at https://viteplus.dev/guide/.
+## Common Commands
 
-## Review Checklist
+- Frontend dev server: `vp run @recount/interface#dev` on port `3000`.
+- Do not use root `vp run dev` unless you first fix `package.json`; it currently points at missing `website#dev`.
+- Backend dev server: `vp run @recount/backend#dev`; it loads root `.env.local` and `apps/backend/.env.local`.
+- Frontend tests: `vp run @recount/interface#test`; there are currently no checked-in `*.test` / `*.spec` files elsewhere.
+- Build all package tasks: `vp run -r build`; currently only `@recount/interface` has a `build` script.
+- Drizzle dev DB tasks live on `@recount/db`: `db:generate`, `db:migrate`, `db:pull`, `db:push`; all load root `.env.local` and use `packages/db/drizzle-dev.config.ts`.
+- Sketchpad smoke test: `vp run @sketchpad/optimistic-mvp#smoke`.
+- Cleanup is destructive for generated/cache dirs across the repo: `vp run clean` removes `node_modules`, `.vite-plus`, `dist`, coverage, logs, and `*.tsbuildinfo`.
 
-- [ ] Run `vp install` after pulling remote changes and before getting started.
-- [ ] Run `vp check` and `vp test` to format, lint, type check and test changes.
-- [ ] Check if there are `vite.config.ts` tasks or `package.json` scripts necessary for validation, run via `vp run <script>`.
-- [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
+## Package Map
 
-<!--VITE PLUS END-->
+- Workspaces are `packages/*`, `packages/modules/*`, `apps/*`, `tools/*`, and `tools/sketchpad/*`.
+- `apps/backend/src/index.ts` is the Bun/Effect HTTP entrypoint; `/health` is local, auth is mounted at `/api/auth/*` via Better Auth.
+- `packages/interface` is the React 19 + TanStack Router app; `packages/interface/src/main.tsx` wires `routeTree.gen.ts`.
+- `packages/ui` exports StyleX components and tokens for the interface.
+- `packages/core` owns branded IDs, primitives, `RepositoryError`, and `EntitySchema` variants (`entity`, `create`, `patch`, `draft`).
+- `packages/modules/*` are intended to stay runtime-independent Effect domain modules; runtime adapters belong in `packages/runtime-server` or eventually `packages/runtime-client`.
+- `packages/db` owns Drizzle schema and the `Database` layer; server repository layers adapt module repository services to Drizzle.
+- `packages/runtime-client` currently depends on Postgres/Drizzle despite the target browser-safe role; treat it as unfinished, not as a frontend-safe boundary.
+- `tools/sketchpad/optimistic-mvp` is a throwaway demo of the shared optimistic command architecture, not production app code.
 
-# Ultracite Code Standards
+## Generated And Configured Code
 
-This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
+- Do not hand-edit `packages/interface/src/routeTree.gen.ts`; regenerate with `vp run @recount/interface#generate-routes` after route file changes.
+- Route files live under `packages/interface/src/routes`; TanStack Router auto-code-splitting is enabled in `packages/interface/vite.config.ts`.
+- StyleX is compiled by `@stylexjs/unplugin` in `packages/interface/vite.config.ts`; it includes both `packages/interface/src` and `packages/ui/src` and disables runtime injection.
+- React Compiler is enabled through `@vitejs/plugin-react` plus the Rolldown Babel plugin; avoid adding manual memoization unless measurements or existing patterns justify it.
+- TypeScript configs extend `@recount/config`; base config is strict, `moduleResolution: Bundler`, `allowImportingTsExtensions`, `verbatimModuleSyntax`, and `noEmit`.
+- Root lint config enables type-aware Oxlint, Ultracite, StyleX linting for `packages/interface` / `packages/ui`, and TanStack overrides for `packages/interface`.
 
-## Core Principles
+## Architecture Notes
 
-Write code that is **accessible, performant, type-safe, and maintainable**. Focus on clarity and explicit intent over brevity.
-
-### Type Safety & Explicitness
-
-- Use explicit types for function parameters and return values when they enhance clarity
-- Prefer `unknown` over `any` when the type is genuinely unknown
-- Use const assertions (`as const`) for immutable values and literal types
-- Leverage TypeScript's type narrowing instead of type assertions
-- Use meaningful variable names instead of magic numbers - extract constants with descriptive names
-
-### Modern JavaScript/TypeScript
-
-- Use arrow functions for callbacks and short functions
-- Prefer `for...of` loops over `.forEach()` and indexed `for` loops
-- Use optional chaining (`?.`) and nullish coalescing (`??`) for safer property access
-- Prefer template literals over string concatenation
-- Use destructuring for object and array assignments
-- Use `const` by default, `let` only when reassignment is needed, never `var`
-
-### Async & Promises
-
-- Always `await` promises in async functions - don't forget to use the return value
-- Use `async/await` syntax instead of promise chains for better readability
-- Handle errors appropriately in async code with try-catch blocks
-- Don't use async functions as Promise executors
-
-### React & JSX
-
-- Use function components over class components
-- Call hooks at the top level only, never conditionally
-- Specify all dependencies in hook dependency arrays correctly
-- Use the `key` prop for elements in iterables (prefer unique IDs over array indices)
-- Nest children between opening and closing tags instead of passing as props
-- Don't define components inside other components
-- Use semantic HTML and ARIA attributes for accessibility:
-  - Provide meaningful alt text for images
-  - Use proper heading hierarchy
-  - Add labels for form inputs
-  - Include keyboard event handlers alongside mouse events
-  - Use semantic elements (`<button>`, `<nav>`, etc.) instead of divs with roles
-
-### Error Handling & Debugging
-
-- Remove `console.log`, `debugger`, and `alert` statements from production code
-- Throw `Error` objects with descriptive messages, not strings or other values
-- Use `try-catch` blocks meaningfully - don't catch errors just to rethrow them
-- Prefer early returns over nested conditionals for error cases
-
-### Code Organization
-
-- Keep functions focused and under reasonable cognitive complexity limits
-- Extract complex conditions into well-named boolean variables
-- Use early returns to reduce nesting
-- Prefer simple conditionals over nested ternary operators
-- Group related code together and separate concerns
-
-### Security
-
-- Add `rel="noopener"` when using `target="_blank"` on links
-- Avoid `dangerouslySetInnerHTML` unless absolutely necessary
-- Don't use `eval()` or assign directly to `document.cookie`
-- Validate and sanitize user input
-
-### Performance
-
-- Avoid spread syntax in accumulators within loops
-- Use top-level regex literals instead of creating them in loops
-- Prefer specific imports over namespace imports
-- Avoid barrel files (index files that re-export everything)
-- Use proper image components (e.g., Next.js `<Image>`) over `<img>` tags
-
-### Framework-Specific Guidance
-
-**React 19+:**
-
-- Use ref as a prop instead of `React.forwardRef`
-
----
-
-## Testing
-
-- Write assertions inside `it()` or `test()` blocks
-- Avoid done callbacks in async tests - use async/await instead
-- Don't use `.only` or `.skip` in committed code
-- Keep test suites reasonably flat - avoid excessive `describe` nesting
-
-## When Oxlint + Oxfmt Can't Help
-
-Oxlint + Oxfmt's linter will catch most issues automatically. Focus your attention on:
-
-1. **Business logic correctness** - Oxlint + Oxfmt can't validate your algorithms
-2. **Meaningful naming** - Use descriptive names for functions, variables, and types
-3. **Architecture decisions** - Component structure, data flow, and API design
-4. **Edge cases** - Handle boundary conditions and error states
-5. **User experience** - Accessibility, performance, and usability considerations
-6. **Documentation** - Add comments for complex logic, but prefer self-documenting code
-
----
+- The target dependency direction is `@recount/core <- packages/modules/* <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior.
+- New domain behavior should prefer explicit command/result/changeset shapes like `@recount/time-tracking` over persistence-shaped methods like older `ProjectModule.createMany`.
+- Shared modules should define ports with `Context.Service`; concrete database/cache/mail/auth implementations should be provided by runtime layers.
+- Stable client-generated IDs and `commandId` are part of the optimistic reconciliation model; see `docs/shared-core-architecture.md` before changing command semantics.
+- Use Effect schema/model patterns already in `packages/core` and modules rather than introducing parallel validation or error vocabularies.

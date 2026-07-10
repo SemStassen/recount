@@ -1,0 +1,52 @@
+import type { RepositoryError } from "@recount/core";
+import { Effect, Context, Layer, Schema } from "effect";
+
+import { WorkspaceMemberRepository } from "./workspace-member-repository.service";
+import { WorkspaceMember } from "./workspace-member.entity";
+
+export class WorkspaceMemberValidationError extends Schema.TaggedErrorClass<WorkspaceMemberValidationError>()(
+  "workspace-member/WorkspaceMemberValidationError",
+  {
+    cause: Schema.Unknown,
+  }
+) {}
+
+interface WorkspaceMemberModuleShape {
+  readonly create: (
+    workspaceMember: typeof WorkspaceMember.create.Type
+  ) => Effect.Effect<
+    typeof WorkspaceMember.entity.Type,
+    RepositoryError | WorkspaceMemberValidationError
+  >;
+}
+
+export class WorkspaceMemberModule extends Context.Service<
+  WorkspaceMemberModule,
+  WorkspaceMemberModuleShape
+>()("@recount/workspace-member/WorkspaceMemberModule") {
+  static readonly layer = Layer.effect(
+    WorkspaceMemberModule,
+    Effect.gen(function* () {
+      const workspaceMemberRepo = yield* WorkspaceMemberRepository;
+
+      return WorkspaceMemberModule.of({
+        create: Effect.fn("workspaceMemberModule.create")(
+          function* (workspaceMember) {
+            const workspaceMemberDraft =
+              yield* WorkspaceMember.makeEffect(workspaceMember);
+
+            return yield* workspaceMemberRepo.insert(workspaceMember);
+          },
+          Effect.catchTags({
+            SchemaError: (e) =>
+              Effect.fail(
+                new WorkspaceMemberValidationError({
+                  cause: e,
+                })
+              ),
+          })
+        ),
+      });
+    })
+  );
+}

@@ -5,8 +5,12 @@
   "imports": {
     "#/*": "./src/*"
   },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {},
   "dependencies": {
+    "@recount/core": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {
