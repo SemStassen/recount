@@ -11,9 +11,16 @@
     "executor": {
       "repository": "https://github.com/UsefulSoftwareCo/executor",
     },
+    "opencode": {
+      "repository": "https://github.com/anomalyco/opencode",
+      "branch": "beta",
+    },
     // Structure references
     "medusa": {
       "repository": "https://github.com/medusajs/medusa",
+    },
+    "vendure": {
+      "repository": "https://github.com/vendurehq/vendure",
     },
     "twenty": {
       "repository": "https://github.com/twentyhq/twenty",

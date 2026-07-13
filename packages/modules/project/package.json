@@ -8,12 +8,15 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "scripts": {},
+  "scripts": {
+    "test": "vp test run"
+  },
   "dependencies": {
     "@recount/core": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }
