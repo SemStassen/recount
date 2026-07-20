@@ -8,6 +8,7 @@ import {
   CreateProject,
   Project,
   ProjectAlreadyExistsError,
+  ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
   RestoreProject,
@@ -15,7 +16,8 @@ import {
 } from "@recount/project";
 import { Effect, Layer, Ref, Result, Schema } from "effect";
 
-import { ProjectMutations } from "../../src/project/project-mutations";
+import { ProjectManagementFlows } from "../../src/core-flows/project-management";
+import { ProjectQueries } from "../../src/project/project-queries";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000003");
@@ -47,7 +49,7 @@ const makeProject = (input: {
     archivedAt: input.archivedAt ?? null,
   });
 
-const makeMutationFixture = (initial: ReadonlyArray<Project> = []) =>
+const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
   Effect.gen(function* () {
     const projects = yield* Ref.make(initial);
     const transactions = yield* Ref.make(0);
@@ -118,53 +120,65 @@ const makeMutationFixture = (initial: ReadonlyArray<Project> = []) =>
         ),
     });
 
-    const mutationLayer = (
+    const flowLayer = (
       overrides: {
         readonly repository?: ProjectRepository["Service"];
       } = {}
     ) => {
+      const repositoryLayer = Layer.succeed(
+        ProjectRepository,
+        overrides.repository ?? repository
+      );
+      const commandsLayer = ProjectCommands.layer.pipe(
+        Layer.provide(repositoryLayer)
+      );
+      const queries = ProjectQueries.of({
+        available: () => Effect.die("available should not run"),
+        all: () => Effect.die("all should not run"),
+      });
       const dependencies = Layer.mergeAll(
-        Layer.succeed(ProjectRepository, overrides.repository ?? repository),
+        commandsLayer,
+        Layer.succeed(ProjectQueries, queries),
         Layer.succeed(Database, database)
       );
 
-      return ProjectMutations.layer.pipe(Layer.provide(dependencies));
+      return ProjectManagementFlows.layer.pipe(Layer.provide(dependencies));
     };
 
     return {
-      layer: mutationLayer(),
-      mutationLayer,
+      layer: flowLayer(),
+      flowLayer,
       projects: Ref.get(projects),
       transactions: Ref.get(transactions),
       updates: Ref.get(updates),
     };
   });
 
-describe("ProjectMutations", () => {
+describe("ProjectManagementFlows mutations", () => {
   it.effect("runs explicit command methods through the shared Facade", () =>
     Effect.gen(function* () {
-      const fixture = yield* makeMutationFixture();
+      const fixture = yield* makeFlowFixture();
 
       return yield* Effect.gen(function* () {
-        const mutations = yield* ProjectMutations;
+        const flows = yield* ProjectManagementFlows;
         const create = yield* CreateProject.Command.makeEffect({
           projectId,
           name: "Internal",
         });
-        const created = yield* mutations.createProject(request(create));
+        const created = yield* flows.createProject(request(create));
         const update = yield* UpdateProject.Command.makeEffect({
           projectId,
           patch: { name: "Client work", isBillable: true },
         });
-        const updated = yield* mutations.updateProject(request(update));
+        const updated = yield* flows.updateProject(request(update));
         const archive = yield* ArchiveProject.Command.makeEffect({
           projectId,
         });
-        const archived = yield* mutations.archiveProject(request(archive));
+        const archived = yield* flows.archiveProject(request(archive));
         const restore = yield* RestoreProject.Command.makeEffect({
           projectId,
         });
-        const restored = yield* mutations.restoreProject(request(restore));
+        const restored = yield* flows.restoreProject(request(restore));
 
         assert.strictEqual(created.id, projectId);
         assert.strictEqual(updated.name, "Client work");
@@ -181,14 +195,14 @@ describe("ProjectMutations", () => {
     () =>
       Effect.gen(function* () {
         const foreign = makeProject({ workspaceId: otherWorkspaceId });
-        const fixture = yield* makeMutationFixture([foreign]);
+        const fixture = yield* makeFlowFixture([foreign]);
 
         return yield* Effect.gen(function* () {
-          const mutations = yield* ProjectMutations;
+          const flows = yield* ProjectManagementFlows;
           const archive = yield* ArchiveProject.Command.makeEffect({
             projectId,
           });
-          const result = yield* mutations
+          const result = yield* flows
             .archiveProject(request(archive))
             .pipe(Effect.result);
 
@@ -205,17 +219,17 @@ describe("ProjectMutations", () => {
     () =>
       Effect.gen(function* () {
         const current = makeProject({ name: "Unchanged" });
-        const fixture = yield* makeMutationFixture([current]);
+        const fixture = yield* makeFlowFixture([current]);
 
         return yield* Effect.gen(function* () {
-          const mutations = yield* ProjectMutations;
+          const flows = yield* ProjectManagementFlows;
           const update = yield* UpdateProject.Command.makeEffect({
             projectId,
             patch: {},
           });
 
           assert.strictEqual(
-            yield* mutations.updateProject(request(update)),
+            yield* flows.updateProject(request(update)),
             current
           );
           assert.strictEqual(yield* fixture.transactions, 1);
@@ -226,7 +240,7 @@ describe("ProjectMutations", () => {
 
   it.effect("preserves repository race errors", () =>
     Effect.gen(function* () {
-      const fixture = yield* makeMutationFixture([makeProject({})]);
+      const fixture = yield* makeFlowFixture([makeProject({})]);
       const failingRepository = ProjectRepository.of({
         get: () => Effect.succeed(makeProject({})),
         insert: () => Effect.die("insert should not run"),
@@ -234,12 +248,12 @@ describe("ProjectMutations", () => {
       });
 
       return yield* Effect.gen(function* () {
-        const mutations = yield* ProjectMutations;
+        const flows = yield* ProjectManagementFlows;
         const update = yield* UpdateProject.Command.makeEffect({
           projectId,
           patch: { name: "Raced" },
         });
-        const result = yield* mutations
+        const result = yield* flows
           .updateProject(request(update))
           .pipe(Effect.result);
 
@@ -248,22 +262,22 @@ describe("ProjectMutations", () => {
           assert.instanceOf(result.failure, ProjectNotFoundError);
         }
       }).pipe(
-        Effect.provide(fixture.mutationLayer({ repository: failingRepository }))
+        Effect.provide(fixture.flowLayer({ repository: failingRepository }))
       );
     })
   );
 
   it.effect("does not enter a transaction when authorization fails", () =>
     Effect.gen(function* () {
-      const fixture = yield* makeMutationFixture();
+      const fixture = yield* makeFlowFixture();
 
       return yield* Effect.gen(function* () {
-        const mutations = yield* ProjectMutations;
+        const flows = yield* ProjectManagementFlows;
         const create = yield* CreateProject.Command.makeEffect({
           projectId,
           name: "Denied",
         });
-        const result = yield* mutations
+        const result = yield* flows
           .createProject(request(create, memberRole))
           .pipe(Effect.result);
 
@@ -278,24 +292,22 @@ describe("ProjectMutations", () => {
 
   it.effect("uses the explicit Workspace role for every execution", () =>
     Effect.gen(function* () {
-      const fixture = yield* makeMutationFixture();
+      const fixture = yield* makeFlowFixture();
 
       return yield* Effect.gen(function* () {
-        const mutations = yield* ProjectMutations;
+        const flows = yield* ProjectManagementFlows;
         const create = yield* CreateProject.Command.makeEffect({
           projectId,
           name: "Contextual role",
         });
 
-        const denied = yield* mutations
+        const denied = yield* flows
           .createProject(request(create, memberRole))
           .pipe(Effect.result);
         assert.isTrue(Result.isFailure(denied));
         assert.strictEqual(yield* fixture.transactions, 0);
 
-        const created = yield* mutations.createProject(
-          request(create, adminRole)
-        );
+        const created = yield* flows.createProject(request(create, adminRole));
         assert.strictEqual(created.id, projectId);
         assert.strictEqual(yield* fixture.transactions, 1);
       }).pipe(Effect.provide(fixture.layer));
@@ -304,11 +316,11 @@ describe("ProjectMutations", () => {
 
   it.effect("rejects malformed commands before authorization", () =>
     Effect.gen(function* () {
-      const fixture = yield* makeMutationFixture();
+      const fixture = yield* makeFlowFixture();
 
       return yield* Effect.gen(function* () {
-        const mutations = yield* ProjectMutations;
-        const result = yield* mutations
+        const flows = yield* ProjectManagementFlows;
+        const result = yield* flows
           .createProject(request({ name: "Missing identity" }, memberRole))
           .pipe(Effect.result);
 

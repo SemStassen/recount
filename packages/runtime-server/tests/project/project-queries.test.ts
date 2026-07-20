@@ -1,12 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
 /* oxlint-disable typescript/no-unsafe-type-assertion */
-import { AuthorizationDeniedError } from "@recount/authorization";
-import { ProjectId, WorkspaceId, WorkspaceRole } from "@recount/core";
+import { ProjectId, WorkspaceId } from "@recount/core";
 import { Database } from "@recount/db";
 import { Project } from "@recount/project";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { DateTime, Effect, Layer, Result, Schema } from "effect";
+import { DateTime, Effect, Layer, Schema } from "effect";
 
 import {
   ProjectQueries,
@@ -25,9 +24,6 @@ const secondProjectId = decode(ProjectId)(
 const thirdProjectId = decode(ProjectId)(
   "01890f47-7c00-7000-8000-000000000006"
 );
-const ownerRole = WorkspaceRole.make("Owner");
-const memberRole = WorkspaceRole.make("Member");
-
 const makeProject = (
   projectWorkspaceId: Project["workspaceId"],
   archivedAt: Project["archivedAt"] = null,
@@ -65,20 +61,16 @@ describe("ProjectQueries", () => {
           )
         ),
     });
-    const run = (
-      query: ProjectQueries["Service"]["all"],
-      selectedWorkspaceId: WorkspaceId
-    ) => query({ workspaceId: selectedWorkspaceId, role: ownerRole });
-
     return Effect.gen(function* () {
-      assert.deepStrictEqual(yield* run(queries.all, workspaceId), [active]);
+      assert.deepStrictEqual(yield* queries.all({ workspaceId }), [active]);
       assert.deepStrictEqual(
-        yield* run(queries.available, otherWorkspaceId),
+        yield* queries.available({ workspaceId: otherWorkspaceId }),
         []
       );
-      assert.deepStrictEqual(yield* run(queries.all, otherWorkspaceId), [
-        archived,
-      ]);
+      assert.deepStrictEqual(
+        yield* queries.all({ workspaceId: otherWorkspaceId }),
+        [archived]
+      );
     });
   });
 
@@ -135,37 +127,13 @@ describe("ProjectQueries", () => {
     return Effect.gen(function* () {
       const queries = yield* ProjectQueries;
 
-      assert.deepStrictEqual(
-        yield* queries.available({ workspaceId, role: ownerRole }),
-        [active]
-      );
-      assert.deepStrictEqual(
-        yield* queries.all({ workspaceId, role: ownerRole }),
-        [active, archived]
-      );
-    }).pipe(Effect.provide(layer));
-  });
-
-  it.effect("authorizes query access before executing persistence", () => {
-    const database = Database.of({
-      drizzle: undefined as never,
-      pgPool: undefined as never,
-      withTransaction: (effect) => effect,
-    });
-    const layer = projectQueriesLayer.pipe(
-      Layer.provide(Layer.succeed(Database, database))
-    );
-
-    return Effect.gen(function* () {
-      const queries = yield* ProjectQueries;
-      const result = yield* queries
-        .all({ workspaceId, role: memberRole })
-        .pipe(Effect.result);
-
-      assert.isTrue(Result.isFailure(result));
-      if (Result.isFailure(result)) {
-        assert.instanceOf(result.failure, AuthorizationDeniedError);
-      }
+      assert.deepStrictEqual(yield* queries.available({ workspaceId }), [
+        active,
+      ]);
+      assert.deepStrictEqual(yield* queries.all({ workspaceId }), [
+        active,
+        archived,
+      ]);
     }).pipe(Effect.provide(layer));
   });
 });

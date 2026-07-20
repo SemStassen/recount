@@ -13,7 +13,7 @@ The shared core consists of coarse, environment-agnostic capability packages. Ea
 The client and server are different imperative shells:
 
 - The client decodes Input and constructs one stable Command, predicts with local facts immediately, queues ordered delivery, and reconciles with the response.
-- The server authenticates, authorizes, loads authoritative facts, re-evaluates the command, persists transactionally, and coordinates side effects.
+- The server authenticates in protocol adapters, then transport-neutral application flows authorize, load authoritative facts, re-evaluate commands, persist transactionally, and coordinate side effects.
 - The server is authoritative even when both runtimes execute the same operation workflow.
 - A shared operation may declare a narrow persistence seam when local and authoritative adapters satisfy the same replica-relative laws.
 - Optimistic prediction, authoritative settlement, delivery, reconciliation, authorization, and side effects remain runtime-specific.
@@ -76,7 +76,7 @@ Recount deliberately does not copy Zero's generic mutator registry, schema-wide 
 
 **Domain Error**: An expected, tagged business failure returned by command execution. Malformed input is a boundary `SchemaError`, not a domain-specific validation error.
 
-**Mutation Facade**: A capability-level authoritative application service that decodes Commands, enforces operation policy, owns transactions, invokes shared execution, and coordinates server-only invariants and consequences. Project's mutation Facade is `ProjectMutations`.
+**Application Flow**: A transport-neutral server module immediately below protocol adapters. It owns use-case authorization, transaction boundaries, and cross-capability orchestration while invoking shared capability behavior and persistence adapters. Project's initial flow family is `ProjectManagementFlows`, covering Project reads and mutations without becoming a global flow service.
 
 **Protocol Handler**: An HTTP, RPC, or CLI adapter that extracts protocol input, invokes one mutation or query method, and encodes its typed result. Protocol handlers do not own application policy.
 
@@ -153,9 +153,11 @@ packages/
 
   runtime-server/
     src/
+      core-flows/
+        project-management.ts
       command-handler.ts
+      layers.ts
       project/
-        project-mutations.ts
         project-queries.ts
         project-repository.layer.ts
       time-tracking/
@@ -250,7 +252,14 @@ interface TimeTrackingClient {
 ```
 
 ```ts
-interface ProjectMutations {
+interface ProjectManagementFlows {
+  readonly listAvailableProjects: (params: {
+    readonly workspaceId: WorkspaceId;
+    readonly role: WorkspaceRole;
+  }) => Effect.Effect<
+    ReadonlyArray<Project>,
+    AuthorizationDeniedError | RepositoryError
+  >;
   readonly createProject: (params: {
     readonly workspaceId: WorkspaceId;
     readonly role: WorkspaceRole;
@@ -288,7 +297,7 @@ The names align, but the interfaces are not falsely identical:
 
 The generated Effect RPC or HTTP client is a transport adapter behind the client runtime. Calling it directly bypasses optimistic behavior and response reconciliation.
 
-Transport keeps one explicit method per capability command. Protocol-specific authentication and Workspace-membership middleware resolve the Session, trusted Workspace ID, and role before invoking a handler. The handler passes those values explicitly to `ProjectMutations`, which decodes each unknown payload through its strict Command schema, enforces operation-specific authorization, opens the authoritative transaction, coordinates required cross-capability invariants through named public services, and invokes `ProjectCommands`. Mutable-data authorization joins the transaction when it must be atomic with the write. There is no capability-wide Command union because no generic dispatcher consumes one, and protocol handlers only extract requests and encode typed Effect results.
+Transport keeps one explicit method per capability command. Protocol-specific authentication and Workspace-membership middleware resolve the Session, trusted Workspace ID, and role before invoking a handler. The handler passes those values explicitly to `ProjectManagementFlows`, which decodes each unknown mutation payload through its strict Command schema, enforces operation-specific authorization, opens the authoritative transaction, coordinates required cross-capability invariants through named public services, and invokes `ProjectCommands`. The same flow family authorizes read use cases before invoking scoped persistence queries. Mutable-data authorization joins the transaction when it must be atomic with the write. There is no capability-wide Command union because no generic dispatcher consumes one, and protocol handlers only extract requests and encode typed Effect results.
 
 Use one method per semantic operation. Do not create methods per field, a public generic command dispatcher, or a global mediator. `updateProject({ patch })` is one operation; `renameProject` and `changeProjectBillability` are not separate methods unless their behavior, authorization, or consequences become genuinely different.
 
@@ -354,7 +363,7 @@ export class ProjectCommands extends Context.Service<
 
 The client runtime decodes unknown caller data through `CreateProject.Input`, then calls `CreateProject.Command.makeEffect(input)`. The Command owns the constructor default that generates an omitted Project ID. Schema constructor defaults apply only during construction, so authoritative `Schema.decodeUnknownEffect(CreateProject.Command)` still requires that ID and cannot resample intent. Update, Archive, and Restore expose only Command because no construction step changes their shape. Semantic execution failures use the named capability error classes directly. Normal execution yields `ProjectCommands` and calls `commands.create({ workspaceId, command })`. Prediction and transport receive the same Command. Add a custom preparation function, generic dispatcher, or Command union only when a concrete consumer proves it necessary.
 
-The server does not mirror the client Runtime. `ProjectMutations` is one explicit authoritative write Facade; `ProjectQueries` is a separate read-model service. Production composition privately provides the PostgreSQL repository to `ProjectCommands`, while leaving `Database`, operation policy, and cross-capability services explicit. HTTP, RPC, and CLI handlers map individual Facade methods without changing the application boundary.
+The server does not mirror the client Runtime. `ProjectManagementFlows` is one coherent transport-neutral flow family for Project management use cases. It owns authorization and mutation transactions, invokes `ProjectCommands` for shared behavior, and delegates reads to the internal persistence-only `ProjectQueries` adapter. Below the flow seam, Project persistence accepts only the explicit `workspaceId`; it accepts no role and returns no authorization errors. `projectManagementFlowsLayerPostgres` privately composes the PostgreSQL query and repository adapters while leaving `Database` explicit. HTTP, RPC, and CLI handlers map individual flow methods without changing the application seam.
 
 The package has one root barrel. It exports `Project`, the named `CreateProject`, `UpdateProject`, `ArchiveProject`, and `RestoreProject` contracts, `ProjectCommands`, capability-wide Project errors, and `ProjectRepository`. The methods use the existing branded `WorkspaceId` directly rather than introducing a separate `ProjectScope` value or ambient Workspace service.
 
@@ -549,7 +558,7 @@ const startTimer = (command: StartTimer.Command) =>
 
 The first-party client accepts ergonomic input and constructs one stable Command. The command transport and server handler both accept that Command, so generated IDs and caller-intent timestamps cross the seam unchanged. Runtime-owned facts may differ because the server re-evaluates with authoritative services and state.
 
-The shared operation does not own the transaction. The authoritative mutation Facade wraps the operation in the db-owned `Database.withTransaction`; Effect SQL installs the active connection in the Effect context, so the Postgres adapter joins the ambient transaction for its reads and writes. The client runtime applies and rolls back each in-memory prediction atomically, then processes authoritative delivery in submission order. Recount does not add a separate transaction service that merely projects this Database method.
+The shared operation does not own the transaction. The authoritative application flow wraps the operation in the db-owned `Database.withTransaction`; Effect SQL installs the active connection in the Effect context, so the Postgres adapter joins the ambient transaction for its reads and writes. The client runtime applies and rolls back each in-memory prediction atomically, then processes authoritative delivery in submission order. Recount does not add a separate transaction service that merely projects this Database method.
 
 The repository adapter uses an operation-specific concurrency guard. For Start Timer, an insert conflict on the per-Workspace-Member running-Timer constraint maps locally to `TimerAlreadyRunning`. Do not build a generic database-error-to-domain-error framework first.
 
@@ -597,11 +606,11 @@ Ordinary Project lists include only Projects for which `Project.isAvailableForAs
 
 ## Authorization
 
-`SessionContext` lives in `@recount/core`, but Workspace trust belongs to server composition rather than an ambient service. Capability Facades receive a trusted `workspaceId` and built-in `Owner`, `Admin`, or `Member` role explicitly. Client-provided Workspace IDs or roles are never security controls.
+`SessionContext` lives in `@recount/core`, but Workspace trust belongs to server composition rather than an ambient service. Application flows receive a trusted `workspaceId` and built-in `Owner`, `Admin`, or `Member` role explicitly. Client-provided Workspace IDs or roles are never security controls.
 
 The runtime-independent `@recount/authorization` module owns the branded `resource:operation` permission primitive, the central permission catalog, and the flat static Workspace-role grant matrix. Permissions model authority and need not correspond one-for-one with capability methods. The module exposes an `Authorization` Effect service with one Layer, an instance `require` operation, and typed default-deny failures. Runtime-server consumes that service rather than defining permission vocabulary or policy. The client may evaluate replicated facts only to improve UX; client permission checks are never security controls.
 
-Protocol middleware authenticates a Session, resolves that User's Workspace membership, and passes the resulting Workspace ID and role snapshot into each capability call. V1 trusts that per-execution snapshot; fresh role resolution and authorization versioning remain protocol concerns for a later persistence-backed implementation. Capability mutation Facades pass the role explicitly to `Authorization` and require permissions before entering the transaction. The command-handler retains a separate in-transaction policy seam for policies that later read mutable facts and must remain atomic with the write. Query Facades authorize their read operation, including whether archived records may be listed, before accessing persistence.
+Protocol middleware authenticates a Session, resolves that User's Workspace membership, and passes the resulting Workspace ID and role snapshot into each application-flow call. V1 trusts that per-execution snapshot; fresh role resolution and authorization versioning remain protocol concerns for a later persistence-backed implementation. Application flows pass the role explicitly to `Authorization` and require static permissions before entering a mutation transaction or executing a read adapter. The command-handler retains a separate in-transaction policy seam for policies that later read mutable facts and must remain atomic with the write. Persistence modules receive only the minimum scope required and never perform authorization.
 
 Workspace RBAC is grant-only and deliberately flat. Each Workspace Member has exactly one built-in role; there are no custom roles, inheritance, wildcards, direct grants, explicit denies, or conditional policy language. Owner and Admin receive all Project management permissions. Member receives only permission to list active Projects. RBAC answers capability; repositories independently enforce Workspace ownership and any future row-level predicates.
 
@@ -613,7 +622,7 @@ Each server capability operation guarantees atomicity through a runtime-owned Da
 
 Shared capability modules do not expose `withTransaction` on their repository ports. Their repository ports describe only the persistence facts and writes needed by the business operation. Runtime adapters own atomicity:
 
-- The authoritative mutation Facade wraps command handling in `Database.withTransaction`.
+- The authoritative application flow wraps command handling in `Database.withTransaction`.
 - The Postgres adapter uses the current database transaction supplied by the Database service.
 - The client runtime wraps optimistic prediction in an atomic local state update before transport.
 - In-memory runtime repository adapters may provide their own transaction hook for tests, but that hook is not part of the shared capability interface.
@@ -634,7 +643,7 @@ For example, Stop Timer can use `UPDATE ... WHERE stopped_at IS NULL RETURNING .
 
 Shared decisions return business state and result variants only. They do not expose email, webhook, billing-provider, replication, or outbox instructions to the client.
 
-The authoritative mutation Facade translates an accepted business result into outbox records inside the same transaction as the business write. An outbox worker performs external work after commit.
+The authoritative application flow translates an accepted business result into outbox records inside the same transaction as the business write. An outbox worker performs external work after commit.
 
 Do not send external effects inline before commit. Do not add an in-process message bus merely to invoke local code.
 
@@ -689,7 +698,7 @@ Test Input decoding, Command construction, and complete command workflows throug
 
 Test through semantic runtime methods with small Layers.
 
-- Server tests supply authorization, repository, Database transaction, and outbox adapters.
+- Server flow tests supply query, command, Database transaction, and outbox adapters; authorization is observed through the public flow methods.
 - Client tests supply local state and transport adapters.
 - Verify transaction composition, immediate delivery of no-op or unpredicted commands, optimistic confirmation and rollback, authoritative domain errors, and interruption behavior.
 - Do not mock internal helper functions.
@@ -744,7 +753,7 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 **Actor Model**: actors are a runtime coordination option for long-lived owned state, mailbox ordering, timers, or supervision. They are orthogonal to authorization and database transactions: authorization controls permission, transactions provide durable consistency, and actors provide live process ownership. A server runtime may combine them when each has a distinct responsibility; Project does not need an actor merely to serialize transactional row updates.
 
-**Explicit Execution Scope**: middleware resolves authenticated Session identity and authorized Workspace membership once per invocation. Capability Facades receive the trusted Workspace ID and role as ordinary inputs and pass the minimum required scope to command and repository modules. Pure domain code remains scope-free.
+**Explicit Execution Scope**: middleware resolves authenticated Session identity and authorized Workspace membership once per invocation. Application flows receive the trusted Workspace ID and role as ordinary inputs and pass only the minimum required scope to command and persistence modules. Pure domain code remains scope-free.
 
 **Functional Core / Imperative Shell**: private decisions and the methods produced by `ProjectCommands.make` form the shared core for Project lifecycle rules and workflows. Runtime-client and runtime-server are imperative shells that provide repository adapters, transactions, authorization, transport, and reconciliation.
 

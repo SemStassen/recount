@@ -1,6 +1,3 @@
-import type { AuthorizationDeniedError } from "@recount/authorization";
-import { Authorization, Permissions } from "@recount/authorization";
-import type { WorkspaceRole } from "@recount/core";
 import { RepositoryError, WorkspaceId } from "@recount/core";
 import { Database, projectsTable } from "@recount/db";
 import { Project } from "@recount/project";
@@ -10,24 +7,13 @@ import { SqlSchema } from "effect/unstable/sql";
 
 import { ProjectRow } from "./project-row";
 
-interface ProjectQueryParams {
-  readonly workspaceId: WorkspaceId;
-  readonly role: WorkspaceRole;
-}
-
 interface ProjectQueriesShape {
-  readonly available: (
-    params: ProjectQueryParams
-  ) => Effect.Effect<
-    ReadonlyArray<Project>,
-    AuthorizationDeniedError | RepositoryError
-  >;
-  readonly all: (
-    params: ProjectQueryParams
-  ) => Effect.Effect<
-    ReadonlyArray<Project>,
-    AuthorizationDeniedError | RepositoryError
-  >;
+  readonly available: (params: {
+    readonly workspaceId: WorkspaceId;
+  }) => Effect.Effect<ReadonlyArray<Project>, RepositoryError>;
+  readonly all: (params: {
+    readonly workspaceId: WorkspaceId;
+  }) => Effect.Effect<ReadonlyArray<Project>, RepositoryError>;
 }
 
 export class ProjectQueries extends Context.Service<
@@ -38,7 +24,6 @@ export class ProjectQueries extends Context.Service<
 export const layer = Layer.effect(
   ProjectQueries,
   Effect.gen(function* () {
-    const authorization = yield* Authorization;
     const database = yield* Database;
 
     const listAvailableProjects = SqlSchema.findAll({
@@ -73,42 +58,28 @@ export const layer = Layer.effect(
     });
 
     return ProjectQueries.of({
-      available: ({ workspaceId, role }) =>
-        Effect.gen(function* () {
-          yield* authorization.require({
-            permission: Permissions.Project.View,
-            role,
-          });
-          return yield* listAvailableProjects({ workspaceId }).pipe(
-            Effect.catchTags({
-              EffectDrizzleQueryError: (e) =>
-                Effect.fail(new RepositoryError({ cause: e })),
-              SchemaError: (e) =>
-                Effect.fail(new RepositoryError({ cause: e })),
-            }),
-            Effect.map((projects) =>
-              projects.map((project) => Project.make(project))
-            )
-          );
-        }),
-      all: ({ workspaceId, role }) =>
-        Effect.gen(function* () {
-          yield* authorization.require({
-            permission: Permissions.Project.Manage,
-            role,
-          });
-          return yield* listAllProjects({ workspaceId }).pipe(
-            Effect.catchTags({
-              EffectDrizzleQueryError: (e) =>
-                Effect.fail(new RepositoryError({ cause: e })),
-              SchemaError: (e) =>
-                Effect.fail(new RepositoryError({ cause: e })),
-            }),
-            Effect.map((projects) =>
-              projects.map((project) => Project.make(project))
-            )
-          );
-        }),
+      available: (params) =>
+        listAvailableProjects(params).pipe(
+          Effect.catchTags({
+            EffectDrizzleQueryError: (e) =>
+              Effect.fail(new RepositoryError({ cause: e })),
+            SchemaError: (e) => Effect.fail(new RepositoryError({ cause: e })),
+          }),
+          Effect.map((projects) =>
+            projects.map((project) => Project.make(project))
+          )
+        ),
+      all: (params) =>
+        listAllProjects(params).pipe(
+          Effect.catchTags({
+            EffectDrizzleQueryError: (e) =>
+              Effect.fail(new RepositoryError({ cause: e })),
+            SchemaError: (e) => Effect.fail(new RepositoryError({ cause: e })),
+          }),
+          Effect.map((projects) =>
+            projects.map((project) => Project.make(project))
+          )
+        ),
     });
   })
-).pipe(Layer.provide(Authorization.layer));
+);
