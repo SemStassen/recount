@@ -1,137 +1,104 @@
-import type { RepositoryError, WorkspaceId } from "@recount/core";
-import { applyProjectResult, decideProjectCommand } from "@recount/project";
-import type {
-  ProjectCommand,
-  ProjectCommandError,
-  ProjectEntity,
+import type { ProjectScope } from "@recount/project";
+import {
+  ArchiveProject,
+  CreateProject,
+  ProjectCommands,
+  RestoreProject,
+  UpdateProject,
 } from "@recount/project";
-import { Context, Effect, Layer, Option, Ref, Schema, Semaphore } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 
-export interface ProjectScope {
-  readonly workspaceId: WorkspaceId;
-}
+import { makeCommandHandler } from "../command-handler";
+import { ProjectQueries, layer as projectQueryLayer } from "./project-queries";
+import { layer as projectRepositoryLayer } from "./project-repository.layer";
 
-export class ProjectAuthorizationDenied extends Schema.TaggedErrorClass<ProjectAuthorizationDenied>()(
-  "project/AuthorizationDenied",
+export type Operation =
+  | {
+      readonly _tag: "CreateProject";
+      readonly command: typeof CreateProject.Command.Type;
+    }
+  | {
+      readonly _tag: "UpdateProject";
+      readonly command: typeof UpdateProject.Command.Type;
+    }
+  | {
+      readonly _tag: "ArchiveProject";
+      readonly command: typeof ArchiveProject.Command.Type;
+    }
+  | {
+      readonly _tag: "RestoreProject";
+      readonly command: typeof RestoreProject.Command.Type;
+    }
+  | { readonly _tag: "ListProjects"; readonly includeArchived: boolean };
+
+export class AuthorizationDeniedError extends Schema.TaggedErrorClass<AuthorizationDeniedError>()(
+  "project/ProjectAuthorizationDeniedError",
   {}
 ) {}
 
-export const ListProjectsOperation = Schema.TaggedStruct("project/List", {});
-export type ListProjectsOperation = typeof ListProjectsOperation.Type;
-export type ProjectOperation = ProjectCommand | ListProjectsOperation;
-
-export class ProjectAuthorizer extends Context.Service<
-  ProjectAuthorizer,
+export class Authorizer extends Context.Service<
+  Authorizer,
   {
     readonly authorize: (
-      operation: ProjectOperation
-    ) => Effect.Effect<ProjectScope, ProjectAuthorizationDenied>;
+      operation: Operation
+    ) => Effect.Effect<ProjectScope, AuthorizationDeniedError>;
   }
 >()("@recount/runtime-server/ProjectAuthorizer") {}
 
-export class ProjectRepository extends Context.Service<
-  ProjectRepository,
+export class Runtime extends Context.Service<Runtime>()(
+  "@recount/runtime-server/ProjectServerRuntime",
   {
-    readonly list: (
-      scope: ProjectScope
-    ) => Effect.Effect<ReadonlyArray<ProjectEntity>, RepositoryError>;
-    readonly execute: (
-      scope: ProjectScope,
-      command: ProjectCommand
-    ) => Effect.Effect<
-      Option.Option<ProjectEntity>,
-      ProjectCommandError | RepositoryError
-    >;
-  }
->()("@recount/runtime-server/ProjectRepository") {}
+    make: Effect.gen(function* () {
+      const authorizer = yield* Authorizer;
+      const commands = yield* ProjectCommands;
+      const queries = yield* ProjectQueries;
+      const handle = yield* makeCommandHandler;
 
-export class ProjectServerRuntime extends Context.Service<
-  ProjectServerRuntime,
-  {
-    readonly list: Effect.Effect<
-      ReadonlyArray<ProjectEntity>,
-      ProjectAuthorizationDenied | RepositoryError
-    >;
-    readonly execute: (
-      command: ProjectCommand
-    ) => Effect.Effect<
-      Option.Option<ProjectEntity>,
-      ProjectAuthorizationDenied | ProjectCommandError | RepositoryError
-    >;
-  }
->()("@recount/runtime-server/ProjectServerRuntime") {}
+      const listProjects = (includeArchived: boolean) =>
+        Effect.gen(function* () {
+          const scope = yield* authorizer.authorize({
+            _tag: "ListProjects",
+            includeArchived,
+          });
+          return yield* includeArchived
+            ? queries.all({ scope })
+            : queries.available({ scope });
+        });
 
-export const hardcodedProjectAuthorizerLayer = (workspaceId: WorkspaceId) =>
-  Layer.succeed(
-    ProjectAuthorizer,
-    ProjectAuthorizer.of({
-      authorize: () => Effect.succeed({ workspaceId }),
-    })
+      return {
+        projects: listProjects(false),
+        allProjects: listProjects(true),
+        createProject: handle(
+          CreateProject.Command,
+          (command) => authorizer.authorize({ _tag: "CreateProject", command }),
+          ({ command, scope }) => commands.create({ command, scope })
+        ),
+        updateProject: handle(
+          UpdateProject.Command,
+          (command) => authorizer.authorize({ _tag: "UpdateProject", command }),
+          ({ command, scope }) => commands.update({ command, scope })
+        ),
+        archiveProject: handle(
+          ArchiveProject.Command,
+          (command) =>
+            authorizer.authorize({ _tag: "ArchiveProject", command }),
+          ({ command, scope }) => commands.archive({ command, scope })
+        ),
+        restoreProject: handle(
+          RestoreProject.Command,
+          (command) =>
+            authorizer.authorize({ _tag: "RestoreProject", command }),
+          ({ command, scope }) => commands.restore({ command, scope })
+        ),
+      } as const;
+    }),
+  }
+) {
+  static readonly layer = Layer.effect(Runtime, Runtime.make).pipe(
+    Layer.provide(ProjectCommands.layer)
   );
 
-export const inMemoryProjectRepositoryLayer = (
-  initialProjects: ReadonlyArray<ProjectEntity> = []
-) =>
-  Layer.effect(
-    ProjectRepository,
-    Effect.gen(function* () {
-      const projects = yield* Ref.make(initialProjects);
-      const writeLock = yield* Semaphore.make(1);
-
-      return ProjectRepository.of({
-        list: (scope) =>
-          Ref.get(projects).pipe(
-            Effect.map((all) =>
-              all.filter((project) => project.workspaceId === scope.workspaceId)
-            )
-          ),
-        execute: Effect.fnUntraced(function* (scope, command) {
-          return yield* Semaphore.withPermit(
-            writeLock,
-            Effect.gen(function* () {
-              const all = yield* Ref.get(projects);
-              const project = Option.fromNullishOr(
-                all.find(
-                  (candidate) =>
-                    candidate.workspaceId === scope.workspaceId &&
-                    candidate.id === command.projectId
-                )
-              );
-              const next = yield* decideProjectCommand(
-                command,
-                scope.workspaceId,
-                project
-              );
-              yield* Ref.set(
-                projects,
-                applyProjectResult(all, scope.workspaceId, command, next)
-              );
-
-              return next;
-            })
-          );
-        }),
-      });
-    })
+  static readonly layerPostgres = Runtime.layer.pipe(
+    Layer.provide(Layer.mergeAll(projectQueryLayer, projectRepositoryLayer))
   );
-
-export const projectServerRuntimeLayer = Layer.effect(
-  ProjectServerRuntime,
-  Effect.gen(function* () {
-    const authorizer = yield* ProjectAuthorizer;
-    const repository = yield* ProjectRepository;
-
-    return ProjectServerRuntime.of({
-      list: Effect.gen(function* () {
-        const scope = yield* authorizer.authorize(
-          ListProjectsOperation.make({})
-        );
-        return yield* repository.list(scope);
-      }),
-      execute: Effect.fnUntraced(function* (command) {
-        const scope = yield* authorizer.authorize(command);
-        return yield* repository.execute(scope, command);
-      }),
-    });
-  })
-);
+}

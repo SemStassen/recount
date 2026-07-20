@@ -19,11 +19,20 @@ _Avoid_: Account
 A User's authenticated interaction with Recount, independent of any Workspace.
 
 **Workspace Member**:
-A User's participation in a Workspace and the ownership scope for that User's tracked work.
-_Avoid_: Workspace User
+A User's participation in exactly one Workspace and the ownership scope for that User's tracked work. Each Workspace Member belongs to exactly one User.
+_Avoid_: Workspace User, Member
+
+**Project**:
+A classification for related work that belongs to exactly one Workspace. Tracked Time may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
+
+**Active Project**:
+A Project that is available for assignment to new Tracked Time.
+
+**Archived Project**:
+A Project that is no longer available for assignment to new Tracked Time but is retained as the classification of historical Tracked Time. Its metadata may still be corrected.
 
 **Tracked Time**:
-A stable record of a Workspace Member's work interval. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry.
+A stable record of a Workspace Member's work interval. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry. It retains its identity when it transitions from Timer to Time Entry.
 
 **Timer**:
 The running state of Tracked Time: it has started but not stopped. A Workspace Member may have at most one Timer.

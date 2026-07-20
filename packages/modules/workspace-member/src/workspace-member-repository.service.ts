@@ -6,7 +6,7 @@ import type { WorkspaceMember } from "./workspace-member.entity";
 
 interface WorkspaceMemberRepositoryShape {
   readonly insert: (
-    workspaceMember: typeof WorkspaceMember.create.Type
+    workspaceMember: typeof WorkspaceMember.entity.Type
   ) => Effect.Effect<typeof WorkspaceMember.entity.Type, RepositoryError>;
 }
 

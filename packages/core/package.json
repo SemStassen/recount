@@ -9,11 +9,14 @@
     ".": "./src/index.ts",
     "./entity-schema": "./src/entity-schema.ts"
   },
-  "scripts": {},
+  "scripts": {
+    "test": "vp test run"
+  },
   "dependencies": {
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }

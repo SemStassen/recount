@@ -1,3 +1,3 @@
 /* oxlint-disable oxc/no-barrel-file */
 export * from "./schema";
-export { Database, PgPool } from "./client";
+export { Database, DatabaseError, PgPool } from "./client";

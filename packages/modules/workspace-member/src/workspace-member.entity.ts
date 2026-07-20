@@ -7,6 +7,7 @@ export class WorkspaceMember extends EntitySchema.Class<WorkspaceMember>(
   id: EntitySchema.UuidV7Create(WorkspaceMemberId),
   workspaceId: EntitySchema.Field({
     entity: WorkspaceId,
+    create: WorkspaceId,
   }),
   displayName: EntitySchema.Field({
     entity: Schema.NonEmptyString,

@@ -18,7 +18,6 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
-    "@recount/config": "workspace:*",
-    "@recount/runtime-server": "workspace:*"
+    "@recount/config": "workspace:*"
   }
 }

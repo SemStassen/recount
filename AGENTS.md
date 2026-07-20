@@ -14,7 +14,7 @@
 - Frontend dev server: `vp run @recount/interface#dev` on port `3000`.
 - Do not use root `vp run dev` unless you first fix `package.json`; it currently points at missing `website#dev`.
 - Backend dev server: `vp run @recount/backend#dev`; it loads root `.env.local` and `apps/backend/.env.local`.
-- Frontend tests: `vp run @recount/interface#test`; there are currently no checked-in `*.test` / `*.spec` files elsewhere.
+- Project tests: `vp run @recount/project#test`, `vp run @recount/runtime-client#test`, and `vp run @recount/runtime-server#test`. The interface has no test task until it has checked-in tests.
 - Build all package tasks: `vp run -r build`; currently only `@recount/interface` has a `build` script.
 - Drizzle dev DB tasks live on `@recount/db`: `db:generate`, `db:migrate`, `db:pull`, `db:push`; all load root `.env.local` and use `packages/db/drizzle-dev.config.ts`.
 - Sketchpad smoke test: `vp run @sketchpad/optimistic-mvp#smoke`.
@@ -27,9 +27,9 @@
 - `packages/interface` is the React 19 + TanStack Router app; `packages/interface/src/main.tsx` wires `routeTree.gen.ts`.
 - `packages/ui` exports StyleX components and tokens for the interface.
 - `packages/core` owns branded IDs, primitives, `RepositoryError`, and `EntitySchema` variants (`entity`, `create`, `patch`, `draft`).
-- `packages/modules/*` are intended to stay runtime-independent Effect domain modules; runtime adapters belong in `packages/runtime-server` or eventually `packages/runtime-client`.
+- `packages/modules/*` are runtime-independent Effect domain modules; concrete persistence adapters belong in `packages/runtime-server`, and optimistic adapters belong in `packages/runtime-client`.
 - `packages/db` owns Drizzle schema and the `Database` layer; server repository layers adapt module repository services to Drizzle.
-- `packages/runtime-client` currently depends on Postgres/Drizzle despite the target browser-safe role; treat it as unfinished, not as a frontend-safe boundary.
+- `packages/runtime-client` is the browser-safe optimistic runtime. It materializes commands once, predicts through an in-memory repository adapter, and reconciles authoritative transport responses.
 - `tools/sketchpad/optimistic-mvp` is a throwaway demo of the shared optimistic command architecture, not production app code.
 
 ## Generated And Configured Code
@@ -44,9 +44,9 @@
 ## Architecture Notes
 
 - The target dependency direction is `@recount/core <- packages/modules/* <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior.
-- New domain behavior should prefer explicit command/result/changeset shapes like `@recount/time-tracking` over persistence-shaped methods like older `ProjectModule.createMany`.
+- New domain behavior should prefer explicit operation contracts and repository-backed workflows like `ProjectCommands` over persistence-shaped methods such as `createMany`.
 - Shared modules should define ports with `Context.Service`; concrete database/cache/mail/auth implementations should be provided by runtime layers.
-- Stable client-generated IDs and `commandId` are part of the optimistic reconciliation model; see `docs/shared-core-architecture.md` before changing command semantics.
+- Stable caller-intent IDs are materialized before prediction and transport. Generic command IDs and durable mutation receipts are deferred; see `docs/shared-core-architecture.md` before changing command semantics.
 - Use Effect schema/model patterns already in `packages/core` and modules rather than introducing parallel validation or error vocabularies.
 
 ## Agent skills

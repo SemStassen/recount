@@ -13,4 +13,4 @@ export {
   TrackedTimeId,
 } from "./ids";
 
-export { Email } from "./primitives";
+export { Email, NonEmptyTrimmedString } from "./primitives";

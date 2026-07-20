@@ -15,7 +15,6 @@
     "@recount/core": "workspace:*",
     "@recount/db": "workspace:*",
     "@recount/project": "workspace:*",
-    "@recount/workspace": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:effect"
   },

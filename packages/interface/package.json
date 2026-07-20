@@ -9,8 +9,7 @@
     "dev": "vp dev --port 3000",
     "generate-routes": "tsr generate",
     "build": "vp build",
-    "preview": "vp preview",
-    "test": "vp test run"
+    "preview": "vp preview"
   },
   "dependencies": {
     "@posthog/react": "^1.7.0",

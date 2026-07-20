@@ -1,16 +1,15 @@
+/* oxlint-disable oxc/no-barrel-file */
+
+export { Project } from "./project";
 export {
-  CreateProjectCommand,
-  DeleteProjectCommand,
-  ProjectCommand,
-  UpdateProjectCommand,
-} from "./project.command";
+  ProjectAlreadyExistsError,
+  ProjectNotFoundError,
+} from "./project-errors";
+export { ProjectRepository, ProjectScope } from "./project-repository.service";
 export {
-  applyProjectResult,
-  decideProjectCommand,
-  ProjectAlreadyExists,
-  ProjectEmptyPatch,
-  ProjectInvalid,
-  ProjectNotFound,
-} from "./project.decision";
-export type { ProjectCommandError, ProjectEntity } from "./project.decision";
-export { Project } from "./project.entity";
+  ArchiveProject,
+  CreateProject,
+  ProjectCommands,
+  RestoreProject,
+  UpdateProject,
+} from "./project-commands";

@@ -23,7 +23,7 @@ export const colorVars = stylex.defineVars({
   destructive: "oklch(0.577 0.245 27.325)",
   border: "oklch(0.922 0 0)",
   input: "oklch(0.922 0 0)",
-  ring: "oklch(0.708 0 0)",
+  ring: "oklch(0.555 0.163 48.998)",
 } as const);
 
 export const radiusVars = stylex.defineVars({
@@ -57,6 +57,7 @@ export const spacingVars = stylex.defineConsts({
   "1.5": "6px",
   "2": "8px",
   "2.5": "10px",
+  "3": "12px",
   "4": "16px",
   "12": "48px",
 } as const);
