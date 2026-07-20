@@ -18,6 +18,7 @@
   },
   "dependencies": {},
   "devDependencies": {
+    "@ast-grep/cli": "^0.44.1",
     "@effect/language-service": "^0.86.2",
     "@recount/config": "workspace:*",
     "@stylexjs/eslint-plugin": "catalog:react",

@@ -6,7 +6,8 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./tests/index.ts"
   },
   "scripts": {
     "test": "vp test run"

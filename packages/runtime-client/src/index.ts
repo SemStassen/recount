@@ -1,6 +1,3 @@
-export {
-  ProjectClientRuntime,
-  ProjectCommandTransport,
-  ProjectTransportError,
-  projectClientRuntimeLayer,
-} from "./project/project-client-runtime";
+/* oxlint-disable oxc/no-barrel-file */
+
+export * as ProjectClient from "./project/project-client-runtime";

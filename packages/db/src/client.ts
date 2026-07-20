@@ -1,6 +1,7 @@
 import { PgClient } from "@effect/sql-pg";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
-import { Config, Context, Layer, Effect, Redacted } from "effect";
+import { Config, Context, Layer, Effect, Redacted, Schema } from "effect";
+import * as SqlError from "effect/unstable/sql/SqlError";
 import { Pool, types } from "pg";
 
 export class PgPool extends Context.Service<PgPool, Pool>()(
@@ -53,13 +54,26 @@ const PgClientLayer = PgClient.layerFrom(
 
 type DrizzleDb = PgDrizzle.EffectPgDatabase;
 
+type WithTransaction = <A, E, R>(
+  effect: Effect.Effect<A, E, R>
+) => Effect.Effect<A, E | DatabaseError, R>;
+
+export class DatabaseError extends Schema.TaggedErrorClass<DatabaseError>()(
+  "db/DatabaseError",
+  { cause: Schema.Unknown }
+) {}
+
+const mapTransactionError = <E>(error: E | SqlError.SqlError) =>
+  SqlError.isSqlError(error) ? new DatabaseError({ cause: error }) : error;
+
 export class Database extends Context.Service<
   Database,
   {
     drizzle: DrizzleDb;
     pgPool: Pool;
+    withTransaction: WithTransaction;
   }
->()("@recount/runtime-server/Database") {
+>()("@recount/db/Database") {
   static readonly layer = Layer.effect(
     Database,
     Effect.gen(function* () {
@@ -71,6 +85,10 @@ export class Database extends Context.Service<
       return Database.of({
         drizzle: db,
         pgPool: pool,
+        withTransaction: (effect) =>
+          db
+            .transaction(() => effect)
+            .pipe(Effect.mapError(mapTransactionError)),
       });
     })
   ).pipe(Layer.provide(PgClientLayer), Layer.provide(PgPool.Layer));

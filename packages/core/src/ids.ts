@@ -6,8 +6,8 @@ const UUIDV7 = <B extends string>(identifier: B) =>
 export type UserId = typeof UserId.Type;
 export const UserId = UUIDV7("UserId");
 
-export type SessionId = typeof UserId.Type;
-export const SessionId = UUIDV7("UserId");
+export type SessionId = typeof SessionId.Type;
+export const SessionId = UUIDV7("SessionId");
 
 export type WorkspaceId = typeof WorkspaceId.Type;
 export const WorkspaceId = UUIDV7("WorkspaceId");

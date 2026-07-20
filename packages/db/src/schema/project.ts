@@ -15,7 +15,7 @@ export const projectsTable = pgTable("projects", {
     .notNull(),
   // Columns
   name: text("name").notNull(),
-  isBillable: boolean("is_billable").notNull(),
+  isBillable: boolean("is_billable").default(false).notNull(),
   notes: jsonb("notes"),
   ...archivedAtColumn(),
   ...metadataColumns(),

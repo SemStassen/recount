@@ -35,7 +35,7 @@ export class WorkspaceMemberModule extends Context.Service<
             const workspaceMemberDraft =
               yield* WorkspaceMember.makeEffect(workspaceMember);
 
-            return yield* workspaceMemberRepo.insert(workspaceMember);
+            return yield* workspaceMemberRepo.insert(workspaceMemberDraft);
           },
           Effect.catchTags({
             SchemaError: (e) =>

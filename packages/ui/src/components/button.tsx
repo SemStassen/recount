@@ -81,3 +81,5 @@ export function Button({
     />
   );
 }
+
+export { ButtonPrimitive };
