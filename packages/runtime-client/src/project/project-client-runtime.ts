@@ -6,7 +6,6 @@ import {
   ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
-  ProjectScope,
   RestoreProject,
   UpdateProject,
 } from "@recount/project";
@@ -97,7 +96,6 @@ export const make = (
   initialProjects: ReadonlyArray<Project> = []
 ) =>
   Effect.gen(function* () {
-    const scope = ProjectScope.make({ workspaceId });
     const transport = yield* Transport;
     const state = yield* SubscriptionRef.make<State>({
       authoritative: initialProjects.filter(
@@ -205,7 +203,7 @@ export const make = (
           const command = yield* CreateProject.Command.makeEffect(decoded);
           return yield* submit(
             command.projectId,
-            (commands) => commands.create({ command, scope }),
+            (commands) => commands.create({ workspaceId, command }),
             transport
               .createProject(command)
               .pipe(
@@ -222,7 +220,7 @@ export const make = (
           )(input);
           return yield* submit(
             command.projectId,
-            (commands) => commands.update({ command, scope }),
+            (commands) => commands.update({ workspaceId, command }),
             transport
               .updateProject(command)
               .pipe(
@@ -239,7 +237,7 @@ export const make = (
           )(input);
           return yield* submit(
             command.projectId,
-            (commands) => commands.archive({ command, scope }),
+            (commands) => commands.archive({ workspaceId, command }),
             transport
               .archiveProject(command)
               .pipe(
@@ -256,7 +254,7 @@ export const make = (
           )(input);
           return yield* submit(
             command.projectId,
-            (commands) => commands.restore({ command, scope }),
+            (commands) => commands.restore({ workspaceId, command }),
             transport
               .restoreProject(command)
               .pipe(

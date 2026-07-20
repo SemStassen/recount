@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProjectId, WorkspaceId } from "@recount/core";
+import { ProjectId, RepositoryError, WorkspaceId } from "@recount/core";
 import {
   ArchiveProject,
   CreateProject,
@@ -26,7 +26,6 @@ const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000003");
 const otherProjectId = decode(ProjectId)(
   "01890f47-7c00-7000-8000-000000000004"
 );
-const scope = { workspaceId };
 const archivedAt = DateTime.makeUnsafe("2026-07-14T12:00:00Z");
 
 const makeProject = (input: {
@@ -50,23 +49,25 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
     const writes = yield* Ref.make(0);
     const lastPatch = yield* Ref.make(Option.none<typeof Project.patch.Type>());
 
-    const find = (requestedScope: typeof scope, id: Project["id"]) =>
+    const find = (
+      requestedWorkspaceId: Project["workspaceId"],
+      id: Project["id"]
+    ) =>
       Ref.get(projects).pipe(
         Effect.map((all) =>
           all.find(
             (project) =>
-              project.workspaceId === requestedScope.workspaceId &&
-              project.id === id
+              project.workspaceId === requestedWorkspaceId && project.id === id
           )
         )
       );
 
     const get: ProjectRepository["Service"]["get"] = ({
-      scope: requestedScope,
+      workspaceId: requestedWorkspaceId,
       projectId: id,
     }) =>
       Effect.gen(function* () {
-        const project = yield* find(requestedScope, id);
+        const project = yield* find(requestedWorkspaceId, id);
         if (project === undefined) {
           return yield* Effect.fail(
             new ProjectNotFoundError({ projectId: id })
@@ -77,8 +78,15 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
 
     const adapter = {
       get,
-      insert: ({ project }) =>
+      insert: ({ workspaceId: requestedWorkspaceId, project }) =>
         Effect.gen(function* () {
+          if (project.workspaceId !== requestedWorkspaceId) {
+            return yield* Effect.fail(
+              new RepositoryError({
+                cause: "Project does not belong to the current Workspace",
+              })
+            );
+          }
           const all = yield* Ref.get(projects);
           if (all.some((candidate) => candidate.id === project.id)) {
             return yield* Effect.fail(
@@ -91,14 +99,16 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
           yield* Ref.update(writes, (count) => count + 1);
           return project;
         }),
-      update: ({ scope: requestedScope, projectId: id, patch }) =>
+      update: ({ workspaceId: requestedWorkspaceId, projectId: id, patch }) =>
         Effect.gen(function* () {
-          const current = yield* get({ scope: requestedScope, projectId: id });
+          const current = yield* get({
+            workspaceId: requestedWorkspaceId,
+            projectId: id,
+          });
           const updated = Project.applyPatch(current, patch);
           yield* Ref.update(projects, (all) =>
             all.map((project) =>
-              project.workspaceId === requestedScope.workspaceId &&
-              project.id === id
+              project.workspaceId === requestedWorkspaceId && project.id === id
                 ? updated
                 : project
             )
@@ -223,7 +233,7 @@ describe("ProjectCommands", () => {
           name: "Duplicate",
         });
         const result = yield* fixture.commands
-          .create({ command, scope })
+          .create({ workspaceId, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
@@ -242,7 +252,10 @@ describe("ProjectCommands", () => {
           projectId,
           patch: { name: "Client work" },
         });
-        const project = yield* fixture.commands.update({ command, scope });
+        const project = yield* fixture.commands.update({
+          workspaceId,
+          command,
+        });
 
         assert.strictEqual(project.name, "Client work");
         assert.isFalse(project.isBillable);
@@ -262,7 +275,10 @@ describe("ProjectCommands", () => {
           projectId,
           patch: {},
         });
-        const project = yield* fixture.commands.update({ command, scope });
+        const project = yield* fixture.commands.update({
+          workspaceId,
+          command,
+        });
 
         assert.strictEqual(project, current);
         assert.strictEqual(yield* fixture.writes, 0);
@@ -276,7 +292,7 @@ describe("ProjectCommands", () => {
           projectId,
           patch: { name: "Internal" },
         });
-        yield* fixture.commands.update({ command, scope });
+        yield* fixture.commands.update({ workspaceId, command });
 
         assert.strictEqual(yield* fixture.writes, 1);
       })
@@ -290,7 +306,7 @@ describe("ProjectCommands", () => {
           patch: { name: "Missing" },
         });
         const result = yield* fixture.commands
-          .update({ command, scope })
+          .update({ workspaceId, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
@@ -315,7 +331,7 @@ describe("ProjectCommands", () => {
           Effect.provideService(ProjectRepository, repository)
         );
         const result = yield* commands
-          .update({ command, scope })
+          .update({ workspaceId, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
@@ -335,8 +351,8 @@ describe("ProjectCommands", () => {
           projectId,
         });
         const archiveResult = yield* archivedFixture.commands.archive({
+          workspaceId,
           command: archive,
-          scope,
         });
 
         const active = makeProject({});
@@ -345,8 +361,8 @@ describe("ProjectCommands", () => {
           projectId,
         });
         const restoreResult = yield* activeFixture.commands.restore({
+          workspaceId,
           command: restore,
-          scope,
         });
 
         assert.strictEqual(archiveResult, archived);

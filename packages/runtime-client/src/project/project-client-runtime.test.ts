@@ -33,7 +33,6 @@ const secondProjectId = decode(ProjectId)(
 const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-000000000004"
 );
-
 const projectFromCreate = (command: typeof CreateProject.Command.Type) =>
   Project.make({
     id: command.projectId,
@@ -165,6 +164,27 @@ describe("project client runtime", () => {
       }).pipe(Effect.provide(layer));
     })
   );
+
+  it.effect("uses the Workspace captured by the client runtime", () => {
+    const layer = ProjectClient.layer(workspaceId).pipe(
+      Layer.provide(
+        transportLayer({
+          createProject: (command) =>
+            Effect.succeed(projectFromCreate(command)),
+        })
+      )
+    );
+
+    return Effect.gen(function* () {
+      const client = yield* ProjectClient.Runtime;
+      const created = yield* client.createProject({
+        projectId,
+        name: "Scoped",
+      });
+
+      assert.strictEqual(created.workspaceId, workspaceId);
+    }).pipe(Effect.provide(layer));
+  });
 
   it.effect("rolls back a prediction after an authoritative not-found", () =>
     Effect.gen(function* () {

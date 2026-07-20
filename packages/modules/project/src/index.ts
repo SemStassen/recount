@@ -5,7 +5,7 @@ export {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
 } from "./project-errors";
-export { ProjectRepository, ProjectScope } from "./project-repository.service";
+export { ProjectRepository } from "./project-repository.service";
 export {
   ArchiveProject,
   CreateProject,

@@ -12,6 +12,7 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@recount/authorization": "workspace:*",
     "@recount/core": "workspace:*",
     "@recount/db": "workspace:*",
     "@recount/project": "workspace:*",

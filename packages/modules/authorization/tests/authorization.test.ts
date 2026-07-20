@@ -1,0 +1,74 @@
+import { assert, describe, it } from "@effect/vitest";
+import {
+  Authorization,
+  AuthorizationDeniedError,
+  Permission,
+  Permissions,
+} from "@recount/authorization";
+import { WorkspaceRole } from "@recount/core";
+import { Effect, Result, Schema } from "effect";
+
+const projectPermissions = Object.values(Permissions.Project);
+
+const requireAs = (role: WorkspaceRole, permission: Permission) =>
+  Effect.gen(function* () {
+    const authorization = yield* Authorization;
+    return yield* authorization.require({ permission, role });
+  }).pipe(Effect.provide(Authorization.layer));
+
+describe("Authorization", () => {
+  for (const role of ["Owner", "Admin"] as const) {
+    it.effect(`${role} can manage Projects`, () =>
+      Effect.forEach(
+        projectPermissions,
+        (permission) => requireAs(WorkspaceRole.make(role), permission),
+        { concurrency: "unbounded", discard: true }
+      )
+    );
+  }
+
+  it.effect("Member can list available Projects only", () =>
+    Effect.gen(function* () {
+      const role = WorkspaceRole.make("Member");
+      yield* requireAs(role, Permissions.Project.View);
+
+      for (const permission of projectPermissions) {
+        if (permission === Permissions.Project.View) {
+          continue;
+        }
+
+        const result = yield* requireAs(role, permission).pipe(Effect.result);
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, AuthorizationDeniedError);
+          assert.strictEqual(result.failure.permission, permission);
+        }
+      }
+    })
+  );
+
+  it.effect("denies permissions outside the configured capabilities", () =>
+    Effect.gen(function* () {
+      const permission = Permission.make("tracked-time:create");
+      const result = yield* requireAs(
+        WorkspaceRole.make("Owner"),
+        permission
+      ).pipe(Effect.result);
+
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert.strictEqual(result.failure.permission, permission);
+      }
+    })
+  );
+
+  it.effect("rejects permissions outside the resource:operation grammar", () =>
+    Effect.gen(function* () {
+      const result = yield* Schema.decodeUnknownEffect(Permission)(
+        "project"
+      ).pipe(Effect.result);
+
+      assert.isTrue(Result.isFailure(result));
+    })
+  );
+});

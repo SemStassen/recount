@@ -1,11 +1,10 @@
-import { RepositoryError } from "@recount/core";
+import { RepositoryError, WorkspaceId } from "@recount/core";
 import { Database, projectsTable } from "@recount/db";
 import {
   Project,
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
-  ProjectScope,
 } from "@recount/project";
 import { and, eq } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -40,18 +39,18 @@ export const layer = Layer.effect(
 
     const getProject = SqlSchema.findOne({
       Request: Schema.Struct({
-        scope: ProjectScope,
+        workspaceId: WorkspaceId,
         projectId: Project.fields.id,
       }),
       Result: ProjectRow,
-      execute: ({ scope, projectId }) =>
+      execute: ({ workspaceId, projectId }) =>
         database.drizzle
           .select()
           .from(projectsTable)
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, scope.workspaceId)
+              eq(projectsTable.workspaceId, workspaceId)
             )
           )
           .limit(1)
@@ -72,19 +71,19 @@ export const layer = Layer.effect(
 
     const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
-        scope: ProjectScope,
+        workspaceId: WorkspaceId,
         projectId: Project.fields.id,
         patch: ProjectRowPatch,
       }),
       Result: ProjectRow,
-      execute: ({ scope, projectId, patch }) =>
+      execute: ({ workspaceId, projectId, patch }) =>
         database.drizzle
           .update(projectsTable)
           .set(patch)
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, scope.workspaceId)
+              eq(projectsTable.workspaceId, workspaceId)
             )
           )
           .returning()
@@ -92,18 +91,27 @@ export const layer = Layer.effect(
     });
 
     return ProjectRepository.of({
-      get: ({ scope, projectId }) =>
-        getProject({ scope, projectId }).pipe(
+      get: ({ workspaceId, projectId }) =>
+        getProject({ workspaceId, projectId }).pipe(
           Effect.mapError(mapExistingProjectError(projectId)),
           Effect.map((project) => Project.make(project))
         ),
-      insert: ({ project }) =>
-        insertProject({ project }).pipe(
-          Effect.mapError(mapInsertError(project.id)),
-          Effect.map((result) => Project.make(result))
-        ),
-      update: ({ scope, projectId, patch }) =>
-        updateProject({ scope, projectId, patch }).pipe(
+      insert: ({ workspaceId, project }) =>
+        Effect.gen(function* () {
+          if (project.workspaceId !== workspaceId) {
+            return yield* Effect.fail(
+              new RepositoryError({
+                cause: "Project does not belong to the current Workspace",
+              })
+            );
+          }
+          return yield* insertProject({ project }).pipe(
+            Effect.mapError(mapInsertError(project.id)),
+            Effect.map((result) => Project.make(result))
+          );
+        }),
+      update: ({ workspaceId, projectId, patch }) =>
+        updateProject({ workspaceId, projectId, patch }).pipe(
           Effect.mapError(mapExistingProjectError(projectId)),
           Effect.map((project) => Project.make(project))
         ),

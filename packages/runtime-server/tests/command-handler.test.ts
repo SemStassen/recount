@@ -42,22 +42,25 @@ describe("makeCommandHandler", () => {
         const handle = yield* makeCommandHandler;
         const run = handle(
           Command,
+          (command) => fixture.record(`authorize:${command.value}`),
           (command) =>
-            fixture
-              .record(`authorize:${command.value}`)
-              .pipe(Effect.as({ workspaceId: "workspace-1" })),
-          ({ command, scope }) =>
+            Effect.gen(function* () {
+              assert.isTrue(yield* fixture.inTransaction);
+              yield* fixture.record(`authorize-transaction:${command.value}`);
+            }),
+          (command) =>
             Effect.gen(function* () {
               assert.isTrue(yield* fixture.inTransaction);
               yield* fixture.record("run");
-              return `${scope.workspaceId}:${command.value}`;
+              return command.value;
             })
         );
 
-        assert.strictEqual(yield* run({ value: 42 }), "workspace-1:42");
+        assert.strictEqual(yield* run({ value: 42 }), 42);
         assert.deepStrictEqual(yield* fixture.events, [
           "authorize:42",
           "transaction",
+          "authorize-transaction:42",
           "run",
         ]);
       }).pipe(Effect.provide(fixture.layer));
@@ -72,7 +75,8 @@ describe("makeCommandHandler", () => {
         const handle = yield* makeCommandHandler;
         const result = yield* handle(
           Command,
-          () => fixture.record("authorize").pipe(Effect.as("scope")),
+          () => fixture.record("authorize"),
+          () => Effect.void,
           () => Effect.void
         )({
           value: "invalid",
@@ -96,6 +100,7 @@ describe("makeCommandHandler", () => {
             fixture
               .record("authorize")
               .pipe(Effect.andThen(Effect.fail("denied" as const))),
+          () => Effect.void,
           () => Effect.void
         )({
           value: 42,
@@ -103,6 +108,32 @@ describe("makeCommandHandler", () => {
 
         assert.isTrue(Result.isFailure(result));
         assert.deepStrictEqual(yield* fixture.events, ["authorize"]);
+      }).pipe(Effect.provide(fixture.layer));
+    })
+  );
+
+  it.effect("can reject authorization inside the transaction", () =>
+    Effect.gen(function* () {
+      const fixture = yield* makeFixture();
+
+      return yield* Effect.gen(function* () {
+        const handle = yield* makeCommandHandler;
+        const result = yield* handle(
+          Command,
+          () => fixture.record("authorize"),
+          () =>
+            fixture
+              .record("authorize-transaction")
+              .pipe(Effect.andThen(Effect.fail("denied" as const))),
+          () => fixture.record("run")
+        )({ value: 42 }).pipe(Effect.result);
+
+        assert.isTrue(Result.isFailure(result));
+        assert.deepStrictEqual(yield* fixture.events, [
+          "authorize",
+          "transaction",
+          "authorize-transaction",
+        ]);
       }).pipe(Effect.provide(fixture.layer));
     })
   );

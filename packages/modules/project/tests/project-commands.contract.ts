@@ -17,7 +17,6 @@ import * as TestClock from "effect/testing/TestClock";
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-200000000001");
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-200000000002");
-const scope = { workspaceId };
 const archiveTime = Date.parse("2026-07-17T12:00:00Z");
 
 export interface ProjectCommandsHarness {
@@ -61,7 +60,7 @@ export const projectCommandsContract = (
           name: "Internal",
         });
 
-        const created = yield* commands.create({ command, scope });
+        const created = yield* commands.create({ workspaceId, command });
 
         assert.strictEqual(created.id, projectId);
         assert.strictEqual(created.workspaceId, workspaceId);
@@ -83,7 +82,7 @@ export const projectCommandsContract = (
           patch: { name: "Client work", isBillable: true },
         });
 
-        const updated = yield* commands.update({ command, scope });
+        const updated = yield* commands.update({ workspaceId, command });
 
         assert.strictEqual(updated.name, "Client work");
         assert.isTrue(updated.isBillable);
@@ -101,7 +100,10 @@ export const projectCommandsContract = (
           projectId,
         });
 
-        const archived = yield* commands.archive({ command: archive, scope });
+        const archived = yield* commands.archive({
+          workspaceId,
+          command: archive,
+        });
 
         assert.isNotNull(archived.archivedAt);
         if (archived.archivedAt !== null) {
@@ -114,7 +116,10 @@ export const projectCommandsContract = (
         const restore = yield* RestoreProject.Command.makeEffect({
           projectId,
         });
-        const restored = yield* commands.restore({ command: restore, scope });
+        const restored = yield* commands.restore({
+          workspaceId,
+          command: restore,
+        });
 
         assert.isNull(restored.archivedAt);
         assert.deepStrictEqual(yield* harness.projects, [restored]);
@@ -136,8 +141,8 @@ export const projectCommandsContract = (
             projectId,
           });
           const archiveResult = yield* archivedCommands.archive({
+            workspaceId,
             command: archive,
-            scope,
           });
 
           const active = makeProject({});
@@ -147,8 +152,8 @@ export const projectCommandsContract = (
             projectId,
           });
           const restoreResult = yield* activeCommands.restore({
+            workspaceId,
             command: restore,
-            scope,
           });
 
           assert.deepStrictEqual(archiveResult, archived);
@@ -169,7 +174,7 @@ export const projectCommandsContract = (
           name: "Duplicate",
         });
         const duplicate = yield* duplicateCommands
-          .create({ command: create, scope })
+          .create({ workspaceId, command: create })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(duplicate));
@@ -184,7 +189,7 @@ export const projectCommandsContract = (
           patch: { name: "Missing" },
         });
         const missing = yield* missingCommands
-          .update({ command: update, scope })
+          .update({ workspaceId, command: update })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(missing));
