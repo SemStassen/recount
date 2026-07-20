@@ -10,20 +10,24 @@ import {
 import { Context, Effect, Layer } from "effect";
 
 import { makeCommandHandler } from "../command-handler";
-import { layer as projectRepositoryLayer } from "./project-repository.layer";
+import { ProjectQueries } from "../project/project-queries";
 
-interface ProjectMutationParams {
+interface ProjectFlowParams {
   readonly workspaceId: WorkspaceId;
   readonly role: WorkspaceRole;
+}
+
+interface ProjectMutationParams extends ProjectFlowParams {
   readonly payload: unknown;
 }
 
-export class ProjectMutations extends Context.Service<ProjectMutations>()(
-  "@recount/runtime-server/ProjectMutations",
+export class ProjectManagementFlows extends Context.Service<ProjectManagementFlows>()(
+  "@recount/runtime-server/ProjectManagementFlows",
   {
     make: Effect.gen(function* () {
       const authorization = yield* Authorization;
       const commands = yield* ProjectCommands;
+      const queries = yield* ProjectQueries;
       const handle = yield* makeCommandHandler;
       const requireManagement = (role: WorkspaceRole) =>
         authorization.require({
@@ -32,6 +36,17 @@ export class ProjectMutations extends Context.Service<ProjectMutations>()(
         });
 
       return {
+        listAvailableProjects: ({ workspaceId, role }: ProjectFlowParams) =>
+          authorization
+            .require({
+              permission: Permissions.Project.View,
+              role,
+            })
+            .pipe(Effect.andThen(queries.available({ workspaceId }))),
+        listAllProjects: ({ workspaceId, role }: ProjectFlowParams) =>
+          requireManagement(role).pipe(
+            Effect.andThen(queries.all({ workspaceId }))
+          ),
         createProject: ({
           workspaceId,
           role,
@@ -81,13 +96,7 @@ export class ProjectMutations extends Context.Service<ProjectMutations>()(
   }
 ) {
   static readonly layer = Layer.effect(
-    ProjectMutations,
-    ProjectMutations.make
-  ).pipe(
-    Layer.provide(Layer.mergeAll(Authorization.layer, ProjectCommands.layer))
-  );
-
-  static readonly layerPostgres = ProjectMutations.layer.pipe(
-    Layer.provide(projectRepositoryLayer)
-  );
+    ProjectManagementFlows,
+    ProjectManagementFlows.make
+  ).pipe(Layer.provide(Authorization.layer));
 }
