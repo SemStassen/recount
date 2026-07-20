@@ -1,3 +1,4 @@
+import { RepositoryError } from "@recount/core";
 import {
   Project,
   ProjectAlreadyExistsError,
@@ -81,13 +82,16 @@ export const makeProjectRepository = (
       pending: [...current.pending, write],
     }));
 
-  const get: ProjectRepository["Service"]["get"] = ({ scope, projectId }) =>
+  const get: ProjectRepository["Service"]["get"] = ({
+    workspaceId,
+    projectId,
+  }) =>
     currentProject(projectId).pipe(
       Effect.flatMap(
         Option.match({
           onNone: () => Effect.fail(new ProjectNotFoundError({ projectId })),
           onSome: (project) =>
-            project.workspaceId === scope.workspaceId
+            project.workspaceId === workspaceId
               ? Effect.succeed(project)
               : Effect.fail(new ProjectNotFoundError({ projectId })),
         })
@@ -96,8 +100,15 @@ export const makeProjectRepository = (
 
   return ProjectRepository.of({
     get,
-    insert: ({ project }) =>
+    insert: ({ workspaceId, project }) =>
       Effect.gen(function* () {
+        if (project.workspaceId !== workspaceId) {
+          return yield* Effect.fail(
+            new RepositoryError({
+              cause: "Project does not belong to the current Workspace",
+            })
+          );
+        }
         if (Option.isSome(yield* currentProject(project.id))) {
           return yield* Effect.fail(
             new ProjectAlreadyExistsError({
@@ -108,9 +119,9 @@ export const makeProjectRepository = (
         yield* appendPending({ _tag: "Insert", id: pendingId, project });
         return project;
       }),
-    update: ({ scope, projectId, patch }) =>
+    update: ({ workspaceId, projectId, patch }) =>
       Effect.gen(function* () {
-        const current = yield* get({ scope, projectId });
+        const current = yield* get({ workspaceId, projectId });
         const project = Project.applyPatch(current, patch);
         yield* appendPending({
           _tag: "Update",

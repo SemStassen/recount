@@ -1,4 +1,10 @@
-import { EntitySchema, WorkspaceId, WorkspaceMemberId } from "@recount/core";
+import {
+  EntitySchema,
+  UserId,
+  WorkspaceId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/core";
 import { Schema } from "effect";
 
 export class WorkspaceMember extends EntitySchema.Class<WorkspaceMember>(
@@ -8,6 +14,15 @@ export class WorkspaceMember extends EntitySchema.Class<WorkspaceMember>(
   workspaceId: EntitySchema.Field({
     entity: WorkspaceId,
     create: WorkspaceId,
+  }),
+  userId: EntitySchema.Field({
+    entity: UserId,
+    create: UserId,
+  }),
+  role: EntitySchema.Field({
+    entity: WorkspaceRole,
+    create: WorkspaceRole,
+    patch: Schema.optionalKey(WorkspaceRole),
   }),
   displayName: EntitySchema.Field({
     entity: Schema.NonEmptyString,

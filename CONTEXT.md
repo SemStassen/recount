@@ -22,6 +22,9 @@ A User's authenticated interaction with Recount, independent of any Workspace.
 A User's participation in exactly one Workspace and the ownership scope for that User's tracked work. Each Workspace Member belongs to exactly one User.
 _Avoid_: Workspace User, Member
 
+**Workspace Role**:
+The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
+
 **Project**:
 A classification for related work that belongs to exactly one Workspace. Tracked Time may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 

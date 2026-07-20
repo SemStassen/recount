@@ -1,5 +1,7 @@
 export { EntitySchema } from "./entity-schema";
 
+export { SessionContext, type SessionContextShape } from "./context";
+
 export { RepositoryError } from "./errors";
 
 export {
@@ -14,3 +16,5 @@ export {
 } from "./ids";
 
 export { Email, NonEmptyTrimmedString } from "./primitives";
+
+export { WorkspaceRole } from "./workspace-role";

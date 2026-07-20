@@ -107,6 +107,17 @@
         "vite-plus": "catalog:",
       },
     },
+    "packages/modules/authorization": {
+      "name": "@recount/authorization",
+      "dependencies": {
+        "@recount/core": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+        "@recount/config": "workspace:*",
+      },
+    },
     "packages/modules/identity": {
       "name": "@recount/identity",
       "dependencies": {
@@ -145,6 +156,7 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
+        "@effect/vitest": "catalog:effect",
         "@recount/config": "workspace:*",
       },
     },
@@ -173,6 +185,7 @@
     "packages/runtime-server": {
       "name": "@recount/runtime-server",
       "dependencies": {
+        "@recount/authorization": "workspace:*",
         "@recount/core": "workspace:*",
         "@recount/db": "workspace:*",
         "@recount/project": "workspace:*",
@@ -570,6 +583,8 @@
     "@posthog/types": ["@posthog/types@1.393.0", "", {}, "sha512-vzWeEJZ7ERQhFRoQYaP5jzN1JvIu46UJyHXsuv+dTGW2r3sMgREOhNxXLZjmFHwZ8/FOHQoyqqQmXTCXZSfMSg=="],
 
     "@recount/auth": ["@recount/auth@workspace:packages/auth"],
+
+    "@recount/authorization": ["@recount/authorization@workspace:packages/modules/authorization"],
 
     "@recount/backend": ["@recount/backend@workspace:apps/backend"],
 

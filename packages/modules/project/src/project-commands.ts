@@ -1,5 +1,5 @@
 import { NonEmptyTrimmedString, ProjectId } from "@recount/core";
-import type { RepositoryError } from "@recount/core";
+import type { RepositoryError, WorkspaceId } from "@recount/core";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { Model } from "effect/unstable/schema";
 
@@ -8,7 +8,6 @@ import type {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
 } from "./project-errors";
-import type { ProjectScope } from "./project-repository.service";
 import { ProjectRepository } from "./project-repository.service";
 
 type ProjectWrite<E> = Effect.Effect<Project, E | RepositoryError>;
@@ -51,20 +50,20 @@ export const RestoreProject = {
 
 interface ProjectCommandsShape {
   readonly create: (params: {
+    readonly workspaceId: WorkspaceId;
     readonly command: typeof CreateProject.Command.Type;
-    readonly scope: ProjectScope;
   }) => ProjectWrite<ProjectAlreadyExistsError>;
   readonly update: (params: {
+    readonly workspaceId: WorkspaceId;
     readonly command: typeof UpdateProject.Command.Type;
-    readonly scope: ProjectScope;
   }) => ProjectWrite<ProjectNotFoundError>;
   readonly archive: (params: {
+    readonly workspaceId: WorkspaceId;
     readonly command: typeof ArchiveProject.Command.Type;
-    readonly scope: ProjectScope;
   }) => ProjectWrite<ProjectNotFoundError>;
   readonly restore: (params: {
+    readonly workspaceId: WorkspaceId;
     readonly command: typeof RestoreProject.Command.Type;
-    readonly scope: ProjectScope;
   }) => ProjectWrite<ProjectNotFoundError>;
 }
 
@@ -76,19 +75,20 @@ export class ProjectCommands extends Context.Service<
     const projectRepo = yield* ProjectRepository;
 
     return ProjectCommands.of({
-      create: ({ command, scope }) =>
+      create: ({ workspaceId, command }) =>
         projectRepo.insert({
+          workspaceId,
           project: Project.makeNew({
             id: command.projectId,
-            workspaceId: scope.workspaceId,
+            workspaceId,
             name: command.name,
             isBillable: command.isBillable,
           }),
         }),
-      update: ({ command, scope }) =>
+      update: ({ workspaceId, command }) =>
         Effect.gen(function* () {
           const project = yield* projectRepo.get({
-            scope,
+            workspaceId,
             projectId: command.projectId,
           });
 
@@ -98,15 +98,15 @@ export class ProjectCommands extends Context.Service<
           }
 
           return yield* projectRepo.update({
-            scope,
+            workspaceId,
             projectId: command.projectId,
             patch: Project.patch.make(patch),
           });
         }),
-      archive: ({ command, scope }) =>
+      archive: ({ workspaceId, command }) =>
         Effect.gen(function* () {
           const project = yield* projectRepo.get({
-            scope,
+            workspaceId,
             projectId: command.projectId,
           });
 
@@ -116,15 +116,15 @@ export class ProjectCommands extends Context.Service<
 
           const archivedAt = yield* DateTime.now;
           return yield* projectRepo.update({
-            scope,
+            workspaceId,
             projectId: command.projectId,
             patch: Project.patch.make({ archivedAt }),
           });
         }),
-      restore: ({ command, scope }) =>
+      restore: ({ workspaceId, command }) =>
         Effect.gen(function* () {
           const project = yield* projectRepo.get({
-            scope,
+            workspaceId,
             projectId: command.projectId,
           });
 
@@ -133,7 +133,7 @@ export class ProjectCommands extends Context.Service<
           }
 
           return yield* projectRepo.update({
-            scope,
+            workspaceId,
             projectId: command.projectId,
             patch: Project.patch.make({ archivedAt: null }),
           });

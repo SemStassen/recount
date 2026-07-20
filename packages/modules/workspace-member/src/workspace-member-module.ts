@@ -4,6 +4,10 @@ import { Effect, Context, Layer, Schema } from "effect";
 import { WorkspaceMemberRepository } from "./workspace-member-repository.service";
 import { WorkspaceMember } from "./workspace-member.entity";
 
+type WorkspaceMemberCreate = Parameters<
+  typeof WorkspaceMember.create.makeEffect
+>[0];
+
 export class WorkspaceMemberValidationError extends Schema.TaggedErrorClass<WorkspaceMemberValidationError>()(
   "workspace-member/WorkspaceMemberValidationError",
   {
@@ -13,7 +17,7 @@ export class WorkspaceMemberValidationError extends Schema.TaggedErrorClass<Work
 
 interface WorkspaceMemberModuleShape {
   readonly create: (
-    workspaceMember: typeof WorkspaceMember.create.Type
+    workspaceMember: WorkspaceMemberCreate
   ) => Effect.Effect<
     typeof WorkspaceMember.entity.Type,
     RepositoryError | WorkspaceMemberValidationError
@@ -33,7 +37,7 @@ export class WorkspaceMemberModule extends Context.Service<
         create: Effect.fn("workspaceMemberModule.create")(
           function* (workspaceMember) {
             const workspaceMemberDraft =
-              yield* WorkspaceMember.makeEffect(workspaceMember);
+              yield* WorkspaceMember.create.makeEffect(workspaceMember);
 
             return yield* workspaceMemberRepo.insert(workspaceMemberDraft);
           },

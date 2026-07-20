@@ -251,19 +251,21 @@ interface TimeTrackingClient {
 
 ```ts
 interface ProjectMutations {
-  readonly createProject: (
-    command: unknown
-  ) => Effect.Effect<
+  readonly createProject: (params: {
+    readonly workspaceId: WorkspaceId;
+    readonly role: WorkspaceRole;
+    readonly payload: unknown;
+  }) => Effect.Effect<
     Project,
-    Schema.SchemaError | ProjectAlreadyExistsError | ServerError,
-    SessionContext | WorkspaceContext
+    Schema.SchemaError | ProjectAlreadyExistsError | ServerError
   >;
-  readonly updateProject: (
-    command: unknown
-  ) => Effect.Effect<
+  readonly updateProject: (params: {
+    readonly workspaceId: WorkspaceId;
+    readonly role: WorkspaceRole;
+    readonly payload: unknown;
+  }) => Effect.Effect<
     Project,
-    Schema.SchemaError | ProjectNotFoundError | ServerError,
-    SessionContext | WorkspaceContext
+    Schema.SchemaError | ProjectNotFoundError | ServerError
   >;
 }
 ```
@@ -286,7 +288,7 @@ The names align, but the interfaces are not falsely identical:
 
 The generated Effect RPC or HTTP client is a transport adapter behind the client runtime. Calling it directly bypasses optimistic behavior and response reconciliation.
 
-Transport keeps one explicit method per capability command. Protocol-specific authentication and Workspace-membership middleware provide shared `SessionContext` and `WorkspaceContext` services before invoking a handler. `ProjectMutations` accepts unknown payloads, decodes each strict Command schema, enforces operation-specific authorization, opens the authoritative transaction, coordinates required cross-capability invariants through named public services, and invokes `ProjectCommands`. Mutable-data authorization joins the transaction when it must be atomic with the write. There is no capability-wide Command union because no generic dispatcher consumes one, and protocol handlers only extract requests and encode typed Effect results.
+Transport keeps one explicit method per capability command. Protocol-specific authentication and Workspace-membership middleware resolve the Session, trusted Workspace ID, and role before invoking a handler. The handler passes those values explicitly to `ProjectMutations`, which decodes each unknown payload through its strict Command schema, enforces operation-specific authorization, opens the authoritative transaction, coordinates required cross-capability invariants through named public services, and invokes `ProjectCommands`. Mutable-data authorization joins the transaction when it must be atomic with the write. There is no capability-wide Command union because no generic dispatcher consumes one, and protocol handlers only extract requests and encode typed Effect results.
 
 Use one method per semantic operation. Do not create methods per field, a public generic command dispatcher, or a global mediator. `updateProject({ patch })` is one operation; `renameProject` and `changeProjectBillability` are not separate methods unless their behavior, authorization, or consequences become genuinely different.
 
@@ -299,7 +301,7 @@ For Project, the intended mental model is:
 - `project.ts`: entity schema, `EntitySchema` variants, and semantic predicates.
 - `project-errors.ts`: capability-wide semantic errors shared by operations and repository adapters.
 - `project-commands.ts`: four named operation contracts, the explicit `ProjectCommandsShape`, and one direct `ProjectCommands` implementation over the repository.
-- `project-repository.service.ts`: the directly exported, `WorkspaceContext`-scoped repository port, accepted write schema, and pure patch application implemented by runtime adapters.
+- `project-repository.service.ts`: the directly exported, explicitly Workspace-scoped repository port, accepted write schema, and pure patch application implemented by runtime adapters.
 
 ```ts
 // project-commands.ts
@@ -316,9 +318,10 @@ export const UpdateProject = {
 } as const;
 
 interface ProjectCommandsShape {
-  readonly create: (
-    command: typeof CreateProject.Command.Type
-  ) => ProjectWrite<ProjectAlreadyExistsError>;
+  readonly create: (params: {
+    readonly workspaceId: WorkspaceId;
+    readonly command: typeof CreateProject.Command.Type;
+  }) => ProjectWrite<ProjectAlreadyExistsError>;
   // update, archive, restore
 }
 
@@ -330,11 +333,12 @@ export class ProjectCommands extends Context.Service<
     const repository = yield* ProjectRepository;
 
     return ProjectCommands.of({
-      create: (command) =>
-        repository.insert(/* validated Project */),
-      update: (command) =>
+      create: ({ workspaceId, command }) =>
+        repository.insert({ workspaceId, project: /* validated Project */ }),
+      update: ({ workspaceId, command }) =>
         Effect.gen(function* () {
           const project = yield* repository.get({
+            workspaceId,
             projectId: command.projectId,
           });
           // decide and persist
@@ -348,38 +352,38 @@ export class ProjectCommands extends Context.Service<
 }
 ```
 
-The client runtime decodes unknown caller data through `CreateProject.Input`, then calls `CreateProject.Command.makeEffect(input)`. The Command owns the constructor default that generates an omitted Project ID. Schema constructor defaults apply only during construction, so authoritative `Schema.decodeUnknownEffect(CreateProject.Command)` still requires that ID and cannot resample intent. Update, Archive, and Restore expose only Command because no construction step changes their shape. Semantic execution failures use the named capability error classes directly. Normal execution yields `ProjectCommands` and calls `commands.create(command)` under `WorkspaceContext`. Prediction and transport receive the same Command. Add a custom preparation function, generic dispatcher, or Command union only when a concrete consumer proves it necessary.
+The client runtime decodes unknown caller data through `CreateProject.Input`, then calls `CreateProject.Command.makeEffect(input)`. The Command owns the constructor default that generates an omitted Project ID. Schema constructor defaults apply only during construction, so authoritative `Schema.decodeUnknownEffect(CreateProject.Command)` still requires that ID and cannot resample intent. Update, Archive, and Restore expose only Command because no construction step changes their shape. Semantic execution failures use the named capability error classes directly. Normal execution yields `ProjectCommands` and calls `commands.create({ workspaceId, command })`. Prediction and transport receive the same Command. Add a custom preparation function, generic dispatcher, or Command union only when a concrete consumer proves it necessary.
 
 The server does not mirror the client Runtime. `ProjectMutations` is one explicit authoritative write Facade; `ProjectQueries` is a separate read-model service. Production composition privately provides the PostgreSQL repository to `ProjectCommands`, while leaving `Database`, operation policy, and cross-capability services explicit. HTTP, RPC, and CLI handlers map individual Facade methods without changing the application boundary.
 
-The package has one root barrel. It exports `Project`, the named `CreateProject`, `UpdateProject`, `ArchiveProject`, and `RestoreProject` contracts, `ProjectCommands`, capability-wide Project errors, and `ProjectRepository`. Shared `SessionContext` and `WorkspaceContext` tags live in `@recount/core`; there is no separate `ProjectScope` value threaded through calls.
+The package has one root barrel. It exports `Project`, the named `CreateProject`, `UpdateProject`, `ArchiveProject`, and `RestoreProject` contracts, `ProjectCommands`, capability-wide Project errors, and `ProjectRepository`. The methods use the existing branded `WorkspaceId` directly rather than introducing a separate `ProjectScope` value or ambient Workspace service.
 
 Repository methods should prefer one named params object:
 
 ```ts
 readonly get: (
   params: {
+    readonly workspaceId: WorkspaceId;
     readonly projectId: Project["id"];
   }
 ) => Effect.Effect<
   Project,
-  ProjectNotFoundError | RepositoryError,
-  WorkspaceContext
+  ProjectNotFoundError | RepositoryError
 >;
 
 readonly update: (
   params: {
+    readonly workspaceId: WorkspaceId;
     readonly projectId: Project["id"];
     readonly patch: typeof Project.patch.Type;
   }
 ) => Effect.Effect<
   Project,
-  ProjectNotFoundError | RepositoryError,
-  WorkspaceContext
+  ProjectNotFoundError | RepositoryError
 >;
 ```
 
-This keeps callsites readable (`repository.update({ projectId, patch })`) while making Workspace scope a required Effect dependency rather than manually threaded data. Required command-side retrieval uses `get` and fails with `ProjectNotFoundError`. Additional reads belong on this repository only when a command needs them to enforce Project behavior; optional UI lists, search, and reporting use separately named query modules. Cross-capability invariant checks use named public capability operations rather than another capability's repository.
+This keeps callsites readable (`repository.update({ workspaceId, projectId, patch })`) while making Workspace ownership visible in the method interface rather than in every Effect environment. Required command-side retrieval uses `get` and fails with `ProjectNotFoundError`. Additional reads belong on this repository only when a command needs them to enforce Project behavior; optional UI lists, search, and reporting use separately named query modules. Cross-capability invariant checks use named public capability operations rather than another capability's repository.
 
 Keep command-definition helpers private and capability-specific until a second capability proves that a shared abstraction would create leverage.
 
@@ -465,21 +469,23 @@ export const apply = (
 export class TimeTrackingRepository extends Context.Service<
   TimeTrackingRepository,
   {
-    readonly facts: (
-      command: Command
-    ) => Effect.Effect<Facts, RepositoryError, WorkspaceContext>;
+    readonly facts: (params: {
+      readonly workspaceId: WorkspaceId;
+      readonly command: Command;
+    }) => Effect.Effect<Facts, RepositoryError>;
     readonly insert: (params: {
+      readonly workspaceId: WorkspaceId;
       readonly accepted: TrackedTime;
-    }) => Effect.Effect<InsertResult, RepositoryError, WorkspaceContext>;
+    }) => Effect.Effect<InsertResult, RepositoryError>;
   }
 >()("@recount/time-tracking/TimeTrackingRepository") {}
 
-const execute = (command: Command) =>
+const execute = (workspaceId: WorkspaceId, command: Command) =>
   Effect.gen(function* () {
     const repository = yield* TimeTrackingRepository;
-    const facts = yield* repository.facts(command);
+    const facts = yield* repository.facts({ workspaceId, command });
     const accepted = yield* decide(command, facts);
-    return yield* repository.insert({ accepted });
+    return yield* repository.insert({ workspaceId, accepted });
   });
 
 export const TimeTrackingCommands = {
@@ -509,9 +515,8 @@ const startTimer = (input: StartTimer.Input) =>
       startedAt: decoded.startedAt ?? (yield* DateTime.now),
     });
     const prediction = yield* TimeTrackingCommands.startTimer
-      .execute(command)
+      .execute(workspaceId, command)
       .pipe(
-        Effect.provideService(WorkspaceContext, workspaceContext),
         Effect.provideService(TimeTrackingRepository, localRepository),
         Effect.result
       );
@@ -592,13 +597,15 @@ Ordinary Project lists include only Projects for which `Project.isAvailableForAs
 
 ## Authorization
 
-Shared `SessionContext` and `WorkspaceContext` tags live in `@recount/core`, but trust belongs to server composition. Client-provided context is local scope, never a security control.
+`SessionContext` lives in `@recount/core`, but Workspace trust belongs to server composition rather than an ambient service. Capability Facades receive a trusted `workspaceId` and built-in `Owner`, `Admin`, or `Member` role explicitly. Client-provided Workspace IDs or roles are never security controls.
 
-Deterministic permission policies based on domain facts may be shared as direct functions. The server loads and enforces authoritative permission facts. The client may evaluate replicated facts only to improve UX; client permission checks are never security controls.
+The runtime-independent `@recount/authorization` module owns the branded `resource:operation` permission primitive, the central permission catalog, and the flat static Workspace-role grant matrix. Permissions model authority and need not correspond one-for-one with capability methods. The module exposes an `Authorization` Effect service with one Layer, an instance `require` operation, and typed default-deny failures. Runtime-server consumes that service rather than defining permission vocabulary or policy. The client may evaluate replicated facts only to improve UX; client permission checks are never security controls.
 
-Protocol middleware authenticates a Session, provides `SessionContext`, resolves that User's Workspace membership, and provides `WorkspaceContext` with explicitly named `workspaceMemberId`. Capability mutation Facades then enforce operation-specific authorization. Policies based only on established context may run before the transaction; policies that read mutable facts join the authoritative transaction when they must remain atomic with the write.
+Protocol middleware authenticates a Session, resolves that User's Workspace membership, and passes the resulting Workspace ID and role snapshot into each capability call. V1 trusts that per-execution snapshot; fresh role resolution and authorization versioning remain protocol concerns for a later persistence-backed implementation. Capability mutation Facades pass the role explicitly to `Authorization` and require permissions before entering the transaction. The command-handler retains a separate in-transaction policy seam for policies that later read mutable facts and must remain atomic with the write. Query Facades authorize their read operation, including whether archived records may be listed, before accessing persistence.
 
-Commands carry neither trusted actor nor Workspace scope. Context is resolved for each execution rather than captured while constructing a global Layer. Workspace-scoped Effectful application services and I/O ports may require `WorkspaceContext`; Commands, entities' pure behavior, and pure decision functions may not read it.
+Workspace RBAC is grant-only and deliberately flat. Each Workspace Member has exactly one built-in role; there are no custom roles, inheritance, wildcards, direct grants, explicit denies, or conditional policy language. Owner and Admin receive all Project management permissions. Member receives only permission to list active Projects. RBAC answers capability; repositories independently enforce Workspace ownership and any future row-level predicates.
+
+Commands carry neither trusted actor nor Workspace scope. The server resolves access for each execution and passes `workspaceId` and role beside the Command; the client runtime uses the Workspace ID captured when its Workspace-scoped runtime is constructed. Effectful application modules and I/O ports accept scope explicitly in named params objects. Commands, entities' pure behavior, and pure decision functions do not read execution context.
 
 ## Transactions And Concurrency
 
@@ -676,7 +683,7 @@ Test Input decoding, Command construction, and complete command workflows throug
 - Assert boundary behavior through each named operation's Command and any genuinely distinct Input schema, then test workflows through the yielded `ProjectCommands` interface. Do not test private lifecycle decisions directly.
 - Verify no-op behavior, conflict mapping, sparse accepted writes, and domain errors through the command Facade.
 - Maintain one reusable `ProjectRepository` contract suite that tests only repository laws: required retrieval, duplicate handling, sparse patch semantics, and missing entities. Add the real Postgres adapter when database integration fixtures are available.
-- Maintain a separate `ProjectCommands` conformance suite. Given identical repository facts, Clock, `WorkspaceContext`, and Command, every adapter must produce the same Project or tagged domain error. Different replicas or runtime modules are allowed to produce different outcomes.
+- Maintain a separate `ProjectCommands` conformance suite. Given identical repository facts, Clock, `workspaceId`, and Command, every adapter must produce the same Project or tagged domain error. Different replicas or runtime modules are allowed to produce different outcomes.
 
 ### Runtime Module Tests
 
@@ -729,7 +736,7 @@ These names are intentionally conventional so future maintainers can look them u
 
 **Data Mapper** (Patterns of Enterprise Application Architecture): authoritative repository adapters own private row codecs that select, convert, and validate database values as shared entities. Database-specific columns, timestamp representations, and unbranded identifiers do not enter shared entity schemas.
 
-A physically Workspace-scoped client store may omit a redundant `workspaceId` column. Its repository adapter hydrates and validates the shared `Project.workspaceId` ownership fact from `WorkspaceContext`; this is a persistence mapping, not a second client domain model.
+A physically Workspace-scoped client store may omit a redundant `workspaceId` column. Its repository adapter validates the shared `Project.workspaceId` ownership fact against the explicit `workspaceId`; this is a persistence mapping, not a second client domain model.
 
 **Transaction Script** (Patterns of Enterprise Application Architecture): each command execution branch is a small script that loads facts, invokes a transition, and writes. This fits current Project behavior better than a rich object graph or event-sourced decider.
 
@@ -737,7 +744,7 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 **Actor Model**: actors are a runtime coordination option for long-lived owned state, mailbox ordering, timers, or supervision. They are orthogonal to authorization and database transactions: authorization controls permission, transactions provide durable consistency, and actors provide live process ownership. A server runtime may combine them when each has a distinct responsibility; Project does not need an actor merely to serialize transactional row updates.
 
-**Execution Context**: shared `SessionContext` and `WorkspaceContext` Effect services carry authenticated Session identity and authorized Workspace membership through one invocation. Middleware provides them once, Workspace-scoped Effects propagate the requirement, and pure domain code remains context-free.
+**Explicit Execution Scope**: middleware resolves authenticated Session identity and authorized Workspace membership once per invocation. Capability Facades receive the trusted Workspace ID and role as ordinary inputs and pass the minimum required scope to command and repository modules. Pure domain code remains scope-free.
 
 **Functional Core / Imperative Shell**: private decisions and the methods produced by `ProjectCommands.make` form the shared core for Project lifecycle rules and workflows. Runtime-client and runtime-server are imperative shells that provide repository adapters, transactions, authorization, transport, and reconciliation.
 
@@ -796,12 +803,10 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 These were discovered while validating the model and are separate implementation work:
 
-- `SessionContext` and `WorkspaceContext` still need their shared `@recount/core` definitions and protocol middleware providers. `WorkspaceContext` must use the explicit `workspaceMemberId` name rather than an ambiguous member identifier.
-- Project command and repository methods still thread `ProjectScope`; they need to require per-execution `WorkspaceContext`. The current combined server Runtime needs to split into `ProjectMutations` and `ProjectQueries`.
-- `WorkspaceMember` does not yet carry the immutable `userId` required by its domain definition or enforce uniqueness for one participation per `(workspaceId, userId)`.
+- Protocol adapters still need authentication and Workspace-membership middleware that resolve trusted `workspaceId` and role inputs for each request.
+- Workspace Member persistence still needs to enforce uniqueness for one participation per `(workspaceId, userId)` when its table and runtime-server adapter are introduced.
 - `packages/db/src/schema/time-tracking.ts` currently allows only one running Timer globally. It needs ownership by Workspace Member and a partial unique constraint keyed by `workspace_member_id` where `stopped_at IS NULL`.
 - The same table currently lacks Workspace Member and optional Project references required by the glossary.
-- `packages/core/src/ids.ts` currently defines `SessionId` using `UserId`'s type and brand. Session needs its own brand.
 - The existing `workspace` and `workspace-member` repository-backed module packages should move toward the same Facade/export pattern as Project when implementation begins.
 
 ## References
