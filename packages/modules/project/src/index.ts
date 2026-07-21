@@ -7,9 +7,7 @@ export {
 } from "./project-errors";
 export { ProjectRepository } from "./project-repository.service";
 export {
-  ArchiveProject,
   CreateProject,
   ProjectCommands,
-  RestoreProject,
   UpdateProject,
 } from "./project-commands";

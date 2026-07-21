@@ -6,8 +6,6 @@ import {
 } from "@recount/core";
 import { Schema } from "effect";
 
-const ProjectArchivedAt = Schema.NullOr(Schema.DateTimeUtc);
-
 export class Project extends EntitySchema.Class<Project>("Project")({
   id: EntitySchema.UuidV7Create(ProjectId),
   workspaceId: EntitySchema.Field({
@@ -24,10 +22,6 @@ export class Project extends EntitySchema.Class<Project>("Project")({
     create: Schema.optionalKey(Schema.Boolean),
     patch: Schema.optionalKey(Schema.Boolean),
   }),
-  archivedAt: EntitySchema.Field({
-    entity: ProjectArchivedAt,
-    patch: Schema.optionalKey(ProjectArchivedAt),
-  }),
 }) {
   static makeNew(input: {
     readonly id: Project["id"];
@@ -38,16 +32,7 @@ export class Project extends EntitySchema.Class<Project>("Project")({
     return Project.make({
       ...input,
       isBillable: input.isBillable ?? false,
-      archivedAt: null,
     });
-  }
-
-  static isArchived(project: Project): boolean {
-    return project.archivedAt !== null;
-  }
-
-  static isAvailableForAssignment(project: Project): boolean {
-    return !Project.isArchived(project);
   }
 
   static applyPatch(
@@ -59,8 +44,6 @@ export class Project extends EntitySchema.Class<Project>("Project")({
       workspaceId: project.workspaceId,
       name: patch.name ?? project.name,
       isBillable: patch.isBillable ?? project.isBillable,
-      archivedAt:
-        patch.archivedAt === undefined ? project.archivedAt : patch.archivedAt,
     });
   }
 }

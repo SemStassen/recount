@@ -33,7 +33,6 @@ const makeProject = (params: {
     workspaceId: params.workspaceId,
     name: params.name,
     isBillable: false,
-    archivedAt: null,
   });
 
 export const projectRepositoryContract = (
@@ -115,9 +114,13 @@ export const projectRepositoryContract = (
       })
     );
 
-    it.effect("fails updates for a missing Project", () =>
+    it.effect("fails scoped updates without changing a foreign Project", () =>
       Effect.gen(function* () {
-        const harness = yield* makeHarness([]);
+        const foreign = makeProject({
+          workspaceId: otherWorkspaceId,
+          name: "Foreign",
+        });
+        const harness = yield* makeHarness([foreign]);
         const repository = ProjectRepository.of(harness.repository);
         const result = yield* repository
           .update({
@@ -131,6 +134,7 @@ export const projectRepositoryContract = (
         if (Result.isFailure(result)) {
           assert.instanceOf(result.failure, ProjectNotFoundError);
         }
+        assert.deepStrictEqual(yield* harness.projects, [foreign]);
       })
     );
   });

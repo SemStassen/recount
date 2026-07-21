@@ -133,6 +133,3 @@ export const makeProjectRepository = (
       }),
   });
 };
-
-export const availableProjects = (projects: ReadonlyArray<Project>) =>
-  projects.filter((project) => Project.isAvailableForAssignment(project));

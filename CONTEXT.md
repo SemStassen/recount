@@ -26,13 +26,10 @@ _Avoid_: Workspace User, Member
 The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
 
 **Project**:
-A classification for related work that belongs to exactly one Workspace. Tracked Time may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
+A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. Tracked Time may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
-**Active Project**:
-A Project that is available for assignment to new Tracked Time.
-
-**Archived Project**:
-A Project that is no longer available for assignment to new Tracked Time but is retained as the classification of historical Tracked Time. Its metadata may still be corrected.
+**Project Assignment**:
+The relationship assigning Tracked Time to one Project in the same Workspace.
 
 **Tracked Time**:
 A stable record of a Workspace Member's work interval. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry. It retains its identity when it transitions from Timer to Time Entry.
@@ -41,4 +38,4 @@ A stable record of a Workspace Member's work interval. It may be assigned to one
 The running state of Tracked Time: it has started but not stopped. A Workspace Member may have at most one Timer.
 
 **Time Entry**:
-The completed state of Tracked Time: it has both a start and a stop.
+The completed state of Tracked Time: it has both a start and a stop, and its stop is not before its start. A Time Entry may have zero duration when its start and stop are the same instant.

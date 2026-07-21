@@ -6,27 +6,31 @@ export const makeCommandHandler = Effect.gen(function* () {
 
   return <
     Command,
+    Encoded,
+    DecodingServices,
     AuthorizationError,
     AuthorizationRequirements,
     Success,
     Failure,
     Requirements,
-  >(
-    schema: Schema.Codec<Command, unknown>,
-    authorize: (
+  >({
+    schema,
+    payload,
+    authorize,
+    run,
+  }: {
+    readonly schema: Schema.Codec<Command, Encoded, DecodingServices>;
+    readonly payload: Encoded;
+    readonly authorize: (
       command: Command
-    ) => Effect.Effect<void, AuthorizationError, AuthorizationRequirements>,
-    authorizeInTransaction: (
+    ) => Effect.Effect<void, AuthorizationError, AuthorizationRequirements>;
+    readonly run: (
       command: Command
-    ) => Effect.Effect<void, AuthorizationError, AuthorizationRequirements>,
-    run: (command: Command) => Effect.Effect<Success, Failure, Requirements>
-  ) =>
-    (payload: unknown) =>
-      Effect.gen(function* () {
-        const command = yield* Schema.decodeUnknownEffect(schema)(payload);
-        yield* authorize(command);
-        return yield* database.withTransaction(
-          authorizeInTransaction(command).pipe(Effect.andThen(run(command)))
-        );
-      });
+    ) => Effect.Effect<Success, Failure, Requirements>;
+  }) =>
+    Effect.gen(function* () {
+      const command = yield* Schema.decodeEffect(schema)(payload);
+      yield* authorize(command);
+      return yield* database.withTransaction(run(command));
+    });
 });

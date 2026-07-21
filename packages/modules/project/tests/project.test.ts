@@ -1,21 +1,19 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ProjectId, RepositoryError, WorkspaceId } from "@recount/core";
 import {
-  ArchiveProject,
   CreateProject,
   Project,
   ProjectAlreadyExistsError,
   ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
-  RestoreProject,
   UpdateProject,
 } from "@recount/project";
 import {
   projectCommandsContract,
   projectRepositoryContract,
 } from "@recount/project/testing";
-import { DateTime, Effect, Option, Ref, Result, Schema } from "effect";
+import { Effect, Option, Ref, Result, Schema } from "effect";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000001");
@@ -26,21 +24,17 @@ const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000003");
 const otherProjectId = decode(ProjectId)(
   "01890f47-7c00-7000-8000-000000000004"
 );
-const archivedAt = DateTime.makeUnsafe("2026-07-14T12:00:00Z");
-
 const makeProject = (input: {
   readonly id?: Project["id"];
   readonly workspaceId?: Project["workspaceId"];
   readonly name?: string;
   readonly isBillable?: boolean;
-  readonly archivedAt?: Project["archivedAt"];
 }) =>
   Project.make({
     id: input.id ?? projectId,
     workspaceId: input.workspaceId ?? workspaceId,
     name: input.name ?? "Internal",
     isBillable: input.isBillable ?? false,
-    archivedAt: input.archivedAt ?? null,
   });
 
 const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
@@ -179,20 +173,6 @@ describe("ProjectCommands", () => {
         if (Result.isFailure(update)) {
           assert.isTrue(Schema.isSchemaError(update.failure));
         }
-      })
-    );
-
-    it.effect("constructs lifecycle commands", () =>
-      Effect.gen(function* () {
-        const archive = yield* ArchiveProject.Command.makeEffect({
-          projectId,
-        });
-        const restore = yield* RestoreProject.Command.makeEffect({
-          projectId,
-        });
-
-        assert.strictEqual(archive.projectId, projectId);
-        assert.strictEqual(restore.projectId, projectId);
       })
     );
 
@@ -338,37 +318,6 @@ describe("ProjectCommands", () => {
         if (Result.isFailure(result)) {
           assert.instanceOf(result.failure, ProjectNotFoundError);
         }
-      })
-    );
-  });
-
-  describe("lifecycle", () => {
-    it.effect("treats already-satisfied lifecycle commands as no-ops", () =>
-      Effect.gen(function* () {
-        const archived = makeProject({ archivedAt });
-        const archivedFixture = yield* makeRepositoryFixture([archived]);
-        const archive = yield* ArchiveProject.Command.makeEffect({
-          projectId,
-        });
-        const archiveResult = yield* archivedFixture.commands.archive({
-          workspaceId,
-          command: archive,
-        });
-
-        const active = makeProject({});
-        const activeFixture = yield* makeRepositoryFixture([active]);
-        const restore = yield* RestoreProject.Command.makeEffect({
-          projectId,
-        });
-        const restoreResult = yield* activeFixture.commands.restore({
-          workspaceId,
-          command: restore,
-        });
-
-        assert.strictEqual(archiveResult, archived);
-        assert.strictEqual(restoreResult, active);
-        assert.strictEqual(yield* archivedFixture.writes, 0);
-        assert.strictEqual(yield* activeFixture.writes, 0);
       })
     );
   });

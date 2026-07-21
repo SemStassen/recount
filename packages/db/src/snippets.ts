@@ -22,10 +22,3 @@ export const metadataColumns = () => ({
     .$onUpdate(() => new Date())
     .notNull(),
 });
-
-export const archivedAtColumn = () => ({
-  archivedAt: timestamp("archived_at", {
-    withTimezone: true,
-    precision: 0,
-  }),
-});
