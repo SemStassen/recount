@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
   RepositoryError,
-  TrackedTimeId,
+  TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
@@ -9,9 +9,9 @@ import {
   TimeEntry,
   StopBeforeStartError,
   Timer,
-  TrackedTime,
-  TrackedTimeAlreadyExistsError,
-  TrackedTimeNotFoundError,
+  TimeRecord,
+  TimeRecordAlreadyExistsError,
+  TimeRecordNotFoundError,
   TimerAlreadyRunningError,
   TimeTrackingRepository,
 } from "@recount/time-tracking";
@@ -26,18 +26,18 @@ const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-200000000001");
 const workspaceMemberId = decode(WorkspaceMemberId)(
   "01890f47-7c00-7000-8000-200000000002"
 );
-const domainTrackedTimeId = decode(TrackedTimeId)(
+const domainTimeRecordId = decode(TimeRecordId)(
   "01890f47-7c00-7000-8000-200000000003"
 );
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const makeTimeEntry = (input: Omit<TimeEntry, "_tag">) =>
   decode(TimeEntry.schema)({ _tag: "TimeEntry", ...input });
 
-describe("TrackedTime domain variants", () => {
+describe("TimeRecord domain variants", () => {
   it.effect("constructs and decodes Timer without a stoppedAt property", () =>
     Effect.gen(function* () {
       const timer = Timer.make({
-        id: domainTrackedTimeId,
+        id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
@@ -46,9 +46,9 @@ describe("TrackedTime domain variants", () => {
       const timerHasNoStoppedAt: "stoppedAt" extends keyof Timer
         ? false
         : true = true;
-      const decoded = yield* Schema.decodeUnknownEffect(TrackedTime)({
+      const decoded = yield* Schema.decodeUnknownEffect(TimeRecord)({
         _tag: "Timer",
-        id: domainTrackedTimeId,
+        id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
@@ -61,8 +61,8 @@ describe("TrackedTime domain variants", () => {
       assert.isFalse("stoppedAt" in timer);
       assert.isFalse("stoppedAt" in decoded);
       assert.isTrue(Schema.is(Timer)(timer));
-      assert.isTrue(Schema.is(TrackedTime)(timer));
-      assert.isTrue(TrackedTime.isTimer(decoded));
+      assert.isTrue(Schema.is(TimeRecord)(timer));
+      assert.isTrue(TimeRecord.isTimer(decoded));
     })
   );
 
@@ -70,7 +70,7 @@ describe("TrackedTime domain variants", () => {
     Effect.gen(function* () {
       const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
       const timeEntry = makeTimeEntry({
-        id: domainTrackedTimeId,
+        id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
@@ -83,7 +83,7 @@ describe("TrackedTime domain variants", () => {
         : true = true;
       const missingStop = yield* TimeEntry.decode({
         _tag: "TimeEntry",
-        id: domainTrackedTimeId,
+        id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
@@ -91,7 +91,7 @@ describe("TrackedTime domain variants", () => {
       }).pipe(Effect.result);
       const nullStop = yield* TimeEntry.decode({
         _tag: "TimeEntry",
-        id: domainTrackedTimeId,
+        id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
@@ -103,8 +103,8 @@ describe("TrackedTime domain variants", () => {
       assert.isTrue(stoppedAtIsRequired);
       assert.deepStrictEqual(timeEntry.stoppedAt, stoppedAt);
       assert.deepStrictEqual(patch, { stoppedAt });
-      assert.isTrue(Schema.is(TrackedTime)(timeEntry));
-      assert.isTrue(TrackedTime.isTimeEntry(timeEntry));
+      assert.isTrue(Schema.is(TimeRecord)(timeEntry));
+      assert.isTrue(TimeRecord.isTimeEntry(timeEntry));
       assert.isTrue(Result.isFailure(missingStop));
       assert.isTrue(Result.isFailure(nullStop));
     })
@@ -116,7 +116,7 @@ describe("TrackedTime domain variants", () => {
       Effect.gen(function* () {
         const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
         const created = yield* TimeEntry.create({
-          id: domainTrackedTimeId,
+          id: domainTimeRecordId,
           workspaceId,
           workspaceMemberId,
           projectId: null,
@@ -126,7 +126,7 @@ describe("TrackedTime domain variants", () => {
         const encoded = yield* Schema.encodeEffect(TimeEntry.schema)(created);
         const decoded = yield* TimeEntry.decode(encoded);
         const rejected = yield* TimeEntry.create({
-          id: domainTrackedTimeId,
+          id: domainTimeRecordId,
           workspaceId,
           workspaceMemberId,
           projectId: null,
@@ -143,37 +143,37 @@ describe("TrackedTime domain variants", () => {
       })
   );
 
-  it.effect("completes a Timer without changing its retained facts", () =>
+  it.effect("stops a Timer without changing its retained facts", () =>
     Effect.gen(function* () {
       const timer = Timer.make({
-        id: domainTrackedTimeId,
+        id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
         startedAt,
       });
-      const completed = yield* TimeEntry.complete(timer, startedAt);
+      const stopped = yield* Timer.stop(timer, startedAt);
 
-      assert.strictEqual(completed.id, timer.id);
-      assert.strictEqual(completed.workspaceId, timer.workspaceId);
-      assert.strictEqual(completed.workspaceMemberId, timer.workspaceMemberId);
-      assert.strictEqual(completed.projectId, timer.projectId);
-      assert.strictEqual(completed.startedAt, timer.startedAt);
-      assert.strictEqual(completed.stoppedAt, timer.startedAt);
+      assert.strictEqual(stopped.id, timer.id);
+      assert.strictEqual(stopped.workspaceId, timer.workspaceId);
+      assert.strictEqual(stopped.workspaceMemberId, timer.workspaceMemberId);
+      assert.strictEqual(stopped.projectId, timer.projectId);
+      assert.strictEqual(stopped.startedAt, timer.startedAt);
+      assert.strictEqual(stopped.stoppedAt, timer.startedAt);
     })
   );
 
-  it.effect("merges a complete correction before validating its interval", () =>
+  it.effect("merges an update before validating its interval", () =>
     Effect.gen(function* () {
       const timeEntry = makeTimeEntry({
-        id: domainTrackedTimeId,
+        id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
         startedAt,
         stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
       });
-      const corrected = yield* TimeEntry.correct(
+      const updated = yield* TimeEntry.update(
         timeEntry,
         TimeEntry.patch.make({
           projectId: null,
@@ -181,7 +181,7 @@ describe("TrackedTime domain variants", () => {
           stoppedAt: DateTime.makeUnsafe("2026-07-20T12:00:00Z"),
         })
       );
-      const rejected = yield* TimeEntry.correct(
+      const rejected = yield* TimeEntry.update(
         timeEntry,
         TimeEntry.patch.make({
           startedAt: DateTime.makeUnsafe("2026-07-20T10:00:01Z"),
@@ -189,11 +189,11 @@ describe("TrackedTime domain variants", () => {
       ).pipe(Effect.result);
 
       assert.deepStrictEqual(
-        corrected.startedAt,
+        updated.startedAt,
         DateTime.makeUnsafe("2026-07-20T11:00:00Z")
       );
       assert.deepStrictEqual(
-        corrected.stoppedAt,
+        updated.stoppedAt,
         DateTime.makeUnsafe("2026-07-20T12:00:00Z")
       );
       assert.isTrue(Result.isFailure(rejected));
@@ -209,7 +209,7 @@ describe("TrackedTime domain variants", () => {
       Effect.gen(function* () {
         const decoded = yield* TimeEntry.decode({
           _tag: "TimeEntry",
-          id: domainTrackedTimeId,
+          id: domainTimeRecordId,
           workspaceId,
           workspaceMemberId,
           projectId: null,
@@ -222,55 +222,55 @@ describe("TrackedTime domain variants", () => {
   );
 });
 
-const makeHarness = (initial: ReadonlyArray<TrackedTime>) =>
+const makeHarness = (initial: ReadonlyArray<TimeRecord>) =>
   Effect.gen(function* () {
-    const trackedTimes = yield* Ref.make(initial);
+    const timeRecords = yield* Ref.make(initial);
     const repository = TimeTrackingRepository.of({
-      deleteTimeEntry: ({ scope, trackedTimeId }) =>
+      deleteTimeEntry: ({ scope, timeRecordId }) =>
         Effect.gen(function* () {
-          const current = yield* repository.get({ scope, trackedTimeId });
-          if (TrackedTime.isTimer(current)) {
+          const current = yield* repository.get({ scope, timeRecordId });
+          if (TimeRecord.isTimer(current)) {
             return yield* Effect.fail(
               new RepositoryError({ cause: "Expected a Time Entry" })
             );
           }
-          yield* Ref.update(trackedTimes, (all) =>
+          yield* Ref.update(timeRecords, (all) =>
             all.filter(
               (candidate) =>
                 candidate.workspaceId !== scope.workspaceId ||
                 candidate.workspaceMemberId !== scope.workspaceMemberId ||
-                candidate.id !== trackedTimeId
+                candidate.id !== timeRecordId
             )
           );
           return current;
         }),
-      findRunning: ({ scope }) =>
-        Ref.get(trackedTimes).pipe(
+      findTimer: ({ scope }) =>
+        Ref.get(timeRecords).pipe(
           Effect.map((all) =>
             Option.fromNullishOr(
               all.find(
                 (candidate): candidate is Timer =>
                   candidate.workspaceId === scope.workspaceId &&
                   candidate.workspaceMemberId === scope.workspaceMemberId &&
-                  TrackedTime.isTimer(candidate)
+                  TimeRecord.isTimer(candidate)
               )
             )
           )
         ),
-      get: ({ scope, trackedTimeId }) =>
+      get: ({ scope, timeRecordId }) =>
         Effect.gen(function* () {
-          const trackedTime = (yield* Ref.get(trackedTimes)).find(
+          const timeRecord = (yield* Ref.get(timeRecords)).find(
             (candidate) =>
               candidate.workspaceId === scope.workspaceId &&
               candidate.workspaceMemberId === scope.workspaceMemberId &&
-              candidate.id === trackedTimeId
+              candidate.id === timeRecordId
           );
-          if (trackedTime === undefined) {
+          if (timeRecord === undefined) {
             return yield* Effect.fail(
-              new TrackedTimeNotFoundError({ trackedTimeId })
+              new TimeRecordNotFoundError({ timeRecordId })
             );
           }
-          return trackedTime;
+          return timeRecord;
         }),
       insertTimeEntry: ({ scope, timeEntry }) =>
         Effect.gen(function* () {
@@ -279,18 +279,18 @@ const makeHarness = (initial: ReadonlyArray<TrackedTime>) =>
             timeEntry.workspaceMemberId !== scope.workspaceMemberId
           ) {
             return yield* Effect.fail(
-              new RepositoryError({ cause: "Tracked Time ownership mismatch" })
+              new RepositoryError({ cause: "Time Record ownership mismatch" })
             );
           }
-          const all = yield* Ref.get(trackedTimes);
+          const all = yield* Ref.get(timeRecords);
           if (all.some((candidate) => candidate.id === timeEntry.id)) {
             return yield* Effect.fail(
-              new TrackedTimeAlreadyExistsError({
-                trackedTimeId: timeEntry.id,
+              new TimeRecordAlreadyExistsError({
+                timeRecordId: timeEntry.id,
               })
             );
           }
-          yield* Ref.set(trackedTimes, [...all, timeEntry]);
+          yield* Ref.set(timeRecords, [...all, timeEntry]);
           return timeEntry;
         }),
       insertTimer: ({ scope, timer }) =>
@@ -300,14 +300,14 @@ const makeHarness = (initial: ReadonlyArray<TrackedTime>) =>
             timer.workspaceMemberId !== scope.workspaceMemberId
           ) {
             return yield* Effect.fail(
-              new RepositoryError({ cause: "Tracked Time ownership mismatch" })
+              new RepositoryError({ cause: "Time Record ownership mismatch" })
             );
           }
-          const all = yield* Ref.get(trackedTimes);
+          const all = yield* Ref.get(timeRecords);
           if (all.some((candidate) => candidate.id === timer.id)) {
             return yield* Effect.fail(
-              new TrackedTimeAlreadyExistsError({
-                trackedTimeId: timer.id,
+              new TimeRecordAlreadyExistsError({
+                timeRecordId: timer.id,
               })
             );
           }
@@ -315,56 +315,56 @@ const makeHarness = (initial: ReadonlyArray<TrackedTime>) =>
             (candidate) =>
               candidate.workspaceId === scope.workspaceId &&
               candidate.workspaceMemberId === scope.workspaceMemberId &&
-              TrackedTime.isTimer(candidate)
+              TimeRecord.isTimer(candidate)
           );
           if (running !== undefined) {
             return yield* Effect.fail(
               new TimerAlreadyRunningError({
                 workspaceMemberId: scope.workspaceMemberId,
-                runningTrackedTimeId: running.id,
+                runningTimeRecordId: running.id,
               })
             );
           }
-          yield* Ref.set(trackedTimes, [...all, timer]);
+          yield* Ref.set(timeRecords, [...all, timer]);
           return timer;
         }),
-      completeTimer: ({ scope, timeEntry }) =>
+      stopTimer: ({ scope, timeEntry }) =>
         Effect.gen(function* () {
-          const { id: trackedTimeId, stoppedAt } = timeEntry;
-          const current = yield* repository.get({ scope, trackedTimeId });
-          if (TrackedTime.isTimeEntry(current)) {
+          const { id: timeRecordId, stoppedAt } = timeEntry;
+          const current = yield* repository.get({ scope, timeRecordId });
+          if (TimeRecord.isTimeEntry(current)) {
             return current;
           }
-          const completed = yield* TimeEntry.complete(current, stoppedAt).pipe(
+          const stopped = yield* Timer.stop(current, stoppedAt).pipe(
             Effect.orDie
           );
-          yield* Ref.update(trackedTimes, (all) =>
+          yield* Ref.update(timeRecords, (all) =>
             all.map((candidate) =>
               candidate.workspaceId === scope.workspaceId &&
               candidate.workspaceMemberId === scope.workspaceMemberId &&
-              candidate.id === trackedTimeId
-                ? completed
+              candidate.id === timeRecordId
+                ? stopped
                 : candidate
             )
           );
-          return completed;
+          return stopped;
         }),
-      updateTimeEntry: ({ scope, trackedTimeId, patch }) =>
+      updateTimeEntry: ({ scope, timeRecordId, patch }) =>
         Effect.gen(function* () {
-          const current = yield* repository.get({ scope, trackedTimeId });
-          if (TrackedTime.isTimer(current)) {
+          const current = yield* repository.get({ scope, timeRecordId });
+          if (TimeRecord.isTimer(current)) {
             return yield* Effect.fail(
-              new TrackedTimeNotFoundError({ trackedTimeId })
+              new TimeRecordNotFoundError({ timeRecordId })
             );
           }
-          const updated = yield* TimeEntry.correct(current, patch).pipe(
+          const updated = yield* TimeEntry.update(current, patch).pipe(
             Effect.orDie
           );
-          yield* Ref.update(trackedTimes, (all) =>
+          yield* Ref.update(timeRecords, (all) =>
             all.map((candidate) =>
               candidate.workspaceId === scope.workspaceId &&
               candidate.workspaceMemberId === scope.workspaceMemberId &&
-              candidate.id === trackedTimeId
+              candidate.id === timeRecordId
                 ? updated
                 : candidate
             )

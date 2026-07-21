@@ -49,14 +49,14 @@ describe("Authorization", () => {
   );
 
   for (const role of ["Owner", "Admin", "Member"] as const) {
-    it.effect(`${role} can manage own Tracked Time`, () =>
+    it.effect(`${role} can manage own Time Records`, () =>
       requireAs(WorkspaceRole.make(role), ownTimePermission)
     );
   }
 
   it.effect("denies permissions outside the configured capabilities", () =>
     Effect.gen(function* () {
-      const permission = Permission.make("tracked-time:manage-others");
+      const permission = Permission.make("time-record:manage-others");
       const result = yield* requireAs(
         WorkspaceRole.make("Owner"),
         permission

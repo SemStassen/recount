@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
   ProjectId,
-  TrackedTimeId,
+  TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
@@ -14,8 +14,8 @@ import {
   StopBeforeStartError,
   TimeEntry,
   Timer,
-  TrackedTime,
-  TrackedTimeNotFoundError,
+  TimeRecord,
+  TimeRecordNotFoundError,
 } from "@recount/time-tracking";
 import {
   timeTrackingCommandsContract,
@@ -39,7 +39,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as TimeTrackingClient from "./time-tracking-client-runtime";
 import {
   makeTimeTrackingRepository,
-  trackedTimeState,
+  timeRecordState,
 } from "./time-tracking-client-state";
 import type { State } from "./time-tracking-client-state";
 
@@ -55,17 +55,17 @@ const otherWorkspaceId = decode(WorkspaceId)(
 const otherWorkspaceMemberId = decode(WorkspaceMemberId)(
   "01890f47-7c00-7000-8000-500000000004"
 );
-const trackedTimeId = decode(TrackedTimeId)(
+const timeRecordId = decode(TimeRecordId)(
   "01890f47-7c00-7000-8000-500000000005"
 );
-const secondTrackedTimeId = decode(TrackedTimeId)(
+const secondTimeRecordId = decode(TimeRecordId)(
   "01890f47-7c00-7000-8000-500000000006"
 );
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-500000000007");
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 
-const makeTimer = (id = trackedTimeId) =>
+const makeTimer = (id = timeRecordId) =>
   Timer.make({
     id,
     workspaceId,
@@ -75,7 +75,7 @@ const makeTimer = (id = trackedTimeId) =>
   });
 
 const makeTimeEntry = (
-  id = trackedTimeId,
+  id = timeRecordId,
   overrides: Partial<Omit<TimeEntry, "_tag" | "id">> = {}
 ) =>
   decode(TimeEntry.schema)({
@@ -91,14 +91,14 @@ const makeTimeEntry = (
 
 const timerFromStart = (command: typeof StartTimer.Command.Type) =>
   Timer.make({
-    id: command.trackedTimeId,
+    id: command.timeRecordId,
     workspaceId,
     workspaceMemberId,
     projectId: command.projectId,
     startedAt: command.startedAt,
   });
 
-const completeTimer = (running: Timer, completedAt: TimeEntry["stoppedAt"]) =>
+const stopTimer = (running: Timer, stop: TimeEntry["stoppedAt"]) =>
   decode(TimeEntry.schema)({
     _tag: "TimeEntry",
     id: running.id,
@@ -106,7 +106,7 @@ const completeTimer = (running: Timer, completedAt: TimeEntry["stoppedAt"]) =>
     workspaceMemberId: running.workspaceMemberId,
     projectId: running.projectId,
     startedAt: running.startedAt,
-    stoppedAt: completedAt,
+    stoppedAt: stop,
   });
 
 const transportLayer = (
@@ -154,8 +154,8 @@ describe("time tracking client runtime", () => {
           assert.isTrue(Option.isSome(optimistic));
           assert.isDefined(delivered);
           if (Option.isSome(optimistic) && delivered !== undefined) {
-            assert.isTrue(Schema.is(TrackedTimeId)(delivered.trackedTimeId));
-            assert.strictEqual(optimistic.value.id, delivered.trackedTimeId);
+            assert.isTrue(Schema.is(TimeRecordId)(delivered.timeRecordId));
+            assert.strictEqual(optimistic.value.id, delivered.timeRecordId);
             assert.strictEqual(optimistic.value._tag, "Timer");
             assert.isFalse("stoppedAt" in optimistic.value);
             assert.deepStrictEqual(optimistic.value.startedAt, startedAt);
@@ -164,7 +164,7 @@ describe("time tracking client runtime", () => {
 
           yield* Deferred.succeed(gate, true);
           const accepted = yield* Fiber.join(request);
-          assert.strictEqual(accepted.id, delivered?.trackedTimeId);
+          assert.strictEqual(accepted.id, delivered?.timeRecordId);
           assert.strictEqual(accepted._tag, "Timer");
           assert.isFalse("stoppedAt" in accepted);
         }).pipe(Effect.provide(layer));
@@ -182,12 +182,12 @@ describe("time tracking client runtime", () => {
           transportLayer({
             stopTimer: (command) => {
               deliveredStop = command;
-              return Effect.succeed(completeTimer(running, command.stoppedAt));
+              return Effect.succeed(stopTimer(running, command.stoppedAt));
             },
             createTimeEntry: (command) => {
               deliveredCreate = command;
               return Effect.succeed(
-                makeTimeEntry(command.trackedTimeId, {
+                makeTimeEntry(command.timeRecordId, {
                   projectId: command.projectId,
                   startedAt: command.startedAt,
                   stoppedAt: command.stoppedAt,
@@ -200,7 +200,7 @@ describe("time tracking client runtime", () => {
 
       return yield* Effect.gen(function* () {
         const client = yield* TimeTrackingClient.Runtime;
-        const stopped = yield* client.stopTimer({ trackedTimeId });
+        const stopped = yield* client.stopTimer({ timeRecordId });
         const created = yield* client.createTimeEntry({ startedAt, stoppedAt });
 
         assert.isDefined(deliveredStop);
@@ -208,10 +208,8 @@ describe("time tracking client runtime", () => {
         if (deliveredStop !== undefined && deliveredCreate !== undefined) {
           assert.deepStrictEqual(deliveredStop.stoppedAt, stoppedAt);
           assert.deepStrictEqual(stopped.stoppedAt, deliveredStop.stoppedAt);
-          assert.isTrue(
-            Schema.is(TrackedTimeId)(deliveredCreate.trackedTimeId)
-          );
-          assert.strictEqual(created.id, deliveredCreate.trackedTimeId);
+          assert.isTrue(Schema.is(TimeRecordId)(deliveredCreate.timeRecordId));
+          assert.strictEqual(created.id, deliveredCreate.timeRecordId);
         }
       }).pipe(Effect.provide(layer));
     })
@@ -235,7 +233,7 @@ describe("time tracking client runtime", () => {
         const client = yield* TimeTrackingClient.Runtime;
         const result = yield* client
           .createTimeEntry({
-            trackedTimeId,
+            timeRecordId,
             startedAt,
             stoppedAt: DateTime.makeUnsafe("2026-07-20T08:59:59Z"),
           })
@@ -261,7 +259,7 @@ describe("time tracking client runtime", () => {
             transportLayer({
               stopTimer: (command) =>
                 Ref.update(deliveries, (count) => count + 1).pipe(
-                  Effect.as(completeTimer(running, command.stoppedAt))
+                  Effect.as(stopTimer(running, command.stoppedAt))
                 ),
             })
           )
@@ -269,15 +267,15 @@ describe("time tracking client runtime", () => {
 
         return yield* Effect.gen(function* () {
           const client = yield* TimeTrackingClient.Runtime;
-          const first = yield* client.stopTimer({ trackedTimeId, stoppedAt });
+          const first = yield* client.stopTimer({ timeRecordId, stoppedAt });
           const repeated = yield* client.stopTimer({
-            trackedTimeId,
+            timeRecordId,
             stoppedAt: DateTime.makeUnsafe("2026-07-20T11:00:00Z"),
           });
 
           assert.strictEqual(first.id, running.id);
           assert.strictEqual(first._tag, "TimeEntry");
-          assert.isTrue(TrackedTime.isTimeEntry(first));
+          assert.isTrue(TimeRecord.isTimeEntry(first));
           assert.strictEqual(repeated.id, running.id);
           assert.strictEqual(yield* Ref.get(deliveries), 2);
           assert.isTrue(Option.isNone(yield* client.timer));
@@ -311,15 +309,15 @@ describe("time tracking client runtime", () => {
       return yield* Effect.gen(function* () {
         const client = yield* TimeTrackingClient.Runtime;
         const create = yield* client
-          .createTimeEntry({ trackedTimeId, startedAt, stoppedAt })
+          .createTimeEntry({ timeRecordId, startedAt, stoppedAt })
           .pipe(Effect.forkChild);
         yield* Effect.yieldNow;
-        assert.strictEqual((yield* client.timeEntries)[0]?.id, trackedTimeId);
+        assert.strictEqual((yield* client.timeEntries)[0]?.id, timeRecordId);
         yield* Deferred.succeed(createGate, true);
         yield* Fiber.join(create);
 
         const update = yield* client
-          .updateTimeEntry({ trackedTimeId, patch: { projectId } })
+          .updateTimeEntry({ timeRecordId, patch: { projectId } })
           .pipe(Effect.forkChild);
         yield* Effect.yieldNow;
         assert.strictEqual(
@@ -330,13 +328,13 @@ describe("time tracking client runtime", () => {
         yield* Fiber.join(update);
 
         const deletion = yield* client
-          .deleteTimeEntry({ trackedTimeId })
+          .deleteTimeEntry({ timeRecordId })
           .pipe(Effect.forkChild);
         yield* Effect.yieldNow;
-        assert.deepStrictEqual(yield* client.allTrackedTime, []);
+        assert.deepStrictEqual(yield* client.timeRecords, []);
         yield* Deferred.succeed(deleteGate, true);
-        assert.strictEqual((yield* Fiber.join(deletion)).id, trackedTimeId);
-        assert.deepStrictEqual(yield* client.allTrackedTime, []);
+        assert.strictEqual((yield* Fiber.join(deletion)).id, timeRecordId);
+        assert.deepStrictEqual(yield* client.timeRecords, []);
       }).pipe(Effect.provide(layer));
     })
   );
@@ -362,13 +360,13 @@ describe("time tracking client runtime", () => {
       const client = yield* TimeTrackingClient.Runtime;
       const create = yield* client
         .createTimeEntry({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
           startedAt,
           stoppedAt,
         })
         .pipe(Effect.result);
       const update = yield* client
-        .updateTimeEntry({ trackedTimeId, patch: { projectId } })
+        .updateTimeEntry({ timeRecordId, patch: { projectId } })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(create));
@@ -376,7 +374,7 @@ describe("time tracking client runtime", () => {
       if (Result.isFailure(update)) {
         assert.instanceOf(update.failure, TimeTrackingClient.TransportError);
       }
-      assert.deepStrictEqual(yield* client.allTrackedTime, [initial]);
+      assert.deepStrictEqual(yield* client.timeRecords, [initial]);
     }).pipe(Effect.provide(layer));
   });
 
@@ -384,7 +382,7 @@ describe("time tracking client runtime", () => {
     "delivers a start when a stale local Timer blocks prediction",
     () => {
       const stale = makeTimer();
-      const accepted = makeTimer(secondTrackedTimeId);
+      const accepted = makeTimer(secondTimeRecordId);
       const layer = TimeTrackingClient.layer(scope, [stale]).pipe(
         Layer.provide(
           transportLayer({ startTimer: () => Effect.succeed(accepted) })
@@ -394,12 +392,12 @@ describe("time tracking client runtime", () => {
       return Effect.gen(function* () {
         const client = yield* TimeTrackingClient.Runtime;
         const result = yield* client.startTimer({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
           startedAt,
         });
 
         assert.strictEqual(result, accepted);
-        assert.deepStrictEqual(yield* client.allTrackedTime, [accepted]);
+        assert.deepStrictEqual(yield* client.timeRecords, [accepted]);
       }).pipe(Effect.provide(layer));
     }
   );
@@ -411,9 +409,9 @@ describe("time tracking client runtime", () => {
         const startGate = yield* Deferred.make<boolean>();
         const createGate = yield* Deferred.make<boolean>();
         const deliveredCreates = yield* Ref.make(0);
-        const stale = makeTimer(secondTrackedTimeId);
+        const stale = makeTimer(secondTimeRecordId);
         const acceptedStart = makeTimer();
-        const acceptedCreate = makeTimeEntry(trackedTimeId, { projectId });
+        const acceptedCreate = makeTimeEntry(timeRecordId, { projectId });
         const layer = TimeTrackingClient.layer(scope, [stale]).pipe(
           Layer.provide(
             transportLayer({
@@ -431,15 +429,15 @@ describe("time tracking client runtime", () => {
         return yield* Effect.gen(function* () {
           const client = yield* TimeTrackingClient.Runtime;
           const start = yield* client
-            .startTimer({ trackedTimeId, startedAt })
+            .startTimer({ timeRecordId, startedAt })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           const create = yield* client
-            .createTimeEntry({ trackedTimeId, startedAt, stoppedAt })
+            .createTimeEntry({ timeRecordId, startedAt, stoppedAt })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
 
-          assert.deepStrictEqual(yield* client.allTrackedTime, [
+          assert.deepStrictEqual(yield* client.timeRecords, [
             stale,
             makeTimeEntry(),
           ]);
@@ -447,14 +445,12 @@ describe("time tracking client runtime", () => {
           assert.strictEqual(yield* Fiber.join(start), acceptedStart);
           yield* Effect.yieldNow;
 
-          assert.deepStrictEqual(yield* client.allTrackedTime, [acceptedStart]);
+          assert.deepStrictEqual(yield* client.timeRecords, [acceptedStart]);
           assert.strictEqual(yield* Ref.get(deliveredCreates), 1);
 
           yield* Deferred.succeed(createGate, true);
           assert.strictEqual(yield* Fiber.join(create), acceptedCreate);
-          assert.deepStrictEqual(yield* client.allTrackedTime, [
-            acceptedCreate,
-          ]);
+          assert.deepStrictEqual(yield* client.timeRecords, [acceptedCreate]);
         }).pipe(Effect.provide(layer));
       })
   );
@@ -462,17 +458,17 @@ describe("time tracking client runtime", () => {
   it.effect("delivers a second start rejected by projected Timer state", () =>
     Effect.gen(function* () {
       const gate = yield* Deferred.make<boolean>();
-      const delivered = yield* Ref.make<ReadonlyArray<TrackedTime["id"]>>([]);
+      const delivered = yield* Ref.make<ReadonlyArray<TimeRecord["id"]>>([]);
       const layer = TimeTrackingClient.layer(scope).pipe(
         Layer.provide(
           transportLayer({
             startTimer: (command) =>
               Ref.update(delivered, (ids) => [
                 ...ids,
-                command.trackedTimeId,
+                command.timeRecordId,
               ]).pipe(
                 Effect.andThen(
-                  command.trackedTimeId === trackedTimeId
+                  command.timeRecordId === timeRecordId
                     ? Deferred.await(gate)
                     : Effect.void
                 ),
@@ -485,29 +481,29 @@ describe("time tracking client runtime", () => {
       return yield* Effect.gen(function* () {
         const client = yield* TimeTrackingClient.Runtime;
         const first = yield* client
-          .startTimer({ trackedTimeId, startedAt })
+          .startTimer({ timeRecordId, startedAt })
           .pipe(Effect.forkChild);
         yield* Effect.yieldNow;
         const second = yield* client
-          .startTimer({ trackedTimeId: secondTrackedTimeId, startedAt })
+          .startTimer({ timeRecordId: secondTimeRecordId, startedAt })
           .pipe(Effect.forkChild);
         yield* Effect.yieldNow;
 
         assert.strictEqual(
           Option.getOrThrow(yield* client.timer).id,
-          trackedTimeId
+          timeRecordId
         );
-        assert.deepStrictEqual(yield* Ref.get(delivered), [trackedTimeId]);
+        assert.deepStrictEqual(yield* Ref.get(delivered), [timeRecordId]);
         yield* Deferred.succeed(gate, true);
         yield* Fiber.join(first);
         yield* Fiber.join(second);
         assert.deepStrictEqual(yield* Ref.get(delivered), [
-          trackedTimeId,
-          secondTrackedTimeId,
+          timeRecordId,
+          secondTimeRecordId,
         ]);
         assert.strictEqual(
           Option.getOrThrow(yield* client.timer).id,
-          secondTrackedTimeId
+          secondTimeRecordId
         );
       }).pipe(Effect.provide(layer));
     })
@@ -533,14 +529,14 @@ describe("time tracking client runtime", () => {
     return Effect.gen(function* () {
       const client = yield* TimeTrackingClient.Runtime;
       const ownership = yield* client
-        .startTimer({ trackedTimeId, startedAt })
+        .startTimer({ timeRecordId, startedAt })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(ownership));
       if (Result.isFailure(ownership)) {
         assert.instanceOf(ownership.failure, TimeTrackingClient.TransportError);
       }
-      assert.deepStrictEqual(yield* client.allTrackedTime, []);
+      assert.deepStrictEqual(yield* client.timeRecords, []);
     }).pipe(Effect.provide(layer));
   });
 
@@ -561,14 +557,14 @@ describe("time tracking client runtime", () => {
       return Effect.gen(function* () {
         const client = yield* TimeTrackingClient.Runtime;
         const result = yield* client
-          .updateTimeEntry({ trackedTimeId, patch: { projectId } })
+          .updateTimeEntry({ timeRecordId, patch: { projectId } })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
           assert.instanceOf(result.failure, TimeTrackingClient.TransportError);
         }
-        assert.deepStrictEqual(yield* client.allTrackedTime, [initial]);
+        assert.deepStrictEqual(yield* client.timeRecords, [initial]);
       }).pipe(Effect.provide(layer));
     }
   );
@@ -578,17 +574,17 @@ describe("time tracking client runtime", () => {
     () =>
       Effect.gen(function* () {
         const gate = yield* Deferred.make<boolean>();
-        const delivered = yield* Ref.make<ReadonlyArray<TrackedTime["id"]>>([]);
+        const delivered = yield* Ref.make<ReadonlyArray<TimeRecord["id"]>>([]);
         const layer = TimeTrackingClient.layer(scope).pipe(
           Layer.provide(
             transportLayer({
               createTimeEntry: (command) =>
                 Ref.update(delivered, (ids) => [
                   ...ids,
-                  command.trackedTimeId,
+                  command.timeRecordId,
                 ]).pipe(
                   Effect.andThen(Deferred.await(gate)),
-                  Effect.as(makeTimeEntry(command.trackedTimeId))
+                  Effect.as(makeTimeEntry(command.timeRecordId))
                 ),
             })
           )
@@ -597,12 +593,12 @@ describe("time tracking client runtime", () => {
         return yield* Effect.gen(function* () {
           const client = yield* TimeTrackingClient.Runtime;
           const first = yield* client
-            .createTimeEntry({ trackedTimeId, startedAt, stoppedAt })
+            .createTimeEntry({ timeRecordId, startedAt, stoppedAt })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           const second = yield* client
             .createTimeEntry({
-              trackedTimeId: secondTrackedTimeId,
+              timeRecordId: secondTimeRecordId,
               startedAt,
               stoppedAt,
             })
@@ -611,17 +607,17 @@ describe("time tracking client runtime", () => {
 
           assert.deepStrictEqual(
             (yield* client.timeEntries).map((item) => item.id),
-            [trackedTimeId, secondTrackedTimeId]
+            [timeRecordId, secondTimeRecordId]
           );
-          assert.deepStrictEqual(yield* Ref.get(delivered), [trackedTimeId]);
+          assert.deepStrictEqual(yield* Ref.get(delivered), [timeRecordId]);
           yield* Fiber.interrupt(second);
           assert.deepStrictEqual(
             (yield* client.timeEntries).map((item) => item.id),
-            [trackedTimeId]
+            [timeRecordId]
           );
           yield* Deferred.succeed(gate, true);
           yield* Fiber.join(first);
-          assert.deepStrictEqual(yield* Ref.get(delivered), [trackedTimeId]);
+          assert.deepStrictEqual(yield* Ref.get(delivered), [timeRecordId]);
         }).pipe(Effect.provide(layer));
       })
   );
@@ -631,9 +627,9 @@ describe("time tracking client runtime", () => {
       const firstGate = yield* Deferred.make<boolean>();
       const secondGate = yield* Deferred.make<boolean>();
       const initial = makeTimeEntry();
-      const correctedStart = DateTime.makeUnsafe("2026-07-20T09:15:00Z");
-      const accepted = makeTimeEntry(trackedTimeId, {
-        startedAt: correctedStart,
+      const updatedStart = DateTime.makeUnsafe("2026-07-20T09:15:00Z");
+      const accepted = makeTimeEntry(timeRecordId, {
+        startedAt: updatedStart,
       });
       const layer = TimeTrackingClient.layer(scope, [initial]).pipe(
         Layer.provide(
@@ -657,13 +653,13 @@ describe("time tracking client runtime", () => {
       return yield* Effect.gen(function* () {
         const client = yield* TimeTrackingClient.Runtime;
         const first = yield* client
-          .updateTimeEntry({ trackedTimeId, patch: { projectId } })
+          .updateTimeEntry({ timeRecordId, patch: { projectId } })
           .pipe(Effect.forkChild);
         yield* Effect.yieldNow;
         const second = yield* client
           .updateTimeEntry({
-            trackedTimeId,
-            patch: { startedAt: correctedStart },
+            timeRecordId,
+            patch: { startedAt: updatedStart },
           })
           .pipe(Effect.forkChild);
         yield* Effect.yieldNow;
@@ -674,7 +670,7 @@ describe("time tracking client runtime", () => {
         );
         assert.deepStrictEqual(
           (yield* client.timeEntries)[0]?.startedAt,
-          correctedStart
+          updatedStart
         );
         yield* Deferred.succeed(firstGate, true);
         assert.isTrue(
@@ -684,7 +680,7 @@ describe("time tracking client runtime", () => {
         assert.isNull((yield* client.timeEntries)[0]?.projectId);
         assert.deepStrictEqual(
           (yield* client.timeEntries)[0]?.startedAt,
-          correctedStart
+          updatedStart
         );
         yield* Deferred.succeed(secondGate, true);
         assert.strictEqual(yield* Fiber.join(second), accepted);
@@ -699,7 +695,7 @@ describe("time tracking client runtime", () => {
         const stopGate = yield* Deferred.make<boolean>();
         const startGate = yield* Deferred.make<boolean>();
         const running = makeTimer();
-        const acceptedStart = makeTimer(secondTrackedTimeId);
+        const acceptedStart = makeTimer(secondTimeRecordId);
         const layer = TimeTrackingClient.layer(scope, [running]).pipe(
           Layer.provide(
             transportLayer({
@@ -722,21 +718,21 @@ describe("time tracking client runtime", () => {
         return yield* Effect.gen(function* () {
           const client = yield* TimeTrackingClient.Runtime;
           const stop = yield* client
-            .stopTimer({ trackedTimeId, stoppedAt })
+            .stopTimer({ timeRecordId, stoppedAt })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           const start = yield* client
             .startTimer({
-              trackedTimeId: secondTrackedTimeId,
+              timeRecordId: secondTimeRecordId,
               startedAt: stoppedAt,
             })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
 
-          assert.strictEqual((yield* client.timeEntries)[0]?.id, trackedTimeId);
+          assert.strictEqual((yield* client.timeEntries)[0]?.id, timeRecordId);
           assert.strictEqual(
             Option.getOrThrow(yield* client.timer).id,
-            secondTrackedTimeId
+            secondTimeRecordId
           );
 
           yield* Deferred.succeed(stopGate, true);
@@ -744,11 +740,11 @@ describe("time tracking client runtime", () => {
             Result.isFailure(yield* Fiber.join(stop).pipe(Effect.result))
           );
           yield* Effect.yieldNow;
-          assert.deepStrictEqual(yield* client.allTrackedTime, [running]);
+          assert.deepStrictEqual(yield* client.timeRecords, [running]);
 
           yield* Deferred.succeed(startGate, true);
           assert.strictEqual(yield* Fiber.join(start), acceptedStart);
-          assert.deepStrictEqual(yield* client.allTrackedTime, [acceptedStart]);
+          assert.deepStrictEqual(yield* client.timeRecords, [acceptedStart]);
         }).pipe(Effect.provide(layer));
       })
   );
@@ -790,11 +786,11 @@ describe("time tracking client runtime", () => {
         return yield* Effect.gen(function* () {
           const client = yield* TimeTrackingClient.Runtime;
           const stop = yield* client
-            .stopTimer({ trackedTimeId, stoppedAt })
+            .stopTimer({ timeRecordId, stoppedAt })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           const update = yield* client
-            .updateTimeEntry({ trackedTimeId, patch: { projectId } })
+            .updateTimeEntry({ timeRecordId, patch: { projectId } })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           assert.strictEqual(
@@ -807,13 +803,13 @@ describe("time tracking client runtime", () => {
             Result.isFailure(yield* Fiber.join(stop).pipe(Effect.result))
           );
           yield* Effect.yieldNow;
-          assert.deepStrictEqual(yield* client.allTrackedTime, [running]);
+          assert.deepStrictEqual(yield* client.timeRecords, [running]);
 
           yield* Deferred.succeed(updateGate, true);
           assert.isTrue(
             Result.isFailure(yield* Fiber.join(update).pipe(Effect.result))
           );
-          assert.deepStrictEqual(yield* client.allTrackedTime, [running]);
+          assert.deepStrictEqual(yield* client.timeRecords, [running]);
         }).pipe(Effect.provide(layer));
       })
   );
@@ -855,33 +851,33 @@ describe("time tracking client runtime", () => {
         return yield* Effect.gen(function* () {
           const client = yield* TimeTrackingClient.Runtime;
           const stop = yield* client
-            .stopTimer({ trackedTimeId, stoppedAt })
+            .stopTimer({ timeRecordId, stoppedAt })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           const deletion = yield* client
-            .deleteTimeEntry({ trackedTimeId })
+            .deleteTimeEntry({ timeRecordId })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
-          assert.deepStrictEqual(yield* client.allTrackedTime, []);
+          assert.deepStrictEqual(yield* client.timeRecords, []);
 
           yield* Deferred.succeed(stopGate, true);
           assert.isTrue(
             Result.isFailure(yield* Fiber.join(stop).pipe(Effect.result))
           );
           yield* Effect.yieldNow;
-          assert.deepStrictEqual(yield* client.allTrackedTime, [running]);
+          assert.deepStrictEqual(yield* client.timeRecords, [running]);
 
           yield* Deferred.succeed(deleteGate, true);
           assert.isTrue(
             Result.isFailure(yield* Fiber.join(deletion).pipe(Effect.result))
           );
-          assert.deepStrictEqual(yield* client.allTrackedTime, [running]);
+          assert.deepStrictEqual(yield* client.timeRecords, [running]);
         }).pipe(Effect.provide(layer));
       })
   );
 
   it.effect(
-    "skips an invalid rebased correction and continues later projection",
+    "skips an invalid rebased update and continues later projection",
     () =>
       Effect.gen(function* () {
         const firstGate = yield* Deferred.make<boolean>();
@@ -918,21 +914,21 @@ describe("time tracking client runtime", () => {
           const client = yield* TimeTrackingClient.Runtime;
           const first = yield* client
             .updateTimeEntry({
-              trackedTimeId,
+              timeRecordId,
               patch: { stoppedAt: laterStoppedAt },
             })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           const second = yield* client
             .updateTimeEntry({
-              trackedTimeId,
+              timeRecordId,
               patch: { startedAt: laterStartedAt },
             })
             .pipe(Effect.forkChild);
           yield* Effect.yieldNow;
           const third = yield* client
             .updateTimeEntry({
-              trackedTimeId,
+              timeRecordId,
               patch: { projectId },
             })
             .pipe(Effect.forkChild);
@@ -955,16 +951,16 @@ describe("time tracking client runtime", () => {
             Result.isFailure(yield* Fiber.join(first).pipe(Effect.result))
           );
           yield* Effect.yieldNow;
-          assert.deepStrictEqual(yield* client.allTrackedTime, [
-            makeTimeEntry(trackedTimeId, { projectId }),
+          assert.deepStrictEqual(yield* client.timeRecords, [
+            makeTimeEntry(timeRecordId, { projectId }),
           ]);
 
           yield* Deferred.succeed(secondGate, true);
           assert.isTrue(
             Result.isFailure(yield* Fiber.join(second).pipe(Effect.result))
           );
-          assert.deepStrictEqual(yield* client.allTrackedTime, [
-            makeTimeEntry(trackedTimeId, { projectId }),
+          assert.deepStrictEqual(yield* client.timeRecords, [
+            makeTimeEntry(timeRecordId, { projectId }),
           ]);
 
           yield* Deferred.succeed(thirdGate, true);
@@ -981,7 +977,7 @@ describe("time tracking client runtime", () => {
       Layer.provide(
         transportLayer({
           updateTimeEntry: () =>
-            Effect.fail(new TrackedTimeNotFoundError({ trackedTimeId })),
+            Effect.fail(new TimeRecordNotFoundError({ timeRecordId })),
         })
       )
     );
@@ -989,11 +985,11 @@ describe("time tracking client runtime", () => {
     return Effect.gen(function* () {
       const client = yield* TimeTrackingClient.Runtime;
       const result = yield* client
-        .updateTimeEntry({ trackedTimeId, patch: { projectId } })
+        .updateTimeEntry({ timeRecordId, patch: { projectId } })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(result));
-      assert.deepStrictEqual(yield* client.allTrackedTime, []);
+      assert.deepStrictEqual(yield* client.timeRecords, []);
     }).pipe(Effect.provide(layer));
   });
 
@@ -1001,7 +997,7 @@ describe("time tracking client runtime", () => {
     "filters seed records to exact ownership and publishes view changes",
     () =>
       Effect.gen(function* () {
-        const local = makeTimeEntry(secondTrackedTimeId);
+        const local = makeTimeEntry(secondTimeRecordId);
         const foreignMember = makeTimeEntry(local.id, {
           workspaceId: local.workspaceId,
           workspaceMemberId: otherWorkspaceMemberId,
@@ -1018,27 +1014,24 @@ describe("time tracking client runtime", () => {
 
         return yield* Effect.gen(function* () {
           const client = yield* TimeTrackingClient.Runtime;
-          assert.deepStrictEqual(yield* client.allTrackedTime, []);
-          const observed = yield* client.timerChanges.pipe(
-            Stream.filter(Option.isSome),
+          assert.deepStrictEqual(yield* client.timeRecords, []);
+          const observed = yield* client.timeRecordChanges.pipe(
+            Stream.filter((records) => records.length > 0),
             Stream.runHead,
             Effect.forkChild
           );
-          yield* client.startTimer({ trackedTimeId, startedAt });
+          yield* client.startTimer({ timeRecordId, startedAt });
           const change = yield* Fiber.join(observed);
           assert.isTrue(Option.isSome(change));
           if (Option.isSome(change)) {
-            assert.strictEqual(
-              Option.getOrThrow(change.value).id,
-              trackedTimeId
-            );
+            assert.strictEqual(change.value[0]?.id, timeRecordId);
           }
         }).pipe(Effect.provide(layer));
       })
   );
 });
 
-const makeContractHarness = (initial: ReadonlyArray<TrackedTime>) =>
+const makeContractHarness = (initial: ReadonlyArray<TimeRecord>) =>
   Effect.gen(function* () {
     const state = yield* SubscriptionRef.make<State>({
       authoritative: initial,
@@ -1047,9 +1040,7 @@ const makeContractHarness = (initial: ReadonlyArray<TrackedTime>) =>
 
     return {
       repository: makeTimeTrackingRepository(state, 0),
-      trackedTime: SubscriptionRef.get(state).pipe(
-        Effect.map(trackedTimeState)
-      ),
+      timeRecords: SubscriptionRef.get(state).pipe(Effect.map(timeRecordState)),
     };
   });
 

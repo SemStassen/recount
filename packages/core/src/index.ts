@@ -12,7 +12,7 @@ export {
   WorkspaceInvitationId,
   ProjectId,
   CommandId,
-  TrackedTimeId,
+  TimeRecordId,
 } from "./ids";
 
 export { Email, NonEmptyTrimmedString } from "./primitives";

@@ -2,15 +2,12 @@ import { RepositoryError } from "@recount/core";
 import {
   TimeEntry,
   TimeTrackingRepository,
-  TimerAlreadyRunningError,
-  TrackedTimeAlreadyExistsError,
-  TrackedTimeNotFoundError,
-} from "@recount/time-tracking";
-import type {
   Timer,
-  TrackedTime,
-  TrackedTimeScope,
+  TimerAlreadyRunningError,
+  TimeRecordAlreadyExistsError,
+  TimeRecordNotFoundError,
 } from "@recount/time-tracking";
+import type { TimeRecord, TimeRecordScope } from "@recount/time-tracking";
 import { Effect, Option, SubscriptionRef } from "effect";
 
 export type PendingWrite =
@@ -25,83 +22,82 @@ export type PendingWrite =
       readonly timeEntry: TimeEntry;
     }
   | {
-      readonly _tag: "CompleteTimer";
+      readonly _tag: "StopTimer";
       readonly id: number;
-      readonly trackedTimeId: TrackedTime["id"];
+      readonly timeRecordId: TimeRecord["id"];
       readonly stoppedAt: TimeEntry["stoppedAt"];
     }
   | {
       readonly _tag: "UpdateTimeEntry";
       readonly id: number;
-      readonly trackedTimeId: TrackedTime["id"];
+      readonly timeRecordId: TimeRecord["id"];
       readonly patch: typeof TimeEntry.patch.Type;
     }
   | {
       readonly _tag: "DeleteTimeEntry";
       readonly id: number;
-      readonly trackedTimeId: TrackedTime["id"];
+      readonly timeRecordId: TimeRecord["id"];
     };
 
 export interface State {
-  readonly authoritative: ReadonlyArray<TrackedTime>;
+  readonly authoritative: ReadonlyArray<TimeRecord>;
   readonly pending: ReadonlyArray<PendingWrite>;
 }
 
-const projectionCache = new WeakMap<State, ReadonlyArray<TrackedTime>>();
+const projectionCache = new WeakMap<State, ReadonlyArray<TimeRecord>>();
 
-export const findTrackedTime = (
-  trackedTime: ReadonlyArray<TrackedTime>,
-  trackedTimeId: TrackedTime["id"]
-) =>
-  Option.fromNullishOr(trackedTime.find((item) => item.id === trackedTimeId));
+export const findTimeRecord = (
+  timeRecords: ReadonlyArray<TimeRecord>,
+  timeRecordId: TimeRecord["id"]
+) => Option.fromNullishOr(timeRecords.find((item) => item.id === timeRecordId));
 
-export const removeTrackedTime = (
-  trackedTime: ReadonlyArray<TrackedTime>,
-  trackedTimeId: TrackedTime["id"]
-): ReadonlyArray<TrackedTime> =>
-  trackedTime.filter((item) => item.id !== trackedTimeId);
+export const removeTimeRecord = (
+  timeRecords: ReadonlyArray<TimeRecord>,
+  timeRecordId: TimeRecord["id"]
+): ReadonlyArray<TimeRecord> =>
+  timeRecords.filter((item) => item.id !== timeRecordId);
 
-export const setTrackedTime = (
-  trackedTime: ReadonlyArray<TrackedTime>,
-  accepted: TrackedTime
-): ReadonlyArray<TrackedTime> =>
-  trackedTime.some((item) => item.id === accepted.id)
-    ? trackedTime.map((item) => (item.id === accepted.id ? accepted : item))
-    : [...trackedTime, accepted];
+export const setTimeRecord = (
+  timeRecords: ReadonlyArray<TimeRecord>,
+  accepted: TimeRecord
+): ReadonlyArray<TimeRecord> =>
+  timeRecords.some((item) => item.id === accepted.id)
+    ? timeRecords.map((item) => (item.id === accepted.id ? accepted : item))
+    : [...timeRecords, accepted];
 
 const applyPendingWrite = (
-  trackedTime: ReadonlyArray<TrackedTime>,
+  timeRecords: ReadonlyArray<TimeRecord>,
   write: PendingWrite
-): ReadonlyArray<TrackedTime> => {
+): ReadonlyArray<TimeRecord> => {
   if (write._tag === "InsertTimer") {
-    if (trackedTime.some((item) => item.id === write.timer.id)) {
-      return trackedTime;
+    if (timeRecords.some((item) => item.id === write.timer.id)) {
+      return timeRecords;
     }
     if (
-      trackedTime.some(
+      timeRecords.some(
         (item) =>
           item._tag === "Timer" &&
           item.workspaceId === write.timer.workspaceId &&
           item.workspaceMemberId === write.timer.workspaceMemberId
       )
     ) {
-      return trackedTime;
+      return timeRecords;
     }
-    return setTrackedTime(trackedTime, write.timer);
+    return setTimeRecord(timeRecords, write.timer);
   }
 
   if (write._tag === "InsertTimeEntry") {
-    return trackedTime.some((item) => item.id === write.timeEntry.id)
-      ? trackedTime
-      : setTrackedTime(trackedTime, write.timeEntry);
+    return timeRecords.some((item) => item.id === write.timeEntry.id)
+      ? timeRecords
+      : setTimeRecord(timeRecords, write.timeEntry);
   }
 
-  if (write._tag === "CompleteTimer") {
-    return trackedTime.map((item) => {
-      if (item.id !== write.trackedTimeId || item._tag !== "Timer") {
+  if (write._tag === "StopTimer") {
+    return timeRecords.map((item) => {
+      if (item.id !== write.timeRecordId || item._tag !== "Timer") {
         return item;
       }
-      return TimeEntry.complete(item, write.stoppedAt).pipe(
+      return Timer.stop(item, write.stoppedAt).pipe(
         Effect.option,
         Effect.runSync,
         Option.getOrElse(() => item)
@@ -110,11 +106,11 @@ const applyPendingWrite = (
   }
 
   if (write._tag === "UpdateTimeEntry") {
-    return trackedTime.map((item) => {
-      if (item.id !== write.trackedTimeId || item._tag !== "TimeEntry") {
+    return timeRecords.map((item) => {
+      if (item.id !== write.timeRecordId || item._tag !== "TimeEntry") {
         return item;
       }
-      return TimeEntry.correct(item, write.patch).pipe(
+      return TimeEntry.update(item, write.patch).pipe(
         Effect.option,
         Effect.runSync,
         Option.getOrElse(() => item)
@@ -122,63 +118,63 @@ const applyPendingWrite = (
     });
   }
 
-  return trackedTime.filter(
-    (item) => item.id !== write.trackedTimeId || item._tag !== "TimeEntry"
+  return timeRecords.filter(
+    (item) => item.id !== write.timeRecordId || item._tag !== "TimeEntry"
   );
 };
 
-export const trackedTimeState = (state: State): ReadonlyArray<TrackedTime> => {
+export const timeRecordState = (state: State): ReadonlyArray<TimeRecord> => {
   const cached = projectionCache.get(state);
   if (cached !== undefined) {
     return cached;
   }
-  let trackedTime = state.authoritative;
+  let timeRecords = state.authoritative;
   for (const write of state.pending) {
-    trackedTime = applyPendingWrite(trackedTime, write);
+    timeRecords = applyPendingWrite(timeRecords, write);
   }
-  projectionCache.set(state, trackedTime);
-  return trackedTime;
+  projectionCache.set(state, timeRecords);
+  return timeRecords;
 };
 
 export const makeTimeTrackingRepository = (
   state: SubscriptionRef.SubscriptionRef<State>,
   pendingId: number
 ): TimeTrackingRepository["Service"] => {
-  const trackedTime = SubscriptionRef.get(state).pipe(
-    Effect.map(trackedTimeState)
+  const timeRecords = SubscriptionRef.get(state).pipe(
+    Effect.map(timeRecordState)
   );
   const appendPending = (write: PendingWrite) =>
     SubscriptionRef.update(state, (current) => ({
       ...current,
       pending: [...current.pending, write],
     }));
-  const currentTrackedTime = (trackedTimeId: TrackedTime["id"]) =>
-    trackedTime.pipe(
-      Effect.map((current) => findTrackedTime(current, trackedTimeId))
+  const currentTimeRecord = (timeRecordId: TimeRecord["id"]) =>
+    timeRecords.pipe(
+      Effect.map((current) => findTimeRecord(current, timeRecordId))
     );
 
   const get: TimeTrackingRepository["Service"]["get"] = ({
     scope,
-    trackedTimeId,
+    timeRecordId,
   }) =>
-    currentTrackedTime(trackedTimeId).pipe(
+    currentTimeRecord(timeRecordId).pipe(
       Effect.flatMap(
         Option.match({
           onNone: () =>
-            Effect.fail(new TrackedTimeNotFoundError({ trackedTimeId })),
+            Effect.fail(new TimeRecordNotFoundError({ timeRecordId })),
           onSome: (item) =>
             item.workspaceId === scope.workspaceId &&
             item.workspaceMemberId === scope.workspaceMemberId
               ? Effect.succeed(item)
-              : Effect.fail(new TrackedTimeNotFoundError({ trackedTimeId })),
+              : Effect.fail(new TimeRecordNotFoundError({ timeRecordId })),
         })
       )
     );
 
-  const findRunning: TimeTrackingRepository["Service"]["findRunning"] = ({
+  const findTimer: TimeTrackingRepository["Service"]["findTimer"] = ({
     scope,
   }) =>
-    trackedTime.pipe(
+    timeRecords.pipe(
       Effect.map((current) =>
         Option.fromNullishOr(
           current.find(
@@ -190,7 +186,7 @@ export const makeTimeTrackingRepository = (
         )
       )
     );
-  const validateInsert = (scope: TrackedTimeScope, inserted: TrackedTime) =>
+  const validateInsert = (scope: TimeRecordScope, inserted: TimeRecord) =>
     Effect.gen(function* () {
       if (
         inserted.workspaceId !== scope.workspaceId ||
@@ -199,33 +195,33 @@ export const makeTimeTrackingRepository = (
         return yield* Effect.fail(
           new RepositoryError({
             cause:
-              "Tracked Time does not belong to the current Workspace and Workspace Member",
+              "Time Record does not belong to the current Workspace and Workspace Member",
           })
         );
       }
-      if (Option.isSome(yield* currentTrackedTime(inserted.id))) {
+      if (Option.isSome(yield* currentTimeRecord(inserted.id))) {
         return yield* Effect.fail(
-          new TrackedTimeAlreadyExistsError({ trackedTimeId: inserted.id })
+          new TimeRecordAlreadyExistsError({ timeRecordId: inserted.id })
         );
       }
       return yield* Effect.void;
     });
-  const insert = <A extends TrackedTime>(params: {
-    readonly scope: TrackedTimeScope;
-    readonly trackedTime: A;
+  const insert = <A extends TimeRecord>(params: {
+    readonly scope: TimeRecordScope;
+    readonly timeRecord: A;
     readonly write: PendingWrite;
   }) =>
     Effect.gen(function* () {
-      const { scope, trackedTime: inserted, write } = params;
+      const { scope, timeRecord: inserted, write } = params;
       yield* validateInsert(scope, inserted);
       yield* appendPending(write);
       return inserted;
     });
 
   return TimeTrackingRepository.of({
-    deleteTimeEntry: ({ scope, trackedTimeId }) =>
+    deleteTimeEntry: ({ scope, timeRecordId }) =>
       Effect.gen(function* () {
-        const current = yield* get({ scope, trackedTimeId });
+        const current = yield* get({ scope, timeRecordId });
         if (current._tag === "Timer") {
           return yield* Effect.fail(
             new RepositoryError({ cause: "Expected a Time Entry" })
@@ -234,21 +230,21 @@ export const makeTimeTrackingRepository = (
         yield* appendPending({
           _tag: "DeleteTimeEntry",
           id: pendingId,
-          trackedTimeId,
+          timeRecordId,
         });
         return current;
       }),
-    findRunning,
+    findTimer,
     get,
     insertTimer: ({ scope, timer: inserted }) =>
       Effect.gen(function* () {
         yield* validateInsert(scope, inserted);
-        const running = yield* findRunning({ scope });
+        const running = yield* findTimer({ scope });
         if (Option.isSome(running)) {
           return yield* Effect.fail(
             new TimerAlreadyRunningError({
               workspaceMemberId: scope.workspaceMemberId,
-              runningTrackedTimeId: running.value.id,
+              runningTimeRecordId: running.value.id,
             })
           );
         }
@@ -262,33 +258,33 @@ export const makeTimeTrackingRepository = (
     insertTimeEntry: ({ scope, timeEntry: inserted }) =>
       insert({
         scope,
-        trackedTime: inserted,
+        timeRecord: inserted,
         write: { _tag: "InsertTimeEntry", id: pendingId, timeEntry: inserted },
       }),
-    completeTimer: ({ scope, timeEntry }) =>
+    stopTimer: ({ scope, timeEntry }) =>
       Effect.gen(function* () {
-        const { id: trackedTimeId, stoppedAt } = timeEntry;
-        const current = yield* get({ scope, trackedTimeId });
+        const { id: timeRecordId, stoppedAt } = timeEntry;
+        const current = yield* get({ scope, timeRecordId });
         if (current._tag === "TimeEntry") {
           return current;
         }
         yield* appendPending({
-          _tag: "CompleteTimer",
+          _tag: "StopTimer",
           id: pendingId,
-          trackedTimeId,
+          timeRecordId,
           stoppedAt,
         });
-        const completed = yield* get({ scope, trackedTimeId });
-        if (completed._tag === "Timer") {
+        const stopped = yield* get({ scope, timeRecordId });
+        if (stopped._tag === "Timer") {
           return yield* Effect.fail(
-            new RepositoryError({ cause: "Timer completion was not projected" })
+            new RepositoryError({ cause: "Timer stop was not projected" })
           );
         }
-        return completed;
+        return stopped;
       }),
-    updateTimeEntry: ({ scope, trackedTimeId, patch }) =>
+    updateTimeEntry: ({ scope, timeRecordId, patch }) =>
       Effect.gen(function* () {
-        const current = yield* get({ scope, trackedTimeId });
+        const current = yield* get({ scope, timeRecordId });
         if (current._tag === "Timer") {
           return yield* Effect.fail(
             new RepositoryError({ cause: "Expected a Time Entry" })
@@ -297,16 +293,16 @@ export const makeTimeTrackingRepository = (
         yield* appendPending({
           _tag: "UpdateTimeEntry",
           id: pendingId,
-          trackedTimeId,
+          timeRecordId,
           patch,
         });
-        return yield* TimeEntry.correct(current, patch).pipe(Effect.orDie);
+        return yield* TimeEntry.update(current, patch).pipe(Effect.orDie);
       }),
   });
 };
 
-export const timer = (trackedTime: ReadonlyArray<TrackedTime>) =>
-  Option.fromNullishOr(trackedTime.find((item) => item._tag === "Timer"));
+export const timer = (timeRecords: ReadonlyArray<TimeRecord>) =>
+  Option.fromNullishOr(timeRecords.find((item) => item._tag === "Timer"));
 
-export const timeEntries = (trackedTime: ReadonlyArray<TrackedTime>) =>
-  trackedTime.filter((item) => item._tag === "TimeEntry");
+export const timeEntries = (timeRecords: ReadonlyArray<TimeRecord>) =>
+  timeRecords.filter((item) => item._tag === "TimeEntry");

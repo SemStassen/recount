@@ -6,7 +6,7 @@ import {
 } from "@recount/authorization";
 import {
   ProjectId,
-  TrackedTimeId,
+  TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
@@ -22,7 +22,7 @@ import {
   Timer,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
-import type { TrackedTimeScope } from "@recount/time-tracking";
+import type { TimeRecordScope } from "@recount/time-tracking";
 import { DateTime, Effect, Layer, Ref, Result, Schema } from "effect";
 
 import { WorkspaceContext } from "../../src/auth/workspace-context";
@@ -36,10 +36,10 @@ const workspaceMemberId = decode(WorkspaceMemberId)(
 );
 const scope = { workspaceId, workspaceMemberId };
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-600000000003");
-const trackedTimeId = decode(TrackedTimeId)(
+const timeRecordId = decode(TimeRecordId)(
   "01890f47-7c00-7000-8000-600000000004"
 );
-const secondTrackedTimeId = decode(TrackedTimeId)(
+const secondTimeRecordId = decode(TimeRecordId)(
   "01890f47-7c00-7000-8000-600000000005"
 );
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
@@ -47,11 +47,11 @@ const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 
 interface Delegation {
   readonly operation: "create" | "delete" | "start" | "stop" | "update";
-  readonly scope: TrackedTimeScope;
+  readonly scope: TimeRecordScope;
 }
 
 const makeTimer = (params: {
-  readonly id: TrackedTimeId;
+  readonly id: TimeRecordId;
   readonly projectId: ProjectId | null;
 }) =>
   Timer.make({
@@ -63,7 +63,7 @@ const makeTimer = (params: {
   });
 
 const makeTimeEntry = (params: {
-  readonly id: TrackedTimeId;
+  readonly id: TimeRecordId;
   readonly projectId: ProjectId | null;
   readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
 }) =>
@@ -104,7 +104,7 @@ const makeFixture = (denyAuthorization = false) =>
         }).pipe(
           Effect.as(
             makeTimer({
-              id: command.trackedTimeId,
+              id: command.timeRecordId,
               projectId: command.projectId,
             })
           )
@@ -115,7 +115,7 @@ const makeFixture = (denyAuthorization = false) =>
         }).pipe(
           Effect.andThen(
             makeTimeEntry({
-              id: command.trackedTimeId,
+              id: command.timeRecordId,
               projectId,
               stoppedAt: command.stoppedAt,
             })
@@ -127,7 +127,7 @@ const makeFixture = (denyAuthorization = false) =>
         }).pipe(
           Effect.andThen(
             makeTimeEntry({
-              id: command.trackedTimeId,
+              id: command.timeRecordId,
               projectId: command.projectId,
               stoppedAt: command.stoppedAt,
             })
@@ -139,7 +139,7 @@ const makeFixture = (denyAuthorization = false) =>
         }).pipe(
           Effect.andThen(
             makeTimeEntry({
-              id: command.trackedTimeId,
+              id: command.timeRecordId,
               projectId: command.patch.projectId ?? null,
               stoppedAt,
             })
@@ -151,7 +151,7 @@ const makeFixture = (denyAuthorization = false) =>
         }).pipe(
           Effect.andThen(
             makeTimeEntry({
-              id: command.trackedTimeId,
+              id: command.timeRecordId,
               projectId,
               stoppedAt,
             }).pipe(Effect.orDie)
@@ -222,30 +222,30 @@ describe("TimeTrackingFlows mutations", () => {
       return yield* Effect.gen(function* () {
         const flows = yield* TimeTrackingFlows;
         const start = yield* StartTimer.Command.makeEffect({
-          trackedTimeId,
+          timeRecordId,
           projectId,
           startedAt,
         });
         const create = yield* CreateTimeEntry.Command.makeEffect({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
           projectId,
           startedAt,
           stoppedAt,
         });
         const update = yield* UpdateTimeEntry.Command.makeEffect({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
           patch: { projectId },
         });
         const detach = yield* UpdateTimeEntry.Command.makeEffect({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
           patch: { projectId: null },
         });
         const stop = yield* StopTimer.Command.makeEffect({
-          trackedTimeId,
+          timeRecordId,
           stoppedAt,
         });
         const deletion = yield* DeleteTimeEntry.Command.makeEffect({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
         });
 
         yield* flows.startTimer(start);
@@ -277,16 +277,16 @@ describe("TimeTrackingFlows mutations", () => {
       return yield* Effect.gen(function* () {
         const flows = yield* TimeTrackingFlows;
         const start = yield* StartTimer.Command.makeEffect({
-          trackedTimeId,
+          timeRecordId,
           startedAt,
         });
         const create = yield* CreateTimeEntry.Command.makeEffect({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
           startedAt,
           stoppedAt,
         });
         const update = yield* UpdateTimeEntry.Command.makeEffect({
-          trackedTimeId: secondTrackedTimeId,
+          timeRecordId: secondTimeRecordId,
           patch: { startedAt },
         });
 
@@ -323,7 +323,7 @@ describe("TimeTrackingFlows mutations", () => {
           assert.deepStrictEqual(yield* fixture.events, []);
 
           const command = yield* StartTimer.Command.makeEffect({
-            trackedTimeId,
+            timeRecordId,
             projectId,
             startedAt,
           });
@@ -344,7 +344,7 @@ describe("TimeTrackingFlows mutations", () => {
       return yield* Effect.gen(function* () {
         const flows = yield* TimeTrackingFlows;
         const command = yield* StartTimer.Command.makeEffect({
-          trackedTimeId,
+          timeRecordId,
           projectId,
           startedAt,
         });

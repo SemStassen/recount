@@ -1,7 +1,7 @@
 import {
   EntitySchema,
   ProjectId,
-  TrackedTimeId,
+  TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
@@ -11,7 +11,7 @@ import { StopBeforeStartError } from "./time-tracking-errors";
 
 const ProjectAssignment = Schema.NullOr(ProjectId);
 
-export interface TrackedTimeScope {
+export interface TimeRecordScope {
   readonly workspaceId: WorkspaceId;
   readonly workspaceMemberId: WorkspaceMemberId;
 }
@@ -21,7 +21,7 @@ export class Timer extends EntitySchema.Class<Timer>("Timer")({
     entity: Schema.tag("Timer"),
     create: Schema.tag("Timer"),
   }),
-  id: EntitySchema.UuidV7Create(TrackedTimeId),
+  id: EntitySchema.UuidV7Create(TimeRecordId),
   workspaceId: EntitySchema.Field({
     entity: WorkspaceId,
     create: WorkspaceId,
@@ -38,14 +38,28 @@ export class Timer extends EntitySchema.Class<Timer>("Timer")({
     entity: Schema.DateTimeUtc,
     create: Schema.DateTimeUtc,
   }),
-}) {}
+}) {
+  static stop(
+    timer: Timer,
+    stoppedAt: TimeEntry["stoppedAt"]
+  ): Effect.Effect<TimeEntry, StopBeforeStartError> {
+    return createTimeEntry({
+      id: timer.id,
+      workspaceId: timer.workspaceId,
+      workspaceMemberId: timer.workspaceMemberId,
+      projectId: timer.projectId,
+      startedAt: timer.startedAt,
+      stoppedAt,
+    });
+  }
+}
 
 class TimeEntryEntity extends EntitySchema.Class<TimeEntryEntity>("TimeEntry")({
   _tag: EntitySchema.Field({
     entity: Schema.tag("TimeEntry"),
     create: Schema.tag("TimeEntry"),
   }),
-  id: EntitySchema.UuidV7Create(TrackedTimeId),
+  id: EntitySchema.UuidV7Create(TimeRecordId),
   workspaceId: EntitySchema.Field({
     entity: WorkspaceId,
     create: WorkspaceId,
@@ -90,14 +104,14 @@ export type TimeEntry = typeof schema.Type;
 
 type TimeEntryCreate = Omit<TimeEntry, "_tag">;
 
-const create = (
+const createTimeEntry = (
   input: TimeEntryCreate
 ): Effect.Effect<TimeEntry, StopBeforeStartError> =>
   isValidRange(input)
     ? Effect.succeed(TimeEntryEntity.make(input))
     : Effect.fail(
         new StopBeforeStartError({
-          trackedTimeId: input.id,
+          timeRecordId: input.id,
           startedAt: input.startedAt,
           stoppedAt: input.stoppedAt,
         })
@@ -107,18 +121,9 @@ export const TimeEntry = {
   schema,
   fields: TimeEntryEntity.fields,
   patch: TimeEntryEntity.patch,
-  create,
-  complete: (timer: Timer, stoppedAt: TimeEntry["stoppedAt"]) =>
-    create({
-      id: timer.id,
-      workspaceId: timer.workspaceId,
-      workspaceMemberId: timer.workspaceMemberId,
-      projectId: timer.projectId,
-      startedAt: timer.startedAt,
-      stoppedAt,
-    }),
-  correct: (timeEntry: TimeEntry, patch: typeof TimeEntryEntity.patch.Type) =>
-    create({
+  create: createTimeEntry,
+  update: (timeEntry: TimeEntry, patch: typeof TimeEntryEntity.patch.Type) =>
+    createTimeEntry({
       id: timeEntry.id,
       workspaceId: timeEntry.workspaceId,
       workspaceMemberId: timeEntry.workspaceMemberId,
@@ -130,16 +135,15 @@ export const TimeEntry = {
   decode: Schema.decodeUnknownEffect(schema),
 } as const;
 
-export type TrackedTime = Timer | TimeEntry;
+export type TimeRecord = Timer | TimeEntry;
 
-export const isTimer = (trackedTime: TrackedTime): trackedTime is Timer =>
-  trackedTime._tag === "Timer";
+export const isTimer = (timeRecord: TimeRecord): timeRecord is Timer =>
+  timeRecord._tag === "Timer";
 
-export const isTimeEntry = (
-  trackedTime: TrackedTime
-): trackedTime is TimeEntry => trackedTime._tag === "TimeEntry";
+export const isTimeEntry = (timeRecord: TimeRecord): timeRecord is TimeEntry =>
+  timeRecord._tag === "TimeEntry";
 
-export const TrackedTime = Object.assign(
+export const TimeRecord = Object.assign(
   Schema.Union([Timer, TimeEntry.schema]),
   {
     isTimer,

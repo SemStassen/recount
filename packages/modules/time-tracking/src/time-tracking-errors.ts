@@ -1,28 +1,28 @@
-import { TrackedTimeId, WorkspaceMemberId } from "@recount/core";
+import { TimeRecordId, WorkspaceMemberId } from "@recount/core";
 import { Schema } from "effect";
 
-export class TrackedTimeAlreadyExistsError extends Schema.TaggedErrorClass<TrackedTimeAlreadyExistsError>()(
-  "time-tracking/TrackedTimeAlreadyExistsError",
-  { trackedTimeId: TrackedTimeId }
+export class TimeRecordAlreadyExistsError extends Schema.TaggedErrorClass<TimeRecordAlreadyExistsError>()(
+  "time-tracking/TimeRecordAlreadyExistsError",
+  { timeRecordId: TimeRecordId }
 ) {}
 
-export class TrackedTimeNotFoundError extends Schema.TaggedErrorClass<TrackedTimeNotFoundError>()(
-  "time-tracking/TrackedTimeNotFoundError",
-  { trackedTimeId: TrackedTimeId }
+export class TimeRecordNotFoundError extends Schema.TaggedErrorClass<TimeRecordNotFoundError>()(
+  "time-tracking/TimeRecordNotFoundError",
+  { timeRecordId: TimeRecordId }
 ) {}
 
 export class TimerAlreadyRunningError extends Schema.TaggedErrorClass<TimerAlreadyRunningError>()(
   "time-tracking/TimerAlreadyRunningError",
   {
     workspaceMemberId: WorkspaceMemberId,
-    runningTrackedTimeId: Schema.optionalKey(TrackedTimeId),
+    runningTimeRecordId: Schema.optionalKey(TimeRecordId),
   }
 ) {}
 
 export class StopBeforeStartError extends Schema.TaggedErrorClass<StopBeforeStartError>()(
   "time-tracking/StopBeforeStartError",
   {
-    trackedTimeId: TrackedTimeId,
+    timeRecordId: TimeRecordId,
     startedAt: Schema.DateTimeUtc,
     stoppedAt: Schema.DateTimeUtc,
   }
@@ -30,5 +30,5 @@ export class StopBeforeStartError extends Schema.TaggedErrorClass<StopBeforeStar
 
 export class ExpectedTimeEntryError extends Schema.TaggedErrorClass<ExpectedTimeEntryError>()(
   "time-tracking/ExpectedTimeEntryError",
-  { trackedTimeId: TrackedTimeId }
+  { timeRecordId: TimeRecordId }
 ) {}

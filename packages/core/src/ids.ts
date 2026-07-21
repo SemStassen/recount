@@ -24,5 +24,5 @@ export const ProjectId = UUIDV7("ProjectId");
 export type CommandId = typeof CommandId.Type;
 export const CommandId = UUIDV7("CommandId");
 
-export type TrackedTimeId = typeof TrackedTimeId.Type;
-export const TrackedTimeId = UUIDV7("TrackedTimeId");
+export type TimeRecordId = typeof TimeRecordId.Type;
+export const TimeRecordId = UUIDV7("TimeRecordId");

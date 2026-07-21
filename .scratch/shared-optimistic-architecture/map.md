@@ -4,7 +4,7 @@ Label: wayfinder:map
 
 ## Destination
 
-An implementation-ready architecture blueprint for a Tracked Time tracer slice, from client state through authoritative database persistence, that supports starting and stopping a Timer and basic Time Entry CRUD, defines reusable modular-monolith rules, and leaves no architectural decisions unresolved before implementation.
+An implementation-ready architecture blueprint for a Time Record tracer slice, from client state through authoritative database persistence, that supports starting and stopping a Timer and basic Time Entry CRUD, defines reusable modular-monolith rules, and leaves no architectural decisions unresolved before implementation.
 
 ## Notes
 

@@ -26,16 +26,18 @@ _Avoid_: Workspace User, Member
 The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
 
 **Project**:
-A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. Tracked Time may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
+A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Record may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
 **Project Assignment**:
-The relationship assigning Tracked Time to one Project in the same Workspace.
+The relationship assigning a Time Record to one Project in the same Workspace.
 
-**Tracked Time**:
-A stable record of a Workspace Member's work interval. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry. It retains its identity when it transitions from Timer to Time Entry.
+**Time Record**:
+A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry. It retains its identity when it changes from Timer to Time Entry.
+_Avoid_: Tracked Time
 
 **Timer**:
-The running state of Tracked Time: it has started but not stopped. A Workspace Member may have at most one Timer.
+The live form of a Time Record. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Record.
 
 **Time Entry**:
-The completed state of Tracked Time: it has both a start and a stop, and its stop is not before its start. A Time Entry may have zero duration when its start and stop are the same instant.
+A bounded Time Record. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries.
+_Avoid_: Completed Time Entry, Stopped Time Entry

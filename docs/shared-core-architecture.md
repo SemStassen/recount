@@ -108,7 +108,7 @@ Shared packages represent coarse business capabilities, not entities.
 - `Identity` owns User, Session, and authentication-identity domain behavior.
 - `Planning` should not exist until Recount has actual planning concepts such as tasks, estimates, milestones, or planned deliverables.
 
-Project is not owned by TimeTracking. Tracked Time may be assigned to a Project, but Project metadata, billability defaults, and future reporting/billing concerns need their own module interface. TimeTracking does not own Project writes.
+Project is not owned by TimeTracking. A Time Record may be assigned to a Project, but Project metadata, billability defaults, and future reporting/billing concerns need their own module interface. TimeTracking does not own Project writes.
 
 Shared capabilities should normally depend only on `@recount/core` and their own model. Cross-capability execution is composed in runtimes. If a concrete cross-capability business decision must be predicted by the client and enforced by the server, extract that one deterministic workflow when it appears rather than creating a speculative shared orchestration tier.
 
@@ -141,7 +141,7 @@ packages/
     time-tracking/
       src/
         index.ts
-        tracked-time.ts
+        time-record.ts
         start-timer.ts
         stop-timer.ts
 
@@ -216,7 +216,7 @@ Typical Context services are:
 - Outbox worker
 - Stateful runtime modules
 
-Effect's `Clock` remains useful through dependency injection and `TestClock`. Client command construction reads it when time is part of caller intent and must remain stable across retries, such as an explicitly chosen Tracked Time start. Command execution reads it only when time describes that execution. Classify the meaning first rather than putting every timestamp on the Command.
+Effect's `Clock` remains useful through dependency injection and `TestClock`. Client command construction reads it when time is part of caller intent and must remain stable across retries, such as an explicitly chosen Time Record start. Command execution reads it only when time describes that execution. Classify the meaning first rather than putting every timestamp on the Command.
 
 ## Deep Runtime Modules
 
@@ -243,10 +243,10 @@ interface ProjectClient {
 interface TimeTrackingClient {
   readonly startTimer: (
     input: StartTimer.Input
-  ) => Effect.Effect<TrackedTime, StartTimer.Error | ClientRuntimeError>;
+  ) => Effect.Effect<TimeRecord, StartTimer.Error | ClientRuntimeError>;
   readonly stopTimer: (
     input: StopTimer.Input
-  ) => Effect.Effect<TrackedTime, StopTimer.Error | ClientRuntimeError>;
+  ) => Effect.Effect<TimeRecord, StopTimer.Error | ClientRuntimeError>;
 }
 ```
 
@@ -271,10 +271,10 @@ interface ProjectManagementFlows {
 interface TimeTrackingServer {
   readonly startTimer: (
     command: StartTimer.Command
-  ) => Effect.Effect<TrackedTime, StartTimer.Error | ServerError>;
+  ) => Effect.Effect<TimeRecord, StartTimer.Error | ServerError>;
   readonly stopTimer: (
     command: StopTimer.Command
-  ) => Effect.Effect<TrackedTime, StopTimer.Error | ServerError>;
+  ) => Effect.Effect<TimeRecord, StopTimer.Error | ServerError>;
 }
 ```
 
@@ -398,25 +398,25 @@ The following is illustrative Effect 4 code. Exact entity helpers can follow the
 
 ```ts
 import { DateTime, Effect, Option, Schema } from "effect";
-import { ProjectId, TrackedTimeId, WorkspaceMemberId } from "@recount/core";
+import { ProjectId, TimeRecordId, WorkspaceMemberId } from "@recount/core";
 
 export const Input = Schema.Struct({
-  trackedTimeId: Schema.optionalKey(TrackedTimeId),
+  timeRecordId: Schema.optionalKey(TimeRecordId),
   projectId: Schema.optionalKey(ProjectId),
   startedAt: Schema.optionalKey(Schema.DateTimeUtc),
 });
 export type Input = typeof Input.Type;
 
 export const Command = Schema.Struct({
-  trackedTimeId: TrackedTimeId,
+  timeRecordId: TimeRecordId,
   projectId: Schema.optionalKey(ProjectId),
   startedAt: Schema.DateTimeUtc,
 });
 export type Command = typeof Command.Type;
 
-export class TimerAlreadyRunning extends Schema.TaggedErrorClass<TimerAlreadyRunning>()(
+export class TimerAlreadyRunningError extends Schema.TaggedErrorClass<TimerAlreadyRunningError>()(
   "timeTracking/TimerAlreadyRunning",
-  { trackedTimeId: TrackedTimeId }
+  { runningTimeRecordId: TimeRecordId }
 ) {}
 
 export class ProjectNotFound extends Schema.TaggedErrorClass<ProjectNotFound>()(
@@ -424,11 +424,11 @@ export class ProjectNotFound extends Schema.TaggedErrorClass<ProjectNotFound>()(
   { projectId: ProjectId }
 ) {}
 
-export type Error = TimerAlreadyRunning | ProjectNotFound;
+export type Error = TimerAlreadyRunningError | ProjectNotFound;
 
 export interface Facts {
   readonly workspaceMemberId: WorkspaceMemberId;
-  readonly currentTimer: Option.Option<TrackedTime>;
+  readonly currentTimer: Option.Option<Timer>;
   readonly project: Option.Option<Project>;
 }
 
@@ -436,8 +436,8 @@ const decide = (command: Command, facts: Facts) =>
   Effect.gen(function* () {
     if (Option.isSome(facts.currentTimer)) {
       return yield* Effect.fail(
-        new TimerAlreadyRunning({
-          trackedTimeId: facts.currentTimer.value.id,
+        new TimerAlreadyRunningError({
+          runningTimeRecordId: facts.currentTimer.value.id,
         })
       );
     }
@@ -448,19 +448,18 @@ const decide = (command: Command, facts: Facts) =>
       );
     }
 
-    return TrackedTime.entity.make({
-      id: command.trackedTimeId,
+    return Timer.make({
+      id: command.timeRecordId,
       workspaceMemberId: facts.workspaceMemberId,
       projectId: command.projectId,
       startedAt: command.startedAt,
-      stoppedAt: null,
     });
   });
 
 export const apply = (
-  trackedTimes: ReadonlyArray<TrackedTime>,
-  accepted: TrackedTime
-): ReadonlyArray<TrackedTime> => [...trackedTimes, accepted];
+  timeRecords: ReadonlyArray<TimeRecord>,
+  accepted: TimeRecord
+): ReadonlyArray<TimeRecord> => [...timeRecords, accepted];
 
 export class TimeTrackingRepository extends Context.Service<
   TimeTrackingRepository,
@@ -471,7 +470,7 @@ export class TimeTrackingRepository extends Context.Service<
     }) => Effect.Effect<Facts, RepositoryError>;
     readonly insert: (params: {
       readonly workspaceId: WorkspaceId;
-      readonly accepted: TrackedTime;
+      readonly accepted: TimeRecord;
     }) => Effect.Effect<InsertResult, RepositoryError>;
   }
 >()("@recount/time-tracking/TimeTrackingRepository") {}
@@ -493,9 +492,9 @@ export const TimeTrackingCommands = {
 } as const;
 ```
 
-`makeTrackedTimeId` may use Effect's UUID facilities or the project's Effect Schema constructor defaults. The important contract is that the stable Command contains the generated ID before prediction and transport.
+`makeTimeRecordId` may use Effect's UUID facilities or the project's Effect Schema constructor defaults. The important contract is that the stable Command contains the generated ID before prediction and transport.
 
-Starting a Timer fails with `TimerAlreadyRunning` when the Workspace Member already has one. It does not implicitly stop or replace the existing Timer. The Postgres adapter must retain a partial unique constraint for one running Timer per Workspace Member as the final race guard.
+Starting a Timer fails with `TimerAlreadyRunningError` when the Workspace Member already has one. It does not implicitly stop or replace the existing Timer. The Postgres adapter must retain a partial unique constraint for one running Timer per Workspace Member as the final race guard.
 
 ### Client Runtime
 
@@ -506,7 +505,7 @@ const startTimer = (input: StartTimer.Input) =>
       TimeTrackingCommands.startTimer.Input
     )(input);
     const command = TimeTrackingCommands.startTimer.Command.make({
-      trackedTimeId: decoded.trackedTimeId ?? (yield* makeTrackedTimeId),
+      timeRecordId: decoded.timeRecordId ?? (yield* makeTimeRecordId),
       projectId: decoded.projectId,
       startedAt: decoded.startedAt ?? (yield* DateTime.now),
     });
@@ -520,12 +519,12 @@ const startTimer = (input: StartTimer.Input) =>
     yield* optimisticState.apply(prediction);
     return yield* transport.startTimer(command).pipe(
       Effect.tap((accepted) => optimisticState.confirm(accepted)),
-      Effect.tapError(() => optimisticState.rollback(command.trackedTimeId))
+      Effect.tapError(() => optimisticState.rollback(command.timeRecordId))
     );
   });
 ```
 
-Prediction is best effort. A local state-dependent domain error suppresses the optimistic change but not the request. The first-party client always constructs `trackedTimeId` and `startedAt` before prediction and transport.
+Prediction is best effort. A local state-dependent domain error suppresses the optimistic change but not the request. The first-party client always constructs `timeRecordId` and `startedAt` before prediction and transport.
 
 ### Server Mutations
 
@@ -547,7 +546,7 @@ The first-party client accepts ergonomic input and constructs one stable Command
 
 The shared operation does not own the transaction. The authoritative application flow wraps the operation in the db-owned `Database.withTransaction`; Effect SQL installs the active connection in the Effect context, so the Postgres adapter joins the ambient transaction for its reads and writes. The client runtime applies and rolls back each in-memory prediction atomically, then processes authoritative delivery in submission order. Recount does not add a separate transaction service that merely projects this Database method.
 
-The repository adapter uses an operation-specific concurrency guard. For Start Timer, an insert conflict on the per-Workspace-Member running-Timer constraint maps locally to `TimerAlreadyRunning`. Do not build a generic database-error-to-domain-error framework first.
+The repository adapter uses an operation-specific concurrency guard. For Start Timer, an insert conflict on the per-Workspace-Member running-Timer constraint maps locally to `TimerAlreadyRunningError`. Do not build a generic database-error-to-domain-error framework first.
 
 ## Example: Update Project Patch
 
@@ -622,7 +621,7 @@ Use operation-specific concurrency controls rather than universal revisions for 
 - The authoritative repository adapter maps unexpected SQL failures to `RepositoryError`; command handlers do not inspect SQL errors.
 - Database constraints remain selective integrity safeguards rather than the source of complex domain behavior.
 
-For example, Stop Timer can use `UPDATE ... WHERE stopped_at IS NULL RETURNING ...`. A zero-row result can be reloaded or mapped to `TimerAlreadyStopped` instead of overwriting an already completed Time Entry.
+For example, Stop Timer can use `UPDATE ... WHERE stopped_at IS NULL RETURNING ...`. A zero-row result can be reloaded or mapped to `TimerAlreadyStopped` instead of overwriting an existing Time Entry.
 
 ## Side Effects
 
@@ -716,7 +715,7 @@ Do not use:
 - An operation-specific wrapper around every simple entity or patch.
 - Domain events solely to transport current-state writes.
 
-`StartTimer` currently returns `TimerAlreadyRunning` while a Timer exists, so it is a single insert and does not need `StartTimerChanges`. A future explicit `SwitchTimer` could justify a named result containing the completed existing Tracked Time and the newly started Tracked Time.
+`StartTimer` currently returns `TimerAlreadyRunningError` while a Timer exists, so it is a single insert and does not need `StartTimerChanges`. A future explicit `SwitchTimer` could justify a named result containing the Time Entry produced from the existing Timer and the newly started Time Record.
 
 ## Design Patterns In Use
 

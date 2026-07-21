@@ -5,14 +5,14 @@ export {
   isTimer,
   TimeEntry,
   Timer,
-  TrackedTime,
-  type TrackedTimeScope,
-} from "./tracked-time";
+  TimeRecord,
+  type TimeRecordScope,
+} from "./time-record";
 export {
   ExpectedTimeEntryError,
   StopBeforeStartError,
-  TrackedTimeAlreadyExistsError,
-  TrackedTimeNotFoundError,
+  TimeRecordAlreadyExistsError,
+  TimeRecordNotFoundError,
   TimerAlreadyRunningError,
 } from "./time-tracking-errors";
 export { TimeTrackingRepository } from "./time-tracking-repository.service";
