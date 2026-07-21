@@ -12,8 +12,12 @@
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",
     "@recount/auth": "workspace:*",
+    "@recount/authorization": "workspace:*",
     "@recount/db": "workspace:*",
     "@recount/notifications": "workspace:*",
+    "@recount/project": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "@recount/time-tracking": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

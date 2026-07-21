@@ -21,8 +21,12 @@
       "dependencies": {
         "@effect/platform-bun": "catalog:effect",
         "@recount/auth": "workspace:*",
+        "@recount/authorization": "workspace:*",
         "@recount/db": "workspace:*",
         "@recount/notifications": "workspace:*",
+        "@recount/project": "workspace:*",
+        "@recount/runtime-server": "workspace:*",
+        "@recount/time-tracking": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -139,6 +143,17 @@
         "@recount/config": "workspace:*",
       },
     },
+    "packages/modules/time-tracking": {
+      "name": "@recount/time-tracking",
+      "dependencies": {
+        "@recount/core": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+        "@recount/config": "workspace:*",
+      },
+    },
     "packages/modules/workspace": {
       "name": "@recount/workspace",
       "dependencies": {
@@ -175,6 +190,7 @@
       "dependencies": {
         "@recount/core": "workspace:*",
         "@recount/project": "workspace:*",
+        "@recount/time-tracking": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -189,6 +205,7 @@
         "@recount/core": "workspace:*",
         "@recount/db": "workspace:*",
         "@recount/project": "workspace:*",
+        "@recount/time-tracking": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:effect",
       },
@@ -605,6 +622,8 @@
     "@recount/runtime-client": ["@recount/runtime-client@workspace:packages/runtime-client"],
 
     "@recount/runtime-server": ["@recount/runtime-server@workspace:packages/runtime-server"],
+
+    "@recount/time-tracking": ["@recount/time-tracking@workspace:packages/modules/time-tracking"],
 
     "@recount/ui": ["@recount/ui@workspace:packages/ui"],
 

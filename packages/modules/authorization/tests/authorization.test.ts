@@ -9,6 +9,7 @@ import { WorkspaceRole } from "@recount/core";
 import { Effect, Result, Schema } from "effect";
 
 const projectPermissions = Object.values(Permissions.Project);
+const ownTimePermission = Permissions.TimeTracking.ManageOwn;
 
 const requireAs = (role: WorkspaceRole, permission: Permission) =>
   Effect.gen(function* () {
@@ -27,7 +28,7 @@ describe("Authorization", () => {
     );
   }
 
-  it.effect("Member can list available Projects only", () =>
+  it.effect("Member can list Projects only", () =>
     Effect.gen(function* () {
       const role = WorkspaceRole.make("Member");
       yield* requireAs(role, Permissions.Project.View);
@@ -47,9 +48,15 @@ describe("Authorization", () => {
     })
   );
 
+  for (const role of ["Owner", "Admin", "Member"] as const) {
+    it.effect(`${role} can manage own Tracked Time`, () =>
+      requireAs(WorkspaceRole.make(role), ownTimePermission)
+    );
+  }
+
   it.effect("denies permissions outside the configured capabilities", () =>
     Effect.gen(function* () {
-      const permission = Permission.make("tracked-time:create");
+      const permission = Permission.make("tracked-time:manage-others");
       const result = yield* requireAs(
         WorkspaceRole.make("Owner"),
         permission

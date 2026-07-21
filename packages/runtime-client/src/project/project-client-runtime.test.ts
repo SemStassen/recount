@@ -7,7 +7,6 @@ import {
   projectRepositoryContract,
 } from "@recount/project/testing";
 import {
-  DateTime,
   Deferred,
   Effect,
   Fiber,
@@ -39,7 +38,6 @@ const projectFromCreate = (command: typeof CreateProject.Command.Type) =>
     workspaceId,
     name: command.name,
     isBillable: command.isBillable ?? false,
-    archivedAt: null,
   });
 
 const transportLayer = (
@@ -50,8 +48,6 @@ const transportLayer = (
     ProjectClient.Transport.of({
       createProject: () => Effect.die("Unexpected project create"),
       updateProject: () => Effect.die("Unexpected project update"),
-      archiveProject: () => Effect.die("Unexpected project archive"),
-      restoreProject: () => Effect.die("Unexpected project restore"),
       ...overrides,
     })
   );
@@ -160,7 +156,7 @@ describe("project client runtime", () => {
         if (Result.isFailure(result)) {
           assert.isTrue(Schema.isSchemaError(result.failure));
         }
-        assert.deepStrictEqual(yield* client.allProjects, []);
+        assert.deepStrictEqual(yield* client.projects, []);
       }).pipe(Effect.provide(layer));
     })
   );
@@ -194,7 +190,6 @@ describe("project client runtime", () => {
         workspaceId,
         name: "Authoritative",
         isBillable: false,
-        archivedAt: null,
       });
       const layer = ProjectClient.layer(workspaceId, [staleProject]).pipe(
         Layer.provide(
@@ -234,7 +229,6 @@ describe("project client runtime", () => {
       workspaceId: otherWorkspaceId,
       name: "Foreign",
       isBillable: false,
-      archivedAt: null,
     });
     const layer = ProjectClient.layer(workspaceId, [foreignProject]).pipe(
       Layer.provide(transportLayer())
@@ -246,77 +240,12 @@ describe("project client runtime", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.effect(
-    "hides Archived Projects from the active view and restores them",
-    () => {
-      const initial = Project.make({
-        id: projectId,
-        workspaceId,
-        name: "Initial",
-        isBillable: false,
-        archivedAt: null,
-      });
-      const layer = ProjectClient.layer(workspaceId, [initial]).pipe(
-        Layer.provide(
-          transportLayer({
-            archiveProject: () =>
-              Effect.succeed(
-                Project.make({
-                  id: initial.id,
-                  workspaceId: initial.workspaceId,
-                  name: initial.name,
-                  isBillable: initial.isBillable,
-                  archivedAt: DateTime.makeUnsafe("2026-07-17T12:00:00Z"),
-                })
-              ),
-            restoreProject: () => Effect.succeed(initial),
-          })
-        )
-      );
-
-      return Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
-        yield* client.archiveProject({ projectId });
-        assert.deepStrictEqual(yield* client.projects, []);
-        const [archivedProject] = yield* client.allProjects;
-        assert.isDefined(archivedProject);
-        assert.isTrue(Project.isArchived(archivedProject));
-
-        yield* client.restoreProject({ projectId });
-        assert.deepStrictEqual(yield* client.projects, [initial]);
-      }).pipe(Effect.provide(layer));
-    }
-  );
-
-  it.effect("transports an archive even when prediction is a no-op", () => {
-    const archived = Project.make({
-      id: projectId,
-      workspaceId,
-      name: "Archived",
-      isBillable: false,
-      archivedAt: DateTime.makeUnsafe("2026-07-14T12:00:00Z"),
-    });
-    const layer = ProjectClient.layer(workspaceId, [archived]).pipe(
-      Layer.provide(
-        transportLayer({
-          archiveProject: () => Effect.succeed(archived),
-        })
-      )
-    );
-
-    return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
-      assert.strictEqual(yield* client.archiveProject({ projectId }), archived);
-    }).pipe(Effect.provide(layer));
-  });
-
   it.effect("transports an empty update", () => {
     const initial = Project.make({
       id: projectId,
       workspaceId,
       name: "Initial",
       isBillable: false,
-      archivedAt: null,
     });
     const layer = ProjectClient.layer(workspaceId, [initial]).pipe(
       Layer.provide(
@@ -342,7 +271,6 @@ describe("project client runtime", () => {
       workspaceId: otherWorkspaceId,
       name: "Foreign",
       isBillable: false,
-      archivedAt: null,
     });
     const layer = ProjectClient.layer(workspaceId).pipe(
       Layer.provide(
@@ -366,42 +294,6 @@ describe("project client runtime", () => {
         );
       }
       assert.deepStrictEqual(yield* client.projects, []);
-    }).pipe(Effect.provide(layer));
-  });
-
-  it.effect("rejects a mismatched authoritative archive response", () => {
-    const initial = Project.make({
-      id: projectId,
-      workspaceId,
-      name: "Initial",
-      isBillable: false,
-      archivedAt: null,
-    });
-    const layer = ProjectClient.layer(workspaceId, [initial]).pipe(
-      Layer.provide(
-        transportLayer({
-          archiveProject: () =>
-            Effect.succeed(
-              Project.make({
-                id: secondProjectId,
-                workspaceId,
-                name: "Wrong",
-                isBillable: false,
-                archivedAt: null,
-              })
-            ),
-        })
-      )
-    );
-
-    return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
-      const result = yield* client
-        .archiveProject({ projectId })
-        .pipe(Effect.result);
-
-      assert.isTrue(Result.isFailure(result));
-      assert.deepStrictEqual(yield* client.projects, [initial]);
     }).pipe(Effect.provide(layer));
   });
 
@@ -489,7 +381,6 @@ describe("project client runtime", () => {
         workspaceId,
         name: "Initial",
         isBillable: false,
-        archivedAt: null,
       });
       const layer = ProjectClient.layer(workspaceId, [initial]).pipe(
         Layer.provide(
@@ -503,7 +394,6 @@ describe("project client runtime", () => {
                         workspaceId: initial.workspaceId,
                         name: "First authoritative",
                         isBillable: initial.isBillable,
-                        archivedAt: initial.archivedAt,
                       })
                     )
                   )
@@ -513,7 +403,6 @@ describe("project client runtime", () => {
                       workspaceId: initial.workspaceId,
                       name: "Second authoritative",
                       isBillable: initial.isBillable,
-                      archivedAt: initial.archivedAt,
                     })
                   ),
           })
@@ -556,7 +445,6 @@ describe("project client runtime", () => {
         workspaceId,
         name: "Recovered",
         isBillable: true,
-        archivedAt: null,
       });
       const layer = ProjectClient.layer(workspaceId).pipe(
         Layer.provide(
@@ -588,14 +476,12 @@ describe("project client runtime", () => {
         workspaceId,
         name: "Initial",
         isBillable: false,
-        archivedAt: null,
       });
       const recovered = Project.make({
         id: initial.id,
         workspaceId: initial.workspaceId,
         name: initial.name,
         isBillable: true,
-        archivedAt: initial.archivedAt,
       });
       const layer = ProjectClient.layer(workspaceId, [initial]).pipe(
         Layer.provide(

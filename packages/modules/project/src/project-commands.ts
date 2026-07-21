@@ -1,6 +1,6 @@
 import { NonEmptyTrimmedString, ProjectId } from "@recount/core";
 import type { RepositoryError, WorkspaceId } from "@recount/core";
-import { Context, DateTime, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { Model } from "effect/unstable/schema";
 
 import { Project } from "./project";
@@ -36,18 +36,6 @@ export const UpdateProject = {
   }),
 } as const;
 
-export const ArchiveProject = {
-  Command: Schema.Struct({
-    projectId: ProjectId,
-  }),
-} as const;
-
-export const RestoreProject = {
-  Command: Schema.Struct({
-    projectId: ProjectId,
-  }),
-} as const;
-
 interface ProjectCommandsShape {
   readonly create: (params: {
     readonly workspaceId: WorkspaceId;
@@ -56,14 +44,6 @@ interface ProjectCommandsShape {
   readonly update: (params: {
     readonly workspaceId: WorkspaceId;
     readonly command: typeof UpdateProject.Command.Type;
-  }) => ProjectWrite<ProjectNotFoundError>;
-  readonly archive: (params: {
-    readonly workspaceId: WorkspaceId;
-    readonly command: typeof ArchiveProject.Command.Type;
-  }) => ProjectWrite<ProjectNotFoundError>;
-  readonly restore: (params: {
-    readonly workspaceId: WorkspaceId;
-    readonly command: typeof RestoreProject.Command.Type;
   }) => ProjectWrite<ProjectNotFoundError>;
 }
 
@@ -101,41 +81,6 @@ export class ProjectCommands extends Context.Service<
             workspaceId,
             projectId: command.projectId,
             patch: Project.patch.make(patch),
-          });
-        }),
-      archive: ({ workspaceId, command }) =>
-        Effect.gen(function* () {
-          const project = yield* projectRepo.get({
-            workspaceId,
-            projectId: command.projectId,
-          });
-
-          if (Project.isArchived(project)) {
-            return project;
-          }
-
-          const archivedAt = yield* DateTime.now;
-          return yield* projectRepo.update({
-            workspaceId,
-            projectId: command.projectId,
-            patch: Project.patch.make({ archivedAt }),
-          });
-        }),
-      restore: ({ workspaceId, command }) =>
-        Effect.gen(function* () {
-          const project = yield* projectRepo.get({
-            workspaceId,
-            projectId: command.projectId,
-          });
-
-          if (!Project.isArchived(project)) {
-            return project;
-          }
-
-          return yield* projectRepo.update({
-            workspaceId,
-            projectId: command.projectId,
-            patch: Project.patch.make({ archivedAt: null }),
           });
         }),
     });

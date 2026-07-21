@@ -1,0 +1,363 @@
+import { assert, describe, it } from "@effect/vitest";
+import {
+  Authorization,
+  AuthorizationDeniedError,
+  Permissions,
+} from "@recount/authorization";
+import {
+  ProjectId,
+  TrackedTimeId,
+  WorkspaceId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/core";
+import { Database } from "@recount/db";
+import {
+  CreateTimeEntry,
+  DeleteTimeEntry,
+  StartTimer,
+  StopTimer,
+  TimeEntry,
+  TimeTrackingCommands,
+  Timer,
+  UpdateTimeEntry,
+} from "@recount/time-tracking";
+import type { TrackedTimeScope } from "@recount/time-tracking";
+import { DateTime, Effect, Layer, Ref, Result, Schema } from "effect";
+
+import { WorkspaceContext } from "../../src/auth/workspace-context";
+import { WorkspaceMemberContext } from "../../src/auth/workspace-member-context";
+import { TimeTrackingFlows } from "../../src/core-flows/time-tracking";
+
+const decode = Schema.decodeUnknownSync;
+const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-600000000001");
+const workspaceMemberId = decode(WorkspaceMemberId)(
+  "01890f47-7c00-7000-8000-600000000002"
+);
+const scope = { workspaceId, workspaceMemberId };
+const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-600000000003");
+const trackedTimeId = decode(TrackedTimeId)(
+  "01890f47-7c00-7000-8000-600000000004"
+);
+const secondTrackedTimeId = decode(TrackedTimeId)(
+  "01890f47-7c00-7000-8000-600000000005"
+);
+const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
+const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
+
+interface Delegation {
+  readonly operation: "create" | "delete" | "start" | "stop" | "update";
+  readonly scope: TrackedTimeScope;
+}
+
+const makeTimer = (params: {
+  readonly id: TrackedTimeId;
+  readonly projectId: ProjectId | null;
+}) =>
+  Timer.make({
+    id: params.id,
+    workspaceId,
+    workspaceMemberId,
+    projectId: params.projectId,
+    startedAt,
+  });
+
+const makeTimeEntry = (params: {
+  readonly id: TrackedTimeId;
+  readonly projectId: ProjectId | null;
+  readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
+}) =>
+  TimeEntry.create({
+    id: params.id,
+    workspaceId,
+    workspaceMemberId,
+    projectId: params.projectId,
+    startedAt,
+    stoppedAt: params.stoppedAt,
+  });
+
+const makeFixture = (denyAuthorization = false) =>
+  Effect.gen(function* () {
+    const events = yield* Ref.make<ReadonlyArray<string>>([]);
+    const delegations = yield* Ref.make<ReadonlyArray<Delegation>>([]);
+    const transactions = yield* Ref.make(0);
+    const authorizations = yield* Ref.make(0);
+    const record = (event: string) =>
+      Ref.update(events, (current) => [...current, event]);
+    const delegate = (
+      operation: Delegation["operation"],
+      params: Omit<Delegation, "operation">
+    ) =>
+      record(operation).pipe(
+        Effect.andThen(
+          Ref.update(delegations, (current) => [
+            ...current,
+            { operation, ...params },
+          ])
+        )
+      );
+
+    const commands = TimeTrackingCommands.of({
+      start: ({ scope: trustedScope, command }) =>
+        delegate("start", {
+          scope: trustedScope,
+        }).pipe(
+          Effect.as(
+            makeTimer({
+              id: command.trackedTimeId,
+              projectId: command.projectId,
+            })
+          )
+        ),
+      stop: ({ scope: trustedScope, command }) =>
+        delegate("stop", {
+          scope: trustedScope,
+        }).pipe(
+          Effect.andThen(
+            makeTimeEntry({
+              id: command.trackedTimeId,
+              projectId,
+              stoppedAt: command.stoppedAt,
+            })
+          )
+        ),
+      create: ({ scope: trustedScope, command }) =>
+        delegate("create", {
+          scope: trustedScope,
+        }).pipe(
+          Effect.andThen(
+            makeTimeEntry({
+              id: command.trackedTimeId,
+              projectId: command.projectId,
+              stoppedAt: command.stoppedAt,
+            })
+          )
+        ),
+      update: ({ scope: trustedScope, command }) =>
+        delegate("update", {
+          scope: trustedScope,
+        }).pipe(
+          Effect.andThen(
+            makeTimeEntry({
+              id: command.trackedTimeId,
+              projectId: command.patch.projectId ?? null,
+              stoppedAt,
+            })
+          )
+        ),
+      delete: ({ scope: trustedScope, command }) =>
+        delegate("delete", {
+          scope: trustedScope,
+        }).pipe(
+          Effect.andThen(
+            makeTimeEntry({
+              id: command.trackedTimeId,
+              projectId,
+              stoppedAt,
+            }).pipe(Effect.orDie)
+          )
+        ),
+    });
+    const authorization = Authorization.of({
+      require: ({ permission }) =>
+        Ref.update(authorizations, (count) => count + 1).pipe(
+          Effect.andThen(record("authorize")),
+          Effect.andThen(
+            permission === Permissions.TimeTracking.ManageOwn &&
+              !denyAuthorization
+              ? Effect.void
+              : Effect.fail(new AuthorizationDeniedError({ permission }))
+          )
+        ),
+    });
+    const database = Database.of({
+      /* oxlint-disable-next-line typescript/no-unsafe-type-assertion */
+      drizzle: undefined as never,
+      /* oxlint-disable-next-line typescript/no-unsafe-type-assertion */
+      pgPool: undefined as never,
+      withTransaction: (effect) =>
+        Ref.update(transactions, (count) => count + 1).pipe(
+          Effect.andThen(record("transaction")),
+          Effect.andThen(effect)
+        ),
+    });
+    const dependencies = Layer.mergeAll(
+      Layer.succeed(Authorization, authorization),
+      Layer.succeed(TimeTrackingCommands, commands),
+      Layer.succeed(Database, database)
+    );
+    const flowLayer = Layer.effect(
+      TimeTrackingFlows,
+      TimeTrackingFlows.make
+    ).pipe(Layer.provide(dependencies));
+    const layer = Layer.mergeAll(
+      flowLayer,
+      Layer.succeed(
+        WorkspaceContext,
+        WorkspaceContext.of({
+          workspaceId,
+          role: WorkspaceRole.make("Member"),
+        })
+      ),
+      Layer.succeed(
+        WorkspaceMemberContext,
+        WorkspaceMemberContext.of({ workspaceMemberId })
+      )
+    );
+
+    return {
+      layer,
+      events: Ref.get(events),
+      delegations: Ref.get(delegations),
+      transactions: Ref.get(transactions),
+      authorizations: Ref.get(authorizations),
+    };
+  });
+
+describe("TimeTrackingFlows mutations", () => {
+  it.effect("delegates all commands with trusted scope", () =>
+    Effect.gen(function* () {
+      const fixture = yield* makeFixture();
+
+      return yield* Effect.gen(function* () {
+        const flows = yield* TimeTrackingFlows;
+        const start = yield* StartTimer.Command.makeEffect({
+          trackedTimeId,
+          projectId,
+          startedAt,
+        });
+        const create = yield* CreateTimeEntry.Command.makeEffect({
+          trackedTimeId: secondTrackedTimeId,
+          projectId,
+          startedAt,
+          stoppedAt,
+        });
+        const update = yield* UpdateTimeEntry.Command.makeEffect({
+          trackedTimeId: secondTrackedTimeId,
+          patch: { projectId },
+        });
+        const detach = yield* UpdateTimeEntry.Command.makeEffect({
+          trackedTimeId: secondTrackedTimeId,
+          patch: { projectId: null },
+        });
+        const stop = yield* StopTimer.Command.makeEffect({
+          trackedTimeId,
+          stoppedAt,
+        });
+        const deletion = yield* DeleteTimeEntry.Command.makeEffect({
+          trackedTimeId: secondTrackedTimeId,
+        });
+
+        yield* flows.startTimer(start);
+        yield* flows.createTimeEntry(create);
+        yield* flows.updateTimeEntry(update);
+        yield* flows.updateTimeEntry(detach);
+        const firstStop = yield* flows.stopTimer(stop);
+        const repeatedStop = yield* flows.stopTimer(stop);
+        yield* flows.deleteTimeEntry(deletion);
+
+        assert.strictEqual(firstStop.id, repeatedStop.id);
+        assert.deepStrictEqual(
+          (yield* fixture.delegations).map((call) => call.operation),
+          ["start", "create", "update", "update", "stop", "stop", "delete"]
+        );
+        for (const call of yield* fixture.delegations) {
+          assert.deepStrictEqual(call.scope, scope);
+        }
+        assert.strictEqual(yield* fixture.transactions, 7);
+        assert.strictEqual(yield* fixture.authorizations, 7);
+      }).pipe(Effect.provide(fixture.layer));
+    })
+  );
+
+  it.effect("delegates omitted Project assignments", () =>
+    Effect.gen(function* () {
+      const fixture = yield* makeFixture();
+
+      return yield* Effect.gen(function* () {
+        const flows = yield* TimeTrackingFlows;
+        const start = yield* StartTimer.Command.makeEffect({
+          trackedTimeId,
+          startedAt,
+        });
+        const create = yield* CreateTimeEntry.Command.makeEffect({
+          trackedTimeId: secondTrackedTimeId,
+          startedAt,
+          stoppedAt,
+        });
+        const update = yield* UpdateTimeEntry.Command.makeEffect({
+          trackedTimeId: secondTrackedTimeId,
+          patch: { startedAt },
+        });
+
+        yield* flows.startTimer(start);
+        yield* flows.createTimeEntry(create);
+        yield* flows.updateTimeEntry(update);
+
+        assert.deepStrictEqual(
+          (yield* fixture.delegations).map((call) => call.operation),
+          ["start", "create", "update"]
+        );
+      }).pipe(Effect.provide(fixture.layer));
+    })
+  );
+
+  it.effect(
+    "decodes, authorizes, and delegates inside the transaction in order",
+    () =>
+      Effect.gen(function* () {
+        const fixture = yield* makeFixture();
+
+        return yield* Effect.gen(function* () {
+          const flows = yield* TimeTrackingFlows;
+          const malformed = yield* flows
+            .startTimer(
+              /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- simulate an untyped external caller */
+              { projectId } as unknown as typeof StartTimer.Command.Encoded
+            )
+            .pipe(Effect.result);
+          assert.isTrue(Result.isFailure(malformed));
+          if (Result.isFailure(malformed)) {
+            assert.isTrue(Schema.isSchemaError(malformed.failure));
+          }
+          assert.deepStrictEqual(yield* fixture.events, []);
+
+          const command = yield* StartTimer.Command.makeEffect({
+            trackedTimeId,
+            projectId,
+            startedAt,
+          });
+          yield* flows.startTimer(command);
+          assert.deepStrictEqual(yield* fixture.events, [
+            "authorize",
+            "transaction",
+            "start",
+          ]);
+        }).pipe(Effect.provide(fixture.layer));
+      })
+  );
+
+  it.effect("does not enter a transaction when authorization fails", () =>
+    Effect.gen(function* () {
+      const fixture = yield* makeFixture(true);
+
+      return yield* Effect.gen(function* () {
+        const flows = yield* TimeTrackingFlows;
+        const command = yield* StartTimer.Command.makeEffect({
+          trackedTimeId,
+          projectId,
+          startedAt,
+        });
+        const result = yield* flows.startTimer(command).pipe(Effect.result);
+
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, AuthorizationDeniedError);
+        }
+        assert.deepStrictEqual(yield* fixture.delegations, []);
+        assert.strictEqual(yield* fixture.transactions, 0);
+        assert.strictEqual(yield* fixture.authorizations, 1);
+      }).pipe(Effect.provide(fixture.layer));
+    })
+  );
+});

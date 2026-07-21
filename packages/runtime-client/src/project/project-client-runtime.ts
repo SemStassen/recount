@@ -1,12 +1,10 @@
 import type { WorkspaceId } from "@recount/core";
 import type { Project, ProjectAlreadyExistsError } from "@recount/project";
 import {
-  ArchiveProject,
   CreateProject,
   ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
-  RestoreProject,
   UpdateProject,
 } from "@recount/project";
 import {
@@ -23,7 +21,6 @@ import {
 } from "effect";
 
 import {
-  availableProjects,
   makeProjectRepository,
   projectState,
   removeProject,
@@ -45,12 +42,6 @@ export class Transport extends Context.Service<
     readonly updateProject: (
       command: typeof UpdateProject.Command.Type
     ) => Effect.Effect<Project, ProjectNotFoundError | TransportError>;
-    readonly archiveProject: (
-      command: typeof ArchiveProject.Command.Type
-    ) => Effect.Effect<Project, ProjectNotFoundError | TransportError>;
-    readonly restoreProject: (
-      command: typeof RestoreProject.Command.Type
-    ) => Effect.Effect<Project, ProjectNotFoundError | TransportError>;
   }
 >()("@recount/runtime-client/ProjectTransport") {}
 
@@ -60,19 +51,11 @@ export class Runtime extends Context.Service<
   Runtime,
   {
     readonly projects: Effect.Effect<ReadonlyArray<Project>>;
-    readonly allProjects: Effect.Effect<ReadonlyArray<Project>>;
     readonly changes: Stream.Stream<ReadonlyArray<Project>>;
-    readonly allChanges: Stream.Stream<ReadonlyArray<Project>>;
     readonly createProject: (
       input: unknown
     ) => Effect.Effect<Project, RuntimeError<ProjectAlreadyExistsError>>;
     readonly updateProject: (
-      input: unknown
-    ) => Effect.Effect<Project, RuntimeError<ProjectNotFoundError>>;
-    readonly archiveProject: (
-      input: unknown
-    ) => Effect.Effect<Project, RuntimeError<ProjectNotFoundError>>;
-    readonly restoreProject: (
       input: unknown
     ) => Effect.Effect<Project, RuntimeError<ProjectNotFoundError>>;
   }
@@ -183,18 +166,14 @@ export const make = (
         });
       });
 
-    const allProjects = SubscriptionRef.get(state).pipe(
-      Effect.map(projectState)
-    );
-    const allChanges = SubscriptionRef.changes(state).pipe(
+    const projects = SubscriptionRef.get(state).pipe(Effect.map(projectState));
+    const changes = SubscriptionRef.changes(state).pipe(
       Stream.map(projectState)
     );
 
     return Runtime.of({
-      projects: allProjects.pipe(Effect.map(availableProjects)),
-      allProjects,
-      changes: allChanges.pipe(Stream.map(availableProjects)),
-      allChanges,
+      projects,
+      changes,
       createProject: (input: unknown) =>
         Effect.gen(function* () {
           const decoded = yield* Schema.decodeUnknownEffect(
@@ -223,40 +202,6 @@ export const make = (
             (commands) => commands.update({ workspaceId, command }),
             transport
               .updateProject(command)
-              .pipe(
-                Effect.flatMap((project) =>
-                  validateResponse(project, command.projectId, workspaceId)
-                )
-              )
-          );
-        }),
-      archiveProject: (input: unknown) =>
-        Effect.gen(function* () {
-          const command = yield* Schema.decodeUnknownEffect(
-            ArchiveProject.Command
-          )(input);
-          return yield* submit(
-            command.projectId,
-            (commands) => commands.archive({ workspaceId, command }),
-            transport
-              .archiveProject(command)
-              .pipe(
-                Effect.flatMap((project) =>
-                  validateResponse(project, command.projectId, workspaceId)
-                )
-              )
-          );
-        }),
-      restoreProject: (input: unknown) =>
-        Effect.gen(function* () {
-          const command = yield* Schema.decodeUnknownEffect(
-            RestoreProject.Command
-          )(input);
-          return yield* submit(
-            command.projectId,
-            (commands) => commands.restore({ workspaceId, command }),
-            transport
-              .restoreProject(command)
               .pipe(
                 Effect.flatMap((project) =>
                   validateResponse(project, command.projectId, workspaceId)
