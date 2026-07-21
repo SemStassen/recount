@@ -1,12 +1,12 @@
 import { RepositoryError, WorkspaceId, WorkspaceMemberId } from "@recount/core";
-import { Database, trackedTimeTable } from "@recount/db";
+import { Database, timeRecordTable } from "@recount/db";
 import {
   TimeEntry,
   Timer,
   TimerAlreadyRunningError,
-  TrackedTime,
-  TrackedTimeAlreadyExistsError,
-  TrackedTimeNotFoundError,
+  TimeRecord,
+  TimeRecordAlreadyExistsError,
+  TimeRecordNotFoundError,
   TimeTrackingRepository,
 } from "@recount/time-tracking";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
@@ -15,10 +15,10 @@ import type { Cause } from "effect";
 import { Effect, Option, Schema } from "effect";
 import { SqlError, SqlSchema } from "effect/unstable/sql";
 
-import { TimeEntryRowPatch, TrackedTimeRow } from "./tracked-time-row";
+import { TimeEntryRowPatch, TimeRecordRow } from "./time-record-row";
 
-const PRIMARY_KEY_CONSTRAINT = "tracked_time_pkey";
-const RUNNING_TIMER_CONSTRAINT = "tracked_time_one_running_timer_per_member";
+const PRIMARY_KEY_CONSTRAINT = "time_record_pkey";
+const RUNNING_TIMER_CONSTRAINT = "time_record_one_running_timer_per_member";
 
 type TimeTrackingSqlError =
   | Cause.NoSuchElementError
@@ -54,19 +54,19 @@ const uniqueConstraint = (error: TimeTrackingSqlError): string | undefined => {
     : reason.constraint;
 };
 
-const mapExistingTrackedTimeError =
-  (trackedTimeId: TrackedTime["id"]) => (error: TimeTrackingSqlError) =>
+const mapExistingTimeRecordError =
+  (timeRecordId: TimeRecord["id"]) => (error: TimeTrackingSqlError) =>
     error._tag === "NoSuchElementError"
-      ? new TrackedTimeNotFoundError({ trackedTimeId })
+      ? new TimeRecordNotFoundError({ timeRecordId })
       : new RepositoryError({ cause: error });
 
 const mapInsertError =
-  (params: { readonly trackedTimeId: TrackedTime["id"] }) =>
+  (params: { readonly timeRecordId: TimeRecord["id"] }) =>
   (error: TimeTrackingSqlError) => {
     const constraint = uniqueConstraint(error);
     if (constraint === PRIMARY_KEY_CONSTRAINT) {
-      return new TrackedTimeAlreadyExistsError({
-        trackedTimeId: params.trackedTimeId,
+      return new TimeRecordAlreadyExistsError({
+        timeRecordId: params.timeRecordId,
       });
     }
     return new RepositoryError({ cause: error });
@@ -74,8 +74,8 @@ const mapInsertError =
 
 const mapTimerInsertError =
   (params: {
-    readonly trackedTimeId: TrackedTime["id"];
-    readonly workspaceMemberId: TrackedTime["workspaceMemberId"];
+    readonly timeRecordId: TimeRecord["id"];
+    readonly workspaceMemberId: TimeRecord["workspaceMemberId"];
   }) =>
   (error: TimeTrackingSqlError) =>
     uniqueConstraint(error) === RUNNING_TIMER_CONSTRAINT
@@ -90,59 +90,59 @@ const mapRepositoryError = (
 
 const wrongVariantError = (expected: "TimeEntry" | "Timer") =>
   new RepositoryError({
-    cause: `Expected ${expected} from the Tracked Time repository`,
+    cause: `Expected ${expected} from the Time Record repository`,
   });
 
 const validateOwnership = (
   scope: {
-    readonly workspaceId: TrackedTime["workspaceId"];
-    readonly workspaceMemberId: TrackedTime["workspaceMemberId"];
+    readonly workspaceId: TimeRecord["workspaceId"];
+    readonly workspaceMemberId: TimeRecord["workspaceMemberId"];
   },
-  trackedTime: TrackedTime
+  timeRecord: TimeRecord
 ) =>
-  trackedTime.workspaceId === scope.workspaceId &&
-  trackedTime.workspaceMemberId === scope.workspaceMemberId
+  timeRecord.workspaceId === scope.workspaceId &&
+  timeRecord.workspaceMemberId === scope.workspaceMemberId
     ? Effect.void
     : Effect.fail(
         new RepositoryError({
           cause:
-            "Tracked Time does not belong to the current Workspace and Workspace Member",
+            "Time Record does not belong to the current Workspace and Workspace Member",
         })
       );
 
 const expectTimer = (
-  trackedTime: TrackedTime
+  timeRecord: TimeRecord
 ): Effect.Effect<Timer, RepositoryError> =>
-  TrackedTime.isTimer(trackedTime)
-    ? Effect.succeed(trackedTime)
+  TimeRecord.isTimer(timeRecord)
+    ? Effect.succeed(timeRecord)
     : Effect.fail(wrongVariantError("Timer"));
 
 const expectTimeEntry = (
-  trackedTime: TrackedTime
+  timeRecord: TimeRecord
 ): Effect.Effect<TimeEntry, RepositoryError> =>
-  TrackedTime.isTimeEntry(trackedTime)
-    ? Effect.succeed(trackedTime)
+  TimeRecord.isTimeEntry(timeRecord)
+    ? Effect.succeed(timeRecord)
     : Effect.fail(wrongVariantError("TimeEntry"));
 
 export const makeTimeTrackingRepository = Effect.gen(function* () {
   const database = yield* Database;
 
-  const getTrackedTime = SqlSchema.findOne({
+  const getTimeRecord = SqlSchema.findOne({
     Request: Schema.Struct({
       workspaceId: WorkspaceId,
       workspaceMemberId: WorkspaceMemberId,
-      trackedTimeId: Timer.fields.id,
+      timeRecordId: Timer.fields.id,
     }),
-    Result: TrackedTimeRow,
-    execute: ({ workspaceId, workspaceMemberId, trackedTimeId }) =>
+    Result: TimeRecordRow,
+    execute: ({ workspaceId, workspaceMemberId, timeRecordId }) =>
       database.drizzle
         .select()
-        .from(trackedTimeTable)
+        .from(timeRecordTable)
         .where(
           and(
-            eq(trackedTimeTable.id, trackedTimeId),
-            eq(trackedTimeTable.workspaceId, workspaceId),
-            eq(trackedTimeTable.workspaceMemberId, workspaceMemberId)
+            eq(timeRecordTable.id, timeRecordId),
+            eq(timeRecordTable.workspaceId, workspaceId),
+            eq(timeRecordTable.workspaceMemberId, workspaceMemberId)
           )
         )
         .limit(1)
@@ -150,21 +150,21 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
         .execute(),
   });
 
-  const findRunningTrackedTime = SqlSchema.findOneOption({
+  const findTimer = SqlSchema.findOneOption({
     Request: Schema.Struct({
       workspaceId: WorkspaceId,
       workspaceMemberId: WorkspaceMemberId,
     }),
-    Result: TrackedTimeRow,
+    Result: TimeRecordRow,
     execute: ({ workspaceId, workspaceMemberId }) =>
       database.drizzle
         .select()
-        .from(trackedTimeTable)
+        .from(timeRecordTable)
         .where(
           and(
-            eq(trackedTimeTable.workspaceId, workspaceId),
-            eq(trackedTimeTable.workspaceMemberId, workspaceMemberId),
-            isNull(trackedTimeTable.stoppedAt)
+            eq(timeRecordTable.workspaceId, workspaceId),
+            eq(timeRecordTable.workspaceMemberId, workspaceMemberId),
+            isNull(timeRecordTable.stoppedAt)
           )
         )
         .limit(1)
@@ -172,35 +172,35 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
         .execute(),
   });
 
-  const insertTrackedTime = SqlSchema.findOne({
-    Request: Schema.Struct({ trackedTime: TrackedTimeRow }),
-    Result: TrackedTimeRow,
-    execute: ({ trackedTime }) =>
+  const insertTimeRecord = SqlSchema.findOne({
+    Request: Schema.Struct({ timeRecord: TimeRecordRow }),
+    Result: TimeRecordRow,
+    execute: ({ timeRecord }) =>
       database.drizzle
-        .insert(trackedTimeTable)
-        .values(trackedTime)
+        .insert(timeRecordTable)
+        .values(timeRecord)
         .returning()
         .execute(),
   });
 
-  const completeTimer = SqlSchema.findOne({
+  const stopTimer = SqlSchema.findOne({
     Request: Schema.Struct({
       workspaceId: WorkspaceId,
       workspaceMemberId: WorkspaceMemberId,
-      trackedTimeId: Timer.fields.id,
+      timeRecordId: Timer.fields.id,
       stoppedAt: Schema.DateTimeUtcFromDate,
     }),
-    Result: TrackedTimeRow,
-    execute: ({ workspaceId, workspaceMemberId, trackedTimeId, stoppedAt }) =>
+    Result: TimeRecordRow,
+    execute: ({ workspaceId, workspaceMemberId, timeRecordId, stoppedAt }) =>
       database.drizzle
-        .update(trackedTimeTable)
+        .update(timeRecordTable)
         .set({ stoppedAt })
         .where(
           and(
-            eq(trackedTimeTable.id, trackedTimeId),
-            eq(trackedTimeTable.workspaceId, workspaceId),
-            eq(trackedTimeTable.workspaceMemberId, workspaceMemberId),
-            isNull(trackedTimeTable.stoppedAt)
+            eq(timeRecordTable.id, timeRecordId),
+            eq(timeRecordTable.workspaceId, workspaceId),
+            eq(timeRecordTable.workspaceMemberId, workspaceMemberId),
+            isNull(timeRecordTable.stoppedAt)
           )
         )
         .returning()
@@ -211,20 +211,20 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
     Request: Schema.Struct({
       workspaceId: WorkspaceId,
       workspaceMemberId: WorkspaceMemberId,
-      trackedTimeId: TimeEntry.fields.id,
+      timeRecordId: TimeEntry.fields.id,
       patch: TimeEntryRowPatch,
     }),
-    Result: TrackedTimeRow,
-    execute: ({ workspaceId, workspaceMemberId, trackedTimeId, patch }) =>
+    Result: TimeRecordRow,
+    execute: ({ workspaceId, workspaceMemberId, timeRecordId, patch }) =>
       database.drizzle
-        .update(trackedTimeTable)
+        .update(timeRecordTable)
         .set(patch)
         .where(
           and(
-            eq(trackedTimeTable.id, trackedTimeId),
-            eq(trackedTimeTable.workspaceId, workspaceId),
-            eq(trackedTimeTable.workspaceMemberId, workspaceMemberId),
-            isNotNull(trackedTimeTable.stoppedAt)
+            eq(timeRecordTable.id, timeRecordId),
+            eq(timeRecordTable.workspaceId, workspaceId),
+            eq(timeRecordTable.workspaceMemberId, workspaceMemberId),
+            isNotNull(timeRecordTable.stoppedAt)
           )
         )
         .returning()
@@ -235,18 +235,18 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
     Request: Schema.Struct({
       workspaceId: WorkspaceId,
       workspaceMemberId: WorkspaceMemberId,
-      trackedTimeId: TimeEntry.fields.id,
+      timeRecordId: TimeEntry.fields.id,
     }),
-    Result: TrackedTimeRow,
-    execute: ({ workspaceId, workspaceMemberId, trackedTimeId }) =>
+    Result: TimeRecordRow,
+    execute: ({ workspaceId, workspaceMemberId, timeRecordId }) =>
       database.drizzle
-        .delete(trackedTimeTable)
+        .delete(timeRecordTable)
         .where(
           and(
-            eq(trackedTimeTable.id, trackedTimeId),
-            eq(trackedTimeTable.workspaceId, workspaceId),
-            eq(trackedTimeTable.workspaceMemberId, workspaceMemberId),
-            isNotNull(trackedTimeTable.stoppedAt)
+            eq(timeRecordTable.id, timeRecordId),
+            eq(timeRecordTable.workspaceId, workspaceId),
+            eq(timeRecordTable.workspaceMemberId, workspaceMemberId),
+            isNotNull(timeRecordTable.stoppedAt)
           )
         )
         .returning()
@@ -254,50 +254,50 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
   });
 
   return TimeTrackingRepository.of({
-    deleteTimeEntry: ({ scope, trackedTimeId }) => {
+    deleteTimeEntry: ({ scope, timeRecordId }) => {
       const { workspaceId, workspaceMemberId } = scope;
       return deleteTimeEntry({
         workspaceId,
         workspaceMemberId,
-        trackedTimeId,
+        timeRecordId,
       }).pipe(
         Effect.catchTag("NoSuchElementError", () =>
-          getTrackedTime({ workspaceId, workspaceMemberId, trackedTimeId })
+          getTimeRecord({ workspaceId, workspaceMemberId, timeRecordId })
         ),
-        Effect.mapError(mapExistingTrackedTimeError(trackedTimeId)),
+        Effect.mapError(mapExistingTimeRecordError(timeRecordId)),
         Effect.flatMap(expectTimeEntry)
       );
     },
-    findRunning: ({ scope }) => {
+    findTimer: ({ scope }) => {
       const { workspaceId, workspaceMemberId } = scope;
-      return findRunningTrackedTime({ workspaceId, workspaceMemberId }).pipe(
+      return findTimer({ workspaceId, workspaceMemberId }).pipe(
         Effect.mapError(mapRepositoryError),
         Effect.flatMap(
           Option.match({
             onNone: () => Effect.succeed(Option.none()),
-            onSome: (trackedTime) =>
-              expectTimer(trackedTime).pipe(
+            onSome: (timeRecord) =>
+              expectTimer(timeRecord).pipe(
                 Effect.map((timer) => Option.some(timer))
               ),
           })
         )
       );
     },
-    get: ({ scope, trackedTimeId }) => {
+    get: ({ scope, timeRecordId }) => {
       const { workspaceId, workspaceMemberId } = scope;
-      return getTrackedTime({
+      return getTimeRecord({
         workspaceId,
         workspaceMemberId,
-        trackedTimeId,
-      }).pipe(Effect.mapError(mapExistingTrackedTimeError(trackedTimeId)));
+        timeRecordId,
+      }).pipe(Effect.mapError(mapExistingTimeRecordError(timeRecordId)));
     },
     insertTimer: ({ scope, timer }) =>
       Effect.gen(function* () {
         yield* validateOwnership(scope, timer);
-        return yield* insertTrackedTime({ trackedTime: timer }).pipe(
+        return yield* insertTimeRecord({ timeRecord: timer }).pipe(
           Effect.mapError(
             mapTimerInsertError({
-              trackedTimeId: timer.id,
+              timeRecordId: timer.id,
               workspaceMemberId: scope.workspaceMemberId,
             })
           ),
@@ -307,40 +307,40 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
     insertTimeEntry: ({ scope, timeEntry }) =>
       Effect.gen(function* () {
         yield* validateOwnership(scope, timeEntry);
-        return yield* insertTrackedTime({ trackedTime: timeEntry }).pipe(
+        return yield* insertTimeRecord({ timeRecord: timeEntry }).pipe(
           Effect.mapError(
             mapInsertError({
-              trackedTimeId: timeEntry.id,
+              timeRecordId: timeEntry.id,
             })
           ),
           Effect.flatMap(expectTimeEntry)
         );
       }),
-    completeTimer: ({ scope, timeEntry }) => {
+    stopTimer: ({ scope, timeEntry }) => {
       const { workspaceId, workspaceMemberId } = scope;
-      const { id: trackedTimeId, stoppedAt } = timeEntry;
-      return completeTimer({
+      const { id: timeRecordId, stoppedAt } = timeEntry;
+      return stopTimer({
         workspaceId,
         workspaceMemberId,
-        trackedTimeId,
+        timeRecordId,
         stoppedAt,
       }).pipe(
         Effect.catchTag("NoSuchElementError", () =>
-          getTrackedTime({ workspaceId, workspaceMemberId, trackedTimeId })
+          getTimeRecord({ workspaceId, workspaceMemberId, timeRecordId })
         ),
-        Effect.mapError(mapExistingTrackedTimeError(trackedTimeId)),
+        Effect.mapError(mapExistingTimeRecordError(timeRecordId)),
         Effect.flatMap(expectTimeEntry)
       );
     },
-    updateTimeEntry: ({ scope, trackedTimeId, patch }) => {
+    updateTimeEntry: ({ scope, timeRecordId, patch }) => {
       const { workspaceId, workspaceMemberId } = scope;
       return updateTimeEntry({
         workspaceId,
         workspaceMemberId,
-        trackedTimeId,
+        timeRecordId,
         patch,
       }).pipe(
-        Effect.mapError(mapExistingTrackedTimeError(trackedTimeId)),
+        Effect.mapError(mapExistingTimeRecordError(timeRecordId)),
         Effect.flatMap(expectTimeEntry)
       );
     },

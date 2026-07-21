@@ -12,7 +12,7 @@ export const Permissions = {
     Manage: Permission.make("project:manage"),
   },
   TimeTracking: {
-    ManageOwn: Permission.make("tracked-time:manage-own"),
+    ManageOwn: Permission.make("time-record:manage-own"),
   },
 } as const;
 

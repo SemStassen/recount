@@ -51,40 +51,41 @@ export class ProjectCommands extends Context.Service<
   ProjectCommands,
   ProjectCommandsShape
 >()("@recount/project/ProjectCommands") {
-  static readonly make = Effect.gen(function* () {
-    const projectRepo = yield* ProjectRepository;
+  static readonly layer = Layer.effect(
+    ProjectCommands,
+    Effect.gen(function* () {
+      const projectRepo = yield* ProjectRepository;
 
-    return ProjectCommands.of({
-      create: ({ workspaceId, command }) =>
-        projectRepo.insert({
-          workspaceId,
-          project: Project.makeNew({
-            id: command.projectId,
+      return ProjectCommands.of({
+        create: ({ workspaceId, command }) =>
+          projectRepo.insert({
             workspaceId,
-            name: command.name,
-            isBillable: command.isBillable,
+            project: Project.makeNew({
+              id: command.projectId,
+              workspaceId,
+              name: command.name,
+              isBillable: command.isBillable,
+            }),
           }),
-        }),
-      update: ({ workspaceId, command }) =>
-        Effect.gen(function* () {
-          const project = yield* projectRepo.get({
-            workspaceId,
-            projectId: command.projectId,
-          });
+        update: ({ workspaceId, command }) =>
+          Effect.gen(function* () {
+            const project = yield* projectRepo.get({
+              workspaceId,
+              projectId: command.projectId,
+            });
 
-          const { patch } = command;
-          if (Object.values(patch).every((value) => value === undefined)) {
-            return project;
-          }
+            const { patch } = command;
+            if (Object.values(patch).every((value) => value === undefined)) {
+              return project;
+            }
 
-          return yield* projectRepo.update({
-            workspaceId,
-            projectId: command.projectId,
-            patch: Project.patch.make(patch),
-          });
-        }),
-    });
-  });
-
-  static readonly layer = Layer.effect(ProjectCommands, ProjectCommands.make);
+            return yield* projectRepo.update({
+              workspaceId,
+              projectId: command.projectId,
+              patch: Project.patch.make(patch),
+            });
+          }),
+      });
+    })
+  );
 }

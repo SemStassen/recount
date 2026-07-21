@@ -12,8 +12,8 @@ import { metadataColumns, primaryIdColumn } from "../snippets";
 import { projectsTable } from "./project";
 import { workspacesTable } from "./workspace";
 
-export const trackedTimeTable = pgTable(
-  "tracked_time",
+export const timeRecordTable = pgTable(
+  "time_record",
   {
     ...primaryIdColumn(),
     // References
@@ -35,15 +35,15 @@ export const trackedTimeTable = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "tracked_time_project_workspace_fk",
+      name: "time_record_project_workspace_fk",
       columns: [table.projectId, table.workspaceId],
       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
     }).onDelete("no action"),
-    uniqueIndex("tracked_time_one_running_timer_per_member")
+    uniqueIndex("time_record_one_running_timer_per_member")
       .on(table.workspaceMemberId)
       .where(isNull(table.stoppedAt)),
     check(
-      "tracked_time_valid_range",
+      "time_record_valid_range",
       sql`${table.stoppedAt} is null or ${table.stoppedAt} >= ${table.startedAt}`
     ),
   ]

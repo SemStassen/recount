@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
   RepositoryError,
-  TrackedTimeId,
+  TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
@@ -10,8 +10,8 @@ import {
   TimeEntry,
   Timer,
   TimerAlreadyRunningError,
-  TrackedTimeAlreadyExistsError,
-  TrackedTimeNotFoundError,
+  TimeRecordAlreadyExistsError,
+  TimeRecordNotFoundError,
   TimeTrackingRepository,
 } from "@recount/time-tracking";
 import type { SQL } from "drizzle-orm";
@@ -28,13 +28,13 @@ const workspaceMemberId = decode(WorkspaceMemberId)(
   "01890f47-7c00-7000-8000-000000000002"
 );
 const scope = { workspaceId, workspaceMemberId };
-const trackedTimeId = decode(TrackedTimeId)(
+const timeRecordId = decode(TimeRecordId)(
   "01890f47-7c00-7000-8000-000000000003"
 );
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 const timer = Timer.make({
-  id: trackedTimeId,
+  id: timeRecordId,
   workspaceId,
   workspaceMemberId,
   projectId: null,
@@ -42,7 +42,7 @@ const timer = Timer.make({
 });
 const timeEntry = decode(TimeEntry.schema)({
   _tag: "TimeEntry",
-  id: trackedTimeId,
+  id: timeRecordId,
   workspaceId,
   workspaceMemberId,
   projectId: null,
@@ -50,7 +50,7 @@ const timeEntry = decode(TimeEntry.schema)({
   stoppedAt,
 });
 const databaseRow = (stoppedAtValue: Date | null) => ({
-  id: trackedTimeId,
+  id: timeRecordId,
   workspaceId,
   workspaceMemberId,
   projectId: null,
@@ -70,7 +70,7 @@ const assertScopedQueries = (queries: ReadonlyArray<CapturedQuery>) => {
   assert.strictEqual(queries[0]?.operation, "select");
   assert.strictEqual(queries[0]?.lock, "update");
   assert.deepStrictEqual(queries[0]?.params, [
-    trackedTimeId,
+    timeRecordId,
     workspaceId,
     workspaceMemberId,
   ]);
@@ -80,7 +80,7 @@ const assertScopedQueries = (queries: ReadonlyArray<CapturedQuery>) => {
   assert.include(queries[1]?.sql, "stopped_at");
   for (const query of queries.slice(2)) {
     assert.deepStrictEqual(query.params, [
-      trackedTimeId,
+      timeRecordId,
       workspaceId,
       workspaceMemberId,
     ]);
@@ -125,7 +125,7 @@ const insertFailureLayer = (
     operation: "execute",
   });
   const error = new EffectDrizzleQueryError({
-    query: "insert into tracked_time",
+    query: "insert into time_record",
     params: [],
     cause: new SqlError.SqlError({ reason }),
   });
@@ -145,16 +145,16 @@ describe("PostgreSQL TimeTrackingRepository", () => {
       const repository = yield* TimeTrackingRepository;
 
       assert.strictEqual(typeof repository.get, "function");
-      assert.strictEqual(typeof repository.findRunning, "function");
+      assert.strictEqual(typeof repository.findTimer, "function");
       assert.strictEqual(typeof repository.insertTimer, "function");
       assert.strictEqual(typeof repository.insertTimeEntry, "function");
-      assert.strictEqual(typeof repository.completeTimer, "function");
+      assert.strictEqual(typeof repository.stopTimer, "function");
       assert.strictEqual(typeof repository.updateTimeEntry, "function");
       assert.strictEqual(typeof repository.deleteTimeEntry, "function");
     }).pipe(Effect.provide(provideDatabase({})))
   );
 
-  it.effect("scopes writes and locks get and findRunning queries", () => {
+  it.effect("scopes writes and locks get and findTimer queries", () => {
     const queries: Array<CapturedQuery> = [];
     const dialect = new PgDialect();
     const execute = (operation: string, condition: SQL, lock?: string) => {
@@ -191,27 +191,27 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
       const missing = yield* repository
-        .get({ scope, trackedTimeId })
+        .get({ scope, timeRecordId })
         .pipe(Effect.result);
-      const running = yield* repository.findRunning({ scope });
-      const completion = yield* repository
-        .completeTimer({ scope, timeEntry })
+      const running = yield* repository.findTimer({ scope });
+      const stop = yield* repository
+        .stopTimer({ scope, timeEntry })
         .pipe(Effect.result);
       const update = yield* repository
         .updateTimeEntry({
           scope,
-          trackedTimeId,
+          timeRecordId,
           patch: TimeEntry.patch.make({ stoppedAt }),
         })
         .pipe(Effect.result);
       const deleted = yield* repository
-        .deleteTimeEntry({ scope, trackedTimeId })
+        .deleteTimeEntry({ scope, timeRecordId })
         .pipe(Effect.result);
 
-      for (const result of [missing, completion, update, deleted]) {
+      for (const result of [missing, stop, update, deleted]) {
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, TrackedTimeNotFoundError);
+          assert.instanceOf(result.failure, TimeRecordNotFoundError);
         }
       }
       assert.deepStrictEqual(running, Option.none());
@@ -244,10 +244,10 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
-      const selected = yield* repository.get({ scope, trackedTimeId });
+      const selected = yield* repository.get({ scope, timeRecordId });
       const deleted = yield* repository.deleteTimeEntry({
         scope,
-        trackedTimeId,
+        timeRecordId,
       });
 
       assert.instanceOf(selected, Timer);
@@ -281,7 +281,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
       const result = yield* repository
-        .get({ scope, trackedTimeId })
+        .get({ scope, timeRecordId })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(result));
@@ -340,16 +340,16 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
       assert.isTrue(Result.isFailure(timerResult));
       if (Result.isFailure(timerResult)) {
-        assert.instanceOf(timerResult.failure, TrackedTimeAlreadyExistsError);
+        assert.instanceOf(timerResult.failure, TimeRecordAlreadyExistsError);
       }
       assert.isTrue(Result.isFailure(timeEntryResult));
       if (Result.isFailure(timeEntryResult)) {
         assert.instanceOf(
           timeEntryResult.failure,
-          TrackedTimeAlreadyExistsError
+          TimeRecordAlreadyExistsError
         );
       }
-    }).pipe(Effect.provide(insertFailureLayer("tracked_time_pkey")))
+    }).pipe(Effect.provide(insertFailureLayer("time_record_pkey")))
   );
 
   it.effect("maps the running Timer index only for Timer inserts", () =>
@@ -374,7 +374,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
       Effect.provide(
         insertFailureLayer(
           "unknown",
-          "tracked_time_one_running_timer_per_member"
+          "time_record_one_running_timer_per_member"
         )
       )
     )
@@ -394,7 +394,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     }).pipe(Effect.provide(insertFailureLayer("some_other_unique_index")))
   );
 
-  it.effect("completes a Timer with a non-null timestamp", () => {
+  it.effect("stops a Timer with a non-null timestamp", () => {
     let update: unknown;
     const drizzle = {
       update: () => ({
@@ -414,12 +414,12 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
-      const completed = yield* repository.completeTimer({
+      const stopped = yield* repository.stopTimer({
         scope,
         timeEntry,
       });
 
-      assert.isTrue(Schema.is(TimeEntry.schema)(completed));
+      assert.isTrue(Schema.is(TimeEntry.schema)(stopped));
       assert.deepStrictEqual(update, {
         stoppedAt: DateTime.toDateUtc(stoppedAt),
       });
@@ -427,7 +427,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
   });
 
   it.effect(
-    "returns an existing Time Entry when completion updates no rows",
+    "returns an existing Time Entry when stopping updates no rows",
     () => {
       const laterStoppedAt = DateTime.makeUnsafe("2026-07-20T11:00:00Z");
       const drizzle = {
@@ -456,7 +456,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
       return Effect.gen(function* () {
         const repository = yield* TimeTrackingRepository;
-        const completed = yield* repository.completeTimer({
+        const stopped = yield* repository.stopTimer({
           scope,
           timeEntry: yield* TimeEntry.create({
             id: timeEntry.id,
@@ -468,10 +468,10 @@ describe("PostgreSQL TimeTrackingRepository", () => {
           }),
         });
 
-        assert.isTrue(Schema.is(TimeEntry.schema)(completed));
-        assert.strictEqual(completed.id, trackedTimeId);
+        assert.isTrue(Schema.is(TimeEntry.schema)(stopped));
+        assert.strictEqual(stopped.id, timeRecordId);
         assert.strictEqual(
-          DateTime.toEpochMillis(completed.stoppedAt),
+          DateTime.toEpochMillis(stopped.stoppedAt),
           DateTime.toEpochMillis(stoppedAt)
         );
       }).pipe(Effect.provide(provideDatabase(drizzle)));
@@ -501,7 +501,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
       const result = yield* repository
-        .deleteTimeEntry({ scope, trackedTimeId })
+        .deleteTimeEntry({ scope, timeRecordId })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(result));
@@ -539,12 +539,12 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
       const running = yield* repository
-        .findRunning({ scope })
+        .findTimer({ scope })
         .pipe(Effect.result);
       const updated = yield* repository
         .updateTimeEntry({
           scope,
-          trackedTimeId,
+          timeRecordId,
           patch: TimeEntry.patch.make({ projectId: null }),
         })
         .pipe(Effect.result);

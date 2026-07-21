@@ -3,52 +3,52 @@ import type { Effect, Option } from "effect";
 import { Context } from "effect";
 
 import type {
-  TimerAlreadyRunningError,
-  TrackedTimeAlreadyExistsError,
-  TrackedTimeNotFoundError,
-} from "./time-tracking-errors";
-import type {
   TimeEntry,
   Timer,
-  TrackedTime,
-  TrackedTimeScope,
-} from "./tracked-time";
+  TimeRecord,
+  TimeRecordScope,
+} from "./time-record";
+import type {
+  TimerAlreadyRunningError,
+  TimeRecordAlreadyExistsError,
+  TimeRecordNotFoundError,
+} from "./time-tracking-errors";
 
 interface TimeTrackingRepositoryShape {
   readonly deleteTimeEntry: (params: {
-    readonly scope: TrackedTimeScope;
-    readonly trackedTimeId: TrackedTime["id"];
-  }) => Effect.Effect<TimeEntry, TrackedTimeNotFoundError | RepositoryError>;
-  readonly findRunning: (params: {
-    readonly scope: TrackedTimeScope;
+    readonly scope: TimeRecordScope;
+    readonly timeRecordId: TimeRecord["id"];
+  }) => Effect.Effect<TimeEntry, TimeRecordNotFoundError | RepositoryError>;
+  readonly findTimer: (params: {
+    readonly scope: TimeRecordScope;
   }) => Effect.Effect<Option.Option<Timer>, RepositoryError>;
   readonly get: (params: {
-    readonly scope: TrackedTimeScope;
-    readonly trackedTimeId: TrackedTime["id"];
-  }) => Effect.Effect<TrackedTime, TrackedTimeNotFoundError | RepositoryError>;
+    readonly scope: TimeRecordScope;
+    readonly timeRecordId: TimeRecord["id"];
+  }) => Effect.Effect<TimeRecord, TimeRecordNotFoundError | RepositoryError>;
   readonly insertTimer: (params: {
-    readonly scope: TrackedTimeScope;
+    readonly scope: TimeRecordScope;
     readonly timer: Timer;
   }) => Effect.Effect<
     Timer,
-    TimerAlreadyRunningError | TrackedTimeAlreadyExistsError | RepositoryError
+    TimerAlreadyRunningError | TimeRecordAlreadyExistsError | RepositoryError
   >;
   readonly insertTimeEntry: (params: {
-    readonly scope: TrackedTimeScope;
+    readonly scope: TimeRecordScope;
     readonly timeEntry: TimeEntry;
   }) => Effect.Effect<
     TimeEntry,
-    TrackedTimeAlreadyExistsError | RepositoryError
+    TimeRecordAlreadyExistsError | RepositoryError
   >;
-  readonly completeTimer: (params: {
-    readonly scope: TrackedTimeScope;
+  readonly stopTimer: (params: {
+    readonly scope: TimeRecordScope;
     readonly timeEntry: TimeEntry;
-  }) => Effect.Effect<TimeEntry, TrackedTimeNotFoundError | RepositoryError>;
+  }) => Effect.Effect<TimeEntry, TimeRecordNotFoundError | RepositoryError>;
   readonly updateTimeEntry: (params: {
-    readonly scope: TrackedTimeScope;
-    readonly trackedTimeId: TrackedTime["id"];
+    readonly scope: TimeRecordScope;
+    readonly timeRecordId: TimeRecord["id"];
     readonly patch: typeof TimeEntry.patch.Type;
-  }) => Effect.Effect<TimeEntry, TrackedTimeNotFoundError | RepositoryError>;
+  }) => Effect.Effect<TimeEntry, TimeRecordNotFoundError | RepositoryError>;
 }
 
 export class TimeTrackingRepository extends Context.Service<

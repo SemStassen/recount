@@ -1,6 +1,6 @@
-import { trackedTimeTable } from "@recount/db";
-import { TimeEntry, Timer, TrackedTime } from "@recount/time-tracking";
-import type { TrackedTime as TrackedTimeType } from "@recount/time-tracking";
+import { timeRecordTable } from "@recount/db";
+import { TimeEntry, Timer, TimeRecord } from "@recount/time-tracking";
+import type { TimeRecord as TimeRecordType } from "@recount/time-tracking";
 import {
   createSelectSchema,
   createUpdateSchema,
@@ -10,7 +10,7 @@ import type { SchemaIssue } from "effect";
 
 const schemaErrorIssue = (error: Schema.SchemaError) => error.issue;
 
-const TrackedTimeTableRow = createSelectSchema(trackedTimeTable, {
+const TimeRecordTableRow = createSelectSchema(timeRecordTable, {
   id: () => Timer.fields.id,
   workspaceId: () => Timer.fields.workspaceId,
   workspaceMemberId: () => Timer.fields.workspaceMemberId,
@@ -26,11 +26,11 @@ const TrackedTimeTableRow = createSelectSchema(trackedTimeTable, {
   stoppedAt: fields.stoppedAt,
 }));
 
-export const TrackedTimeRow = TrackedTimeTableRow.pipe(
+export const TimeRecordRow = TimeRecordTableRow.pipe(
   Schema.decodeTo(
-    Schema.toType(TrackedTime),
+    Schema.toType(TimeRecord),
     SchemaTransformation.transformOrFail({
-      decode: (row): Effect.Effect<TrackedTimeType, SchemaIssue.Issue> => {
+      decode: (row): Effect.Effect<TimeRecordType, SchemaIssue.Issue> => {
         const common = {
           id: row.id,
           workspaceId: row.workspaceId,
@@ -46,21 +46,20 @@ export const TrackedTimeRow = TrackedTimeTableRow.pipe(
               stoppedAt: row.stoppedAt,
             }).pipe(Effect.mapError(schemaErrorIssue));
       },
-      encode: (trackedTime: TrackedTimeType) =>
+      encode: (timeRecord: TimeRecordType) =>
         Effect.succeed({
-          id: trackedTime.id,
-          workspaceId: trackedTime.workspaceId,
-          workspaceMemberId: trackedTime.workspaceMemberId,
-          projectId: trackedTime.projectId,
-          startedAt: trackedTime.startedAt,
-          stoppedAt:
-            trackedTime._tag === "Timer" ? null : trackedTime.stoppedAt,
+          id: timeRecord.id,
+          workspaceId: timeRecord.workspaceId,
+          workspaceMemberId: timeRecord.workspaceMemberId,
+          projectId: timeRecord.projectId,
+          startedAt: timeRecord.startedAt,
+          stoppedAt: timeRecord._tag === "Timer" ? null : timeRecord.stoppedAt,
         }),
     })
   )
 );
 
-const TimeEntryTableUpdate = createUpdateSchema(trackedTimeTable, {
+const TimeEntryTableUpdate = createUpdateSchema(timeRecordTable, {
   projectId: () => TimeEntry.fields.projectId,
   startedAt: () => Schema.DateTimeUtcFromDate,
   stoppedAt: () => Schema.DateTimeUtcFromDate,

@@ -3,10 +3,10 @@ import type {
   StopBeforeStartError,
   TimeEntry,
   Timer,
-  TrackedTime,
-  TrackedTimeScope,
+  TimeRecord,
+  TimeRecordScope,
   TimerAlreadyRunningError,
-  TrackedTimeAlreadyExistsError,
+  TimeRecordAlreadyExistsError,
 } from "@recount/time-tracking";
 import {
   CreateTimeEntry,
@@ -17,7 +17,7 @@ import {
   TimeTrackingCommands,
   TimeTrackingRepository,
   Timer as TimerSchema,
-  TrackedTimeNotFoundError,
+  TimeRecordNotFoundError,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
 import type { Option } from "effect";
@@ -36,11 +36,11 @@ import {
 
 import {
   makeTimeTrackingRepository,
-  removeTrackedTime,
-  setTrackedTime,
+  removeTimeRecord,
+  setTimeRecord,
   timeEntries,
   timer,
-  trackedTimeState,
+  timeRecordState,
 } from "./time-tracking-client-state";
 import type { State } from "./time-tracking-client-state";
 
@@ -56,19 +56,19 @@ export class Transport extends Context.Service<
       command: typeof StartTimer.Command.Type
     ) => Effect.Effect<
       Timer,
-      TrackedTimeAlreadyExistsError | TimerAlreadyRunningError | TransportError
+      TimeRecordAlreadyExistsError | TimerAlreadyRunningError | TransportError
     >;
     readonly stopTimer: (
       command: typeof StopTimer.Command.Type
     ) => Effect.Effect<
       TimeEntry,
-      StopBeforeStartError | TrackedTimeNotFoundError | TransportError
+      StopBeforeStartError | TimeRecordNotFoundError | TransportError
     >;
     readonly createTimeEntry: (
       command: typeof CreateTimeEntry.Command.Type
     ) => Effect.Effect<
       TimeEntry,
-      StopBeforeStartError | TrackedTimeAlreadyExistsError | TransportError
+      StopBeforeStartError | TimeRecordAlreadyExistsError | TransportError
     >;
     readonly updateTimeEntry: (
       command: typeof UpdateTimeEntry.Command.Type
@@ -76,14 +76,14 @@ export class Transport extends Context.Service<
       TimeEntry,
       | ExpectedTimeEntryError
       | StopBeforeStartError
-      | TrackedTimeNotFoundError
+      | TimeRecordNotFoundError
       | TransportError
     >;
     readonly deleteTimeEntry: (
       command: typeof DeleteTimeEntry.Command.Type
     ) => Effect.Effect<
       TimeEntry,
-      ExpectedTimeEntryError | TrackedTimeNotFoundError | TransportError
+      ExpectedTimeEntryError | TimeRecordNotFoundError | TransportError
     >;
   }
 >()("@recount/runtime-client/TimeTrackingTransport") {}
@@ -93,8 +93,8 @@ type RuntimeError<E> = E | Schema.SchemaError | TransportError;
 export class Runtime extends Context.Service<
   Runtime,
   {
-    readonly allTrackedTime: Effect.Effect<ReadonlyArray<TrackedTime>>;
-    readonly allChanges: Stream.Stream<ReadonlyArray<TrackedTime>>;
+    readonly timeRecords: Effect.Effect<ReadonlyArray<TimeRecord>>;
+    readonly timeRecordChanges: Stream.Stream<ReadonlyArray<TimeRecord>>;
     readonly timer: Effect.Effect<Option.Option<Timer>>;
     readonly timerChanges: Stream.Stream<Option.Option<Timer>>;
     readonly timeEntries: Effect.Effect<ReadonlyArray<TimeEntry>>;
@@ -103,65 +103,65 @@ export class Runtime extends Context.Service<
       input: unknown
     ) => Effect.Effect<
       Timer,
-      RuntimeError<TrackedTimeAlreadyExistsError | TimerAlreadyRunningError>
+      RuntimeError<TimeRecordAlreadyExistsError | TimerAlreadyRunningError>
     >;
     readonly stopTimer: (
       input: unknown
     ) => Effect.Effect<
       TimeEntry,
-      RuntimeError<StopBeforeStartError | TrackedTimeNotFoundError>
+      RuntimeError<StopBeforeStartError | TimeRecordNotFoundError>
     >;
     readonly createTimeEntry: (
       input: unknown
     ) => Effect.Effect<
       TimeEntry,
-      RuntimeError<StopBeforeStartError | TrackedTimeAlreadyExistsError>
+      RuntimeError<StopBeforeStartError | TimeRecordAlreadyExistsError>
     >;
     readonly updateTimeEntry: (
       input: unknown
     ) => Effect.Effect<
       TimeEntry,
       RuntimeError<
-        ExpectedTimeEntryError | StopBeforeStartError | TrackedTimeNotFoundError
+        ExpectedTimeEntryError | StopBeforeStartError | TimeRecordNotFoundError
       >
     >;
     readonly deleteTimeEntry: (
       input: unknown
     ) => Effect.Effect<
       TimeEntry,
-      RuntimeError<ExpectedTimeEntryError | TrackedTimeNotFoundError>
+      RuntimeError<ExpectedTimeEntryError | TimeRecordNotFoundError>
     >;
   }
 >()("@recount/runtime-client/TimeTrackingClientRuntime") {}
 
 type Settlement = "Delete" | "Set" | "Start";
 
-const validateResponse = <Accepted extends TrackedTime>(
+const validateResponse = <Accepted extends TimeRecord>(
   isAccepted: (value: unknown) => value is Accepted,
-  trackedTime: Accepted,
-  trackedTimeId: TrackedTime["id"],
-  scope: TrackedTimeScope
+  timeRecord: Accepted,
+  timeRecordId: TimeRecord["id"],
+  scope: TimeRecordScope
 ) =>
-  isAccepted(trackedTime) &&
-  trackedTime.id === trackedTimeId &&
-  trackedTime.workspaceId === scope.workspaceId &&
-  trackedTime.workspaceMemberId === scope.workspaceMemberId
-    ? Effect.succeed(trackedTime)
+  isAccepted(timeRecord) &&
+  timeRecord.id === timeRecordId &&
+  timeRecord.workspaceId === scope.workspaceId &&
+  timeRecord.workspaceMemberId === scope.workspaceMemberId
+    ? Effect.succeed(timeRecord)
     : Effect.fail(
         new TransportError({
           cause:
-            "Tracked Time response does not match the submitted command scope or lifecycle",
+            "Time Record response does not match the submitted command scope or lifecycle",
         })
       );
 
 export const make = (
-  scope: TrackedTimeScope,
-  initialTrackedTime: ReadonlyArray<TrackedTime> = []
+  scope: TimeRecordScope,
+  initialTimeRecords: ReadonlyArray<TimeRecord> = []
 ) =>
   Effect.gen(function* () {
     const transport = yield* Transport;
     const state = yield* SubscriptionRef.make<State>({
-      authoritative: initialTrackedTime.filter(
+      authoritative: initialTimeRecords.filter(
         (item) =>
           item.workspaceId === scope.workspaceId &&
           item.workspaceMemberId === scope.workspaceMemberId
@@ -174,10 +174,10 @@ export const make = (
 
     const settle = (
       pendingId: number,
-      trackedTimeId: TrackedTime["id"],
+      timeRecordId: TimeRecord["id"],
       settlement: Settlement,
       removeOnNotFound: boolean,
-      exit: Exit.Exit<Result.Result<TrackedTime, unknown>, unknown>
+      exit: Exit.Exit<Result.Result<TimeRecord, unknown>, unknown>
     ) =>
       Semaphore.withPermit(
         stateSemaphore,
@@ -186,14 +186,14 @@ export const make = (
           authoritative: Exit.isSuccess(exit)
             ? Result.match(exit.value, {
                 onFailure: (error) =>
-                  removeOnNotFound && Schema.is(TrackedTimeNotFoundError)(error)
-                    ? removeTrackedTime(current.authoritative, trackedTimeId)
+                  removeOnNotFound && Schema.is(TimeRecordNotFoundError)(error)
+                    ? removeTimeRecord(current.authoritative, timeRecordId)
                     : current.authoritative,
                 onSuccess: (accepted) => {
                   if (settlement === "Delete") {
-                    return removeTrackedTime(
+                    return removeTimeRecord(
                       current.authoritative,
-                      trackedTimeId
+                      timeRecordId
                     );
                   }
                   const authoritative =
@@ -202,7 +202,7 @@ export const make = (
                           (item) => item._tag !== "Timer"
                         )
                       : current.authoritative;
-                  return setTrackedTime(authoritative, accepted);
+                  return setTimeRecord(authoritative, accepted);
                 },
               })
             : current.authoritative,
@@ -210,8 +210,8 @@ export const make = (
         }))
       );
 
-    const submit = <Accepted extends TrackedTime, PredictionError, E>(
-      trackedTimeId: TrackedTime["id"],
+    const submit = <Accepted extends TimeRecord, PredictionError, E>(
+      timeRecordId: TimeRecord["id"],
       settlement: Settlement,
       removeOnNotFound: boolean,
       predict: (
@@ -226,7 +226,7 @@ export const make = (
         );
         const isSettled = yield* Ref.make(false);
         const settleOnce = <Failure, Defect>(
-          exit: Exit.Exit<Result.Result<TrackedTime, Failure>, Defect>
+          exit: Exit.Exit<Result.Result<TimeRecord, Failure>, Defect>
         ) =>
           Ref.getAndSet(isSettled, true).pipe(
             Effect.flatMap((alreadySettled) =>
@@ -234,7 +234,7 @@ export const make = (
                 ? Effect.void
                 : settle(
                     pendingId,
-                    trackedTimeId,
+                    timeRecordId,
                     settlement,
                     removeOnNotFound,
                     exit
@@ -271,33 +271,33 @@ export const make = (
         });
       });
 
-    const allTrackedTime = SubscriptionRef.get(state).pipe(
-      Effect.map(trackedTimeState)
+    const timeRecords = SubscriptionRef.get(state).pipe(
+      Effect.map(timeRecordState)
     );
-    const allChanges = SubscriptionRef.changes(state).pipe(
-      Stream.map(trackedTimeState)
+    const timeRecordChanges = SubscriptionRef.changes(state).pipe(
+      Stream.map(timeRecordState)
     );
-    const validateTimer = (trackedTimeId: TrackedTime["id"]) =>
+    const validateTimer = (timeRecordId: TimeRecord["id"]) =>
       Effect.flatMap((accepted: Timer) =>
-        validateResponse(Schema.is(TimerSchema), accepted, trackedTimeId, scope)
+        validateResponse(Schema.is(TimerSchema), accepted, timeRecordId, scope)
       );
-    const validateTimeEntry = (trackedTimeId: TrackedTime["id"]) =>
+    const validateTimeEntry = (timeRecordId: TimeRecord["id"]) =>
       Effect.flatMap((accepted: TimeEntry) =>
         validateResponse(
           Schema.is(TimeEntrySchema.schema),
           accepted,
-          trackedTimeId,
+          timeRecordId,
           scope
         )
       );
 
     return Runtime.of({
-      allTrackedTime,
-      allChanges,
-      timer: allTrackedTime.pipe(Effect.map(timer)),
-      timerChanges: allChanges.pipe(Stream.map(timer)),
-      timeEntries: allTrackedTime.pipe(Effect.map(timeEntries)),
-      timeEntryChanges: allChanges.pipe(Stream.map(timeEntries)),
+      timeRecords,
+      timeRecordChanges,
+      timer: timeRecords.pipe(Effect.map(timer)),
+      timerChanges: timeRecordChanges.pipe(Stream.map(timer)),
+      timeEntries: timeRecords.pipe(Effect.map(timeEntries)),
+      timeEntryChanges: timeRecordChanges.pipe(Stream.map(timeEntries)),
       startTimer: (input: unknown) =>
         Effect.gen(function* () {
           const decoded = yield* Schema.decodeUnknownEffect(StartTimer.Input)(
@@ -305,13 +305,13 @@ export const make = (
           );
           const command = yield* StartTimer.Command.makeEffect(decoded);
           return yield* submit(
-            command.trackedTimeId,
+            command.timeRecordId,
             "Start",
             false,
             (commands) => commands.start({ scope, command }),
             transport
               .startTimer(command)
-              .pipe(validateTimer(command.trackedTimeId))
+              .pipe(validateTimer(command.timeRecordId))
           );
         }),
       stopTimer: (input: unknown) =>
@@ -321,13 +321,13 @@ export const make = (
           );
           const command = yield* StopTimer.Command.makeEffect(decoded);
           return yield* submit(
-            command.trackedTimeId,
+            command.timeRecordId,
             "Set",
             true,
             (commands) => commands.stop({ scope, command }),
             transport
               .stopTimer(command)
-              .pipe(validateTimeEntry(command.trackedTimeId))
+              .pipe(validateTimeEntry(command.timeRecordId))
           );
         }),
       createTimeEntry: (input: unknown) =>
@@ -337,7 +337,7 @@ export const make = (
           )(input);
           const command = yield* CreateTimeEntry.Command.makeEffect(decoded);
           yield* TimeEntrySchema.create({
-            id: command.trackedTimeId,
+            id: command.timeRecordId,
             workspaceId: scope.workspaceId,
             workspaceMemberId: scope.workspaceMemberId,
             projectId: command.projectId,
@@ -345,13 +345,13 @@ export const make = (
             stoppedAt: command.stoppedAt,
           });
           return yield* submit(
-            command.trackedTimeId,
+            command.timeRecordId,
             "Set",
             false,
             (commands) => commands.create({ scope, command }),
             transport
               .createTimeEntry(command)
-              .pipe(validateTimeEntry(command.trackedTimeId))
+              .pipe(validateTimeEntry(command.timeRecordId))
           );
         }),
       updateTimeEntry: (input: unknown) =>
@@ -360,13 +360,13 @@ export const make = (
             UpdateTimeEntry.Command
           )(input);
           return yield* submit(
-            command.trackedTimeId,
+            command.timeRecordId,
             "Set",
             true,
             (commands) => commands.update({ scope, command }),
             transport
               .updateTimeEntry(command)
-              .pipe(validateTimeEntry(command.trackedTimeId))
+              .pipe(validateTimeEntry(command.timeRecordId))
           );
         }),
       deleteTimeEntry: (input: unknown) =>
@@ -375,19 +375,19 @@ export const make = (
             DeleteTimeEntry.Command
           )(input);
           return yield* submit(
-            command.trackedTimeId,
+            command.timeRecordId,
             "Delete",
             true,
             (commands) => commands.delete({ scope, command }),
             transport
               .deleteTimeEntry(command)
-              .pipe(validateTimeEntry(command.trackedTimeId))
+              .pipe(validateTimeEntry(command.timeRecordId))
           );
         }),
     });
   });
 
 export const layer = (
-  scope: TrackedTimeScope,
-  initialTrackedTime: ReadonlyArray<TrackedTime> = []
-) => Layer.effect(Runtime, make(scope, initialTrackedTime));
+  scope: TimeRecordScope,
+  initialTimeRecords: ReadonlyArray<TimeRecord> = []
+) => Layer.effect(Runtime, make(scope, initialTimeRecords));
