@@ -11,6 +11,7 @@ import {
 import { metadataColumns, primaryIdColumn } from "../snippets";
 import { projectsTable } from "./project";
 import { workspacesTable } from "./workspace";
+import { workspaceMembersTable } from "./workspace-member";
 
 export const timeRecordTable = pgTable(
   "time_record",
@@ -20,7 +21,9 @@ export const timeRecordTable = pgTable(
     workspaceId: uuid("workspace_id")
       .references(() => workspacesTable.id, { onDelete: "cascade" })
       .notNull(),
-    workspaceMemberId: uuid("workspace_member_id").notNull(),
+    workspaceMemberId: uuid("workspace_member_id")
+      .references(() => workspaceMembersTable.id, { onDelete: "cascade" })
+      .notNull(),
     projectId: uuid("project_id"),
     // Columns
     startedAt: timestamp("started_at", {

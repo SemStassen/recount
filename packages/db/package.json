@@ -2,9 +2,6 @@
   "name": "@recount/db",
   "private": true,
   "type": "module",
-  "imports": {
-    "#/*": "./src/*"
-  },
   "exports": {
     ".": "./src/index.ts"
   },

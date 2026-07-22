@@ -13,6 +13,7 @@ import { Effect, Result, Schema } from "effect";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-200000000001");
+const scope = { workspaceId } as const;
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-200000000002");
 export interface ProjectCommandsHarness {
   readonly repository: ProjectRepository["Service"];
@@ -27,7 +28,7 @@ const makeProject = (input: {
   readonly name?: string;
   readonly isBillable?: boolean;
 }) =>
-  Project.make({
+  decode(Project)({
     id: projectId,
     workspaceId,
     name: input.name ?? "Internal",
@@ -49,11 +50,11 @@ export const projectCommandsContract = (
         const harness = yield* makeHarness([]);
         const commands = yield* makeCommands(harness.repository);
         const command = yield* CreateProject.Command.makeEffect({
-          projectId,
+          id: projectId,
           name: "Internal",
         });
 
-        const created = yield* commands.create({ workspaceId, command });
+        const created = yield* commands.create({ scope, command });
 
         assert.strictEqual(created.id, projectId);
         assert.strictEqual(created.workspaceId, workspaceId);
@@ -73,7 +74,7 @@ export const projectCommandsContract = (
           patch: { name: "Client work", isBillable: true },
         });
 
-        const updated = yield* commands.update({ workspaceId, command });
+        const updated = yield* commands.update({ scope, command });
 
         assert.strictEqual(updated.id, existing.id);
         assert.strictEqual(updated.workspaceId, existing.workspaceId);
@@ -90,11 +91,11 @@ export const projectCommandsContract = (
           duplicateHarness.repository
         );
         const create = yield* CreateProject.Command.makeEffect({
-          projectId,
+          id: projectId,
           name: "Duplicate",
         });
         const duplicate = yield* duplicateCommands
-          .create({ workspaceId, command: create })
+          .create({ scope, command: create })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(duplicate));
@@ -109,7 +110,7 @@ export const projectCommandsContract = (
           patch: { name: "Missing" },
         });
         const missing = yield* missingCommands
-          .update({ workspaceId, command: update })
+          .update({ scope, command: update })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(missing));

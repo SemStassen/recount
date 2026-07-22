@@ -137,22 +137,31 @@ export class Runtime extends Context.Service<
 type Settlement = "Delete" | "Set" | "Start";
 
 const validateResponse = <Accepted extends TimeRecord>(
-  isAccepted: (value: unknown) => value is Accepted,
+  validate: (value: Accepted) => Effect.Effect<void, unknown>,
   timeRecord: Accepted,
   timeRecordId: TimeRecord["id"],
   scope: TimeRecordScope
-) =>
-  isAccepted(timeRecord) &&
-  timeRecord.id === timeRecordId &&
-  timeRecord.workspaceId === scope.workspaceId &&
-  timeRecord.workspaceMemberId === scope.workspaceMemberId
-    ? Effect.succeed(timeRecord)
-    : Effect.fail(
-        new TransportError({
-          cause:
-            "Time Record response does not match the submitted command scope or lifecycle",
-        })
-      );
+) => {
+  const mismatch = (cause: unknown) =>
+    new TransportError({
+      cause: {
+        message:
+          "Time Record response does not match the submitted command scope or lifecycle",
+        cause,
+      },
+    });
+
+  return validate(timeRecord).pipe(
+    Effect.mapError(mismatch),
+    Effect.flatMap(() =>
+      timeRecord.id === timeRecordId &&
+      timeRecord.workspaceId === scope.workspaceId &&
+      timeRecord.workspaceMemberId === scope.workspaceMemberId
+        ? Effect.succeed(timeRecord)
+        : Effect.fail(mismatch("Response identity or ownership mismatch"))
+    )
+  );
+};
 
 export const make = (
   scope: TimeRecordScope,
@@ -160,12 +169,20 @@ export const make = (
 ) =>
   Effect.gen(function* () {
     const transport = yield* Transport;
-    const state = yield* SubscriptionRef.make<State>({
-      authoritative: initialTimeRecords.filter(
+    const initial = yield* Effect.forEach(
+      initialTimeRecords.filter(
         (item) =>
           item.workspaceId === scope.workspaceId &&
           item.workspaceMemberId === scope.workspaceMemberId
       ),
+      (timeRecord): Effect.Effect<TimeRecord, StopBeforeStartError> =>
+        TimeEntrySchema.is(timeRecord)
+          ? Effect.fromResult(TimeEntrySchema.create(scope, timeRecord))
+          : Effect.succeed(timeRecord),
+      { concurrency: 1 }
+    );
+    const state = yield* SubscriptionRef.make<State>({
+      authoritative: initial,
       pending: [],
     });
     const nextPendingId = yield* Ref.make(0);
@@ -199,7 +216,7 @@ export const make = (
                   const authoritative =
                     settlement === "Start"
                       ? current.authoritative.filter(
-                          (item) => item._tag !== "Timer"
+                          (item) => !Schema.is(TimerSchema)(item)
                         )
                       : current.authoritative;
                   return setTimeRecord(authoritative, accepted);
@@ -279,12 +296,32 @@ export const make = (
     );
     const validateTimer = (timeRecordId: TimeRecord["id"]) =>
       Effect.flatMap((accepted: Timer) =>
-        validateResponse(Schema.is(TimerSchema), accepted, timeRecordId, scope)
+        validateResponse(
+          (value) =>
+            Schema.encodeEffect(TimerSchema)(value).pipe(Effect.asVoid),
+          accepted,
+          timeRecordId,
+          scope
+        )
       );
     const validateTimeEntry = (timeRecordId: TimeRecord["id"]) =>
       Effect.flatMap((accepted: TimeEntry) =>
         validateResponse(
-          Schema.is(TimeEntrySchema.schema),
+          (timeEntry) =>
+            Schema.encodeEffect(TimeEntrySchema)(timeEntry).pipe(
+              Effect.flatMap(() =>
+                Effect.fromResult(
+                  TimeEntrySchema.create(
+                    {
+                      workspaceId: timeEntry.workspaceId,
+                      workspaceMemberId: timeEntry.workspaceMemberId,
+                    },
+                    timeEntry
+                  )
+                )
+              ),
+              Effect.asVoid
+            ),
           accepted,
           timeRecordId,
           scope
@@ -305,13 +342,11 @@ export const make = (
           );
           const command = yield* StartTimer.Command.makeEffect(decoded);
           return yield* submit(
-            command.timeRecordId,
+            command.id,
             "Start",
             false,
             (commands) => commands.start({ scope, command }),
-            transport
-              .startTimer(command)
-              .pipe(validateTimer(command.timeRecordId))
+            transport.startTimer(command).pipe(validateTimer(command.id))
           );
         }),
       stopTimer: (input: unknown) =>
@@ -336,22 +371,15 @@ export const make = (
             CreateTimeEntry.Input
           )(input);
           const command = yield* CreateTimeEntry.Command.makeEffect(decoded);
-          yield* TimeEntrySchema.create({
-            id: command.timeRecordId,
-            workspaceId: scope.workspaceId,
-            workspaceMemberId: scope.workspaceMemberId,
-            projectId: command.projectId,
-            startedAt: command.startedAt,
-            stoppedAt: command.stoppedAt,
-          });
+          yield* Effect.fromResult(TimeEntrySchema.create(scope, command));
           return yield* submit(
-            command.timeRecordId,
+            command.id,
             "Set",
             false,
             (commands) => commands.create({ scope, command }),
             transport
               .createTimeEntry(command)
-              .pipe(validateTimeEntry(command.timeRecordId))
+              .pipe(validateTimeEntry(command.id))
           );
         }),
       updateTimeEntry: (input: unknown) =>

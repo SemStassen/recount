@@ -25,7 +25,7 @@ const makeProject = (
   projectWorkspaceId: Project["workspaceId"],
   id: Project["id"] = projectId
 ) =>
-  Project.make({
+  decode(Project)({
     id,
     workspaceId: projectWorkspaceId,
     name: "Internal",

@@ -7,8 +7,12 @@ import {
   TimeRecordAlreadyExistsError,
   TimeRecordNotFoundError,
 } from "@recount/time-tracking";
-import type { TimeRecord, TimeRecordScope } from "@recount/time-tracking";
-import { Effect, Option, SubscriptionRef } from "effect";
+import type {
+  TimeEntryUpdate,
+  TimeRecord,
+  TimeRecordScope,
+} from "@recount/time-tracking";
+import { Effect, Option, Result, SubscriptionRef } from "effect";
 
 export type PendingWrite =
   | {
@@ -31,7 +35,7 @@ export type PendingWrite =
       readonly _tag: "UpdateTimeEntry";
       readonly id: number;
       readonly timeRecordId: TimeRecord["id"];
-      readonly patch: typeof TimeEntry.patch.Type;
+      readonly patch: typeof TimeEntryUpdate.Type;
     }
   | {
       readonly _tag: "DeleteTimeEntry";
@@ -76,7 +80,7 @@ const applyPendingWrite = (
     if (
       timeRecords.some(
         (item) =>
-          item._tag === "Timer" &&
+          Timer.is(item) &&
           item.workspaceId === write.timer.workspaceId &&
           item.workspaceMemberId === write.timer.workspaceMemberId
       )
@@ -94,12 +98,11 @@ const applyPendingWrite = (
 
   if (write._tag === "StopTimer") {
     return timeRecords.map((item) => {
-      if (item.id !== write.timeRecordId || item._tag !== "Timer") {
+      if (item.id !== write.timeRecordId || !Timer.is(item)) {
         return item;
       }
       return Timer.stop(item, write.stoppedAt).pipe(
-        Effect.option,
-        Effect.runSync,
+        Result.getSuccess,
         Option.getOrElse(() => item)
       );
     });
@@ -107,19 +110,18 @@ const applyPendingWrite = (
 
   if (write._tag === "UpdateTimeEntry") {
     return timeRecords.map((item) => {
-      if (item.id !== write.timeRecordId || item._tag !== "TimeEntry") {
+      if (item.id !== write.timeRecordId || !TimeEntry.is(item)) {
         return item;
       }
       return TimeEntry.update(item, write.patch).pipe(
-        Effect.option,
-        Effect.runSync,
+        Result.getSuccess,
         Option.getOrElse(() => item)
       );
     });
   }
 
   return timeRecords.filter(
-    (item) => item.id !== write.timeRecordId || item._tag !== "TimeEntry"
+    (item) => item.id !== write.timeRecordId || !TimeEntry.is(item)
   );
 };
 
@@ -181,7 +183,7 @@ export const makeTimeTrackingRepository = (
             (item): item is Timer =>
               item.workspaceId === scope.workspaceId &&
               item.workspaceMemberId === scope.workspaceMemberId &&
-              item._tag === "Timer"
+              Timer.is(item)
           )
         )
       )
@@ -222,7 +224,7 @@ export const makeTimeTrackingRepository = (
     deleteTimeEntry: ({ scope, timeRecordId }) =>
       Effect.gen(function* () {
         const current = yield* get({ scope, timeRecordId });
-        if (current._tag === "Timer") {
+        if (Timer.is(current)) {
           return yield* Effect.fail(
             new RepositoryError({ cause: "Expected a Time Entry" })
           );
@@ -265,7 +267,7 @@ export const makeTimeTrackingRepository = (
       Effect.gen(function* () {
         const { id: timeRecordId, stoppedAt } = timeEntry;
         const current = yield* get({ scope, timeRecordId });
-        if (current._tag === "TimeEntry") {
+        if (TimeEntry.is(current)) {
           return current;
         }
         yield* appendPending({
@@ -275,7 +277,7 @@ export const makeTimeTrackingRepository = (
           stoppedAt,
         });
         const stopped = yield* get({ scope, timeRecordId });
-        if (stopped._tag === "Timer") {
+        if (Timer.is(stopped)) {
           return yield* Effect.fail(
             new RepositoryError({ cause: "Timer stop was not projected" })
           );
@@ -285,7 +287,7 @@ export const makeTimeTrackingRepository = (
     updateTimeEntry: ({ scope, timeRecordId, patch }) =>
       Effect.gen(function* () {
         const current = yield* get({ scope, timeRecordId });
-        if (current._tag === "Timer") {
+        if (Timer.is(current)) {
           return yield* Effect.fail(
             new RepositoryError({ cause: "Expected a Time Entry" })
           );
@@ -296,13 +298,15 @@ export const makeTimeTrackingRepository = (
           timeRecordId,
           patch,
         });
-        return yield* TimeEntry.update(current, patch).pipe(Effect.orDie);
+        return yield* Effect.fromResult(TimeEntry.update(current, patch)).pipe(
+          Effect.orDie
+        );
       }),
   });
 };
 
 export const timer = (timeRecords: ReadonlyArray<TimeRecord>) =>
-  Option.fromNullishOr(timeRecords.find((item) => item._tag === "Timer"));
+  Option.fromNullishOr(timeRecords.find(Timer.is));
 
 export const timeEntries = (timeRecords: ReadonlyArray<TimeRecord>) =>
-  timeRecords.filter((item) => item._tag === "TimeEntry");
+  timeRecords.filter(TimeEntry.is);

@@ -67,14 +67,17 @@ const makeTimeEntry = (params: {
   readonly projectId: ProjectId | null;
   readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
 }) =>
-  TimeEntry.create({
-    id: params.id,
-    workspaceId,
-    workspaceMemberId,
-    projectId: params.projectId,
-    startedAt,
-    stoppedAt: params.stoppedAt,
-  });
+  Effect.fromResult(
+    TimeEntry.create(
+      { workspaceId, workspaceMemberId },
+      {
+        id: params.id,
+        projectId: params.projectId,
+        startedAt,
+        stoppedAt: params.stoppedAt,
+      }
+    )
+  );
 
 const makeFixture = (denyAuthorization = false) =>
   Effect.gen(function* () {
@@ -104,8 +107,8 @@ const makeFixture = (denyAuthorization = false) =>
         }).pipe(
           Effect.as(
             makeTimer({
-              id: command.timeRecordId,
-              projectId: command.projectId,
+              id: command.id,
+              projectId: command.projectId ?? null,
             })
           )
         ),
@@ -127,8 +130,8 @@ const makeFixture = (denyAuthorization = false) =>
         }).pipe(
           Effect.andThen(
             makeTimeEntry({
-              id: command.timeRecordId,
-              projectId: command.projectId,
+              id: command.id,
+              projectId: command.projectId ?? null,
               stoppedAt: command.stoppedAt,
             })
           )
@@ -222,12 +225,12 @@ describe("TimeTrackingFlows mutations", () => {
       return yield* Effect.gen(function* () {
         const flows = yield* TimeTrackingFlows;
         const start = yield* StartTimer.Command.makeEffect({
-          timeRecordId,
+          id: timeRecordId,
           projectId,
           startedAt,
         });
         const create = yield* CreateTimeEntry.Command.makeEffect({
-          timeRecordId: secondTimeRecordId,
+          id: secondTimeRecordId,
           projectId,
           startedAt,
           stoppedAt,
@@ -277,11 +280,11 @@ describe("TimeTrackingFlows mutations", () => {
       return yield* Effect.gen(function* () {
         const flows = yield* TimeTrackingFlows;
         const start = yield* StartTimer.Command.makeEffect({
-          timeRecordId,
+          id: timeRecordId,
           startedAt,
         });
         const create = yield* CreateTimeEntry.Command.makeEffect({
-          timeRecordId: secondTimeRecordId,
+          id: secondTimeRecordId,
           startedAt,
           stoppedAt,
         });
@@ -323,7 +326,7 @@ describe("TimeTrackingFlows mutations", () => {
           assert.deepStrictEqual(yield* fixture.events, []);
 
           const command = yield* StartTimer.Command.makeEffect({
-            timeRecordId,
+            id: timeRecordId,
             projectId,
             startedAt,
           });
@@ -344,7 +347,7 @@ describe("TimeTrackingFlows mutations", () => {
       return yield* Effect.gen(function* () {
         const flows = yield* TimeTrackingFlows;
         const command = yield* StartTimer.Command.makeEffect({
-          timeRecordId,
+          id: timeRecordId,
           projectId,
           startedAt,
         });

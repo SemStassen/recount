@@ -5,7 +5,7 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
-import { TimeEntry, Timer } from "@recount/time-tracking";
+import { TimeEntry, TimeEntryUpdate, Timer } from "@recount/time-tracking";
 import { DateTime, Effect, Schema } from "effect";
 
 import {
@@ -59,7 +59,7 @@ describe("Time Record SQL schemas", () => {
         row(DateTime.toDateUtc(stoppedAt))
       );
 
-      assert.isTrue(Schema.is(TimeEntry.schema)(decoded));
+      assert.isTrue(Schema.is(TimeEntry)(decoded));
       assert.strictEqual(decoded._tag, "TimeEntry");
       if (decoded._tag !== "TimeEntry") {
         assert.fail("Expected a Time Entry");
@@ -83,7 +83,12 @@ describe("Time Record SQL schemas", () => {
       const encodedTimer = yield* Schema.encodeEffect(TimeRecordRow)(
         Timer.make(common)
       );
-      const timeEntry = yield* TimeEntry.create({ ...common, stoppedAt });
+      const timeEntry = yield* Effect.fromResult(
+        TimeEntry.create(
+          { workspaceId, workspaceMemberId },
+          { id: common.id, projectId, startedAt, stoppedAt }
+        )
+      );
       const encodedTimeEntry =
         yield* Schema.encodeEffect(TimeRecordRow)(timeEntry);
 
@@ -102,10 +107,10 @@ describe("Time Record SQL schemas", () => {
     () =>
       Effect.gen(function* () {
         const sparse = yield* Schema.encodeEffect(TimeEntryRowPatch)(
-          TimeEntry.patch.make({ startedAt })
+          TimeEntryUpdate.make({ startedAt })
         );
         const unassigned = yield* Schema.encodeEffect(TimeEntryRowPatch)(
-          TimeEntry.patch.make({ projectId: null })
+          TimeEntryUpdate.make({ projectId: null })
         );
 
         assert.deepStrictEqual(sparse, {
@@ -122,6 +127,25 @@ describe("Time Record SQL schemas", () => {
       ).pipe(Effect.result);
 
       assert.isTrue(decoded._tag === "Failure");
+    })
+  );
+
+  it.effect("rejects an invalid Time Entry before persistence", () =>
+    Effect.gen(function* () {
+      const timeEntry = TimeEntry.make({
+        _tag: "TimeEntry",
+        id: timeRecordId,
+        workspaceId,
+        workspaceMemberId,
+        projectId,
+        startedAt,
+        stoppedAt: DateTime.makeUnsafe("2026-07-20T08:59:59Z"),
+      });
+      const encoded = yield* Schema.encodeEffect(TimeRecordRow)(timeEntry).pipe(
+        Effect.result
+      );
+
+      assert.isTrue(encoded._tag === "Failure");
     })
   );
 });

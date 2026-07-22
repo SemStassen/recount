@@ -5,10 +5,16 @@ import {
   createSelectSchema,
   createUpdateSchema,
 } from "drizzle-orm/effect-schema";
-import { Effect, Schema, SchemaTransformation } from "effect";
-import type { SchemaIssue } from "effect";
+import {
+  Effect,
+  Option,
+  Schema,
+  SchemaIssue,
+  SchemaTransformation,
+} from "effect";
 
-const schemaErrorIssue = (error: Schema.SchemaError) => error.issue;
+const timeEntryIssue = (error: unknown) =>
+  new SchemaIssue.InvalidValue(Option.some(error));
 
 const TimeRecordTableRow = createSelectSchema(timeRecordTable, {
   id: () => Timer.fields.id,
@@ -40,21 +46,45 @@ export const TimeRecordRow = TimeRecordTableRow.pipe(
         };
         return row.stoppedAt === null
           ? Effect.succeed(Timer.make(common))
-          : TimeEntry.decode({
-              _tag: "TimeEntry" as const,
-              ...common,
-              stoppedAt: row.stoppedAt,
-            }).pipe(Effect.mapError(schemaErrorIssue));
+          : Effect.fromResult(
+              TimeEntry.create(
+                {
+                  workspaceId: row.workspaceId,
+                  workspaceMemberId: row.workspaceMemberId,
+                },
+                { ...common, stoppedAt: row.stoppedAt }
+              )
+            ).pipe(Effect.mapError(timeEntryIssue));
       },
-      encode: (timeRecord: TimeRecordType) =>
-        Effect.succeed({
+      encode: (
+        timeRecord: TimeRecordType
+      ): Effect.Effect<typeof TimeRecordTableRow.Type, SchemaIssue.Issue> => {
+        const common = {
           id: timeRecord.id,
           workspaceId: timeRecord.workspaceId,
           workspaceMemberId: timeRecord.workspaceMemberId,
           projectId: timeRecord.projectId,
           startedAt: timeRecord.startedAt,
-          stoppedAt: timeRecord._tag === "Timer" ? null : timeRecord.stoppedAt,
-        }),
+        };
+        if (Timer.is(timeRecord)) {
+          return Effect.succeed({ ...common, stoppedAt: null });
+        }
+        return Effect.fromResult(
+          TimeEntry.create(
+            {
+              workspaceId: timeRecord.workspaceId,
+              workspaceMemberId: timeRecord.workspaceMemberId,
+            },
+            timeRecord
+          )
+        ).pipe(
+          Effect.mapError(timeEntryIssue),
+          Effect.map((timeEntry) => ({
+            ...common,
+            stoppedAt: timeEntry.stoppedAt,
+          }))
+        );
+      },
     })
   )
 );

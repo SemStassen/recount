@@ -1,6 +1,7 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { Project } from "./project";
+export { Project, ProjectCreate, ProjectUpdate } from "./project";
+export type { ProjectScope } from "./project";
 export {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,

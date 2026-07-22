@@ -1,9 +1,14 @@
-import { ProjectId, TimeRecordId } from "@recount/core";
+import { TimeRecordId } from "@recount/core";
 import type { RepositoryError } from "@recount/core";
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
-import { Model } from "effect/unstable/schema";
 
-import { TimeEntry, Timer, TimeRecord } from "./time-record";
+import {
+  TimeEntry,
+  TimeEntryCreate,
+  TimeEntryUpdate,
+  Timer,
+  TimerCreate,
+} from "./time-record";
 import type { TimeRecordScope } from "./time-record";
 import {
   ExpectedTimeEntryError,
@@ -16,23 +21,13 @@ import type {
 } from "./time-tracking-errors";
 import { TimeTrackingRepository } from "./time-tracking-repository.service";
 
-const ProjectAssignment = Schema.NullOr(ProjectId);
-
 export const StartTimer = {
   Input: Schema.Struct({
-    timeRecordId: Schema.optionalKey(TimeRecordId),
-    projectId: Schema.optionalKey(ProjectAssignment),
+    id: Schema.optionalKey(TimeRecordId),
+    projectId: TimerCreate.fields.projectId,
     startedAt: Schema.optionalKey(Schema.DateTimeUtc),
   }),
-  Command: Schema.Struct({
-    timeRecordId: Model.UuidV7WithGenerate(TimeRecordId),
-    projectId: ProjectAssignment.pipe(
-      Schema.withConstructorDefault(Effect.succeed(null))
-    ),
-    startedAt: Schema.DateTimeUtc.pipe(
-      Schema.withConstructorDefault(DateTime.now)
-    ),
-  }),
+  Command: TimerCreate,
 } as const;
 
 export const StopTimer = {
@@ -50,29 +45,18 @@ export const StopTimer = {
 
 export const CreateTimeEntry = {
   Input: Schema.Struct({
-    timeRecordId: Schema.optionalKey(TimeRecordId),
-    projectId: Schema.optionalKey(ProjectAssignment),
+    id: Schema.optionalKey(TimeRecordId),
+    projectId: TimeEntryCreate.fields.projectId,
     startedAt: Schema.DateTimeUtc,
     stoppedAt: Schema.DateTimeUtc,
   }),
-  Command: Schema.Struct({
-    timeRecordId: Model.UuidV7WithGenerate(TimeRecordId),
-    projectId: ProjectAssignment.pipe(
-      Schema.withConstructorDefault(Effect.succeed(null))
-    ),
-    startedAt: Schema.DateTimeUtc,
-    stoppedAt: Schema.DateTimeUtc,
-  }),
+  Command: TimeEntryCreate,
 } as const;
 
 export const UpdateTimeEntry = {
   Command: Schema.Struct({
     timeRecordId: TimeRecordId,
-    patch: Schema.Struct({
-      projectId: Schema.optionalKey(ProjectAssignment),
-      startedAt: Schema.optionalKey(Schema.DateTimeUtc),
-      stoppedAt: Schema.optionalKey(Schema.DateTimeUtc),
-    }),
+    patch: TimeEntryUpdate,
   }),
 } as const;
 
@@ -81,20 +65,6 @@ export const DeleteTimeEntry = {
 } as const;
 
 interface TimeTrackingCommandsShape {
-  readonly delete: (params: {
-    readonly scope: TimeRecordScope;
-    readonly command: typeof DeleteTimeEntry.Command.Type;
-  }) => Effect.Effect<
-    TimeEntry,
-    ExpectedTimeEntryError | TimeRecordNotFoundError | RepositoryError
-  >;
-  readonly create: (params: {
-    readonly scope: TimeRecordScope;
-    readonly command: typeof CreateTimeEntry.Command.Type;
-  }) => Effect.Effect<
-    TimeEntry,
-    StopBeforeStartError | TimeRecordAlreadyExistsError | RepositoryError
-  >;
   readonly start: (params: {
     readonly scope: TimeRecordScope;
     readonly command: typeof StartTimer.Command.Type;
@@ -109,6 +79,13 @@ interface TimeTrackingCommandsShape {
     TimeEntry,
     StopBeforeStartError | TimeRecordNotFoundError | RepositoryError
   >;
+  readonly create: (params: {
+    readonly scope: TimeRecordScope;
+    readonly command: typeof CreateTimeEntry.Command.Type;
+  }) => Effect.Effect<
+    TimeEntry,
+    StopBeforeStartError | TimeRecordAlreadyExistsError | RepositoryError
+  >;
   readonly update: (params: {
     readonly scope: TimeRecordScope;
     readonly command: typeof UpdateTimeEntry.Command.Type;
@@ -119,6 +96,13 @@ interface TimeTrackingCommandsShape {
     | TimeRecordNotFoundError
     | RepositoryError
   >;
+  readonly delete: (params: {
+    readonly scope: TimeRecordScope;
+    readonly command: typeof DeleteTimeEntry.Command.Type;
+  }) => Effect.Effect<
+    TimeEntry,
+    ExpectedTimeEntryError | TimeRecordNotFoundError | RepositoryError
+  >;
 }
 
 export class TimeTrackingCommands extends Context.Service<
@@ -126,45 +110,12 @@ export class TimeTrackingCommands extends Context.Service<
   TimeTrackingCommandsShape
 >()("@recount/time-tracking/TimeTrackingCommands") {
   static readonly make = Effect.gen(function* () {
-    const repository = yield* TimeTrackingRepository;
+    const timeTrackingRepo = yield* TimeTrackingRepository;
 
     return TimeTrackingCommands.of({
-      delete: ({ scope, command }) =>
-        Effect.gen(function* () {
-          const timeRecord = yield* repository.get({
-            scope,
-            timeRecordId: command.timeRecordId,
-          });
-          if (TimeRecord.isTimer(timeRecord)) {
-            return yield* Effect.fail(
-              new ExpectedTimeEntryError({
-                timeRecordId: command.timeRecordId,
-              })
-            );
-          }
-          return yield* repository.deleteTimeEntry({
-            scope,
-            timeRecordId: command.timeRecordId,
-          });
-        }),
-      create: ({ scope, command }) =>
-        Effect.gen(function* () {
-          const timeEntry = yield* TimeEntry.create({
-            id: command.timeRecordId,
-            workspaceId: scope.workspaceId,
-            workspaceMemberId: scope.workspaceMemberId,
-            projectId: command.projectId,
-            startedAt: command.startedAt,
-            stoppedAt: command.stoppedAt,
-          });
-          return yield* repository.insertTimeEntry({
-            scope,
-            timeEntry,
-          });
-        }),
       start: ({ scope, command }) =>
         Effect.gen(function* () {
-          const running = yield* repository.findTimer({
+          const running = yield* timeTrackingRepo.findTimer({
             scope,
           });
           if (Option.isSome(running)) {
@@ -175,39 +126,45 @@ export class TimeTrackingCommands extends Context.Service<
               })
             );
           }
-          return yield* repository.insertTimer({
+          return yield* timeTrackingRepo.insertTimer({
             scope,
-            timer: Timer.make({
-              id: command.timeRecordId,
-              workspaceId: scope.workspaceId,
-              workspaceMemberId: scope.workspaceMemberId,
-              projectId: command.projectId,
-              startedAt: command.startedAt,
-            }),
+            timer: Timer.start(scope, command),
           });
         }),
       stop: ({ scope, command }) =>
         Effect.gen(function* () {
-          const timeRecord = yield* repository.get({
+          const timeRecord = yield* timeTrackingRepo.get({
             scope,
             timeRecordId: command.timeRecordId,
           });
-          if (TimeRecord.isTimeEntry(timeRecord)) {
+          if (TimeEntry.is(timeRecord)) {
             return timeRecord;
           }
-          const timeEntry = yield* Timer.stop(timeRecord, command.stoppedAt);
-          return yield* repository.stopTimer({
+          const timeEntry = yield* Effect.fromResult(
+            Timer.stop(timeRecord, command.stoppedAt)
+          );
+          return yield* timeTrackingRepo.stopTimer({
+            scope,
+            timeEntry,
+          });
+        }),
+      create: ({ scope, command }) =>
+        Effect.gen(function* () {
+          const timeEntry = yield* Effect.fromResult(
+            TimeEntry.create(scope, command)
+          );
+          return yield* timeTrackingRepo.insertTimeEntry({
             scope,
             timeEntry,
           });
         }),
       update: ({ scope, command }) =>
         Effect.gen(function* () {
-          const timeRecord = yield* repository.get({
+          const timeRecord = yield* timeTrackingRepo.get({
             scope,
             timeRecordId: command.timeRecordId,
           });
-          if (TimeRecord.isTimer(timeRecord)) {
+          if (Timer.is(timeRecord)) {
             return yield* Effect.fail(
               new ExpectedTimeEntryError({
                 timeRecordId: command.timeRecordId,
@@ -219,12 +176,29 @@ export class TimeTrackingCommands extends Context.Service<
           ) {
             return timeRecord;
           }
-          const patch = TimeEntry.patch.make(command.patch);
-          yield* TimeEntry.update(timeRecord, patch);
-          return yield* repository.updateTimeEntry({
+          yield* Effect.fromResult(TimeEntry.update(timeRecord, command.patch));
+          return yield* timeTrackingRepo.updateTimeEntry({
             scope,
             timeRecordId: command.timeRecordId,
-            patch,
+            patch: command.patch,
+          });
+        }),
+      delete: ({ scope, command }) =>
+        Effect.gen(function* () {
+          const timeRecord = yield* timeTrackingRepo.get({
+            scope,
+            timeRecordId: command.timeRecordId,
+          });
+          if (Timer.is(timeRecord)) {
+            return yield* Effect.fail(
+              new ExpectedTimeEntryError({
+                timeRecordId: command.timeRecordId,
+              })
+            );
+          }
+          return yield* timeTrackingRepo.deleteTimeEntry({
+            scope,
+            timeRecordId: command.timeRecordId,
           });
         }),
     });

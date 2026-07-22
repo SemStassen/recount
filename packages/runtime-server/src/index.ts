@@ -10,5 +10,5 @@ export {
   WorkspaceMemberContext,
   type WorkspaceMemberContextShape,
 } from "./auth/workspace-member-context";
-export { makeProjectRepository } from "./project/project-repository";
-export { makeTimeTrackingRepository } from "./time-tracking/time-tracking-repository";
+export { ProjectRepositoryLayer } from "./project/project-repository";
+export { TimeTrackingRepositoryLayer } from "./time-tracking/time-tracking-repository";

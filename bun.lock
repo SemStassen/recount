@@ -54,6 +54,7 @@
       "name": "@recount/core",
       "dependencies": {
         "effect": "catalog:effect",
+        "uuid": "^14.0.1",
       },
       "devDependencies": {
         "@effect/vitest": "catalog:effect",

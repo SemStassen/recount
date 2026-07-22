@@ -1,4 +1,5 @@
 import { Authorization, Permissions } from "@recount/authorization";
+import type { WorkspaceRole } from "@recount/core";
 import {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -9,10 +10,9 @@ import {
 } from "@recount/time-tracking";
 import { Context, Effect, Layer } from "effect";
 
-import type { WorkspaceContextShape } from "../auth/workspace-context";
 import { WorkspaceContext } from "../auth/workspace-context";
 import { WorkspaceMemberContext } from "../auth/workspace-member-context";
-import { makeCommandHandler } from "../command-handler";
+import { makeCommandExecutor } from "../command-executor";
 
 export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
   "@recount/runtime-server/TimeTrackingFlows",
@@ -20,12 +20,12 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
     make: Effect.gen(function* () {
       const authorization = yield* Authorization;
       const commands = yield* TimeTrackingCommands;
-      const handleCommand = yield* makeCommandHandler;
+      const executeCommand = yield* makeCommandExecutor;
 
-      const requireOwnTimeManagement = (context: WorkspaceContextShape) =>
+      const requireOwnTimeManagement = (role: WorkspaceRole) =>
         authorization.require({
           permission: Permissions.TimeTracking.ManageOwn,
-          role: context.role,
+          role,
         });
 
       return {
@@ -37,11 +37,11 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               workspaceId: workspace.workspaceId,
               workspaceMemberId: member.workspaceMemberId,
             };
-            return yield* handleCommand({
+            return yield* executeCommand({
               schema: StartTimer.Command,
               payload,
-              authorize: () => requireOwnTimeManagement(workspace),
-              run: (command) => commands.start({ scope, command }),
+              authorizeRequest: () => requireOwnTimeManagement(workspace.role),
+              execute: (command) => commands.start({ scope, command }),
             });
           }),
         stopTimer: (payload: typeof StopTimer.Command.Encoded) =>
@@ -52,11 +52,11 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               workspaceId: workspace.workspaceId,
               workspaceMemberId: member.workspaceMemberId,
             };
-            return yield* handleCommand({
+            return yield* executeCommand({
               schema: StopTimer.Command,
               payload,
-              authorize: () => requireOwnTimeManagement(workspace),
-              run: (command) =>
+              authorizeRequest: () => requireOwnTimeManagement(workspace.role),
+              execute: (command) =>
                 commands.stop({
                   scope,
                   command,
@@ -71,11 +71,11 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               workspaceId: workspace.workspaceId,
               workspaceMemberId: member.workspaceMemberId,
             };
-            return yield* handleCommand({
+            return yield* executeCommand({
               schema: CreateTimeEntry.Command,
               payload,
-              authorize: () => requireOwnTimeManagement(workspace),
-              run: (command) => commands.create({ scope, command }),
+              authorizeRequest: () => requireOwnTimeManagement(workspace.role),
+              execute: (command) => commands.create({ scope, command }),
             });
           }),
         updateTimeEntry: (payload: typeof UpdateTimeEntry.Command.Encoded) =>
@@ -86,11 +86,11 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               workspaceId: workspace.workspaceId,
               workspaceMemberId: member.workspaceMemberId,
             };
-            return yield* handleCommand({
+            return yield* executeCommand({
               schema: UpdateTimeEntry.Command,
               payload,
-              authorize: () => requireOwnTimeManagement(workspace),
-              run: (command) => commands.update({ scope, command }),
+              authorizeRequest: () => requireOwnTimeManagement(workspace.role),
+              execute: (command) => commands.update({ scope, command }),
             });
           }),
         deleteTimeEntry: (payload: typeof DeleteTimeEntry.Command.Encoded) =>
@@ -101,11 +101,11 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               workspaceId: workspace.workspaceId,
               workspaceMemberId: member.workspaceMemberId,
             };
-            return yield* handleCommand({
+            return yield* executeCommand({
               schema: DeleteTimeEntry.Command,
               payload,
-              authorize: () => requireOwnTimeManagement(workspace),
-              run: (command) =>
+              authorizeRequest: () => requireOwnTimeManagement(workspace.role),
+              execute: (command) =>
                 commands.delete({
                   scope,
                   command,

@@ -1,49 +1,54 @@
 import {
-  EntitySchema,
+  generateUUID,
   NonEmptyTrimmedString,
   ProjectId,
   WorkspaceId,
 } from "@recount/core";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-export class Project extends EntitySchema.Class<Project>("Project")({
-  id: EntitySchema.UuidV7Create(ProjectId),
-  workspaceId: EntitySchema.Field({
-    entity: WorkspaceId,
-    create: WorkspaceId,
-  }),
-  name: EntitySchema.Field({
-    entity: NonEmptyTrimmedString,
-    create: Schema.String,
-    patch: Schema.optionalKey(NonEmptyTrimmedString),
-  }),
-  isBillable: EntitySchema.Field({
-    entity: Schema.Boolean,
-    create: Schema.optionalKey(Schema.Boolean),
-    patch: Schema.optionalKey(Schema.Boolean),
-  }),
+export interface ProjectScope {
+  readonly workspaceId: WorkspaceId;
+}
+
+export const ProjectCreate = Schema.Struct({
+  id: ProjectId.pipe(
+    Schema.withConstructorDefault(
+      Effect.sync(() => ProjectId.make(generateUUID()))
+    )
+  ),
+  name: NonEmptyTrimmedString,
+  isBillable: Schema.optionalKey(Schema.Boolean),
+});
+
+export const ProjectUpdate = Schema.Struct({
+  name: Schema.optionalKey(NonEmptyTrimmedString),
+  isBillable: Schema.optionalKey(Schema.Boolean),
+});
+
+export class Project extends Schema.Class<Project>("Project")({
+  id: ProjectId,
+  workspaceId: WorkspaceId,
+  name: NonEmptyTrimmedString,
+  isBillable: Schema.Boolean,
 }) {
-  static makeNew(input: {
-    readonly id: Project["id"];
-    readonly workspaceId: Project["workspaceId"];
-    readonly name: Project["name"];
-    readonly isBillable?: Project["isBillable"] | undefined;
-  }): Project {
+  static create(
+    scope: ProjectScope,
+    create: typeof ProjectCreate.Type
+  ): Project {
     return Project.make({
-      ...input,
-      isBillable: input.isBillable ?? false,
+      id: create.id,
+      workspaceId: scope.workspaceId,
+      name: create.name,
+      isBillable: create.isBillable ?? false,
     });
   }
 
-  static applyPatch(
-    project: Project,
-    patch: typeof Project.patch.Type
-  ): Project {
+  static update(project: Project, update: typeof ProjectUpdate.Type): Project {
     return Project.make({
       id: project.id,
       workspaceId: project.workspaceId,
-      name: patch.name ?? project.name,
-      isBillable: patch.isBillable ?? project.isBillable,
+      name: update.name ?? project.name,
+      isBillable: update.isBillable ?? project.isBillable,
     });
   }
 }
