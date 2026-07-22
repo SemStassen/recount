@@ -1,152 +1,154 @@
 import {
-  EntitySchema,
+  generateUUID,
   ProjectId,
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
-import { DateTime, Effect, Schema } from "effect";
+import { DateTime, Effect, Result, Schema } from "effect";
 
 import { StopBeforeStartError } from "./time-tracking-errors";
-
-const ProjectAssignment = Schema.NullOr(ProjectId);
 
 export interface TimeRecordScope {
   readonly workspaceId: WorkspaceId;
   readonly workspaceMemberId: WorkspaceMemberId;
 }
 
-export class Timer extends EntitySchema.Class<Timer>("Timer")({
-  _tag: EntitySchema.Field({
-    entity: Schema.tag("Timer"),
-    create: Schema.tag("Timer"),
-  }),
-  id: EntitySchema.UuidV7Create(TimeRecordId),
-  workspaceId: EntitySchema.Field({
-    entity: WorkspaceId,
-    create: WorkspaceId,
-  }),
-  workspaceMemberId: EntitySchema.Field({
-    entity: WorkspaceMemberId,
-    create: WorkspaceMemberId,
-  }),
-  projectId: EntitySchema.Field({
-    entity: ProjectAssignment,
-    create: Schema.optionalKey(ProjectAssignment),
-  }),
-  startedAt: EntitySchema.Field({
-    entity: Schema.DateTimeUtc,
-    create: Schema.DateTimeUtc,
-  }),
-}) {
-  static stop(
-    timer: Timer,
-    stoppedAt: TimeEntry["stoppedAt"]
-  ): Effect.Effect<TimeEntry, StopBeforeStartError> {
-    return createTimeEntry({
-      id: timer.id,
-      workspaceId: timer.workspaceId,
-      workspaceMemberId: timer.workspaceMemberId,
-      projectId: timer.projectId,
-      startedAt: timer.startedAt,
-      stoppedAt,
-    });
-  }
-}
-
-class TimeEntryEntity extends EntitySchema.Class<TimeEntryEntity>("TimeEntry")({
-  _tag: EntitySchema.Field({
-    entity: Schema.tag("TimeEntry"),
-    create: Schema.tag("TimeEntry"),
-  }),
-  id: EntitySchema.UuidV7Create(TimeRecordId),
-  workspaceId: EntitySchema.Field({
-    entity: WorkspaceId,
-    create: WorkspaceId,
-  }),
-  workspaceMemberId: EntitySchema.Field({
-    entity: WorkspaceMemberId,
-    create: WorkspaceMemberId,
-  }),
-  projectId: EntitySchema.Field({
-    entity: ProjectAssignment,
-    create: Schema.optionalKey(ProjectAssignment),
-    patch: Schema.optionalKey(ProjectAssignment),
-  }),
-  startedAt: EntitySchema.Field({
-    entity: Schema.DateTimeUtc,
-    create: Schema.DateTimeUtc,
-    patch: Schema.optionalKey(Schema.DateTimeUtc),
-  }),
-  stoppedAt: EntitySchema.Field({
-    entity: Schema.DateTimeUtc,
-    create: Schema.DateTimeUtc,
-    patch: Schema.optionalKey(Schema.DateTimeUtc),
-  }),
-}) {}
-
-const isValidRange = (entry: {
-  readonly startedAt: typeof Schema.DateTimeUtc.Type;
-  readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
-}) =>
-  DateTime.toEpochMillis(entry.stoppedAt) >=
-  DateTime.toEpochMillis(entry.startedAt);
-
-const schema = TimeEntryEntity.check(
-  Schema.makeFilter((entry) =>
-    isValidRange(entry)
-      ? undefined
-      : "A Time Entry stop cannot precede its start"
+const GeneratedTimeRecordId = TimeRecordId.pipe(
+  Schema.withConstructorDefault(
+    Effect.sync(() => TimeRecordId.make(generateUUID()))
   )
 );
 
-export type TimeEntry = typeof schema.Type;
+export const TimerCreate = Schema.Struct({
+  id: GeneratedTimeRecordId,
+  projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+  startedAt: Schema.DateTimeUtc.pipe(
+    Schema.withConstructorDefault(DateTime.now)
+  ),
+});
 
-type TimeEntryCreate = Omit<TimeEntry, "_tag">;
+export class Timer extends Schema.TaggedClass<Timer>()("Timer", {
+  id: TimeRecordId,
+  workspaceId: WorkspaceId,
+  workspaceMemberId: WorkspaceMemberId,
+  projectId: Schema.NullOr(ProjectId),
+  startedAt: Schema.DateTimeUtc,
+}) {
+  static readonly is = (timeRecord: TimeRecord): timeRecord is Timer =>
+    timeRecord._tag === "Timer";
 
-const createTimeEntry = (
-  input: TimeEntryCreate
-): Effect.Effect<TimeEntry, StopBeforeStartError> =>
-  isValidRange(input)
-    ? Effect.succeed(TimeEntryEntity.make(input))
-    : Effect.fail(
+  static start(scope: TimeRecordScope, create: typeof TimerCreate.Type): Timer {
+    return Timer.make({
+      id: create.id,
+      workspaceId: scope.workspaceId,
+      workspaceMemberId: scope.workspaceMemberId,
+      projectId: create.projectId ?? null,
+      startedAt: create.startedAt,
+    });
+  }
+
+  static stop(
+    timer: Timer,
+    stoppedAt: TimeEntry["stoppedAt"]
+  ): Result.Result<TimeEntry, StopBeforeStartError> {
+    return TimeEntry.create(
+      {
+        workspaceId: timer.workspaceId,
+        workspaceMemberId: timer.workspaceMemberId,
+      },
+      {
+        id: timer.id,
+        projectId: timer.projectId,
+        startedAt: timer.startedAt,
+        stoppedAt,
+      }
+    );
+  }
+}
+
+export const TimeEntryCreate = Schema.Struct({
+  id: GeneratedTimeRecordId,
+  projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+  startedAt: Schema.DateTimeUtc,
+  stoppedAt: Schema.DateTimeUtc,
+});
+
+export const TimeEntryUpdate = Schema.Struct({
+  projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+  startedAt: Schema.optionalKey(Schema.DateTimeUtc),
+  stoppedAt: Schema.optionalKey(Schema.DateTimeUtc),
+});
+
+interface TimeRange {
+  readonly startedAt: typeof Schema.DateTimeUtc.Type;
+  readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
+}
+
+const hasValidRange = (entry: TimeRange) =>
+  DateTime.isGreaterThanOrEqualTo(entry.stoppedAt, entry.startedAt);
+
+export class TimeEntry extends Schema.TaggedClass<TimeEntry>()("TimeEntry", {
+  id: TimeRecordId,
+  workspaceId: WorkspaceId,
+  workspaceMemberId: WorkspaceMemberId,
+  projectId: Schema.NullOr(ProjectId),
+  startedAt: Schema.DateTimeUtc,
+  stoppedAt: Schema.DateTimeUtc,
+}) {
+  static readonly is = (timeRecord: TimeRecord): timeRecord is TimeEntry =>
+    timeRecord._tag === "TimeEntry";
+
+  static create(
+    scope: TimeRecordScope,
+    create: typeof TimeEntryCreate.Type
+  ): Result.Result<TimeEntry, StopBeforeStartError> {
+    const fields = {
+      id: create.id,
+      workspaceId: scope.workspaceId,
+      workspaceMemberId: scope.workspaceMemberId,
+      projectId: create.projectId ?? null,
+      startedAt: create.startedAt,
+      stoppedAt: create.stoppedAt,
+    };
+
+    if (!hasValidRange(fields)) {
+      return Result.fail(
         new StopBeforeStartError({
-          timeRecordId: input.id,
-          startedAt: input.startedAt,
-          stoppedAt: input.stoppedAt,
+          timeRecordId: fields.id,
+          startedAt: fields.startedAt,
+          stoppedAt: fields.stoppedAt,
         })
       );
+    }
+    return Result.succeed(TimeEntry.make(fields));
+  }
 
-export const TimeEntry = {
-  schema,
-  fields: TimeEntryEntity.fields,
-  patch: TimeEntryEntity.patch,
-  create: createTimeEntry,
-  update: (timeEntry: TimeEntry, patch: typeof TimeEntryEntity.patch.Type) =>
-    createTimeEntry({
-      id: timeEntry.id,
-      workspaceId: timeEntry.workspaceId,
-      workspaceMemberId: timeEntry.workspaceMemberId,
-      projectId:
-        patch.projectId === undefined ? timeEntry.projectId : patch.projectId,
-      startedAt: patch.startedAt ?? timeEntry.startedAt,
-      stoppedAt: patch.stoppedAt ?? timeEntry.stoppedAt,
-    }),
-  decode: Schema.decodeUnknownEffect(schema),
-} as const;
+  static update(
+    timeEntry: TimeEntry,
+    update: typeof TimeEntryUpdate.Type
+  ): Result.Result<TimeEntry, StopBeforeStartError> {
+    let { projectId } = timeEntry;
+    const { projectId: updatedProjectId } = update;
+    if (updatedProjectId !== undefined) {
+      projectId = updatedProjectId;
+    }
+
+    return TimeEntry.create(
+      {
+        workspaceId: timeEntry.workspaceId,
+        workspaceMemberId: timeEntry.workspaceMemberId,
+      },
+      {
+        id: timeEntry.id,
+        projectId,
+        startedAt: update.startedAt ?? timeEntry.startedAt,
+        stoppedAt: update.stoppedAt ?? timeEntry.stoppedAt,
+      }
+    );
+  }
+}
 
 export type TimeRecord = Timer | TimeEntry;
 
-export const isTimer = (timeRecord: TimeRecord): timeRecord is Timer =>
-  timeRecord._tag === "Timer";
-
-export const isTimeEntry = (timeRecord: TimeRecord): timeRecord is TimeEntry =>
-  timeRecord._tag === "TimeEntry";
-
-export const TimeRecord = Object.assign(
-  Schema.Union([Timer, TimeEntry.schema]),
-  {
-    isTimer,
-    isTimeEntry,
-  }
-);
+export const TimeRecord = Schema.Union([Timer, TimeEntry]);

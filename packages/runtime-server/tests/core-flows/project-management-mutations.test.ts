@@ -41,7 +41,7 @@ const makeProject = (input: {
   readonly projectId?: Project["id"];
   readonly name?: string;
 }) =>
-  Project.make({
+  decode(Project)({
     id: input.projectId ?? projectId,
     workspaceId: input.workspaceId ?? workspaceId,
     name: input.name ?? "Internal",
@@ -55,14 +55,14 @@ const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
     const updates = yield* Ref.make(0);
 
     const get: ProjectRepository["Service"]["get"] = ({
-      workspaceId: requestedWorkspaceId,
+      scope,
       projectId: requestedId,
     }) =>
       Effect.gen(function* () {
         const all = yield* Ref.get(projects);
         const project = all.find(
           (candidate) =>
-            candidate.workspaceId === requestedWorkspaceId &&
+            candidate.workspaceId === scope.workspaceId &&
             candidate.id === requestedId
         );
         if (project === undefined) {
@@ -86,20 +86,16 @@ const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
           yield* Ref.set(projects, [...all, project]);
           return project;
         }),
-      update: ({
-        workspaceId: requestedWorkspaceId,
-        projectId: requestedId,
-        patch,
-      }) =>
+      update: ({ scope, projectId: requestedId, patch }) =>
         Effect.gen(function* () {
           const current = yield* get({
-            workspaceId: requestedWorkspaceId,
+            scope,
             projectId: requestedId,
           });
-          const updated = Project.applyPatch(current, patch);
+          const updated = Project.update(current, patch);
           yield* Ref.update(projects, (all) =>
             all.map((project) =>
-              project.workspaceId === requestedWorkspaceId &&
+              project.workspaceId === scope.workspaceId &&
               project.id === requestedId
                 ? updated
                 : project
@@ -170,7 +166,7 @@ describe("ProjectManagementFlows mutations", () => {
       return yield* Effect.gen(function* () {
         const flows = yield* ProjectManagementFlows;
         const create = yield* CreateProject.Command.makeEffect({
-          projectId,
+          id: projectId,
           name: "Internal",
         });
         const created = yield* flows.createProject(create);
@@ -181,6 +177,7 @@ describe("ProjectManagementFlows mutations", () => {
         const updated = yield* flows.updateProject(update);
 
         assert.strictEqual(created.id, projectId);
+        assert.strictEqual(created.workspaceId, workspaceId);
         assert.strictEqual(updated.name, "Client work");
         assert.isTrue(updated.isBillable);
         assert.strictEqual(yield* fixture.transactions, 2);
@@ -263,7 +260,7 @@ describe("ProjectManagementFlows mutations", () => {
       const fixture = yield* makeFlowFixture();
 
       const create = yield* CreateProject.Command.makeEffect({
-        projectId,
+        id: projectId,
         name: "Denied",
       });
 
@@ -290,7 +287,7 @@ describe("ProjectManagementFlows mutations", () => {
     Effect.gen(function* () {
       const fixture = yield* makeFlowFixture();
       const create = yield* CreateProject.Command.makeEffect({
-        projectId,
+        id: projectId,
         name: "Contextual role",
       });
       return yield* Effect.gen(function* () {

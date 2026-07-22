@@ -9,6 +9,7 @@ import {
 import type { TimeRecord } from "@recount/time-tracking";
 import {
   TimeEntry,
+  TimeEntryUpdate,
   Timer,
   TimeRecordAlreadyExistsError,
   TimeRecordNotFoundError,
@@ -19,7 +20,7 @@ import { DateTime, Effect, Option, Result, Schema } from "effect";
 
 const decode = Schema.decodeUnknownSync;
 const makeTimeEntry = (input: Omit<TimeEntry, "_tag">) =>
-  decode(TimeEntry.schema)({ _tag: "TimeEntry", ...input });
+  decode(TimeEntry)({ _tag: "TimeEntry", ...input });
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-300000000001");
 const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-300000000002"
@@ -202,7 +203,9 @@ export const timeTrackingRepositoryContract = (
         const harness = yield* makeHarness([existing]);
         const repository = TimeTrackingRepository.of(harness.repository);
         const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
-        const timeEntry = yield* Timer.stop(existing, stoppedAt);
+        const timeEntry = yield* Effect.fromResult(
+          Timer.stop(existing, stoppedAt)
+        );
         const stopped = yield* repository.stopTimer({
           scope,
           timeEntry,
@@ -245,13 +248,13 @@ export const timeTrackingRepositoryContract = (
         const updated = yield* repository.updateTimeEntry({
           scope,
           timeRecordId,
-          patch: TimeEntry.patch.make({ projectId }),
+          patch: TimeEntryUpdate.make({ projectId }),
         });
         const outsideScope = yield* repository
           .updateTimeEntry({
             scope: otherWorkspaceScope,
             timeRecordId,
-            patch: TimeEntry.patch.make({ projectId: null }),
+            patch: TimeEntryUpdate.make({ projectId: null }),
           })
           .pipe(Effect.result);
 

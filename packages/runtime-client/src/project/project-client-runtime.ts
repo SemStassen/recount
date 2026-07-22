@@ -1,7 +1,8 @@
 import type { WorkspaceId } from "@recount/core";
-import type { Project, ProjectAlreadyExistsError } from "@recount/project";
+import type { ProjectAlreadyExistsError } from "@recount/project";
 import {
   CreateProject,
+  Project,
   ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
@@ -66,7 +67,9 @@ const validateResponse = (
   projectId: Project["id"],
   workspaceId: WorkspaceId
 ) =>
-  project.id === projectId && project.workspaceId === workspaceId
+  Schema.is(Project)(project) &&
+  project.id === projectId &&
+  project.workspaceId === workspaceId
     ? Effect.succeed(project)
     : Effect.fail(
         new TransportError({
@@ -79,6 +82,7 @@ export const make = (
   initialProjects: ReadonlyArray<Project> = []
 ) =>
   Effect.gen(function* () {
+    const scope = { workspaceId } as const;
     const transport = yield* Transport;
     const state = yield* SubscriptionRef.make<State>({
       authoritative: initialProjects.filter(
@@ -181,13 +185,13 @@ export const make = (
           )(input);
           const command = yield* CreateProject.Command.makeEffect(decoded);
           return yield* submit(
-            command.projectId,
-            (commands) => commands.create({ workspaceId, command }),
+            command.id,
+            (commands) => commands.create({ scope, command }),
             transport
               .createProject(command)
               .pipe(
                 Effect.flatMap((project) =>
-                  validateResponse(project, command.projectId, workspaceId)
+                  validateResponse(project, command.id, workspaceId)
                 )
               )
           );
@@ -199,7 +203,7 @@ export const make = (
           )(input);
           return yield* submit(
             command.projectId,
-            (commands) => commands.update({ workspaceId, command }),
+            (commands) => commands.update({ scope, command }),
             transport
               .updateProject(command)
               .pipe(

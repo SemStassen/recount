@@ -5,8 +5,6 @@ import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { ProjectRow } from "./project-row";
-
 const mapRepositoryError = (error: unknown) =>
   new RepositoryError({ cause: error });
 
@@ -26,7 +24,7 @@ export class ProjectQueries extends Context.Service<
       const database = yield* Database;
       const listProjects = SqlSchema.findAll({
         Request: Schema.Struct({ workspaceId: WorkspaceId }),
-        Result: ProjectRow,
+        Result: Project,
         execute: ({ workspaceId }) =>
           database.drizzle
             .select()
@@ -37,12 +35,7 @@ export class ProjectQueries extends Context.Service<
 
       return ProjectQueries.of({
         list: (params) =>
-          listProjects(params).pipe(
-            Effect.mapError(mapRepositoryError),
-            Effect.map((projects) =>
-              projects.map((project) => Project.make(project))
-            )
-          ),
+          listProjects(params).pipe(Effect.mapError(mapRepositoryError)),
       });
     })
   );

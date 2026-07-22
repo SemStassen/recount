@@ -17,9 +17,9 @@ import {
   Timer,
   TimeTrackingCommands,
   TimeTrackingRepository,
-  TimeRecord,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
+import type { TimeRecord } from "@recount/time-tracking";
 import { DateTime, Effect, Result, Schema } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -45,7 +45,7 @@ const secondTimeRecordId = decode(TimeRecordId)(
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-400000000005");
 const defaultStart = Date.parse("2026-07-20T09:00:00Z");
 const makeTimeEntry = (input: Omit<TimeEntry, "_tag">) =>
-  decode(TimeEntry.schema)({ _tag: "TimeEntry", ...input });
+  decode(TimeEntry)({ _tag: "TimeEntry", ...input });
 
 export interface TimeTrackingCommandsHarness {
   readonly repository: TimeTrackingRepository["Service"];
@@ -77,14 +77,14 @@ export const timeTrackingCommandsContract = (
           command,
         });
 
-        assert.isTrue(Schema.is(TimeRecordId)(command.timeRecordId));
-        assert.strictEqual(started.id, command.timeRecordId);
+        assert.isTrue(Schema.is(TimeRecordId)(command.id));
+        assert.strictEqual(started.id, command.id);
         assert.strictEqual(started.workspaceId, workspaceId);
         assert.strictEqual(started.workspaceMemberId, workspaceMemberId);
         assert.isNull(started.projectId);
         assert.strictEqual(started._tag, "Timer");
         assert.isFalse("stoppedAt" in started);
-        assert.isTrue(TimeRecord.isTimer(started));
+        assert.isTrue(Timer.is(started));
         assert.strictEqual(
           DateTime.toEpochMillis(started.startedAt),
           defaultStart
@@ -183,7 +183,7 @@ export const timeTrackingCommandsContract = (
 
         assert.strictEqual(stopped.id, timeRecordId);
         assert.strictEqual(stopped._tag, "TimeEntry");
-        assert.isTrue(TimeRecord.isTimeEntry(stopped));
+        assert.isTrue(TimeEntry.is(stopped));
         assert.strictEqual(
           DateTime.toEpochMillis(stopped.stoppedAt),
           defaultStart
@@ -239,7 +239,7 @@ export const timeTrackingCommandsContract = (
         const next = yield* commands.start({
           scope,
           command: yield* StartTimer.Command.makeEffect({
-            timeRecordId: secondTimeRecordId,
+            id: secondTimeRecordId,
             startedAt: DateTime.makeUnsafe("2026-07-20T10:01:00Z"),
           }),
         });
@@ -277,7 +277,7 @@ export const timeTrackingCommandsContract = (
           assert.isTrue(Schema.is(TimeRecordId)(created.id));
           assert.strictEqual(created.projectId, projectId);
           assert.strictEqual(created._tag, "TimeEntry");
-          assert.isTrue(TimeRecord.isTimeEntry(created));
+          assert.isTrue(TimeEntry.is(created));
         })
     );
 
@@ -296,7 +296,7 @@ export const timeTrackingCommandsContract = (
         const created = yield* commands.create({
           scope,
           command: yield* CreateTimeEntry.Command.makeEffect({
-            timeRecordId: secondTimeRecordId,
+            id: secondTimeRecordId,
             startedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-07-20T12:00:00Z"),
           }),
@@ -312,7 +312,7 @@ export const timeTrackingCommandsContract = (
         const harness = yield* makeHarness([]);
         const commands = yield* makeCommands(harness.repository);
         const command = yield* CreateTimeEntry.Command.makeEffect({
-          timeRecordId,
+          id: timeRecordId,
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-07-20T08:00:00Z"),
         });

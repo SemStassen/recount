@@ -5,6 +5,7 @@ import {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
+  ProjectUpdate,
 } from "@recount/project";
 import { Effect, Result, Schema } from "effect";
 
@@ -14,6 +15,8 @@ const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-100000000002"
 );
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-100000000003");
+const scope = { workspaceId } as const;
+const otherScope = { workspaceId: otherWorkspaceId } as const;
 
 export interface ProjectRepositoryHarness {
   readonly repository: ProjectRepository["Service"];
@@ -28,7 +31,7 @@ const makeProject = (params: {
   readonly workspaceId: Project["workspaceId"];
   readonly name: string;
 }) =>
-  Project.make({
+  decode(Project)({
     id: projectId,
     workspaceId: params.workspaceId,
     name: params.name,
@@ -45,9 +48,9 @@ export const projectRepositoryContract = (
         const existing = makeProject({ workspaceId, name: "Existing" });
         const harness = yield* makeHarness([existing]);
         const repository = ProjectRepository.of(harness.repository);
-        const found = yield* repository.get({ workspaceId, projectId });
+        const found = yield* repository.get({ scope, projectId });
         const missing = yield* repository
-          .get({ workspaceId: otherWorkspaceId, projectId })
+          .get({ scope: otherScope, projectId })
           .pipe(Effect.result);
 
         assert.strictEqual(found, existing);
@@ -68,7 +71,7 @@ export const projectRepositoryContract = (
         const repository = ProjectRepository.of(harness.repository);
         const duplicate = makeProject({ workspaceId, name: "Duplicate" });
         const result = yield* repository
-          .insert({ workspaceId, project: duplicate })
+          .insert({ scope, project: duplicate })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
@@ -87,7 +90,7 @@ export const projectRepositoryContract = (
           name: "Foreign",
         });
         const result = yield* repository
-          .insert({ workspaceId, project: foreign })
+          .insert({ scope, project: foreign })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
@@ -103,9 +106,9 @@ export const projectRepositoryContract = (
         const harness = yield* makeHarness([existing]);
         const repository = ProjectRepository.of(harness.repository);
         const updated = yield* repository.update({
-          workspaceId,
+          scope,
           projectId,
-          patch: Project.patch.make({ isBillable: true }),
+          patch: ProjectUpdate.make({ isBillable: true }),
         });
 
         assert.strictEqual(updated.name, "Existing");
@@ -124,9 +127,9 @@ export const projectRepositoryContract = (
         const repository = ProjectRepository.of(harness.repository);
         const result = yield* repository
           .update({
-            workspaceId,
+            scope,
             projectId,
-            patch: Project.patch.make({ isBillable: true }),
+            patch: ProjectUpdate.make({ isBillable: true }),
           })
           .pipe(Effect.result);
 

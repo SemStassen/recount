@@ -1,8 +1,8 @@
-import type { RepositoryError, WorkspaceId } from "@recount/core";
+import type { RepositoryError } from "@recount/core";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { Project } from "./project";
+import type { Project, ProjectScope, ProjectUpdate } from "./project";
 import type {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
@@ -10,17 +10,17 @@ import type {
 
 interface ProjectRepositoryShape {
   readonly get: (params: {
-    readonly workspaceId: WorkspaceId;
+    readonly scope: ProjectScope;
     readonly projectId: Project["id"];
   }) => Effect.Effect<Project, ProjectNotFoundError | RepositoryError>;
   readonly insert: (params: {
-    readonly workspaceId: WorkspaceId;
+    readonly scope: ProjectScope;
     readonly project: Project;
   }) => Effect.Effect<Project, ProjectAlreadyExistsError | RepositoryError>;
   readonly update: (params: {
-    readonly workspaceId: WorkspaceId;
+    readonly scope: ProjectScope;
     readonly projectId: Project["id"];
-    readonly patch: typeof Project.patch.Type;
+    readonly patch: typeof ProjectUpdate.Type;
   }) => Effect.Effect<Project, ProjectNotFoundError | RepositoryError>;
 }
 

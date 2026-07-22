@@ -1,10 +1,15 @@
-import { RepositoryError, WorkspaceId, WorkspaceMemberId } from "@recount/core";
+import {
+  RepositoryError,
+  TimeRecordId,
+  WorkspaceId,
+  WorkspaceMemberId,
+} from "@recount/core";
 import { Database, timeRecordTable } from "@recount/db";
+import type { TimeRecord } from "@recount/time-tracking";
 import {
   TimeEntry,
   Timer,
   TimerAlreadyRunningError,
-  TimeRecord,
   TimeRecordAlreadyExistsError,
   TimeRecordNotFoundError,
   TimeTrackingRepository,
@@ -12,9 +17,10 @@ import {
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { Cause } from "effect";
-import { Effect, Option, Schema } from "effect";
-import { SqlError, SqlSchema } from "effect/unstable/sql";
+import { Effect, Layer, Option, Schema } from "effect";
+import { SqlSchema } from "effect/unstable/sql";
 
+import { uniqueViolationConstraint } from "../sql-errors";
 import { TimeEntryRowPatch, TimeRecordRow } from "./time-record-row";
 
 const PRIMARY_KEY_CONSTRAINT = "time_record_pkey";
@@ -25,35 +31,6 @@ type TimeTrackingSqlError =
   | EffectDrizzleQueryError
   | Schema.SchemaError;
 
-const constraintFromCause = (cause: unknown): string | undefined => {
-  if (
-    typeof cause !== "object" ||
-    cause === null ||
-    !("constraint" in cause) ||
-    typeof cause.constraint !== "string"
-  ) {
-    return undefined;
-  }
-
-  const constraint = cause.constraint.trim();
-  return constraint.length > 0 ? constraint : undefined;
-};
-
-const uniqueConstraint = (error: TimeTrackingSqlError): string | undefined => {
-  if (
-    error._tag !== "EffectDrizzleQueryError" ||
-    !SqlError.isSqlError(error.cause) ||
-    error.cause.reason._tag !== "UniqueViolation"
-  ) {
-    return undefined;
-  }
-
-  const { reason } = error.cause;
-  return reason.constraint === "unknown"
-    ? constraintFromCause(reason.cause)
-    : reason.constraint;
-};
-
 const mapExistingTimeRecordError =
   (timeRecordId: TimeRecord["id"]) => (error: TimeTrackingSqlError) =>
     error._tag === "NoSuchElementError"
@@ -63,7 +40,7 @@ const mapExistingTimeRecordError =
 const mapInsertError =
   (params: { readonly timeRecordId: TimeRecord["id"] }) =>
   (error: TimeTrackingSqlError) => {
-    const constraint = uniqueConstraint(error);
+    const constraint = uniqueViolationConstraint(error);
     if (constraint === PRIMARY_KEY_CONSTRAINT) {
       return new TimeRecordAlreadyExistsError({
         timeRecordId: params.timeRecordId,
@@ -78,7 +55,7 @@ const mapTimerInsertError =
     readonly workspaceMemberId: TimeRecord["workspaceMemberId"];
   }) =>
   (error: TimeTrackingSqlError) =>
-    uniqueConstraint(error) === RUNNING_TIMER_CONSTRAINT
+    uniqueViolationConstraint(error) === RUNNING_TIMER_CONSTRAINT
       ? new TimerAlreadyRunningError({
           workspaceMemberId: params.workspaceMemberId,
         })
@@ -113,18 +90,18 @@ const validateOwnership = (
 const expectTimer = (
   timeRecord: TimeRecord
 ): Effect.Effect<Timer, RepositoryError> =>
-  TimeRecord.isTimer(timeRecord)
+  Timer.is(timeRecord)
     ? Effect.succeed(timeRecord)
     : Effect.fail(wrongVariantError("Timer"));
 
 const expectTimeEntry = (
   timeRecord: TimeRecord
 ): Effect.Effect<TimeEntry, RepositoryError> =>
-  TimeRecord.isTimeEntry(timeRecord)
+  TimeEntry.is(timeRecord)
     ? Effect.succeed(timeRecord)
     : Effect.fail(wrongVariantError("TimeEntry"));
 
-export const makeTimeTrackingRepository = Effect.gen(function* () {
+const makeTimeTrackingRepository = Effect.gen(function* () {
   const database = yield* Database;
 
   const getTimeRecord = SqlSchema.findOne({
@@ -211,7 +188,7 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
     Request: Schema.Struct({
       workspaceId: WorkspaceId,
       workspaceMemberId: WorkspaceMemberId,
-      timeRecordId: TimeEntry.fields.id,
+      timeRecordId: TimeRecordId,
       patch: TimeEntryRowPatch,
     }),
     Result: TimeRecordRow,
@@ -235,7 +212,7 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
     Request: Schema.Struct({
       workspaceId: WorkspaceId,
       workspaceMemberId: WorkspaceMemberId,
-      timeRecordId: TimeEntry.fields.id,
+      timeRecordId: TimeRecordId,
     }),
     Result: TimeRecordRow,
     execute: ({ workspaceId, workspaceMemberId, timeRecordId }) =>
@@ -346,3 +323,8 @@ export const makeTimeTrackingRepository = Effect.gen(function* () {
     },
   });
 });
+
+export const TimeTrackingRepositoryLayer = Layer.effect(
+  TimeTrackingRepository,
+  makeTimeTrackingRepository
+);

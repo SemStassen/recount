@@ -3,17 +3,14 @@ import { BetterAuth } from "@recount/auth";
 import { Authorization } from "@recount/authorization";
 import { Database } from "@recount/db";
 import { Mailer } from "@recount/notifications";
-import { ProjectCommands, ProjectRepository } from "@recount/project";
+import { ProjectCommands } from "@recount/project";
 import {
-  makeTimeTrackingRepository,
-  makeProjectRepository,
   ProjectManagementFlows,
+  ProjectRepositoryLayer,
   TimeTrackingFlows,
+  TimeTrackingRepositoryLayer,
 } from "@recount/runtime-server";
-import {
-  TimeTrackingCommands,
-  TimeTrackingRepository,
-} from "@recount/time-tracking";
+import { TimeTrackingCommands } from "@recount/time-tracking";
 import { Config, Layer } from "effect";
 import {
   HttpMiddleware,
@@ -40,21 +37,12 @@ const HttpRoutesLayer = Layer.mergeAll(
   )
 );
 
-const ProjectRepositoryLayer = Layer.effect(
-  ProjectRepository,
-  makeProjectRepository
+const ProjectCommandsLayer = ProjectCommands.layer.pipe(
+  Layer.provide(ProjectRepositoryLayer)
 );
-const ProjectCommandsLayer = Layer.effect(
-  ProjectCommands,
-  ProjectCommands.make
-).pipe(Layer.provide(ProjectRepositoryLayer));
-const ProjectManagementFlowsLayer = Layer.effect(
-  ProjectManagementFlows,
-  ProjectManagementFlows.make
-).pipe(Layer.provide(Authorization.layer), Layer.provide(ProjectCommandsLayer));
-const TimeTrackingRepositoryLayer = Layer.effect(
-  TimeTrackingRepository,
-  makeTimeTrackingRepository
+const ProjectManagementFlowsLayer = ProjectManagementFlows.layer.pipe(
+  Layer.provide(Authorization.layer),
+  Layer.provide(ProjectCommandsLayer)
 );
 const TimeTrackingCommandsLayer = TimeTrackingCommands.layer.pipe(
   Layer.provide(TimeTrackingRepositoryLayer)

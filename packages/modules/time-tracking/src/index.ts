@@ -1,13 +1,14 @@
 /* oxlint-disable oxc/no-barrel-file */
 
 export {
-  isTimeEntry,
-  isTimer,
   TimeEntry,
+  TimeEntryCreate,
+  TimeEntryUpdate,
   Timer,
+  TimerCreate,
   TimeRecord,
-  type TimeRecordScope,
 } from "./time-record";
+export type { TimeRecordScope } from "./time-record";
 export {
   ExpectedTimeEntryError,
   StopBeforeStartError,

@@ -8,6 +8,7 @@ import {
 import { Database } from "@recount/db";
 import {
   TimeEntry,
+  TimeEntryUpdate,
   Timer,
   TimerAlreadyRunningError,
   TimeRecordAlreadyExistsError,
@@ -20,7 +21,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { DateTime, Effect, Layer, Option, Result, Schema } from "effect";
 import * as SqlError from "effect/unstable/sql/SqlError";
 
-import { makeTimeTrackingRepository } from "../../src/time-tracking/time-tracking-repository";
+import { TimeTrackingRepositoryLayer } from "../../src/time-tracking/time-tracking-repository";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000001");
@@ -40,7 +41,7 @@ const timer = Timer.make({
   projectId: null,
   startedAt,
 });
-const timeEntry = decode(TimeEntry.schema)({
+const timeEntry = decode(TimeEntry)({
   _tag: "TimeEntry",
   id: timeRecordId,
   workspaceId,
@@ -99,7 +100,7 @@ const assertScopedQueries = (queries: ReadonlyArray<CapturedQuery>) => {
 };
 
 const provideDatabase = (drizzle: unknown) =>
-  Layer.effect(TimeTrackingRepository, makeTimeTrackingRepository).pipe(
+  TimeTrackingRepositoryLayer.pipe(
     Layer.provide(
       Layer.succeed(
         Database,
@@ -201,7 +202,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         .updateTimeEntry({
           scope,
           timeRecordId,
-          patch: TimeEntry.patch.make({ stoppedAt }),
+          patch: TimeEntryUpdate.make({ stoppedAt }),
         })
         .pipe(Effect.result);
       const deleted = yield* repository
@@ -252,7 +253,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
       assert.instanceOf(selected, Timer);
       assert.isFalse("stoppedAt" in selected);
-      assert.isTrue(Schema.is(TimeEntry.schema)(deleted));
+      assert.isTrue(Schema.is(TimeEntry)(deleted));
       assert.strictEqual(
         DateTime.toEpochMillis(deleted.stoppedAt),
         DateTime.toEpochMillis(stoppedAt)
@@ -419,7 +420,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         timeEntry,
       });
 
-      assert.isTrue(Schema.is(TimeEntry.schema)(stopped));
+      assert.isTrue(Schema.is(TimeEntry)(stopped));
       assert.deepStrictEqual(update, {
         stoppedAt: DateTime.toDateUtc(stoppedAt),
       });
@@ -458,17 +459,17 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         const repository = yield* TimeTrackingRepository;
         const stopped = yield* repository.stopTimer({
           scope,
-          timeEntry: yield* TimeEntry.create({
-            id: timeEntry.id,
-            workspaceId: timeEntry.workspaceId,
-            workspaceMemberId: timeEntry.workspaceMemberId,
-            projectId: timeEntry.projectId,
-            startedAt: timeEntry.startedAt,
-            stoppedAt: laterStoppedAt,
-          }),
+          timeEntry: yield* Effect.fromResult(
+            TimeEntry.create(scope, {
+              id: timeEntry.id,
+              projectId: timeEntry.projectId,
+              startedAt: timeEntry.startedAt,
+              stoppedAt: laterStoppedAt,
+            })
+          ),
         });
 
-        assert.isTrue(Schema.is(TimeEntry.schema)(stopped));
+        assert.isTrue(Schema.is(TimeEntry)(stopped));
         assert.strictEqual(stopped.id, timeRecordId);
         assert.strictEqual(
           DateTime.toEpochMillis(stopped.stoppedAt),
@@ -545,7 +546,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         .updateTimeEntry({
           scope,
           timeRecordId,
-          patch: TimeEntry.patch.make({ projectId: null }),
+          patch: TimeEntryUpdate.make({ projectId: null }),
         })
         .pipe(Effect.result);
 

@@ -17,4 +17,6 @@ export {
 
 export { Email, NonEmptyTrimmedString } from "./primitives";
 
+export { generateUUID } from "./utils";
+
 export { WorkspaceRole } from "./workspace-role";

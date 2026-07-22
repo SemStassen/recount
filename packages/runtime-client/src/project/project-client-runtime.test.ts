@@ -33,12 +33,7 @@ const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-000000000004"
 );
 const projectFromCreate = (command: typeof CreateProject.Command.Type) =>
-  Project.make({
-    id: command.projectId,
-    workspaceId,
-    name: command.name,
-    isBillable: command.isBillable ?? false,
-  });
+  Project.create({ workspaceId }, command);
 
 const transportLayer = (
   overrides: Partial<ProjectClient.Transport["Service"]> = {}
@@ -59,7 +54,7 @@ describe("project client runtime", () => {
         Layer.provide(
           transportLayer({
             createProject: (command) => {
-              assert.isTrue(Schema.is(ProjectId)(command.projectId));
+              assert.isTrue(Schema.is(ProjectId)(command.id));
               return Effect.succeed(projectFromCreate(command));
             },
           })
@@ -90,7 +85,7 @@ describe("project client runtime", () => {
       return yield* Effect.gen(function* () {
         const client = yield* ProjectClient.Runtime;
         const fiber = yield* Effect.forkChild(
-          client.createProject({ projectId, name: "Optimistic" })
+          client.createProject({ id: projectId, name: "Optimistic" })
         );
         yield* Effect.yieldNow;
 
@@ -125,7 +120,7 @@ describe("project client runtime", () => {
           Effect.forkChild
         );
         const request = yield* client
-          .createProject({ projectId, name: "Observed" })
+          .createProject({ id: projectId, name: "Observed" })
           .pipe(Effect.forkChild);
 
         const optimistic = yield* Fiber.join(observed);
@@ -185,7 +180,7 @@ describe("project client runtime", () => {
   it.effect("rolls back a prediction after an authoritative not-found", () =>
     Effect.gen(function* () {
       const gate = yield* Deferred.make<boolean>();
-      const staleProject = Project.make({
+      const staleProject = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Authoritative",
@@ -224,7 +219,7 @@ describe("project client runtime", () => {
   );
 
   it.effect("does not expose seed data from another workspace", () => {
-    const foreignProject = Project.make({
+    const foreignProject = decode(Project)({
       id: projectId,
       workspaceId: otherWorkspaceId,
       name: "Foreign",
@@ -241,7 +236,7 @@ describe("project client runtime", () => {
   });
 
   it.effect("transports an empty update", () => {
-    const initial = Project.make({
+    const initial = decode(Project)({
       id: projectId,
       workspaceId,
       name: "Initial",
@@ -266,7 +261,7 @@ describe("project client runtime", () => {
   });
 
   it.effect("rejects an authoritative response from another scope", () => {
-    const foreignProject = Project.make({
+    const foreignProject = decode(Project)({
       id: projectId,
       workspaceId: otherWorkspaceId,
       name: "Foreign",
@@ -283,7 +278,39 @@ describe("project client runtime", () => {
     return Effect.gen(function* () {
       const client = yield* ProjectClient.Runtime;
       const result = yield* client
-        .createProject({ projectId, name: "Local" })
+        .createProject({ id: projectId, name: "Local" })
+        .pipe(Effect.result);
+
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert.strictEqual(
+          result.failure._tag,
+          "project/ProjectTransportError"
+        );
+      }
+      assert.deepStrictEqual(yield* client.projects, []);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("rejects a malformed authoritative response", () => {
+    const malformedProject: Project = {
+      id: projectId,
+      workspaceId,
+      name: "   ",
+      isBillable: false,
+    };
+    const layer = ProjectClient.layer(workspaceId).pipe(
+      Layer.provide(
+        transportLayer({
+          createProject: () => Effect.succeed(malformedProject),
+        })
+      )
+    );
+
+    return Effect.gen(function* () {
+      const client = yield* ProjectClient.Runtime;
+      const result = yield* client
+        .createProject({ id: projectId, name: "Local" })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(result));
@@ -307,7 +334,7 @@ describe("project client runtime", () => {
             createProject: (command) =>
               Ref.update(delivered, (projectIds) => [
                 ...projectIds,
-                command.projectId,
+                command.id,
               ]).pipe(
                 Effect.andThen(Deferred.await(gate)),
                 Effect.as(projectFromCreate(command))
@@ -320,14 +347,14 @@ describe("project client runtime", () => {
         const client = yield* ProjectClient.Runtime;
         const first = yield* Effect.forkChild(
           client.createProject({
-            projectId,
+            id: projectId,
             name: "First",
           })
         );
         yield* Effect.yieldNow;
         const second = yield* Effect.forkChild(
           client.createProject({
-            projectId: secondProjectId,
+            id: secondProjectId,
             name: "Second",
           })
         );
@@ -365,7 +392,7 @@ describe("project client runtime", () => {
     return Effect.gen(function* () {
       const client = yield* ProjectClient.Runtime;
       const result = yield* client
-        .createProject({ projectId, name: "Pending delivery" })
+        .createProject({ id: projectId, name: "Pending delivery" })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(result));
@@ -376,7 +403,7 @@ describe("project client runtime", () => {
   it.effect("correlates each update with its authoritative result", () =>
     Effect.gen(function* () {
       const firstGate = yield* Deferred.make<boolean>();
-      const initial = Project.make({
+      const initial = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Initial",
@@ -389,7 +416,7 @@ describe("project client runtime", () => {
               command.patch.name === "First"
                 ? Deferred.await(firstGate).pipe(
                     Effect.as(
-                      Project.make({
+                      decode(Project)({
                         id: initial.id,
                         workspaceId: initial.workspaceId,
                         name: "First authoritative",
@@ -398,7 +425,7 @@ describe("project client runtime", () => {
                     )
                   )
                 : Effect.succeed(
-                    Project.make({
+                    decode(Project)({
                       id: initial.id,
                       workspaceId: initial.workspaceId,
                       name: "Second authoritative",
@@ -440,7 +467,7 @@ describe("project client runtime", () => {
 
   it.effect("delivers when the local replica cannot predict the command", () =>
     Effect.gen(function* () {
-      const recovered = Project.make({
+      const recovered = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Recovered",
@@ -471,13 +498,13 @@ describe("project client runtime", () => {
   it.effect("reprojects later predictions after an earlier rejection", () =>
     Effect.gen(function* () {
       const firstGate = yield* Deferred.make<boolean>();
-      const initial = Project.make({
+      const initial = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Initial",
         isBillable: false,
       });
-      const recovered = Project.make({
+      const recovered = decode(Project)({
         id: initial.id,
         workspaceId: initial.workspaceId,
         name: initial.name,

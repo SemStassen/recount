@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Database } from "@recount/db";
 import { Effect, Layer, Ref, Result, Schema } from "effect";
 
-import { makeCommandHandler } from "../src/command-handler";
+import { makeCommandExecutor } from "../src/command-executor";
 
 const Command = Schema.Struct({ value: Schema.Number });
 
@@ -33,18 +33,19 @@ const makeFixture = () =>
     } as const;
   });
 
-describe("makeCommandHandler", () => {
+describe("makeCommandExecutor", () => {
   it.effect("decodes, authorizes, and runs in a transaction", () =>
     Effect.gen(function* () {
       const fixture = yield* makeFixture();
 
       return yield* Effect.gen(function* () {
-        const handle = yield* makeCommandHandler;
-        const run = handle({
+        const executeCommand = yield* makeCommandExecutor;
+        const execution = executeCommand({
           schema: Command,
           payload: { value: 42 },
-          authorize: (command) => fixture.record(`authorize:${command.value}`),
-          run: (command) =>
+          authorizeRequest: (command) =>
+            fixture.record(`authorize:${command.value}`),
+          execute: (command) =>
             Effect.gen(function* () {
               assert.isTrue(yield* fixture.inTransaction);
               yield* fixture.record("run");
@@ -52,7 +53,7 @@ describe("makeCommandHandler", () => {
             }),
         });
 
-        assert.strictEqual(yield* run, 42);
+        assert.strictEqual(yield* execution, 42);
         assert.deepStrictEqual(yield* fixture.events, [
           "authorize:42",
           "transaction",
@@ -67,13 +68,13 @@ describe("makeCommandHandler", () => {
       const fixture = yield* makeFixture();
 
       return yield* Effect.gen(function* () {
-        const handle = yield* makeCommandHandler;
-        const result = yield* handle({
+        const executeCommand = yield* makeCommandExecutor;
+        const result = yield* executeCommand({
           schema: Command,
           /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- simulate an untyped external caller */
           payload: { value: "invalid" } as unknown as typeof Command.Encoded,
-          authorize: () => fixture.record("authorize"),
-          run: () => Effect.void,
+          authorizeRequest: () => fixture.record("authorize"),
+          execute: () => Effect.void,
         }).pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
@@ -87,15 +88,15 @@ describe("makeCommandHandler", () => {
       const fixture = yield* makeFixture();
 
       return yield* Effect.gen(function* () {
-        const handle = yield* makeCommandHandler;
-        const result = yield* handle({
+        const executeCommand = yield* makeCommandExecutor;
+        const result = yield* executeCommand({
           schema: Command,
           payload: { value: 42 },
-          authorize: () =>
+          authorizeRequest: () =>
             fixture
               .record("authorize")
               .pipe(Effect.andThen(Effect.fail("denied" as const))),
-          run: () => Effect.void,
+          execute: () => Effect.void,
         }).pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));

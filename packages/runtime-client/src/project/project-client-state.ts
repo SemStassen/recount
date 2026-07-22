@@ -1,4 +1,5 @@
 import { RepositoryError } from "@recount/core";
+import type { ProjectUpdate } from "@recount/project";
 import {
   Project,
   ProjectAlreadyExistsError,
@@ -17,7 +18,7 @@ export type PendingWrite =
       readonly _tag: "Update";
       readonly id: number;
       readonly projectId: Project["id"];
-      readonly patch: typeof Project.patch.Type;
+      readonly patch: typeof ProjectUpdate.Type;
     };
 
 export interface State {
@@ -56,7 +57,7 @@ const applyPendingWrite = (
 
   return projects.map((project) =>
     project.id === write.projectId
-      ? Project.applyPatch(project, write.patch)
+      ? Project.update(project, write.patch)
       : project
   );
 };
@@ -82,16 +83,13 @@ export const makeProjectRepository = (
       pending: [...current.pending, write],
     }));
 
-  const get: ProjectRepository["Service"]["get"] = ({
-    workspaceId,
-    projectId,
-  }) =>
+  const get: ProjectRepository["Service"]["get"] = ({ scope, projectId }) =>
     currentProject(projectId).pipe(
       Effect.flatMap(
         Option.match({
           onNone: () => Effect.fail(new ProjectNotFoundError({ projectId })),
           onSome: (project) =>
-            project.workspaceId === workspaceId
+            project.workspaceId === scope.workspaceId
               ? Effect.succeed(project)
               : Effect.fail(new ProjectNotFoundError({ projectId })),
         })
@@ -100,9 +98,9 @@ export const makeProjectRepository = (
 
   return ProjectRepository.of({
     get,
-    insert: ({ workspaceId, project }) =>
+    insert: ({ scope, project }) =>
       Effect.gen(function* () {
-        if (project.workspaceId !== workspaceId) {
+        if (project.workspaceId !== scope.workspaceId) {
           return yield* Effect.fail(
             new RepositoryError({
               cause: "Project does not belong to the current Workspace",
@@ -119,10 +117,10 @@ export const makeProjectRepository = (
         yield* appendPending({ _tag: "Insert", id: pendingId, project });
         return project;
       }),
-    update: ({ workspaceId, projectId, patch }) =>
+    update: ({ scope, projectId, patch }) =>
       Effect.gen(function* () {
-        const current = yield* get({ workspaceId, projectId });
-        const project = Project.applyPatch(current, patch);
+        const current = yield* get({ scope, projectId });
+        const project = Project.update(current, patch);
         yield* appendPending({
           _tag: "Update",
           id: pendingId,

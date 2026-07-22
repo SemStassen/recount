@@ -7,6 +7,7 @@ import type {
   Timer,
   TimeRecord,
   TimeRecordScope,
+  TimeEntryUpdate,
 } from "./time-record";
 import type {
   TimerAlreadyRunningError,
@@ -47,7 +48,7 @@ interface TimeTrackingRepositoryShape {
   readonly updateTimeEntry: (params: {
     readonly scope: TimeRecordScope;
     readonly timeRecordId: TimeRecord["id"];
-    readonly patch: typeof TimeEntry.patch.Type;
+    readonly patch: typeof TimeEntryUpdate.Type;
   }) => Effect.Effect<TimeEntry, TimeRecordNotFoundError | RepositoryError>;
 }
 

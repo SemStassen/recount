@@ -1,4 +1,5 @@
 import { Authorization, Permissions } from "@recount/authorization";
+import type { WorkspaceRole } from "@recount/core";
 import {
   CreateProject,
   ProjectCommands,
@@ -6,9 +7,8 @@ import {
 } from "@recount/project";
 import { Context, Effect, Layer } from "effect";
 
-import type { WorkspaceContextShape } from "../auth/workspace-context";
 import { WorkspaceContext } from "../auth/workspace-context";
-import { makeCommandHandler } from "../command-handler";
+import { makeCommandExecutor } from "../command-executor";
 
 export class ProjectManagementFlows extends Context.Service<ProjectManagementFlows>()(
   "@recount/runtime-server/ProjectManagementFlows",
@@ -16,41 +16,35 @@ export class ProjectManagementFlows extends Context.Service<ProjectManagementFlo
     make: Effect.gen(function* () {
       const authorization = yield* Authorization;
       const projectCommands = yield* ProjectCommands;
-      const handleCommand = yield* makeCommandHandler;
+      const executeCommand = yield* makeCommandExecutor;
 
-      const requireManagement = (workspaceContext: WorkspaceContextShape) =>
+      const requireProjectManagement = (role: WorkspaceRole) =>
         authorization.require({
           permission: Permissions.Project.Manage,
-          role: workspaceContext.role,
+          role,
         });
 
       return {
         createProject: (payload: typeof CreateProject.Command.Encoded) =>
           Effect.gen(function* () {
-            const workspaceContext = yield* WorkspaceContext;
-            return yield* handleCommand({
+            const workspace = yield* WorkspaceContext;
+            const scope = { workspaceId: workspace.workspaceId };
+            return yield* executeCommand({
               schema: CreateProject.Command,
               payload,
-              authorize: () => requireManagement(workspaceContext),
-              run: (command) =>
-                projectCommands.create({
-                  workspaceId: workspaceContext.workspaceId,
-                  command,
-                }),
+              authorizeRequest: () => requireProjectManagement(workspace.role),
+              execute: (command) => projectCommands.create({ scope, command }),
             });
           }),
         updateProject: (payload: typeof UpdateProject.Command.Encoded) =>
           Effect.gen(function* () {
-            const workspaceContext = yield* WorkspaceContext;
-            return yield* handleCommand({
+            const workspace = yield* WorkspaceContext;
+            const scope = { workspaceId: workspace.workspaceId };
+            return yield* executeCommand({
               schema: UpdateProject.Command,
               payload,
-              authorize: () => requireManagement(workspaceContext),
-              run: (command) =>
-                projectCommands.update({
-                  workspaceId: workspaceContext.workspaceId,
-                  command,
-                }),
+              authorizeRequest: () => requireProjectManagement(workspace.role),
+              execute: (command) => projectCommands.update({ scope, command }),
             });
           }),
       } as const;
