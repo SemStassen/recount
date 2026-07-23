@@ -1,11 +1,10 @@
-import { ProjectId, RepositoryError, WorkspaceId } from "@recount/core";
+import { ProjectId, RepositoryError } from "@recount/core";
 import { Database, projectsTable } from "@recount/db";
 import {
   Project,
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
-  ProjectUpdate,
 } from "@recount/project";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -20,18 +19,18 @@ export const ProjectRepositoryLayer = Layer.effect(
 
     const getProject = SqlSchema.findOne({
       Request: Schema.Struct({
-        workspaceId: WorkspaceId,
+        scope: Project.Scope,
         projectId: ProjectId,
       }),
-      Result: Project,
-      execute: ({ workspaceId, projectId }) =>
+      Result: Project.Schema,
+      execute: ({ scope, projectId }) =>
         database.drizzle
           .select()
           .from(projectsTable)
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceId)
+              eq(projectsTable.workspaceId, scope.workspaceId)
             )
           )
           .limit(1)
@@ -39,8 +38,8 @@ export const ProjectRepositoryLayer = Layer.effect(
     });
 
     const insertProject = SqlSchema.findOne({
-      Request: Schema.Struct({ project: Project }),
-      Result: Project,
+      Request: Schema.Struct({ project: Project.Schema }),
+      Result: Project.Schema,
       execute: ({ project }) =>
         database.drizzle
           .insert(projectsTable)
@@ -52,19 +51,19 @@ export const ProjectRepositoryLayer = Layer.effect(
 
     const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
-        workspaceId: WorkspaceId,
+        scope: Project.Scope,
         projectId: ProjectId,
-        values: ProjectUpdate,
+        values: Project.Update,
       }),
-      Result: Project,
-      execute: ({ workspaceId, projectId, values }) =>
+      Result: Project.Schema,
+      execute: ({ scope, projectId, values }) =>
         database.drizzle
           .update(projectsTable)
           .set(values)
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceId)
+              eq(projectsTable.workspaceId, scope.workspaceId)
             )
           )
           .returning()
@@ -73,7 +72,7 @@ export const ProjectRepositoryLayer = Layer.effect(
 
     return ProjectRepository.of({
       get: ({ scope, projectId }) =>
-        getProject({ workspaceId: scope.workspaceId, projectId }).pipe(
+        getProject({ scope, projectId }).pipe(
           Effect.mapError(
             mapFindOneError(() => new ProjectNotFoundError({ projectId }))
           )
@@ -96,14 +95,19 @@ export const ProjectRepositoryLayer = Layer.effect(
             )
           );
         }),
-      update: ({ scope, projectId, patch }) =>
+      update: ({ scope, project }) =>
         updateProject({
-          workspaceId: scope.workspaceId,
-          projectId,
-          values: patch,
+          scope,
+          projectId: project.id,
+          values: {
+            name: project.name,
+            isBillable: project.isBillable,
+          },
         }).pipe(
           Effect.mapError(
-            mapFindOneError(() => new ProjectNotFoundError({ projectId }))
+            mapFindOneError(
+              () => new ProjectNotFoundError({ projectId: project.id })
+            )
           )
         ),
     });

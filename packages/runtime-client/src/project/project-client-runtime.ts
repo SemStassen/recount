@@ -39,10 +39,13 @@ export class Transport extends Context.Service<
   {
     readonly createProject: (
       command: typeof CreateProject.Command.Type
-    ) => Effect.Effect<Project, ProjectAlreadyExistsError | TransportError>;
+    ) => Effect.Effect<
+      Project.Type,
+      ProjectAlreadyExistsError | TransportError
+    >;
     readonly updateProject: (
       command: typeof UpdateProject.Command.Type
-    ) => Effect.Effect<Project, ProjectNotFoundError | TransportError>;
+    ) => Effect.Effect<Project.Type, ProjectNotFoundError | TransportError>;
   }
 >()("@recount/runtime-client/ProjectTransport") {}
 
@@ -51,23 +54,23 @@ type RuntimeError<E> = E | Schema.SchemaError | TransportError;
 export class Runtime extends Context.Service<
   Runtime,
   {
-    readonly projects: Effect.Effect<ReadonlyArray<Project>>;
-    readonly changes: Stream.Stream<ReadonlyArray<Project>>;
+    readonly projects: Effect.Effect<ReadonlyArray<Project.Type>>;
+    readonly changes: Stream.Stream<ReadonlyArray<Project.Type>>;
     readonly createProject: (
       input: unknown
-    ) => Effect.Effect<Project, RuntimeError<ProjectAlreadyExistsError>>;
+    ) => Effect.Effect<Project.Type, RuntimeError<ProjectAlreadyExistsError>>;
     readonly updateProject: (
       input: unknown
-    ) => Effect.Effect<Project, RuntimeError<ProjectNotFoundError>>;
+    ) => Effect.Effect<Project.Type, RuntimeError<ProjectNotFoundError>>;
   }
 >()("@recount/runtime-client/ProjectClientRuntime") {}
 
 const validateResponse = (
-  project: Project,
-  projectId: Project["id"],
+  project: Project.Type,
+  projectId: Project.Type["id"],
   workspaceId: WorkspaceId
 ) =>
-  Schema.is(Project)(project) &&
+  Schema.is(Project.Schema)(project) &&
   project.id === projectId &&
   project.workspaceId === workspaceId
     ? Effect.succeed(project)
@@ -79,7 +82,7 @@ const validateResponse = (
 
 export const make = (
   workspaceId: WorkspaceId,
-  initialProjects: ReadonlyArray<Project> = []
+  initialProjects: ReadonlyArray<Project.Type> = []
 ) =>
   Effect.gen(function* () {
     const scope = { workspaceId } as const;
@@ -96,8 +99,8 @@ export const make = (
 
     const settle = (
       pendingId: number,
-      projectId: Project["id"],
-      exit: Exit.Exit<Result.Result<Project, unknown>, unknown>
+      projectId: Project.Type["id"],
+      exit: Exit.Exit<Result.Result<Project.Type, unknown>, unknown>
     ) =>
       Semaphore.withPermit(
         stateSemaphore,
@@ -118,12 +121,12 @@ export const make = (
       );
 
     const submit = <PredictionError, E>(
-      projectId: Project["id"],
+      projectId: Project.Type["id"],
       predict: (
         commands: ProjectCommands["Service"]
-      ) => Effect.Effect<Project, PredictionError>,
-      delivery: Effect.Effect<Project, E | TransportError>
-    ): Effect.Effect<Project, RuntimeError<E>> =>
+      ) => Effect.Effect<Project.Type, PredictionError>,
+      delivery: Effect.Effect<Project.Type, E | TransportError>
+    ): Effect.Effect<Project.Type, RuntimeError<E>> =>
       Effect.gen(function* () {
         const pendingId = yield* Ref.getAndUpdate(
           nextPendingId,
@@ -131,7 +134,7 @@ export const make = (
         );
         const isSettled = yield* Ref.make(false);
         const settleOnce = <Failure, Defect>(
-          exit: Exit.Exit<Result.Result<Project, Failure>, Defect>
+          exit: Exit.Exit<Result.Result<Project.Type, Failure>, Defect>
         ) =>
           Ref.getAndSet(isSettled, true).pipe(
             Effect.flatMap((settled) =>
@@ -139,7 +142,8 @@ export const make = (
             )
           );
         const repository = makeProjectRepository(state, pendingId);
-        const commands = yield* ProjectCommands.make.pipe(
+        const commands = yield* ProjectCommands.pipe(
+          Effect.provide(ProjectCommands.layer),
           Effect.provideService(ProjectRepository, repository)
         );
         yield* Semaphore.withPermit(
@@ -218,5 +222,5 @@ export const make = (
 
 export const layer = (
   workspaceId: WorkspaceId,
-  initialProjects: ReadonlyArray<Project> = []
+  initialProjects: ReadonlyArray<Project.Type> = []
 ) => Layer.effect(Runtime, make(workspaceId, initialProjects));

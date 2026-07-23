@@ -1,42 +1,29 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProjectId, RepositoryError, WorkspaceId } from "@recount/core";
+import { RepositoryError } from "@recount/core";
 import {
   Project,
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
-  ProjectUpdate,
 } from "@recount/project";
-import { Effect, Result, Schema } from "effect";
+import { Effect } from "effect";
 
-const decode = Schema.decodeUnknownSync;
-const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-100000000001");
-const otherWorkspaceId = decode(WorkspaceId)(
-  "01890f47-7c00-7000-8000-100000000002"
-);
-const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-100000000003");
-const scope = { workspaceId } as const;
+import {
+  makeProjectFixture,
+  makeProjectFixtures,
+} from "./project-test-support";
+
+const fixtures = makeProjectFixtures();
+const { otherWorkspaceId, projectId, scope } = fixtures;
 const otherScope = { workspaceId: otherWorkspaceId } as const;
 
 export interface ProjectRepositoryHarness {
   readonly repository: ProjectRepository["Service"];
-  readonly projects: Effect.Effect<ReadonlyArray<Project>>;
 }
 
 export type MakeProjectRepositoryHarness = (
-  initial: ReadonlyArray<Project>
+  initial: ReadonlyArray<Project.Type>
 ) => Effect.Effect<ProjectRepositoryHarness>;
-
-const makeProject = (params: {
-  readonly workspaceId: Project["workspaceId"];
-  readonly name: string;
-}) =>
-  decode(Project)({
-    id: projectId,
-    workspaceId: params.workspaceId,
-    name: params.name,
-    isBillable: false,
-  });
 
 export const projectRepositoryContract = (
   label: string,
@@ -45,39 +32,33 @@ export const projectRepositoryContract = (
   describe(`ProjectRepository contract: ${label}`, () => {
     it.effect("requires scoped retrieval", () =>
       Effect.gen(function* () {
-        const existing = makeProject({ workspaceId, name: "Existing" });
+        const existing = makeProjectFixture(fixtures, { name: "Existing" });
         const harness = yield* makeHarness([existing]);
         const repository = ProjectRepository.of(harness.repository);
         const found = yield* repository.get({ scope, projectId });
         const missing = yield* repository
           .get({ scope: otherScope, projectId })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
         assert.strictEqual(found, existing);
-        assert.isTrue(Result.isFailure(missing));
-        if (Result.isFailure(missing)) {
-          assert.instanceOf(missing.failure, ProjectNotFoundError);
-        }
+        assert.instanceOf(missing, ProjectNotFoundError);
       })
     );
 
     it.effect("enforces globally stable Project identity", () =>
       Effect.gen(function* () {
-        const existing = makeProject({
+        const existing = makeProjectFixture(fixtures, {
           workspaceId: otherWorkspaceId,
           name: "Existing",
         });
         const harness = yield* makeHarness([existing]);
         const repository = ProjectRepository.of(harness.repository);
-        const duplicate = makeProject({ workspaceId, name: "Duplicate" });
-        const result = yield* repository
+        const duplicate = makeProjectFixture(fixtures, { name: "Duplicate" });
+        const error = yield* repository
           .insert({ scope, project: duplicate })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ProjectAlreadyExistsError);
-        }
+        assert.instanceOf(error, ProjectAlreadyExistsError);
       })
     );
 
@@ -85,59 +66,61 @@ export const projectRepositoryContract = (
       Effect.gen(function* () {
         const harness = yield* makeHarness([]);
         const repository = ProjectRepository.of(harness.repository);
-        const foreign = makeProject({
+        const foreign = makeProjectFixture(fixtures, {
           workspaceId: otherWorkspaceId,
           name: "Foreign",
         });
-        const result = yield* repository
+        const error = yield* repository
           .insert({ scope, project: foreign })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, RepositoryError);
-        }
+        assert.instanceOf(error, RepositoryError);
       })
     );
 
     it.effect("applies sparse patches without replacing absent fields", () =>
       Effect.gen(function* () {
-        const existing = makeProject({ workspaceId, name: "Existing" });
+        const existing = makeProjectFixture(fixtures, { name: "Existing" });
         const harness = yield* makeHarness([existing]);
         const repository = ProjectRepository.of(harness.repository);
-        const updated = yield* repository.update({
+        const updated = Project.update(existing, { isBillable: true });
+        const persisted = yield* repository.update({
           scope,
-          projectId,
-          patch: ProjectUpdate.make({ isBillable: true }),
+          project: updated,
         });
 
-        assert.strictEqual(updated.name, "Existing");
-        assert.isTrue(updated.isBillable);
-        assert.deepStrictEqual(yield* harness.projects, [updated]);
+        assert.strictEqual(persisted.name, "Existing");
+        assert.isTrue(persisted.isBillable);
+        assert.strictEqual(
+          yield* repository.get({ scope, projectId }),
+          persisted
+        );
       })
     );
 
     it.effect("fails scoped updates without changing a foreign Project", () =>
       Effect.gen(function* () {
-        const foreign = makeProject({
+        const foreign = makeProjectFixture(fixtures, {
           workspaceId: otherWorkspaceId,
           name: "Foreign",
         });
         const harness = yield* makeHarness([foreign]);
         const repository = ProjectRepository.of(harness.repository);
-        const result = yield* repository
+        const error = yield* repository
           .update({
             scope,
-            projectId,
-            patch: ProjectUpdate.make({ isBillable: true }),
+            project: Project.update(foreign, { isBillable: true }),
           })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ProjectNotFoundError);
-        }
-        assert.deepStrictEqual(yield* harness.projects, [foreign]);
+        assert.instanceOf(error, ProjectNotFoundError);
+        assert.strictEqual(
+          yield* repository.get({
+            scope: otherScope,
+            projectId: foreign.id,
+          }),
+          foreign
+        );
       })
     );
   });

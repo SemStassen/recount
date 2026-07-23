@@ -1,10 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import {
-  ProjectId,
-  TimeRecordId,
-  WorkspaceId,
-  WorkspaceMemberId,
-} from "@recount/core";
+import { TimeRecordId } from "@recount/core";
 import type {
   CreateTimeEntry,
   StartTimer,
@@ -17,6 +12,7 @@ import {
   Timer,
 } from "@recount/time-tracking";
 import {
+  makeTimeTrackingFixtures,
   timeTrackingCommandsContract,
   timeTrackingRepositoryContract,
 } from "@recount/time-tracking/testing";
@@ -37,25 +33,16 @@ import * as TestClock from "effect/testing/TestClock";
 import * as TimeTrackingClient from "./time-tracking-client-runtime";
 import { makeTimeTrackingRepository } from "./time-tracking-client-state";
 
-const decode = Schema.decodeUnknownSync;
-const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-500000000001");
-const workspaceMemberId = decode(WorkspaceMemberId)(
-  "01890f47-7c00-7000-8000-500000000002"
-);
-const scope = { workspaceId, workspaceMemberId };
-const otherWorkspaceId = decode(WorkspaceId)(
-  "01890f47-7c00-7000-8000-500000000003"
-);
-const otherWorkspaceMemberId = decode(WorkspaceMemberId)(
-  "01890f47-7c00-7000-8000-500000000004"
-);
-const timeRecordId = decode(TimeRecordId)(
-  "01890f47-7c00-7000-8000-500000000005"
-);
-const secondTimeRecordId = decode(TimeRecordId)(
-  "01890f47-7c00-7000-8000-500000000006"
-);
-const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-500000000007");
+const {
+  workspaceId,
+  workspaceMemberId,
+  otherWorkspaceId,
+  otherWorkspaceMemberId,
+  timeRecordId,
+  secondTimeRecordId,
+  projectId,
+  scope,
+} = makeTimeTrackingFixtures();
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 

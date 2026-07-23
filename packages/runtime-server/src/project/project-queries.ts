@@ -1,4 +1,4 @@
-import { RepositoryError, WorkspaceId } from "@recount/core";
+import { RepositoryError } from "@recount/core";
 import { Database, projectsTable } from "@recount/db";
 import { Project } from "@recount/project";
 import { eq } from "drizzle-orm";
@@ -10,8 +10,8 @@ const mapRepositoryError = (error: unknown) =>
 
 interface ProjectQueriesShape {
   readonly list: (params: {
-    readonly workspaceId: WorkspaceId;
-  }) => Effect.Effect<ReadonlyArray<Project>, RepositoryError>;
+    readonly scope: Project.Scope;
+  }) => Effect.Effect<ReadonlyArray<Project.Type>, RepositoryError>;
 }
 
 export class ProjectQueries extends Context.Service<
@@ -23,13 +23,13 @@ export class ProjectQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const listProjects = SqlSchema.findAll({
-        Request: Schema.Struct({ workspaceId: WorkspaceId }),
-        Result: Project,
-        execute: ({ workspaceId }) =>
+        Request: Schema.Struct({ scope: Project.Scope }),
+        Result: Project.Schema,
+        execute: ({ scope }) =>
           database.drizzle
             .select()
             .from(projectsTable)
-            .where(eq(projectsTable.workspaceId, workspaceId))
+            .where(eq(projectsTable.workspaceId, scope.workspaceId))
             .execute(),
       });
 
