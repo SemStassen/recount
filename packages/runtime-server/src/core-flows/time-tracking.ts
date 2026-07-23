@@ -1,5 +1,6 @@
 import { Authorization, Permissions } from "@recount/authorization";
 import type { WorkspaceRole } from "@recount/core";
+import { ProjectAssignments } from "@recount/project";
 import {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -20,6 +21,7 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
     make: Effect.gen(function* () {
       const authorization = yield* Authorization;
       const commands = yield* TimeTrackingCommands;
+      const projectAssignments = yield* ProjectAssignments;
       const executeCommand = yield* makeCommandExecutor;
 
       const requireOwnTimeManagement = (role: WorkspaceRole) =>
@@ -41,7 +43,19 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               schema: StartTimer.Command,
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
-              execute: (command) => commands.startTimer({ scope, command }),
+              execute: (command) =>
+                Effect.gen(function* () {
+                  if (
+                    command.projectId !== undefined &&
+                    command.projectId !== null
+                  ) {
+                    yield* projectAssignments.require({
+                      scope: { workspaceId: workspace.workspaceId },
+                      projectId: command.projectId,
+                    });
+                  }
+                  return yield* commands.startTimer({ scope, command });
+                }),
             });
           }),
         stopTimer: (payload: typeof StopTimer.Command.Encoded) =>
@@ -76,7 +90,18 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
               execute: (command) =>
-                commands.createTimeEntry({ scope, command }),
+                Effect.gen(function* () {
+                  if (
+                    command.projectId !== undefined &&
+                    command.projectId !== null
+                  ) {
+                    yield* projectAssignments.require({
+                      scope: { workspaceId: workspace.workspaceId },
+                      projectId: command.projectId,
+                    });
+                  }
+                  return yield* commands.createTimeEntry({ scope, command });
+                }),
             });
           }),
         updateTimeEntry: (payload: typeof UpdateTimeEntry.Command.Encoded) =>
@@ -92,7 +117,18 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
               execute: (command) =>
-                commands.updateTimeEntry({ scope, command }),
+                Effect.gen(function* () {
+                  if (
+                    command.patch.projectId !== undefined &&
+                    command.patch.projectId !== null
+                  ) {
+                    yield* projectAssignments.require({
+                      scope: { workspaceId: workspace.workspaceId },
+                      projectId: command.patch.projectId,
+                    });
+                  }
+                  return yield* commands.updateTimeEntry({ scope, command });
+                }),
             });
           }),
         deleteTimeEntry: (payload: typeof DeleteTimeEntry.Command.Encoded) =>

@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { TimeRecordId } from "@recount/core";
+import { ProjectNotFoundError } from "@recount/project";
 import type {
   CreateTimeEntry,
   StartTimer,
@@ -368,6 +369,35 @@ describe("time tracking client runtime", () => {
       assert.deepStrictEqual(yield* client.timeRecords, [initial]);
     }).pipe(Effect.provide(layer));
   });
+
+  it.effect(
+    "preserves authoritative Time Records after a typed Project Assignment rejection",
+    () => {
+      const initial = makeTimeEntry();
+      const other = makeTimeEntry(secondTimeRecordId);
+      const layer = TimeTrackingClient.layer(scope, [initial, other]).pipe(
+        Layer.provide(
+          transportLayer({
+            updateTimeEntry: () =>
+              Effect.fail(new ProjectNotFoundError({ projectId })),
+          })
+        )
+      );
+
+      return Effect.gen(function* () {
+        const client = yield* TimeTrackingClient.Runtime;
+        const result = yield* client
+          .updateTimeEntry({ timeRecordId, patch: { projectId } })
+          .pipe(Effect.result);
+
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, ProjectNotFoundError);
+        }
+        assert.deepStrictEqual(yield* client.timeRecords, [initial, other]);
+      }).pipe(Effect.provide(layer));
+    }
+  );
 
   it.effect(
     "delivers a start when a stale local Timer blocks prediction",

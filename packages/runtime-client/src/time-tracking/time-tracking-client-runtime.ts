@@ -1,3 +1,4 @@
+import type { ProjectNotFoundError } from "@recount/project";
 import type {
   TimeEntryExpectedError,
   TimerAlreadyRunningError,
@@ -46,7 +47,10 @@ export class Transport extends Context.Service<
   {
     readonly startTimer: (
       command: typeof StartTimer.Command.Type
-    ) => Effect.Effect<unknown, TimerAlreadyRunningError | TransportError>;
+    ) => Effect.Effect<
+      unknown,
+      ProjectNotFoundError | TimerAlreadyRunningError | TransportError
+    >;
     readonly stopTimer: (
       command: typeof StopTimer.Command.Type
     ) => Effect.Effect<
@@ -55,12 +59,16 @@ export class Transport extends Context.Service<
     >;
     readonly createTimeEntry: (
       command: typeof CreateTimeEntry.Command.Type
-    ) => Effect.Effect<unknown, Schema.SchemaError | TransportError>;
+    ) => Effect.Effect<
+      unknown,
+      ProjectNotFoundError | Schema.SchemaError | TransportError
+    >;
     readonly updateTimeEntry: (
       command: typeof UpdateTimeEntry.Command.Type
     ) => Effect.Effect<
       unknown,
       | TimeEntryExpectedError
+      | ProjectNotFoundError
       | Schema.SchemaError
       | TimeRecordNotFoundError
       | TransportError
@@ -87,18 +95,23 @@ export class Runtime extends Context.Service<
     readonly timeEntryChanges: Stream.Stream<ReadonlyArray<TimeEntry.Type>>;
     readonly startTimer: (
       input: unknown
-    ) => Effect.Effect<Timer.Type, RuntimeError<TimerAlreadyRunningError>>;
+    ) => Effect.Effect<
+      Timer.Type,
+      RuntimeError<ProjectNotFoundError | TimerAlreadyRunningError>
+    >;
     readonly stopTimer: (
       input: unknown
     ) => Effect.Effect<TimeEntry.Type, RuntimeError<TimeRecordNotFoundError>>;
     readonly createTimeEntry: (
       input: unknown
-    ) => Effect.Effect<TimeEntry.Type, RuntimeError<never>>;
+    ) => Effect.Effect<TimeEntry.Type, RuntimeError<ProjectNotFoundError>>;
     readonly updateTimeEntry: (
       input: unknown
     ) => Effect.Effect<
       TimeEntry.Type,
-      RuntimeError<TimeEntryExpectedError | TimeRecordNotFoundError>
+      RuntimeError<
+        TimeEntryExpectedError | ProjectNotFoundError | TimeRecordNotFoundError
+      >
     >;
     readonly deleteTimeEntry: (
       input: unknown
