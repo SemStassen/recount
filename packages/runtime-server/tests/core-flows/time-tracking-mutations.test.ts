@@ -12,6 +12,8 @@ import {
   WorkspaceRole,
 } from "@recount/core";
 import { Database } from "@recount/db";
+import { ProjectAssignments, ProjectNotFoundError } from "@recount/project";
+import type { Project } from "@recount/project";
 import type { TimeRecord } from "@recount/time-tracking";
 import {
   CreateTimeEntry,
@@ -50,6 +52,11 @@ interface Delegation {
   readonly scope: TimeRecord.Scope;
 }
 
+interface AssignmentRequirement {
+  readonly scope: Project.Scope;
+  readonly projectId: Project.Type["id"];
+}
+
 const makeTimer = (params: {
   readonly id: TimeRecordId;
   readonly projectId: ProjectId | null;
@@ -75,10 +82,19 @@ const makeTimeEntry = (params: {
     }
   );
 
-const makeFixture = (denyAuthorization = false) =>
+const makeFixture = ({
+  denyAuthorization = false,
+  rejectAssignment = false,
+}: {
+  readonly denyAuthorization?: boolean;
+  readonly rejectAssignment?: boolean;
+} = {}) =>
   Effect.gen(function* () {
     const events = yield* Ref.make<ReadonlyArray<string>>([]);
     const delegations = yield* Ref.make<ReadonlyArray<Delegation>>([]);
+    const assignmentRequirements = yield* Ref.make<
+      ReadonlyArray<AssignmentRequirement>
+    >([]);
     const transactions = yield* Ref.make(0);
     const authorizations = yield* Ref.make(0);
     const record = (event: string) =>
@@ -169,6 +185,26 @@ const makeFixture = (denyAuthorization = false) =>
           )
         ),
     });
+    const projectAssignments = ProjectAssignments.of({
+      require: (requirement) =>
+        record("assignment").pipe(
+          Effect.andThen(
+            Ref.update(assignmentRequirements, (current) => [
+              ...current,
+              requirement,
+            ])
+          ),
+          Effect.andThen(
+            rejectAssignment
+              ? Effect.fail(
+                  new ProjectNotFoundError({
+                    projectId: requirement.projectId,
+                  })
+                )
+              : Effect.void
+          )
+        ),
+    });
     const database = Database.of({
       /* oxlint-disable-next-line typescript/no-unsafe-type-assertion */
       drizzle: undefined as never,
@@ -182,6 +218,7 @@ const makeFixture = (denyAuthorization = false) =>
     });
     const dependencies = Layer.mergeAll(
       Layer.succeed(Authorization, authorization),
+      Layer.succeed(ProjectAssignments, projectAssignments),
       Layer.succeed(TimeTrackingCommands, commands),
       Layer.succeed(Database, database)
     );
@@ -208,6 +245,7 @@ const makeFixture = (denyAuthorization = false) =>
       layer,
       events: Ref.get(events),
       delegations: Ref.get(delegations),
+      assignmentRequirements: Ref.get(assignmentRequirements),
       transactions: Ref.get(transactions),
       authorizations: Ref.get(authorizations),
     };
@@ -263,13 +301,18 @@ describe("TimeTrackingFlows mutations", () => {
         for (const call of yield* fixture.delegations) {
           assert.deepStrictEqual(call.scope, scope);
         }
+        assert.deepStrictEqual(yield* fixture.assignmentRequirements, [
+          { scope: { workspaceId }, projectId },
+          { scope: { workspaceId }, projectId },
+          { scope: { workspaceId }, projectId },
+        ]);
         assert.strictEqual(yield* fixture.transactions, 7);
         assert.strictEqual(yield* fixture.authorizations, 7);
       }).pipe(Effect.provide(fixture.layer));
     })
   );
 
-  it.effect("delegates omitted Project assignments", () =>
+  it.effect("skips null and omitted Project assignments", () =>
     Effect.gen(function* () {
       const fixture = yield* makeFixture();
 
@@ -288,15 +331,36 @@ describe("TimeTrackingFlows mutations", () => {
           timeRecordId: secondTimeRecordId,
           patch: { startedAt },
         });
+        const startWithoutAssignment = yield* StartTimer.Command.makeEffect({
+          id: timeRecordId,
+          projectId: null,
+          startedAt,
+        });
+        const createWithoutAssignment =
+          yield* CreateTimeEntry.Command.makeEffect({
+            id: secondTimeRecordId,
+            projectId: null,
+            startedAt,
+            stoppedAt,
+          });
+        const updateWithoutAssignment =
+          yield* UpdateTimeEntry.Command.makeEffect({
+            timeRecordId: secondTimeRecordId,
+            patch: { projectId: null },
+          });
 
         yield* flows.startTimer(start);
         yield* flows.createTimeEntry(create);
         yield* flows.updateTimeEntry(update);
+        yield* flows.startTimer(startWithoutAssignment);
+        yield* flows.createTimeEntry(createWithoutAssignment);
+        yield* flows.updateTimeEntry(updateWithoutAssignment);
 
         assert.deepStrictEqual(
           (yield* fixture.delegations).map((call) => call.operation),
-          ["start", "create", "update"]
+          ["start", "create", "update", "start", "create", "update"]
         );
+        assert.deepStrictEqual(yield* fixture.assignmentRequirements, []);
       }).pipe(Effect.provide(fixture.layer));
     })
   );
@@ -332,6 +396,7 @@ describe("TimeTrackingFlows mutations", () => {
           assert.deepStrictEqual(yield* fixture.events, [
             "authorize",
             "transaction",
+            "assignment",
             "start",
           ]);
         }).pipe(Effect.provide(fixture.layer));
@@ -340,7 +405,7 @@ describe("TimeTrackingFlows mutations", () => {
 
   it.effect("does not enter a transaction when authorization fails", () =>
     Effect.gen(function* () {
-      const fixture = yield* makeFixture(true);
+      const fixture = yield* makeFixture({ denyAuthorization: true });
 
       return yield* Effect.gen(function* () {
         const flows = yield* TimeTrackingFlows;
@@ -358,6 +423,36 @@ describe("TimeTrackingFlows mutations", () => {
         assert.deepStrictEqual(yield* fixture.delegations, []);
         assert.strictEqual(yield* fixture.transactions, 0);
         assert.strictEqual(yield* fixture.authorizations, 1);
+      }).pipe(Effect.provide(fixture.layer));
+    })
+  );
+
+  it.effect("does not delegate when Project Assignment is rejected", () =>
+    Effect.gen(function* () {
+      const fixture = yield* makeFixture({ rejectAssignment: true });
+
+      return yield* Effect.gen(function* () {
+        const flows = yield* TimeTrackingFlows;
+        const command = yield* CreateTimeEntry.Command.makeEffect({
+          id: timeRecordId,
+          projectId,
+          startedAt,
+          stoppedAt,
+        });
+        const result = yield* flows
+          .createTimeEntry(command)
+          .pipe(Effect.result);
+
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, ProjectNotFoundError);
+        }
+        assert.deepStrictEqual(yield* fixture.events, [
+          "authorize",
+          "transaction",
+          "assignment",
+        ]);
+        assert.deepStrictEqual(yield* fixture.delegations, []);
       }).pipe(Effect.provide(fixture.layer));
     })
   );

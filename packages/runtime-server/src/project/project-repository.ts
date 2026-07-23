@@ -34,6 +34,7 @@ export const ProjectRepositoryLayer = Layer.effect(
             )
           )
           .limit(1)
+          .for("update")
           .execute(),
     });
 

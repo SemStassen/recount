@@ -65,6 +65,31 @@ const insertFailureLayer = () => {
 };
 
 describe("PostgreSQL ProjectRepository", () => {
+  it.effect("locks scoped reads for update", () => {
+    let lock: unknown;
+    const drizzle = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            limit: () => ({
+              for: (requestedLock: unknown) => {
+                lock = requestedLock;
+                return { execute: () => Effect.succeed([projectRow]) };
+              },
+            }),
+          }),
+        }),
+      }),
+    };
+
+    return Effect.gen(function* () {
+      const repository = yield* ProjectRepository;
+      yield* repository.get({ scope, projectId });
+
+      assert.strictEqual(lock, "update");
+    }).pipe(Effect.provide(provideDatabase(drizzle)));
+  });
+
   it.effect("maps a conflicting Project ID to already exists", () => {
     let conflictTarget: unknown;
     const drizzle = {
@@ -113,7 +138,9 @@ describe("PostgreSQL ProjectRepository", () => {
       select: () => ({
         from: () => ({
           where: () => ({
-            limit: () => ({ execute: () => Effect.succeed([]) }),
+            limit: () => ({
+              for: () => ({ execute: () => Effect.succeed([]) }),
+            }),
           }),
         }),
       }),
@@ -159,7 +186,9 @@ describe("PostgreSQL ProjectRepository", () => {
       select: () => ({
         from: () => ({
           where: (condition: SQL) => ({
-            limit: () => ({ execute: () => capture(condition) }),
+            limit: () => ({
+              for: () => ({ execute: () => capture(condition) }),
+            }),
           }),
         }),
       }),

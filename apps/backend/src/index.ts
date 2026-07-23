@@ -3,7 +3,7 @@ import { BetterAuth } from "@recount/auth";
 import { Authorization } from "@recount/authorization";
 import { Database } from "@recount/db";
 import { Mailer } from "@recount/notifications";
-import { ProjectCommands } from "@recount/project";
+import { ProjectAssignments, ProjectCommands } from "@recount/project";
 import {
   ProjectManagementFlows,
   ProjectRepositoryLayer,
@@ -40,6 +40,9 @@ const HttpRoutesLayer = Layer.mergeAll(
 const ProjectCommandsLayer = ProjectCommands.layer.pipe(
   Layer.provide(ProjectRepositoryLayer)
 );
+const ProjectAssignmentsLayer = ProjectAssignments.layer.pipe(
+  Layer.provide(ProjectRepositoryLayer)
+);
 const ProjectManagementFlowsLayer = ProjectManagementFlows.layer.pipe(
   Layer.provide(Authorization.layer),
   Layer.provide(ProjectCommandsLayer)
@@ -49,6 +52,7 @@ const TimeTrackingCommandsLayer = TimeTrackingCommands.layer.pipe(
 );
 const TimeTrackingFlowsLayer = TimeTrackingFlows.layer.pipe(
   Layer.provide(Authorization.layer),
+  Layer.provide(ProjectAssignmentsLayer),
   Layer.provide(TimeTrackingCommandsLayer)
 );
 
