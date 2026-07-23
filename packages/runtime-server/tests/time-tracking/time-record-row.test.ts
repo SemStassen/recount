@@ -5,13 +5,10 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
-import { TimeEntry, TimeEntryUpdate, Timer } from "@recount/time-tracking";
+import { TimeEntry, TimeRecord, Timer } from "@recount/time-tracking";
 import { DateTime, Effect, Schema } from "effect";
 
-import {
-  TimeEntryRowPatch,
-  TimeRecordRow,
-} from "../../src/time-tracking/time-record-row";
+import { TimeRecordRow } from "../../src/time-tracking/time-record-row";
 
 const decode = Schema.decodeUnknownSync;
 const timeRecordId = decode(TimeRecordId)(
@@ -42,7 +39,7 @@ describe("Time Record SQL schemas", () => {
           row(null)
         );
 
-        assert.instanceOf(decoded, Timer);
+        assert.isTrue(TimeRecord.isTimer(decoded));
         assert.strictEqual(decoded._tag, "Timer");
         assert.isFalse("stoppedAt" in decoded);
         assert.strictEqual(decoded.id, timeRecordId);
@@ -59,9 +56,9 @@ describe("Time Record SQL schemas", () => {
         row(DateTime.toDateUtc(stoppedAt))
       );
 
-      assert.isTrue(Schema.is(TimeEntry)(decoded));
+      assert.isTrue(TimeRecord.isTimeEntry(decoded));
       assert.strictEqual(decoded._tag, "TimeEntry");
-      if (decoded._tag !== "TimeEntry") {
+      if (!TimeRecord.isTimeEntry(decoded)) {
         assert.fail("Expected a Time Entry");
       }
       assert.strictEqual(
@@ -81,13 +78,11 @@ describe("Time Record SQL schemas", () => {
         startedAt,
       };
       const encodedTimer = yield* Schema.encodeEffect(TimeRecordRow)(
-        Timer.make(common)
+        Timer.start({ workspaceId, workspaceMemberId }, common)
       );
-      const timeEntry = yield* Effect.fromResult(
-        TimeEntry.create(
-          { workspaceId, workspaceMemberId },
-          { id: common.id, projectId, startedAt, stoppedAt }
-        )
+      const timeEntry = yield* TimeEntry.create(
+        { workspaceId, workspaceMemberId },
+        { id: common.id, projectId, startedAt, stoppedAt }
       );
       const encodedTimeEntry =
         yield* Schema.encodeEffect(TimeRecordRow)(timeEntry);
@@ -102,24 +97,6 @@ describe("Time Record SQL schemas", () => {
     })
   );
 
-  it.effect(
-    "preserves absent and explicit null Project assignment patches",
-    () =>
-      Effect.gen(function* () {
-        const sparse = yield* Schema.encodeEffect(TimeEntryRowPatch)(
-          TimeEntryUpdate.make({ startedAt })
-        );
-        const unassigned = yield* Schema.encodeEffect(TimeEntryRowPatch)(
-          TimeEntryUpdate.make({ projectId: null })
-        );
-
-        assert.deepStrictEqual(sparse, {
-          startedAt: DateTime.toDateUtc(startedAt),
-        });
-        assert.deepStrictEqual(unassigned, { projectId: null });
-      })
-  );
-
   it.effect("rejects a stopped_at timestamp before started_at", () =>
     Effect.gen(function* () {
       const decoded = yield* Schema.decodeUnknownEffect(TimeRecordRow)(
@@ -132,14 +109,12 @@ describe("Time Record SQL schemas", () => {
 
   it.effect("rejects an invalid Time Entry before persistence", () =>
     Effect.gen(function* () {
-      const timeEntry = TimeEntry.make({
-        _tag: "TimeEntry",
-        id: timeRecordId,
-        workspaceId,
-        workspaceMemberId,
-        projectId,
-        startedAt,
-        stoppedAt: DateTime.makeUnsafe("2026-07-20T08:59:59Z"),
+      const timeEntry = yield* TimeEntry.create(
+        { workspaceId, workspaceMemberId },
+        { id: timeRecordId, projectId, startedAt, stoppedAt }
+      );
+      Object.defineProperty(timeEntry, "stoppedAt", {
+        value: DateTime.makeUnsafe("2026-07-20T08:59:59Z"),
       });
       const encoded = yield* Schema.encodeEffect(TimeRecordRow)(timeEntry).pipe(
         Effect.result
