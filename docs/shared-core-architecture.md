@@ -326,60 +326,62 @@ export class ProjectCommands extends Context.Service<
   ProjectCommands,
   ProjectCommandsShape
 >()("@recount/project/ProjectCommands") {
-  static readonly make = Effect.gen(function* () {
-    const repository = yield* ProjectRepository;
+  static readonly layer = Layer.effect(
+    ProjectCommands,
+    Effect.gen(function* () {
+      const repository = yield* ProjectRepository;
 
-    return ProjectCommands.of({
-      create: ({ workspaceId, command }) =>
-        repository.insert({ workspaceId, project: /* validated Project */ }),
-      update: ({ workspaceId, command }) =>
-        Effect.gen(function* () {
-          const project = yield* repository.get({
-            workspaceId,
-            projectId: command.projectId,
-          });
-          // decide and persist
-          return project;
-        }),
-    });
-  });
-
-  static readonly layer = Layer.effect(ProjectCommands, ProjectCommands.make);
+      return ProjectCommands.of({
+        create: ({ scope, command }) =>
+          repository.insert({ scope, project: Project.create(scope, command) }),
+        update: ({ scope, command }) =>
+          Effect.gen(function* () {
+            const project = yield* repository.get({
+              scope,
+              projectId: command.projectId,
+            });
+            return yield* repository.update({
+              scope,
+              project: Project.update(project, command.patch),
+            });
+          }),
+      });
+    })
+  );
 }
 ```
 
-The client runtime decodes unknown caller data through `CreateProject.Input`, then calls `CreateProject.Command.makeEffect(input)`. The Command owns the constructor default that generates an omitted Project ID. Schema constructor defaults apply only during construction, so authoritative `Schema.decodeUnknownEffect(CreateProject.Command)` still requires that ID and cannot resample intent. Update, Archive, and Restore expose only Command because no construction step changes their shape. Semantic execution failures use the named capability error classes directly. Normal execution yields `ProjectCommands` and calls `commands.create({ workspaceId, command })`. Prediction and transport receive the same Command. Add a custom preparation function, generic dispatcher, or Command union only when a concrete consumer proves it necessary.
+The client runtime decodes unknown caller data through `CreateProject.Input`, then calls `CreateProject.Command.makeEffect(input)`. The Command owns the constructor default that generates an omitted Project ID. Schema constructor defaults apply only during construction, so authoritative `Schema.decodeUnknownEffect(CreateProject.Command)` still requires that ID and cannot resample intent. Update, Archive, and Restore expose only Command because no construction step changes their shape. Semantic execution failures use the named capability error classes directly. Normal execution yields `ProjectCommands` and calls `commands.create({ scope, command })`. Prediction and transport receive the same Command. Add a custom preparation function, generic dispatcher, or Command union only when a concrete consumer proves it necessary.
 
 The server does not mirror the client Runtime. `ProjectManagementFlows` is one coherent transport-neutral flow family for Project mutations. It yields the request-scoped `WorkspaceContext`, owns authorization and mutation transactions, and invokes `ProjectCommands` for shared behavior. Below the flow seam, Project persistence accepts only the explicit `workspaceId`; it accepts no role and returns no authorization errors. Runtime-server exports Effect constructors and service interfaces without composing Layers. The backend application composition root builds `ProjectRepository`, `ProjectCommands`, and `ProjectManagementFlows` Layers and provides their concrete dependencies. HTTP, RPC, and CLI handlers map individual flow methods without changing the application seam. The existing `ProjectQueries` adapter is not part of this write composition or the package-root interface while the synchronized read path remains undecided.
 
-The package has one root barrel. It exports `Project`, the named `CreateProject` and `UpdateProject` contracts, `ProjectCommands`, capability-wide Project errors, and `ProjectRepository`. The methods use the existing branded `WorkspaceId` directly rather than introducing a separate `ProjectScope` value or ambient Workspace service.
+The package has one root barrel. It exports the namespace-style `Project` domain module, the named `CreateProject` and `UpdateProject` contracts, `ProjectCommands`, capability-wide Project errors, and `ProjectRepository`. `Project.Scope` makes Workspace ownership explicit without introducing an ambient Workspace service.
 
 Repository methods should prefer one named params object:
 
 ```ts
 readonly get: (
   params: {
-    readonly workspaceId: WorkspaceId;
-    readonly projectId: Project["id"];
+    readonly scope: Project.Scope;
+    readonly projectId: Project.Type["id"];
   }
 ) => Effect.Effect<
-  Project,
+  Project.Type,
   ProjectNotFoundError | RepositoryError
 >;
 
 readonly update: (
   params: {
-    readonly workspaceId: WorkspaceId;
-    readonly projectId: Project["id"];
-    readonly patch: typeof Project.patch.Type;
+    readonly scope: Project.Scope;
+    readonly project: Project.Type;
   }
 ) => Effect.Effect<
-  Project,
+  Project.Type,
   ProjectNotFoundError | RepositoryError
 >;
 ```
 
-This keeps callsites readable (`repository.update({ workspaceId, projectId, patch })`) while making Workspace ownership visible in the method interface rather than in every Effect environment. Required command-side retrieval uses `get` and fails with `ProjectNotFoundError`. Additional reads belong on this repository only when a command needs them to enforce Project behavior; optional UI lists, search, and reporting use separately named query modules. Cross-capability invariant checks use named public capability operations rather than another capability's repository.
+This keeps callsites readable (`repository.update({ scope, project })`) while making Workspace ownership visible in the method interface rather than in every Effect environment. Commands apply domain transitions before persistence, so repository adapters receive materialized entities rather than domain patches. Required command-side retrieval uses `get` and fails with `ProjectNotFoundError`. Additional reads belong on this repository only when a command needs them to enforce Project behavior; optional UI lists, search, and reporting use separately named query modules. Cross-capability invariant checks use named public capability operations rather than another capability's repository.
 
 Keep command-definition helpers private and capability-specific until a second capability proves that a shared abstraction would create leverage.
 
@@ -740,7 +742,7 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 **Explicit Execution Scope**: middleware resolves authenticated Session identity and authorized Workspace membership once per invocation. Application flows receive the trusted Workspace ID and role as ordinary inputs and pass only the minimum required scope to command and persistence modules. Pure domain code remains scope-free.
 
-**Functional Core / Imperative Shell**: private decisions and the methods produced by `ProjectCommands.make` form the shared core for Project lifecycle rules and workflows. Runtime-client and runtime-server are imperative shells that provide repository adapters, transactions, authorization, transport, and reconciliation.
+**Functional Core / Imperative Shell**: `Project` domain transitions and the methods provided by `ProjectCommands.layer` form the shared core for Project lifecycle rules and workflows. Runtime-client and runtime-server are imperative shells that provide repository adapters, transactions, authorization, transport, and reconciliation.
 
 **Command Object**: schemas such as `CreateProject.Command` and `UpdateProject.Command` describe stable business intent across the client/server seam. Combined with separate query modules where needed, this supports pragmatic CQRS without introducing a command bus or requiring separate databases.
 

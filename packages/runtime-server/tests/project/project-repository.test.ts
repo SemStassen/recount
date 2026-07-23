@@ -6,7 +6,6 @@ import {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
-  ProjectUpdate,
 } from "@recount/project";
 import type { SQL } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -22,7 +21,7 @@ const otherWorkspaceId = decode(WorkspaceId)(
 );
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000003");
 const scope = { workspaceId } as const;
-const project = Project.make({
+const project = Project.Schema.make({
   id: projectId,
   workspaceId,
   name: "Internal",
@@ -135,8 +134,7 @@ describe("PostgreSQL ProjectRepository", () => {
       const updated = yield* repository
         .update({
           scope,
-          projectId,
-          patch: ProjectUpdate.make({ name: "Updated" }),
+          project: Project.update(project, { name: "Updated" }),
         })
         .pipe(Effect.result);
 
@@ -149,7 +147,7 @@ describe("PostgreSQL ProjectRepository", () => {
     }).pipe(Effect.provide(provideDatabase(drizzle)));
   });
 
-  it.effect("scopes SQL and preserves sparse updates", () => {
+  it.effect("scopes SQL and persists mutable fields", () => {
     const dialect = new PgDialect();
     const queries: Array<ReadonlyArray<unknown>> = [];
     let update: unknown;
@@ -182,17 +180,16 @@ describe("PostgreSQL ProjectRepository", () => {
       const selected = yield* repository.get({ scope, projectId });
       const updated = yield* repository.update({
         scope,
-        projectId,
-        patch: ProjectUpdate.make({ isBillable: true }),
+        project: Project.update(project, { isBillable: true }),
       });
 
-      assert.instanceOf(selected, Project);
-      assert.instanceOf(updated, Project);
+      assert.isTrue(Schema.is(Project.Schema)(selected));
+      assert.isTrue(Schema.is(Project.Schema)(updated));
       assert.deepStrictEqual(queries, [
         [projectId, workspaceId],
         [projectId, workspaceId],
       ]);
-      assert.deepStrictEqual(update, { isBillable: true });
+      assert.deepStrictEqual(update, { name: "Internal", isBillable: true });
     }).pipe(Effect.provide(provideDatabase(drizzle)));
   });
 
@@ -204,7 +201,7 @@ describe("PostgreSQL ProjectRepository", () => {
         return {};
       },
     };
-    const foreignProject = Project.make({
+    const foreignProject = Project.Schema.make({
       ...projectRow,
       workspaceId: otherWorkspaceId,
     });

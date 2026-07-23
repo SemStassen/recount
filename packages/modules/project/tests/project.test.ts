@@ -1,9 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProjectId, RepositoryError, WorkspaceId } from "@recount/core";
-import type { ProjectUpdate } from "@recount/project";
+import { ProjectId, RepositoryError } from "@recount/core";
+import type { Project } from "@recount/project";
 import {
   CreateProject,
-  Project,
   ProjectAlreadyExistsError,
   ProjectCommands,
   ProjectNotFoundError,
@@ -14,40 +13,27 @@ import {
   projectCommandsContract,
   projectRepositoryContract,
 } from "@recount/project/testing";
-import { Effect, Option, Ref, Result, Schema } from "effect";
+import { Effect, Ref, Result, Schema } from "effect";
 
-const decode = Schema.decodeUnknownSync;
-const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000001");
-const otherWorkspaceId = decode(WorkspaceId)(
-  "01890f47-7c00-7000-8000-000000000002"
-);
-const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000003");
-const otherProjectId = decode(ProjectId)(
-  "01890f47-7c00-7000-8000-000000000004"
-);
-const scope = { workspaceId } as const;
-const makeProject = (input: {
-  readonly id?: Project["id"];
-  readonly workspaceId?: Project["workspaceId"];
-  readonly name?: string;
-  readonly isBillable?: boolean;
-}) =>
-  decode(Project)({
-    id: input.id ?? projectId,
-    workspaceId: input.workspaceId ?? workspaceId,
-    name: input.name ?? "Internal",
-    isBillable: input.isBillable ?? false,
-  });
+import {
+  makeProjectFixture,
+  makeProjectFixtures,
+  makeProjectTestLayer,
+} from "./project-test-support";
 
-const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
+const fixtures = makeProjectFixtures();
+const { otherWorkspaceId, projectId, otherProjectId, scope } = fixtures;
+const makeProject = (input: Parameters<typeof makeProjectFixture>[1] = {}) =>
+  makeProjectFixture(fixtures, input);
+
+const makeRepositoryFixture = (initial: ReadonlyArray<Project.Type> = []) =>
   Effect.gen(function* () {
     const projects = yield* Ref.make(initial);
     const writes = yield* Ref.make(0);
-    const lastPatch = yield* Ref.make(Option.none<typeof ProjectUpdate.Type>());
 
     const find = (
-      requestedWorkspaceId: Project["workspaceId"],
-      id: Project["id"]
+      requestedWorkspaceId: Project.Type["workspaceId"],
+      id: Project.Type["id"]
     ) =>
       Ref.get(projects).pipe(
         Effect.map((all) =>
@@ -95,39 +81,35 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
           yield* Ref.update(writes, (count) => count + 1);
           return project;
         }),
-      update: ({ scope: requestedScope, projectId: id, patch }) =>
+      update: ({ scope: requestedScope, project }) =>
         Effect.gen(function* () {
-          const current = yield* get({
+          yield* get({
             scope: requestedScope,
-            projectId: id,
+            projectId: project.id,
           });
-          const updated = Project.update(current, patch);
           yield* Ref.update(projects, (all) =>
-            all.map((project) =>
-              project.workspaceId === requestedScope.workspaceId &&
-              project.id === id
-                ? updated
-                : project
+            all.map((current) =>
+              current.workspaceId === requestedScope.workspaceId &&
+              current.id === project.id
+                ? project
+                : current
             )
           );
-          yield* Ref.set(lastPatch, Option.some(patch));
           yield* Ref.update(writes, (count) => count + 1);
-          return updated;
+          return project;
         }),
     } satisfies ProjectRepository["Service"];
 
     const repository = ProjectRepository.of(adapter);
-    const commands = yield* ProjectCommands.make.pipe(
-      Effect.provideService(ProjectRepository, repository)
+    const commands = yield* ProjectCommands.pipe(
+      Effect.provide(makeProjectTestLayer(repository))
     );
 
     return {
       adapter,
       commands,
       repository,
-      projects: Ref.get(projects),
       writes: Ref.get(writes),
-      lastPatch: Ref.get(lastPatch),
     };
   });
 
@@ -194,13 +176,11 @@ describe("ProjectCommands", () => {
 
     it.effect("requires generated IDs when decoding create commands", () =>
       Effect.gen(function* () {
-        const result = yield* Schema.decodeUnknownEffect(CreateProject.Command)(
-          {
-            name: "Internal",
-          }
-        ).pipe(Effect.result);
+        const error = yield* Schema.decodeUnknownEffect(CreateProject.Command)({
+          name: "Internal",
+        }).pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
+        assert.isTrue(Schema.isSchemaError(error));
       })
     );
   });
@@ -215,20 +195,17 @@ describe("ProjectCommands", () => {
           id: projectId,
           name: "Duplicate",
         });
-        const result = yield* fixture.commands
+        const error = yield* fixture.commands
           .create({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ProjectAlreadyExistsError);
-        }
+        assert.instanceOf(error, ProjectAlreadyExistsError);
       })
     );
   });
 
   describe("update", () => {
-    it.effect("persists only normalized caller-present fields", () =>
+    it.effect("preserves fields absent from a sparse update", () =>
       Effect.gen(function* () {
         const fixture = yield* makeRepositoryFixture([makeProject({})]);
         const command = yield* UpdateProject.Command.makeEffect({
@@ -242,11 +219,6 @@ describe("ProjectCommands", () => {
 
         assert.strictEqual(project.name, "Client work");
         assert.isFalse(project.isBillable);
-        const patch = yield* fixture.lastPatch;
-        assert.isTrue(Option.isSome(patch));
-        if (Option.isSome(patch)) {
-          assert.deepStrictEqual(patch.value, { name: "Client work" });
-        }
       })
     );
 
@@ -288,14 +260,11 @@ describe("ProjectCommands", () => {
           projectId: otherProjectId,
           patch: { name: "Missing" },
         });
-        const result = yield* fixture.commands
+        const error = yield* fixture.commands
           .update({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ProjectNotFoundError);
-        }
+        assert.instanceOf(error, ProjectNotFoundError);
       })
     );
 
@@ -310,29 +279,25 @@ describe("ProjectCommands", () => {
           ...fixture.adapter,
           update: () => Effect.fail(new ProjectNotFoundError({ projectId })),
         });
-        const commands = yield* ProjectCommands.make.pipe(
-          Effect.provideService(ProjectRepository, repository)
+        const commands = yield* ProjectCommands.pipe(
+          Effect.provide(makeProjectTestLayer(repository))
         );
-        const result = yield* commands
+        const error = yield* commands
           .update({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ProjectNotFoundError);
-        }
+        assert.instanceOf(error, ProjectNotFoundError);
       })
     );
   });
 });
 
-const makeContractHarness = (initial: ReadonlyArray<Project>) =>
+const makeContractHarness = (initial: ReadonlyArray<Project.Type>) =>
   makeRepositoryFixture(initial).pipe(
     Effect.map((fixture) => ({
       repository: fixture.repository,
-      projects: fixture.projects,
     }))
   );
 
-projectRepositoryContract("shared reference adapter", makeContractHarness);
-projectCommandsContract("shared reference adapter", makeContractHarness);
+projectRepositoryContract("in-memory reference adapter", makeContractHarness);
+projectCommandsContract("in-memory reference adapter", makeContractHarness);

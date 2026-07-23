@@ -1,10 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import {
-  ProjectId,
-  TimeRecordId,
-  WorkspaceId,
-  WorkspaceMemberId,
-} from "@recount/core";
+import { TimeRecordId } from "@recount/core";
+import type { TimeTrackingRepository } from "@recount/time-tracking";
 import {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -13,39 +9,34 @@ import {
   StopTimer,
   TimeEntry,
   TimeRecord,
+  TimeRecordNotFoundError,
   TimeTrackingCommands,
-  TimeTrackingRepository,
   TimerAlreadyRunningError,
   Timer,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
-import { DateTime, Effect, Layer, Result, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 
-const decode = Schema.decodeUnknownSync;
-const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-400000000001");
-const workspaceMemberId = decode(WorkspaceMemberId)(
-  "01890f47-7c00-7000-8000-400000000002"
-);
-const scope = { workspaceId, workspaceMemberId };
-const otherWorkspaceMemberId = decode(WorkspaceMemberId)(
-  "01890f47-7c00-7000-8000-400000000003"
-);
+import {
+  makeTimeTrackingFixtures,
+  makeTimeTrackingTestLayer,
+} from "./time-tracking-test-support";
+
+const {
+  workspaceId,
+  workspaceMemberId,
+  scope,
+  otherWorkspaceMemberId,
+  timeRecordId,
+  secondTimeRecordId,
+  projectId,
+} = makeTimeTrackingFixtures();
 const otherMemberScope = {
   workspaceId,
   workspaceMemberId: otherWorkspaceMemberId,
 };
-const timeRecordId = decode(TimeRecordId)(
-  "01890f47-7c00-7000-8000-400000000004"
-);
-const secondTimeRecordId = decode(TimeRecordId)(
-  "01890f47-7c00-7000-8000-400000000006"
-);
-const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-400000000005");
 const defaultStart = Date.parse("2026-07-20T09:00:00Z");
-const makeTimeEntry = (input: Omit<TimeEntry.Type, "_tag">) =>
-  decode(TimeEntry.Schema)({ _tag: "TimeEntry", ...input });
-
 export interface TimeTrackingCommandsHarness {
   readonly repository: TimeTrackingRepository["Service"];
 }
@@ -56,11 +47,7 @@ export type MakeTimeTrackingCommandsHarness = (
 
 const makeCommands = (repository: TimeTrackingRepository["Service"]) =>
   TimeTrackingCommands.pipe(
-    Effect.provide(
-      TimeTrackingCommands.layer.pipe(
-        Layer.provide(Layer.succeed(TimeTrackingRepository, repository))
-      )
-    )
+    Effect.provide(makeTimeTrackingTestLayer(repository))
   );
 
 export const timeTrackingCommandsContract = (
@@ -101,24 +88,24 @@ export const timeTrackingCommandsContract = (
         Effect.gen(function* () {
           const start = yield* Schema.decodeUnknownEffect(StartTimer.Command)({
             projectId: null,
-          }).pipe(Effect.result);
+          }).pipe(Effect.flip);
           const stop = yield* Schema.decodeUnknownEffect(StopTimer.Command)({
             timeRecordId,
-          }).pipe(Effect.result);
+          }).pipe(Effect.flip);
           const create = yield* Schema.decodeUnknownEffect(
             CreateTimeEntry.Command
           )({
             startedAt: DateTime.makeUnsafe("2026-07-20T08:00:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
-          }).pipe(Effect.result);
+          }).pipe(Effect.flip);
           const nullableUpdate = yield* Schema.decodeUnknownEffect(
             UpdateTimeEntry.Command
-          )({ timeRecordId, patch: { stoppedAt: null } }).pipe(Effect.result);
+          )({ timeRecordId, patch: { stoppedAt: null } }).pipe(Effect.flip);
 
-          assert.isTrue(Result.isFailure(start));
-          assert.isTrue(Result.isFailure(stop));
-          assert.isTrue(Result.isFailure(create));
-          assert.isTrue(Result.isFailure(nullableUpdate));
+          assert.isTrue(Schema.isSchemaError(start));
+          assert.isTrue(Schema.isSchemaError(stop));
+          assert.isTrue(Schema.isSchemaError(create));
+          assert.isTrue(Schema.isSchemaError(nullableUpdate));
         })
     );
 
@@ -138,7 +125,7 @@ export const timeTrackingCommandsContract = (
         });
         const blocked = yield* commands
           .startTimer({ scope, command: blockedCommand })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
         const otherMemberCommand = yield* StartTimer.Command.makeEffect({
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
         });
@@ -147,10 +134,7 @@ export const timeTrackingCommandsContract = (
           command: otherMemberCommand,
         });
 
-        assert.isTrue(Result.isFailure(blocked));
-        if (Result.isFailure(blocked)) {
-          assert.instanceOf(blocked.failure, TimerAlreadyRunningError);
-        }
+        assert.instanceOf(blocked, TimerAlreadyRunningError);
         assert.strictEqual(
           otherMember.workspaceMemberId,
           otherWorkspaceMemberId
@@ -212,14 +196,11 @@ export const timeTrackingCommandsContract = (
           timeRecordId,
           stoppedAt: DateTime.makeUnsafe("2026-07-20T08:59:59Z"),
         });
-        const result = yield* commands
+        const error = yield* commands
           .stopTimer({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.isTrue(Schema.isSchemaError(result.failure));
-        }
+        assert.isTrue(Schema.isSchemaError(error));
       })
     );
 
@@ -288,7 +269,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("creates overlapping Time Entries", () =>
       Effect.gen(function* () {
-        const existing = makeTimeEntry({
+        const existing = yield* TimeEntry.Schema.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -321,20 +302,17 @@ export const timeTrackingCommandsContract = (
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-07-20T08:00:00Z"),
         });
-        const result = yield* commands
+        const error = yield* commands
           .createTimeEntry({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.isTrue(Schema.isSchemaError(result.failure));
-        }
+        assert.isTrue(Schema.isSchemaError(error));
       })
     );
 
     it.effect("applies a sparse update to a Time Entry", () =>
       Effect.gen(function* () {
-        const timeEntry = makeTimeEntry({
+        const timeEntry = yield* TimeEntry.Schema.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -376,20 +354,17 @@ export const timeTrackingCommandsContract = (
           timeRecordId,
           patch: { projectId },
         });
-        const result = yield* commands
+        const error = yield* commands
           .updateTimeEntry({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, TimeEntryExpectedError);
-        }
+        assert.instanceOf(error, TimeEntryExpectedError);
       })
     );
 
     it.effect("validates the resulting range after a sparse update", () =>
       Effect.gen(function* () {
-        const timeEntry = makeTimeEntry({
+        const timeEntry = yield* TimeEntry.Schema.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -405,20 +380,17 @@ export const timeTrackingCommandsContract = (
             startedAt: DateTime.makeUnsafe("2026-07-20T09:00:01Z"),
           },
         });
-        const result = yield* commands
+        const error = yield* commands
           .updateTimeEntry({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.isTrue(Schema.isSchemaError(result.failure));
-        }
+        assert.isTrue(Schema.isSchemaError(error));
       })
     );
 
     it.effect("treats an empty update as a no-op", () =>
       Effect.gen(function* () {
-        const timeEntry = makeTimeEntry({
+        const timeEntry = yield* TimeEntry.Schema.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -443,7 +415,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("deletes and returns a Time Entry", () =>
       Effect.gen(function* () {
-        const timeEntry = makeTimeEntry({
+        const timeEntry = yield* TimeEntry.Schema.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -462,11 +434,11 @@ export const timeTrackingCommandsContract = (
         });
         const afterDelete = yield* harness.repository
           .get({ scope, timeRecordId })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
         assert.strictEqual(deleted, timeEntry);
         assert.strictEqual(deleted._tag, "TimeEntry");
-        assert.isTrue(Result.isFailure(afterDelete));
+        assert.instanceOf(afterDelete, TimeRecordNotFoundError);
       })
     );
 
@@ -484,14 +456,11 @@ export const timeTrackingCommandsContract = (
         const command = yield* DeleteTimeEntry.Command.makeEffect({
           timeRecordId,
         });
-        const result = yield* commands
+        const error = yield* commands
           .deleteTimeEntry({ scope, command })
-          .pipe(Effect.result);
+          .pipe(Effect.flip);
 
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, TimeEntryExpectedError);
-        }
+        assert.instanceOf(error, TimeEntryExpectedError);
       })
     );
   });

@@ -21,11 +21,13 @@ const secondProjectId = decode(ProjectId)(
 const thirdProjectId = decode(ProjectId)(
   "01890f47-7c00-7000-8000-000000000006"
 );
+const scope = { workspaceId } as const;
+const otherScope = { workspaceId: otherWorkspaceId } as const;
 const makeProject = (
-  projectWorkspaceId: Project["workspaceId"],
-  id: Project["id"] = projectId
+  projectWorkspaceId: Project.Type["workspaceId"],
+  id: Project.Type["id"] = projectId
 ) =>
-  decode(Project)({
+  decode(Project.Schema)({
     id,
     workspaceId: projectWorkspaceId,
     name: "Internal",
@@ -38,19 +40,18 @@ describe("ProjectQueries", () => {
     const foreign = makeProject(otherWorkspaceId, secondProjectId);
     const projects = [local, foreign];
     const queries = ProjectQueries.of({
-      list: ({ workspaceId: selectedWorkspaceId }) =>
+      list: ({ scope: selectedScope }) =>
         Effect.succeed(
           projects.filter(
-            (project) => project.workspaceId === selectedWorkspaceId
+            (project) => project.workspaceId === selectedScope.workspaceId
           )
         ),
     });
     return Effect.gen(function* () {
-      assert.deepStrictEqual(yield* queries.list({ workspaceId }), [local]);
-      assert.deepStrictEqual(
-        yield* queries.list({ workspaceId: otherWorkspaceId }),
-        [foreign]
-      );
+      assert.deepStrictEqual(yield* queries.list({ scope }), [local]);
+      assert.deepStrictEqual(yield* queries.list({ scope: otherScope }), [
+        foreign,
+      ]);
     });
   });
 
@@ -91,14 +92,10 @@ describe("ProjectQueries", () => {
     return Effect.gen(function* () {
       const queries = yield* ProjectQueries;
 
-      assert.deepStrictEqual(yield* queries.list({ workspaceId }), [
-        first,
-        second,
+      assert.deepStrictEqual(yield* queries.list({ scope }), [first, second]);
+      assert.deepStrictEqual(yield* queries.list({ scope: otherScope }), [
+        foreign,
       ]);
-      assert.deepStrictEqual(
-        yield* queries.list({ workspaceId: otherWorkspaceId }),
-        [foreign]
-      );
     }).pipe(Effect.provide(layer));
   });
 
@@ -131,7 +128,7 @@ describe("ProjectQueries", () => {
 
     return Effect.gen(function* () {
       const queries = yield* ProjectQueries;
-      const queried = yield* queries.list({ workspaceId }).pipe(Effect.result);
+      const queried = yield* queries.list({ scope }).pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(queried));
       if (Result.isFailure(queried)) {

@@ -37,18 +37,18 @@ const makeWorkspaceContext = (
 ) => WorkspaceContext.of({ workspaceId: selectedWorkspaceId, role });
 
 const makeProject = (input: {
-  readonly workspaceId?: Project["workspaceId"];
-  readonly projectId?: Project["id"];
+  readonly workspaceId?: Project.Type["workspaceId"];
+  readonly projectId?: Project.Type["id"];
   readonly name?: string;
 }) =>
-  decode(Project)({
+  decode(Project.Schema)({
     id: input.projectId ?? projectId,
     workspaceId: input.workspaceId ?? workspaceId,
     name: input.name ?? "Internal",
     isBillable: false,
   });
 
-const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
+const makeFlowFixture = (initial: ReadonlyArray<Project.Type> = []) =>
   Effect.gen(function* () {
     const projects = yield* Ref.make(initial);
     const transactions = yield* Ref.make(0);
@@ -86,23 +86,22 @@ const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
           yield* Ref.set(projects, [...all, project]);
           return project;
         }),
-      update: ({ scope, projectId: requestedId, patch }) =>
+      update: ({ scope, project }) =>
         Effect.gen(function* () {
-          const current = yield* get({
+          yield* get({
             scope,
-            projectId: requestedId,
+            projectId: project.id,
           });
-          const updated = Project.update(current, patch);
           yield* Ref.update(projects, (all) =>
-            all.map((project) =>
-              project.workspaceId === scope.workspaceId &&
-              project.id === requestedId
-                ? updated
-                : project
+            all.map((current) =>
+              current.workspaceId === scope.workspaceId &&
+              current.id === project.id
+                ? project
+                : current
             )
           );
           yield* Ref.update(updates, (count) => count + 1);
-          return updated;
+          return project;
         }),
     });
 
@@ -120,10 +119,9 @@ const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
         ProjectRepository,
         repositoryOverride
       );
-      const commandsLayer = Layer.effect(
-        ProjectCommands,
-        ProjectCommands.make
-      ).pipe(Layer.provide(repositoryLayer));
+      const commandsLayer = ProjectCommands.layer.pipe(
+        Layer.provide(repositoryLayer)
+      );
       const dependencies = Layer.mergeAll(
         commandsLayer,
         Layer.succeed(Database, database)

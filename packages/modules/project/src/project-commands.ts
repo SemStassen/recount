@@ -2,15 +2,12 @@ import { NonEmptyTrimmedString, ProjectId } from "@recount/core";
 import type { RepositoryError } from "@recount/core";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { Project, ProjectCreate, ProjectUpdate } from "./project";
-import type { ProjectScope } from "./project";
+import { Project } from "./project";
 import type {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
 } from "./project-errors";
 import { ProjectRepository } from "./project-repository.service";
-
-type ProjectWrite<E> = Effect.Effect<Project, E | RepositoryError>;
 
 export const CreateProject = {
   Input: Schema.Struct({
@@ -18,42 +15,53 @@ export const CreateProject = {
     name: NonEmptyTrimmedString,
     isBillable: Schema.optionalKey(Schema.Boolean),
   }),
-  Command: ProjectCreate,
+  Command: Project.Create,
 } as const;
 
 export const UpdateProject = {
   Command: Schema.Struct({
     projectId: ProjectId,
-    patch: ProjectUpdate,
+    patch: Project.Update,
   }),
 } as const;
 
 interface ProjectCommandsShape {
   readonly create: (params: {
-    readonly scope: ProjectScope;
+    readonly scope: Project.Scope;
     readonly command: typeof CreateProject.Command.Type;
-  }) => ProjectWrite<ProjectAlreadyExistsError>;
+  }) => Effect.Effect<
+    Project.Type,
+    ProjectAlreadyExistsError | RepositoryError
+  >;
   readonly update: (params: {
-    readonly scope: ProjectScope;
+    readonly scope: Project.Scope;
     readonly command: typeof UpdateProject.Command.Type;
-  }) => ProjectWrite<ProjectNotFoundError>;
+  }) => Effect.Effect<Project.Type, ProjectNotFoundError | RepositoryError>;
 }
 
 export class ProjectCommands extends Context.Service<
   ProjectCommands,
   ProjectCommandsShape
 >()("@recount/project/ProjectCommands") {
-  static readonly make = Effect.gen(function* () {
-    const projectRepo = yield* ProjectRepository;
+  static readonly layer = Layer.effect(
+    ProjectCommands,
+    Effect.gen(function* () {
+      const projectRepo = yield* ProjectRepository;
 
-    return ProjectCommands.of({
-      create: ({ scope, command }) =>
-        projectRepo.insert({
+      return ProjectCommands.of({
+        create: Effect.fn("ProjectCommands.create")(function* ({
           scope,
-          project: Project.create(scope, command),
+          command,
+        }) {
+          return yield* projectRepo.insert({
+            scope,
+            project: Project.create(scope, command),
+          });
         }),
-      update: ({ scope, command }) =>
-        Effect.gen(function* () {
+        update: Effect.fn("ProjectCommands.update")(function* ({
+          scope,
+          command,
+        }) {
           const project = yield* projectRepo.get({
             scope,
             projectId: command.projectId,
@@ -64,14 +72,14 @@ export class ProjectCommands extends Context.Service<
             return project;
           }
 
+          const updated = Project.update(project, patch);
+
           return yield* projectRepo.update({
             scope,
-            projectId: command.projectId,
-            patch,
+            project: updated,
           });
         }),
-    });
-  });
-
-  static readonly layer = Layer.effect(ProjectCommands, ProjectCommands.make);
+      });
+    })
+  );
 }
