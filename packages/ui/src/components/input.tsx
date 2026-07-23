@@ -13,10 +13,10 @@ import {
 const styles = stylex.create({
   base: {
     backgroundColor: "transparent",
-    color: {
-      default: colorVars.foreground,
-      "::placeholder": colorVars.mutedForeground,
+    "::placeholder": {
+      color: colorVars.mutedForeground,
     },
+    color: colorVars.foreground,
     borderRadius: radiusVars.lg,
     borderWidth: 1,
     borderStyle: "solid",
