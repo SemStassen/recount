@@ -12,6 +12,7 @@ import {
   WorkspaceRole,
 } from "@recount/core";
 import { Database } from "@recount/db";
+import type { TimeRecord } from "@recount/time-tracking";
 import {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -19,10 +20,9 @@ import {
   StopTimer,
   TimeEntry,
   TimeTrackingCommands,
-  Timer,
   UpdateTimeEntry,
+  Timer,
 } from "@recount/time-tracking";
-import type { TimeRecordScope } from "@recount/time-tracking";
 import { DateTime, Effect, Layer, Ref, Result, Schema } from "effect";
 
 import { WorkspaceContext } from "../../src/auth/workspace-context";
@@ -47,17 +47,15 @@ const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 
 interface Delegation {
   readonly operation: "create" | "delete" | "start" | "stop" | "update";
-  readonly scope: TimeRecordScope;
+  readonly scope: TimeRecord.Scope;
 }
 
 const makeTimer = (params: {
   readonly id: TimeRecordId;
   readonly projectId: ProjectId | null;
 }) =>
-  Timer.make({
+  Timer.start(scope, {
     id: params.id,
-    workspaceId,
-    workspaceMemberId,
     projectId: params.projectId,
     startedAt,
   });
@@ -67,16 +65,14 @@ const makeTimeEntry = (params: {
   readonly projectId: ProjectId | null;
   readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
 }) =>
-  Effect.fromResult(
-    TimeEntry.create(
-      { workspaceId, workspaceMemberId },
-      {
-        id: params.id,
-        projectId: params.projectId,
-        startedAt,
-        stoppedAt: params.stoppedAt,
-      }
-    )
+  TimeEntry.create(
+    { workspaceId, workspaceMemberId },
+    {
+      id: params.id,
+      projectId: params.projectId,
+      startedAt,
+      stoppedAt: params.stoppedAt,
+    }
   );
 
 const makeFixture = (denyAuthorization = false) =>
@@ -101,7 +97,7 @@ const makeFixture = (denyAuthorization = false) =>
       );
 
     const commands = TimeTrackingCommands.of({
-      start: ({ scope: trustedScope, command }) =>
+      startTimer: ({ scope: trustedScope, command }) =>
         delegate("start", {
           scope: trustedScope,
         }).pipe(
@@ -112,7 +108,7 @@ const makeFixture = (denyAuthorization = false) =>
             })
           )
         ),
-      stop: ({ scope: trustedScope, command }) =>
+      stopTimer: ({ scope: trustedScope, command }) =>
         delegate("stop", {
           scope: trustedScope,
         }).pipe(
@@ -124,7 +120,7 @@ const makeFixture = (denyAuthorization = false) =>
             })
           )
         ),
-      create: ({ scope: trustedScope, command }) =>
+      createTimeEntry: ({ scope: trustedScope, command }) =>
         delegate("create", {
           scope: trustedScope,
         }).pipe(
@@ -136,7 +132,7 @@ const makeFixture = (denyAuthorization = false) =>
             })
           )
         ),
-      update: ({ scope: trustedScope, command }) =>
+      updateTimeEntry: ({ scope: trustedScope, command }) =>
         delegate("update", {
           scope: trustedScope,
         }).pipe(
@@ -148,7 +144,7 @@ const makeFixture = (denyAuthorization = false) =>
             })
           )
         ),
-      delete: ({ scope: trustedScope, command }) =>
+      deleteTimeEntry: ({ scope: trustedScope, command }) =>
         delegate("delete", {
           scope: trustedScope,
         }).pipe(
@@ -316,7 +312,9 @@ describe("TimeTrackingFlows mutations", () => {
           const malformed = yield* flows
             .startTimer(
               /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- simulate an untyped external caller */
-              { projectId } as unknown as typeof StartTimer.Command.Encoded
+              {
+                projectId,
+              } as unknown as typeof StartTimer.Command.Encoded
             )
             .pipe(Effect.result);
           assert.isTrue(Result.isFailure(malformed));

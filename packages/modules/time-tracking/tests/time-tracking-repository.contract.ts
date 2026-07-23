@@ -6,21 +6,18 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
-import type { TimeRecord } from "@recount/time-tracking";
 import {
   TimeEntry,
-  TimeEntryUpdate,
-  Timer,
-  TimeRecordAlreadyExistsError,
+  TimeRecord,
   TimeRecordNotFoundError,
-  TimerAlreadyRunningError,
   TimeTrackingRepository,
+  Timer,
 } from "@recount/time-tracking";
 import { DateTime, Effect, Option, Result, Schema } from "effect";
 
 const decode = Schema.decodeUnknownSync;
-const makeTimeEntry = (input: Omit<TimeEntry, "_tag">) =>
-  decode(TimeEntry)({ _tag: "TimeEntry", ...input });
+const makeTimeEntry = (input: Omit<TimeEntry.Type, "_tag">) =>
+  decode(TimeEntry.Schema)({ _tag: "TimeEntry", ...input });
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-300000000001");
 const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-300000000002"
@@ -50,10 +47,10 @@ export interface TimeTrackingRepositoryHarness {
 }
 
 export type MakeTimeTrackingRepositoryHarness = (
-  initial: ReadonlyArray<TimeRecord>
+  initial: ReadonlyArray<TimeRecord.Type>
 ) => Effect.Effect<TimeTrackingRepositoryHarness>;
 
-const existing = Timer.make({
+const existing = Timer.Schema.make({
   id: timeRecordId,
   workspaceId,
   workspaceMemberId,
@@ -101,7 +98,7 @@ export const timeTrackingRepositoryContract = (
 
     it.effect("enforces global identity and explicit ownership on insert", () =>
       Effect.gen(function* () {
-        const existingOutsideScope = Timer.make({
+        const existingOutsideScope = Timer.Schema.make({
           id: existing.id,
           workspaceId: otherWorkspaceId,
           workspaceMemberId: existing.workspaceMemberId,
@@ -111,9 +108,9 @@ export const timeTrackingRepositoryContract = (
         const harness = yield* makeHarness([existingOutsideScope]);
         const repository = TimeTrackingRepository.of(harness.repository);
         const duplicate = yield* repository
-          .insertTimer({ scope, timer: existing })
+          .insert({ scope, timeRecord: existing })
           .pipe(Effect.result);
-        const foreign = Timer.make({
+        const foreign = Timer.Schema.make({
           id: decode(TimeRecordId)("01890f47-7c00-7000-8000-300000000005"),
           workspaceId: otherWorkspaceId,
           workspaceMemberId: existing.workspaceMemberId,
@@ -121,9 +118,9 @@ export const timeTrackingRepositoryContract = (
           startedAt: existing.startedAt,
         });
         const outsideOwnership = yield* repository
-          .insertTimer({ scope, timer: foreign })
+          .insert({ scope, timeRecord: foreign })
           .pipe(Effect.result);
-        const foreignMember = Timer.make({
+        const foreignMember = Timer.Schema.make({
           id: decode(TimeRecordId)("01890f47-7c00-7000-8000-300000000008"),
           workspaceId: existing.workspaceId,
           workspaceMemberId: otherWorkspaceMemberId,
@@ -131,15 +128,15 @@ export const timeTrackingRepositoryContract = (
           startedAt: existing.startedAt,
         });
         const outsideMemberOwnership = yield* repository
-          .insertTimer({
+          .insert({
             scope,
-            timer: foreignMember,
+            timeRecord: foreignMember,
           })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(duplicate));
         if (Result.isFailure(duplicate)) {
-          assert.instanceOf(duplicate.failure, TimeRecordAlreadyExistsError);
+          assert.instanceOf(duplicate.failure, RepositoryError);
         }
         assert.isTrue(Result.isFailure(outsideOwnership));
         if (Result.isFailure(outsideOwnership)) {
@@ -176,59 +173,38 @@ export const timeTrackingRepositoryContract = (
       })
     );
 
-    it.effect("rejects a second running Timer for one Workspace Member", () =>
-      Effect.gen(function* () {
-        const harness = yield* makeHarness([existing]);
-        const repository = TimeTrackingRepository.of(harness.repository);
-        const secondTimer = Timer.make({
-          id: decode(TimeRecordId)("01890f47-7c00-7000-8000-300000000010"),
-          workspaceId,
-          workspaceMemberId,
-          projectId: null,
-          startedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
-        });
-        const result = yield* repository
-          .insertTimer({ scope, timer: secondTimer })
-          .pipe(Effect.result);
-
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, TimerAlreadyRunningError);
-        }
-      })
-    );
-
     it.effect("stops a Timer without changing its identity", () =>
       Effect.gen(function* () {
         const harness = yield* makeHarness([existing]);
         const repository = TimeTrackingRepository.of(harness.repository);
         const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
-        const timeEntry = yield* Effect.fromResult(
-          Timer.stop(existing, stoppedAt)
-        );
-        const stopped = yield* repository.stopTimer({
+        const timeEntry = yield* Timer.stop(existing, stoppedAt);
+        const stopped = yield* repository.update({
           scope,
-          timeEntry,
+          timeRecord: timeEntry,
         });
-        const repeated = yield* repository.stopTimer({
+        const repeated = yield* repository.update({
           scope,
-          timeEntry,
+          timeRecord: timeEntry,
         });
         const outsideScope = yield* repository
-          .stopTimer({
+          .update({
             scope: otherWorkspaceScope,
-            timeEntry,
+            timeRecord: timeEntry,
           })
           .pipe(Effect.result);
 
         assert.strictEqual(stopped._tag, "TimeEntry");
+        if (!TimeRecord.isTimeEntry(stopped)) {
+          assert.fail("Expected a Time Entry");
+        }
         assert.strictEqual(stopped.id, existing.id);
         assert.deepStrictEqual(stopped.startedAt, existing.startedAt);
         assert.deepStrictEqual(stopped.stoppedAt, stoppedAt);
         assert.strictEqual(repeated, stopped);
         assert.isTrue(Result.isFailure(outsideScope));
         if (Result.isFailure(outsideScope)) {
-          assert.instanceOf(outsideScope.failure, TimeRecordNotFoundError);
+          assert.instanceOf(outsideScope.failure, RepositoryError);
         }
       })
     );
@@ -245,26 +221,30 @@ export const timeTrackingRepositoryContract = (
         });
         const harness = yield* makeHarness([timeEntry]);
         const repository = TimeTrackingRepository.of(harness.repository);
-        const updated = yield* repository.updateTimeEntry({
+        const updatedTimeEntry = yield* TimeEntry.update(timeEntry, {
+          projectId,
+        });
+        const updated = yield* repository.update({
           scope,
-          timeRecordId,
-          patch: TimeEntryUpdate.make({ projectId }),
+          timeRecord: updatedTimeEntry,
         });
         const outsideScope = yield* repository
-          .updateTimeEntry({
+          .update({
             scope: otherWorkspaceScope,
-            timeRecordId,
-            patch: TimeEntryUpdate.make({ projectId: null }),
+            timeRecord: updatedTimeEntry,
           })
           .pipe(Effect.result);
 
         assert.strictEqual(updated._tag, "TimeEntry");
+        if (!TimeRecord.isTimeEntry(updated)) {
+          assert.fail("Expected a Time Entry");
+        }
         assert.strictEqual(updated.projectId, projectId);
         assert.deepStrictEqual(updated.startedAt, timeEntry.startedAt);
         assert.deepStrictEqual(updated.stoppedAt, timeEntry.stoppedAt);
         assert.isTrue(Result.isFailure(outsideScope));
         if (Result.isFailure(outsideScope)) {
-          assert.instanceOf(outsideScope.failure, TimeRecordNotFoundError);
+          assert.instanceOf(outsideScope.failure, RepositoryError);
         }
       })
     );
@@ -281,9 +261,9 @@ export const timeTrackingRepositoryContract = (
         });
         const harness = yield* makeHarness([existing]);
         const repository = TimeTrackingRepository.of(harness.repository);
-        const inserted = yield* repository.insertTimeEntry({
+        const inserted = yield* repository.insert({
           scope,
-          timeEntry,
+          timeRecord: timeEntry,
         });
 
         assert.strictEqual(inserted, timeEntry);
@@ -291,7 +271,7 @@ export const timeTrackingRepositoryContract = (
       })
     );
 
-    it.effect("deletes only a scoped Time Entry and rejects a Timer", () =>
+    it.effect("deletes scoped Time Records", () =>
       Effect.gen(function* () {
         const timeEntry = makeTimeEntry({
           id: decode(TimeRecordId)("01890f47-7c00-7000-8000-300000000012"),
@@ -303,37 +283,29 @@ export const timeTrackingRepositoryContract = (
         });
         const harness = yield* makeHarness([existing, timeEntry]);
         const repository = TimeTrackingRepository.of(harness.repository);
-        const timerDeletion = yield* repository
-          .deleteTimeEntry({ scope, timeRecordId })
-          .pipe(Effect.result);
         const outsideScope = yield* repository
-          .deleteTimeEntry({
+          .delete({
             scope: otherMemberScope,
-            timeRecordId: timeEntry.id,
+            timeRecord: timeEntry,
           })
           .pipe(Effect.result);
-        const deleted = yield* repository.deleteTimeEntry({
+        const deleted = yield* repository.delete({
           scope,
-          timeRecordId: timeEntry.id,
+          timeRecord: timeEntry,
+        });
+        const deletedTimer = yield* repository.delete({
+          scope,
+          timeRecord: existing,
         });
         const afterDelete = yield* repository
           .get({ scope, timeRecordId: timeEntry.id })
           .pipe(Effect.result);
-        const timerAfterDelete = yield* repository.get({
-          scope,
-          timeRecordId,
-        });
-
-        assert.isTrue(Result.isFailure(timerDeletion));
-        if (Result.isFailure(timerDeletion)) {
-          assert.instanceOf(timerDeletion.failure, RepositoryError);
-        }
         assert.isTrue(Result.isFailure(outsideScope));
         if (Result.isFailure(outsideScope)) {
-          assert.instanceOf(outsideScope.failure, TimeRecordNotFoundError);
+          assert.instanceOf(outsideScope.failure, RepositoryError);
         }
         assert.strictEqual(deleted, timeEntry);
-        assert.strictEqual(timerAfterDelete, existing);
+        assert.strictEqual(deletedTimer, existing);
         assert.isTrue(Result.isFailure(afterDelete));
         if (Result.isFailure(afterDelete)) {
           assert.instanceOf(afterDelete.failure, TimeRecordNotFoundError);

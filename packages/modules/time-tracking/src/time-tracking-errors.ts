@@ -1,11 +1,6 @@
 import { TimeRecordId, WorkspaceMemberId } from "@recount/core";
 import { Schema } from "effect";
 
-export class TimeRecordAlreadyExistsError extends Schema.TaggedErrorClass<TimeRecordAlreadyExistsError>()(
-  "time-tracking/TimeRecordAlreadyExistsError",
-  { timeRecordId: TimeRecordId }
-) {}
-
 export class TimeRecordNotFoundError extends Schema.TaggedErrorClass<TimeRecordNotFoundError>()(
   "time-tracking/TimeRecordNotFoundError",
   { timeRecordId: TimeRecordId }
@@ -19,16 +14,7 @@ export class TimerAlreadyRunningError extends Schema.TaggedErrorClass<TimerAlrea
   }
 ) {}
 
-export class StopBeforeStartError extends Schema.TaggedErrorClass<StopBeforeStartError>()(
-  "time-tracking/StopBeforeStartError",
-  {
-    timeRecordId: TimeRecordId,
-    startedAt: Schema.DateTimeUtc,
-    stoppedAt: Schema.DateTimeUtc,
-  }
-) {}
-
-export class ExpectedTimeEntryError extends Schema.TaggedErrorClass<ExpectedTimeEntryError>()(
-  "time-tracking/ExpectedTimeEntryError",
+export class TimeEntryExpectedError extends Schema.TaggedErrorClass<TimeEntryExpectedError>()(
+  "time-tracking/TimeEntryExpectedError",
   { timeRecordId: TimeRecordId }
 ) {}

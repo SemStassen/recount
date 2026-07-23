@@ -41,7 +41,7 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               schema: StartTimer.Command,
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
-              execute: (command) => commands.start({ scope, command }),
+              execute: (command) => commands.startTimer({ scope, command }),
             });
           }),
         stopTimer: (payload: typeof StopTimer.Command.Encoded) =>
@@ -57,7 +57,7 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
               execute: (command) =>
-                commands.stop({
+                commands.stopTimer({
                   scope,
                   command,
                 }),
@@ -75,7 +75,8 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               schema: CreateTimeEntry.Command,
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
-              execute: (command) => commands.create({ scope, command }),
+              execute: (command) =>
+                commands.createTimeEntry({ scope, command }),
             });
           }),
         updateTimeEntry: (payload: typeof UpdateTimeEntry.Command.Encoded) =>
@@ -90,7 +91,8 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               schema: UpdateTimeEntry.Command,
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
-              execute: (command) => commands.update({ scope, command }),
+              execute: (command) =>
+                commands.updateTimeEntry({ scope, command }),
             });
           }),
         deleteTimeEntry: (payload: typeof DeleteTimeEntry.Command.Encoded) =>
@@ -106,7 +108,7 @@ export class TimeTrackingFlows extends Context.Service<TimeTrackingFlows>()(
               payload,
               authorizeRequest: () => requireOwnTimeManagement(workspace.role),
               execute: (command) =>
-                commands.delete({
+                commands.deleteTimeEntry({
                   scope,
                   command,
                 }),

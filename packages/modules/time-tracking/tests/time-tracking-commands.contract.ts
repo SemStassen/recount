@@ -8,19 +8,18 @@ import {
 import {
   CreateTimeEntry,
   DeleteTimeEntry,
-  ExpectedTimeEntryError,
-  StopBeforeStartError,
+  TimeEntryExpectedError,
   StartTimer,
   StopTimer,
   TimeEntry,
-  TimerAlreadyRunningError,
-  Timer,
+  TimeRecord,
   TimeTrackingCommands,
   TimeTrackingRepository,
+  TimerAlreadyRunningError,
+  Timer,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
-import type { TimeRecord } from "@recount/time-tracking";
-import { DateTime, Effect, Result, Schema } from "effect";
+import { DateTime, Effect, Layer, Result, Schema } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 
 const decode = Schema.decodeUnknownSync;
@@ -44,20 +43,24 @@ const secondTimeRecordId = decode(TimeRecordId)(
 );
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-400000000005");
 const defaultStart = Date.parse("2026-07-20T09:00:00Z");
-const makeTimeEntry = (input: Omit<TimeEntry, "_tag">) =>
-  decode(TimeEntry)({ _tag: "TimeEntry", ...input });
+const makeTimeEntry = (input: Omit<TimeEntry.Type, "_tag">) =>
+  decode(TimeEntry.Schema)({ _tag: "TimeEntry", ...input });
 
 export interface TimeTrackingCommandsHarness {
   readonly repository: TimeTrackingRepository["Service"];
 }
 
 export type MakeTimeTrackingCommandsHarness = (
-  initial: ReadonlyArray<TimeRecord>
+  initial: ReadonlyArray<TimeRecord.Type>
 ) => Effect.Effect<TimeTrackingCommandsHarness>;
 
 const makeCommands = (repository: TimeTrackingRepository["Service"]) =>
-  TimeTrackingCommands.make.pipe(
-    Effect.provideService(TimeTrackingRepository, repository)
+  TimeTrackingCommands.pipe(
+    Effect.provide(
+      TimeTrackingCommands.layer.pipe(
+        Layer.provide(Layer.succeed(TimeTrackingRepository, repository))
+      )
+    )
   );
 
 export const timeTrackingCommandsContract = (
@@ -72,7 +75,7 @@ export const timeTrackingCommandsContract = (
         const commands = yield* makeCommands(harness.repository);
         const input = yield* Schema.decodeUnknownEffect(StartTimer.Input)({});
         const command = yield* StartTimer.Command.makeEffect(input);
-        const started: Timer = yield* commands.start({
+        const started: Timer.Type = yield* commands.startTimer({
           scope,
           command,
         });
@@ -84,7 +87,7 @@ export const timeTrackingCommandsContract = (
         assert.isNull(started.projectId);
         assert.strictEqual(started._tag, "Timer");
         assert.isFalse("stoppedAt" in started);
-        assert.isTrue(Timer.is(started));
+        assert.isTrue(TimeRecord.isTimer(started));
         assert.strictEqual(
           DateTime.toEpochMillis(started.startedAt),
           defaultStart
@@ -121,7 +124,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("allows at most one Timer per Workspace Member", () =>
       Effect.gen(function* () {
-        const running = Timer.make({
+        const running = Timer.Schema.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -134,12 +137,12 @@ export const timeTrackingCommandsContract = (
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
         });
         const blocked = yield* commands
-          .start({ scope, command: blockedCommand })
+          .startTimer({ scope, command: blockedCommand })
           .pipe(Effect.result);
         const otherMemberCommand = yield* StartTimer.Command.makeEffect({
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
         });
-        const otherMember = yield* commands.start({
+        const otherMember = yield* commands.startTimer({
           scope: otherMemberScope,
           command: otherMemberCommand,
         });
@@ -157,7 +160,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("stops a Timer without changing identity and is idempotent", () =>
       Effect.gen(function* () {
-        const running = Timer.make({
+        const running = Timer.Schema.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -167,8 +170,10 @@ export const timeTrackingCommandsContract = (
         const harness = yield* makeHarness([running]);
         const commands = yield* makeCommands(harness.repository);
         yield* TestClock.setTime(defaultStart);
-        const command = yield* StopTimer.Command.makeEffect({ timeRecordId });
-        const stopped: TimeEntry = yield* commands.stop({
+        const command = yield* StopTimer.Command.makeEffect({
+          timeRecordId,
+        });
+        const stopped: TimeEntry.Type = yield* commands.stopTimer({
           scope,
           command,
         });
@@ -176,14 +181,14 @@ export const timeTrackingCommandsContract = (
           timeRecordId,
           stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
         });
-        const repeated = yield* commands.stop({
+        const repeated = yield* commands.stopTimer({
           scope,
           command: laterCommand,
         });
 
         assert.strictEqual(stopped.id, timeRecordId);
         assert.strictEqual(stopped._tag, "TimeEntry");
-        assert.isTrue(TimeEntry.is(stopped));
+        assert.isTrue(TimeRecord.isTimeEntry(stopped));
         assert.strictEqual(
           DateTime.toEpochMillis(stopped.stoppedAt),
           defaultStart
@@ -194,7 +199,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("rejects stopping before the Timer started", () =>
       Effect.gen(function* () {
-        const running = Timer.make({
+        const running = Timer.Schema.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -208,19 +213,19 @@ export const timeTrackingCommandsContract = (
           stoppedAt: DateTime.makeUnsafe("2026-07-20T08:59:59Z"),
         });
         const result = yield* commands
-          .stop({ scope, command })
+          .stopTimer({ scope, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, StopBeforeStartError);
+          assert.isTrue(Schema.isSchemaError(result.failure));
         }
       })
     );
 
     it.effect("starts a new Time Record after stopping a Timer", () =>
       Effect.gen(function* () {
-        const running = Timer.make({
+        const running = Timer.Schema.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -229,14 +234,14 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([running]);
         const commands = yield* makeCommands(harness.repository);
-        const stopped = yield* commands.stop({
+        const stopped = yield* commands.stopTimer({
           scope,
           command: yield* StopTimer.Command.makeEffect({
             timeRecordId,
             stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
           }),
         });
-        const next = yield* commands.start({
+        const next = yield* commands.startTimer({
           scope,
           command: yield* StartTimer.Command.makeEffect({
             id: secondTimeRecordId,
@@ -255,7 +260,7 @@ export const timeTrackingCommandsContract = (
       "creates an overlapping Time Entry while a Timer is running",
       () =>
         Effect.gen(function* () {
-          const running = Timer.make({
+          const running = Timer.Schema.make({
             id: timeRecordId,
             workspaceId,
             workspaceMemberId,
@@ -269,7 +274,7 @@ export const timeTrackingCommandsContract = (
             startedAt: DateTime.makeUnsafe("2026-07-20T09:30:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-07-20T10:30:00Z"),
           });
-          const created: TimeEntry = yield* commands.create({
+          const created: TimeEntry.Type = yield* commands.createTimeEntry({
             scope,
             command,
           });
@@ -277,7 +282,7 @@ export const timeTrackingCommandsContract = (
           assert.isTrue(Schema.is(TimeRecordId)(created.id));
           assert.strictEqual(created.projectId, projectId);
           assert.strictEqual(created._tag, "TimeEntry");
-          assert.isTrue(TimeEntry.is(created));
+          assert.isTrue(TimeRecord.isTimeEntry(created));
         })
     );
 
@@ -293,7 +298,7 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([existing]);
         const commands = yield* makeCommands(harness.repository);
-        const created = yield* commands.create({
+        const created = yield* commands.createTimeEntry({
           scope,
           command: yield* CreateTimeEntry.Command.makeEffect({
             id: secondTimeRecordId,
@@ -317,12 +322,12 @@ export const timeTrackingCommandsContract = (
           stoppedAt: DateTime.makeUnsafe("2026-07-20T08:00:00Z"),
         });
         const result = yield* commands
-          .create({ scope, command })
+          .createTimeEntry({ scope, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, StopBeforeStartError);
+          assert.isTrue(Schema.isSchemaError(result.failure));
         }
       })
     );
@@ -344,7 +349,7 @@ export const timeTrackingCommandsContract = (
           timeRecordId,
           patch: { projectId: null, startedAt: updatedStart },
         });
-        const updated: TimeEntry = yield* commands.update({
+        const updated: TimeEntry.Type = yield* commands.updateTimeEntry({
           scope,
           command,
         });
@@ -358,7 +363,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("rejects updates to a Timer", () =>
       Effect.gen(function* () {
-        const running = Timer.make({
+        const running = Timer.Schema.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -372,12 +377,12 @@ export const timeTrackingCommandsContract = (
           patch: { projectId },
         });
         const result = yield* commands
-          .update({ scope, command })
+          .updateTimeEntry({ scope, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ExpectedTimeEntryError);
+          assert.instanceOf(result.failure, TimeEntryExpectedError);
         }
       })
     );
@@ -401,12 +406,12 @@ export const timeTrackingCommandsContract = (
           },
         });
         const result = yield* commands
-          .update({ scope, command })
+          .updateTimeEntry({ scope, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, StopBeforeStartError);
+          assert.isTrue(Schema.isSchemaError(result.failure));
         }
       })
     );
@@ -427,7 +432,7 @@ export const timeTrackingCommandsContract = (
           timeRecordId,
           patch: {},
         });
-        const result = yield* commands.update({
+        const result = yield* commands.updateTimeEntry({
           scope,
           command,
         });
@@ -451,7 +456,7 @@ export const timeTrackingCommandsContract = (
         const command = yield* DeleteTimeEntry.Command.makeEffect({
           timeRecordId,
         });
-        const deleted: TimeEntry = yield* commands.delete({
+        const deleted: TimeEntry.Type = yield* commands.deleteTimeEntry({
           scope,
           command,
         });
@@ -467,7 +472,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("rejects deleting a Timer", () =>
       Effect.gen(function* () {
-        const running = Timer.make({
+        const running = Timer.Schema.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -480,12 +485,12 @@ export const timeTrackingCommandsContract = (
           timeRecordId,
         });
         const result = yield* commands
-          .delete({ scope, command })
+          .deleteTimeEntry({ scope, command })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ExpectedTimeEntryError);
+          assert.instanceOf(result.failure, TimeEntryExpectedError);
         }
       })
     );

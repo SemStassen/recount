@@ -1,10 +1,6 @@
 import { timeRecordTable } from "@recount/db";
-import { TimeEntry, Timer, TimeRecord } from "@recount/time-tracking";
-import type { TimeRecord as TimeRecordType } from "@recount/time-tracking";
-import {
-  createSelectSchema,
-  createUpdateSchema,
-} from "drizzle-orm/effect-schema";
+import { TimeEntry, TimeRecord, Timer } from "@recount/time-tracking";
+import { createSelectSchema } from "drizzle-orm/effect-schema";
 import {
   Effect,
   Option,
@@ -17,10 +13,10 @@ const timeEntryIssue = (error: unknown) =>
   new SchemaIssue.InvalidValue(Option.some(error));
 
 const TimeRecordTableRow = createSelectSchema(timeRecordTable, {
-  id: () => Timer.fields.id,
-  workspaceId: () => Timer.fields.workspaceId,
-  workspaceMemberId: () => Timer.fields.workspaceMemberId,
-  projectId: () => Timer.fields.projectId,
+  id: () => Timer.Schema.fields.id,
+  workspaceId: () => Timer.Schema.fields.workspaceId,
+  workspaceMemberId: () => Timer.Schema.fields.workspaceMemberId,
+  projectId: () => Timer.Schema.fields.projectId,
   startedAt: () => Schema.DateTimeUtcFromDate,
   stoppedAt: () => Schema.DateTimeUtcFromDate,
 }).mapFields((fields) => ({
@@ -34,9 +30,9 @@ const TimeRecordTableRow = createSelectSchema(timeRecordTable, {
 
 export const TimeRecordRow = TimeRecordTableRow.pipe(
   Schema.decodeTo(
-    Schema.toType(TimeRecord),
+    Schema.toType(TimeRecord.Schema),
     SchemaTransformation.transformOrFail({
-      decode: (row): Effect.Effect<TimeRecordType, SchemaIssue.Issue> => {
+      decode: (row): Effect.Effect<TimeRecord.Type, SchemaIssue.Issue> => {
         const common = {
           id: row.id,
           workspaceId: row.workspaceId,
@@ -45,19 +41,25 @@ export const TimeRecordRow = TimeRecordTableRow.pipe(
           startedAt: row.startedAt,
         };
         return row.stoppedAt === null
-          ? Effect.succeed(Timer.make(common))
-          : Effect.fromResult(
-              TimeEntry.create(
+          ? Effect.succeed(
+              Timer.start(
                 {
                   workspaceId: row.workspaceId,
                   workspaceMemberId: row.workspaceMemberId,
                 },
-                { ...common, stoppedAt: row.stoppedAt }
+                common
               )
+            )
+          : TimeEntry.create(
+              {
+                workspaceId: row.workspaceId,
+                workspaceMemberId: row.workspaceMemberId,
+              },
+              { ...common, stoppedAt: row.stoppedAt }
             ).pipe(Effect.mapError(timeEntryIssue));
       },
       encode: (
-        timeRecord: TimeRecordType
+        timeRecord: TimeRecord.Type
       ): Effect.Effect<typeof TimeRecordTableRow.Type, SchemaIssue.Issue> => {
         const common = {
           id: timeRecord.id,
@@ -66,17 +68,15 @@ export const TimeRecordRow = TimeRecordTableRow.pipe(
           projectId: timeRecord.projectId,
           startedAt: timeRecord.startedAt,
         };
-        if (Timer.is(timeRecord)) {
+        if (TimeRecord.isTimer(timeRecord)) {
           return Effect.succeed({ ...common, stoppedAt: null });
         }
-        return Effect.fromResult(
-          TimeEntry.create(
-            {
-              workspaceId: timeRecord.workspaceId,
-              workspaceMemberId: timeRecord.workspaceMemberId,
-            },
-            timeRecord
-          )
+        return TimeEntry.create(
+          {
+            workspaceId: timeRecord.workspaceId,
+            workspaceMemberId: timeRecord.workspaceMemberId,
+          },
+          timeRecord
         ).pipe(
           Effect.mapError(timeEntryIssue),
           Effect.map((timeEntry) => ({
@@ -88,15 +88,3 @@ export const TimeRecordRow = TimeRecordTableRow.pipe(
     })
   )
 );
-
-const TimeEntryTableUpdate = createUpdateSchema(timeRecordTable, {
-  projectId: () => TimeEntry.fields.projectId,
-  startedAt: () => Schema.DateTimeUtcFromDate,
-  stoppedAt: () => Schema.DateTimeUtcFromDate,
-});
-
-export const TimeEntryRowPatch = TimeEntryTableUpdate.mapFields((fields) => ({
-  projectId: fields.projectId,
-  startedAt: fields.startedAt,
-  stoppedAt: Schema.optionalKey(Schema.DateTimeUtcFromDate),
-}));

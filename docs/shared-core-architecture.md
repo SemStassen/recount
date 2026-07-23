@@ -12,7 +12,7 @@ The shared core consists of coarse, environment-agnostic capability packages. Ea
 
 The client and server are different imperative shells:
 
-- The client decodes Input and constructs one stable Command, predicts with local facts immediately, queues ordered delivery, and reconciles with the response.
+- The client decodes Input and constructs one stable Command, queues that materialized intent, predicts by replaying pending Commands against local facts, delivers in order, and reconciles with the response.
 - The server authenticates in protocol adapters, then transport-neutral application flows authorize, load authoritative facts, re-evaluate commands, persist transactionally, and coordinate side effects.
 - The server is authoritative even when both runtimes execute the same operation workflow.
 - A shared operation may declare a narrow persistence seam when local and authoritative adapters satisfy the same replica-relative laws.
@@ -86,7 +86,7 @@ Recount deliberately does not copy Zero's generic mutator registry, schema-wide 
 
 **Delivery Retry**: Sending the same stable Command again after an ambiguous transport failure. Persisted retries are deferred.
 
-**Optimistic Rebase**: Recomputing pending predictions over a newer authoritative base.
+**Optimistic Rebase**: Replaying pending materialized Commands over a newer authoritative base through the shared command workflow.
 
 **Reconciliation**: Replacing, confirming, or correcting optimistic state using authoritative outcomes.
 
@@ -494,7 +494,7 @@ export const TimeTrackingCommands = {
 
 `makeTimeRecordId` may use Effect's UUID facilities or the project's Effect Schema constructor defaults. The important contract is that the stable Command contains the generated ID before prediction and transport.
 
-Starting a Timer fails with `TimerAlreadyRunningError` when the Workspace Member already has one. It does not implicitly stop or replace the existing Timer. The Postgres adapter must retain a partial unique constraint for one running Timer per Workspace Member as the final race guard.
+Starting a Timer normally fails with `TimerAlreadyRunningError` when the shared command workflow observes an existing Timer. It does not implicitly stop or replace that Timer. The Postgres adapter retains a partial unique constraint as a final race guard, but a niche concurrent insert conflict remains a generic `RepositoryError` until a caller has a useful recovery path.
 
 ### Client Runtime
 
@@ -546,7 +546,7 @@ The first-party client accepts ergonomic input and constructs one stable Command
 
 The shared operation does not own the transaction. The authoritative application flow wraps the operation in the db-owned `Database.withTransaction`; Effect SQL installs the active connection in the Effect context, so the Postgres adapter joins the ambient transaction for its reads and writes. The client runtime applies and rolls back each in-memory prediction atomically, then processes authoritative delivery in submission order. Recount does not add a separate transaction service that merely projects this Database method.
 
-The repository adapter uses an operation-specific concurrency guard. For Start Timer, an insert conflict on the per-Workspace-Member running-Timer constraint maps locally to `TimerAlreadyRunningError`. Do not build a generic database-error-to-domain-error framework first.
+The repository adapter retains operation-appropriate database safeguards. The shared Start Timer workflow returns `TimerAlreadyRunningError` for the ordinary observed conflict; a race detected only by the per-Workspace-Member database constraint remains a generic `RepositoryError`. Do not build a generic database-error-to-domain-error framework first.
 
 ## Example: Update Project Patch
 
@@ -645,11 +645,12 @@ Public API callers may omit generated entity IDs for convenience. If they retry 
 
 The current client uses conventional request/response mutations with an in-memory optimistic overlay. Electric is a read-path synchronization adapter; it does not decide how commands are delivered, failed, or rolled back.
 
-The current flow is:
+The current Time Tracking flow is:
 
 ```text
 decode Input and construct one stable Command
--> attempt prediction with local facts
+-> append that Command to the in-memory pending queue
+-> replay pending Commands through the shared command workflow against isolated local facts
 -> expose an in-memory optimistic prediction when available
 -> enqueue ordered transport delivery immediately, even when prediction is unchanged or unavailable
 -> server re-evaluates and commits or returns a typed error
@@ -657,7 +658,7 @@ decode Input and construct one stable Command
 -> Electric independently synchronizes authoritative rows
 ```
 
-Input decoding or Command construction failure returns `SchemaError` and prevents transport because the intent itself is malformed. A state-dependent local prediction failure does not prevent transport because the local replica may be stale. Client success means the authoritative request succeeded.
+Input decoding or Command construction failure returns `SchemaError` and prevents transport because the intent itself is malformed. A state-dependent local prediction failure skips that provisional projection but does not remove or suppress the Command because the local replica may be stale. Client success means the authoritative request succeeded.
 
 A future durable client may persist the same stable Commands, retry after restart, and rebase pending predictions over synchronized state. That feature requires an explicit queue and acceptance model; it is not implied by the current optimistic overlay and is not part of this refactor.
 
@@ -747,7 +748,7 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 **Unit of Work**, used only at the runtime transaction seam: `Database.withTransaction` defines the atomic server work unit. Recount does not expose a generic Unit of Work abstraction to domain modules; shared operations just use their repository port.
 
-**Optimistic UI / Pending Overlay**: the client runtime projects local pending writes over authoritative state. This is a runtime state pattern, not a domain changeset pattern.
+**Optimistic UI / Pending Command Overlay**: the client runtime replays local pending materialized Commands over authoritative state through the shared command workflow and an isolated in-memory repository. This is a runtime state pattern, not a domain changeset pattern.
 
 **Transactional Outbox**: server-only side effects should be written to an outbox inside the same Database transaction as the accepted business write, then performed after commit.
 
