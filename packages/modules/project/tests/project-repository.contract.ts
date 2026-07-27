@@ -6,7 +6,7 @@ import {
   ProjectNotFoundError,
   ProjectRepository,
 } from "@recount/project";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 import {
   makeProjectFixture,
@@ -30,18 +30,19 @@ export const projectRepositoryContract = (
   makeHarness: MakeProjectRepositoryHarness
 ) => {
   describe(`ProjectRepository contract: ${label}`, () => {
-    it.effect("requires scoped retrieval", () =>
+    it.effect("finds Projects within the requested scope", () =>
       Effect.gen(function* () {
         const existing = makeProjectFixture(fixtures, { name: "Existing" });
         const harness = yield* makeHarness([existing]);
         const repository = ProjectRepository.of(harness.repository);
-        const found = yield* repository.get({ scope, projectId });
-        const missing = yield* repository
-          .get({ scope: otherScope, projectId })
-          .pipe(Effect.flip);
+        const maybeProject = yield* repository.findById({ scope, projectId });
+        const maybeMissingProject = yield* repository.findById({
+          scope: otherScope,
+          projectId,
+        });
 
-        assert.strictEqual(found, existing);
-        assert.instanceOf(missing, ProjectNotFoundError);
+        assert.deepStrictEqual(maybeProject, Option.some(existing));
+        assert.deepStrictEqual(maybeMissingProject, Option.none());
       })
     );
 
@@ -92,7 +93,7 @@ export const projectRepositoryContract = (
         assert.strictEqual(persisted.name, "Existing");
         assert.isTrue(persisted.isBillable);
         assert.strictEqual(
-          yield* repository.get({ scope, projectId }),
+          Option.getOrThrow(yield* repository.findById({ scope, projectId })),
           persisted
         );
       })
@@ -115,10 +116,12 @@ export const projectRepositoryContract = (
 
         assert.instanceOf(error, ProjectNotFoundError);
         assert.strictEqual(
-          yield* repository.get({
-            scope: otherScope,
-            projectId: foreign.id,
-          }),
+          Option.getOrThrow(
+            yield* repository.findById({
+              scope: otherScope,
+              projectId: foreign.id,
+            })
+          ),
           foreign
         );
       })

@@ -13,7 +13,7 @@ import {
   projectCommandsContract,
   projectRepositoryContract,
 } from "@recount/project/testing";
-import { Effect, Ref, Result, Schema } from "effect";
+import { Effect, Option, Ref, Result, Schema } from "effect";
 
 import {
   makeProjectFixture,
@@ -44,22 +44,16 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project.Type> = []) =>
         )
       );
 
-    const get: ProjectRepository["Service"]["get"] = ({
+    const findById: ProjectRepository["Service"]["findById"] = ({
       scope: requestedScope,
       projectId: id,
     }) =>
-      Effect.gen(function* () {
-        const project = yield* find(requestedScope.workspaceId, id);
-        if (project === undefined) {
-          return yield* Effect.fail(
-            new ProjectNotFoundError({ projectId: id })
-          );
-        }
-        return project;
-      });
+      find(requestedScope.workspaceId, id).pipe(
+        Effect.map(Option.fromNullishOr)
+      );
 
     const adapter = {
-      get,
+      findById,
       insert: ({ scope: requestedScope, project }) =>
         Effect.gen(function* () {
           if (project.workspaceId !== requestedScope.workspaceId) {
@@ -83,10 +77,15 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project.Type> = []) =>
         }),
       update: ({ scope: requestedScope, project }) =>
         Effect.gen(function* () {
-          yield* get({
+          const maybeProject = yield* findById({
             scope: requestedScope,
             projectId: project.id,
           });
+          if (Option.isNone(maybeProject)) {
+            return yield* Effect.fail(
+              new ProjectNotFoundError({ projectId: project.id })
+            );
+          }
           yield* Ref.update(projects, (all) =>
             all.map((current) =>
               current.workspaceId === requestedScope.workspaceId &&

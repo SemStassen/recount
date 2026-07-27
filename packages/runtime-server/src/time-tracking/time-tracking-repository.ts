@@ -63,7 +63,7 @@ export const TimeTrackingRepositoryLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const getTimeRecord = SqlSchema.findOne({
+    const findTimeRecordById = SqlSchema.findOneOption({
       Request: Schema.Struct({
         scope: TimeRecord.Scope,
         timeRecordId: TimeRecordId,
@@ -181,11 +181,11 @@ export const TimeTrackingRepositoryLayer = Layer.effect(
             })
           )
         ),
-      get: ({ scope, timeRecordId }) =>
-        getTimeRecord({
+      findById: ({ scope, timeRecordId }) =>
+        findTimeRecordById({
           scope,
           timeRecordId,
-        }).pipe(Effect.mapError(mapExistingTimeRecordError(timeRecordId))),
+        }).pipe(Effect.mapError(mapRepositoryError)),
       insert: ({ scope, timeRecord }) =>
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);

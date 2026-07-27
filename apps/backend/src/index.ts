@@ -1,16 +1,8 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { BetterAuth } from "@recount/auth";
-import { Authorization } from "@recount/authorization";
 import { Database } from "@recount/db";
 import { Mailer } from "@recount/notifications";
-import { ProjectAssignments, ProjectCommands } from "@recount/project";
-import {
-  ProjectManagementFlows,
-  ProjectRepositoryLayer,
-  TimeTrackingFlows,
-  TimeTrackingRepositoryLayer,
-} from "@recount/runtime-server";
-import { TimeTrackingCommands } from "@recount/time-tracking";
+import { ServerRuntimeLayer } from "@recount/runtime-server";
 import { Config, Layer } from "effect";
 import {
   HttpMiddleware,
@@ -37,30 +29,10 @@ const HttpRoutesLayer = Layer.mergeAll(
   )
 );
 
-const ProjectCommandsLayer = ProjectCommands.layer.pipe(
-  Layer.provide(ProjectRepositoryLayer)
+const MainLayer = Layer.mergeAll(BetterAuth.layer, ServerRuntimeLayer).pipe(
+  Layer.provide(Database.layer),
+  Layer.provide(Mailer.layerDev)
 );
-const ProjectAssignmentsLayer = ProjectAssignments.layer.pipe(
-  Layer.provide(ProjectRepositoryLayer)
-);
-const ProjectManagementFlowsLayer = ProjectManagementFlows.layer.pipe(
-  Layer.provide(Authorization.layer),
-  Layer.provide(ProjectCommandsLayer)
-);
-const TimeTrackingCommandsLayer = TimeTrackingCommands.layer.pipe(
-  Layer.provide(TimeTrackingRepositoryLayer)
-);
-const TimeTrackingFlowsLayer = TimeTrackingFlows.layer.pipe(
-  Layer.provide(Authorization.layer),
-  Layer.provide(ProjectAssignmentsLayer),
-  Layer.provide(TimeTrackingCommandsLayer)
-);
-
-const MainLayer = Layer.mergeAll(
-  BetterAuth.layer,
-  ProjectManagementFlowsLayer,
-  TimeTrackingFlowsLayer
-).pipe(Layer.provide(Database.layer), Layer.provide(Mailer.layerDev));
 
 const ServerLayer = HttpRouter.serve(HttpRoutesLayer).pipe(
   Layer.provide(

@@ -9,13 +9,12 @@ import {
   StopTimer,
   TimeEntry,
   TimeRecord,
-  TimeRecordNotFoundError,
   TimeTrackingCommands,
   TimerAlreadyRunningError,
   Timer,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
-import { DateTime, Effect, Schema } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 
 import {
@@ -432,13 +431,14 @@ export const timeTrackingCommandsContract = (
           scope,
           command,
         });
-        const afterDelete = yield* harness.repository
-          .get({ scope, timeRecordId })
-          .pipe(Effect.flip);
+        const maybeDeletedTimeRecord = yield* harness.repository.findById({
+          scope,
+          timeRecordId,
+        });
 
         assert.strictEqual(deleted, timeEntry);
         assert.strictEqual(deleted._tag, "TimeEntry");
-        assert.instanceOf(afterDelete, TimeRecordNotFoundError);
+        assert.isTrue(Option.isNone(maybeDeletedTimeRecord));
       })
     );
 

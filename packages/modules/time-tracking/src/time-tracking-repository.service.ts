@@ -17,13 +17,10 @@ interface TimeTrackingRepositoryShape {
   readonly findTimer: (params: {
     readonly scope: TimeRecord.Scope;
   }) => Effect.Effect<Option.Option<Timer.Type>, RepositoryError>;
-  readonly get: (params: {
+  readonly findById: (params: {
     readonly scope: TimeRecord.Scope;
     readonly timeRecordId: TimeRecord.Type["id"];
-  }) => Effect.Effect<
-    TimeRecord.Type,
-    TimeRecordNotFoundError | RepositoryError
-  >;
+  }) => Effect.Effect<Option.Option<TimeRecord.Type>, RepositoryError>;
   readonly insert: (params: {
     readonly scope: TimeRecord.Scope;
     readonly timeRecord: TimeRecord.Type;

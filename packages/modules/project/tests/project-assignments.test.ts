@@ -6,7 +6,7 @@ import {
   ProjectNotFoundError,
   ProjectRepository,
 } from "@recount/project";
-import { Effect, Layer, Result, Schema } from "effect";
+import { Effect, Layer, Option, Result, Schema } from "effect";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-100000000001");
@@ -23,15 +23,13 @@ const project = Project.Schema.make({
 
 const makeLayer = (projects: ReadonlyArray<Project.Type>) => {
   const repository = ProjectRepository.of({
-    get: ({ scope, projectId: requestedId }) => {
-      const found = projects.find(
+    findById: ({ scope, projectId: requestedId }) => {
+      const maybeProject = projects.find(
         (candidate) =>
           candidate.id === requestedId &&
           candidate.workspaceId === scope.workspaceId
       );
-      return found === undefined
-        ? Effect.fail(new ProjectNotFoundError({ projectId: requestedId }))
-        : Effect.succeed(found);
+      return Effect.succeed(Option.fromNullishOr(maybeProject));
     },
     insert: () =>
       Effect.fail(new RepositoryError({ cause: "Unexpected insert" })),

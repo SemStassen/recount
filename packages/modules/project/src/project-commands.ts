@@ -1,12 +1,10 @@
 import { NonEmptyTrimmedString, ProjectId } from "@recount/core";
 import type { RepositoryError } from "@recount/core";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import { Project } from "./project";
-import type {
-  ProjectAlreadyExistsError,
-  ProjectNotFoundError,
-} from "./project-errors";
+import type { ProjectAlreadyExistsError } from "./project-errors";
+import { ProjectNotFoundError } from "./project-errors";
 import { ProjectRepository } from "./project-repository.service";
 
 export const CreateProject = {
@@ -62,10 +60,16 @@ export class ProjectCommands extends Context.Service<
           scope,
           command,
         }) {
-          const project = yield* projectRepo.get({
+          const maybeProject = yield* projectRepo.findById({
             scope,
             projectId: command.projectId,
           });
+          if (Option.isNone(maybeProject)) {
+            return yield* Effect.fail(
+              new ProjectNotFoundError({ projectId: command.projectId })
+            );
+          }
+          const project = maybeProject.value;
 
           const { patch } = command;
           if (Object.values(patch).every((value) => value === undefined)) {

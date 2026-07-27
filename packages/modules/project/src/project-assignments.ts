@@ -1,8 +1,8 @@
 import type { RepositoryError } from "@recount/core";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import type { Project } from "./project";
-import type { ProjectNotFoundError } from "./project-errors";
+import { ProjectNotFoundError } from "./project-errors";
 import { ProjectRepository } from "./project-repository.service";
 
 interface ProjectAssignmentsShape {
@@ -23,7 +23,14 @@ export class ProjectAssignments extends Context.Service<
 
       return ProjectAssignments.of({
         require: Effect.fn("ProjectAssignments.require")(function* (params) {
-          yield* projectRepository.get(params);
+          const maybeProject = yield* projectRepository.findById(params);
+          yield* Option.match(maybeProject, {
+            onNone: () =>
+              Effect.fail(
+                new ProjectNotFoundError({ projectId: params.projectId })
+              ),
+            onSome: () => Effect.void,
+          });
         }),
       });
     })

@@ -2,6 +2,7 @@
 
 export { ProjectManagementFlows } from "./core-flows/project-management";
 export { TimeTrackingFlows } from "./core-flows/time-tracking";
+export { ServerRuntimeLayer } from "./composition";
 export {
   WorkspaceContext,
   type WorkspaceContextShape,

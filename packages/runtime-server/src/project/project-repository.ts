@@ -12,12 +12,14 @@ import { SqlSchema } from "effect/unstable/sql";
 
 import { mapFindOneError } from "../sql-errors";
 
+const toRepositoryError = (cause: unknown) => new RepositoryError({ cause });
+
 export const ProjectRepositoryLayer = Layer.effect(
   ProjectRepository,
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const getProject = SqlSchema.findOne({
+    const findProjectById = SqlSchema.findOneOption({
       Request: Schema.Struct({
         scope: Project.Scope,
         projectId: ProjectId,
@@ -72,11 +74,9 @@ export const ProjectRepositoryLayer = Layer.effect(
     });
 
     return ProjectRepository.of({
-      get: ({ scope, projectId }) =>
-        getProject({ scope, projectId }).pipe(
-          Effect.mapError(
-            mapFindOneError(() => new ProjectNotFoundError({ projectId }))
-          )
+      findById: ({ scope, projectId }) =>
+        findProjectById({ scope, projectId }).pipe(
+          Effect.mapError(toRepositoryError)
         ),
       insert: ({ scope, project }) =>
         Effect.gen(function* () {
