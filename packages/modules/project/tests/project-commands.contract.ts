@@ -7,7 +7,7 @@ import {
   ProjectNotFoundError,
   UpdateProject,
 } from "@recount/project";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 import {
   makeProjectFixture,
@@ -49,7 +49,9 @@ export const projectCommandsContract = (
         assert.strictEqual(created.name, "Internal");
         assert.isFalse(created.isBillable);
         assert.strictEqual(
-          yield* harness.repository.get({ scope, projectId }),
+          Option.getOrThrow(
+            yield* harness.repository.findById({ scope, projectId })
+          ),
           created
         );
       })
@@ -72,7 +74,9 @@ export const projectCommandsContract = (
         assert.strictEqual(updated.name, "Client work");
         assert.isTrue(updated.isBillable);
         assert.strictEqual(
-          yield* harness.repository.get({ scope, projectId }),
+          Option.getOrThrow(
+            yield* harness.repository.findById({ scope, projectId })
+          ),
           updated
         );
       })

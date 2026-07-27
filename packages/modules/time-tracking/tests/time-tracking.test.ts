@@ -1,23 +1,33 @@
 import { assert, describe, it } from "@effect/vitest";
 import { RepositoryError } from "@recount/core";
 import {
+  ProjectAssignments,
+  ProjectNotFoundError,
+  ProjectRepository,
+} from "@recount/project";
+import {
+  CreateTimeEntry,
+  StartTimer,
   TimeEntry,
   TimeRecord,
   TimeRecordNotFoundError,
+  TimeTrackingCommands,
   TimeTrackingRepository,
   Timer,
+  UpdateTimeEntry,
 } from "@recount/time-tracking";
 import {
   timeTrackingCommandsContract,
   makeTimeTrackingFixtures,
   timeTrackingRepositoryContract,
 } from "@recount/time-tracking/testing";
-import { DateTime, Effect, Option, Ref, Schema } from "effect";
+import { DateTime, Effect, Layer, Option, Ref, Result, Schema } from "effect";
 
 const {
   workspaceId,
   workspaceMemberId,
   timeRecordId: domainTimeRecordId,
+  projectId,
 } = makeTimeTrackingFixtures();
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 
@@ -193,6 +203,39 @@ describe("TimeRecord domain variants", () => {
 const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
   Effect.gen(function* () {
     const timeRecords = yield* Ref.make(initial);
+    const findById: TimeTrackingRepository["Service"]["findById"] = ({
+      scope,
+      timeRecordId,
+    }) =>
+      Ref.get(timeRecords).pipe(
+        Effect.map((all) =>
+          Option.fromNullishOr(
+            all.find(
+              (candidate) =>
+                candidate.workspaceId === scope.workspaceId &&
+                candidate.workspaceMemberId === scope.workspaceMemberId &&
+                candidate.id === timeRecordId
+            )
+          )
+        )
+      );
+    const requireExisting = (params: {
+      readonly scope: TimeRecord.Scope;
+      readonly timeRecordId: TimeRecord.Type["id"];
+    }) =>
+      findById(params).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () =>
+              Effect.fail(
+                new TimeRecordNotFoundError({
+                  timeRecordId: params.timeRecordId,
+                })
+              ),
+            onSome: Effect.succeed,
+          })
+        )
+      );
     const repository = TimeTrackingRepository.of({
       delete: Effect.fn("TimeTrackingRepository.Test.delete")(function* ({
         scope,
@@ -206,7 +249,7 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
             new RepositoryError({ cause: "Time Record ownership mismatch" })
           );
         }
-        yield* repository.get({ scope, timeRecordId: timeRecord.id });
+        yield* requireExisting({ scope, timeRecordId: timeRecord.id });
         yield* Ref.update(timeRecords, (all) =>
           all.filter(
             (candidate) =>
@@ -232,23 +275,7 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
             )
           )
       ),
-      get: Effect.fn("TimeTrackingRepository.Test.get")(function* ({
-        scope,
-        timeRecordId,
-      }) {
-        const timeRecord = (yield* Ref.get(timeRecords)).find(
-          (candidate) =>
-            candidate.workspaceId === scope.workspaceId &&
-            candidate.workspaceMemberId === scope.workspaceMemberId &&
-            candidate.id === timeRecordId
-        );
-        if (timeRecord === undefined) {
-          return yield* Effect.fail(
-            new TimeRecordNotFoundError({ timeRecordId })
-          );
-        }
-        return timeRecord;
-      }),
+      findById,
       insert: Effect.fn("TimeTrackingRepository.Test.insert")(function* ({
         scope,
         timeRecord,
@@ -282,7 +309,7 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
             new RepositoryError({ cause: "Time Record ownership mismatch" })
           );
         }
-        yield* repository.get({ scope, timeRecordId: timeRecord.id });
+        yield* requireExisting({ scope, timeRecordId: timeRecord.id });
         yield* Ref.update(timeRecords, (all) =>
           all.map((candidate) =>
             candidate.workspaceId === scope.workspaceId &&
@@ -298,6 +325,100 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
 
     return { repository };
   });
+
+const makeCommandsRejectingProjects = (
+  repository: TimeTrackingRepository["Service"]
+) => {
+  const projectRepository = ProjectRepository.of({
+    findById: () => Effect.succeed(Option.none()),
+    insert: () => Effect.die("Unexpected Project insert"),
+    update: () => Effect.die("Unexpected Project update"),
+  });
+  const assignmentLayer = ProjectAssignments.layer.pipe(
+    Layer.provide(Layer.succeed(ProjectRepository, projectRepository))
+  );
+
+  return TimeTrackingCommands.pipe(
+    Effect.provide(TimeTrackingCommands.layer),
+    Effect.provideService(TimeTrackingRepository, repository),
+    Effect.provide(assignmentLayer)
+  );
+};
+
+describe("TimeTrackingCommands Project Assignment", () => {
+  it.effect("rejects starting a Timer for a missing Project", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness([]);
+      const commands = yield* makeCommandsRejectingProjects(harness.repository);
+      const command = yield* StartTimer.Command.makeEffect({
+        projectId,
+        startedAt,
+      });
+      const result = yield* commands
+        .startTimer({ scope: { workspaceId, workspaceMemberId }, command })
+        .pipe(Effect.result);
+
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert.instanceOf(result.failure, ProjectNotFoundError);
+      }
+    })
+  );
+
+  it.effect("rejects creating a Time Entry for a missing Project", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness([]);
+      const commands = yield* makeCommandsRejectingProjects(harness.repository);
+      const command = yield* CreateTimeEntry.Command.makeEffect({
+        projectId,
+        startedAt,
+        stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
+      });
+      const result = yield* commands
+        .createTimeEntry({
+          scope: { workspaceId, workspaceMemberId },
+          command,
+        })
+        .pipe(Effect.result);
+
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert.instanceOf(result.failure, ProjectNotFoundError);
+      }
+    })
+  );
+
+  it.effect("rejects assigning a Time Entry to a missing Project", () =>
+    Effect.gen(function* () {
+      const existing = yield* TimeEntry.create(
+        { workspaceId, workspaceMemberId },
+        {
+          id: domainTimeRecordId,
+          projectId: null,
+          startedAt,
+          stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
+        }
+      );
+      const harness = yield* makeHarness([existing]);
+      const commands = yield* makeCommandsRejectingProjects(harness.repository);
+      const command = yield* UpdateTimeEntry.Command.makeEffect({
+        timeRecordId: domainTimeRecordId,
+        patch: { projectId },
+      });
+      const result = yield* commands
+        .updateTimeEntry({
+          scope: { workspaceId, workspaceMemberId },
+          command,
+        })
+        .pipe(Effect.result);
+
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert.instanceOf(result.failure, ProjectNotFoundError);
+      }
+    })
+  );
+});
 
 timeTrackingRepositoryContract("in-memory reference adapter", makeHarness);
 timeTrackingCommandsContract("in-memory reference adapter", makeHarness);

@@ -1,4 +1,5 @@
 import { RepositoryError } from "@recount/core";
+import { ProjectAssignments } from "@recount/project";
 import type {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -85,22 +86,18 @@ export const makeTimeTrackingRepository = (
 ) =>
   Effect.gen(function* () {
     const state = yield* Ref.make(initial);
-    const get: TimeTrackingRepository["Service"]["get"] = ({
+    const findById: TimeTrackingRepository["Service"]["findById"] = ({
       scope,
       timeRecordId,
     }) =>
       Ref.get(state).pipe(
         Effect.map((current) => findTimeRecord(current, timeRecordId)),
-        Effect.flatMap(
-          Option.match({
-            onNone: () =>
-              Effect.fail(new TimeRecordNotFoundError({ timeRecordId })),
-            onSome: (timeRecord) =>
+        Effect.map(
+          Option.filter(
+            (timeRecord) =>
               timeRecord.workspaceId === scope.workspaceId &&
               timeRecord.workspaceMemberId === scope.workspaceMemberId
-                ? Effect.succeed(timeRecord)
-                : Effect.fail(new TimeRecordNotFoundError({ timeRecordId })),
-          })
+          )
         )
       );
 
@@ -108,14 +105,19 @@ export const makeTimeTrackingRepository = (
       delete: ({ scope, timeRecord }) =>
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
-          const persisted = yield* get({
+          const maybeTimeRecord = yield* findById({
             scope,
             timeRecordId: timeRecord.id,
           });
+          if (Option.isNone(maybeTimeRecord)) {
+            return yield* Effect.fail(
+              new TimeRecordNotFoundError({ timeRecordId: timeRecord.id })
+            );
+          }
           yield* Ref.update(state, (current) =>
             removeTimeRecord(current, timeRecord.id)
           );
-          return persisted;
+          return maybeTimeRecord.value;
         }),
       findTimer: ({ scope }) =>
         Ref.get(state).pipe(
@@ -130,7 +132,7 @@ export const makeTimeTrackingRepository = (
             )
           )
         ),
-      get,
+      findById,
       insert: ({ scope, timeRecord }) =>
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
@@ -147,7 +149,15 @@ export const makeTimeTrackingRepository = (
       update: ({ scope, timeRecord }) =>
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
-          yield* get({ scope, timeRecordId: timeRecord.id });
+          const maybeTimeRecord = yield* findById({
+            scope,
+            timeRecordId: timeRecord.id,
+          });
+          if (Option.isNone(maybeTimeRecord)) {
+            return yield* Effect.fail(
+              new TimeRecordNotFoundError({ timeRecordId: timeRecord.id })
+            );
+          }
           yield* Ref.update(state, (current) =>
             setTimeRecord(current, timeRecord)
           );
@@ -203,7 +213,8 @@ const executeCommand = (
 
 export const timeRecordState = (
   scope: TimeRecord.Scope,
-  state: State
+  state: State,
+  projectAssignments: ProjectAssignments["Service"]
 ): Effect.Effect<ReadonlyArray<TimeRecord.Type>> =>
   Effect.gen(function* () {
     const projection = yield* makeTimeTrackingRepository(state.authoritative);
@@ -211,7 +222,10 @@ export const timeRecordState = (
       Effect.provide(
         TimeTrackingCommands.layer.pipe(
           Layer.provide(
-            Layer.succeed(TimeTrackingRepository, projection.repository)
+            Layer.merge(
+              Layer.succeed(TimeTrackingRepository, projection.repository),
+              Layer.succeed(ProjectAssignments, projectAssignments)
+            )
           )
         )
       )

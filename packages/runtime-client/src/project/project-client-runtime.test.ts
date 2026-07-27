@@ -19,7 +19,11 @@ import {
   SubscriptionRef,
 } from "effect";
 
-import * as ProjectClient from "./project-client-runtime";
+import {
+  ProjectClient,
+  ProjectTransport,
+  ProjectTransportError,
+} from "./project-client-runtime";
 import { makeProjectRepository, projectState } from "./project-client-state";
 import type { State } from "./project-client-state";
 
@@ -35,12 +39,10 @@ const otherWorkspaceId = decode(WorkspaceId)(
 const projectFromCreate = (command: typeof CreateProject.Command.Type) =>
   Project.create({ workspaceId }, command);
 
-const transportLayer = (
-  overrides: Partial<ProjectClient.Transport["Service"]> = {}
-) =>
+const transportLayer = (overrides: Partial<ProjectTransport["Service"]> = {}) =>
   Layer.succeed(
-    ProjectClient.Transport,
-    ProjectClient.Transport.of({
+    ProjectTransport,
+    ProjectTransport.of({
       createProject: () => Effect.die("Unexpected project create"),
       updateProject: () => Effect.die("Unexpected project update"),
       ...overrides,
@@ -62,7 +64,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const created = yield* client.createProject({ name: "Generated" });
 
         assert.isTrue(Schema.is(ProjectId)(created.id));
@@ -83,7 +85,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const fiber = yield* Effect.forkChild(
           client.createProject({ id: projectId, name: "Optimistic" })
         );
@@ -113,7 +115,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const observed = yield* client.changes.pipe(
           Stream.filter((projects) => projects[0]?.name === "Observed"),
           Stream.runHead,
@@ -142,7 +144,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const result = yield* client
           .createProject({ name: "   " })
           .pipe(Effect.result);
@@ -167,7 +169,7 @@ describe("project client runtime", () => {
     );
 
     return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
+      const client = yield* ProjectClient;
       const created = yield* client.createProject({
         projectId,
         name: "Scoped",
@@ -200,7 +202,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const fiber = yield* Effect.forkChild(
           client.updateProject({
             projectId,
@@ -230,7 +232,7 @@ describe("project client runtime", () => {
     );
 
     return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
+      const client = yield* ProjectClient;
       assert.deepStrictEqual(yield* client.projects, []);
     }).pipe(Effect.provide(layer));
   });
@@ -251,7 +253,7 @@ describe("project client runtime", () => {
     );
 
     return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
+      const client = yield* ProjectClient;
       assert.strictEqual(
         yield* client.updateProject({ projectId, patch: {} }),
         initial
@@ -276,7 +278,7 @@ describe("project client runtime", () => {
     );
 
     return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
+      const client = yield* ProjectClient;
       const result = yield* client
         .createProject({ id: projectId, name: "Local" })
         .pipe(Effect.result);
@@ -308,7 +310,7 @@ describe("project client runtime", () => {
     );
 
     return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
+      const client = yield* ProjectClient;
       const result = yield* client
         .createProject({ id: projectId, name: "Local" })
         .pipe(Effect.result);
@@ -344,7 +346,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const first = yield* Effect.forkChild(
           client.createProject({
             id: projectId,
@@ -384,13 +386,13 @@ describe("project client runtime", () => {
       Layer.provide(
         transportLayer({
           createProject: () =>
-            Effect.fail(new ProjectClient.TransportError({ cause: "offline" })),
+            Effect.fail(new ProjectTransportError({ cause: "offline" })),
         })
       )
     );
 
     return Effect.gen(function* () {
-      const client = yield* ProjectClient.Runtime;
+      const client = yield* ProjectClient;
       const result = yield* client
         .createProject({ id: projectId, name: "Pending delivery" })
         .pipe(Effect.result);
@@ -437,7 +439,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const first = yield* Effect.forkChild(
           client.updateProject({ projectId, patch: { name: "First" } })
         );
@@ -482,7 +484,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
 
         const result = yield* client.updateProject({
           projectId,
@@ -526,7 +528,7 @@ describe("project client runtime", () => {
       );
 
       return yield* Effect.gen(function* () {
-        const client = yield* ProjectClient.Runtime;
+        const client = yield* ProjectClient;
         const first = yield* Effect.forkChild(
           client.updateProject({ projectId, patch: { name: "Rejected" } })
         );

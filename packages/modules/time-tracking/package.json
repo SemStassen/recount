@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@recount/core": "workspace:*",
+    "@recount/project": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

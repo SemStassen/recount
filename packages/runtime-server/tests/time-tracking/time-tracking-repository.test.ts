@@ -134,7 +134,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
 
-      assert.strictEqual(typeof repository.get, "function");
+      assert.strictEqual(typeof repository.findById, "function");
       assert.strictEqual(typeof repository.findTimer, "function");
       assert.strictEqual(typeof repository.insert, "function");
       assert.strictEqual(typeof repository.update, "function");
@@ -142,7 +142,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     }).pipe(Effect.provide(provideDatabase({})))
   );
 
-  it.effect("scopes writes and locks get and findTimer queries", () => {
+  it.effect("scopes writes and locks findById and findTimer queries", () => {
     const queries: Array<CapturedQuery> = [];
     const dialect = new PgDialect();
     const execute = (operation: string, condition: SQL, lock?: string) => {
@@ -178,9 +178,10 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
-      const missing = yield* repository
-        .get({ scope, timeRecordId })
-        .pipe(Effect.result);
+      const maybeMissingTimeRecord = yield* repository.findById({
+        scope,
+        timeRecordId,
+      });
       const running = yield* repository.findTimer({ scope });
       const stop = yield* repository
         .update({ scope, timeRecord: timeEntry })
@@ -192,7 +193,8 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         .delete({ scope, timeRecord: timeEntry })
         .pipe(Effect.result);
 
-      for (const result of [missing, stop, update, deleted]) {
+      assert.isTrue(Option.isNone(maybeMissingTimeRecord));
+      for (const result of [stop, update, deleted]) {
         assert.isTrue(Result.isFailure(result));
         if (Result.isFailure(result)) {
           assert.isTrue(Schema.is(TimeRecordNotFoundError)(result.failure));
@@ -203,49 +205,59 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     }).pipe(Effect.provide(provideDatabase(drizzle)));
   });
 
-  it.effect("keeps get as the domain union and delete as a Time Entry", () => {
-    const drizzle = {
-      delete: () => ({
-        where: () => ({
-          returning: () => ({
-            execute: () =>
-              Effect.succeed([databaseRow(DateTime.toDateUtc(stoppedAt))]),
+  it.effect(
+    "keeps findById as the domain union and delete as a Time Entry",
+    () => {
+      const drizzle = {
+        delete: () => ({
+          where: () => ({
+            returning: () => ({
+              execute: () =>
+                Effect.succeed([databaseRow(DateTime.toDateUtc(stoppedAt))]),
+            }),
           }),
         }),
-      }),
-      select: () => ({
-        from: () => ({
-          where: () => ({
-            limit: () => ({
-              for: () => ({
-                execute: () => Effect.succeed([databaseRow(null)]),
+        select: () => ({
+          from: () => ({
+            where: () => ({
+              limit: () => ({
+                for: () => ({
+                  execute: () => Effect.succeed([databaseRow(null)]),
+                }),
               }),
             }),
           }),
         }),
-      }),
-    };
+      };
 
-    return Effect.gen(function* () {
-      const repository = yield* TimeTrackingRepository;
-      const selected = yield* repository.get({ scope, timeRecordId });
-      const deleted = yield* repository.delete({
-        scope,
-        timeRecord: timeEntry,
-      });
+      return Effect.gen(function* () {
+        const repository = yield* TimeTrackingRepository;
+        const maybeTimeRecord = yield* repository.findById({
+          scope,
+          timeRecordId,
+        });
+        const deleted = yield* repository.delete({
+          scope,
+          timeRecord: timeEntry,
+        });
 
-      assert.isTrue(TimeRecord.isTimer(selected));
-      assert.isFalse("stoppedAt" in selected);
-      assert.isTrue(TimeRecord.isTimeEntry(deleted));
-      if (!TimeRecord.isTimeEntry(deleted)) {
-        assert.fail("Expected a Time Entry");
-      }
-      assert.strictEqual(
-        DateTime.toEpochMillis(deleted.stoppedAt),
-        DateTime.toEpochMillis(stoppedAt)
-      );
-    }).pipe(Effect.provide(provideDatabase(drizzle)));
-  });
+        assert.isTrue(Option.isSome(maybeTimeRecord));
+        if (Option.isNone(maybeTimeRecord)) {
+          assert.fail("Expected a Time Record");
+        }
+        assert.isTrue(TimeRecord.isTimer(maybeTimeRecord.value));
+        assert.isFalse("stoppedAt" in maybeTimeRecord.value);
+        assert.isTrue(TimeRecord.isTimeEntry(deleted));
+        if (!TimeRecord.isTimeEntry(deleted)) {
+          assert.fail("Expected a Time Entry");
+        }
+        assert.strictEqual(
+          DateTime.toEpochMillis(deleted.stoppedAt),
+          DateTime.toEpochMillis(stoppedAt)
+        );
+      }).pipe(Effect.provide(provideDatabase(drizzle)));
+    }
+  );
 
   it.effect("maps an impossible persisted interval to RepositoryError", () => {
     const drizzle = {
@@ -268,7 +280,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     return Effect.gen(function* () {
       const repository = yield* TimeTrackingRepository;
       const result = yield* repository
-        .get({ scope, timeRecordId })
+        .findById({ scope, timeRecordId })
         .pipe(Effect.result);
 
       assert.isTrue(Result.isFailure(result));

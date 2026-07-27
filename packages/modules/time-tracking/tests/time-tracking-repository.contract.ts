@@ -1,12 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { RepositoryError } from "@recount/core";
 import type { TimeTrackingRepository } from "@recount/time-tracking";
-import {
-  TimeEntry,
-  TimeRecord,
-  TimeRecordNotFoundError,
-  Timer,
-} from "@recount/time-tracking";
+import { TimeEntry, TimeRecord, Timer } from "@recount/time-tracking";
 import { DateTime, Effect, Option } from "effect";
 
 import {
@@ -53,30 +48,26 @@ export const timeTrackingRepositoryContract = (
   makeHarness: MakeTimeTrackingRepositoryHarness
 ) => {
   describe(`TimeTrackingRepository contract: ${label}`, () => {
-    it.effect("requires Workspace and Workspace Member scoped retrieval", () =>
+    it.effect("finds records within the Workspace and member scope", () =>
       Effect.gen(function* () {
         const harness = yield* makeHarness([existing]);
         const { repository } = harness;
-        const found = yield* repository.get({
+        const maybeTimeRecord = yield* repository.findById({
           scope,
           timeRecordId,
         });
-        const outsideScope = yield* repository
-          .get({
-            scope: otherWorkspaceScope,
-            timeRecordId,
-          })
-          .pipe(Effect.flip);
-        const outsideMember = yield* repository
-          .get({
-            scope: otherMemberScope,
-            timeRecordId,
-          })
-          .pipe(Effect.flip);
+        const maybeOutsideScopeTimeRecord = yield* repository.findById({
+          scope: otherWorkspaceScope,
+          timeRecordId,
+        });
+        const maybeOutsideMemberTimeRecord = yield* repository.findById({
+          scope: otherMemberScope,
+          timeRecordId,
+        });
 
-        assert.strictEqual(found, existing);
-        assert.instanceOf(outsideScope, TimeRecordNotFoundError);
-        assert.instanceOf(outsideMember, TimeRecordNotFoundError);
+        assert.strictEqual(Option.getOrThrow(maybeTimeRecord), existing);
+        assert.isTrue(Option.isNone(maybeOutsideScopeTimeRecord));
+        assert.isTrue(Option.isNone(maybeOutsideMemberTimeRecord));
       })
     );
 
@@ -266,13 +257,14 @@ export const timeTrackingRepositoryContract = (
           scope,
           timeRecord: existing,
         });
-        const afterDelete = yield* repository
-          .get({ scope, timeRecordId: timeEntry.id })
-          .pipe(Effect.flip);
+        const maybeDeletedTimeRecord = yield* repository.findById({
+          scope,
+          timeRecordId: timeEntry.id,
+        });
         assert.instanceOf(outsideScope, RepositoryError);
         assert.strictEqual(deleted, timeEntry);
         assert.strictEqual(deletedTimer, existing);
-        assert.instanceOf(afterDelete, TimeRecordNotFoundError);
+        assert.isTrue(Option.isNone(maybeDeletedTimeRecord));
       })
     );
   });

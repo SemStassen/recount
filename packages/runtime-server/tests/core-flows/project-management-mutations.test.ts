@@ -15,7 +15,7 @@ import {
   ProjectRepository,
   UpdateProject,
 } from "@recount/project";
-import { Effect, Layer, Ref, Result, Schema } from "effect";
+import { Effect, Layer, Option, Ref, Result, Schema } from "effect";
 
 import { WorkspaceContext } from "../../src/auth/workspace-context";
 import type { WorkspaceContextShape } from "../../src/auth/workspace-context";
@@ -54,7 +54,7 @@ const makeFlowFixture = (initial: ReadonlyArray<Project.Type> = []) =>
     const transactions = yield* Ref.make(0);
     const updates = yield* Ref.make(0);
 
-    const get: ProjectRepository["Service"]["get"] = ({
+    const findById: ProjectRepository["Service"]["findById"] = ({
       scope,
       projectId: requestedId,
     }) =>
@@ -65,16 +65,11 @@ const makeFlowFixture = (initial: ReadonlyArray<Project.Type> = []) =>
             candidate.workspaceId === scope.workspaceId &&
             candidate.id === requestedId
         );
-        if (project === undefined) {
-          return yield* Effect.fail(
-            new ProjectNotFoundError({ projectId: requestedId })
-          );
-        }
-        return project;
+        return Option.fromNullishOr(project);
       });
 
     const repository = ProjectRepository.of({
-      get,
+      findById,
       insert: ({ project }) =>
         Effect.gen(function* () {
           const all = yield* Ref.get(projects);
@@ -88,10 +83,15 @@ const makeFlowFixture = (initial: ReadonlyArray<Project.Type> = []) =>
         }),
       update: ({ scope, project }) =>
         Effect.gen(function* () {
-          yield* get({
+          const maybeProject = yield* findById({
             scope,
             projectId: project.id,
           });
+          if (Option.isNone(maybeProject)) {
+            return yield* Effect.fail(
+              new ProjectNotFoundError({ projectId: project.id })
+            );
+          }
           yield* Ref.update(projects, (all) =>
             all.map((current) =>
               current.workspaceId === scope.workspaceId &&
@@ -230,7 +230,7 @@ describe("ProjectManagementFlows mutations", () => {
     Effect.gen(function* () {
       const fixture = yield* makeFlowFixture([makeProject({})]);
       const failingRepository = ProjectRepository.of({
-        get: () => Effect.succeed(makeProject({})),
+        findById: () => Effect.succeed(Option.some(makeProject({}))),
         insert: () => Effect.die("insert should not run"),
         update: () => Effect.fail(new ProjectNotFoundError({ projectId })),
       });

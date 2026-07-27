@@ -1,6 +1,6 @@
 import type { RepositoryError } from "@recount/core";
 import { Context } from "effect";
-import type { Effect } from "effect";
+import type { Effect, Option } from "effect";
 
 import type { Project } from "./project";
 import type {
@@ -9,10 +9,10 @@ import type {
 } from "./project-errors";
 
 interface ProjectRepositoryShape {
-  readonly get: (params: {
+  readonly findById: (params: {
     readonly scope: Project.Scope;
     readonly projectId: Project.Type["id"];
-  }) => Effect.Effect<Project.Type, ProjectNotFoundError | RepositoryError>;
+  }) => Effect.Effect<Option.Option<Project.Type>, RepositoryError>;
   readonly insert: (params: {
     readonly scope: Project.Scope;
     readonly project: Project.Type;

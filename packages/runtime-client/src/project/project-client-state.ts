@@ -77,21 +77,18 @@ export const makeProjectRepository = (
       pending: [...current.pending, write],
     }));
 
-  const get: ProjectRepository["Service"]["get"] = ({ scope, projectId }) =>
+  const findById: ProjectRepository["Service"]["findById"] = ({
+    scope,
+    projectId,
+  }) =>
     currentProject(projectId).pipe(
-      Effect.flatMap(
-        Option.match({
-          onNone: () => Effect.fail(new ProjectNotFoundError({ projectId })),
-          onSome: (project) =>
-            project.workspaceId === scope.workspaceId
-              ? Effect.succeed(project)
-              : Effect.fail(new ProjectNotFoundError({ projectId })),
-        })
+      Effect.map(
+        Option.filter((project) => project.workspaceId === scope.workspaceId)
       )
     );
 
   return ProjectRepository.of({
-    get,
+    findById,
     insert: ({ scope, project }) =>
       Effect.gen(function* () {
         if (project.workspaceId !== scope.workspaceId) {
@@ -113,7 +110,15 @@ export const makeProjectRepository = (
       }),
     update: ({ scope, project }) =>
       Effect.gen(function* () {
-        yield* get({ scope, projectId: project.id });
+        const maybeProject = yield* findById({
+          scope,
+          projectId: project.id,
+        });
+        if (Option.isNone(maybeProject)) {
+          return yield* Effect.fail(
+            new ProjectNotFoundError({ projectId: project.id })
+          );
+        }
         yield* appendPending({
           _tag: "Update",
           id: pendingId,

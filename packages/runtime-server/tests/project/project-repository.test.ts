@@ -10,7 +10,7 @@ import {
 import type { SQL } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { Effect, Layer, Result, Schema } from "effect";
+import { Effect, Layer, Option, Result, Schema } from "effect";
 
 import { ProjectRepositoryLayer } from "../../src/project/project-repository";
 
@@ -84,7 +84,7 @@ describe("PostgreSQL ProjectRepository", () => {
 
     return Effect.gen(function* () {
       const repository = yield* ProjectRepository;
-      yield* repository.get({ scope, projectId });
+      yield* repository.findById({ scope, projectId });
 
       assert.strictEqual(lock, "update");
     }).pipe(Effect.provide(provideDatabase(drizzle)));
@@ -133,46 +133,46 @@ describe("PostgreSQL ProjectRepository", () => {
     }).pipe(Effect.provide(insertFailureLayer()))
   );
 
-  it.effect("maps missing scoped reads and updates to not found", () => {
-    const drizzle = {
-      select: () => ({
-        from: () => ({
-          where: () => ({
-            limit: () => ({
-              for: () => ({ execute: () => Effect.succeed([]) }),
+  it.effect(
+    "returns none for missing scoped reads and fails missing updates",
+    () => {
+      const drizzle = {
+        select: () => ({
+          from: () => ({
+            where: () => ({
+              limit: () => ({
+                for: () => ({ execute: () => Effect.succeed([]) }),
+              }),
             }),
           }),
         }),
-      }),
-      update: () => ({
-        set: () => ({
-          where: () => ({
-            returning: () => ({ execute: () => Effect.succeed([]) }),
+        update: () => ({
+          set: () => ({
+            where: () => ({
+              returning: () => ({ execute: () => Effect.succeed([]) }),
+            }),
           }),
         }),
-      }),
-    };
+      };
 
-    return Effect.gen(function* () {
-      const repository = yield* ProjectRepository;
-      const selected = yield* repository
-        .get({ scope, projectId })
-        .pipe(Effect.result);
-      const updated = yield* repository
-        .update({
-          scope,
-          project: Project.update(project, { name: "Updated" }),
-        })
-        .pipe(Effect.result);
+      return Effect.gen(function* () {
+        const repository = yield* ProjectRepository;
+        const maybeProject = yield* repository.findById({ scope, projectId });
+        const updated = yield* repository
+          .update({
+            scope,
+            project: Project.update(project, { name: "Updated" }),
+          })
+          .pipe(Effect.result);
 
-      for (const result of [selected, updated]) {
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.instanceOf(result.failure, ProjectNotFoundError);
+        assert.isTrue(Option.isNone(maybeProject));
+        assert.isTrue(Result.isFailure(updated));
+        if (Result.isFailure(updated)) {
+          assert.instanceOf(updated.failure, ProjectNotFoundError);
         }
-      }
-    }).pipe(Effect.provide(provideDatabase(drizzle)));
-  });
+      }).pipe(Effect.provide(provideDatabase(drizzle)));
+    }
+  );
 
   it.effect("scopes SQL and persists mutable fields", () => {
     const dialect = new PgDialect();
@@ -206,13 +206,16 @@ describe("PostgreSQL ProjectRepository", () => {
 
     return Effect.gen(function* () {
       const repository = yield* ProjectRepository;
-      const selected = yield* repository.get({ scope, projectId });
+      const maybeProject = yield* repository.findById({ scope, projectId });
       const updated = yield* repository.update({
         scope,
         project: Project.update(project, { isBillable: true }),
       });
 
-      assert.isTrue(Schema.is(Project.Schema)(selected));
+      assert.isTrue(Option.isSome(maybeProject));
+      if (Option.isSome(maybeProject)) {
+        assert.isTrue(Schema.is(Project.Schema)(maybeProject.value));
+      }
       assert.isTrue(Schema.is(Project.Schema)(updated));
       assert.deepStrictEqual(queries, [
         [projectId, workspaceId],
