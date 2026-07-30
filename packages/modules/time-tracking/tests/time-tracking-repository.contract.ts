@@ -1,7 +1,16 @@
 import { assert, describe, it } from "@effect/vitest";
 import { RepositoryError } from "@recount/core";
-import type { TimeTrackingRepository } from "@recount/time-tracking";
-import { TimeEntry, TimeRecord, Timer } from "@recount/time-tracking";
+import type {
+  TimeTrackingRepository,
+  TimeRecord,
+} from "@recount/time-tracking";
+import {
+  Timer,
+  stopTimer,
+  TimeEntry,
+  updateTimeEntry,
+  isTimeEntry,
+} from "@recount/time-tracking";
 import { DateTime, Effect, Option } from "effect";
 
 import {
@@ -32,10 +41,10 @@ export interface TimeTrackingRepositoryHarness {
 }
 
 export type MakeTimeTrackingRepositoryHarness = (
-  initial: ReadonlyArray<TimeRecord.Type>
+  initial: ReadonlyArray<TimeRecord>
 ) => Effect.Effect<TimeTrackingRepositoryHarness>;
 
-const existing = Timer.Schema.make({
+const existing = Timer.make({
   id: timeRecordId,
   workspaceId,
   workspaceMemberId,
@@ -73,7 +82,7 @@ export const timeTrackingRepositoryContract = (
 
     it.effect("enforces global identity and explicit ownership on insert", () =>
       Effect.gen(function* () {
-        const existingOutsideScope = Timer.Schema.make({
+        const existingOutsideScope = Timer.make({
           id: existing.id,
           workspaceId: otherWorkspaceId,
           workspaceMemberId: existing.workspaceMemberId,
@@ -85,7 +94,7 @@ export const timeTrackingRepositoryContract = (
         const duplicate = yield* repository
           .insert({ scope, timeRecord: existing })
           .pipe(Effect.flip);
-        const foreign = Timer.Schema.make({
+        const foreign = Timer.make({
           id: makeTimeRecordIdFixture(),
           workspaceId: otherWorkspaceId,
           workspaceMemberId: existing.workspaceMemberId,
@@ -95,7 +104,7 @@ export const timeTrackingRepositoryContract = (
         const outsideOwnership = yield* repository
           .insert({ scope, timeRecord: foreign })
           .pipe(Effect.flip);
-        const foreignMember = Timer.Schema.make({
+        const foreignMember = Timer.make({
           id: makeTimeRecordIdFixture(),
           workspaceId: existing.workspaceId,
           workspaceMemberId: otherWorkspaceMemberId,
@@ -109,15 +118,15 @@ export const timeTrackingRepositoryContract = (
           })
           .pipe(Effect.flip);
 
-        assert.instanceOf(duplicate, RepositoryError);
-        assert.instanceOf(outsideOwnership, RepositoryError);
-        assert.instanceOf(outsideMemberOwnership, RepositoryError);
+        assert.instanceOf(duplicate, RepositoryError.Unexpected);
+        assert.instanceOf(outsideOwnership, RepositoryError.Unexpected);
+        assert.instanceOf(outsideMemberOwnership, RepositoryError.Unexpected);
       })
     );
 
     it.effect("finds only the Timer in the requested scope", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: makeTimeRecordIdFixture(),
           workspaceId,
           workspaceMemberId,
@@ -144,7 +153,7 @@ export const timeTrackingRepositoryContract = (
         const harness = yield* makeHarness([existing]);
         const { repository } = harness;
         const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
-        const timeEntry = yield* Timer.stop(existing, stoppedAt);
+        const timeEntry = yield* stopTimer(existing, stoppedAt);
         const stopped = yield* repository.update({
           scope,
           timeRecord: timeEntry,
@@ -161,20 +170,20 @@ export const timeTrackingRepositoryContract = (
           .pipe(Effect.flip);
 
         assert.strictEqual(stopped._tag, "TimeEntry");
-        if (!TimeRecord.isTimeEntry(stopped)) {
+        if (!isTimeEntry(stopped)) {
           assert.fail("Expected a Time Entry");
         }
         assert.strictEqual(stopped.id, existing.id);
         assert.deepStrictEqual(stopped.startedAt, existing.startedAt);
         assert.deepStrictEqual(stopped.stoppedAt, stoppedAt);
         assert.strictEqual(repeated, stopped);
-        assert.instanceOf(outsideScope, RepositoryError);
+        assert.instanceOf(outsideScope, RepositoryError.Unexpected);
       })
     );
 
     it.effect("updates only a Time Entry inside the requested scope", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -184,7 +193,7 @@ export const timeTrackingRepositoryContract = (
         });
         const harness = yield* makeHarness([timeEntry]);
         const { repository } = harness;
-        const updatedTimeEntry = yield* TimeEntry.update(timeEntry, {
+        const updatedTimeEntry = yield* updateTimeEntry(timeEntry, {
           projectId,
         });
         const updated = yield* repository.update({
@@ -199,19 +208,19 @@ export const timeTrackingRepositoryContract = (
           .pipe(Effect.flip);
 
         assert.strictEqual(updated._tag, "TimeEntry");
-        if (!TimeRecord.isTimeEntry(updated)) {
+        if (!isTimeEntry(updated)) {
           assert.fail("Expected a Time Entry");
         }
         assert.strictEqual(updated.projectId, projectId);
         assert.deepStrictEqual(updated.startedAt, timeEntry.startedAt);
         assert.deepStrictEqual(updated.stoppedAt, timeEntry.stoppedAt);
-        assert.instanceOf(outsideScope, RepositoryError);
+        assert.instanceOf(outsideScope, RepositoryError.Unexpected);
       })
     );
 
     it.effect("inserts a Time Entry while a Timer is running", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: makeTimeRecordIdFixture(),
           workspaceId,
           workspaceMemberId,
@@ -233,7 +242,7 @@ export const timeTrackingRepositoryContract = (
 
     it.effect("deletes scoped Time Records", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: makeTimeRecordIdFixture(),
           workspaceId,
           workspaceMemberId,
@@ -261,7 +270,7 @@ export const timeTrackingRepositoryContract = (
           scope,
           timeRecordId: timeEntry.id,
         });
-        assert.instanceOf(outsideScope, RepositoryError);
+        assert.instanceOf(outsideScope, RepositoryError.Unexpected);
         assert.strictEqual(deleted, timeEntry);
         assert.strictEqual(deletedTimer, existing);
         assert.isTrue(Option.isNone(maybeDeletedTimeRecord));

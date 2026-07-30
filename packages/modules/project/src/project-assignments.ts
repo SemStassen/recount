@@ -1,15 +1,15 @@
 import type { RepositoryError } from "@recount/core";
 import { Context, Effect, Layer, Option } from "effect";
 
-import type { Project } from "./project";
+import type { Project, ProjectScope } from "./project";
 import { ProjectNotFoundError } from "./project-errors";
 import { ProjectRepository } from "./project-repository.service";
 
 interface ProjectAssignmentsShape {
   readonly require: (params: {
-    readonly scope: Project.Scope;
-    readonly projectId: Project.Type["id"];
-  }) => Effect.Effect<void, ProjectNotFoundError | RepositoryError>;
+    readonly scope: ProjectScope;
+    readonly projectId: Project["id"];
+  }) => Effect.Effect<void, ProjectNotFoundError | RepositoryError.Unexpected>;
 }
 
 export class ProjectAssignments extends Context.Service<

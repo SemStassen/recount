@@ -1,8 +1,8 @@
 import type { WorkspaceId } from "@recount/core";
 import type { ProjectAlreadyExistsError } from "@recount/project";
 import {
-  CreateProject,
   Project,
+  CreateProject,
   ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
@@ -40,37 +40,34 @@ export class ProjectTransport extends Context.Service<
     readonly createProject: (
       command: typeof CreateProject.Command.Type
     ) => Effect.Effect<
-      Project.Type,
+      Project,
       ProjectAlreadyExistsError | ProjectTransportError
     >;
     readonly updateProject: (
       command: typeof UpdateProject.Command.Type
-    ) => Effect.Effect<
-      Project.Type,
-      ProjectNotFoundError | ProjectTransportError
-    >;
+    ) => Effect.Effect<Project, ProjectNotFoundError | ProjectTransportError>;
   }
 >()("@recount/runtime-client/ProjectTransport") {}
 
 type RuntimeError<E> = E | Schema.SchemaError | ProjectTransportError;
 
 interface ProjectClientShape {
-  readonly projects: Effect.Effect<ReadonlyArray<Project.Type>>;
-  readonly changes: Stream.Stream<ReadonlyArray<Project.Type>>;
+  readonly projects: Effect.Effect<ReadonlyArray<Project>>;
+  readonly changes: Stream.Stream<ReadonlyArray<Project>>;
   readonly createProject: (
     input: unknown
-  ) => Effect.Effect<Project.Type, RuntimeError<ProjectAlreadyExistsError>>;
+  ) => Effect.Effect<Project, RuntimeError<ProjectAlreadyExistsError>>;
   readonly updateProject: (
     input: unknown
-  ) => Effect.Effect<Project.Type, RuntimeError<ProjectNotFoundError>>;
+  ) => Effect.Effect<Project, RuntimeError<ProjectNotFoundError>>;
 }
 
 const validateResponse = (
-  project: Project.Type,
-  projectId: Project.Type["id"],
+  project: Project,
+  projectId: Project["id"],
   workspaceId: WorkspaceId
 ) =>
-  Schema.is(Project.Schema)(project) &&
+  Schema.is(Project)(project) &&
   project.id === projectId &&
   project.workspaceId === workspaceId
     ? Effect.succeed(project)
@@ -86,7 +83,7 @@ export class ProjectClient extends Context.Service<
 >()("@recount/runtime-client/ProjectClientRuntime") {
   static readonly layer = (
     workspaceId: WorkspaceId,
-    initialProjects: ReadonlyArray<Project.Type> = []
+    initialProjects: ReadonlyArray<Project> = []
   ) =>
     Layer.effect(
       ProjectClient,
@@ -105,8 +102,8 @@ export class ProjectClient extends Context.Service<
 
         const settle = (
           pendingId: number,
-          projectId: Project.Type["id"],
-          exit: Exit.Exit<Result.Result<Project.Type, unknown>, unknown>
+          projectId: Project["id"],
+          exit: Exit.Exit<Result.Result<Project, unknown>, unknown>
         ) =>
           Semaphore.withPermit(
             stateSemaphore,
@@ -129,12 +126,12 @@ export class ProjectClient extends Context.Service<
           );
 
         const submit = <PredictionError, E>(
-          projectId: Project.Type["id"],
+          projectId: Project["id"],
           predict: (
             commands: ProjectCommands["Service"]
-          ) => Effect.Effect<Project.Type, PredictionError>,
-          delivery: Effect.Effect<Project.Type, E | ProjectTransportError>
-        ): Effect.Effect<Project.Type, RuntimeError<E>> =>
+          ) => Effect.Effect<Project, PredictionError>,
+          delivery: Effect.Effect<Project, E | ProjectTransportError>
+        ): Effect.Effect<Project, RuntimeError<E>> =>
           Effect.gen(function* () {
             const pendingId = yield* Ref.getAndUpdate(
               nextPendingId,
@@ -142,7 +139,7 @@ export class ProjectClient extends Context.Service<
             );
             const isSettled = yield* Ref.make(false);
             const settleOnce = <Failure, Defect>(
-              exit: Exit.Exit<Result.Result<Project.Type, Failure>, Defect>
+              exit: Exit.Exit<Result.Result<Project, Failure>, Defect>
             ) =>
               Ref.getAndSet(isSettled, true).pipe(
                 Effect.flatMap((settled) =>

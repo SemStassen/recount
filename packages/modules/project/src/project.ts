@@ -3,6 +3,7 @@ import {
   NonEmptyTrimmedString,
   ProjectId,
   WorkspaceId,
+  WorkspaceScope,
 } from "@recount/core";
 import { Effect } from "effect";
 import * as S from "effect/Schema";
@@ -11,34 +12,37 @@ const GeneratedProjectId = ProjectId.pipe(
   S.withConstructorDefault(Effect.sync(() => ProjectId.make(generateUUID())))
 );
 
-export type Scope = typeof Scope.Type;
-export const Scope = S.Struct({
-  workspaceId: WorkspaceId,
+export type ProjectScope = typeof ProjectScope.Type;
+export const ProjectScope = S.Struct({
+  ...WorkspaceScope.fields,
 });
 
-export type Create = typeof Create.Type;
-export const Create = S.Struct({
+export type ProjectCreate = typeof ProjectCreate.Type;
+export const ProjectCreate = S.Struct({
   id: GeneratedProjectId,
   name: NonEmptyTrimmedString,
   isBillable: S.optionalKey(S.Boolean),
 });
 
-export type Update = typeof Update.Type;
-export const Update = S.Struct({
+export type ProjectUpdate = typeof ProjectUpdate.Type;
+export const ProjectUpdate = S.Struct({
   name: S.optionalKey(NonEmptyTrimmedString),
   isBillable: S.optionalKey(S.Boolean),
 });
 
-export type Type = typeof Schema.Type;
-export const Schema = S.Struct({
+export type Project = typeof Project.Type;
+export const Project = S.Struct({
   id: ProjectId,
   workspaceId: WorkspaceId,
   name: NonEmptyTrimmedString,
   isBillable: S.Boolean,
 });
 
-export function create(scope: Scope, data: Create): Type {
-  return Schema.make({
+export function createProject(
+  scope: ProjectScope,
+  data: ProjectCreate
+): Project {
+  return Project.make({
     id: data.id,
     workspaceId: scope.workspaceId,
     name: data.name,
@@ -46,14 +50,11 @@ export function create(scope: Scope, data: Create): Type {
   });
 }
 
-export function update(project: Type, patch: Update): Type {
-  return Schema.make({
+export function updateProject(project: Project, patch: ProjectUpdate): Project {
+  return Project.make({
     id: project.id,
     workspaceId: project.workspaceId,
     name: patch.name ?? project.name,
     isBillable: patch.isBillable ?? project.isBillable,
   });
 }
-
-/* oxlint-disable import/no-self-import oxc/no-barrel-file */
-export * as Project from "./project";

@@ -5,14 +5,14 @@ import {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
+  ProjectScope,
+  ProjectUpdate,
 } from "@recount/project";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapFindOneError } from "../sql-errors";
-
-const toRepositoryError = (cause: unknown) => new RepositoryError({ cause });
+import { mapFindOneError, mapUnexpectedError } from "../sql-errors";
 
 export const ProjectRepositoryLayer = Layer.effect(
   ProjectRepository,
@@ -21,10 +21,10 @@ export const ProjectRepositoryLayer = Layer.effect(
 
     const findProjectById = SqlSchema.findOneOption({
       Request: Schema.Struct({
-        scope: Project.Scope,
+        scope: ProjectScope,
         projectId: ProjectId,
       }),
-      Result: Project.Schema,
+      Result: Project,
       execute: ({ scope, projectId }) =>
         database.drizzle
           .select()
@@ -41,8 +41,8 @@ export const ProjectRepositoryLayer = Layer.effect(
     });
 
     const insertProject = SqlSchema.findOne({
-      Request: Schema.Struct({ project: Project.Schema }),
-      Result: Project.Schema,
+      Request: Schema.Struct({ project: Project }),
+      Result: Project,
       execute: ({ project }) =>
         database.drizzle
           .insert(projectsTable)
@@ -54,11 +54,11 @@ export const ProjectRepositoryLayer = Layer.effect(
 
     const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
-        scope: Project.Scope,
+        scope: ProjectScope,
         projectId: ProjectId,
-        values: Project.Update,
+        values: ProjectUpdate,
       }),
-      Result: Project.Schema,
+      Result: Project,
       execute: ({ scope, projectId, values }) =>
         database.drizzle
           .update(projectsTable)
@@ -76,13 +76,13 @@ export const ProjectRepositoryLayer = Layer.effect(
     return ProjectRepository.of({
       findById: ({ scope, projectId }) =>
         findProjectById({ scope, projectId }).pipe(
-          Effect.mapError(toRepositoryError)
+          Effect.mapError(mapUnexpectedError)
         ),
       insert: ({ scope, project }) =>
         Effect.gen(function* () {
           if (project.workspaceId !== scope.workspaceId) {
             return yield* Effect.fail(
-              new RepositoryError({
+              new RepositoryError.Unexpected({
                 cause: "Project does not belong to the current Workspace",
               })
             );

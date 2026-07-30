@@ -496,7 +496,7 @@ export const TimeTrackingCommands = {
 
 `makeTimeRecordId` may use Effect's UUID facilities or the project's Effect Schema constructor defaults. The important contract is that the stable Command contains the generated ID before prediction and transport.
 
-Starting a Timer normally fails with `TimerAlreadyRunningError` when the shared command workflow observes an existing Timer. It does not implicitly stop or replace that Timer. The Postgres adapter retains a partial unique constraint as a final race guard, but a niche concurrent insert conflict remains a generic `RepositoryError` until a caller has a useful recovery path.
+Starting a Timer fails with `TimerAlreadyRunningError` when the shared command workflow observes an existing Timer. It does not implicitly stop or replace that Timer. The Postgres adapter retains a partial unique constraint as the final race guard, maps that named constraint to `RepositoryError.Conflict`, and the shared command module maps the generic persistence conflict to the same domain error.
 
 ### Client Runtime
 
@@ -548,7 +548,7 @@ The first-party client accepts ergonomic input and constructs one stable Command
 
 The shared operation does not own the transaction. The authoritative application flow wraps the operation in the db-owned `Database.withTransaction`; Effect SQL installs the active connection in the Effect context, so the Postgres adapter joins the ambient transaction for its reads and writes. The client runtime applies and rolls back each in-memory prediction atomically, then processes authoritative delivery in submission order. Recount does not add a separate transaction service that merely projects this Database method.
 
-The repository adapter retains operation-appropriate database safeguards. The shared Start Timer workflow returns `TimerAlreadyRunningError` for the ordinary observed conflict; a race detected only by the per-Workspace-Member database constraint remains a generic `RepositoryError`. Do not build a generic database-error-to-domain-error framework first.
+The repository adapter retains operation-appropriate database safeguards. It normalizes known PostgreSQL constraints to the small generic `RepositoryError` vocabulary. The shared command module maps a generic persistence failure to a domain error only when the operation gives it useful domain meaning, such as mapping the running-Timer constraint conflict to `TimerAlreadyRunningError`.
 
 ## Example: Update Project Patch
 
@@ -620,7 +620,7 @@ Use operation-specific concurrency controls rather than universal revisions for 
 - Single-row invariants normally use a row lock so concurrent commands re-evaluate against the latest committed state.
 - Uniqueness uses database constraints.
 - Known zero-row or conflict outcomes map to the operation's existing domain error.
-- The authoritative repository adapter maps unexpected SQL failures to `RepositoryError`; command handlers do not inspect SQL errors.
+- The authoritative repository adapter maps known SQL outcomes to generic `RepositoryError` variants and unexpected SQL failures to `RepositoryError.Unexpected`; command modules never inspect SQL errors or constraint names.
 - Database constraints remain selective integrity safeguards rather than the source of complex domain behavior.
 
 For example, Stop Timer can use `UPDATE ... WHERE stopped_at IS NULL RETURNING ...`. A zero-row result can be reloaded or mapped to `TimerAlreadyStopped` instead of overwriting an existing Time Entry.

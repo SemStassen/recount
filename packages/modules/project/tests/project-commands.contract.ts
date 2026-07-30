@@ -1,5 +1,4 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { Project, ProjectRepository } from "@recount/project";
 import {
   CreateProject,
   ProjectAlreadyExistsError,
@@ -7,6 +6,7 @@ import {
   ProjectNotFoundError,
   UpdateProject,
 } from "@recount/project";
+import type { Project, ProjectRepository } from "@recount/project";
 import { Effect, Option } from "effect";
 
 import {
@@ -22,7 +22,7 @@ export interface ProjectCommandsHarness {
 }
 
 export type MakeProjectCommandsHarness = (
-  initial: ReadonlyArray<Project.Type>
+  initial: ReadonlyArray<Project>
 ) => Effect.Effect<ProjectCommandsHarness>;
 
 const makeCommands = (repository: ProjectRepository["Service"]) =>

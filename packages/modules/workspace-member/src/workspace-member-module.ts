@@ -20,7 +20,7 @@ interface WorkspaceMemberModuleShape {
     workspaceMember: WorkspaceMemberCreate
   ) => Effect.Effect<
     typeof WorkspaceMember.entity.Type,
-    RepositoryError | WorkspaceMemberValidationError
+    RepositoryError.Unexpected | WorkspaceMemberValidationError
   >;
 }
 

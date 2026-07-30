@@ -1,17 +1,16 @@
-import { RepositoryError } from "@recount/core";
+import type { RepositoryError } from "@recount/core";
 import { Database, projectsTable } from "@recount/db";
-import { Project } from "@recount/project";
+import { Project, ProjectScope } from "@recount/project";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-const mapRepositoryError = (error: unknown) =>
-  new RepositoryError({ cause: error });
+import { mapUnexpectedError } from "../sql-errors";
 
 interface ProjectQueriesShape {
   readonly list: (params: {
-    readonly scope: Project.Scope;
-  }) => Effect.Effect<ReadonlyArray<Project.Type>, RepositoryError>;
+    readonly scope: ProjectScope;
+  }) => Effect.Effect<ReadonlyArray<Project>, RepositoryError.Unexpected>;
 }
 
 export class ProjectQueries extends Context.Service<
@@ -23,8 +22,8 @@ export class ProjectQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const listProjects = SqlSchema.findAll({
-        Request: Schema.Struct({ scope: Project.Scope }),
-        Result: Project.Schema,
+        Request: Schema.Struct({ scope: ProjectScope }),
+        Result: Project,
         execute: ({ scope }) =>
           database.drizzle
             .select()
@@ -35,7 +34,7 @@ export class ProjectQueries extends Context.Service<
 
       return ProjectQueries.of({
         list: (params) =>
-          listProjects(params).pipe(Effect.mapError(mapRepositoryError)),
+          listProjects(params).pipe(Effect.mapError(mapUnexpectedError)),
       });
     })
   );

@@ -5,7 +5,7 @@ import {
   WorkspaceMemberId,
 } from "@recount/core";
 import { timeRecordTable } from "@recount/db";
-import { TimeRecord } from "@recount/time-tracking";
+import { TimeRecord, isTimer } from "@recount/time-tracking";
 import { createSelectSchema } from "drizzle-orm/effect-schema";
 import {
   Effect,
@@ -36,9 +36,9 @@ const TimeRecordTableRow = createSelectSchema(timeRecordTable, {
 
 export const TimeRecordRow = TimeRecordTableRow.pipe(
   Schema.decodeTo(
-    Schema.toType(TimeRecord.Schema),
+    Schema.toType(TimeRecord),
     SchemaTransformation.transformOrFail({
-      decode: (row): Effect.Effect<TimeRecord.Type, SchemaIssue.Issue> => {
+      decode: (row): Effect.Effect<TimeRecord, SchemaIssue.Issue> => {
         const common = {
           id: row.id,
           workspaceId: row.workspaceId,
@@ -47,22 +47,20 @@ export const TimeRecordRow = TimeRecordTableRow.pipe(
           startedAt: row.startedAt,
         };
         return row.stoppedAt === null
-          ? Effect.succeed(TimeRecord.Schema.cases.Timer.make(common))
-          : TimeRecord.Schema.cases.TimeEntry.makeEffect({
+          ? Effect.succeed(TimeRecord.cases.Timer.make(common))
+          : TimeRecord.cases.TimeEntry.makeEffect({
               ...common,
               stoppedAt: row.stoppedAt,
             }).pipe(Effect.mapError(timeRecordIssue));
       },
       encode: (timeRecord) =>
-        TimeRecord.Schema.makeEffect(timeRecord).pipe(
+        TimeRecord.makeEffect(timeRecord).pipe(
           Effect.mapError(timeRecordIssue),
           Effect.map((validated) => {
             const { _tag: _, ...row } = validated;
             return {
               ...row,
-              stoppedAt: TimeRecord.isTimer(validated)
-                ? null
-                : validated.stoppedAt,
+              stoppedAt: isTimer(validated) ? null : validated.stoppedAt,
             };
           })
         ),

@@ -2,7 +2,7 @@ import type { RepositoryError } from "@recount/core";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
-import type { Project } from "./project";
+import type { Project, ProjectScope } from "./project";
 import type {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
@@ -10,20 +10,23 @@ import type {
 
 interface ProjectRepositoryShape {
   readonly findById: (params: {
-    readonly scope: Project.Scope;
-    readonly projectId: Project.Type["id"];
-  }) => Effect.Effect<Option.Option<Project.Type>, RepositoryError>;
+    readonly scope: ProjectScope;
+    readonly projectId: Project["id"];
+  }) => Effect.Effect<Option.Option<Project>, RepositoryError.Unexpected>;
   readonly insert: (params: {
-    readonly scope: Project.Scope;
-    readonly project: Project.Type;
+    readonly scope: ProjectScope;
+    readonly project: Project;
   }) => Effect.Effect<
-    Project.Type,
-    ProjectAlreadyExistsError | RepositoryError
+    Project,
+    ProjectAlreadyExistsError | RepositoryError.Unexpected
   >;
   readonly update: (params: {
-    readonly scope: Project.Scope;
-    readonly project: Project.Type;
-  }) => Effect.Effect<Project.Type, ProjectNotFoundError | RepositoryError>;
+    readonly scope: ProjectScope;
+    readonly project: Project;
+  }) => Effect.Effect<
+    Project,
+    ProjectNotFoundError | RepositoryError.Unexpected
+  >;
 }
 
 export class ProjectRepository extends Context.Service<

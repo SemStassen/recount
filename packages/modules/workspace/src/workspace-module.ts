@@ -16,7 +16,7 @@ interface WorkspaceModuleShape {
     workspace: typeof Workspace.create.Type
   ) => Effect.Effect<
     typeof Workspace.entity.Type,
-    RepositoryError | WorkspaceValidationError
+    RepositoryError.Unexpected | WorkspaceValidationError
   >;
 }
 

@@ -9,25 +9,25 @@ import { DateTime } from "effect";
 import * as S from "effect/Schema";
 
 import { GeneratedTimeRecordId } from "./shared";
-import type { Scope } from "./time-record";
+import type { TimeRecordScope } from "./time-record";
 
-export type Create = typeof Create.Type;
-export const Create = S.Struct({
+export type TimeEntryCreate = typeof TimeEntryCreate.Type;
+export const TimeEntryCreate = S.Struct({
   id: GeneratedTimeRecordId,
   projectId: S.optionalKey(S.NullOr(ProjectId)),
   startedAt: S.DateTimeUtc,
   stoppedAt: S.DateTimeUtc,
 });
 
-export type Update = typeof Update.Type;
-export const Update = S.Struct({
+export type TimeEntryUpdate = typeof TimeEntryUpdate.Type;
+export const TimeEntryUpdate = S.Struct({
   projectId: S.optionalKey(S.NullOr(ProjectId)),
   startedAt: S.optionalKey(S.DateTimeUtc),
   stoppedAt: S.optionalKey(S.DateTimeUtc),
 });
 
-export type Type = typeof Schema.Type;
-export const Schema = S.TaggedStruct("TimeEntry", {
+export type TimeEntry = typeof TimeEntry.Type;
+export const TimeEntry = S.TaggedStruct("TimeEntry", {
   id: TimeRecordId,
   workspaceId: WorkspaceId,
   workspaceMemberId: WorkspaceMemberId,
@@ -46,11 +46,11 @@ export const Schema = S.TaggedStruct("TimeEntry", {
   })
 );
 
-export function create(
-  scope: Scope,
-  data: Create
-): Effect.Effect<Type, S.SchemaError> {
-  return Schema.makeEffect({
+export function createTimeEntry(
+  scope: TimeRecordScope,
+  data: TimeEntryCreate
+): Effect.Effect<TimeEntry, S.SchemaError> {
+  return TimeEntry.makeEffect({
     id: data.id,
     workspaceId: scope.workspaceId,
     workspaceMemberId: scope.workspaceMemberId,
@@ -60,17 +60,17 @@ export function create(
   });
 }
 
-export function update(
-  timeEntry: Type,
-  patch: Update
-): Effect.Effect<Type, S.SchemaError> {
+export function updateTimeEntry(
+  timeEntry: TimeEntry,
+  patch: TimeEntryUpdate
+): Effect.Effect<TimeEntry, S.SchemaError> {
   let { projectId } = timeEntry;
   const { projectId: updatedProjectId } = patch;
   if (updatedProjectId !== undefined) {
     projectId = updatedProjectId;
   }
 
-  return create(
+  return createTimeEntry(
     {
       workspaceId: timeEntry.workspaceId,
       workspaceMemberId: timeEntry.workspaceMemberId,
@@ -83,6 +83,3 @@ export function update(
     }
   );
 }
-
-/* oxlint-disable import/no-self-import oxc/no-barrel-file */
-export * as TimeEntry from "./time-entry";

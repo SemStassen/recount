@@ -19,13 +19,13 @@ export const makeProjectFixtures = () => {
 export const makeProjectFixture = (
   fixtures: ReturnType<typeof makeProjectFixtures>,
   input: {
-    readonly id?: Project.Type["id"];
-    readonly workspaceId?: Project.Type["workspaceId"];
+    readonly id?: Project["id"];
+    readonly workspaceId?: Project["workspaceId"];
     readonly name?: string;
     readonly isBillable?: boolean;
   } = {}
 ) =>
-  Project.Schema.make({
+  Project.make({
     id: input.id ?? fixtures.projectId,
     workspaceId: input.workspaceId ?? fixtures.workspaceId,
     name: input.name ?? "Internal",

@@ -4,9 +4,8 @@ import type {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
-import type { Project } from "@recount/project";
 import { CreateProject, UpdateProject } from "@recount/project";
-import type { TimeEntry, Timer } from "@recount/time-tracking";
+import type { Project } from "@recount/project";
 import {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -14,6 +13,7 @@ import {
   StopTimer,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
+import type { TimeEntry, Timer } from "@recount/time-tracking";
 import {
   Context,
   Deferred,
@@ -84,13 +84,13 @@ interface WorkspaceClientShape {
     readonly create: (
       input: CreateProjectInput
     ) => Effect.Effect<
-      CreateMutation<ProjectId, Project.Type, ProjectCreateError>,
+      CreateMutation<ProjectId, Project, ProjectCreateError>,
       Schema.SchemaError
     >;
     readonly update: (
       input: typeof UpdateProject.Command.Type
     ) => Effect.Effect<
-      Mutation<Project.Type, ProjectUpdateError>,
+      Mutation<Project, ProjectUpdateError>,
       Schema.SchemaError
     >;
   };
@@ -98,33 +98,30 @@ interface WorkspaceClientShape {
     readonly start: (
       input: StartTimerInput
     ) => Effect.Effect<
-      CreateMutation<TimeRecordId, Timer.Type, TimerStartError>,
+      CreateMutation<TimeRecordId, Timer, TimerStartError>,
       Schema.SchemaError
     >;
     readonly stop: (
       input: StopTimerInput
-    ) => Effect.Effect<
-      Mutation<TimeEntry.Type, TimerStopError>,
-      Schema.SchemaError
-    >;
+    ) => Effect.Effect<Mutation<TimeEntry, TimerStopError>, Schema.SchemaError>;
   };
   readonly timeEntries: {
     readonly create: (
       input: CreateTimeEntryInput
     ) => Effect.Effect<
-      CreateMutation<TimeRecordId, TimeEntry.Type, TimeEntryCreateError>,
+      CreateMutation<TimeRecordId, TimeEntry, TimeEntryCreateError>,
       Schema.SchemaError
     >;
     readonly update: (
       input: typeof UpdateTimeEntry.Command.Type
     ) => Effect.Effect<
-      Mutation<TimeEntry.Type, TimeEntryUpdateError>,
+      Mutation<TimeEntry, TimeEntryUpdateError>,
       Schema.SchemaError
     >;
     readonly delete: (
       input: typeof DeleteTimeEntry.Command.Type
     ) => Effect.Effect<
-      Mutation<TimeEntry.Type, TimeEntryDeleteError>,
+      Mutation<TimeEntry, TimeEntryDeleteError>,
       Schema.SchemaError
     >;
   };

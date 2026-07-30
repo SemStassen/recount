@@ -7,7 +7,7 @@ import type { Workspace } from "./workspace.entity";
 interface WorkspaceRepositoryShape {
   readonly insert: (
     workspace: typeof Workspace.create.Type
-  ) => Effect.Effect<typeof Workspace.entity.Type, RepositoryError>;
+  ) => Effect.Effect<typeof Workspace.entity.Type, RepositoryError.Unexpected>;
 }
 
 export class WorkspaceRepository extends Context.Service<

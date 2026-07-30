@@ -1,28 +1,25 @@
-import { WorkspaceId, WorkspaceMemberId } from "@recount/core";
+import { WorkspaceMemberId, WorkspaceScope } from "@recount/core";
 import * as S from "effect/Schema";
 
 import { TimeEntry } from "./time-entry";
 import { Timer } from "./timer";
 
-export type Scope = typeof Scope.Type;
-export const Scope = S.Struct({
-  workspaceId: WorkspaceId,
+export type TimeRecordScope = typeof TimeRecordScope.Type;
+export const TimeRecordScope = S.Struct({
+  ...WorkspaceScope.fields,
   workspaceMemberId: WorkspaceMemberId,
 });
 
-export const Schema = S.Union([Timer.Schema, TimeEntry.Schema]).pipe(
+export const TimeRecord = S.Union([Timer, TimeEntry]).pipe(
   S.toTaggedUnion("_tag")
 );
 
-export type Type = typeof Schema.Type;
+export type TimeRecord = typeof TimeRecord.Type;
 
-export function isTimer(timeRecord: Type): timeRecord is Timer.Type {
+export function isTimer(timeRecord: TimeRecord): timeRecord is Timer {
   return timeRecord._tag === "Timer";
 }
 
-export function isTimeEntry(timeRecord: Type): timeRecord is TimeEntry.Type {
+export function isTimeEntry(timeRecord: TimeRecord): timeRecord is TimeEntry {
   return timeRecord._tag === "TimeEntry";
 }
-
-/* oxlint-disable import/no-self-import oxc/no-barrel-file */
-export * as TimeRecord from "./time-record";

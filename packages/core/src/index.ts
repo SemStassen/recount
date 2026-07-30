@@ -1,8 +1,8 @@
+/* oxlint-disable oxc/no-barrel-file -- Preserve namespaces */
+
 export { EntitySchema } from "./entity-schema";
 
-export { SessionContext, type SessionContextShape } from "./context";
-
-export { RepositoryError } from "./errors";
+export * as RepositoryError from "./repository-error";
 
 export {
   UserId,
@@ -15,8 +15,11 @@ export {
   TimeRecordId,
 } from "./ids";
 
-export { Email, NonEmptyTrimmedString } from "./primitives";
+export {
+  Email,
+  NonEmptyTrimmedString,
+  WorkspaceRole,
+  WorkspaceScope,
+} from "./primitives";
 
 export { generateUUID } from "./utils";
-
-export { WorkspaceRole } from "./workspace-role";
