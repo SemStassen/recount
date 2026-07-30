@@ -4,13 +4,13 @@ import {
   Authorization,
   AuthorizationDeniedError,
 } from "@recount/authorization";
+import { Database } from "@recount/db";
 import {
   ProjectId,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
-} from "@recount/core";
-import { Database } from "@recount/db";
+} from "@recount/kernel";
 import {
   CreateProject,
   Project,

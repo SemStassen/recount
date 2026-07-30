@@ -26,7 +26,8 @@
 - `apps/backend/src/index.ts` is the Bun/Effect HTTP entrypoint; `/health` is local, auth is mounted at `/api/auth/*` via Better Auth.
 - `packages/interface` is the React 19 + TanStack Router app; `packages/interface/src/main.tsx` wires `routeTree.gen.ts`.
 - `packages/ui` exports StyleX components and tokens for the interface.
-- `packages/core` owns branded IDs, primitives, `RepositoryError`, and `EntitySchema` variants (`entity`, `create`, `patch`, `draft`).
+- `packages/kernel` owns branded IDs, primitives, `RepositoryError`, and `EntitySchema` variants (`entity`, `create`, `patch`, `draft`).
+- `packages/rpc` owns versioned, browser-safe RPC request, response, and error schemas. Runtime contexts and RPC handlers do not belong there.
 - `packages/modules/*` are runtime-independent Effect domain modules; concrete persistence adapters belong in `packages/runtime-server`, and optimistic adapters belong in `packages/runtime-client`.
 - `packages/db` owns Drizzle schema and the `Database` layer; server repository layers adapt module repository services to Drizzle.
 - `packages/runtime-client` is the browser-safe optimistic runtime. It materializes commands once, predicts through an in-memory repository adapter, and reconciles authoritative transport responses.
@@ -43,11 +44,11 @@
 
 ## Architecture Notes
 
-- The target dependency direction is `@recount/core <- packages/modules/* <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior.
+- The target dependency direction is `@recount/kernel <- {packages/modules/*, @recount/rpc} <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior.
 - New domain behavior should prefer explicit operation contracts and repository-backed workflows like `ProjectCommands` over persistence-shaped methods such as `createMany`.
 - Shared modules should define ports with `Context.Service`; concrete database/cache/mail/auth implementations should be provided by runtime layers.
 - Stable caller-intent IDs are materialized before prediction and transport. Generic command IDs and durable mutation receipts are deferred; see `docs/shared-core-architecture.md` before changing command semantics.
-- Use Effect schema/model patterns already in `packages/core` and modules rather than introducing parallel validation or error vocabularies.
+- Use Effect schema/model patterns already in `packages/kernel` and modules rather than introducing parallel validation or error vocabularies.
 
 ## Agent skills
 

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProjectId, RepositoryError, WorkspaceId } from "@recount/core";
+import { ProjectId, RepositoryError, WorkspaceId } from "@recount/kernel";
 import {
   Project,
   ProjectAssignments,

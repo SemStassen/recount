@@ -1,4 +1,4 @@
-import { ProjectId } from "@recount/core";
+import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export class ProjectAlreadyExistsError extends Schema.TaggedErrorClass<ProjectAlreadyExistsError>()(

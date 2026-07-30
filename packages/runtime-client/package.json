@@ -12,7 +12,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@recount/core": "workspace:*",
+    "@recount/kernel": "workspace:*",
     "@recount/project": "workspace:*",
     "@recount/time-tracking": "workspace:*",
     "effect": "catalog:effect"

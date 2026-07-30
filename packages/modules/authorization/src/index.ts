@@ -1,4 +1,4 @@
-import type { WorkspaceRole } from "@recount/core";
+import type { WorkspaceRole } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
 
 export type Permission = typeof Permission.Type;

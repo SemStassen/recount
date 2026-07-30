@@ -1,4 +1,4 @@
-import type { RepositoryError } from "@recount/core";
+import type { RepositoryError } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 

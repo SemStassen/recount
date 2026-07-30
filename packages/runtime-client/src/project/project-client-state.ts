@@ -1,4 +1,4 @@
-import { RepositoryError } from "@recount/core";
+import { RepositoryError } from "@recount/kernel";
 import {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,

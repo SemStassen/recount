@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { NonEmptyTrimmedString } from "@recount/core";
+import { NonEmptyTrimmedString } from "@recount/kernel";
 import { Schema } from "effect";
 
 const decode = Schema.decodeUnknownSync(NonEmptyTrimmedString);

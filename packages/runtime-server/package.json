@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@recount/authorization": "workspace:*",
-    "@recount/core": "workspace:*",
     "@recount/db": "workspace:*",
+    "@recount/kernel": "workspace:*",
     "@recount/project": "workspace:*",
     "@recount/time-tracking": "workspace:*",
     "drizzle-orm": "catalog:",

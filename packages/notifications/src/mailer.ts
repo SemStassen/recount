@@ -1,4 +1,8 @@
-import type { Email, WorkspaceId, WorkspaceInvitationId } from "@recount/core";
+import type {
+  Email,
+  WorkspaceId,
+  WorkspaceInvitationId,
+} from "@recount/kernel";
 import { Layer, Context, Effect } from "effect";
 
 interface MailerShape {

@@ -1,4 +1,4 @@
-import type { RepositoryError } from "@recount/core";
+import type { RepositoryError } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { UserRepository } from "./user-repository.service";

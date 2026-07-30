@@ -10,8 +10,8 @@
   },
   "scripts": {},
   "dependencies": {
-    "@recount/core": "workspace:*",
     "@recount/db": "workspace:*",
+    "@recount/kernel": "workspace:*",
     "@recount/notifications": "workspace:*",
     "better-auth": "catalog:",
     "effect": "catalog:effect"

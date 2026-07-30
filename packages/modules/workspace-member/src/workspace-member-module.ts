@@ -1,4 +1,4 @@
-import type { RepositoryError } from "@recount/core";
+import type { RepositoryError } from "@recount/kernel";
 import { Effect, Context, Layer, Schema } from "effect";
 
 import { WorkspaceMemberRepository } from "./workspace-member-repository.service";

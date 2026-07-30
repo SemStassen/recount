@@ -3,7 +3,7 @@ import type {
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
-} from "@recount/core";
+} from "@recount/kernel";
 import { CreateProject, UpdateProject } from "@recount/project";
 import type { Project } from "@recount/project";
 import {

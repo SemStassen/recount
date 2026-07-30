@@ -5,7 +5,7 @@ import {
   Permission,
   Permissions,
 } from "@recount/authorization";
-import { WorkspaceRole } from "@recount/core";
+import { WorkspaceRole } from "@recount/kernel";
 import { Effect, Result, Schema } from "effect";
 
 const projectPermissions = Object.values(Permissions.Project);

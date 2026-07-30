@@ -1,5 +1,5 @@
-import { ProjectId, RepositoryError } from "@recount/core";
 import { Database, projectsTable } from "@recount/db";
+import { ProjectId, RepositoryError } from "@recount/kernel";
 import {
   Project,
   ProjectAlreadyExistsError,

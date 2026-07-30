@@ -10,7 +10,7 @@
   },
   "scripts": {},
   "dependencies": {
-    "@recount/core": "workspace:*",
+    "@recount/kernel": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

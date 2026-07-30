@@ -1,4 +1,4 @@
-import type { WorkspaceId } from "@recount/core";
+import type { WorkspaceId } from "@recount/kernel";
 import type { ProjectAlreadyExistsError } from "@recount/project";
 import {
   Project,

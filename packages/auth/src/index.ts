@@ -1,5 +1,5 @@
-import { Email } from "@recount/core";
 import { Database } from "@recount/db";
+import { Email } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, emailOTP } from "better-auth/plugins";

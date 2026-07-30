@@ -110,17 +110,25 @@ Shared packages represent coarse business capabilities, not entities.
 
 Project is not owned by TimeTracking. A Time Record may be assigned to a Project, but Project metadata, billability defaults, and future reporting/billing concerns need their own module interface. TimeTracking does not own Project writes.
 
-Shared capabilities should normally depend only on `@recount/core` and their own model. Cross-capability execution is composed in runtimes. If a concrete cross-capability business decision must be predicted by the client and enforced by the server, extract that one deterministic workflow when it appears rather than creating a speculative shared orchestration tier.
+Shared capabilities should normally depend only on `@recount/kernel` and their own model. Cross-capability execution is composed in runtimes. If a concrete cross-capability business decision must be predicted by the client and enforced by the server, extract that one deterministic workflow when it appears rather than creating a speculative shared orchestration tier.
 
 ## Package Structure
 
 ```text
 packages/
-  core/
+  kernel/
     src/
       ids.ts
       primitives.ts
       entity-schema.ts
+
+  rpc/
+    src/
+      v1/
+        index.ts
+        errors.ts
+        projects.ts
+        time-tracking.ts
 
   modules/
     workspace-management/
@@ -183,6 +191,17 @@ packages/
 
   interface/
 ```
+
+`@recount/kernel` is the low-level module for stable identifiers, primitives,
+schema machinery, and generic repository failures. It contains no workflows,
+runtime contexts, transport contracts, or adapters.
+
+`@recount/rpc/v1` is the versioned RPC module for caller intent and wire
+outcomes. Workspace-scoped mutation payloads contain only operation intent. The
+backend RPC adapter reads the explicit, untrusted Workspace selector from
+request metadata, and Workspace middleware resolves it into the request-scoped
+`WorkspaceContext`. Authentication and Workspace membership resolution remain
+behind the runtime-server seam.
 
 Do not create packages per operation, repository, adapter, or storage table. A package must present a deep module interface that callers can understand without learning its internal operation files.
 
@@ -285,7 +304,7 @@ The names align, but the interfaces are not falsely identical:
 
 The generated Effect RPC or HTTP client is a transport adapter behind the client runtime. Calling it directly bypasses optimistic behavior and response reconciliation.
 
-Transport keeps one explicit method per capability command. Protocol adapters normalize their header, body, or other transport input into one explicit, untrusted `WorkspaceId` selector. Protocol-specific middleware authenticates the Session and provides `SessionContext`, then resolves the User's Workspace Member and provides the trusted request-start snapshot as `WorkspaceContext` in the request Effect that invokes `ProjectManagementFlows`. A handler passes the command schema's typed `Encoded` payload to the corresponding flow method. Each method yields only the contexts its implementation needs, decodes the payload with `Schema.decodeEffect`, enforces operation-specific authorization, opens the authoritative transaction, coordinates required cross-capability invariants through named public services, and invokes `ProjectCommands`. Mutable-data authorization joins the transaction when it must be atomic with the write. There is no capability-wide Command union because no generic dispatcher consumes one, and protocol handlers only extract requests and encode typed Effect results. Project reads are deliberately excluded until the sync-engine read path is designed.
+Transport keeps one explicit method per capability command. The backend RPC adapter normalizes a per-request header into one explicit, untrusted `WorkspaceId` selector. Protocol-specific middleware authenticates the Session and provides `SessionContext`, then resolves the User's Workspace Member and provides the trusted request-start snapshot as `WorkspaceContext` in the request Effect that invokes `ProjectManagementFlows`. Workspace-scoped RPC payloads contain operation intent but no duplicate `workspaceId`. A handler passes the command schema's typed `Encoded` payload to the corresponding flow method. Each method yields only the contexts its implementation needs, decodes the payload with `Schema.decodeEffect`, enforces operation-specific authorization, opens the authoritative transaction, coordinates required cross-capability invariants through named public services, and invokes `ProjectCommands`. Mutable-data authorization joins the transaction when it must be atomic with the write. There is no capability-wide Command union because no generic dispatcher consumes one, and protocol handlers only extract requests and encode typed Effect results. Project reads are deliberately excluded until the sync-engine read path is designed.
 
 Use one method per semantic operation. Do not create methods per field, a public generic command dispatcher, or a global mediator. `updateProject({ patch })` is one operation; `renameProject` and `changeProjectBillability` are not separate methods unless their behavior, authorization, or consequences become genuinely different.
 
@@ -400,7 +419,7 @@ The following is illustrative Effect 4 code. Exact entity helpers can follow the
 
 ```ts
 import { DateTime, Effect, Option, Schema } from "effect";
-import { ProjectId, TimeRecordId, WorkspaceMemberId } from "@recount/core";
+import { ProjectId, TimeRecordId, WorkspaceMemberId } from "@recount/kernel";
 
 export const Input = Schema.Struct({
   timeRecordId: Schema.optionalKey(TimeRecordId),
@@ -799,7 +818,7 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 These were discovered while validating the model and are separate implementation work:
 
-- Protocol adapters still need composable authentication and Workspace-scoping middleware. Authentication must provide `SessionContext`; Workspace scoping must consume it plus a normalized, explicit `WorkspaceId` selector, resolve a trusted Workspace Member snapshot, and provide `WorkspaceContext` for each request.
+- Protocol adapters still need composable authentication and Workspace-scoping middleware. Authentication must provide `SessionContext`; Workspace scoping must consume it plus a normalized, explicit `WorkspaceId` selector from request metadata, resolve a trusted Workspace Member snapshot, and provide `WorkspaceContext` for each request.
 - Workspace Member persistence still needs to enforce uniqueness for one participation per `(workspaceId, userId)` when its table and runtime-server adapter are introduced.
 - The existing `workspace` and `workspace-member` repository-backed module packages should move toward the same Facade/export pattern as Project when implementation begins.
 

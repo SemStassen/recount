@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { RepositoryError } from "@recount/core";
+import { RepositoryError } from "@recount/kernel";
 import {
   ProjectAssignments,
   ProjectNotFoundError,

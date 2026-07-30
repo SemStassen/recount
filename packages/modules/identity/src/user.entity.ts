@@ -1,4 +1,4 @@
-import { Email, EntitySchema, UserId } from "@recount/core";
+import { Email, EntitySchema, UserId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export class User extends EntitySchema.Class<User>("User")({

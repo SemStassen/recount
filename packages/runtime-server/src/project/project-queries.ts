@@ -1,5 +1,5 @@
-import type { RepositoryError } from "@recount/core";
 import { Database, projectsTable } from "@recount/db";
+import type { RepositoryError } from "@recount/kernel";
 import { Project, ProjectScope } from "@recount/project";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";

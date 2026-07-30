@@ -4,7 +4,7 @@ import {
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
-} from "@recount/core";
+} from "@recount/kernel";
 import {
   startTimer,
   createTimeEntry,

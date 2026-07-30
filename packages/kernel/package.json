@@ -1,5 +1,5 @@
 {
-  "name": "@recount/core",
+  "name": "@recount/kernel",
   "private": true,
   "type": "module",
   "imports": {

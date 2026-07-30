@@ -2,7 +2,7 @@ import type {
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
-} from "@recount/core";
+} from "@recount/kernel";
 import { Context } from "effect";
 
 export interface WorkspaceContextShape {

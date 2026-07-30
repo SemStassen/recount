@@ -4,7 +4,7 @@ import {
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
-} from "@recount/core";
+} from "@recount/kernel";
 import { ProjectAlreadyExistsError, createProject } from "@recount/project";
 import { startTimer } from "@recount/time-tracking";
 import { Deferred, Effect, Fiber, Layer, Ref, Result, Schema } from "effect";

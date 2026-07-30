@@ -1,4 +1,4 @@
-import { generateUUID, TimeRecordId } from "@recount/core";
+import { generateUUID, TimeRecordId } from "@recount/kernel";
 import { Effect } from "effect";
 import * as S from "effect/Schema";
 

@@ -1,5 +1,5 @@
-import { RepositoryError, TimeRecordId } from "@recount/core";
 import { Database, timeRecordTable } from "@recount/db";
+import { RepositoryError, TimeRecordId } from "@recount/kernel";
 import type { Timer, TimeRecord } from "@recount/time-tracking";
 import {
   TimeRecordScope,

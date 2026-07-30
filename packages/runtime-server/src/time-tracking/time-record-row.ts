@@ -1,10 +1,10 @@
+import { timeRecordTable } from "@recount/db";
 import {
   ProjectId,
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
-} from "@recount/core";
-import { timeRecordTable } from "@recount/db";
+} from "@recount/kernel";
 import { TimeRecord, isTimer } from "@recount/time-tracking";
 import { createSelectSchema } from "drizzle-orm/effect-schema";
 import {

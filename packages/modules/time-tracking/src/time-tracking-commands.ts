@@ -1,4 +1,4 @@
-import { RepositoryError, TimeRecordId } from "@recount/core";
+import { RepositoryError, TimeRecordId } from "@recount/kernel";
 import { ProjectAssignments } from "@recount/project";
 import type { ProjectNotFoundError } from "@recount/project";
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";

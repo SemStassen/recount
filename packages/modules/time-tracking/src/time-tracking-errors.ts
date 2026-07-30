@@ -1,4 +1,4 @@
-import { TimeRecordId, WorkspaceMemberId } from "@recount/core";
+import { TimeRecordId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export class TimeRecordNotFoundError extends Schema.TaggedErrorClass<TimeRecordNotFoundError>()(
