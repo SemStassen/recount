@@ -28,22 +28,24 @@ export class ProjectManagementFlows extends Context.Service<ProjectManagementFlo
         createProject: (payload: typeof CreateProject.Command.Encoded) =>
           Effect.gen(function* () {
             const workspace = yield* WorkspaceContext;
-            const scope = { workspaceId: workspace.workspaceId };
+            const scope = { workspaceId: workspace.workspace.id };
             return yield* executeCommand({
               schema: CreateProject.Command,
               payload,
-              authorizeRequest: () => requireProjectManagement(workspace.role),
+              authorizeRequest: () =>
+                requireProjectManagement(workspace.workspaceMember.role),
               execute: (command) => projectCommands.create({ scope, command }),
             });
           }),
         updateProject: (payload: typeof UpdateProject.Command.Encoded) =>
           Effect.gen(function* () {
             const workspace = yield* WorkspaceContext;
-            const scope = { workspaceId: workspace.workspaceId };
+            const scope = { workspaceId: workspace.workspace.id };
             return yield* executeCommand({
               schema: UpdateProject.Command,
               payload,
-              authorizeRequest: () => requireProjectManagement(workspace.role),
+              authorizeRequest: () =>
+                requireProjectManagement(workspace.workspaceMember.role),
               execute: (command) => projectCommands.update({ scope, command }),
             });
           }),
