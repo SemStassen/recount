@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { TimeRecordId } from "@recount/core";
+import { TimeRecordId } from "@recount/kernel";
 import { ProjectAssignments, ProjectNotFoundError } from "@recount/project";
 import type {
   CreateTimeEntry,

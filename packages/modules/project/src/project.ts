@@ -4,7 +4,7 @@ import {
   ProjectId,
   WorkspaceId,
   WorkspaceScope,
-} from "@recount/core";
+} from "@recount/kernel";
 import { Effect } from "effect";
 import * as S from "effect/Schema";
 

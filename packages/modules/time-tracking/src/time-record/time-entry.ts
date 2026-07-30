@@ -3,7 +3,7 @@ import {
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
-} from "@recount/core";
+} from "@recount/kernel";
 import type { Effect } from "effect";
 import { DateTime } from "effect";
 import * as S from "effect/Schema";

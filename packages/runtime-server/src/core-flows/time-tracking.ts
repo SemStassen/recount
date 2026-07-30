@@ -1,5 +1,5 @@
 import { Authorization, Permissions } from "@recount/authorization";
-import type { WorkspaceRole } from "@recount/core";
+import type { WorkspaceRole } from "@recount/kernel";
 import {
   CreateTimeEntry,
   DeleteTimeEntry,

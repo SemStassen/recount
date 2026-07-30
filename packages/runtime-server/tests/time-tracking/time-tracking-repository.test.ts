@@ -1,11 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
+import { Database } from "@recount/db";
 import {
   RepositoryError,
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
-} from "@recount/core";
-import { Database } from "@recount/db";
+} from "@recount/kernel";
 import {
   TimeEntry,
   TimeRecordNotFoundError,

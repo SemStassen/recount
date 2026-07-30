@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { UserId, WorkspaceId, WorkspaceRole } from "@recount/core";
+import { UserId, WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import {
   WorkspaceMember,
   WorkspaceMemberModule,

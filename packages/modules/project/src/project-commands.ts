@@ -1,5 +1,5 @@
-import { NonEmptyTrimmedString, ProjectId } from "@recount/core";
-import type { RepositoryError } from "@recount/core";
+import { NonEmptyTrimmedString, ProjectId } from "@recount/kernel";
+import type { RepositoryError } from "@recount/kernel";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import {

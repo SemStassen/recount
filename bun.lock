@@ -36,8 +36,8 @@
     "packages/auth": {
       "name": "@recount/auth",
       "dependencies": {
-        "@recount/core": "workspace:*",
         "@recount/db": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "@recount/notifications": "workspace:*",
         "better-auth": "catalog:",
         "effect": "catalog:effect",
@@ -49,17 +49,6 @@
     "packages/config": {
       "name": "@recount/config",
       "version": "0.0.0",
-    },
-    "packages/core": {
-      "name": "@recount/core",
-      "dependencies": {
-        "effect": "catalog:effect",
-        "uuid": "^14.0.1",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-        "@recount/config": "workspace:*",
-      },
     },
     "packages/db": {
       "name": "@recount/db",
@@ -112,10 +101,21 @@
         "vite-plus": "catalog:",
       },
     },
+    "packages/kernel": {
+      "name": "@recount/kernel",
+      "dependencies": {
+        "effect": "catalog:effect",
+        "uuid": "^14.0.1",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+        "@recount/config": "workspace:*",
+      },
+    },
     "packages/modules/authorization": {
       "name": "@recount/authorization",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -126,7 +126,7 @@
     "packages/modules/identity": {
       "name": "@recount/identity",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -136,7 +136,7 @@
     "packages/modules/project": {
       "name": "@recount/project",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -147,7 +147,7 @@
     "packages/modules/time-tracking": {
       "name": "@recount/time-tracking",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "@recount/project": "workspace:*",
         "effect": "catalog:effect",
       },
@@ -159,7 +159,7 @@
     "packages/modules/workspace": {
       "name": "@recount/workspace",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -169,7 +169,7 @@
     "packages/modules/workspace-member": {
       "name": "@recount/workspace-member",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -180,7 +180,17 @@
     "packages/notifications": {
       "name": "@recount/notifications",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@recount/config": "workspace:*",
+      },
+    },
+    "packages/rpc": {
+      "name": "@recount/rpc",
+      "dependencies": {
+        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -190,7 +200,7 @@
     "packages/runtime-client": {
       "name": "@recount/runtime-client",
       "dependencies": {
-        "@recount/core": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "@recount/project": "workspace:*",
         "@recount/time-tracking": "workspace:*",
         "effect": "catalog:effect",
@@ -204,8 +214,8 @@
       "name": "@recount/runtime-server",
       "dependencies": {
         "@recount/authorization": "workspace:*",
-        "@recount/core": "workspace:*",
         "@recount/db": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "@recount/project": "workspace:*",
         "@recount/time-tracking": "workspace:*",
         "drizzle-orm": "catalog:",
@@ -609,17 +619,19 @@
 
     "@recount/config": ["@recount/config@workspace:packages/config"],
 
-    "@recount/core": ["@recount/core@workspace:packages/core"],
-
     "@recount/db": ["@recount/db@workspace:packages/db"],
 
     "@recount/identity": ["@recount/identity@workspace:packages/modules/identity"],
 
     "@recount/interface": ["@recount/interface@workspace:packages/interface"],
 
+    "@recount/kernel": ["@recount/kernel@workspace:packages/kernel"],
+
     "@recount/notifications": ["@recount/notifications@workspace:packages/notifications"],
 
     "@recount/project": ["@recount/project@workspace:packages/modules/project"],
+
+    "@recount/rpc": ["@recount/rpc@workspace:packages/rpc"],
 
     "@recount/runtime-client": ["@recount/runtime-client@workspace:packages/runtime-client"],
 

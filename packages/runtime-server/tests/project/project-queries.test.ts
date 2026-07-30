@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-/* oxlint-disable typescript/no-unsafe-type-assertion */
-import { ProjectId, RepositoryError, WorkspaceId } from "@recount/core";
 import { Database } from "@recount/db";
+/* oxlint-disable typescript/no-unsafe-type-assertion */
+import { ProjectId, RepositoryError, WorkspaceId } from "@recount/kernel";
 import { Project } from "@recount/project";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";

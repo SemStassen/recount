@@ -1,4 +1,4 @@
-import { generateUUID, ProjectId, WorkspaceId } from "@recount/core";
+import { generateUUID, ProjectId, WorkspaceId } from "@recount/kernel";
 import { Project, ProjectCommands, ProjectRepository } from "@recount/project";
 import { Layer } from "effect";
 

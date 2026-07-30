@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProjectId, RepositoryError } from "@recount/core";
+import { ProjectId, RepositoryError } from "@recount/kernel";
 import {
   CreateProject,
   ProjectAlreadyExistsError,

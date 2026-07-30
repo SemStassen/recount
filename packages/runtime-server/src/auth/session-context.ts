@@ -1,4 +1,4 @@
-import type { SessionId, UserId } from "@recount/core";
+import type { SessionId, UserId } from "@recount/kernel";
 import { Context } from "effect";
 
 export interface SessionContextShape {

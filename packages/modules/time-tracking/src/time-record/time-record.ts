@@ -1,4 +1,4 @@
-import { WorkspaceMemberId, WorkspaceScope } from "@recount/core";
+import { WorkspaceMemberId, WorkspaceScope } from "@recount/kernel";
 import * as S from "effect/Schema";
 
 import { TimeEntry } from "./time-entry";

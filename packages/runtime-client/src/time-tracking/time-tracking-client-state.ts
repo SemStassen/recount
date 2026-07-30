@@ -1,4 +1,4 @@
-import { RepositoryError } from "@recount/core";
+import { RepositoryError } from "@recount/kernel";
 import { ProjectAssignments } from "@recount/project";
 import type {
   CreateTimeEntry,

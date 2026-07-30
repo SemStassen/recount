@@ -12,7 +12,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@recount/core": "workspace:*",
+    "@recount/kernel": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

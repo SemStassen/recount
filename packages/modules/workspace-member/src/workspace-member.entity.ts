@@ -4,7 +4,7 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
-} from "@recount/core";
+} from "@recount/kernel";
 import { Schema } from "effect";
 
 export class WorkspaceMember extends EntitySchema.Class<WorkspaceMember>(

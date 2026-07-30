@@ -4,14 +4,14 @@ import {
   AuthorizationDeniedError,
   Permissions,
 } from "@recount/authorization";
+import { Database } from "@recount/db";
 import {
   ProjectId,
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
-} from "@recount/core";
-import { Database } from "@recount/db";
+} from "@recount/kernel";
 import {
   startTimer,
   createTimeEntry,
