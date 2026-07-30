@@ -17,17 +17,17 @@ export const Permissions = {
 } as const;
 
 const permissionsByRole = {
-  Owner: new Set<Permission>([
+  owner: new Set<Permission>([
     Permissions.Project.View,
     Permissions.Project.Manage,
     Permissions.TimeTracking.ManageOwn,
   ]),
-  Admin: new Set<Permission>([
+  admin: new Set<Permission>([
     Permissions.Project.View,
     Permissions.Project.Manage,
     Permissions.TimeTracking.ManageOwn,
   ]),
-  Member: new Set<Permission>([
+  member: new Set<Permission>([
     Permissions.Project.View,
     Permissions.TimeTracking.ManageOwn,
   ]),

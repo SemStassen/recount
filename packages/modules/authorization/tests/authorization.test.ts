@@ -18,7 +18,7 @@ const requireAs = (role: WorkspaceRole, permission: Permission) =>
   }).pipe(Effect.provide(Authorization.layer));
 
 describe("Authorization", () => {
-  for (const role of ["Owner", "Admin"] as const) {
+  for (const role of ["owner", "admin"] as const) {
     it.effect(`${role} can manage Projects`, () =>
       Effect.forEach(
         projectPermissions,
@@ -30,7 +30,7 @@ describe("Authorization", () => {
 
   it.effect("Member can list Projects only", () =>
     Effect.gen(function* () {
-      const role = WorkspaceRole.make("Member");
+      const role = WorkspaceRole.make("member");
       yield* requireAs(role, Permissions.Project.View);
 
       for (const permission of projectPermissions) {
@@ -48,7 +48,7 @@ describe("Authorization", () => {
     })
   );
 
-  for (const role of ["Owner", "Admin", "Member"] as const) {
+  for (const role of ["owner", "admin", "member"] as const) {
     it.effect(`${role} can manage own Time Records`, () =>
       requireAs(WorkspaceRole.make(role), ownTimePermission)
     );
@@ -58,7 +58,7 @@ describe("Authorization", () => {
     Effect.gen(function* () {
       const permission = Permission.make("time-record:manage-others");
       const result = yield* requireAs(
-        WorkspaceRole.make("Owner"),
+        WorkspaceRole.make("owner"),
         permission
       ).pipe(Effect.result);
 

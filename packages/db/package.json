@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@effect/sql-pg": "catalog:effect",
+    "@recount/kernel": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:effect",
     "pg": "^8.22.0"

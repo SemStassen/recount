@@ -14,8 +14,10 @@
     "@recount/auth": "workspace:*",
     "@recount/authorization": "workspace:*",
     "@recount/db": "workspace:*",
+    "@recount/kernel": "workspace:*",
     "@recount/notifications": "workspace:*",
     "@recount/project": "workspace:*",
+    "@recount/rpc": "workspace:*",
     "@recount/runtime-server": "workspace:*",
     "@recount/time-tracking": "workspace:*",
     "effect": "catalog:effect"
