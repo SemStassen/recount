@@ -4,7 +4,12 @@ import {
   Authorization,
   AuthorizationDeniedError,
 } from "@recount/authorization";
-import { ProjectId, WorkspaceId, WorkspaceRole } from "@recount/core";
+import {
+  ProjectId,
+  WorkspaceId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/core";
 import { Database } from "@recount/db";
 import {
   CreateProject,
@@ -30,11 +35,18 @@ const ownerRole = WorkspaceRole.make("Owner");
 const memberRole = WorkspaceRole.make("Member");
 const adminRole = WorkspaceRole.make("Admin");
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000006");
+const workspaceMemberId = decode(WorkspaceMemberId)(
+  "01890f47-7c00-7000-8000-000000000007"
+);
 
 const makeWorkspaceContext = (
   role = ownerRole,
   selectedWorkspaceId = workspaceId
-) => WorkspaceContext.of({ workspaceId: selectedWorkspaceId, role });
+) =>
+  WorkspaceContext.of({
+    workspace: { id: selectedWorkspaceId },
+    workspaceMember: { id: workspaceMemberId, role },
+  });
 
 const makeProject = (input: {
   readonly workspaceId?: Project["workspaceId"];

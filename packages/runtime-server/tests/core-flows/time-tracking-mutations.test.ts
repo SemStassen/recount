@@ -26,7 +26,6 @@ import type { TimeRecordScope } from "@recount/time-tracking";
 import { DateTime, Effect, Layer, Ref, Result, Schema } from "effect";
 
 import { WorkspaceContext } from "../../src/auth/workspace-context";
-import { WorkspaceMemberContext } from "../../src/auth/workspace-member-context";
 import { TimeTrackingFlows } from "../../src/core-flows/time-tracking";
 
 const decode = Schema.decodeUnknownSync;
@@ -198,13 +197,12 @@ const makeFixture = ({
       Layer.succeed(
         WorkspaceContext,
         WorkspaceContext.of({
-          workspaceId,
-          role: WorkspaceRole.make("Member"),
+          workspace: { id: workspaceId },
+          workspaceMember: {
+            id: workspaceMemberId,
+            role: WorkspaceRole.make("Member"),
+          },
         })
-      ),
-      Layer.succeed(
-        WorkspaceMemberContext,
-        WorkspaceMemberContext.of({ workspaceMemberId })
       )
     );
 

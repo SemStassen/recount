@@ -1,9 +1,18 @@
-import type { WorkspaceId, WorkspaceRole } from "@recount/core";
+import type {
+  WorkspaceId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/core";
 import { Context } from "effect";
 
 export interface WorkspaceContextShape {
-  readonly workspaceId: WorkspaceId;
-  readonly role: WorkspaceRole;
+  readonly workspace: {
+    readonly id: WorkspaceId;
+  };
+  readonly workspaceMember: {
+    readonly id: WorkspaceMemberId;
+    readonly role: WorkspaceRole;
+  };
 }
 
 export class WorkspaceContext extends Context.Service<
