@@ -818,8 +818,8 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 These were discovered while validating the model and are separate implementation work:
 
-- Protocol adapters still need composable authentication and Workspace-scoping middleware. Authentication must provide `SessionContext`; Workspace scoping must consume it plus a normalized, explicit `WorkspaceId` selector from request metadata, resolve a trusted Workspace Member snapshot, and provide `WorkspaceContext` for each request.
-- Workspace Member persistence still needs to enforce uniqueness for one participation per `(workspaceId, userId)` when its table and runtime-server adapter are introduced.
+- The RPC transport still needs handlers and an HTTP route. Its authentication and Workspace-scoping middleware are implemented and attached to the backend RPC group: authentication provides `SessionContext`, then Workspace scoping consumes it plus the `x-recount-workspace-id` request header and uses the runtime-server resolver to provide `WorkspaceContext`.
+- Workspace Member persistence now declares uniqueness for one participation per `(workspaceId, userId)` and stores the Workspace Role as `Owner`, `Admin`, or `Member`, defaulting new rows to `Member`.
 - The existing `workspace` and `workspace-member` repository-backed module packages should move toward the same Facade/export pattern as Project when implementation begins.
 
 ## References

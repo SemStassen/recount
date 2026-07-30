@@ -17,13 +17,13 @@ describe("WorkspaceMember", () => {
       const workspaceMember = yield* WorkspaceMember.create.makeEffect({
         userId,
         workspaceId,
-        role: WorkspaceRole.make("Owner"),
+        role: WorkspaceRole.make("owner"),
         displayName: "Sem",
       });
 
       assert.strictEqual(workspaceMember.userId, userId);
       assert.strictEqual(workspaceMember.workspaceId, workspaceId);
-      assert.strictEqual(workspaceMember.role, "Owner");
+      assert.strictEqual(workspaceMember.role, "owner");
     })
   );
 
@@ -44,13 +44,13 @@ describe("WorkspaceMember", () => {
       const workspaceMember = yield* workspaceMembers.create({
         userId,
         workspaceId,
-        role: WorkspaceRole.make("Member"),
+        role: WorkspaceRole.make("member"),
         displayName: "Sem",
       });
 
       assert.isTrue(Schema.is(WorkspaceMember.fields.id)(workspaceMember.id));
       assert.strictEqual(workspaceMember.userId, userId);
-      assert.strictEqual(workspaceMember.role, "Member");
+      assert.strictEqual(workspaceMember.role, "member");
     }).pipe(Effect.provide(layer));
   });
 });

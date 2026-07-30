@@ -10,5 +10,9 @@ export {
   WorkspaceContext,
   type WorkspaceContextShape,
 } from "./auth/workspace-context";
+export {
+  WorkspaceContextResolver,
+  WorkspaceAccessDeniedError,
+} from "./auth/workspace-context-resolver";
 export { ProjectRepositoryLayer } from "./project/project-repository";
 export { TimeTrackingRepositoryLayer } from "./time-tracking/time-tracking-repository";

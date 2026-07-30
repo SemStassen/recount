@@ -17,7 +17,7 @@ export const NonEmptyTrimmedString = Schema.Trim.check(
 ).annotate({ identifier: "NonEmptyTrimmedString" });
 
 export type WorkspaceRole = typeof WorkspaceRole.Type;
-export const WorkspaceRole = Schema.Literals(["Owner", "Admin", "Member"]);
+export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceScope = typeof WorkspaceScope.Type;
 export const WorkspaceScope = Schema.Struct({

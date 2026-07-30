@@ -14,8 +14,9 @@ import {
 export * from "./errors";
 export * from "./projects";
 export * from "./time-tracking";
+export * from "./workspace";
 
-export class RecountRpcs extends RpcGroup.make(
+export class AppRpcs extends RpcGroup.make(
   CreateProject,
   UpdateProject,
   StartTimer,

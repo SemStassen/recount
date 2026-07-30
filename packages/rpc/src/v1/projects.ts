@@ -2,7 +2,14 @@ import { NonEmptyTrimmedString, ProjectId, WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc } from "effect/unstable/rpc";
 
-import { ProjectCreateErrors, ProjectUpdateErrors } from "./errors";
+import {
+  BadRequestError,
+  ForbiddenError,
+  InternalServerError,
+  ProjectAlreadyExistsError,
+  ProjectNotFoundError,
+  UnauthorizedError,
+} from "./errors";
 
 export type Project = typeof Project.Type;
 export const Project = Schema.Struct({
@@ -22,7 +29,13 @@ export const CreateProjectPayload = Schema.Struct({
 export const CreateProject = Rpc.make("v1/projects/create", {
   payload: CreateProjectPayload,
   success: Project,
-  error: ProjectCreateErrors,
+  error: Schema.Union([
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+    InternalServerError,
+    ProjectAlreadyExistsError,
+  ]),
 });
 
 export type UpdateProjectPayload = typeof UpdateProjectPayload.Type;
@@ -37,5 +50,11 @@ export const UpdateProjectPayload = Schema.Struct({
 export const UpdateProject = Rpc.make("v1/projects/update", {
   payload: UpdateProjectPayload,
   success: Project,
-  error: ProjectUpdateErrors,
+  error: Schema.Union([
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+    InternalServerError,
+    ProjectNotFoundError,
+  ]),
 });

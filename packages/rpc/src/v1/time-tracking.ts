@@ -8,11 +8,14 @@ import { Schema } from "effect";
 import { Rpc } from "effect/unstable/rpc";
 
 import {
-  CreateTimeEntryErrors,
-  DeleteTimeEntryErrors,
-  StartTimerErrors,
-  StopTimerErrors,
-  UpdateTimeEntryErrors,
+  BadRequestError,
+  ForbiddenError,
+  InternalServerError,
+  ProjectNotFoundError,
+  TimeEntryExpectedError,
+  TimeRecordNotFoundError,
+  TimerAlreadyRunningError,
+  UnauthorizedError,
 } from "./errors";
 
 export type Timer = typeof Timer.Type;
@@ -44,7 +47,14 @@ export const StartTimerPayload = Schema.Struct({
 export const StartTimer = Rpc.make("v1/time-records/start-timer", {
   payload: StartTimerPayload,
   success: Timer,
-  error: StartTimerErrors,
+  error: Schema.Union([
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+    InternalServerError,
+    ProjectNotFoundError,
+    TimerAlreadyRunningError,
+  ]),
 });
 
 export type StopTimerPayload = typeof StopTimerPayload.Type;
@@ -56,7 +66,13 @@ export const StopTimerPayload = Schema.Struct({
 export const StopTimer = Rpc.make("v1/time-records/stop-timer", {
   payload: StopTimerPayload,
   success: TimeEntry,
-  error: StopTimerErrors,
+  error: Schema.Union([
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+    InternalServerError,
+    TimeRecordNotFoundError,
+  ]),
 });
 
 export type CreateTimeEntryPayload = typeof CreateTimeEntryPayload.Type;
@@ -70,7 +86,13 @@ export const CreateTimeEntryPayload = Schema.Struct({
 export const CreateTimeEntry = Rpc.make("v1/time-records/create-time-entry", {
   payload: CreateTimeEntryPayload,
   success: TimeEntry,
-  error: CreateTimeEntryErrors,
+  error: Schema.Union([
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+    InternalServerError,
+    ProjectNotFoundError,
+  ]),
 });
 
 export type UpdateTimeEntryPayload = typeof UpdateTimeEntryPayload.Type;
@@ -86,7 +108,15 @@ export const UpdateTimeEntryPayload = Schema.Struct({
 export const UpdateTimeEntry = Rpc.make("v1/time-records/update-time-entry", {
   payload: UpdateTimeEntryPayload,
   success: TimeEntry,
-  error: UpdateTimeEntryErrors,
+  error: Schema.Union([
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+    InternalServerError,
+    ProjectNotFoundError,
+    TimeRecordNotFoundError,
+    TimeEntryExpectedError,
+  ]),
 });
 
 export type DeleteTimeEntryPayload = typeof DeleteTimeEntryPayload.Type;
@@ -97,5 +127,12 @@ export const DeleteTimeEntryPayload = Schema.Struct({
 export const DeleteTimeEntry = Rpc.make("v1/time-records/delete-time-entry", {
   payload: DeleteTimeEntryPayload,
   success: TimeEntry,
-  error: DeleteTimeEntryErrors,
+  error: Schema.Union([
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+    InternalServerError,
+    TimeRecordNotFoundError,
+    TimeEntryExpectedError,
+  ]),
 });

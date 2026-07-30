@@ -23,8 +23,10 @@
         "@recount/auth": "workspace:*",
         "@recount/authorization": "workspace:*",
         "@recount/db": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "@recount/notifications": "workspace:*",
         "@recount/project": "workspace:*",
+        "@recount/rpc": "workspace:*",
         "@recount/runtime-server": "workspace:*",
         "@recount/time-tracking": "workspace:*",
         "effect": "catalog:effect",
@@ -54,6 +56,7 @@
       "name": "@recount/db",
       "dependencies": {
         "@effect/sql-pg": "catalog:effect",
+        "@recount/kernel": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:effect",
         "pg": "^8.22.0",

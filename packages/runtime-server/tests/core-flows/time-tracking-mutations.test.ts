@@ -200,7 +200,7 @@ const makeFixture = ({
           workspace: { id: workspaceId },
           workspaceMember: {
             id: workspaceMemberId,
-            role: WorkspaceRole.make("Member"),
+            role: WorkspaceRole.make("member"),
           },
         })
       )

@@ -136,7 +136,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
       });
 
       return {
-        use: Effect.fn("AuthService.use")(
+        use: Effect.fn("BetterAuth.use")(
           <A>(
             fn: (client: typeof betterAuthClient) => Promise<A>
           ): Effect.Effect<A, BetterAuthError> =>

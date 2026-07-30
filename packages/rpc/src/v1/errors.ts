@@ -6,39 +6,46 @@ import {
 } from "@recount/kernel";
 import { Schema } from "effect";
 
-export class AuthenticationRequiredError extends Schema.TaggedErrorClass<AuthenticationRequiredError>()(
-  "rpc/v1/AuthenticationRequiredError",
-  {}
+export class UnauthorizedError extends Schema.TaggedErrorClass<UnauthorizedError>()(
+  "rpc/v1/UnauthorizedError",
+  {},
+  { httpApiStatus: 401 }
 ) {}
 
-export class WorkspaceNotAccessibleError extends Schema.TaggedErrorClass<WorkspaceNotAccessibleError>()(
-  "rpc/v1/WorkspaceNotAccessibleError",
-  { workspaceId: WorkspaceId }
+export class ForbiddenError extends Schema.TaggedErrorClass<ForbiddenError>()(
+  "rpc/v1/ForbiddenError",
+  { workspaceId: WorkspaceId },
+  { httpApiStatus: 403 }
 ) {}
 
-export class InvalidRequestError extends Schema.TaggedErrorClass<InvalidRequestError>()(
-  "rpc/v1/InvalidRequestError",
-  {}
+export class BadRequestError extends Schema.TaggedErrorClass<BadRequestError>()(
+  "rpc/v1/BadRequestError",
+  {},
+  { httpApiStatus: 400 }
 ) {}
 
-export class UnexpectedError extends Schema.TaggedErrorClass<UnexpectedError>()(
-  "rpc/v1/UnexpectedError",
-  {}
+export class InternalServerError extends Schema.TaggedErrorClass<InternalServerError>()(
+  "rpc/v1/InternalServerError",
+  {},
+  { httpApiStatus: 500 }
 ) {}
 
 export class ProjectAlreadyExistsError extends Schema.TaggedErrorClass<ProjectAlreadyExistsError>()(
   "rpc/v1/ProjectAlreadyExistsError",
-  { projectId: ProjectId }
+  { projectId: ProjectId },
+  { httpApiStatus: 409 }
 ) {}
 
 export class ProjectNotFoundError extends Schema.TaggedErrorClass<ProjectNotFoundError>()(
   "rpc/v1/ProjectNotFoundError",
-  { projectId: ProjectId }
+  { projectId: ProjectId },
+  { httpApiStatus: 404 }
 ) {}
 
 export class TimeRecordNotFoundError extends Schema.TaggedErrorClass<TimeRecordNotFoundError>()(
   "rpc/v1/TimeRecordNotFoundError",
-  { timeRecordId: TimeRecordId }
+  { timeRecordId: TimeRecordId },
+  { httpApiStatus: 404 }
 ) {}
 
 export class TimerAlreadyRunningError extends Schema.TaggedErrorClass<TimerAlreadyRunningError>()(
@@ -46,56 +53,12 @@ export class TimerAlreadyRunningError extends Schema.TaggedErrorClass<TimerAlrea
   {
     workspaceMemberId: WorkspaceMemberId,
     runningTimeRecordId: Schema.optionalKey(TimeRecordId),
-  }
+  },
+  { httpApiStatus: 409 }
 ) {}
 
 export class TimeEntryExpectedError extends Schema.TaggedErrorClass<TimeEntryExpectedError>()(
   "rpc/v1/TimeEntryExpectedError",
-  { timeRecordId: TimeRecordId }
+  { timeRecordId: TimeRecordId },
+  { httpApiStatus: 409 }
 ) {}
-
-export const RequestErrors = Schema.Union([
-  AuthenticationRequiredError,
-  WorkspaceNotAccessibleError,
-  InvalidRequestError,
-  UnexpectedError,
-]);
-
-export const ProjectCreateErrors = Schema.Union([
-  RequestErrors,
-  ProjectAlreadyExistsError,
-]);
-
-export const ProjectUpdateErrors = Schema.Union([
-  RequestErrors,
-  ProjectNotFoundError,
-]);
-
-export const StartTimerErrors = Schema.Union([
-  RequestErrors,
-  ProjectNotFoundError,
-  TimerAlreadyRunningError,
-]);
-
-export const StopTimerErrors = Schema.Union([
-  RequestErrors,
-  TimeRecordNotFoundError,
-]);
-
-export const CreateTimeEntryErrors = Schema.Union([
-  RequestErrors,
-  ProjectNotFoundError,
-]);
-
-export const UpdateTimeEntryErrors = Schema.Union([
-  RequestErrors,
-  ProjectNotFoundError,
-  TimeRecordNotFoundError,
-  TimeEntryExpectedError,
-]);
-
-export const DeleteTimeEntryErrors = Schema.Union([
-  RequestErrors,
-  TimeRecordNotFoundError,
-  TimeEntryExpectedError,
-]);

@@ -31,9 +31,9 @@ const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000003");
 const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-000000000004"
 );
-const ownerRole = WorkspaceRole.make("Owner");
-const memberRole = WorkspaceRole.make("Member");
-const adminRole = WorkspaceRole.make("Admin");
+const ownerRole = WorkspaceRole.make("owner");
+const memberRole = WorkspaceRole.make("member");
+const adminRole = WorkspaceRole.make("admin");
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000006");
 const workspaceMemberId = decode(WorkspaceMemberId)(
   "01890f47-7c00-7000-8000-000000000007"
