@@ -7,7 +7,7 @@ import type { Session } from "./session.entity";
 interface SessionRepositoryShape {
   readonly insert: (
     session: typeof Session.entity.Type
-  ) => Effect.Effect<typeof Session.entity.Type, RepositoryError>;
+  ) => Effect.Effect<typeof Session.entity.Type, RepositoryError.Unexpected>;
 }
 
 export class SessionRepository extends Context.Service<

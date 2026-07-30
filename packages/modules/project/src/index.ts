@@ -1,6 +1,13 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { Project } from "./project";
+export {
+  createProject,
+  Project,
+  ProjectCreate,
+  ProjectScope,
+  ProjectUpdate,
+  updateProject,
+} from "./project";
 export * from "./project-errors";
 export { ProjectRepository } from "./project-repository.service";
 export { ProjectAssignments } from "./project-assignments";

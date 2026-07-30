@@ -1,6 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ProjectId, RepositoryError } from "@recount/core";
-import type { Project } from "@recount/project";
 import {
   CreateProject,
   ProjectAlreadyExistsError,
@@ -9,6 +8,7 @@ import {
   ProjectRepository,
   UpdateProject,
 } from "@recount/project";
+import type { Project } from "@recount/project";
 import {
   projectCommandsContract,
   projectRepositoryContract,
@@ -26,14 +26,14 @@ const { otherWorkspaceId, projectId, otherProjectId, scope } = fixtures;
 const makeProject = (input: Parameters<typeof makeProjectFixture>[1] = {}) =>
   makeProjectFixture(fixtures, input);
 
-const makeRepositoryFixture = (initial: ReadonlyArray<Project.Type> = []) =>
+const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
   Effect.gen(function* () {
     const projects = yield* Ref.make(initial);
     const writes = yield* Ref.make(0);
 
     const find = (
-      requestedWorkspaceId: Project.Type["workspaceId"],
-      id: Project.Type["id"]
+      requestedWorkspaceId: Project["workspaceId"],
+      id: Project["id"]
     ) =>
       Ref.get(projects).pipe(
         Effect.map((all) =>
@@ -58,7 +58,7 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project.Type> = []) =>
         Effect.gen(function* () {
           if (project.workspaceId !== requestedScope.workspaceId) {
             return yield* Effect.fail(
-              new RepositoryError({
+              new RepositoryError.Unexpected({
                 cause: "Project does not belong to the current Workspace",
               })
             );
@@ -291,7 +291,7 @@ describe("ProjectCommands", () => {
   });
 });
 
-const makeContractHarness = (initial: ReadonlyArray<Project.Type>) =>
+const makeContractHarness = (initial: ReadonlyArray<Project>) =>
   makeRepositoryFixture(initial).pipe(
     Effect.map((fixture) => ({
       repository: fixture.repository,

@@ -6,6 +6,7 @@ import {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
+  updateProject,
 } from "@recount/project";
 import type { SQL } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -21,7 +22,7 @@ const otherWorkspaceId = decode(WorkspaceId)(
 );
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000003");
 const scope = { workspaceId } as const;
-const project = Project.Schema.make({
+const project = Project.make({
   id: projectId,
   workspaceId,
   name: "Internal",
@@ -119,18 +120,20 @@ describe("PostgreSQL ProjectRepository", () => {
     }).pipe(Effect.provide(provideDatabase(drizzle)));
   });
 
-  it.effect("maps unexpected insert failures to RepositoryError", () =>
-    Effect.gen(function* () {
-      const repository = yield* ProjectRepository;
-      const result = yield* repository
-        .insert({ scope, project })
-        .pipe(Effect.result);
+  it.effect(
+    "maps unexpected insert failures to RepositoryError.Unexpected",
+    () =>
+      Effect.gen(function* () {
+        const repository = yield* ProjectRepository;
+        const result = yield* repository
+          .insert({ scope, project })
+          .pipe(Effect.result);
 
-      assert.isTrue(Result.isFailure(result));
-      if (Result.isFailure(result)) {
-        assert.instanceOf(result.failure, RepositoryError);
-      }
-    }).pipe(Effect.provide(insertFailureLayer()))
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, RepositoryError.Unexpected);
+        }
+      }).pipe(Effect.provide(insertFailureLayer()))
   );
 
   it.effect(
@@ -161,7 +164,7 @@ describe("PostgreSQL ProjectRepository", () => {
         const updated = yield* repository
           .update({
             scope,
-            project: Project.update(project, { name: "Updated" }),
+            project: updateProject(project, { name: "Updated" }),
           })
           .pipe(Effect.result);
 
@@ -209,14 +212,14 @@ describe("PostgreSQL ProjectRepository", () => {
       const maybeProject = yield* repository.findById({ scope, projectId });
       const updated = yield* repository.update({
         scope,
-        project: Project.update(project, { isBillable: true }),
+        project: updateProject(project, { isBillable: true }),
       });
 
       assert.isTrue(Option.isSome(maybeProject));
       if (Option.isSome(maybeProject)) {
-        assert.isTrue(Schema.is(Project.Schema)(maybeProject.value));
+        assert.isTrue(Schema.is(Project)(maybeProject.value));
       }
-      assert.isTrue(Schema.is(Project.Schema)(updated));
+      assert.isTrue(Schema.is(Project)(updated));
       assert.deepStrictEqual(queries, [
         [projectId, workspaceId],
         [projectId, workspaceId],
@@ -233,7 +236,7 @@ describe("PostgreSQL ProjectRepository", () => {
         return {};
       },
     };
-    const foreignProject = Project.Schema.make({
+    const foreignProject = Project.make({
       ...projectRow,
       workspaceId: otherWorkspaceId,
     });
@@ -246,7 +249,7 @@ describe("PostgreSQL ProjectRepository", () => {
 
       assert.isTrue(Result.isFailure(result));
       if (Result.isFailure(result)) {
-        assert.instanceOf(result.failure, RepositoryError);
+        assert.instanceOf(result.failure, RepositoryError.Unexpected);
       }
       assert.strictEqual(inserts, 0);
     }).pipe(Effect.provide(provideDatabase(drizzle)));

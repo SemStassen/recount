@@ -1,17 +1,21 @@
 import { assert, describe, it } from "@effect/vitest";
 import { TimeRecordId } from "@recount/core";
-import type { TimeTrackingRepository } from "@recount/time-tracking";
+import type {
+  TimeTrackingRepository,
+  TimeRecord,
+} from "@recount/time-tracking";
 import {
+  Timer,
+  TimeEntry,
+  isTimer,
+  isTimeEntry,
   CreateTimeEntry,
   DeleteTimeEntry,
   TimeEntryExpectedError,
   StartTimer,
   StopTimer,
-  TimeEntry,
-  TimeRecord,
   TimeTrackingCommands,
   TimerAlreadyRunningError,
-  Timer,
   UpdateTimeEntry,
 } from "@recount/time-tracking";
 import { DateTime, Effect, Option, Schema } from "effect";
@@ -41,7 +45,7 @@ export interface TimeTrackingCommandsHarness {
 }
 
 export type MakeTimeTrackingCommandsHarness = (
-  initial: ReadonlyArray<TimeRecord.Type>
+  initial: ReadonlyArray<TimeRecord>
 ) => Effect.Effect<TimeTrackingCommandsHarness>;
 
 const makeCommands = (repository: TimeTrackingRepository["Service"]) =>
@@ -61,7 +65,7 @@ export const timeTrackingCommandsContract = (
         const commands = yield* makeCommands(harness.repository);
         const input = yield* Schema.decodeUnknownEffect(StartTimer.Input)({});
         const command = yield* StartTimer.Command.makeEffect(input);
-        const started: Timer.Type = yield* commands.startTimer({
+        const started: Timer = yield* commands.startTimer({
           scope,
           command,
         });
@@ -73,7 +77,7 @@ export const timeTrackingCommandsContract = (
         assert.isNull(started.projectId);
         assert.strictEqual(started._tag, "Timer");
         assert.isFalse("stoppedAt" in started);
-        assert.isTrue(TimeRecord.isTimer(started));
+        assert.isTrue(isTimer(started));
         assert.strictEqual(
           DateTime.toEpochMillis(started.startedAt),
           defaultStart
@@ -110,7 +114,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("allows at most one Timer per Workspace Member", () =>
       Effect.gen(function* () {
-        const running = Timer.Schema.make({
+        const running = Timer.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -143,7 +147,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("stops a Timer without changing identity and is idempotent", () =>
       Effect.gen(function* () {
-        const running = Timer.Schema.make({
+        const running = Timer.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -156,7 +160,7 @@ export const timeTrackingCommandsContract = (
         const command = yield* StopTimer.Command.makeEffect({
           timeRecordId,
         });
-        const stopped: TimeEntry.Type = yield* commands.stopTimer({
+        const stopped: TimeEntry = yield* commands.stopTimer({
           scope,
           command,
         });
@@ -171,7 +175,7 @@ export const timeTrackingCommandsContract = (
 
         assert.strictEqual(stopped.id, timeRecordId);
         assert.strictEqual(stopped._tag, "TimeEntry");
-        assert.isTrue(TimeRecord.isTimeEntry(stopped));
+        assert.isTrue(isTimeEntry(stopped));
         assert.strictEqual(
           DateTime.toEpochMillis(stopped.stoppedAt),
           defaultStart
@@ -182,7 +186,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("rejects stopping before the Timer started", () =>
       Effect.gen(function* () {
-        const running = Timer.Schema.make({
+        const running = Timer.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -205,7 +209,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("starts a new Time Record after stopping a Timer", () =>
       Effect.gen(function* () {
-        const running = Timer.Schema.make({
+        const running = Timer.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -240,7 +244,7 @@ export const timeTrackingCommandsContract = (
       "creates an overlapping Time Entry while a Timer is running",
       () =>
         Effect.gen(function* () {
-          const running = Timer.Schema.make({
+          const running = Timer.make({
             id: timeRecordId,
             workspaceId,
             workspaceMemberId,
@@ -254,7 +258,7 @@ export const timeTrackingCommandsContract = (
             startedAt: DateTime.makeUnsafe("2026-07-20T09:30:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-07-20T10:30:00Z"),
           });
-          const created: TimeEntry.Type = yield* commands.createTimeEntry({
+          const created: TimeEntry = yield* commands.createTimeEntry({
             scope,
             command,
           });
@@ -262,13 +266,13 @@ export const timeTrackingCommandsContract = (
           assert.isTrue(Schema.is(TimeRecordId)(created.id));
           assert.strictEqual(created.projectId, projectId);
           assert.strictEqual(created._tag, "TimeEntry");
-          assert.isTrue(TimeRecord.isTimeEntry(created));
+          assert.isTrue(isTimeEntry(created));
         })
     );
 
     it.effect("creates overlapping Time Entries", () =>
       Effect.gen(function* () {
-        const existing = yield* TimeEntry.Schema.makeEffect({
+        const existing = yield* TimeEntry.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -311,7 +315,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("applies a sparse update to a Time Entry", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -326,7 +330,7 @@ export const timeTrackingCommandsContract = (
           timeRecordId,
           patch: { projectId: null, startedAt: updatedStart },
         });
-        const updated: TimeEntry.Type = yield* commands.updateTimeEntry({
+        const updated: TimeEntry = yield* commands.updateTimeEntry({
           scope,
           command,
         });
@@ -340,7 +344,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("rejects updates to a Timer", () =>
       Effect.gen(function* () {
-        const running = Timer.Schema.make({
+        const running = Timer.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -363,7 +367,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("validates the resulting range after a sparse update", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -389,7 +393,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("treats an empty update as a no-op", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -414,7 +418,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("deletes and returns a Time Entry", () =>
       Effect.gen(function* () {
-        const timeEntry = yield* TimeEntry.Schema.makeEffect({
+        const timeEntry = yield* TimeEntry.makeEffect({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -427,7 +431,7 @@ export const timeTrackingCommandsContract = (
         const command = yield* DeleteTimeEntry.Command.makeEffect({
           timeRecordId,
         });
-        const deleted: TimeEntry.Type = yield* commands.deleteTimeEntry({
+        const deleted: TimeEntry = yield* commands.deleteTimeEntry({
           scope,
           command,
         });
@@ -444,7 +448,7 @@ export const timeTrackingCommandsContract = (
 
     it.effect("rejects deleting a Timer", () =>
       Effect.gen(function* () {
-        const running = Timer.Schema.make({
+        const running = Timer.make({
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,

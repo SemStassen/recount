@@ -5,12 +5,14 @@ import type {
   CreateTimeEntry,
   StartTimer,
   StopTimer,
+  Timer,
+  TimeRecord,
 } from "@recount/time-tracking";
 import {
+  startTimer,
   TimeEntry,
-  TimeRecord,
+  isTimeEntry,
   TimeRecordNotFoundError,
-  Timer,
 } from "@recount/time-tracking";
 import {
   makeTimeTrackingFixtures,
@@ -52,14 +54,14 @@ const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 
 const makeTimer = (id = timeRecordId) =>
-  Timer.start(
+  startTimer(
     { workspaceId, workspaceMemberId },
     { id, projectId: null, startedAt }
   );
 
 const makeTimeEntry = (
   id = timeRecordId,
-  overrides: Partial<Omit<TimeEntry.Type, "_tag" | "id">> = {}
+  overrides: Partial<Omit<TimeEntry, "_tag" | "id">> = {}
 ) => {
   const fields = {
     id,
@@ -70,14 +72,14 @@ const makeTimeEntry = (
     stoppedAt,
     ...overrides,
   };
-  return TimeEntry.Schema.make(fields);
+  return TimeEntry.make(fields);
 };
 
 const timerFromStart = (command: typeof StartTimer.Command.Type) =>
-  Timer.start(scope, command);
+  startTimer(scope, command);
 
-const stopTimer = (running: Timer.Type, stop: TimeEntry.Type["stoppedAt"]) =>
-  TimeEntry.Schema.make({
+const stopTimer = (running: Timer, stop: TimeEntry["stoppedAt"]) =>
+  TimeEntry.make({
     id: running.id,
     workspaceId: running.workspaceId,
     workspaceMemberId: running.workspaceMemberId,
@@ -152,7 +154,7 @@ describe("time tracking client runtime", () => {
           const request = yield* client.startTimer({}).pipe(Effect.forkChild);
           yield* Effect.yieldNow;
 
-          const optimistic: Option.Option<Timer.Type> = yield* client.timer;
+          const optimistic: Option.Option<Timer> = yield* client.timer;
           assert.isTrue(Option.isSome(optimistic));
           assert.isDefined(delivered);
           if (Option.isSome(optimistic) && delivered !== undefined) {
@@ -277,14 +279,13 @@ describe("time tracking client runtime", () => {
 
           assert.strictEqual(first.id, running.id);
           assert.strictEqual(first._tag, "TimeEntry");
-          assert.isTrue(TimeRecord.isTimeEntry(first));
+          assert.isTrue(isTimeEntry(first));
           assert.strictEqual(repeated.id, running.id);
           assert.strictEqual(yield* Ref.get(deliveries), 2);
           assert.isTrue(Option.isNone(yield* client.timer));
-          const entries: ReadonlyArray<TimeEntry.Type> =
-            yield* client.timeEntries;
+          const entries: ReadonlyArray<TimeEntry> = yield* client.timeEntries;
           assert.strictEqual(entries[0]?.id, running.id);
-          assert.isTrue(entries.every(TimeRecord.isTimeEntry));
+          assert.isTrue(entries.every(isTimeEntry));
         }).pipe(Effect.provide(layer));
       })
   );
@@ -486,9 +487,7 @@ describe("time tracking client runtime", () => {
   it.effect("delivers a second start rejected by projected Timer state", () =>
     Effect.gen(function* () {
       const gate = yield* Deferred.make<boolean>();
-      const delivered = yield* Ref.make<ReadonlyArray<TimeRecord.Type["id"]>>(
-        []
-      );
+      const delivered = yield* Ref.make<ReadonlyArray<TimeRecord["id"]>>([]);
       const layer = TimeTrackingClient.layer(scope).pipe(
         Layer.provide(
           transportLayer({
@@ -538,7 +537,7 @@ describe("time tracking client runtime", () => {
 
   it.effect("rejects authoritative ownership mismatches", () => {
     const local = makeTimer();
-    const foreign = Timer.start(
+    const foreign = startTimer(
       {
         workspaceId: otherWorkspaceId,
         workspaceMemberId: local.workspaceMemberId,
@@ -601,9 +600,7 @@ describe("time tracking client runtime", () => {
     () =>
       Effect.gen(function* () {
         const gate = yield* Deferred.make<boolean>();
-        const delivered = yield* Ref.make<ReadonlyArray<TimeRecord.Type["id"]>>(
-          []
-        );
+        const delivered = yield* Ref.make<ReadonlyArray<TimeRecord["id"]>>([]);
         const layer = TimeTrackingClient.layer(scope).pipe(
           Layer.provide(
             transportLayer({
@@ -1057,7 +1054,7 @@ describe("time tracking client runtime", () => {
   );
 });
 
-const makeContractHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
+const makeContractHarness = (initial: ReadonlyArray<TimeRecord>) =>
   Effect.gen(function* () {
     return yield* makeTimeTrackingRepository(initial);
   });

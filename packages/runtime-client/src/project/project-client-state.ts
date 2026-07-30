@@ -1,44 +1,44 @@
 import { RepositoryError } from "@recount/core";
-import type { Project } from "@recount/project";
 import {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
 } from "@recount/project";
+import type { Project } from "@recount/project";
 import { Effect, Option, SubscriptionRef } from "effect";
 
 export type PendingWrite =
   | {
       readonly _tag: "Insert";
       readonly id: number;
-      readonly project: Project.Type;
+      readonly project: Project;
     }
   | {
       readonly _tag: "Update";
       readonly id: number;
-      readonly project: Project.Type;
+      readonly project: Project;
     };
 
 export interface State {
-  readonly authoritative: ReadonlyArray<Project.Type>;
+  readonly authoritative: ReadonlyArray<Project>;
   readonly pending: ReadonlyArray<PendingWrite>;
 }
 
 export const findProject = (
-  projects: ReadonlyArray<Project.Type>,
-  projectId: Project.Type["id"]
+  projects: ReadonlyArray<Project>,
+  projectId: Project["id"]
 ) => Option.fromNullishOr(projects.find((project) => project.id === projectId));
 
 export const removeProject = (
-  projects: ReadonlyArray<Project.Type>,
-  projectId: Project.Type["id"]
-): ReadonlyArray<Project.Type> =>
+  projects: ReadonlyArray<Project>,
+  projectId: Project["id"]
+): ReadonlyArray<Project> =>
   projects.filter((project) => project.id !== projectId);
 
 export const setProject = (
-  projects: ReadonlyArray<Project.Type>,
-  accepted: Project.Type
-): ReadonlyArray<Project.Type> =>
+  projects: ReadonlyArray<Project>,
+  accepted: Project
+): ReadonlyArray<Project> =>
   projects.some((project) => project.id === accepted.id)
     ? projects.map((project) =>
         project.id === accepted.id ? accepted : project
@@ -46,9 +46,9 @@ export const setProject = (
     : [...projects, accepted];
 
 const applyPendingWrite = (
-  projects: ReadonlyArray<Project.Type>,
+  projects: ReadonlyArray<Project>,
   write: PendingWrite
-): ReadonlyArray<Project.Type> => {
+): ReadonlyArray<Project> => {
   if (write._tag === "Insert") {
     return setProject(projects, write.project);
   }
@@ -56,7 +56,7 @@ const applyPendingWrite = (
   return setProject(projects, write.project);
 };
 
-export const projectState = (state: State): ReadonlyArray<Project.Type> => {
+export const projectState = (state: State): ReadonlyArray<Project> => {
   let projects = state.authoritative;
   for (const write of state.pending) {
     projects = applyPendingWrite(projects, write);
@@ -69,7 +69,7 @@ export const makeProjectRepository = (
   pendingId: number
 ): ProjectRepository["Service"] => {
   const projects = SubscriptionRef.get(state).pipe(Effect.map(projectState));
-  const currentProject = (projectId: Project.Type["id"]) =>
+  const currentProject = (projectId: Project["id"]) =>
     projects.pipe(Effect.map((current) => findProject(current, projectId)));
   const appendPending = (write: PendingWrite) =>
     SubscriptionRef.update(state, (current) => ({
@@ -93,7 +93,7 @@ export const makeProjectRepository = (
       Effect.gen(function* () {
         if (project.workspaceId !== scope.workspaceId) {
           return yield* Effect.fail(
-            new RepositoryError({
+            new RepositoryError.Unexpected({
               cause: "Project does not belong to the current Workspace",
             })
           );

@@ -7,9 +7,12 @@ import type {
   StopTimer,
   UpdateTimeEntry,
   Timer,
+  TimeRecord,
+  TimeRecordScope,
 } from "@recount/time-tracking";
 import {
-  TimeRecord,
+  isTimer,
+  isTimeEntry,
   TimeRecordNotFoundError,
   TimeTrackingCommands,
   TimeTrackingRepository,
@@ -44,45 +47,42 @@ export interface PendingCommand {
 }
 
 export interface State {
-  readonly authoritative: ReadonlyArray<TimeRecord.Type>;
+  readonly authoritative: ReadonlyArray<TimeRecord>;
   readonly pending: ReadonlyArray<PendingCommand>;
 }
 
 export const findTimeRecord = (
-  timeRecords: ReadonlyArray<TimeRecord.Type>,
-  timeRecordId: TimeRecord.Type["id"]
+  timeRecords: ReadonlyArray<TimeRecord>,
+  timeRecordId: TimeRecord["id"]
 ) => Option.fromNullishOr(timeRecords.find((item) => item.id === timeRecordId));
 
 export const removeTimeRecord = (
-  timeRecords: ReadonlyArray<TimeRecord.Type>,
-  timeRecordId: TimeRecord.Type["id"]
-): ReadonlyArray<TimeRecord.Type> =>
+  timeRecords: ReadonlyArray<TimeRecord>,
+  timeRecordId: TimeRecord["id"]
+): ReadonlyArray<TimeRecord> =>
   timeRecords.filter((item) => item.id !== timeRecordId);
 
 export const setTimeRecord = (
-  timeRecords: ReadonlyArray<TimeRecord.Type>,
-  accepted: TimeRecord.Type
-): ReadonlyArray<TimeRecord.Type> =>
+  timeRecords: ReadonlyArray<TimeRecord>,
+  accepted: TimeRecord
+): ReadonlyArray<TimeRecord> =>
   timeRecords.some((item) => item.id === accepted.id)
     ? timeRecords.map((item) => (item.id === accepted.id ? accepted : item))
     : [...timeRecords, accepted];
 
-const validateOwnership = (
-  scope: TimeRecord.Scope,
-  timeRecord: TimeRecord.Type
-) =>
+const validateOwnership = (scope: TimeRecordScope, timeRecord: TimeRecord) =>
   timeRecord.workspaceId === scope.workspaceId &&
   timeRecord.workspaceMemberId === scope.workspaceMemberId
     ? Effect.void
     : Effect.fail(
-        new RepositoryError({
+        new RepositoryError.Unexpected({
           cause:
             "Time Record does not belong to the current Workspace and Workspace Member",
         })
       );
 
 export const makeTimeTrackingRepository = (
-  initial: ReadonlyArray<TimeRecord.Type>
+  initial: ReadonlyArray<TimeRecord>
 ) =>
   Effect.gen(function* () {
     const state = yield* Ref.make(initial);
@@ -124,10 +124,10 @@ export const makeTimeTrackingRepository = (
           Effect.map((current) =>
             Option.fromNullishOr(
               current.find(
-                (item): item is Timer.Type =>
+                (item): item is Timer =>
                   item.workspaceId === scope.workspaceId &&
                   item.workspaceMemberId === scope.workspaceMemberId &&
-                  TimeRecord.isTimer(item)
+                  isTimer(item)
               )
             )
           )
@@ -140,7 +140,9 @@ export const makeTimeTrackingRepository = (
             Option.isSome(findTimeRecord(yield* Ref.get(state), timeRecord.id))
           ) {
             return yield* Effect.fail(
-              new RepositoryError({ cause: "Time Record already exists" })
+              new RepositoryError.Unexpected({
+                cause: "Time Record already exists",
+              })
             );
           }
           yield* Ref.update(state, (current) => [...current, timeRecord]);
@@ -173,9 +175,9 @@ export const makeTimeTrackingRepository = (
 
 const executeCommand = (
   commands: TimeTrackingCommands["Service"],
-  scope: TimeRecord.Scope,
+  scope: TimeRecordScope,
   operation: MaterializedCommand
-): Effect.Effect<TimeRecord.Type, unknown> =>
+): Effect.Effect<TimeRecord, unknown> =>
   Effect.gen(function* () {
     switch (operation._tag) {
       case "StartTimer": {
@@ -212,10 +214,10 @@ const executeCommand = (
   });
 
 export const timeRecordState = (
-  scope: TimeRecord.Scope,
+  scope: TimeRecordScope,
   state: State,
   projectAssignments: ProjectAssignments["Service"]
-): Effect.Effect<ReadonlyArray<TimeRecord.Type>> =>
+): Effect.Effect<ReadonlyArray<TimeRecord>> =>
   Effect.gen(function* () {
     const projection = yield* makeTimeTrackingRepository(state.authoritative);
     const commands = yield* TimeTrackingCommands.pipe(
@@ -240,8 +242,8 @@ export const timeRecordState = (
     return yield* projection.timeRecords;
   });
 
-export const timer = (timeRecords: ReadonlyArray<TimeRecord.Type>) =>
-  Option.fromNullishOr(timeRecords.find(TimeRecord.isTimer));
+export const timer = (timeRecords: ReadonlyArray<TimeRecord>) =>
+  Option.fromNullishOr(timeRecords.find(isTimer));
 
-export const timeEntries = (timeRecords: ReadonlyArray<TimeRecord.Type>) =>
-  timeRecords.filter(TimeRecord.isTimeEntry);
+export const timeEntries = (timeRecords: ReadonlyArray<TimeRecord>) =>
+  timeRecords.filter(isTimeEntry);

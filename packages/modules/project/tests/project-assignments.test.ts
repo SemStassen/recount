@@ -14,14 +14,14 @@ const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-100000000002"
 );
 const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-100000000003");
-const project = Project.Schema.make({
+const project = Project.make({
   id: projectId,
   workspaceId,
   name: "Internal",
   isBillable: false,
 });
 
-const makeLayer = (projects: ReadonlyArray<Project.Type>) => {
+const makeLayer = (projects: ReadonlyArray<Project>) => {
   const repository = ProjectRepository.of({
     findById: ({ scope, projectId: requestedId }) => {
       const maybeProject = projects.find(
@@ -32,9 +32,13 @@ const makeLayer = (projects: ReadonlyArray<Project.Type>) => {
       return Effect.succeed(Option.fromNullishOr(maybeProject));
     },
     insert: () =>
-      Effect.fail(new RepositoryError({ cause: "Unexpected insert" })),
+      Effect.fail(
+        new RepositoryError.Unexpected({ cause: "Unexpected insert" })
+      ),
     update: () =>
-      Effect.fail(new RepositoryError({ cause: "Unexpected update" })),
+      Effect.fail(
+        new RepositoryError.Unexpected({ cause: "Unexpected update" })
+      ),
   });
 
   return ProjectAssignments.layer.pipe(
@@ -59,7 +63,7 @@ describe("ProjectAssignments", () => {
 
   it.effect("does not disclose missing or foreign Projects", () =>
     Effect.gen(function* () {
-      const foreignProject = Project.Schema.make({
+      const foreignProject = Project.make({
         ...project,
         workspaceId: otherWorkspaceId,
       });

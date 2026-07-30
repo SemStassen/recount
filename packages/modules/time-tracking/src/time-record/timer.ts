@@ -9,18 +9,19 @@ import { DateTime } from "effect";
 import * as S from "effect/Schema";
 
 import { GeneratedTimeRecordId } from "./shared";
-import { TimeEntry } from "./time-entry";
-import type { Scope } from "./time-record";
+import { createTimeEntry } from "./time-entry";
+import type { TimeEntry } from "./time-entry";
+import type { TimeRecordScope } from "./time-record";
 
-export type Start = typeof Start.Type;
-export const Start = S.Struct({
+export type TimerStart = typeof TimerStart.Type;
+export const TimerStart = S.Struct({
   id: GeneratedTimeRecordId,
   projectId: S.optionalKey(S.NullOr(ProjectId)),
   startedAt: S.DateTimeUtc.pipe(S.withConstructorDefault(DateTime.now)),
 });
 
-export type Type = typeof Schema.Type;
-export const Schema = S.TaggedStruct("Timer", {
+export type Timer = typeof Timer.Type;
+export const Timer = S.TaggedStruct("Timer", {
   id: TimeRecordId,
   workspaceId: WorkspaceId,
   workspaceMemberId: WorkspaceMemberId,
@@ -28,8 +29,8 @@ export const Schema = S.TaggedStruct("Timer", {
   startedAt: S.DateTimeUtc,
 });
 
-export function start(scope: Scope, data: Start): Type {
-  return Schema.make({
+export function startTimer(scope: TimeRecordScope, data: TimerStart): Timer {
+  return Timer.make({
     id: data.id,
     workspaceId: scope.workspaceId,
     workspaceMemberId: scope.workspaceMemberId,
@@ -38,11 +39,11 @@ export function start(scope: Scope, data: Start): Type {
   });
 }
 
-export function stop(
-  timer: Type,
-  stoppedAt: TimeEntry.Type["stoppedAt"]
-): Effect.Effect<TimeEntry.Type, S.SchemaError> {
-  return TimeEntry.create(
+export function stopTimer(
+  timer: Timer,
+  stoppedAt: TimeEntry["stoppedAt"]
+): Effect.Effect<TimeEntry, S.SchemaError> {
+  return createTimeEntry(
     {
       workspaceId: timer.workspaceId,
       workspaceMemberId: timer.workspaceMemberId,
@@ -55,6 +56,3 @@ export function stop(
     }
   );
 }
-
-/* oxlint-disable import/no-self-import oxc/no-barrel-file */
-export * as Timer from "./timer";

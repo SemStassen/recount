@@ -5,7 +5,12 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
-import { TimeEntry, TimeRecord, Timer } from "@recount/time-tracking";
+import {
+  startTimer,
+  createTimeEntry,
+  isTimer,
+  isTimeEntry,
+} from "@recount/time-tracking";
 import { DateTime, Effect, Schema } from "effect";
 
 import { TimeRecordRow } from "../../src/time-tracking/time-record-row";
@@ -39,7 +44,7 @@ describe("Time Record SQL schemas", () => {
           row(null)
         );
 
-        assert.isTrue(TimeRecord.isTimer(decoded));
+        assert.isTrue(isTimer(decoded));
         assert.strictEqual(decoded._tag, "Timer");
         assert.isFalse("stoppedAt" in decoded);
         assert.strictEqual(decoded.id, timeRecordId);
@@ -56,9 +61,9 @@ describe("Time Record SQL schemas", () => {
         row(DateTime.toDateUtc(stoppedAt))
       );
 
-      assert.isTrue(TimeRecord.isTimeEntry(decoded));
+      assert.isTrue(isTimeEntry(decoded));
       assert.strictEqual(decoded._tag, "TimeEntry");
-      if (!TimeRecord.isTimeEntry(decoded)) {
+      if (!isTimeEntry(decoded)) {
         assert.fail("Expected a Time Entry");
       }
       assert.strictEqual(
@@ -78,9 +83,9 @@ describe("Time Record SQL schemas", () => {
         startedAt,
       };
       const encodedTimer = yield* Schema.encodeEffect(TimeRecordRow)(
-        Timer.start({ workspaceId, workspaceMemberId }, common)
+        startTimer({ workspaceId, workspaceMemberId }, common)
       );
-      const timeEntry = yield* TimeEntry.create(
+      const timeEntry = yield* createTimeEntry(
         { workspaceId, workspaceMemberId },
         { id: common.id, projectId, startedAt, stoppedAt }
       );
@@ -109,7 +114,7 @@ describe("Time Record SQL schemas", () => {
 
   it.effect("rejects an invalid Time Entry before persistence", () =>
     Effect.gen(function* () {
-      const timeEntry = yield* TimeEntry.create(
+      const timeEntry = yield* createTimeEntry(
         { workspaceId, workspaceMemberId },
         { id: timeRecordId, projectId, startedAt, stoppedAt }
       );

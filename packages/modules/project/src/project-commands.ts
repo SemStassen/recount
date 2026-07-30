@@ -2,7 +2,13 @@ import { NonEmptyTrimmedString, ProjectId } from "@recount/core";
 import type { RepositoryError } from "@recount/core";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-import { Project } from "./project";
+import {
+  createProject,
+  ProjectCreate,
+  ProjectUpdate,
+  updateProject,
+} from "./project";
+import type { Project, ProjectScope } from "./project";
 import type { ProjectAlreadyExistsError } from "./project-errors";
 import { ProjectNotFoundError } from "./project-errors";
 import { ProjectRepository } from "./project-repository.service";
@@ -13,28 +19,31 @@ export const CreateProject = {
     name: NonEmptyTrimmedString,
     isBillable: Schema.optionalKey(Schema.Boolean),
   }),
-  Command: Project.Create,
+  Command: ProjectCreate,
 } as const;
 
 export const UpdateProject = {
   Command: Schema.Struct({
     projectId: ProjectId,
-    patch: Project.Update,
+    patch: ProjectUpdate,
   }),
 } as const;
 
 interface ProjectCommandsShape {
   readonly create: (params: {
-    readonly scope: Project.Scope;
+    readonly scope: ProjectScope;
     readonly command: typeof CreateProject.Command.Type;
   }) => Effect.Effect<
-    Project.Type,
-    ProjectAlreadyExistsError | RepositoryError
+    Project,
+    ProjectAlreadyExistsError | RepositoryError.Unexpected
   >;
   readonly update: (params: {
-    readonly scope: Project.Scope;
+    readonly scope: ProjectScope;
     readonly command: typeof UpdateProject.Command.Type;
-  }) => Effect.Effect<Project.Type, ProjectNotFoundError | RepositoryError>;
+  }) => Effect.Effect<
+    Project,
+    ProjectNotFoundError | RepositoryError.Unexpected
+  >;
 }
 
 export class ProjectCommands extends Context.Service<
@@ -53,7 +62,7 @@ export class ProjectCommands extends Context.Service<
         }) {
           return yield* projectRepo.insert({
             scope,
-            project: Project.create(scope, command),
+            project: createProject(scope, command),
           });
         }),
         update: Effect.fn("ProjectCommands.update")(function* ({
@@ -76,7 +85,7 @@ export class ProjectCommands extends Context.Service<
             return project;
           }
 
-          const updated = Project.update(project, patch);
+          const updated = updateProject(project, patch);
 
           return yield* projectRepo.update({
             scope,

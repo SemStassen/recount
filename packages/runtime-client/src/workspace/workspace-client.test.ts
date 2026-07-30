@@ -5,8 +5,8 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/core";
-import { Project, ProjectAlreadyExistsError } from "@recount/project";
-import { Timer } from "@recount/time-tracking";
+import { ProjectAlreadyExistsError, createProject } from "@recount/project";
+import { startTimer } from "@recount/time-tracking";
 import { Deferred, Effect, Fiber, Layer, Ref, Result, Schema } from "effect";
 
 import { WorkspaceClient } from "../index";
@@ -50,7 +50,7 @@ describe("WorkspaceClient mutations", () => {
               ProjectTransport.of({
                 ...unexpectedProjectTransport,
                 createProject: (command) =>
-                  Effect.succeed(Project.create({ workspaceId }, command)),
+                  Effect.succeed(createProject({ workspaceId }, command)),
               })
             ),
             Layer.succeed(
@@ -101,7 +101,7 @@ describe("WorkspaceClient mutations", () => {
                       "project",
                     ]).pipe(
                       Effect.andThen(Deferred.await(projectGate)),
-                      Effect.as(Project.create({ workspaceId }, command))
+                      Effect.as(createProject({ workspaceId }, command))
                     ),
                 })
               ),
@@ -115,7 +115,7 @@ describe("WorkspaceClient mutations", () => {
                       "timer",
                     ]).pipe(
                       Effect.as(
-                        Timer.start({ workspaceId, workspaceMemberId }, command)
+                        startTimer({ workspaceId, workspaceMemberId }, command)
                       )
                     ),
                 })
@@ -193,7 +193,7 @@ describe("WorkspaceClient mutations", () => {
                     "timer",
                   ]).pipe(
                     Effect.as(
-                      Timer.start({ workspaceId, workspaceMemberId }, command)
+                      startTimer({ workspaceId, workspaceMemberId }, command)
                     )
                   ),
               })
@@ -241,7 +241,7 @@ describe("WorkspaceClient mutations", () => {
                   ...unexpectedProjectTransport,
                   createProject: (command) =>
                     Deferred.await(gate).pipe(
-                      Effect.as(Project.create({ workspaceId }, command))
+                      Effect.as(createProject({ workspaceId }, command))
                     ),
                 })
               ),

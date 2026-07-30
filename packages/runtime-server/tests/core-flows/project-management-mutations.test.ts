@@ -37,18 +37,18 @@ const makeWorkspaceContext = (
 ) => WorkspaceContext.of({ workspaceId: selectedWorkspaceId, role });
 
 const makeProject = (input: {
-  readonly workspaceId?: Project.Type["workspaceId"];
-  readonly projectId?: Project.Type["id"];
+  readonly workspaceId?: Project["workspaceId"];
+  readonly projectId?: Project["id"];
   readonly name?: string;
 }) =>
-  decode(Project.Schema)({
+  decode(Project)({
     id: input.projectId ?? projectId,
     workspaceId: input.workspaceId ?? workspaceId,
     name: input.name ?? "Internal",
     isBillable: false,
   });
 
-const makeFlowFixture = (initial: ReadonlyArray<Project.Type> = []) =>
+const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
   Effect.gen(function* () {
     const projects = yield* Ref.make(initial);
     const transactions = yield* Ref.make(0);

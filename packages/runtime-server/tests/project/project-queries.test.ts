@@ -24,10 +24,10 @@ const thirdProjectId = decode(ProjectId)(
 const scope = { workspaceId } as const;
 const otherScope = { workspaceId: otherWorkspaceId } as const;
 const makeProject = (
-  projectWorkspaceId: Project.Type["workspaceId"],
-  id: Project.Type["id"] = projectId
+  projectWorkspaceId: Project["workspaceId"],
+  id: Project["id"] = projectId
 ) =>
-  decode(Project.Schema)({
+  decode(Project)({
     id,
     workspaceId: projectWorkspaceId,
     name: "Internal",
@@ -99,7 +99,7 @@ describe("ProjectQueries", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.effect("maps malformed Project rows to RepositoryError", () => {
+  it.effect("maps malformed Project rows to RepositoryError.Unexpected", () => {
     const result = {
       execute: () =>
         Effect.succeed([
@@ -132,7 +132,7 @@ describe("ProjectQueries", () => {
 
       assert.isTrue(Result.isFailure(queried));
       if (Result.isFailure(queried)) {
-        assert.instanceOf(queried.failure, RepositoryError);
+        assert.instanceOf(queried.failure, RepositoryError.Unexpected);
       }
     }).pipe(Effect.provide(layer));
   });

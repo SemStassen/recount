@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ProjectId, WorkspaceId } from "@recount/core";
 import type { CreateProject } from "@recount/project";
-import { Project, ProjectNotFoundError } from "@recount/project";
+import { Project, createProject, ProjectNotFoundError } from "@recount/project";
 import {
   projectCommandsContract,
   projectRepositoryContract,
@@ -37,7 +37,7 @@ const otherWorkspaceId = decode(WorkspaceId)(
   "01890f47-7c00-7000-8000-000000000004"
 );
 const projectFromCreate = (command: typeof CreateProject.Command.Type) =>
-  Project.create({ workspaceId }, command);
+  createProject({ workspaceId }, command);
 
 const transportLayer = (overrides: Partial<ProjectTransport["Service"]> = {}) =>
   Layer.succeed(
@@ -182,7 +182,7 @@ describe("project client runtime", () => {
   it.effect("rolls back a prediction after an authoritative not-found", () =>
     Effect.gen(function* () {
       const gate = yield* Deferred.make<boolean>();
-      const staleProject = decode(Project.Schema)({
+      const staleProject = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Authoritative",
@@ -221,7 +221,7 @@ describe("project client runtime", () => {
   );
 
   it.effect("does not expose seed data from another workspace", () => {
-    const foreignProject = decode(Project.Schema)({
+    const foreignProject = decode(Project)({
       id: projectId,
       workspaceId: otherWorkspaceId,
       name: "Foreign",
@@ -238,7 +238,7 @@ describe("project client runtime", () => {
   });
 
   it.effect("transports an empty update", () => {
-    const initial = decode(Project.Schema)({
+    const initial = decode(Project)({
       id: projectId,
       workspaceId,
       name: "Initial",
@@ -263,7 +263,7 @@ describe("project client runtime", () => {
   });
 
   it.effect("rejects an authoritative response from another scope", () => {
-    const foreignProject = decode(Project.Schema)({
+    const foreignProject = decode(Project)({
       id: projectId,
       workspaceId: otherWorkspaceId,
       name: "Foreign",
@@ -295,7 +295,7 @@ describe("project client runtime", () => {
   });
 
   it.effect("rejects a malformed authoritative response", () => {
-    const malformedProject: Project.Type = {
+    const malformedProject: Project = {
       id: projectId,
       workspaceId,
       name: "   ",
@@ -329,7 +329,7 @@ describe("project client runtime", () => {
   it.effect("predicts immediately while serializing delivery", () =>
     Effect.gen(function* () {
       const gate = yield* Deferred.make<boolean>();
-      const delivered = yield* Ref.make<ReadonlyArray<Project.Type["id"]>>([]);
+      const delivered = yield* Ref.make<ReadonlyArray<Project["id"]>>([]);
       const layer = ProjectClient.layer(workspaceId).pipe(
         Layer.provide(
           transportLayer({
@@ -405,7 +405,7 @@ describe("project client runtime", () => {
   it.effect("correlates each update with its authoritative result", () =>
     Effect.gen(function* () {
       const firstGate = yield* Deferred.make<boolean>();
-      const initial = decode(Project.Schema)({
+      const initial = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Initial",
@@ -418,7 +418,7 @@ describe("project client runtime", () => {
               command.patch.name === "First"
                 ? Deferred.await(firstGate).pipe(
                     Effect.as(
-                      decode(Project.Schema)({
+                      decode(Project)({
                         id: initial.id,
                         workspaceId: initial.workspaceId,
                         name: "First authoritative",
@@ -427,7 +427,7 @@ describe("project client runtime", () => {
                     )
                   )
                 : Effect.succeed(
-                    decode(Project.Schema)({
+                    decode(Project)({
                       id: initial.id,
                       workspaceId: initial.workspaceId,
                       name: "Second authoritative",
@@ -469,7 +469,7 @@ describe("project client runtime", () => {
 
   it.effect("delivers when the local replica cannot predict the command", () =>
     Effect.gen(function* () {
-      const recovered = decode(Project.Schema)({
+      const recovered = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Recovered",
@@ -500,13 +500,13 @@ describe("project client runtime", () => {
   it.effect("reprojects later predictions after an earlier rejection", () =>
     Effect.gen(function* () {
       const firstGate = yield* Deferred.make<boolean>();
-      const initial = decode(Project.Schema)({
+      const initial = decode(Project)({
         id: projectId,
         workspaceId,
         name: "Initial",
         isBillable: false,
       });
-      const recovered = decode(Project.Schema)({
+      const recovered = decode(Project)({
         id: initial.id,
         workspaceId: initial.workspaceId,
         name: initial.name,
@@ -549,7 +549,7 @@ describe("project client runtime", () => {
   );
 });
 
-const makeContractHarness = (initial: ReadonlyArray<Project.Type>) =>
+const makeContractHarness = (initial: ReadonlyArray<Project>) =>
   Effect.gen(function* () {
     const state = yield* SubscriptionRef.make<State>({
       authoritative: initial,

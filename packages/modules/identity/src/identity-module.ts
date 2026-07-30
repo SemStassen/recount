@@ -16,7 +16,7 @@ interface IdentityModuleShape {
     user: typeof User.create.Type
   ) => Effect.Effect<
     typeof User.entity.Type,
-    RepositoryError | UserValidationError
+    RepositoryError.Unexpected | UserValidationError
   >;
 }
 

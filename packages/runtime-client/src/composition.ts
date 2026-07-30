@@ -1,5 +1,5 @@
-import type { Project } from "@recount/project";
 import { ProjectAssignments, ProjectRepository } from "@recount/project";
+import type { Project } from "@recount/project";
 import { Effect, Layer, Option } from "effect";
 
 import { ProjectClient } from "./project/project-client-runtime";
@@ -17,7 +17,7 @@ export {
 export const layer = (
   scope: WorkspaceClientScope,
   initial: {
-    readonly projects?: ReadonlyArray<Project.Type>;
+    readonly projects?: ReadonlyArray<Project>;
     readonly timeRecords?: ReadonlyArray<unknown>;
   } = {}
 ) => {

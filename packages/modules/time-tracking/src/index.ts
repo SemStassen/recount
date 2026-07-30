@@ -1,8 +1,19 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { TimeEntry } from "./time-record/time-entry";
-export { TimeRecord } from "./time-record/time-record";
-export { Timer } from "./time-record/timer";
+export {
+  createTimeEntry,
+  TimeEntry,
+  TimeEntryCreate,
+  TimeEntryUpdate,
+  updateTimeEntry,
+} from "./time-record/time-entry";
+export {
+  isTimeEntry,
+  isTimer,
+  TimeRecord,
+  TimeRecordScope,
+} from "./time-record/time-record";
+export { startTimer, stopTimer, Timer, TimerStart } from "./time-record/timer";
 export {
   CreateTimeEntry,
   DeleteTimeEntry,

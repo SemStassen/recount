@@ -1,60 +1,39 @@
 import { RepositoryError, TimeRecordId } from "@recount/core";
 import { Database, timeRecordTable } from "@recount/db";
-import type { Timer } from "@recount/time-tracking";
+import type { Timer, TimeRecord } from "@recount/time-tracking";
 import {
-  TimeRecord,
+  TimeRecordScope,
+  isTimer,
   TimeRecordNotFoundError,
   TimeTrackingRepository,
 } from "@recount/time-tracking";
 import { and, eq, isNull } from "drizzle-orm";
-import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
-import type { Cause } from "effect";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
+import { mapFindOneError, mapUnexpectedError } from "../sql-errors";
 import { TimeRecordRow } from "./time-record-row";
 
-type TimeTrackingSqlError =
-  | Cause.NoSuchElementError
-  | EffectDrizzleQueryError
-  | Schema.SchemaError;
-
-const mapExistingTimeRecordError =
-  (timeRecordId: TimeRecord.Type["id"]) => (error: TimeTrackingSqlError) =>
-    error._tag === "NoSuchElementError"
-      ? new TimeRecordNotFoundError({ timeRecordId })
-      : new RepositoryError({ cause: error });
-
-const mapInsertError = (error: TimeTrackingSqlError) =>
-  new RepositoryError({ cause: error });
-
-const mapRepositoryError = (
-  error: Exclude<TimeTrackingSqlError, Cause.NoSuchElementError>
-) => new RepositoryError({ cause: error });
-
 const wrongVariantError = (expected: "Timer") =>
-  new RepositoryError({
+  new RepositoryError.Unexpected({
     cause: `Expected ${expected} from the Time Record repository`,
   });
 
-const validateOwnership = (
-  scope: TimeRecord.Scope,
-  timeRecord: TimeRecord.Type
-) =>
+const validateOwnership = (scope: TimeRecordScope, timeRecord: TimeRecord) =>
   timeRecord.workspaceId === scope.workspaceId &&
   timeRecord.workspaceMemberId === scope.workspaceMemberId
     ? Effect.void
     : Effect.fail(
-        new RepositoryError({
+        new RepositoryError.Unexpected({
           cause:
             "Time Record does not belong to the current Workspace and Workspace Member",
         })
       );
 
 const expectTimer = (
-  timeRecord: TimeRecord.Type
-): Effect.Effect<Timer.Type, RepositoryError> =>
-  TimeRecord.isTimer(timeRecord)
+  timeRecord: TimeRecord
+): Effect.Effect<Timer, RepositoryError.Unexpected> =>
+  isTimer(timeRecord)
     ? Effect.succeed(timeRecord)
     : Effect.fail(wrongVariantError("Timer"));
 
@@ -65,7 +44,7 @@ export const TimeTrackingRepositoryLayer = Layer.effect(
 
     const findTimeRecordById = SqlSchema.findOneOption({
       Request: Schema.Struct({
-        scope: TimeRecord.Scope,
+        scope: TimeRecordScope,
         timeRecordId: TimeRecordId,
       }),
       Result: TimeRecordRow,
@@ -86,7 +65,7 @@ export const TimeTrackingRepositoryLayer = Layer.effect(
     });
 
     const findTimer = SqlSchema.findOneOption({
-      Request: Schema.Struct({ scope: TimeRecord.Scope }),
+      Request: Schema.Struct({ scope: TimeRecordScope }),
       Result: TimeRecordRow,
       execute: ({ scope }) =>
         database.drizzle
@@ -165,12 +144,17 @@ export const TimeTrackingRepositoryLayer = Layer.effect(
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
           return yield* deleteTimeRecord({ timeRecord }).pipe(
-            Effect.mapError(mapExistingTimeRecordError(timeRecord.id))
+            Effect.mapError(
+              mapFindOneError(
+                () =>
+                  new TimeRecordNotFoundError({ timeRecordId: timeRecord.id })
+              )
+            )
           );
         }),
       findTimer: ({ scope }) =>
         findTimer({ scope }).pipe(
-          Effect.mapError(mapRepositoryError),
+          Effect.mapError(mapUnexpectedError),
           Effect.flatMap(
             Option.match({
               onNone: () => Effect.succeed(Option.none()),
@@ -185,19 +169,24 @@ export const TimeTrackingRepositoryLayer = Layer.effect(
         findTimeRecordById({
           scope,
           timeRecordId,
-        }).pipe(Effect.mapError(mapRepositoryError)),
+        }).pipe(Effect.mapError(mapUnexpectedError)),
       insert: ({ scope, timeRecord }) =>
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
           return yield* insertTimeRecord({ timeRecord }).pipe(
-            Effect.mapError(mapInsertError)
+            Effect.mapError(mapUnexpectedError)
           );
         }),
       update: ({ scope, timeRecord }) =>
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
           return yield* updateTimeRecord({ timeRecord }).pipe(
-            Effect.mapError(mapExistingTimeRecordError(timeRecord.id))
+            Effect.mapError(
+              mapFindOneError(
+                () =>
+                  new TimeRecordNotFoundError({ timeRecordId: timeRecord.id })
+              )
+            )
           );
         }),
     });

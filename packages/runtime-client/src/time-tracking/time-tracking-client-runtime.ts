@@ -3,17 +3,20 @@ import type { ProjectNotFoundError } from "@recount/project";
 import type {
   TimeEntryExpectedError,
   TimerAlreadyRunningError,
+  TimeRecordScope,
 } from "@recount/time-tracking";
 import {
+  Timer,
+  TimeEntry,
+  createTimeEntry,
+  TimeRecord,
+  isTimer,
   CreateTimeEntry,
   DeleteTimeEntry,
   StartTimer,
   StopTimer,
-  TimeEntry,
-  TimeRecord,
   TimeRecordNotFoundError,
   UpdateTimeEntry,
-  Timer,
 } from "@recount/time-tracking";
 import type { Option } from "effect";
 import {
@@ -90,28 +93,28 @@ export class TimeTrackingTransport extends Context.Service<
 type RuntimeError<E> = E | Schema.SchemaError | TimeTrackingTransportError;
 
 interface TimeTrackingClientShape {
-  readonly timeRecords: Effect.Effect<ReadonlyArray<TimeRecord.Type>>;
-  readonly timeRecordChanges: Stream.Stream<ReadonlyArray<TimeRecord.Type>>;
-  readonly timer: Effect.Effect<Option.Option<Timer.Type>>;
-  readonly timerChanges: Stream.Stream<Option.Option<Timer.Type>>;
-  readonly timeEntries: Effect.Effect<ReadonlyArray<TimeEntry.Type>>;
-  readonly timeEntryChanges: Stream.Stream<ReadonlyArray<TimeEntry.Type>>;
+  readonly timeRecords: Effect.Effect<ReadonlyArray<TimeRecord>>;
+  readonly timeRecordChanges: Stream.Stream<ReadonlyArray<TimeRecord>>;
+  readonly timer: Effect.Effect<Option.Option<Timer>>;
+  readonly timerChanges: Stream.Stream<Option.Option<Timer>>;
+  readonly timeEntries: Effect.Effect<ReadonlyArray<TimeEntry>>;
+  readonly timeEntryChanges: Stream.Stream<ReadonlyArray<TimeEntry>>;
   readonly startTimer: (
     input: unknown
   ) => Effect.Effect<
-    Timer.Type,
+    Timer,
     RuntimeError<ProjectNotFoundError | TimerAlreadyRunningError>
   >;
   readonly stopTimer: (
     input: unknown
-  ) => Effect.Effect<TimeEntry.Type, RuntimeError<TimeRecordNotFoundError>>;
+  ) => Effect.Effect<TimeEntry, RuntimeError<TimeRecordNotFoundError>>;
   readonly createTimeEntry: (
     input: unknown
-  ) => Effect.Effect<TimeEntry.Type, RuntimeError<ProjectNotFoundError>>;
+  ) => Effect.Effect<TimeEntry, RuntimeError<ProjectNotFoundError>>;
   readonly updateTimeEntry: (
     input: unknown
   ) => Effect.Effect<
-    TimeEntry.Type,
+    TimeEntry,
     RuntimeError<
       TimeEntryExpectedError | ProjectNotFoundError | TimeRecordNotFoundError
     >
@@ -119,17 +122,17 @@ interface TimeTrackingClientShape {
   readonly deleteTimeEntry: (
     input: unknown
   ) => Effect.Effect<
-    TimeEntry.Type,
+    TimeEntry,
     RuntimeError<TimeEntryExpectedError | TimeRecordNotFoundError>
   >;
 }
 
 type Settlement = "Delete" | "Set" | "Start";
 
-const validateResponse = <Accepted extends TimeRecord.Type>(
+const validateResponse = <Accepted extends TimeRecord>(
   timeRecord: Accepted,
-  timeRecordId: TimeRecord.Type["id"],
-  scope: TimeRecord.Scope
+  timeRecordId: TimeRecord["id"],
+  scope: TimeRecordScope
 ) => {
   const mismatch = (cause: unknown) =>
     new TimeTrackingTransportError({
@@ -152,7 +155,7 @@ export class TimeTrackingClient extends Context.Service<
   TimeTrackingClientShape
 >()("@recount/runtime-client/TimeTrackingClientRuntime") {
   static readonly layer = (
-    scope: TimeRecord.Scope,
+    scope: TimeRecordScope,
     initialTimeRecords: ReadonlyArray<unknown> = []
   ) =>
     Layer.effect(
@@ -162,7 +165,7 @@ export class TimeTrackingClient extends Context.Service<
         const projectAssignments = yield* ProjectAssignments;
         const decodedInitial = yield* Effect.forEach(
           initialTimeRecords,
-          (item) => Schema.decodeUnknownEffect(TimeRecord.Schema)(item),
+          (item) => Schema.decodeUnknownEffect(TimeRecord)(item),
           { concurrency: 1 }
         );
         const initial = decodedInitial.filter(
@@ -180,10 +183,10 @@ export class TimeTrackingClient extends Context.Service<
 
         const settle = (
           pendingId: number,
-          timeRecordId: TimeRecord.Type["id"],
+          timeRecordId: TimeRecord["id"],
           settlement: Settlement,
           removeOnNotFound: boolean,
-          exit: Exit.Exit<Result.Result<TimeRecord.Type, unknown>, unknown>
+          exit: Exit.Exit<Result.Result<TimeRecord, unknown>, unknown>
         ) =>
           Semaphore.withPermit(
             stateSemaphore,
@@ -206,7 +209,7 @@ export class TimeTrackingClient extends Context.Service<
                       const authoritative =
                         settlement === "Start"
                           ? current.authoritative.filter(
-                              (item) => !TimeRecord.isTimer(item)
+                              (item) => !isTimer(item)
                             )
                           : current.authoritative;
                       return setTimeRecord(authoritative, accepted);
@@ -219,9 +222,9 @@ export class TimeTrackingClient extends Context.Service<
             }))
           );
 
-        const submit = <Accepted extends TimeRecord.Type, E>(
+        const submit = <Accepted extends TimeRecord, E>(
           operation: MaterializedCommand,
-          timeRecordId: TimeRecord.Type["id"],
+          timeRecordId: TimeRecord["id"],
           settlement: Settlement,
           removeOnNotFound: boolean,
           delivery: Effect.Effect<Accepted, E | TimeTrackingTransportError>
@@ -233,7 +236,7 @@ export class TimeTrackingClient extends Context.Service<
             );
             const isSettled = yield* Ref.make(false);
             const settleOnce = <Failure, Defect>(
-              exit: Exit.Exit<Result.Result<TimeRecord.Type, Failure>, Defect>
+              exit: Exit.Exit<Result.Result<TimeRecord, Failure>, Defect>
             ) =>
               Ref.getAndSet(isSettled, true).pipe(
                 Effect.flatMap((alreadySettled) =>
@@ -277,9 +280,9 @@ export class TimeTrackingClient extends Context.Service<
             timeRecordState(scope, current, projectAssignments)
           )
         );
-        const validateTimer = (timeRecordId: TimeRecord.Type["id"]) =>
+        const validateTimer = (timeRecordId: TimeRecord["id"]) =>
           Effect.flatMap((response: unknown) =>
-            Schema.decodeUnknownEffect(Timer.Schema)(response).pipe(
+            Schema.decodeUnknownEffect(Timer)(response).pipe(
               Effect.mapError(
                 (cause) =>
                   new TimeTrackingTransportError({
@@ -294,9 +297,9 @@ export class TimeTrackingClient extends Context.Service<
               )
             )
           );
-        const validateTimeEntry = (timeRecordId: TimeRecord.Type["id"]) =>
+        const validateTimeEntry = (timeRecordId: TimeRecord["id"]) =>
           Effect.flatMap((response: unknown) =>
-            Schema.decodeUnknownEffect(TimeEntry.Schema)(response).pipe(
+            Schema.decodeUnknownEffect(TimeEntry)(response).pipe(
               Effect.mapError(
                 (cause) =>
                   new TimeTrackingTransportError({
@@ -356,7 +359,7 @@ export class TimeTrackingClient extends Context.Service<
               )(input);
               const command =
                 yield* CreateTimeEntry.Command.makeEffect(decoded);
-              yield* TimeEntry.create(scope, command);
+              yield* createTimeEntry(scope, command);
               return yield* submit(
                 { _tag: "CreateTimeEntry", command },
                 command.id,

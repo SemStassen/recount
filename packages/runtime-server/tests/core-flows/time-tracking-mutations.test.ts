@@ -12,17 +12,17 @@ import {
   WorkspaceRole,
 } from "@recount/core";
 import { Database } from "@recount/db";
-import type { TimeRecord } from "@recount/time-tracking";
 import {
+  startTimer,
+  createTimeEntry,
   CreateTimeEntry,
   DeleteTimeEntry,
   StartTimer,
   StopTimer,
-  TimeEntry,
   TimeTrackingCommands,
   UpdateTimeEntry,
-  Timer,
 } from "@recount/time-tracking";
+import type { TimeRecordScope } from "@recount/time-tracking";
 import { DateTime, Effect, Layer, Ref, Result, Schema } from "effect";
 
 import { WorkspaceContext } from "../../src/auth/workspace-context";
@@ -47,14 +47,14 @@ const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 
 interface Delegation {
   readonly operation: "create" | "delete" | "start" | "stop" | "update";
-  readonly scope: TimeRecord.Scope;
+  readonly scope: TimeRecordScope;
 }
 
 const makeTimer = (params: {
   readonly id: TimeRecordId;
   readonly projectId: ProjectId | null;
 }) =>
-  Timer.start(scope, {
+  startTimer(scope, {
     id: params.id,
     projectId: params.projectId,
     startedAt,
@@ -65,7 +65,7 @@ const makeTimeEntry = (params: {
   readonly projectId: ProjectId | null;
   readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
 }) =>
-  TimeEntry.create(
+  createTimeEntry(
     { workspaceId, workspaceMemberId },
     {
       id: params.id,

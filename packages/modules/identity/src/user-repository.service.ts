@@ -7,7 +7,7 @@ import type { User } from "./user.entity";
 interface UserRepositoryShape {
   readonly insert: (
     user: typeof User.entity.Type
-  ) => Effect.Effect<typeof User.entity.Type, RepositoryError>;
+  ) => Effect.Effect<typeof User.entity.Type, RepositoryError.Unexpected>;
 }
 
 export class UserRepository extends Context.Service<

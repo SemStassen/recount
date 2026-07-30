@@ -1,11 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
 import { RepositoryError } from "@recount/core";
 import {
-  Project,
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
+  updateProject,
 } from "@recount/project";
+import type { Project } from "@recount/project";
 import { Effect, Option } from "effect";
 
 import {
@@ -22,7 +23,7 @@ export interface ProjectRepositoryHarness {
 }
 
 export type MakeProjectRepositoryHarness = (
-  initial: ReadonlyArray<Project.Type>
+  initial: ReadonlyArray<Project>
 ) => Effect.Effect<ProjectRepositoryHarness>;
 
 export const projectRepositoryContract = (
@@ -75,7 +76,7 @@ export const projectRepositoryContract = (
           .insert({ scope, project: foreign })
           .pipe(Effect.flip);
 
-        assert.instanceOf(error, RepositoryError);
+        assert.instanceOf(error, RepositoryError.Unexpected);
       })
     );
 
@@ -84,7 +85,7 @@ export const projectRepositoryContract = (
         const existing = makeProjectFixture(fixtures, { name: "Existing" });
         const harness = yield* makeHarness([existing]);
         const repository = ProjectRepository.of(harness.repository);
-        const updated = Project.update(existing, { isBillable: true });
+        const updated = updateProject(existing, { isBillable: true });
         const persisted = yield* repository.update({
           scope,
           project: updated,
@@ -110,7 +111,7 @@ export const projectRepositoryContract = (
         const error = yield* repository
           .update({
             scope,
-            project: Project.update(foreign, { isBillable: true }),
+            project: updateProject(foreign, { isBillable: true }),
           })
           .pipe(Effect.flip);
 

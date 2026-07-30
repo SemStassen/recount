@@ -8,10 +8,11 @@ import {
 import { Database } from "@recount/db";
 import {
   TimeEntry,
-  TimeRecord,
   TimeRecordNotFoundError,
   TimeTrackingRepository,
-  Timer,
+  startTimer,
+  isTimer,
+  isTimeEntry,
 } from "@recount/time-tracking";
 import type { SQL } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -32,12 +33,12 @@ const timeRecordId = decode(TimeRecordId)(
 );
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
-const timer = Timer.start(scope, {
+const timer = startTimer(scope, {
   id: timeRecordId,
   projectId: null,
   startedAt,
 });
-const timeEntry = decode(TimeEntry.Schema)({
+const timeEntry = decode(TimeEntry)({
   _tag: "TimeEntry",
   id: timeRecordId,
   workspaceId,
@@ -245,10 +246,10 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         if (Option.isNone(maybeTimeRecord)) {
           assert.fail("Expected a Time Record");
         }
-        assert.isTrue(TimeRecord.isTimer(maybeTimeRecord.value));
+        assert.isTrue(isTimer(maybeTimeRecord.value));
         assert.isFalse("stoppedAt" in maybeTimeRecord.value);
-        assert.isTrue(TimeRecord.isTimeEntry(deleted));
-        if (!TimeRecord.isTimeEntry(deleted)) {
+        assert.isTrue(isTimeEntry(deleted));
+        if (!isTimeEntry(deleted)) {
           assert.fail("Expected a Time Entry");
         }
         assert.strictEqual(
@@ -259,36 +260,39 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     }
   );
 
-  it.effect("maps an impossible persisted interval to RepositoryError", () => {
-    const drizzle = {
-      select: () => ({
-        from: () => ({
-          where: () => ({
-            limit: () => ({
-              for: () => ({
-                execute: () =>
-                  Effect.succeed([
-                    databaseRow(new Date("2026-07-20T08:59:59Z")),
-                  ]),
+  it.effect(
+    "maps an impossible persisted interval to RepositoryError.Unexpected",
+    () => {
+      const drizzle = {
+        select: () => ({
+          from: () => ({
+            where: () => ({
+              limit: () => ({
+                for: () => ({
+                  execute: () =>
+                    Effect.succeed([
+                      databaseRow(new Date("2026-07-20T08:59:59Z")),
+                    ]),
+                }),
               }),
             }),
           }),
         }),
-      }),
-    };
+      };
 
-    return Effect.gen(function* () {
-      const repository = yield* TimeTrackingRepository;
-      const result = yield* repository
-        .findById({ scope, timeRecordId })
-        .pipe(Effect.result);
+      return Effect.gen(function* () {
+        const repository = yield* TimeTrackingRepository;
+        const result = yield* repository
+          .findById({ scope, timeRecordId })
+          .pipe(Effect.result);
 
-      assert.isTrue(Result.isFailure(result));
-      if (Result.isFailure(result)) {
-        assert.instanceOf(result.failure, RepositoryError);
-      }
-    }).pipe(Effect.provide(provideDatabase(drizzle)));
-  });
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, RepositoryError.Unexpected);
+        }
+      }).pipe(Effect.provide(provideDatabase(drizzle)));
+    }
+  );
 
   it.effect(
     "rejects both variants outside the explicit ownership scope",
@@ -316,11 +320,14 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
         assert.isTrue(Result.isFailure(timerResult));
         if (Result.isFailure(timerResult)) {
-          assert.instanceOf(timerResult.failure, RepositoryError);
+          assert.instanceOf(timerResult.failure, RepositoryError.Unexpected);
         }
         assert.isTrue(Result.isFailure(timeEntryResult));
         if (Result.isFailure(timeEntryResult)) {
-          assert.instanceOf(timeEntryResult.failure, RepositoryError);
+          assert.instanceOf(
+            timeEntryResult.failure,
+            RepositoryError.Unexpected
+          );
         }
         assert.strictEqual(inserts, 0);
       }).pipe(Effect.provide(provideDatabase(drizzle)));
@@ -339,55 +346,62 @@ describe("PostgreSQL TimeTrackingRepository", () => {
 
       assert.isTrue(Result.isFailure(timerResult));
       if (Result.isFailure(timerResult)) {
-        assert.instanceOf(timerResult.failure, RepositoryError);
+        assert.instanceOf(timerResult.failure, RepositoryError.Unexpected);
       }
       assert.isTrue(Result.isFailure(timeEntryResult));
       if (Result.isFailure(timeEntryResult)) {
-        assert.instanceOf(timeEntryResult.failure, RepositoryError);
+        assert.instanceOf(timeEntryResult.failure, RepositoryError.Unexpected);
       }
     }).pipe(Effect.provide(insertFailureLayer("time_record_pkey")))
   );
 
-  it.effect("maps running Timer constraint races to RepositoryError", () =>
-    Effect.gen(function* () {
-      const repository = yield* TimeTrackingRepository;
-      const timerResult = yield* repository
-        .insert({ scope, timeRecord: timer })
-        .pipe(Effect.result);
-      const timeEntryResult = yield* repository
-        .insert({ scope, timeRecord: timeEntry })
-        .pipe(Effect.result);
+  it.effect(
+    "maps running Timer constraint races to RepositoryError.Unexpected",
+    () =>
+      Effect.gen(function* () {
+        const repository = yield* TimeTrackingRepository;
+        const timerResult = yield* repository
+          .insert({ scope, timeRecord: timer })
+          .pipe(Effect.result);
+        const timeEntryResult = yield* repository
+          .insert({ scope, timeRecord: timeEntry })
+          .pipe(Effect.result);
 
-      assert.isTrue(Result.isFailure(timerResult));
-      if (Result.isFailure(timerResult)) {
-        assert.instanceOf(timerResult.failure, RepositoryError);
-      }
-      assert.isTrue(Result.isFailure(timeEntryResult));
-      if (Result.isFailure(timeEntryResult)) {
-        assert.instanceOf(timeEntryResult.failure, RepositoryError);
-      }
-    }).pipe(
-      Effect.provide(
-        insertFailureLayer(
-          "unknown",
-          "time_record_one_running_timer_per_member"
+        assert.isTrue(Result.isFailure(timerResult));
+        if (Result.isFailure(timerResult)) {
+          assert.instanceOf(timerResult.failure, RepositoryError.Unexpected);
+        }
+        assert.isTrue(Result.isFailure(timeEntryResult));
+        if (Result.isFailure(timeEntryResult)) {
+          assert.instanceOf(
+            timeEntryResult.failure,
+            RepositoryError.Unexpected
+          );
+        }
+      }).pipe(
+        Effect.provide(
+          insertFailureLayer(
+            "unknown",
+            "time_record_one_running_timer_per_member"
+          )
         )
       )
-    )
   );
 
-  it.effect("leaves unrelated unique violations as RepositoryError", () =>
-    Effect.gen(function* () {
-      const repository = yield* TimeTrackingRepository;
-      const result = yield* repository
-        .insert({ scope, timeRecord: timer })
-        .pipe(Effect.result);
+  it.effect(
+    "leaves unrelated unique violations as RepositoryError.Unexpected",
+    () =>
+      Effect.gen(function* () {
+        const repository = yield* TimeTrackingRepository;
+        const result = yield* repository
+          .insert({ scope, timeRecord: timer })
+          .pipe(Effect.result);
 
-      assert.isTrue(Result.isFailure(result));
-      if (Result.isFailure(result)) {
-        assert.instanceOf(result.failure, RepositoryError);
-      }
-    }).pipe(Effect.provide(insertFailureLayer("some_other_unique_index")))
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, RepositoryError.Unexpected);
+        }
+      }).pipe(Effect.provide(insertFailureLayer("some_other_unique_index")))
   );
 
   it.effect("stops a Timer with a non-null timestamp", () => {
@@ -415,7 +429,7 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         timeRecord: timeEntry,
       });
 
-      assert.isTrue(TimeRecord.isTimeEntry(stopped));
+      assert.isTrue(isTimeEntry(stopped));
       assert.deepStrictEqual(update, {
         projectId: null,
         startedAt: DateTime.toDateUtc(startedAt),
@@ -424,31 +438,36 @@ describe("PostgreSQL TimeTrackingRepository", () => {
     }).pipe(Effect.provide(provideDatabase(drizzle)));
   });
 
-  it.effect("maps an unexpected findTimer variant to RepositoryError", () => {
-    const drizzle = {
-      select: () => ({
-        from: () => ({
-          where: () => ({
-            limit: () => ({
-              for: () => ({
-                execute: () =>
-                  Effect.succeed([databaseRow(DateTime.toDateUtc(stoppedAt))]),
+  it.effect(
+    "maps an unexpected findTimer variant to RepositoryError.Unexpected",
+    () => {
+      const drizzle = {
+        select: () => ({
+          from: () => ({
+            where: () => ({
+              limit: () => ({
+                for: () => ({
+                  execute: () =>
+                    Effect.succeed([
+                      databaseRow(DateTime.toDateUtc(stoppedAt)),
+                    ]),
+                }),
               }),
             }),
           }),
         }),
-      }),
-    };
+      };
 
-    return Effect.gen(function* () {
-      const repository = yield* TimeTrackingRepository;
-      const running = yield* repository
-        .findTimer({ scope })
-        .pipe(Effect.result);
-      assert.isTrue(Result.isFailure(running));
-      if (Result.isFailure(running)) {
-        assert.instanceOf(running.failure, RepositoryError);
-      }
-    }).pipe(Effect.provide(provideDatabase(drizzle)));
-  });
+      return Effect.gen(function* () {
+        const repository = yield* TimeTrackingRepository;
+        const running = yield* repository
+          .findTimer({ scope })
+          .pipe(Effect.result);
+        assert.isTrue(Result.isFailure(running));
+        if (Result.isFailure(running)) {
+          assert.instanceOf(running.failure, RepositoryError.Unexpected);
+        }
+      }).pipe(Effect.provide(provideDatabase(drizzle)));
+    }
+  );
 });

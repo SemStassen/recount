@@ -15,7 +15,14 @@ import {
   TimeTrackingRepository,
   Timer,
   UpdateTimeEntry,
+  stopTimer,
+  TimeEntryUpdate,
+  createTimeEntry,
+  updateTimeEntry,
+  isTimer,
+  isTimeEntry,
 } from "@recount/time-tracking";
+import type { TimeRecordScope } from "@recount/time-tracking";
 import {
   timeTrackingCommandsContract,
   makeTimeTrackingFixtures,
@@ -34,17 +41,17 @@ const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 describe("TimeRecord domain variants", () => {
   it.effect("constructs and decodes Timer without a stoppedAt property", () =>
     Effect.gen(function* () {
-      const timer = Timer.Schema.make({
+      const timer = Timer.make({
         id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
         startedAt,
       });
-      const timerHasNoStoppedAt: "stoppedAt" extends keyof Timer.Type
+      const timerHasNoStoppedAt: "stoppedAt" extends keyof Timer
         ? false
         : true = true;
-      const decoded = yield* Schema.decodeUnknownEffect(TimeRecord.Schema)({
+      const decoded = yield* Schema.decodeUnknownEffect(TimeRecord)({
         _tag: "Timer",
         id: domainTimeRecordId,
         workspaceId,
@@ -58,16 +65,16 @@ describe("TimeRecord domain variants", () => {
       assert.isTrue(timerHasNoStoppedAt);
       assert.isFalse("stoppedAt" in timer);
       assert.isFalse("stoppedAt" in decoded);
-      assert.isTrue(Schema.is(Timer.Schema)(timer));
-      assert.isTrue(Schema.is(TimeRecord.Schema)(timer));
-      assert.isTrue(TimeRecord.isTimer(decoded));
+      assert.isTrue(Schema.is(Timer)(timer));
+      assert.isTrue(Schema.is(TimeRecord)(timer));
+      assert.isTrue(isTimer(decoded));
     })
   );
 
   it.effect("requires a non-null stoppedAt when decoding TimeEntry", () =>
     Effect.gen(function* () {
       const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
-      const timeEntry = yield* TimeEntry.Schema.makeEffect({
+      const timeEntry = yield* TimeEntry.makeEffect({
         id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
@@ -75,11 +82,11 @@ describe("TimeRecord domain variants", () => {
         startedAt,
         stoppedAt,
       });
-      const patch = TimeEntry.Update.make({ stoppedAt });
-      const stoppedAtIsRequired: undefined extends TimeEntry.Type["stoppedAt"]
+      const patch = TimeEntryUpdate.make({ stoppedAt });
+      const stoppedAtIsRequired: undefined extends TimeEntry["stoppedAt"]
         ? false
         : true = true;
-      const missingStop = yield* Schema.decodeUnknownEffect(TimeEntry.Schema)({
+      const missingStop = yield* Schema.decodeUnknownEffect(TimeEntry)({
         _tag: "TimeEntry",
         id: domainTimeRecordId,
         workspaceId,
@@ -87,7 +94,7 @@ describe("TimeRecord domain variants", () => {
         projectId: null,
         startedAt,
       }).pipe(Effect.flip);
-      const nullStop = yield* Schema.decodeUnknownEffect(TimeEntry.Schema)({
+      const nullStop = yield* Schema.decodeUnknownEffect(TimeEntry)({
         _tag: "TimeEntry",
         id: domainTimeRecordId,
         workspaceId,
@@ -101,8 +108,8 @@ describe("TimeRecord domain variants", () => {
       assert.isTrue(stoppedAtIsRequired);
       assert.deepStrictEqual(timeEntry.stoppedAt, stoppedAt);
       assert.deepStrictEqual(patch, { stoppedAt });
-      assert.isTrue(Schema.is(TimeRecord.Schema)(timeEntry));
-      assert.isTrue(TimeRecord.isTimeEntry(timeEntry));
+      assert.isTrue(Schema.is(TimeRecord)(timeEntry));
+      assert.isTrue(isTimeEntry(timeEntry));
       assert.isTrue(Schema.isSchemaError(missingStop));
       assert.isTrue(Schema.isSchemaError(nullStop));
     })
@@ -113,7 +120,7 @@ describe("TimeRecord domain variants", () => {
     () =>
       Effect.gen(function* () {
         const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
-        const created = yield* TimeEntry.create(
+        const created = yield* createTimeEntry(
           { workspaceId, workspaceMemberId },
           {
             id: domainTimeRecordId,
@@ -122,11 +129,9 @@ describe("TimeRecord domain variants", () => {
             stoppedAt,
           }
         );
-        const encoded = yield* Schema.encodeEffect(TimeEntry.Schema)(created);
-        const decoded = yield* Schema.decodeUnknownEffect(TimeEntry.Schema)(
-          encoded
-        );
-        const rejected = yield* TimeEntry.create(
+        const encoded = yield* Schema.encodeEffect(TimeEntry)(created);
+        const decoded = yield* Schema.decodeUnknownEffect(TimeEntry)(encoded);
+        const rejected = yield* createTimeEntry(
           { workspaceId, workspaceMemberId },
           {
             id: domainTimeRecordId,
@@ -144,14 +149,14 @@ describe("TimeRecord domain variants", () => {
 
   it.effect("stops a Timer without changing its retained facts", () =>
     Effect.gen(function* () {
-      const timer = Timer.Schema.make({
+      const timer = Timer.make({
         id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
         projectId: null,
         startedAt,
       });
-      const stopped = yield* Timer.stop(timer, startedAt);
+      const stopped = yield* stopTimer(timer, startedAt);
 
       assert.strictEqual(stopped.id, timer.id);
       assert.strictEqual(stopped.workspaceId, timer.workspaceId);
@@ -164,7 +169,7 @@ describe("TimeRecord domain variants", () => {
 
   it.effect("merges an update before validating its interval", () =>
     Effect.gen(function* () {
-      const timeEntry = yield* TimeEntry.Schema.makeEffect({
+      const timeEntry = yield* TimeEntry.makeEffect({
         id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
@@ -172,17 +177,17 @@ describe("TimeRecord domain variants", () => {
         startedAt,
         stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
       });
-      const updated = yield* TimeEntry.update(
+      const updated = yield* updateTimeEntry(
         timeEntry,
-        TimeEntry.Update.make({
+        TimeEntryUpdate.make({
           projectId: null,
           startedAt: DateTime.makeUnsafe("2026-07-20T11:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-07-20T12:00:00Z"),
         })
       );
-      const rejected = yield* TimeEntry.update(
+      const rejected = yield* updateTimeEntry(
         timeEntry,
-        TimeEntry.Update.make({
+        TimeEntryUpdate.make({
           startedAt: DateTime.makeUnsafe("2026-07-20T10:00:01Z"),
         })
       ).pipe(Effect.flip);
@@ -200,7 +205,7 @@ describe("TimeRecord domain variants", () => {
   );
 });
 
-const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
+const makeHarness = (initial: ReadonlyArray<TimeRecord>) =>
   Effect.gen(function* () {
     const timeRecords = yield* Ref.make(initial);
     const findById: TimeTrackingRepository["Service"]["findById"] = ({
@@ -220,8 +225,8 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
         )
       );
     const requireExisting = (params: {
-      readonly scope: TimeRecord.Scope;
-      readonly timeRecordId: TimeRecord.Type["id"];
+      readonly scope: TimeRecordScope;
+      readonly timeRecordId: TimeRecord["id"];
     }) =>
       findById(params).pipe(
         Effect.flatMap(
@@ -246,7 +251,9 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
           timeRecord.workspaceMemberId !== scope.workspaceMemberId
         ) {
           return yield* Effect.fail(
-            new RepositoryError({ cause: "Time Record ownership mismatch" })
+            new RepositoryError.Unexpected({
+              cause: "Time Record ownership mismatch",
+            })
           );
         }
         yield* requireExisting({ scope, timeRecordId: timeRecord.id });
@@ -266,10 +273,10 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
             Effect.map((all) =>
               Option.fromNullishOr(
                 all.find(
-                  (candidate): candidate is Timer.Type =>
+                  (candidate): candidate is Timer =>
                     candidate.workspaceId === scope.workspaceId &&
                     candidate.workspaceMemberId === scope.workspaceMemberId &&
-                    TimeRecord.isTimer(candidate)
+                    isTimer(candidate)
                 )
               )
             )
@@ -285,13 +292,17 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
           timeRecord.workspaceMemberId !== scope.workspaceMemberId
         ) {
           return yield* Effect.fail(
-            new RepositoryError({ cause: "Time Record ownership mismatch" })
+            new RepositoryError.Unexpected({
+              cause: "Time Record ownership mismatch",
+            })
           );
         }
         const all = yield* Ref.get(timeRecords);
         if (all.some((candidate) => candidate.id === timeRecord.id)) {
           return yield* Effect.fail(
-            new RepositoryError({ cause: "Time Record already exists" })
+            new RepositoryError.Unexpected({
+              cause: "Time Record already exists",
+            })
           );
         }
         yield* Ref.set(timeRecords, [...all, timeRecord]);
@@ -306,7 +317,9 @@ const makeHarness = (initial: ReadonlyArray<TimeRecord.Type>) =>
           timeRecord.workspaceMemberId !== scope.workspaceMemberId
         ) {
           return yield* Effect.fail(
-            new RepositoryError({ cause: "Time Record ownership mismatch" })
+            new RepositoryError.Unexpected({
+              cause: "Time Record ownership mismatch",
+            })
           );
         }
         yield* requireExisting({ scope, timeRecordId: timeRecord.id });
@@ -390,7 +403,7 @@ describe("TimeTrackingCommands Project Assignment", () => {
 
   it.effect("rejects assigning a Time Entry to a missing Project", () =>
     Effect.gen(function* () {
-      const existing = yield* TimeEntry.create(
+      const existing = yield* createTimeEntry(
         { workspaceId, workspaceMemberId },
         {
           id: domainTimeRecordId,
