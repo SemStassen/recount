@@ -19,7 +19,7 @@ import {
   makeProjectFixture,
   makeProjectFixtures,
   makeProjectTestLayer,
-} from "./project-test-support";
+} from "./project-test-support.ts";
 
 const fixtures = makeProjectFixtures();
 const { otherWorkspaceId, projectId, otherProjectId, scope } = fixtures;
@@ -112,7 +112,7 @@ const makeRepositoryFixture = (initial: ReadonlyArray<Project> = []) =>
     };
   });
 
-describe("ProjectCommands", () => {
+describe(ProjectCommands, () => {
   describe("command schemas", () => {
     it.effect("normalizes inputs and generates omitted create IDs", () =>
       Effect.gen(function* () {

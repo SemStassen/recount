@@ -2,17 +2,13 @@ import type { RepositoryError } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
-import type { Project, ProjectScope } from "./project";
 import type {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
-} from "./project-errors";
+} from "./project-errors.ts";
+import type { Project, ProjectScope } from "./project.ts";
 
 interface ProjectRepositoryShape {
-  readonly findById: (params: {
-    readonly scope: ProjectScope;
-    readonly projectId: Project["id"];
-  }) => Effect.Effect<Option.Option<Project>, RepositoryError.Unexpected>;
   readonly insert: (params: {
     readonly scope: ProjectScope;
     readonly project: Project;
@@ -27,6 +23,10 @@ interface ProjectRepositoryShape {
     Project,
     ProjectNotFoundError | RepositoryError.Unexpected
   >;
+  readonly findById: (params: {
+    readonly scope: ProjectScope;
+    readonly projectId: Project["id"];
+  }) => Effect.Effect<Option.Option<Project>, RepositoryError.Unexpected>;
 }
 
 export class ProjectRepository extends Context.Service<

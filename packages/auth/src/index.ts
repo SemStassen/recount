@@ -5,7 +5,9 @@ import { betterAuth } from "better-auth";
 import { bearer, emailOTP } from "better-auth/plugins";
 import { Effect, Layer, Schema, Context, Config } from "effect";
 
-export class BetterAuthError extends Schema.TaggedErrorClass<BetterAuthError>()(
+import { makeBetterAuthAdapter } from "./adapter.ts";
+
+export class BetterAuthError extends Schema.TaggedError<BetterAuthError>()(
   "auth/BetterAuthError",
   {
     cause: Schema.Unknown,
@@ -29,9 +31,10 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
       const betterAuthClient = betterAuth({
         appName: "Recount",
-        baseURL: config.url,
         secret: config.secret,
-        database: db.pgPool,
+        baseURL: config.url,
+        database: makeBetterAuthAdapter(db.drizzle),
+        trustedOrigins: ["http://localhost:3000"],
         advanced: {
           database: {
             generateId: false,
@@ -47,47 +50,47 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         user: {
           modelName: "users",
           fields: {
-            createdAt: "created_at",
-            emailVerified: "email_verified",
-            image: "image_url",
-            name: "full_name",
-            updatedAt: "updated_at",
+            createdAt: "createdAt",
+            emailVerified: "emailVerified",
+            image: "imageUrl",
+            name: "fullName",
+            updatedAt: "updatedAt",
           },
         },
         session: {
           storeSessionInDatabase: false,
           modelName: "sessions",
           fields: {
-            createdAt: "created_at",
-            expiresAt: "expires_at",
-            ipAddress: "ip_address",
-            token: "session_token",
-            updatedAt: "updated_at",
-            userAgent: "user_agent",
-            userId: "user_id",
+            createdAt: "createdAt",
+            expiresAt: "expiresAt",
+            ipAddress: "ipAddress",
+            token: "sessionToken",
+            updatedAt: "updatedAt",
+            userAgent: "userAgent",
+            userId: "userId",
           },
         },
         account: {
           modelName: "accounts",
           fields: {
-            accessToken: "access_token",
-            accessTokenExpiresAt: "access_token_expires_at",
-            accountId: "account_id",
-            createdAt: "created_at",
-            idToken: "id_token",
-            providerId: "provider_id",
-            refreshToken: "refresh_token",
-            refreshTokenExpiresAt: "refresh_token_expires_at",
-            updatedAt: "updated_at",
-            userId: "user_id",
+            accessToken: "accessToken",
+            accessTokenExpiresAt: "accessTokenExpiresAt",
+            accountId: "accountId",
+            createdAt: "createdAt",
+            idToken: "idToken",
+            providerId: "providerId",
+            refreshToken: "refreshToken",
+            refreshTokenExpiresAt: "refreshTokenExpiresAt",
+            updatedAt: "updatedAt",
+            userId: "userId",
           },
         },
         verification: {
           modelName: "verifications",
           fields: {
-            expiresAt: "expires_at",
-            createdAt: "created_at",
-            updatedAt: "updated_at",
+            expiresAt: "expiresAt",
+            createdAt: "createdAt",
+            updatedAt: "updatedAt",
           },
         },
         plugins: [

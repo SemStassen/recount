@@ -1,6 +1,6 @@
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-import { primaryIdColumn, metadataColumns } from "../snippets";
+import { primaryIdColumn, metadataColumns } from "../snippets.ts";
 
 export const workspacesTable = pgTable("workspaces", {
   ...primaryIdColumn(),

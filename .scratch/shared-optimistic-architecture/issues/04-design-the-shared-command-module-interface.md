@@ -1,8 +1,6 @@
 # Design the Shared Command Module Interface
 
-Type: prototype
-Status: open
-Blocked by: 01
+Type: prototype Status: open Blocked by: 01
 
 ## Question
 

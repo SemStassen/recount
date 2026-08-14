@@ -5,12 +5,11 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { ProjectAssignments } from "@recount/project";
 import {
   TimeTrackingCommands,
   TimeTrackingRepository,
 } from "@recount/time-tracking";
-import { Effect, Layer } from "effect";
+import { Layer } from "effect";
 
 export const makeTimeRecordIdFixture = () => TimeRecordId.make(generateUUID());
 
@@ -34,17 +33,9 @@ export const makeTimeTrackingTestLayer = (
   repository: TimeTrackingRepository["Service"]
 ) => {
   const repositoryLayer = Layer.succeed(TimeTrackingRepository, repository);
-  const projectAssignmentsLayer = Layer.succeed(
-    ProjectAssignments,
-    ProjectAssignments.of({ require: () => Effect.void })
-  );
   const commandsLayer = TimeTrackingCommands.layer.pipe(
-    Layer.provide(Layer.merge(repositoryLayer, projectAssignmentsLayer))
+    Layer.provide(repositoryLayer)
   );
 
-  return Layer.mergeAll(
-    repositoryLayer,
-    projectAssignmentsLayer,
-    commandsLayer
-  );
+  return Layer.merge(repositoryLayer, commandsLayer);
 };

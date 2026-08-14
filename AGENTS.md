@@ -12,7 +12,7 @@
 ## Common Commands
 
 - Frontend dev server: `vp run @recount/interface#dev` on port `3000`.
-- Do not use root `vp run dev` unless you first fix `package.json`; it currently points at missing `website#dev`.
+- Root `vp run dev` starts the backend and interface together. It filters to those two packages, so it does not recursively invoke itself.
 - Backend dev server: `vp run @recount/backend#dev`; it loads root `.env.local` and `apps/backend/.env.local`.
 - Project tests: `vp run @recount/project#test`, `vp run @recount/runtime-client#test`, and `vp run @recount/runtime-server#test`. The interface has no test task until it has checked-in tests.
 - Build all package tasks: `vp run -r build`; currently only `@recount/interface` has a `build` script.
@@ -23,11 +23,13 @@
 ## Package Map
 
 - Workspaces are `packages/*`, `packages/modules/*`, `apps/*`, `tools/*`, and `tools/sketchpad/*`.
-- `apps/backend/src/index.ts` is the Bun/Effect HTTP entrypoint; `/health` is local, auth is mounted at `/api/auth/*` via Better Auth.
+- `apps/backend/src/serve.ts` is the Bun/Effect HTTP entrypoint; `/health` is local, auth is mounted at `/api/auth/*` via Better Auth.
 - `packages/interface` is the React 19 + TanStack Router app; `packages/interface/src/main.tsx` wires `routeTree.gen.ts`.
 - `packages/ui` exports StyleX components and tokens for the interface.
 - `packages/kernel` owns branded IDs, primitives, `RepositoryError`, and `EntitySchema` variants (`entity`, `create`, `patch`, `draft`).
-- `packages/rpc` owns versioned, browser-safe RPC request, response, and error schemas. Runtime contexts and RPC handlers do not belong there.
+- `packages/protocol` owns browser-safe execution contexts and versioned transport contracts. RPC contracts live under `packages/protocol/src/rpc`; concrete middleware layers and handlers do not belong there.
+- Protocol group modules are the caller interface; keep individual RPC definitions and schemas private unless callers genuinely need them. Wire errors should expose only recovery-relevant data and must not echo identifiers already present in the request.
+- `TimeTracking` / `time-tracking` is the capability name across modules, operations, and protocol procedure namespaces. Reserve `TimeRecord` / `timeRecords` for the persisted/domain record concept and the shared database table; do not use `time-records` as a capability or route namespace.
 - `packages/modules/*` are runtime-independent Effect domain modules; concrete persistence adapters belong in `packages/runtime-server`, and optimistic adapters belong in `packages/runtime-client`.
 - `packages/db` owns Drizzle schema and the `Database` layer; server repository layers adapt module repository services to Drizzle.
 - `packages/runtime-client` is the browser-safe optimistic runtime. It materializes commands once, predicts through an in-memory repository adapter, and reconciles authoritative transport responses.
@@ -44,7 +46,7 @@
 
 ## Architecture Notes
 
-- The target dependency direction is `@recount/kernel <- {packages/modules/*, @recount/rpc} <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior.
+- The target dependency direction is `@recount/kernel <- {packages/modules/*, @recount/protocol} <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior.
 - New domain behavior should prefer explicit operation contracts and repository-backed workflows like `ProjectCommands` over persistence-shaped methods such as `createMany`.
 - Shared modules should define ports with `Context.Service`; concrete database/cache/mail/auth implementations should be provided by runtime layers.
 - Stable caller-intent IDs are materialized before prediction and transport. Generic command IDs and durable mutation receipts are deferred; see `docs/shared-core-architecture.md` before changing command semantics.

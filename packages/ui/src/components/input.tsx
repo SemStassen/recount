@@ -8,7 +8,7 @@ import {
   radiusVars,
   sizeVars,
   spacingVars,
-} from "../tokens.stylex";
+} from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   base: {
@@ -30,6 +30,7 @@ const styles = stylex.create({
     opacity: {
       ":disabled": 0.6,
     },
+    width: "100%",
   },
 });
 
@@ -58,4 +59,4 @@ export function Input({ size = "md", ...props }: InputProps) {
   );
 }
 
-export { InputPrimitive };
+export { Input as InputPrimitive } from "@base-ui/react/input";

@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { TimeRecordId } from "@recount/kernel";
-import { ProjectAssignments, ProjectNotFoundError } from "@recount/project";
+import { ProjectNotFoundError } from "@recount/project";
 import type {
   CreateTimeEntry,
   StartTimer,
@@ -37,8 +37,8 @@ import {
   TimeTrackingClient,
   TimeTrackingTransport,
   TimeTrackingTransportError,
-} from "./time-tracking-client-runtime";
-import { makeTimeTrackingRepository } from "./time-tracking-client-state";
+} from "./time-tracking-client-runtime.ts";
+import { makeTimeTrackingRepository } from "./time-tracking-client-state.ts";
 
 const {
   workspaceId,
@@ -91,25 +91,19 @@ const stopTimer = (running: Timer, stop: TimeEntry["stoppedAt"]) =>
 const transportLayer = (
   overrides: Partial<TimeTrackingTransport["Service"]> = {}
 ) =>
-  Layer.merge(
-    Layer.succeed(
-      TimeTrackingTransport,
-      TimeTrackingTransport.of({
-        startTimer: () => Effect.die("Unexpected timer start"),
-        stopTimer: () => Effect.die("Unexpected timer stop"),
-        createTimeEntry: () => Effect.die("Unexpected time entry create"),
-        updateTimeEntry: () => Effect.die("Unexpected time entry update"),
-        deleteTimeEntry: () => Effect.die("Unexpected time entry delete"),
-        ...overrides,
-      })
-    ),
-    Layer.succeed(
-      ProjectAssignments,
-      ProjectAssignments.of({ require: () => Effect.void })
-    )
+  Layer.succeed(
+    TimeTrackingTransport,
+    TimeTrackingTransport.of({
+      startTimer: () => Effect.die("Unexpected timer start"),
+      stopTimer: () => Effect.die("Unexpected timer stop"),
+      createTimeEntry: () => Effect.die("Unexpected time entry create"),
+      updateTimeEntry: () => Effect.die("Unexpected time entry update"),
+      deleteTimeEntry: () => Effect.die("Unexpected time entry delete"),
+      ...overrides,
+    })
   );
 
-describe("time tracking client runtime", () => {
+describe("TimeTracking client runtime", () => {
   it.effect("rejects an invalid initial Time Entry", () =>
     Effect.gen(function* () {
       const invalid = makeTimeEntry();

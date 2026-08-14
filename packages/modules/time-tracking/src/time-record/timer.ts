@@ -8,10 +8,10 @@ import type { Effect } from "effect";
 import { DateTime } from "effect";
 import * as S from "effect/Schema";
 
-import { GeneratedTimeRecordId } from "./shared";
-import { createTimeEntry } from "./time-entry";
-import type { TimeEntry } from "./time-entry";
-import type { TimeRecordScope } from "./time-record";
+import { GeneratedTimeRecordId } from "./shared.ts";
+import { createTimeEntry } from "./time-entry.ts";
+import type { TimeEntry } from "./time-entry.ts";
+import type { TimeRecordScope } from "./time-record.ts";
 
 export type TimerStart = typeof TimerStart.Type;
 export const TimerStart = S.Struct({

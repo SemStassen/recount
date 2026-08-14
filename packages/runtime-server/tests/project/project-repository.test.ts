@@ -13,7 +13,7 @@ import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { Effect, Layer, Option, Result, Schema } from "effect";
 
-import { ProjectRepositoryLayer } from "../../src/project/project-repository";
+import { ProjectRepositoryLayer } from "../../src/project/project-repository.ts";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000001");

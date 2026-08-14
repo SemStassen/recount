@@ -5,7 +5,7 @@ import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import { defineConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
-import { reactLint, testLint } from "./tools/vite-plus/lint";
+import { reactLint, testLint } from "./tools/vite-plus/lint.ts";
 
 const scopeOverrides = (
   scope: string,
@@ -41,8 +41,15 @@ export default defineConfig({
       "eslint/no-inline-comments": "off",
       "eslint/no-use-before-define": "off",
       "eslint/sort-keys": "off",
+      "import/extensions": [
+        "error",
+        "always",
+        { ignorePackages: true, checkTypeImports: true },
+      ],
+      // Disabled because: Effect's Schema.TaggedError superclass is a factory, not an error throw.
+      "unicorn/throw-new-error": "off",
       "typescript/array-type": ["error", { default: "generic" }],
-      "typescript/no-deprecated": "off",
+      "typescript/no-deprecated": ["off"],
     },
     overrides: [
       {

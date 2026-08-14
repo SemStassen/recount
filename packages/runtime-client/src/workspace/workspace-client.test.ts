@@ -9,9 +9,9 @@ import { ProjectAlreadyExistsError, createProject } from "@recount/project";
 import { startTimer } from "@recount/time-tracking";
 import { Deferred, Effect, Fiber, Layer, Ref, Result, Schema } from "effect";
 
-import { WorkspaceClient } from "../index";
-import { ProjectTransport } from "../project/project-client-runtime";
-import { TimeTrackingTransport } from "../time-tracking/time-tracking-client-runtime";
+import { WorkspaceClient } from "../index.ts";
+import { ProjectTransport } from "../project/project-client-runtime.ts";
+import { TimeTrackingTransport } from "../time-tracking/time-tracking-client-runtime.ts";
 
 const workspaceId = Schema.decodeUnknownSync(WorkspaceId)(
   "01890f47-7c00-7000-8000-000000000001"

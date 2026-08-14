@@ -7,7 +7,7 @@
   },
   "exports": {},
   "scripts": {
-    "dev": "bun --env-file=../../.env.local --env-file=.env.local --watch src/index.ts"
+    "dev": "bun --env-file=../../.env.local --env-file=.env.local --watch src/serve.ts"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",
@@ -17,7 +17,7 @@
     "@recount/kernel": "workspace:*",
     "@recount/notifications": "workspace:*",
     "@recount/project": "workspace:*",
-    "@recount/rpc": "workspace:*",
+    "@recount/protocol": "workspace:*",
     "@recount/runtime-server": "workspace:*",
     "@recount/time-tracking": "workspace:*",
     "effect": "catalog:effect"

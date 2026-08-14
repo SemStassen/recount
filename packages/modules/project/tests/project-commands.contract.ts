@@ -13,7 +13,7 @@ import {
   makeProjectFixture,
   makeProjectFixtures,
   makeProjectTestLayer,
-} from "./project-test-support";
+} from "./project-test-support.ts";
 
 const fixtures = makeProjectFixtures();
 const { workspaceId, scope, projectId } = fixtures;

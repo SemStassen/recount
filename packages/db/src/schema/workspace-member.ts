@@ -1,9 +1,9 @@
 import { WorkspaceRole } from "@recount/kernel";
 import { pgEnum, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
-import { primaryIdColumn, metadataColumns } from "../snippets";
-import { usersTable } from "./identity";
-import { workspacesTable } from "./workspace";
+import { primaryIdColumn, metadataColumns } from "../snippets.ts";
+import { usersTable } from "./identity.ts";
+import { workspacesTable } from "./workspace.ts";
 
 export const workspaceMemberRoleEnum = pgEnum(
   "workspace_member_role",

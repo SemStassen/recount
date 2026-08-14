@@ -1,1 +1,1 @@
-export { Mailer } from "./mailer";
+export { Mailer } from "./mailer.ts";

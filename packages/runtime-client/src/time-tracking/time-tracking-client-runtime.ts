@@ -1,4 +1,3 @@
-import { ProjectAssignments } from "@recount/project";
 import type { ProjectNotFoundError } from "@recount/project";
 import type {
   TimeEntryExpectedError,
@@ -38,10 +37,13 @@ import {
   timeEntries,
   timer,
   timeRecordState,
-} from "./time-tracking-client-state";
-import type { MaterializedCommand, State } from "./time-tracking-client-state";
+} from "./time-tracking-client-state.ts";
+import type {
+  MaterializedCommand,
+  State,
+} from "./time-tracking-client-state.ts";
 
-export class TimeTrackingTransportError extends Schema.TaggedErrorClass<TimeTrackingTransportError>()(
+export class TimeTrackingTransportError extends Schema.TaggedError<TimeTrackingTransportError>()(
   "time-tracking/TimeTrackingTransportError",
   { cause: Schema.Unknown }
 ) {}
@@ -162,7 +164,6 @@ export class TimeTrackingClient extends Context.Service<
       TimeTrackingClient,
       Effect.gen(function* () {
         const transport = yield* TimeTrackingTransport;
-        const projectAssignments = yield* ProjectAssignments;
         const decodedInitial = yield* Effect.forEach(
           initialTimeRecords,
           (item) => Schema.decodeUnknownEffect(TimeRecord)(item),
@@ -271,14 +272,10 @@ export class TimeTrackingClient extends Context.Service<
           });
 
         const timeRecords = SubscriptionRef.get(state).pipe(
-          Effect.flatMap((current) =>
-            timeRecordState(scope, current, projectAssignments)
-          )
+          Effect.flatMap((current) => timeRecordState(scope, current))
         );
         const timeRecordChanges = SubscriptionRef.changes(state).pipe(
-          Stream.mapEffect((current) =>
-            timeRecordState(scope, current, projectAssignments)
-          )
+          Stream.mapEffect((current) => timeRecordState(scope, current))
         );
         const validateTimer = (timeRecordId: TimeRecord["id"]) =>
           Effect.flatMap((response: unknown) =>

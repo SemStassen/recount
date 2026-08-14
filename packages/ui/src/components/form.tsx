@@ -4,4 +4,4 @@ export function Form(props: FormPrimitive.Props) {
   return <FormPrimitive {...props} />;
 }
 
-export { FormPrimitive };
+export { Form as FormPrimitive } from "@base-ui/react/form";

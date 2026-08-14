@@ -17,7 +17,7 @@ const requireAs = (role: WorkspaceRole, permission: Permission) =>
     return yield* authorization.require({ permission, role });
   }).pipe(Effect.provide(Authorization.layer));
 
-describe("Authorization", () => {
+describe(Authorization, () => {
   for (const role of ["owner", "admin"] as const) {
     it.effect(`${role} can manage Projects`, () =>
       Effect.forEach(
@@ -56,7 +56,7 @@ describe("Authorization", () => {
 
   it.effect("denies permissions outside the configured capabilities", () =>
     Effect.gen(function* () {
-      const permission = Permission.make("time-record:manage-others");
+      const permission = Permission.make("time-tracking:manage-others");
       const result = yield* requireAs(
         WorkspaceRole.make("owner"),
         permission

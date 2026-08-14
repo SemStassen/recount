@@ -14,7 +14,7 @@ export function Toast({ toast }: ToastProps) {
   return (
     <ToastPrimitive.Root toast={toast}>
       <ToastPrimitive.Content>
-        <ToastPrimitive.Title></ToastPrimitive.Title>
+        <ToastPrimitive.Title />
         <ToastPrimitive.Description />
         <ToastPrimitive.Action />
         <ToastPrimitive.Close />

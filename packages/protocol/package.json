@@ -1,0 +1,21 @@
+{
+  "name": "@recount/protocol",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./rpc/v1": "./src/rpc/v1/index.ts",
+    "./rpc/v1/errors": "./src/rpc/v1/errors.ts",
+    "./rpc/v1/middleware": "./src/rpc/v1/middleware.ts"
+  },
+  "dependencies": {
+    "@recount/kernel": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

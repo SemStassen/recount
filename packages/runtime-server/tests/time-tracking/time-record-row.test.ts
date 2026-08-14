@@ -13,7 +13,7 @@ import {
 } from "@recount/time-tracking";
 import { DateTime, Effect, Schema } from "effect";
 
-import { TimeRecordRow } from "../../src/time-tracking/time-record-row";
+import { TimeRecordRow } from "../../src/time-tracking/time-record-row.ts";
 
 const decode = Schema.decodeUnknownSync;
 const timeRecordId = decode(TimeRecordId)(

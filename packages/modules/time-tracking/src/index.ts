@@ -6,14 +6,19 @@ export {
   TimeEntryCreate,
   TimeEntryUpdate,
   updateTimeEntry,
-} from "./time-record/time-entry";
+} from "./time-record/time-entry.ts";
 export {
   isTimeEntry,
   isTimer,
   TimeRecord,
   TimeRecordScope,
-} from "./time-record/time-record";
-export { startTimer, stopTimer, Timer, TimerStart } from "./time-record/timer";
+} from "./time-record/time-record.ts";
+export {
+  startTimer,
+  stopTimer,
+  Timer,
+  TimerStart,
+} from "./time-record/timer.ts";
 export {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -21,6 +26,6 @@ export {
   StopTimer,
   TimeTrackingCommands,
   UpdateTimeEntry,
-} from "./time-tracking-commands";
-export * from "./time-tracking-errors";
-export { TimeTrackingRepository } from "./time-tracking-repository.service";
+} from "./time-tracking-commands.ts";
+export * from "./time-tracking-errors.ts";
+export { TimeTrackingRepository } from "./time-tracking-repository.service.ts";

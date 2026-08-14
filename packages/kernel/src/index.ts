@@ -1,8 +1,6 @@
 /* oxlint-disable oxc/no-barrel-file -- Preserve namespaces */
 
-export { EntitySchema } from "./entity-schema";
-
-export * as RepositoryError from "./repository-error";
+export * as RepositoryError from "./repository-error.ts";
 
 export {
   UserId,
@@ -13,13 +11,14 @@ export {
   ProjectId,
   CommandId,
   TimeRecordId,
-} from "./ids";
+} from "./ids.ts";
 
 export {
   Email,
+  Slug,
   NonEmptyTrimmedString,
   WorkspaceRole,
   WorkspaceScope,
-} from "./primitives";
+} from "./primitives.ts";
 
-export { generateUUID } from "./utils";
+export { generateUUID } from "./utils.ts";

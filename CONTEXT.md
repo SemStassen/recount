@@ -4,40 +4,24 @@ Recount records work performed by people within shared workspaces.
 
 ## Language
 
-**Workspace**:
-The tenant and ownership scope for all business data in Recount.
-_Avoid_: Account, Organization
+**Workspace**: The tenant and ownership scope for all business data in Recount. _Avoid_: Account, Organization
 
-**User**:
-A person with a Recount identity, independent of any Workspace.
+**User**: A person with a Recount identity, independent of any Workspace.
 
-**Authentication Account**:
-A login credential or external identity linked to a User, independent of any Workspace.
-_Avoid_: Account
+**Authentication Account**: A login credential or external identity linked to a User, independent of any Workspace. _Avoid_: Account
 
-**Session**:
-A User's authenticated interaction with Recount, independent of any Workspace.
+**Session**: A User's authenticated interaction with Recount, independent of any Workspace.
 
-**Workspace Member**:
-A User's participation in exactly one Workspace and the ownership scope for that User's tracked work. Each Workspace Member belongs to exactly one User.
-_Avoid_: Workspace User, Member
+**Workspace Member**: A User's participation in exactly one Workspace and the ownership scope for that User's tracked work. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 
-**Workspace Role**:
-The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
+**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
 
-**Project**:
-A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Record may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
+**Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Record may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
-**Project Assignment**:
-The relationship assigning a Time Record to one Project in the same Workspace.
+**Project Assignment**: The relationship assigning a Time Record to one Project in the same Workspace.
 
-**Time Record**:
-A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry. It retains its identity when it changes from Timer to Time Entry.
-_Avoid_: Tracked Time
+**Time Record**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry. It retains its identity when it changes from Timer to Time Entry. _Avoid_: Tracked Time
 
-**Timer**:
-The live form of a Time Record. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Record.
+**Timer**: The live form of a Time Record. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Record.
 
-**Time Entry**:
-A bounded Time Record. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries.
-_Avoid_: Completed Time Entry, Stopped Time Entry
+**Time Entry**: A bounded Time Record. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries. _Avoid_: Completed Time Entry, Stopped Time Entry

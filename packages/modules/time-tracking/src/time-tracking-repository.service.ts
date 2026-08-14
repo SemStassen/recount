@@ -1,10 +1,11 @@
 import type { RepositoryError } from "@recount/kernel";
+import type { ProjectNotFoundError } from "@recount/project";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
-import type { TimeRecord, TimeRecordScope } from "./time-record/time-record";
-import type { Timer } from "./time-record/timer";
-import type { TimeRecordNotFoundError } from "./time-tracking-errors";
+import type { TimeRecord, TimeRecordScope } from "./time-record/time-record.ts";
+import type { Timer } from "./time-record/timer.ts";
+import type { TimeRecordNotFoundError } from "./time-tracking-errors.ts";
 
 interface TimeTrackingRepositoryShape {
   readonly delete: (params: {
@@ -24,13 +25,16 @@ interface TimeTrackingRepositoryShape {
   readonly insert: (params: {
     readonly scope: TimeRecordScope;
     readonly timeRecord: TimeRecord;
-  }) => Effect.Effect<TimeRecord, RepositoryError.Unexpected>;
+  }) => Effect.Effect<
+    TimeRecord,
+    ProjectNotFoundError | RepositoryError.Unexpected
+  >;
   readonly update: (params: {
     readonly scope: TimeRecordScope;
     readonly timeRecord: TimeRecord;
   }) => Effect.Effect<
     TimeRecord,
-    TimeRecordNotFoundError | RepositoryError.Unexpected
+    ProjectNotFoundError | TimeRecordNotFoundError | RepositoryError.Unexpected
   >;
 }
 

@@ -1,8 +1,6 @@
 # Prototype Authoritative Server Execution
 
-Type: prototype
-Status: open
-Blocked by: 03, 04
+Type: prototype Status: open Blocked by: 03, 04
 
 ## Question
 

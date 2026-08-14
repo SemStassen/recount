@@ -8,7 +8,7 @@ import {
   radiusVars,
   sizeVars,
   spacingVars,
-} from "../tokens.stylex";
+} from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   base: {
@@ -50,6 +50,9 @@ const variantStyles = stylex.create({
     },
     color: colorVars.secondaryForeground,
   },
+  ghost: {
+    backgroundColor: "transparent",
+  },
 });
 
 const sizeStyles = stylex.create({
@@ -82,4 +85,4 @@ export function Button({
   );
 }
 
-export { ButtonPrimitive };
+export { Button as ButtonPrimitive } from "@base-ui/react/button";

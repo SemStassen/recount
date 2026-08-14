@@ -1,8 +1,6 @@
 # Prototype Optimistic Client Reconciliation
 
-Type: prototype
-Status: open
-Blocked by: 02, 04
+Type: prototype Status: open Blocked by: 02, 04
 
 ## Question
 

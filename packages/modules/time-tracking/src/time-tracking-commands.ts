@@ -1,5 +1,4 @@
 import { RepositoryError, TimeRecordId } from "@recount/kernel";
-import { ProjectAssignments } from "@recount/project";
 import type { ProjectNotFoundError } from "@recount/project";
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 
@@ -8,18 +7,18 @@ import {
   TimeEntryCreate,
   TimeEntryUpdate,
   updateTimeEntry,
-} from "./time-record/time-entry";
-import type { TimeEntry } from "./time-record/time-entry";
-import { isTimeEntry, isTimer } from "./time-record/time-record";
-import type { TimeRecord, TimeRecordScope } from "./time-record/time-record";
-import { startTimer, stopTimer, TimerStart } from "./time-record/timer";
-import type { Timer } from "./time-record/timer";
+} from "./time-record/time-entry.ts";
+import type { TimeEntry } from "./time-record/time-entry.ts";
+import { isTimeEntry, isTimer } from "./time-record/time-record.ts";
+import type { TimeRecord, TimeRecordScope } from "./time-record/time-record.ts";
+import { startTimer, stopTimer, TimerStart } from "./time-record/timer.ts";
+import type { Timer } from "./time-record/timer.ts";
 import {
   TimeEntryExpectedError,
   TimeRecordNotFoundError,
   TimerAlreadyRunningError,
-} from "./time-tracking-errors";
-import { TimeTrackingRepository } from "./time-tracking-repository.service";
+} from "./time-tracking-errors.ts";
+import { TimeTrackingRepository } from "./time-tracking-repository.service.ts";
 
 export const StartTimer = {
   Input: Schema.Struct({
@@ -132,21 +131,6 @@ export class TimeTrackingCommands extends Context.Service<
     TimeTrackingCommands,
     Effect.gen(function* () {
       const timeTrackingRepo = yield* TimeTrackingRepository;
-      const projectAssignments = yield* ProjectAssignments;
-
-      function requireProjectAssignment(
-        scope: TimeRecordScope,
-        projectId: TimeRecord["projectId"] | undefined
-      ) {
-        if (projectId === null || projectId === undefined) {
-          return Effect.void;
-        }
-
-        return projectAssignments.require({
-          scope: { workspaceId: scope.workspaceId },
-          projectId,
-        });
-      }
 
       const requireTimeRecord = (params: {
         readonly scope: TimeRecordScope;
@@ -182,8 +166,6 @@ export class TimeTrackingCommands extends Context.Service<
             );
           }
 
-          yield* requireProjectAssignment(scope, command.projectId);
-
           return yield* timeTrackingRepo
             .insert({
               scope,
@@ -216,8 +198,6 @@ export class TimeTrackingCommands extends Context.Service<
         createTimeEntry: Effect.fn("TimeTrackingCommands.createTimeEntry")(
           function* ({ scope, command }) {
             const timeEntry = yield* createTimeEntry(scope, command);
-            yield* requireProjectAssignment(scope, timeEntry.projectId);
-
             return yield* timeTrackingRepo
               .insert({
                 scope,
@@ -245,10 +225,6 @@ export class TimeTrackingCommands extends Context.Service<
               Object.values(command.patch).every((value) => value === undefined)
             ) {
               return timeRecord;
-            }
-
-            if (command.patch.projectId !== undefined) {
-              yield* requireProjectAssignment(scope, command.patch.projectId);
             }
 
             const updated = yield* updateTimeEntry(timeRecord, command.patch);

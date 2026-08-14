@@ -1,8 +1,6 @@
 # Set Modular-Monolith Seams and Dependency Rules
 
-Type: grilling
-Status: open
-Blocked by: 07
+Type: grilling Status: open Blocked by: 07
 
 ## Question
 

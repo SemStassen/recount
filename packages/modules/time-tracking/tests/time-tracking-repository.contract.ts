@@ -16,7 +16,7 @@ import { DateTime, Effect, Option } from "effect";
 import {
   makeTimeRecordIdFixture,
   makeTimeTrackingFixtures,
-} from "./time-tracking-test-support";
+} from "./time-tracking-test-support.ts";
 
 const {
   workspaceId,

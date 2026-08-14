@@ -8,10 +8,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets";
-import { projectsTable } from "./project";
-import { workspacesTable } from "./workspace";
-import { workspaceMembersTable } from "./workspace-member";
+import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import { projectsTable } from "./project.ts";
+import { workspaceMembersTable } from "./workspace-member.ts";
+import { workspacesTable } from "./workspace.ts";
 
 export const timeRecordTable = pgTable(
   "time_record",

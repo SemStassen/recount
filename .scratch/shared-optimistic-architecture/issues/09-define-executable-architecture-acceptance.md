@@ -1,8 +1,6 @@
 # Define Executable Architecture Acceptance
 
-Type: grilling
-Status: open
-Blocked by: 08
+Type: grilling Status: open Blocked by: 08
 
 ## Question
 

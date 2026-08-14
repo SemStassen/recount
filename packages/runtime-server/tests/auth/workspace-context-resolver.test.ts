@@ -11,7 +11,7 @@ import { Effect, Layer, Result, Schema } from "effect";
 import {
   WorkspaceContextResolver,
   WorkspaceAccessDeniedError,
-} from "../../src/auth/workspace-context-resolver";
+} from "../../src/auth/workspace-context-resolver.ts";
 
 const decode = Schema.decodeUnknownSync;
 const userId = decode(UserId)("01890f47-7c00-7000-8000-000000000001");
@@ -48,7 +48,7 @@ const provideDatabase = (rows: ReadonlyArray<unknown>) =>
     )
   );
 
-describe("WorkspaceContextResolver", () => {
+describe(WorkspaceContextResolver, () => {
   it.effect("resolves the request-start Workspace membership snapshot", () =>
     Effect.gen(function* () {
       const resolver = yield* WorkspaceContextResolver;
