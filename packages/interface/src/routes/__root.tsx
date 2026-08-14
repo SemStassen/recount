@@ -3,7 +3,7 @@ import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
-import PostHogProvider from "../integrations/posthog/provider";
+import PostHogProvider from "../integrations/posthog/provider.tsx";
 
 export const Route = createRootRoute({
   component: RootLayout,

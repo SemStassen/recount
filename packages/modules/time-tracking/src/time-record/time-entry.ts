@@ -8,8 +8,8 @@ import type { Effect } from "effect";
 import { DateTime } from "effect";
 import * as S from "effect/Schema";
 
-import { GeneratedTimeRecordId } from "./shared";
-import type { TimeRecordScope } from "./time-record";
+import { GeneratedTimeRecordId } from "./shared.ts";
+import type { TimeRecordScope } from "./time-record.ts";
 
 export type TimeEntryCreate = typeof TimeEntryCreate.Type;
 export const TimeEntryCreate = S.Struct({

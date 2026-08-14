@@ -9,22 +9,28 @@ export const Permission = Schema.NonEmptyString.check(
 export const Permissions = {
   Project: {
     View: Permission.make("project:view"),
-    Manage: Permission.make("project:manage"),
+    Create: Permission.make("project:create"),
+    Update: Permission.make("project:update"),
+    Delete: Permission.make("project:delete"),
   },
   TimeTracking: {
-    ManageOwn: Permission.make("time-record:manage-own"),
+    ManageOwn: Permission.make("time-tracking:manage-own"),
   },
 } as const;
 
 const permissionsByRole = {
   owner: new Set<Permission>([
     Permissions.Project.View,
-    Permissions.Project.Manage,
+    Permissions.Project.Create,
+    Permissions.Project.Update,
+    Permissions.Project.Delete,
     Permissions.TimeTracking.ManageOwn,
   ]),
   admin: new Set<Permission>([
     Permissions.Project.View,
-    Permissions.Project.Manage,
+    Permissions.Project.Create,
+    Permissions.Project.Update,
+    Permissions.Project.Delete,
     Permissions.TimeTracking.ManageOwn,
   ]),
   member: new Set<Permission>([
@@ -33,7 +39,7 @@ const permissionsByRole = {
   ]),
 } satisfies Record<WorkspaceRole, ReadonlySet<Permission>>;
 
-export class AuthorizationDeniedError extends Schema.TaggedErrorClass<AuthorizationDeniedError>()(
+export class AuthorizationDeniedError extends Schema.TaggedError<AuthorizationDeniedError>()(
   "authorization/AuthorizationDeniedError",
   {
     permission: Permission,

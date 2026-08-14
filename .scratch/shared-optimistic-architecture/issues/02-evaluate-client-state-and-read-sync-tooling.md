@@ -1,7 +1,6 @@
 # Evaluate Client State and Read-Sync Tooling
 
-Type: research
-Status: open
+Type: research Status: open
 
 ## Question
 

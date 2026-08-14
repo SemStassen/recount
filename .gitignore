@@ -37,3 +37,4 @@ dist-ssr
 # Misc.
 !.env.local
 !**/.env.local
+.alchemy

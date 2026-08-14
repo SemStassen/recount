@@ -24,8 +24,8 @@ import {
   Struct,
 } from "effect";
 
-import { ProjectClient } from "../project/project-client-runtime";
-import { TimeTrackingClient } from "../time-tracking/time-tracking-client-runtime";
+import { ProjectClient } from "../project/project-client-runtime.ts";
+import { TimeTrackingClient } from "../time-tracking/time-tracking-client-runtime.ts";
 
 type ErrorOf<T> =
   T extends Effect.Effect<unknown, infer E, unknown> ? E : never;

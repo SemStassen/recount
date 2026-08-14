@@ -2,16 +2,16 @@ import { NonEmptyTrimmedString, ProjectId } from "@recount/kernel";
 import type { RepositoryError } from "@recount/kernel";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
+import type { ProjectAlreadyExistsError } from "./project-errors.ts";
+import { ProjectNotFoundError } from "./project-errors.ts";
+import { ProjectRepository } from "./project-repository.service.ts";
+import type { Project, ProjectScope } from "./project.ts";
 import {
   createProject,
   ProjectCreate,
   ProjectUpdate,
   updateProject,
-} from "./project";
-import type { Project, ProjectScope } from "./project";
-import type { ProjectAlreadyExistsError } from "./project-errors";
-import { ProjectNotFoundError } from "./project-errors";
-import { ProjectRepository } from "./project-repository.service";
+} from "./project.ts";
 
 export const CreateProject = {
   Input: Schema.Struct({

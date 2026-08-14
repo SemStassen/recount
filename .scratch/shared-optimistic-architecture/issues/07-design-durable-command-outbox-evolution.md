@@ -1,8 +1,6 @@
 # Design Durable Command-Outbox Evolution
 
-Type: prototype
-Status: open
-Blocked by: 05, 06
+Type: prototype Status: open Blocked by: 05, 06
 
 ## Question
 

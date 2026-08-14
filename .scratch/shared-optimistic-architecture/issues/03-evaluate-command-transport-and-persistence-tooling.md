@@ -1,7 +1,6 @@
 # Evaluate Command Transport and Persistence Tooling
 
-Type: research
-Status: open
+Type: research Status: open
 
 ## Question
 

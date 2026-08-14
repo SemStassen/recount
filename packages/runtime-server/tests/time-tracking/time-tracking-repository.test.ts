@@ -1,11 +1,13 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Database } from "@recount/db";
 import {
+  ProjectId,
   RepositoryError,
   TimeRecordId,
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/kernel";
+import { ProjectNotFoundError } from "@recount/project";
 import {
   TimeEntry,
   TimeRecordNotFoundError,
@@ -20,7 +22,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { DateTime, Effect, Layer, Option, Result, Schema } from "effect";
 import * as SqlError from "effect/unstable/sql/SqlError";
 
-import { TimeTrackingRepositoryLayer } from "../../src/time-tracking/time-tracking-repository";
+import { TimeTrackingRepositoryLayer } from "../../src/time-tracking/time-tracking-repository.ts";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000001");
@@ -31,6 +33,7 @@ const scope = { workspaceId, workspaceMemberId };
 const timeRecordId = decode(TimeRecordId)(
   "01890f47-7c00-7000-8000-000000000003"
 );
+const projectId = decode(ProjectId)("01890f47-7c00-7000-8000-000000000004");
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 const timer = startTimer(scope, {
@@ -128,6 +131,19 @@ const insertFailureLayer = (
     }),
   };
   return provideDatabase(drizzle);
+};
+
+const projectWorkspaceForeignKeyFailure = () => {
+  const reason = new SqlError.ConstraintError({
+    cause: { constraint: "time_record_project_workspace_fk" },
+    message: "foreign key violation",
+    operation: "execute",
+  });
+  return new EffectDrizzleQueryError({
+    query: "insert into time_record",
+    params: [],
+    cause: new SqlError.SqlError({ reason }),
+  });
 };
 
 describe("PostgreSQL TimeTrackingRepository", () => {
@@ -332,6 +348,45 @@ describe("PostgreSQL TimeTrackingRepository", () => {
         assert.strictEqual(inserts, 0);
       }).pipe(Effect.provide(provideDatabase(drizzle)));
     }
+  );
+
+  it.effect("maps a foreign Project reference to ProjectNotFoundError", () =>
+    Effect.gen(function* () {
+      const error = projectWorkspaceForeignKeyFailure();
+      const drizzle = {
+        insert: () => ({
+          values: () => ({
+            returning: () => ({ execute: () => Effect.fail(error) }),
+          }),
+        }),
+        update: () => ({
+          set: () => ({
+            where: () => ({
+              returning: () => ({ execute: () => Effect.fail(error) }),
+            }),
+          }),
+        }),
+      };
+      const repository = yield* TimeTrackingRepository;
+      const timer = startTimer(scope, {
+        id: timeRecordId,
+        projectId,
+        startedAt,
+      });
+      const entry = TimeEntry.make({ ...timeEntry, projectId });
+      const results = yield* Effect.all([
+        repository.insert({ scope, timeRecord: timer }).pipe(Effect.result),
+        repository.update({ scope, timeRecord: entry }).pipe(Effect.result),
+      ]);
+
+      for (const result of results) {
+        assert.isTrue(Result.isFailure(result));
+        if (Result.isFailure(result)) {
+          assert.instanceOf(result.failure, ProjectNotFoundError);
+          assert.strictEqual(result.failure.projectId, projectId);
+        }
+      }
+    }).pipe(Effect.provide(provideDatabase(drizzle)))
   );
 
   it.effect("maps primary key conflicts for both insert variants", () =>

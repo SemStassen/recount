@@ -6,14 +6,14 @@ import {
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
+import type { WorkspaceContextShape } from "@recount/protocol";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapUnexpectedError } from "../sql-errors";
-import type { WorkspaceContextShape } from "./workspace-context";
+import { mapUnexpectedError } from "../sql-errors.ts";
 
-export class WorkspaceAccessDeniedError extends Schema.TaggedErrorClass<WorkspaceAccessDeniedError>()(
+export class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAccessDeniedError>()(
   "runtime-server/WorkspaceAccessDeniedError",
   { workspaceId: WorkspaceId }
 ) {}

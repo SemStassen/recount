@@ -23,9 +23,9 @@ import {
   ProjectClient,
   ProjectTransport,
   ProjectTransportError,
-} from "./project-client-runtime";
-import { makeProjectRepository, projectState } from "./project-client-state";
-import type { State } from "./project-client-state";
+} from "./project-client-runtime.ts";
+import { makeProjectRepository, projectState } from "./project-client-state.ts";
+import type { State } from "./project-client-state.ts";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000001");

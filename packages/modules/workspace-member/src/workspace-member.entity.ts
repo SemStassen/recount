@@ -1,32 +1,42 @@
 import {
-  EntitySchema,
+  generateUUID,
+  NonEmptyTrimmedString,
   UserId,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
+  WorkspaceScope,
 } from "@recount/kernel";
-import { Schema } from "effect";
+import * as S from "effect/Schema";
 
-export class WorkspaceMember extends EntitySchema.Class<WorkspaceMember>(
-  "WorkspaceMember"
-)({
-  id: EntitySchema.UuidV7Create(WorkspaceMemberId),
-  workspaceId: EntitySchema.Field({
-    entity: WorkspaceId,
-    create: WorkspaceId,
-  }),
-  userId: EntitySchema.Field({
-    entity: UserId,
-    create: UserId,
-  }),
-  role: EntitySchema.Field({
-    entity: WorkspaceRole,
-    create: WorkspaceRole,
-    patch: Schema.optionalKey(WorkspaceRole),
-  }),
-  displayName: EntitySchema.Field({
-    entity: Schema.NonEmptyString,
-    create: Schema.String,
-    patch: Schema.optionalKey(Schema.String),
-  }),
-}) {}
+export type WorkspaceMemberScope = typeof WorkspaceMemberScope.Type;
+export const WorkspaceMemberScope = WorkspaceScope;
+
+export type WorkspaceMember = typeof WorkspaceMember.Type;
+export const WorkspaceMember = S.Struct({
+  id: WorkspaceMemberId,
+  workspaceId: WorkspaceId,
+  userId: UserId,
+  role: WorkspaceRole,
+  displayName: NonEmptyTrimmedString,
+});
+
+export type WorkspaceMemberCreate = typeof WorkspaceMemberCreate.Type;
+export const WorkspaceMemberCreate = S.Struct({
+  userId: WorkspaceMember.fields.userId,
+  workspaceRole: WorkspaceMember.fields.role,
+  displayName: WorkspaceMember.fields.displayName,
+});
+
+export function createWorkspaceMember(
+  scope: WorkspaceScope,
+  data: WorkspaceMemberCreate
+): WorkspaceMember {
+  return WorkspaceMember.make({
+    id: WorkspaceMemberId.make(generateUUID()),
+    workspaceId: scope.workspaceId,
+    userId: data.userId,
+    role: data.workspaceRole,
+    displayName: data.displayName,
+  });
+}

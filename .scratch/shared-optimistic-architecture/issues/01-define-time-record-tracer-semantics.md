@@ -1,7 +1,6 @@
 # Define Time Record Tracer Semantics
 
-Type: grilling
-Status: claimed
+Type: grilling Status: claimed
 
 ## Question
 

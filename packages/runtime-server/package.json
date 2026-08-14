@@ -14,9 +14,13 @@
   "dependencies": {
     "@recount/authorization": "workspace:*",
     "@recount/db": "workspace:*",
+    "@recount/identity": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/project": "workspace:*",
+    "@recount/protocol": "workspace:*",
     "@recount/time-tracking": "workspace:*",
+    "@recount/workspace": "workspace:*",
+    "@recount/workspace-member": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:effect"
   },

@@ -13,18 +13,23 @@
   "scripts": {
     "ready": "vp check && vp run -r test && vp run -r build",
     "clean": "bun tools/scripts/clean.ts",
-    "dev": "vp run website#dev",
+    "dev": "alchemy dev --env-file .env.local alchemy.run.ts",
     "prepare": "lefthook install"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@effect/platform-bun": "^4.0.0-rc.108",
+    "@effect/platform-node": "^4.0.0-rc.108",
+    "alchemy": "^2.0.0-beta.72",
+    "effect": "^4.0.0-rc.108"
+  },
   "devDependencies": {
-    "@ast-grep/cli": "^0.44.1",
-    "@effect/language-service": "^0.86.2",
+    "@ast-grep/cli": "^0.45.1",
+    "@effect/language-service": "^0.87.2",
     "@recount/config": "workspace:*",
     "@stylexjs/eslint-plugin": "catalog:react",
     "lefthook": "^2.1.9",
-    "typescript": "^6.0.2",
-    "ultracite": "7.8.3",
+    "typescript": "^7.0.2",
+    "ultracite": "7.10.3",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
@@ -40,17 +45,17 @@
   },
   "catalog": {
     "better-auth": "^1.6.23",
-    "drizzle-orm": "v1.0.0-rc.4",
-    "drizzle-kit": "v1.0.0-rc.4",
-    "vite": "npm:@voidzero-dev/vite-plus-core@latest",
-    "vite-plus": "latest"
+    "drizzle-orm": "v1.0.0-rc.5-ab785fc",
+    "drizzle-kit": "v1.0.0-rc.5-ab785fc",
+    "vite": "npm:@voidzero-dev/vite-plus-core@0.2.9",
+    "vite-plus": "0.2.9"
   },
   "catalogs": {
     "effect": {
-      "@effect/vitest": "4.0.0-beta.93",
-      "@effect/platform-bun": "^4.0.0-beta.93",
-      "@effect/sql-pg": "^4.0.0-beta.93",
-      "effect": "^4.0.0-beta.93"
+      "@effect/vitest": "^4.0.0-rc.108",
+      "@effect/platform-bun": "^4.0.0-rc.108",
+      "@effect/sql-pg": "^4.0.0-rc.108",
+      "effect": "^4.0.0-rc.108"
     },
     "react": {
       "@stylexjs/babel-plugin": "^0.19.0",
@@ -58,11 +63,11 @@
       "@stylexjs/postcss-plugin": "^0.19.0",
       "@stylexjs/stylex": "^0.19.0",
       "@stylexjs/unplugin": "^0.19.0",
-      "@types/react": "^19.2.0",
-      "@types/react-dom": "^19.2.0",
+      "@types/react": "^19.2.18",
+      "@types/react-dom": "^19.2.4",
       "postcss": "^8.5.16",
-      "react": "^19.2.0",
-      "react-dom": "^19.2.0"
+      "react": "^19.2.8",
+      "react-dom": "^19.2.8"
     }
   }
 }

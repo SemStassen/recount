@@ -11,7 +11,7 @@ const decode = Schema.decodeUnknownSync;
 const userId = decode(UserId)("01890f47-7c00-7000-8000-000000000001");
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000002");
 
-describe("WorkspaceMember", () => {
+describe(WorkspaceMember, () => {
   it.effect("retains its User and Workspace ownership", () =>
     Effect.gen(function* () {
       const workspaceMember = yield* WorkspaceMember.create.makeEffect({

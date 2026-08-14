@@ -12,7 +12,7 @@ import { Effect, Option } from "effect";
 import {
   makeProjectFixture,
   makeProjectFixtures,
-} from "./project-test-support";
+} from "./project-test-support.ts";
 
 const fixtures = makeProjectFixtures();
 const { otherWorkspaceId, projectId, scope } = fixtures;

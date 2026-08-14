@@ -6,8 +6,8 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
-import { primaryIdColumn, metadataColumns } from "../snippets";
-import { workspacesTable } from "./workspace";
+import { primaryIdColumn, metadataColumns } from "../snippets.ts";
+import { workspacesTable } from "./workspace.ts";
 
 export const usersTable = pgTable("users", {
   ...primaryIdColumn(),

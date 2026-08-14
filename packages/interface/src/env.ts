@@ -8,11 +8,10 @@ const urlString = Schema.String.check(
 );
 
 export const env = createEnv({
-  server: {
-    SERVER_URL: Schema.toStandardSchemaV1(urlString),
-  },
   clientPrefix: "VITE_",
-  client: {},
+  client: {
+    VITE_SERVER_URL: Schema.toStandardSchemaV1(urlString),
+  },
   runtimeEnv: import.meta.env,
   emptyStringAsUndefined: true,
 });

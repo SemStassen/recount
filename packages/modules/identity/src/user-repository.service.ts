@@ -2,12 +2,12 @@ import type { RepositoryError } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Context } from "effect";
 
-import type { User } from "./user.entity";
+import type { User } from "./user.entity.ts";
 
 interface UserRepositoryShape {
   readonly insert: (
-    user: typeof User.entity.Type
-  ) => Effect.Effect<typeof User.entity.Type, RepositoryError.Unexpected>;
+    user: User
+  ) => Effect.Effect<User, RepositoryError.Unexpected>;
 }
 
 export class UserRepository extends Context.Service<

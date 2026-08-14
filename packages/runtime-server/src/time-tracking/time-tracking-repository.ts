@@ -1,5 +1,6 @@
 import { Database, timeRecordTable } from "@recount/db";
 import { RepositoryError, TimeRecordId } from "@recount/kernel";
+import { ProjectNotFoundError } from "@recount/project";
 import type { Timer, TimeRecord } from "@recount/time-tracking";
 import {
   TimeRecordScope,
@@ -8,11 +9,40 @@ import {
   TimeTrackingRepository,
 } from "@recount/time-tracking";
 import { and, eq, isNull } from "drizzle-orm";
+import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
+import * as SqlError from "effect/unstable/sql/SqlError";
 
-import { mapFindOneError, mapUnexpectedError } from "../sql-errors";
-import { TimeRecordRow } from "./time-record-row";
+import { mapFindOneError, mapUnexpectedError } from "../sql-errors.ts";
+import { TimeRecordRow } from "./time-record-row.ts";
+
+const projectWorkspaceForeignKey = "time_record_project_workspace_fk";
+
+const isProjectWorkspaceForeignKeyViolation = (error: unknown) => {
+  if (
+    !(error instanceof EffectDrizzleQueryError) ||
+    !SqlError.isSqlError(error.cause) ||
+    error.cause.reason._tag !== "ConstraintError"
+  ) {
+    return false;
+  }
+
+  const { cause } = error.cause.reason;
+  return (
+    typeof cause === "object" &&
+    cause !== null &&
+    "constraint" in cause &&
+    cause.constraint === projectWorkspaceForeignKey
+  );
+};
+
+const mapProjectReferenceError = (projectId: TimeRecord["projectId"]) =>
+  function mapError(error: unknown) {
+    return projectId !== null && isProjectWorkspaceForeignKeyViolation(error)
+      ? new ProjectNotFoundError({ projectId })
+      : mapUnexpectedError(error);
+  };
 
 const wrongVariantError = (expected: "Timer") =>
   new RepositoryError.Unexpected({
@@ -174,18 +204,23 @@ export const TimeTrackingRepositoryLayer = Layer.effect(
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
           return yield* insertTimeRecord({ timeRecord }).pipe(
-            Effect.mapError(mapUnexpectedError)
+            Effect.mapError(mapProjectReferenceError(timeRecord.projectId))
           );
         }),
       update: ({ scope, timeRecord }) =>
         Effect.gen(function* () {
           yield* validateOwnership(scope, timeRecord);
           return yield* updateTimeRecord({ timeRecord }).pipe(
-            Effect.mapError(
-              mapFindOneError(
-                () =>
-                  new TimeRecordNotFoundError({ timeRecordId: timeRecord.id })
-              )
+            Effect.mapError((error) =>
+              timeRecord.projectId !== null &&
+              isProjectWorkspaceForeignKeyViolation(error)
+                ? new ProjectNotFoundError({ projectId: timeRecord.projectId })
+                : mapFindOneError(
+                    () =>
+                      new TimeRecordNotFoundError({
+                        timeRecordId: timeRecord.id,
+                      })
+                  )(error)
             )
           );
         }),

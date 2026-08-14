@@ -1,6 +1,2 @@
-export {
-  WorkspaceMemberModule,
-  WorkspaceMemberValidationError,
-} from "./workspace-member-module";
-export { WorkspaceMemberRepository } from "./workspace-member-repository.service";
-export { WorkspaceMember } from "./workspace-member.entity";
+export { WorkspaceMemberCommands } from "./workspace-member-commands.ts";
+export { WorkspaceMemberRepository } from "./workspace-member-repository.service.ts";

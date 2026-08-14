@@ -8,27 +8,8 @@ import {
 import { Effect } from "effect";
 import * as S from "effect/Schema";
 
-const GeneratedProjectId = ProjectId.pipe(
-  S.withConstructorDefault(Effect.sync(() => ProjectId.make(generateUUID())))
-);
-
 export type ProjectScope = typeof ProjectScope.Type;
-export const ProjectScope = S.Struct({
-  ...WorkspaceScope.fields,
-});
-
-export type ProjectCreate = typeof ProjectCreate.Type;
-export const ProjectCreate = S.Struct({
-  id: GeneratedProjectId,
-  name: NonEmptyTrimmedString,
-  isBillable: S.optionalKey(S.Boolean),
-});
-
-export type ProjectUpdate = typeof ProjectUpdate.Type;
-export const ProjectUpdate = S.Struct({
-  name: S.optionalKey(NonEmptyTrimmedString),
-  isBillable: S.optionalKey(S.Boolean),
-});
+export const ProjectScope = WorkspaceScope;
 
 export type Project = typeof Project.Type;
 export const Project = S.Struct({
@@ -36,6 +17,23 @@ export const Project = S.Struct({
   workspaceId: WorkspaceId,
   name: NonEmptyTrimmedString,
   isBillable: S.Boolean,
+});
+
+const GeneratedProjectId = ProjectId.pipe(
+  S.withConstructorDefault(Effect.sync(() => ProjectId.make(generateUUID())))
+);
+
+export type ProjectCreate = typeof ProjectCreate.Type;
+export const ProjectCreate = S.Struct({
+  id: GeneratedProjectId,
+  name: Project.fields.name,
+  isBillable: S.optionalKey(Project.fields.isBillable),
+});
+
+export type ProjectUpdate = typeof ProjectUpdate.Type;
+export const ProjectUpdate = S.Struct({
+  name: S.optionalKey(Project.fields.name),
+  isBillable: S.optionalKey(Project.fields.isBillable),
 });
 
 export function createProject(

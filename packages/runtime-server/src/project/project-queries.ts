@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapUnexpectedError } from "../sql-errors";
+import { mapUnexpectedError } from "../sql-errors.ts";
 
 interface ProjectQueriesShape {
   readonly list: (params: {

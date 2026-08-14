@@ -12,7 +12,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapFindOneError, mapUnexpectedError } from "../sql-errors";
+import { mapFindOneError, mapUnexpectedError } from "../sql-errors.ts";
 
 export const ProjectRepositoryLayer = Layer.effect(
   ProjectRepository,

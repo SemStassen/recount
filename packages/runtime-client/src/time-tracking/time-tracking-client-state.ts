@@ -1,5 +1,4 @@
 import { RepositoryError } from "@recount/kernel";
-import { ProjectAssignments } from "@recount/project";
 import type {
   CreateTimeEntry,
   DeleteTimeEntry,
@@ -208,15 +207,14 @@ const executeCommand = (
         });
       }
       default: {
-        return yield* Effect.die("Unknown Time Tracking command");
+        return yield* Effect.die("Unknown TimeTracking command");
       }
     }
   });
 
 export const timeRecordState = (
   scope: TimeRecordScope,
-  state: State,
-  projectAssignments: ProjectAssignments["Service"]
+  state: State
 ): Effect.Effect<ReadonlyArray<TimeRecord>> =>
   Effect.gen(function* () {
     const projection = yield* makeTimeTrackingRepository(state.authoritative);
@@ -224,10 +222,7 @@ export const timeRecordState = (
       Effect.provide(
         TimeTrackingCommands.layer.pipe(
           Layer.provide(
-            Layer.merge(
-              Layer.succeed(TimeTrackingRepository, projection.repository),
-              Layer.succeed(ProjectAssignments, projectAssignments)
-            )
+            Layer.succeed(TimeTrackingRepository, projection.repository)
           )
         )
       )

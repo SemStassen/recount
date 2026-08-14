@@ -26,10 +26,10 @@ import {
   projectState,
   removeProject,
   setProject,
-} from "./project-client-state";
-import type { State } from "./project-client-state";
+} from "./project-client-state.ts";
+import type { State } from "./project-client-state.ts";
 
-export class ProjectTransportError extends Schema.TaggedErrorClass<ProjectTransportError>()(
+export class ProjectTransportError extends Schema.TaggedError<ProjectTransportError>()(
   "project/ProjectTransportError",
   { cause: Schema.Unknown }
 ) {}

@@ -15,5 +15,14 @@ export const testLint = {
 
 export const reactLint = {
   plugins: ultraciteOxlintReact.plugins ?? [],
-  rules: ultraciteOxlintReact.rules ?? {},
+  rules: {
+    ...ultraciteOxlintReact.rules,
+    "react/function-component-definition": [
+      "error",
+      {
+        namedComponents: "function-declaration",
+        unnamedComponents: "arrow-function",
+      },
+    ],
+  },
 } satisfies Omit<OxlintOverride, "files">;

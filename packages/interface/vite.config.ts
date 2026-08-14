@@ -7,8 +7,6 @@ import type { PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
 const makePlugins = (): Array<PluginOption> => {
-  // The StyleX Vite entrypoint currently declares its plugin return as `any`.
-  // oxlint-disable-next-line typescript/no-unsafe-assignment
   const stylexPlugin: PluginOption = stylex({
     useCSSLayers: {
       before: ["reset", "base"],
@@ -22,6 +20,7 @@ const makePlugins = (): Array<PluginOption> => {
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
+      addExtensions: true,
     }),
     viteReact(),
     babel({ presets: [reactCompilerPreset()] }),

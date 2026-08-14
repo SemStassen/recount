@@ -1,8 +1,6 @@
 # Integrate the Time-Tracking Architecture Blueprint
 
-Type: prototype
-Status: open
-Blocked by: 09
+Type: prototype Status: open Blocked by: 09
 
 ## Question
 

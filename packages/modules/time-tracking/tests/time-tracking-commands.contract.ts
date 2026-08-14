@@ -24,7 +24,7 @@ import * as TestClock from "effect/testing/TestClock";
 import {
   makeTimeTrackingFixtures,
   makeTimeTrackingTestLayer,
-} from "./time-tracking-test-support";
+} from "./time-tracking-test-support.ts";
 
 const {
   workspaceId,

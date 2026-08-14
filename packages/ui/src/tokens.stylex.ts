@@ -47,6 +47,11 @@ export const fontWeightVars = stylex.defineConsts({
   bold: "700",
 } as const);
 
+export const fontFamilyVars = stylex.defineConsts({
+  sans: "var(--font-sans)",
+  monospace: "var(--font-monospace)",
+});
+
 export const sizeVars = stylex.defineConsts({
   controlMd: "32px",
   controlXl: "44px",
@@ -59,5 +64,6 @@ export const spacingVars = stylex.defineConsts({
   "2.5": "10px",
   "3": "12px",
   "4": "16px",
+  "6": "24px",
   "12": "48px",
 } as const);

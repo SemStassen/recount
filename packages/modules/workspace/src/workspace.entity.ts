@@ -1,16 +1,28 @@
-import { EntitySchema, WorkspaceId } from "@recount/kernel";
-import { Schema } from "effect";
+import {
+  generateUUID,
+  NonEmptyTrimmedString,
+  Slug,
+  WorkspaceId,
+} from "@recount/kernel";
+import * as S from "effect/Schema";
 
-export class Workspace extends EntitySchema.Class<Workspace>("Workspace")({
-  id: EntitySchema.UuidV7Create(WorkspaceId),
-  name: EntitySchema.Field({
-    entity: Schema.NonEmptyString,
-    create: Schema.String,
-    patch: Schema.optionalKey(Schema.String),
-  }),
-  slug: EntitySchema.Field({
-    entity: Schema.NonEmptyString,
-    create: Schema.String,
-    patch: Schema.optionalKey(Schema.String),
-  }),
-}) {}
+export type Workspace = typeof Workspace.Type;
+export const Workspace = S.Struct({
+  id: WorkspaceId,
+  name: NonEmptyTrimmedString,
+  slug: Slug,
+});
+
+export type WorkspaceCreate = typeof WorkspaceCreate.Type;
+export const WorkspaceCreate = S.Struct({
+  name: Workspace.fields.name,
+  slug: Workspace.fields.slug,
+});
+
+export function createWorkspace(data: WorkspaceCreate): Workspace {
+  return Workspace.make({
+    id: WorkspaceId.make(generateUUID()),
+    name: data.name,
+    slug: data.slug,
+  });
+}

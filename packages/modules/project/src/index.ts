@@ -7,12 +7,11 @@ export {
   ProjectScope,
   ProjectUpdate,
   updateProject,
-} from "./project";
-export * from "./project-errors";
-export { ProjectRepository } from "./project-repository.service";
-export { ProjectAssignments } from "./project-assignments";
+} from "./project.ts";
+export * from "./project-errors.ts";
+export { ProjectRepository } from "./project-repository.service.ts";
 export {
   CreateProject,
   ProjectCommands,
   UpdateProject,
-} from "./project-commands";
+} from "./project-commands.ts";

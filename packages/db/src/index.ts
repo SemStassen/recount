@@ -1,3 +1,3 @@
 /* oxlint-disable oxc/no-barrel-file */
-export * from "./schema";
-export { Database, DatabaseError, PgPool } from "./client";
+export * from "./schema/index.ts";
+export { Database, DatabaseError, NodePgClientLayer } from "./client.ts";

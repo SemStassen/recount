@@ -7,8 +7,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets";
-import { workspacesTable } from "./workspace";
+import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import { workspacesTable } from "./workspace.ts";
 
 export const projectsTable = pgTable(
   "projects",

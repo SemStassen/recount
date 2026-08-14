@@ -7,7 +7,7 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { Effect, Layer, Result, Schema } from "effect";
 
-import { ProjectQueries } from "../../src/project/project-queries";
+import { ProjectQueries } from "../../src/project/project-queries.ts";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000001");
@@ -34,7 +34,7 @@ const makeProject = (
     isBillable: false,
   });
 
-describe("ProjectQueries", () => {
+describe(ProjectQueries, () => {
   it.effect("uses the explicit Workspace for every execution", () => {
     const local = makeProject(workspaceId);
     const foreign = makeProject(otherWorkspaceId, secondProjectId);

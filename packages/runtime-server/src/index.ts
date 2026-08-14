@@ -1,18 +1,10 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { ProjectManagementFlows } from "./core-flows/project-management";
-export { TimeTrackingFlows } from "./core-flows/time-tracking";
-export {
-  SessionContext,
-  type SessionContextShape,
-} from "./auth/session-context";
-export {
-  WorkspaceContext,
-  type WorkspaceContextShape,
-} from "./auth/workspace-context";
+export { ProjectsOperations } from "./operations/projects.ts";
+export { TimeTrackingOperations } from "./operations/time-tracking.ts";
 export {
   WorkspaceContextResolver,
   WorkspaceAccessDeniedError,
-} from "./auth/workspace-context-resolver";
-export { ProjectRepositoryLayer } from "./project/project-repository";
-export { TimeTrackingRepositoryLayer } from "./time-tracking/time-tracking-repository";
+} from "./auth/workspace-context-resolver.ts";
+export { ProjectRepositoryLayer } from "./project/project-repository.ts";
+export { TimeTrackingRepositoryLayer } from "./time-tracking/time-tracking-repository.ts";

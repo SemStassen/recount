@@ -1,8 +1,8 @@
 import { WorkspaceMemberId, WorkspaceScope } from "@recount/kernel";
 import * as S from "effect/Schema";
 
-import { TimeEntry } from "./time-entry";
-import { Timer } from "./timer";
+import { TimeEntry } from "./time-entry.ts";
+import { Timer } from "./timer.ts";
 
 export type TimeRecordScope = typeof TimeRecordScope.Type;
 export const TimeRecordScope = S.Struct({
