@@ -41,6 +41,19 @@
         "@recount/config": "workspace:*",
       },
     },
+    "apps/web": {
+      "name": "@recount/web",
+      "dependencies": {
+        "@recount/interface": "workspace:*",
+        "react": "catalog:react",
+        "react-dom": "catalog:react",
+      },
+      "devDependencies": {
+        "@recount/config": "workspace:*",
+        "@types/react": "catalog:react",
+        "@types/react-dom": "catalog:react",
+      },
+    },
     "packages/auth": {
       "name": "@recount/auth",
       "dependencies": {
@@ -895,6 +908,8 @@
     "@recount/time-tracking": ["@recount/time-tracking@workspace:packages/modules/time-tracking"],
 
     "@recount/ui": ["@recount/ui@workspace:packages/ui"],
+
+    "@recount/web": ["@recount/web@workspace:apps/web"],
 
     "@recount/workspace": ["@recount/workspace@workspace:packages/modules/workspace"],
 

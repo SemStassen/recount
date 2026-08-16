@@ -1,11 +1,9 @@
-import { Database } from "@recount/db";
+import { PgPool } from "@recount/db";
 import { Email } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, emailOTP } from "better-auth/plugins";
 import { Effect, Layer, Schema, Context, Config } from "effect";
-
-import { makeBetterAuthAdapter } from "./adapter.ts";
 
 export class BetterAuthError extends Schema.TaggedError<BetterAuthError>()(
   "auth/BetterAuthError",
@@ -23,17 +21,17 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         url: Config.string("BETTER_AUTH_URL"),
       });
 
-      const db = yield* Database;
+      const pool = yield* PgPool;
       const mailer = yield* Mailer;
 
-      const services = yield* Effect.context<Database | Mailer>();
+      const services = yield* Effect.context<Mailer>();
       const runPromise = Effect.runPromiseWith(services);
 
       const betterAuthClient = betterAuth({
         appName: "Recount",
         secret: config.secret,
         baseURL: config.url,
-        database: makeBetterAuthAdapter(db.drizzle),
+        database: pool,
         trustedOrigins: ["http://localhost:3000"],
         advanced: {
           database: {

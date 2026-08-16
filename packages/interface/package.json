@@ -5,11 +5,12 @@
   "imports": {
     "#/*": "./src/*"
   },
+  "exports": {
+    ".": "./src/main.tsx",
+    "./vite.config.ts": "./vite.config.ts"
+  },
   "scripts": {
-    "dev": "vp dev --port 3000",
-    "generate-routes": "tsr generate",
-    "build": "vp build",
-    "preview": "vp preview"
+    "generate-routes": "tsr generate"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

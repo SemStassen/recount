@@ -1,6 +1,5 @@
 import { BetterAuth } from "@recount/auth";
 import { Authorization } from "@recount/authorization";
-import { Mailer } from "@recount/notifications";
 import { ProjectCommands } from "@recount/project";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import {
@@ -67,6 +66,6 @@ const MainLayer = Layer.mergeAll(
   BetterAuth.layer,
   OperationsLayer,
   WorkspaceContextResolver.layer
-).pipe(Layer.provide(Mailer.layerDev));
+);
 
 export const BackendLayer = HttpRoutesLayer.pipe(Layer.provide(MainLayer));

@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import babel from "@rolldown/plugin-babel";
 import stylex from "@stylexjs/unplugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
@@ -21,15 +23,17 @@ const makePlugins = (): Array<PluginOption> => {
       target: "react",
       autoCodeSplitting: true,
       addExtensions: true,
+      routesDirectory: fileURLToPath(new URL("src/routes", import.meta.url)),
+      generatedRouteTree: fileURLToPath(
+        new URL("src/routeTree.gen.ts", import.meta.url)
+      ),
     }),
     viteReact(),
     babel({ presets: [reactCompilerPreset()] }),
   ];
 };
 
-const config = defineConfig({
+export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(makePlugins) ?? [],
 });
-
-export default config;

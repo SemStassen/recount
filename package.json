@@ -13,7 +13,7 @@
   "scripts": {
     "ready": "vp check && vp run -r test && vp run -r build",
     "clean": "bun tools/scripts/clean.ts",
-    "dev": "alchemy dev --env-file .env.local alchemy.run.ts",
+    "dev": "vp run @recount/backend#dev @recount/web#dev",
     "prepare": "lefthook install"
   },
   "dependencies": {

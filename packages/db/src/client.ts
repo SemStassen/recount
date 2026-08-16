@@ -1,25 +1,56 @@
 import { PgClient } from "@effect/sql-pg";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
-import { Config, Context, Layer, Effect, Redacted, Schema } from "effect";
+import type { Config } from "effect";
+import { Context, Layer, Effect, Schema, Redacted } from "effect";
 import * as SqlError from "effect/unstable/sql/SqlError";
 import { Pool, types } from "pg";
 
-export const NodePgClientLayer = PgClient.layerFrom(
-  Effect.gen(function* () {
-    const databaseUrl = yield* Config.redacted("DATABASE_URL");
-
-    const pool = yield* Effect.acquireRelease(
-      Effect.sync(
-        () =>
-          new Pool({
-            connectionString: Redacted.value(databaseUrl),
+/**
+ * Raw node-postgres pool.
+ *
+ * This is infrastructure-level and can be consumed by integrations such as
+ * Better Auth that specifically require a `pg.Pool`.
+ */
+export class PgPool extends Context.Service<PgPool, Pool>()(
+  "@recount/db/PgPool",
+  {
+    make: ({ connectionString }: { connectionString: Redacted.Redacted }) =>
+      Effect.acquireRelease(
+        Effect.sync(
+          () => new Pool({ connectionString: Redacted.value(connectionString) })
+        ),
+        (pool) =>
+          Effect.promise(async () => {
+            await pool.end();
           })
       ),
-      (poolToClose) =>
-        Effect.promise(async () => {
-          await poolToClose.end();
-        })
+  }
+) {
+  static readonly layer = ({
+    connectionString,
+  }: {
+    connectionString: Redacted.Redacted;
+  }) => Layer.effect(PgPool, PgPool.make({ connectionString }));
+
+  static readonly layerFromConfig = ({
+    connectionString,
+  }: {
+    connectionString: Config.Config<Redacted.Redacted>;
+  }) =>
+    Layer.unwrap(
+      Effect.gen(function* () {
+        const resolvedConnectionString = yield* connectionString;
+
+        return PgPool.layer({
+          connectionString: resolvedConnectionString,
+        });
+      })
     );
+}
+
+const PgClientLayer = PgClient.layerFrom(
+  Effect.gen(function* () {
+    const pool = yield* PgPool;
 
     const dateTimeTypeIds = new Set([
       1184, 1114, 1082, 1186, 1231, 1115, 1185, 1187, 1182,
@@ -77,5 +108,5 @@ export class Database extends Context.Service<
             .pipe(Effect.mapError(mapTransactionError)),
       });
     })
-  );
+  ).pipe(Layer.provide(PgClientLayer));
 }
