@@ -1,0 +1,22 @@
+{
+  "name": "@recount/web",
+  "private": true,
+  "type": "module",
+  "imports": {},
+  "exports": {},
+  "scripts": {
+    "dev": "vp dev --port 3000"
+  },
+  "dependencies": {
+    "@recount/interface": "workspace:*",
+    "react": "catalog:react",
+    "react-dom": "catalog:react"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

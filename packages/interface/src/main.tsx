@@ -1,7 +1,5 @@
 import "./index.css";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { StrictMode } from "react";
-import ReactDOM from "react-dom/client";
 
 import { routeTree } from "./routeTree.gen.ts";
 
@@ -18,14 +16,6 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const rootElement = document.querySelector("#root");
-
-if (rootElement && !rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-
-  root.render(
-    <StrictMode>
-      <RouterProvider router={router} />
-    </StrictMode>
-  );
+export function App() {
+  return <RouterProvider router={router} />;
 }

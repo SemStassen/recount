@@ -1,26 +1,36 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
-import { Database, NodePgClientLayer } from "@recount/db";
+import { Database, PgPool } from "@recount/db";
+import { Mailer } from "@recount/notifications";
 import { Config, Layer } from "effect";
 import { HttpMiddleware, HttpRouter } from "effect/unstable/http";
 
 import { BackendLayer } from "./composition.ts";
 
-const HttpServerLayer = HttpRouter.serve(BackendLayer).pipe(
-  Layer.provide(Database.layer.pipe(Layer.provide(NodePgClientLayer))),
+const DatabaseLayer = Database.layer.pipe(
   Layer.provideMerge(
-    Layer.succeed(
-      HttpMiddleware.TracerDisabledWhen,
-      (request) => request.method === "OPTIONS"
-    )
-  ),
-  Layer.provide(
-    BunHttpServer.layerConfig(
-      Config.all({
-        port: Config.port("PORT"),
-        idleTimeout: Config.succeed(120),
-      })
-    )
+    PgPool.layerFromConfig({
+      connectionString: Config.redacted("DATABASE_URL"),
+    })
   )
+);
+
+const InfrastructureLayer = Layer.mergeAll(
+  DatabaseLayer,
+  Mailer.layerDev,
+  Layer.succeed(
+    HttpMiddleware.TracerDisabledWhen,
+    (request) => request.method === "OPTIONS"
+  ),
+  BunHttpServer.layerConfig(
+    Config.all({
+      port: Config.port("PORT"),
+      idleTimeout: Config.succeed(120),
+    })
+  )
+);
+
+const HttpServerLayer = HttpRouter.serve(BackendLayer).pipe(
+  Layer.provide(InfrastructureLayer)
 );
 
 BunRuntime.runMain(Layer.launch(HttpServerLayer));

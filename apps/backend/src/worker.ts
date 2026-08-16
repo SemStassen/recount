@@ -1,6 +1,6 @@
-import { Database } from "@recount/db";
+import { Database, PgPool } from "@recount/db";
+import { Mailer } from "@recount/notifications";
 import * as Cloudflare from "alchemy/Cloudflare";
-import * as SQL from "alchemy/SQL/Postgres";
 import { Config, Effect, Layer, Path } from "effect";
 import {
   Etag,
@@ -9,7 +9,7 @@ import {
   HttpServerError,
 } from "effect/unstable/http";
 
-import { Hyperdrive } from "../../../infra/hyperdrive.ts";
+import { Hyperdrive } from "../../../infra/database.ts";
 import { BackendWorker } from "../deployment.ts";
 import { BackendLayer } from "./composition.ts";
 
@@ -40,27 +40,29 @@ export default BackendWorker.make(
     });
 
     const DatabaseLayer = Database.layer.pipe(
-      Layer.provide(
-        SQL.PostgresLayer({
-          url: hyperdrive.connectionString,
+      Layer.provideMerge(
+        PgPool.layer({
+          connectionString: yield* hyperdrive.connectionString,
         })
       )
     );
 
+    const InfrastructureLayer = Layer.mergeAll(
+      DatabaseLayer,
+      Mailer.layerDev,
+      Etag.layer,
+      HttpPlatformLayer,
+      Path.layer
+    );
+
+    const RuntimeLayer = BackendLayer.pipe(Layer.provide(InfrastructureLayer));
+
+    const fetch = yield* HttpRouter.toHttpEffect(RuntimeLayer).pipe(
+      Effect.orDie
+    );
+
     return {
-      fetch: HttpRouter.toHttpEffect(
-        BackendLayer.pipe(
-          Layer.provide(
-            Layer.mergeAll(
-              Etag.layer,
-              HttpPlatformLayer,
-              Path.layer,
-              DatabaseLayer
-            )
-          )
-        )
-      ).pipe(
-        Effect.flatten,
+      fetch: fetch.pipe(
         Effect.catchCause((cause) =>
           HttpServerError.causeResponse(cause).pipe(
             Effect.map(([response]) => response)
