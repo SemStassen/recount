@@ -14,7 +14,7 @@
 @layer base {
   :root {
     --font-sans: "Geist Variable";
-    --font-mono: "Geist Mono Variable";
+    --font-monospace: "Geist Mono Variable";
   }
 
   body {

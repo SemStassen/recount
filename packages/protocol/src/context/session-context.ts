@@ -7,6 +7,7 @@ export interface SessionContextShape {
   };
   readonly user: {
     readonly id: UserId;
+    readonly fullName: string;
   };
 }
 

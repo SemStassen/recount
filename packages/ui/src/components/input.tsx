@@ -10,31 +10,40 @@ import {
   spacingVars,
 } from "../tokens.stylex.ts";
 
-const styles = stylex.create({
+export const inputStyles = stylex.create({
   base: {
     backgroundColor: "transparent",
-    "::placeholder": {
-      color: colorVars.mutedForeground,
-    },
-    color: colorVars.foreground,
-    borderRadius: radiusVars.lg,
-    borderWidth: 1,
-    borderStyle: "solid",
     borderColor: colorVars.border,
+    borderRadius: radiusVars.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
+    color: colorVars.foreground,
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.medium,
-    outline: {
-      default: "red",
-      ":focus-visible": `1px ${colorVars.ring} solid `,
+    width: "100%",
+  },
+  content: {
+    "::placeholder": {
+      color: colorVars.mutedForeground,
     },
     opacity: {
       ":disabled": 0.6,
     },
-    width: "100%",
+  },
+  focusRing: {
+    outlineColor: {
+      default: "transparent",
+      ":focus-visible": colorVars.ring,
+    },
+    outlineStyle: "solid",
+    outlineWidth: {
+      default: 0,
+      ":focus-visible": 1,
+    },
   },
 });
 
-const sizeStyles = stylex.create({
+export const inputSizeStyles = stylex.create({
   md: {
     height: sizeVars.controlMd,
     gap: spacingVars[1.5],
@@ -47,14 +56,21 @@ const sizeStyles = stylex.create({
 });
 
 export type InputProps = Omit<InputPrimitive.Props, "size"> & {
-  size?: keyof typeof sizeStyles;
+  size?: keyof typeof inputSizeStyles;
+  xstyle?: stylex.StyleXStyles;
 };
 
-export function Input({ size = "md", ...props }: InputProps) {
+export function Input({ size = "md", xstyle, ...props }: InputProps) {
   return (
     <InputPrimitive
       {...props}
-      {...stylex.props(styles.base, sizeStyles[size])}
+      {...stylex.props(
+        inputStyles.base,
+        inputStyles.content,
+        inputStyles.focusRing,
+        inputSizeStyles[size],
+        xstyle
+      )}
     />
   );
 }

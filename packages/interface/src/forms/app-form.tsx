@@ -45,7 +45,7 @@ interface FormFieldProps extends PropsWithChildren {
   error?: Omit<FieldErrorProps, "children">;
 }
 
-function FormField({
+export function FormField({
   field: fieldProps,
   label,
   description,

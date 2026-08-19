@@ -9,7 +9,6 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
   "@recount/runtime-server/WorkspaceOperations",
   {
     make: Effect.gen(function* () {
-      // const authorization = yield* Authorization;
       const database = yield* Database;
 
       const workspaceCommands = yield* WorkspaceCommands;
@@ -25,11 +24,6 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
               payload
             );
 
-            // yield* authorization.require({
-            //   permission: Permissions.Project.Create,
-            //   role: workspace.workspaceMember.role,
-            // });
-
             return yield* database.withTransaction(
               Effect.gen(function* () {
                 const workspace = yield* workspaceCommands.create(command);
@@ -41,7 +35,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                   command: {
                     userId: session.user.id,
                     workspaceRole: "owner",
-                    displayName: "PLACEHOLDER",
+                    displayName: session.user.fullName,
                   },
                 });
 
@@ -50,6 +44,8 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                   userId: session.user.id,
                   workspaceId: workspace.id,
                 });
+
+                return workspace;
               })
             );
           }),

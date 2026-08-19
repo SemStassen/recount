@@ -14,12 +14,15 @@
     "@recount/auth": "workspace:*",
     "@recount/authorization": "workspace:*",
     "@recount/db": "workspace:*",
+    "@recount/identity": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/notifications": "workspace:*",
     "@recount/project": "workspace:*",
     "@recount/protocol": "workspace:*",
     "@recount/runtime-server": "workspace:*",
     "@recount/time-tracking": "workspace:*",
+    "@recount/workspace": "workspace:*",
+    "@recount/workspace-member": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

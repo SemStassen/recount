@@ -18,8 +18,8 @@ const Project = Schema.Struct({
   isBillable: Schema.Boolean,
 }).annotate({ identifier: "RpcV1Project" });
 
-export class ProjectsRpcs extends RpcGroup.make(
-  Rpc.make("v1/projects/create", {
+export class ProjectRpcs extends RpcGroup.make(
+  Rpc.make("v1/project/create", {
     payload: Schema.Struct({
       id: ProjectId,
       name: NonEmptyTrimmedString,
@@ -33,7 +33,7 @@ export class ProjectsRpcs extends RpcGroup.make(
       ProjectAlreadyExistsError,
     ]),
   }),
-  Rpc.make("v1/projects/update", {
+  Rpc.make("v1/project/update", {
     payload: Schema.Struct({
       projectId: ProjectId,
       patch: Schema.Struct({

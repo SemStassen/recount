@@ -14,6 +14,7 @@
   "dependencies": {
     "@recount/kernel": "workspace:*",
     "@recount/project": "workspace:*",
+    "@recount/protocol": "workspace:*",
     "@recount/time-tracking": "workspace:*",
     "effect": "catalog:effect"
   },

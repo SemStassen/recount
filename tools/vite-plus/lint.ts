@@ -24,5 +24,6 @@ export const reactLint = {
         unnamedComponents: "arrow-function",
       },
     ],
+    "react/no-children-prop": "off",
   },
 } satisfies Omit<OxlintOverride, "files">;
