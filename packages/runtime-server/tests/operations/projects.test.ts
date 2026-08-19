@@ -24,7 +24,7 @@ import { WorkspaceContext } from "@recount/protocol";
 import type { WorkspaceContextShape } from "@recount/protocol";
 import { Effect, Layer, Option, Ref, Result, Schema } from "effect";
 
-import { ProjectsOperations } from "../../src/index.ts";
+import { ProjectOperations } from "../../src/index.ts";
 
 const decode = Schema.decodeUnknownSync;
 const workspaceId = decode(WorkspaceId)("01890f47-7c00-7000-8000-000000000003");
@@ -139,7 +139,7 @@ const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
         repositoryLayer,
         Layer.succeed(Database, database)
       );
-      return Layer.effect(ProjectsOperations, ProjectsOperations.make).pipe(
+      return Layer.effect(ProjectOperations, ProjectOperations.make).pipe(
         Layer.provide(Authorization.layer),
         Layer.provide(dependencies)
       );
@@ -169,13 +169,13 @@ const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
     };
   });
 
-describe(ProjectsOperations, () => {
+describe(ProjectOperations, () => {
   it.effect("runs explicit command methods through the shared Facade", () =>
     Effect.gen(function* () {
       const fixture = yield* makeFlowFixture();
 
       return yield* Effect.gen(function* () {
-        const operations = yield* ProjectsOperations;
+        const operations = yield* ProjectOperations;
         const create = yield* CreateProject.Command.makeEffect({
           id: projectId,
           name: "Internal",
@@ -202,7 +202,7 @@ describe(ProjectsOperations, () => {
       const fixture = yield* makeFlowFixture([foreign]);
 
       return yield* Effect.gen(function* () {
-        const operations = yield* ProjectsOperations;
+        const operations = yield* ProjectOperations;
         const update = yield* UpdateProject.Command.makeEffect({
           projectId,
           patch: { name: "Out of scope" },
@@ -228,7 +228,7 @@ describe(ProjectsOperations, () => {
         const fixture = yield* makeFlowFixture([current]);
 
         return yield* Effect.gen(function* () {
-          const operations = yield* ProjectsOperations;
+          const operations = yield* ProjectOperations;
           const update = yield* UpdateProject.Command.makeEffect({
             projectId,
             patch: {},
@@ -251,7 +251,7 @@ describe(ProjectsOperations, () => {
       });
 
       return yield* Effect.gen(function* () {
-        const operations = yield* ProjectsOperations;
+        const operations = yield* ProjectOperations;
         const update = yield* UpdateProject.Command.makeEffect({
           projectId,
           patch: { name: "Raced" },
@@ -280,7 +280,7 @@ describe(ProjectsOperations, () => {
       });
 
       return yield* Effect.gen(function* () {
-        const operations = yield* ProjectsOperations;
+        const operations = yield* ProjectOperations;
         const result = yield* operations
           .createProject(create)
           .pipe(Effect.result);
@@ -308,7 +308,7 @@ describe(ProjectsOperations, () => {
         name: "Contextual role",
       });
       return yield* Effect.gen(function* () {
-        const operations = yield* ProjectsOperations;
+        const operations = yield* ProjectOperations;
         const run = (workspaceContext: WorkspaceContextShape) =>
           operations
             .createProject(create)
@@ -332,7 +332,7 @@ describe(ProjectsOperations, () => {
       const fixture = yield* makeFlowFixture();
 
       return yield* Effect.gen(function* () {
-        const operations = yield* ProjectsOperations;
+        const operations = yield* ProjectOperations;
         const result = yield* operations
           .createProject({
             name: "Missing identity",

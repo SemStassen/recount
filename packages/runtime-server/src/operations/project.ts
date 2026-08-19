@@ -8,8 +8,8 @@ import {
 import { WorkspaceContext } from "@recount/protocol";
 import { Context, Effect, Layer, Schema } from "effect";
 
-export class ProjectsOperations extends Context.Service<ProjectsOperations>()(
-  "@recount/runtime-server/ProjectsOperations",
+export class ProjectOperations extends Context.Service<ProjectOperations>()(
+  "@recount/runtime-server/ProjectOperations",
   {
     make: Effect.gen(function* () {
       const authorization = yield* Authorization;
@@ -60,7 +60,7 @@ export class ProjectsOperations extends Context.Service<ProjectsOperations>()(
   }
 ) {
   static readonly layer = Layer.effect(
-    ProjectsOperations,
-    ProjectsOperations.make
+    ProjectOperations,
+    ProjectOperations.make
   );
 }

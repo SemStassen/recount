@@ -1,10 +1,14 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { ProjectsOperations } from "./operations/projects.ts";
+export { ProjectOperations } from "./operations/project.ts";
 export { TimeTrackingOperations } from "./operations/time-tracking.ts";
+export { WorkspaceOperations } from "./operations/workspace.ts";
 export {
   WorkspaceContextResolver,
   WorkspaceAccessDeniedError,
 } from "./auth/workspace-context-resolver.ts";
+export { SessionRepositoryLayer } from "./identity/session-repository.ts";
 export { ProjectRepositoryLayer } from "./project/project-repository.ts";
 export { TimeTrackingRepositoryLayer } from "./time-tracking/time-tracking-repository.ts";
+export { WorkspaceRepositoryLayer } from "./workspace/workspace-repository.ts";
+export { WorkspaceMemberRepositoryLayer } from "./workspace-member/workspace-member-repository.ts";

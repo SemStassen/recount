@@ -6,6 +6,7 @@ const rootDirectory = fileURLToPath(new URL("../..", import.meta.url));
 
 const removableDirectories = new Set([
   ".cache",
+  ".tanstack",
   ".turbo",
   ".vite",
   ".vite-plus",
@@ -65,7 +66,7 @@ const cleanDirectory = async (directory: string) => {
       if (entry.isFile() && shouldRemoveFile(entry.name)) {
         await removePath(entryPath);
       }
-    })
+    }),
   );
 };
 

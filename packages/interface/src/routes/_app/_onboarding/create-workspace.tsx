@@ -1,0 +1,139 @@
+import { useAtomSet } from "@effect/atom-react";
+import { Slug } from "@recount/kernel";
+import { Button } from "@recount/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@recount/ui/input-group";
+import {
+  fontSizeVars,
+  fontWeightVars,
+  spacingVars,
+} from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
+import { createFileRoute } from "@tanstack/react-router";
+import { Schema } from "effect";
+import { NonEmptyString } from "effect/Schema";
+
+import { createWorkspaceMutation } from "#/atoms/workspace-atoms.ts";
+import { useAppForm, FormField } from "#/forms/app-form.tsx";
+import { runtime } from "#/lib/services/runtime.ts";
+
+export const Route = createFileRoute("/_app/_onboarding/create-workspace")({
+  component: RouteComponent,
+});
+
+const createWorkspaceSchema = Schema.Struct({
+  name: NonEmptyString,
+  slug: Slug,
+});
+
+function RouteComponent() {
+  const createWorkspace = useAtomSet(createWorkspaceMutation, {
+    mode: "promise",
+  });
+
+  const form = useAppForm({
+    defaultValues: {
+      name: "",
+      slug: "",
+    },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(createWorkspaceSchema),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await runtime.runPromise(
+        Schema.decodeEffect(createWorkspaceSchema)(value)
+      );
+
+      await createWorkspace({ payload: input });
+    },
+  });
+
+  return (
+    <div {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.content)}>
+        <h1 {...stylex.props(styles.title)}>Create a workspace</h1>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          {...stylex.props(styles.form)}
+        >
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{
+                  children: "Name",
+                }}
+                input={{
+                  size: "xl",
+                  type: "text",
+                  placeholder: "",
+                }}
+              />
+            )}
+          />
+          <form.AppField
+            name="slug"
+            children={(field) => (
+              <FormField
+                label={{
+                  children: "Slug",
+                }}
+              >
+                <InputGroup size="xl">
+                  <InputGroupAddon>
+                    <InputGroupText>recount.dev/</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    value={field.state.value}
+                    onChange={(e) => {
+                      field.handleChange(e.target.value);
+                    }}
+                    onBlur={field.handleBlur}
+                  />
+                </InputGroup>
+              </FormField>
+            )}
+          />
+          <Button size="xl" type="submit">
+            Create workspace
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const styles = stylex.create({
+  root: {
+    height: "100%",
+    paddingBlock: spacingVars[12],
+    display: "flex",
+    justifyContent: "center",
+  },
+  content: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: spacingVars[3],
+    marginTop: "max(0px, 50svh - 240px)",
+  },
+  title: {
+    fontSize: fontSizeVars.lg,
+    fontWeight: fontWeightVars.medium,
+    textAlign: "center",
+  },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: spacingVars[3],
+  },
+});

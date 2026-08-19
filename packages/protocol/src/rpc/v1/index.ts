@@ -1,7 +1,12 @@
-import { ProjectsRpcs } from "./projects.ts";
+import { ProjectRpcs } from "./project.ts";
 import { TimeTrackingRpcs } from "./time-tracking.ts";
+import { WorkspaceRpcs } from "./workspace.ts";
 
-export { ProjectsRpcs } from "./projects.ts";
+export { ProjectRpcs } from "./project.ts";
 export { TimeTrackingRpcs } from "./time-tracking.ts";
+export { WorkspaceRpcs } from "./workspace.ts";
 
-export class AppRpcs extends ProjectsRpcs.merge(TimeTrackingRpcs) {}
+export class AppRpcs extends ProjectRpcs.merge(
+  TimeTrackingRpcs,
+  WorkspaceRpcs
+) {}

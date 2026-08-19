@@ -1,4 +1,4 @@
-import { ProjectsRpcs } from "@recount/protocol/rpc/v1";
+import { ProjectRpcs } from "@recount/protocol/rpc/v1";
 import {
   BadRequestError,
   ForbiddenError,
@@ -6,15 +6,15 @@ import {
   ProjectAlreadyExistsError,
   ProjectNotFoundError,
 } from "@recount/protocol/rpc/v1/errors";
-import { ProjectsOperations } from "@recount/runtime-server";
+import { ProjectOperations } from "@recount/runtime-server";
 import { Effect } from "effect";
 
-export const ProjectsRpcHandlersLayer = ProjectsRpcs.toLayer(
+export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
   Effect.gen(function* () {
-    const operations = yield* ProjectsOperations;
+    const operations = yield* ProjectOperations;
 
     return {
-      "v1/projects/create": Effect.fn("Rpc.Project.create")(
+      "v1/project/create": Effect.fn("Rpc.Project.create")(
         (payload) => operations.createProject(payload),
         Effect.catchTags({
           SchemaError: () => Effect.fail(new BadRequestError()),
@@ -26,7 +26,7 @@ export const ProjectsRpcHandlersLayer = ProjectsRpcs.toLayer(
           "repository/Unexpected": () => Effect.fail(new InternalServerError()),
         })
       ),
-      "v1/projects/update": Effect.fn("Rpc.Project.update")(
+      "v1/project/update": Effect.fn("Rpc.Project.update")(
         (payload) => operations.updateProject(payload),
         Effect.catchTags({
           SchemaError: () => Effect.fail(new BadRequestError()),

@@ -13,9 +13,11 @@
     "generate-routes": "tsr generate"
   },
   "dependencies": {
+    "@effect/atom-react": "catalog:effect",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@posthog/react": "^1.7.0",
+    "@recount/kernel": "workspace:*",
     "@recount/protocol": "workspace:*",
     "@recount/ui": "workspace:*",
     "@stylexjs/stylex": "catalog:react",

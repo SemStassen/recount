@@ -244,6 +244,7 @@
     }
   },
   "file_scan_exclusions": [
+    "**/node_modules",
     "**/.git",
     "**/.svn",
     "**/.hg",

@@ -1,15 +1,17 @@
+import { Email } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
-import { Input } from "@recount/ui/input";
 import { a11yStyles } from "@recount/ui/styles.stylex";
 import {
+  fontFamilyVars,
   fontSizeVars,
   fontWeightVars,
   spacingVars,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
@@ -22,27 +24,49 @@ export const Route = createFileRoute("/_auth/login")({
   component: RouteComponent,
 });
 
-type LoginStep = "choose-method" | "enter-email" | "confirm-email";
+type LoginFlow =
+  | { step: "choose-method" }
+  | { step: "enter-email" }
+  | { email: Email; step: "confirm-email" };
 
 function RouteComponent() {
-  const [step, setStep] = useState<LoginStep>("choose-method");
+  const [state, setState] = useState<LoginFlow>({ step: "choose-method" });
 
   function handleChooseEmail() {
-    setStep("enter-email");
+    setState({ step: "enter-email" });
   }
 
-  function handleEnterEmail() {
-    setStep("confirm-email");
+  function handleEnterEmail(email: Email) {
+    setState({ email, step: "confirm-email" });
   }
 
   function handleBack() {
-    setStep("choose-method");
+    setState({ step: "choose-method" });
+  }
+
+  function renderStep() {
+    switch (state.step) {
+      case "choose-method": {
+        return <ChooseLoginMethodStep onChooseEmail={handleChooseEmail} />;
+      }
+      case "enter-email": {
+        return (
+          <EnterEmailStep onEnterEmail={handleEnterEmail} onBack={handleBack} />
+        );
+      }
+      case "confirm-email": {
+        return <ConfirmEmailStep email={state.email} onBack={handleBack} />;
+      }
+      default: {
+        throw new Error("Unknown login step");
+      }
+    }
   }
 
   return (
     <AnimatePresence initial={false} mode="wait">
       <motion.div
-        key={step}
+        key={state.step}
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{
           opacity: 1,
@@ -52,20 +76,7 @@ function RouteComponent() {
         transition={{ type: "spring", duration: 0.25 }}
         {...stylex.props(styles.root)}
       >
-        {
-          {
-            "choose-method": (
-              <ChooseLoginMethodStep onChooseEmail={handleChooseEmail} />
-            ),
-            "enter-email": (
-              <EnterEmailStep
-                onEnterEmail={handleEnterEmail}
-                onBack={handleBack}
-              />
-            ),
-            "confirm-email": <ConfirmEmailStep onBack={handleBack} />,
-          }[step]
-        }
+        {renderStep()}
       </motion.div>
     </AnimatePresence>
   );
@@ -82,15 +93,19 @@ function ChooseLoginMethodStep({ onChooseEmail }: ChooseLoginMethodStepProps) {
       <Button size="xl" onClick={onChooseEmail}>
         Continue with email
       </Button>
-      <p {...stylex.props(styles.eyebrow)}>
+      <p {...stylex.props(styles.prompt)}>
         Don&apos;t have an account? <Link to="/signup">Sign up</Link>
       </p>
     </>
   );
 }
 
+const sendVerificationOtpSchema = Schema.Struct({
+  email: Email,
+});
+
 interface EnterEmailStepProps {
-  onEnterEmail: () => void;
+  onEnterEmail: (submittedEmail: Email) => void;
   onBack: () => void;
 }
 
@@ -99,20 +114,28 @@ function EnterEmailStep({ onEnterEmail, onBack }: EnterEmailStepProps) {
     defaultValues: {
       email: "",
     },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(sendVerificationOtpSchema),
+    },
     onSubmit: async ({ value }) => {
       await runtime.runPromise(
         Effect.gen(function* () {
+          const input = yield* Schema.decodeEffect(sendVerificationOtpSchema)(
+            value
+          );
+
           const auth = yield* BetterAuthClient;
 
-          const result = yield* auth.use(
+          yield* auth.use(
             async (client) =>
               await client.emailOtp.sendVerificationOtp({
-                email: value.email,
+                email: input.email,
                 type: "sign-in",
               })
           );
 
-          onEnterEmail();
+          onEnterEmail(input.email);
         })
       );
     },
@@ -128,8 +151,9 @@ function EnterEmailStep({ onEnterEmail, onBack }: EnterEmailStepProps) {
         }}
         {...stylex.props(styles.form)}
       >
-        <form.AppField name="email">
-          {(field) => (
+        <form.AppField
+          name="email"
+          children={(field) => (
             <field.Input
               label={{
                 children: "Enter your email",
@@ -142,7 +166,7 @@ function EnterEmailStep({ onEnterEmail, onBack }: EnterEmailStepProps) {
               }}
             />
           )}
-        </form.AppField>
+        />
         <Button size="xl" type="submit">
           Continue with email
         </Button>
@@ -154,18 +178,77 @@ function EnterEmailStep({ onEnterEmail, onBack }: EnterEmailStepProps) {
   );
 }
 
+const checkVerificationOtpSchema = Schema.Struct({
+  otp: Schema.String.check(Schema.isLengthBetween(6, 6)),
+});
+
 interface ConfirmEmailStepProps {
+  email: Email;
   onBack: () => void;
 }
 
-function ConfirmEmailStep({ onBack }: ConfirmEmailStepProps) {
+function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
+  const form = useAppForm({
+    defaultValues: {
+      otp: "",
+    },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(checkVerificationOtpSchema),
+    },
+    onSubmit: async ({ value }) => {
+      await runtime.runPromise(
+        Effect.gen(function* () {
+          const input = yield* Schema.decodeEffect(checkVerificationOtpSchema)(
+            value
+          );
+
+          const auth = yield* BetterAuthClient;
+
+          yield* auth.use(
+            async (client) =>
+              await client.emailOtp.checkVerificationOtp({
+                otp: input.otp,
+                email,
+                type: "sign-in",
+              })
+          );
+        })
+      );
+    },
+  });
+
   return (
     <>
       <h1 {...stylex.props(styles.title)}>Check your email</h1>
-      <Form>
-        <Input size="xl" placeholder="Enter your email address..." />
+      <Form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+        {...stylex.props(styles.form)}
+      >
+        <form.AppField
+          name="otp"
+          children={(field) => (
+            <field.Input
+              label={{
+                children: "Enter code",
+                xstyle: a11yStyles.visuallyHidden,
+              }}
+              input={{
+                size: "xl",
+                type: "text",
+                placeholder: "Enter code...",
+                xstyle: styles.otp,
+              }}
+            />
+          )}
+        />
+        <Button size="xl" type="submit">
+          Continue with login code
+        </Button>
       </Form>
-      <Button size="xl">Continue with login code</Button>
       <Button variant="ghost" onClick={onBack}>
         Back to login
       </Button>
@@ -189,7 +272,11 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: spacingVars[3],
   },
-  eyebrow: {
+  otp: {
+    fontFamily: fontFamilyVars.monospace,
+    textAlign: "center",
+  },
+  prompt: {
     fontSize: fontSizeVars.sm,
   },
 });
