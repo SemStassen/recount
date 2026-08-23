@@ -80,6 +80,7 @@
         "@recount/kernel": "workspace:*",
         "@recount/notifications": "workspace:*",
         "better-auth": "catalog:",
+        "drizzle-orm": "catalog:",
         "effect": "catalog:effect",
       },
       "devDependencies": {

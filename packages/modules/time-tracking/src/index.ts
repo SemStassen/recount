@@ -28,4 +28,4 @@ export {
   UpdateTimeEntry,
 } from "./time-tracking-commands.ts";
 export * from "./time-tracking-errors.ts";
-export { TimeTrackingRepository } from "./time-tracking-repository.service.ts";
+export { TimeTrackingRepository } from "./time-tracking-repository.ts";

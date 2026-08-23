@@ -4,6 +4,8 @@
 
 Accepted direction for the shared domain architecture. The current client is online-first with best-effort in-memory optimistic updates. Durable queueing and restart recovery are deferred.
 
+**Superseded in part by ADR-0003** (Materialize commands at the transport boundary). Modules no longer export `Input` schemas — operations own exactly one materialized `Command` schema, protocol payloads are the only caller-facing shape, backend handlers perform payload→Command mapping per protocol version, and internal RPC create payloads require entity IDs. The optimistic-client sections below still describe the deferred future direction, but their `Input`-derived intent examples await reconciliation; the intent of a deferred client runtime is the internal RPC payload with its required ID filled in.
+
 ## Decision Summary
 
 Recount uses a Functional Core / Imperative Shell architecture organized with Ports and Adapters.
@@ -111,7 +113,7 @@ Shared packages represent coarse business capabilities, not entities.
 
 Project is not owned by TimeTracking. A Time Record may be assigned to a Project, but Project metadata, billability defaults, and future reporting/billing concerns need their own module interface. TimeTracking does not own Project writes.
 
-Shared capabilities should normally depend only on `@recount/kernel` and their own model. Cross-capability execution is composed in runtimes. If a concrete cross-capability business decision must be predicted by the client and enforced by the server, extract that one deterministic workflow when it appears rather than creating a speculative shared orchestration tier.
+Capability modules may depend on other capability modules' published contracts — named errors, entities, and command interfaces — provided the module dependency graph stays acyclic. Shared primitives belong in `@recount/kernel`, not sideways between modules. Cross-capability orchestration (workflows coordinating several capabilities) is composed in runtimes' operation families, not inside a capability module. If a concrete cross-capability business decision must be predicted by the client and enforced by the server, extract that one deterministic workflow when it appears rather than creating a speculative shared orchestration tier.
 
 ## Package Structure
 

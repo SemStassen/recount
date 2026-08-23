@@ -1,9 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute('/_app/$workspaceSlug/demo/')({
+export const Route = createFileRoute("/_app/$workspaceSlug/demo/")({
   component: RouteComponent,
-})
+});
 
 function RouteComponent() {
-  return <div>Hello "/_app/$workspaceSlug/demo/"!</div>
+  return <div>Hello "/_app/$workspaceSlug/demo/"!</div>;
 }

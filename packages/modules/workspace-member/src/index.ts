@@ -1,3 +1,3 @@
 export { WorkspaceMemberCommands } from "./workspace-member-commands.ts";
-export { WorkspaceMemberRepository } from "./workspace-member-repository.service.ts";
-export { WorkspaceMember } from "./workspace-member.entity.ts";
+export { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
+export { WorkspaceMember } from "./workspace-member.ts";

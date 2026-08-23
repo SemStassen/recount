@@ -1,12 +1,12 @@
 import type { RepositoryError, WorkspaceScope } from "@recount/kernel";
 import { Effect, Context, Layer } from "effect";
 
-import { WorkspaceMemberRepository } from "./workspace-member-repository.service.ts";
+import { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
 import {
   createWorkspaceMember,
   WorkspaceMemberCreate,
-} from "./workspace-member.entity.ts";
-import type { WorkspaceMember } from "./workspace-member.entity.ts";
+} from "./workspace-member.ts";
+import type { WorkspaceMember } from "./workspace-member.ts";
 
 export const CreateWorkspaceMember = {
   Command: WorkspaceMemberCreate,

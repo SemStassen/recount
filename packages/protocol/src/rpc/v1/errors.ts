@@ -33,6 +33,12 @@ export class ProjectAlreadyExistsError extends Schema.TaggedError<ProjectAlready
   { httpApiStatus: 409 }
 ) {}
 
+export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFoundError>()(
+  "rpc/v1/WorkspaceNotFoundError",
+  {},
+  { httpApiStatus: 404 }
+) {}
+
 export class ProjectNotFoundError extends Schema.TaggedError<ProjectNotFoundError>()(
   "rpc/v1/ProjectNotFoundError",
   {},

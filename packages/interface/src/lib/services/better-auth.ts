@@ -1,13 +1,6 @@
-import { createAuthClient } from "better-auth/client";
-import { emailOTPClient } from "better-auth/client/plugins";
 import { Effect, Context, Schema, Layer } from "effect";
 
-import { env } from "#/env.ts";
-
-const betterAuthClient = createAuthClient({
-  baseURL: env.VITE_SERVER_URL,
-  plugins: [emailOTPClient()],
-});
+import { authClient } from "#/auth/client.ts";
 
 export class BetterAuthClientError extends Schema.TaggedError<BetterAuthClientError>()(
   "BetterAuthClientError",
@@ -22,10 +15,10 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
     make: Effect.succeed({
       use: Effect.fn("BetterAuthClient.use")(
         <A>(
-          fn: (client: typeof betterAuthClient) => Promise<A>
+          fn: (client: typeof authClient) => Promise<A>
         ): Effect.Effect<A, BetterAuthClientError> =>
           Effect.tryPromise({
-            try: async () => await fn(betterAuthClient),
+            try: async () => await fn(authClient),
             catch: (cause) => new BetterAuthClientError({ cause }),
           })
       ),

@@ -66,7 +66,7 @@ const cleanDirectory = async (directory: string) => {
       if (entry.isFile() && shouldRemoveFile(entry.name)) {
         await removePath(entryPath);
       }
-    }),
+    })
   );
 };
 
