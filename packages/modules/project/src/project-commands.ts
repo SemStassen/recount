@@ -69,16 +69,22 @@ export class ProjectCommands extends Context.Service<
           scope,
           command,
         }) {
-          const maybeProject = yield* projectRepo.findById({
-            scope,
-            projectId: command.projectId,
-          });
-          if (Option.isNone(maybeProject)) {
-            return yield* Effect.fail(
-              new ProjectNotFoundError({ projectId: command.projectId })
+          const project = yield* projectRepo
+            .findById({
+              scope,
+              projectId: command.projectId,
+            })
+            .pipe(
+              Effect.flatMap(
+                Option.match({
+                  onNone: () =>
+                    Effect.fail(
+                      new ProjectNotFoundError({ projectId: command.projectId })
+                    ),
+                  onSome: Effect.succeed,
+                })
+              )
             );
-          }
-          const project = maybeProject.value;
 
           const { patch } = command;
           if (Object.values(patch).every((value) => value === undefined)) {
