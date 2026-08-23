@@ -4,7 +4,7 @@
 
 Accepted direction for the shared domain architecture. The current client is online-first with best-effort in-memory optimistic updates. Durable queueing and restart recovery are deferred.
 
-**Superseded in part by ADR-0003** (Materialize commands at the transport boundary). Modules no longer export `Input` schemas — operations own exactly one materialized `Command` schema, protocol payloads are the only caller-facing shape, backend handlers perform payload→Command mapping per protocol version, and internal RPC create payloads require entity IDs. The optimistic-client sections below still describe the deferred future direction, but their `Input`-derived intent examples await reconciliation; the intent of a deferred client runtime is the internal RPC payload with its required ID filled in.
+**Superseded in part by ADR-0003** (Materialize commands at the transport boundary). Modules no longer export `Input` schemas — operations own exactly one materialized `Command` schema, protocol payloads are the only caller-facing shape, backend handlers perform payload→Command mapping per protocol version, and internal RPC create payloads require entity IDs. **Also superseded in part by ADR-0004** (Command-side repositories and runtime-owned reads): capability repository ports are command-side only, caller-facing reads live in runtime layers (`<domain>-queries.ts` on the server), and forwarding-only facade methods are deleted. The optimistic-client sections below still describe the deferred future direction, but their `Input`-derived intent examples await reconciliation; the intent of a deferred client runtime is the internal RPC payload with its required ID filled in.
 
 ## Decision Summary
 

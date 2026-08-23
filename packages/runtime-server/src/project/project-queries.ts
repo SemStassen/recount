@@ -21,6 +21,7 @@ export class ProjectQueries extends Context.Service<
     ProjectQueries,
     Effect.gen(function* () {
       const database = yield* Database;
+
       const listProjects = SqlSchema.findAll({
         Request: Schema.Struct({ scope: ProjectScope }),
         Result: Project,

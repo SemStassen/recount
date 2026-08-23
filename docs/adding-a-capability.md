@@ -56,7 +56,7 @@ Files, in dependency order:
 |---|---|
 | `<domain>.ts` | Entity schemas: `<Domain>` (plain `S.Struct`), plus `<Domain>Create` and `<Domain>Update` derived with `EntitySchema.create` / `EntitySchema.patch` from `@recount/kernel` (generated fields optional-with-default, identity/scope omitted), pure decision helpers, and the scope type (`<Domain>Scope`) |
 | `<domain>-errors.ts` | Named error classes extending `Schema.TaggedError`, tag format `"domain/DomainErrorName"` |
-| `<domain>-repository.service.ts` | The repository **port**: `Context.Service` with an explicit shape interface. Named domain errors + `RepositoryError.Unexpected` only; no authorization errors; every method takes explicit `scope` |
+| `<domain>-repository.service.ts` | The **command-side** repository port (ADR-0004): `Context.Service` with an explicit shape interface. Writes plus transactional `findById` decision reads only — no caller-facing reads, those live in runtime layers. Named domain errors + `RepositoryError.Unexpected` only; no authorization errors; every method takes explicit `scope`. Consumed solely by the `<Domain>Commands` facade |
 | `<domain>-commands.ts` | Operation values (`Create<Domain>`, `Update<Domain>`, each owning exactly one `Command` schema — there is no module-level `Input`) and the `<Domain>Commands` facade: `Context.Service` whose canonical `make` yields the repository port and implements semantic methods as small transaction scripts. Expose `<Domain>Commands.layer` over the same construction |
 | `index.ts` | Public surface only: entity, commands, operation values (`Command` schemas), errors, repository port |
 
@@ -64,6 +64,7 @@ Rules that reviews will check:
 
 - Modules export only materialized `Command` schemas; callers receive decoded protocol payloads and materialize via `Command.makeEffect`. See ADR-0003.
 - Commands accept `{ scope, command }`; they never read execution context (`WorkspaceContext`, auth) — that belongs to operations.
+- No decide, no facade (ADR-0004): a facade method whose body only forwards to the repository gets deleted — callers use the appropriate seam directly.
 - Tests in `tests/<domain>.test.ts` cover command decisions against an in-memory repository adapter.
 
 ## 4. Protocol contract
@@ -80,8 +81,8 @@ Rules that reviews will check:
 
 `packages/runtime-server/src/<domain>/`
 
-- `<domain>-repository.ts`: implement the module's repository port with Drizzle + `SqlSchema`. Always filter by `scope.workspaceId` alongside the entity id; use `.for("update")` on decision reads; map SQL conflicts/misses to the named domain errors via `mapFindOneError` / `mapUnexpectedError` from `../sql-errors.ts`. Export a `Layer` (e.g. `ProjectRepositoryLayer`).
-- Queries (reads) are a separate concern (`<domain>-queries.ts`) and stay out of the write operation family until the read path is designed.
+- `<domain>-repository.ts`: implement the module's **command-side** repository port with Drizzle + `SqlSchema`. Always filter by `scope.workspaceId` alongside the entity id; use `.for("update")` on decision reads; map SQL conflicts/misses to the named domain errors via `mapFindOneError` / `mapUnexpectedError` from `../sql-errors.ts`. Export a `Layer` (e.g. `ProjectRepositoryLayer`).
+- `<domain>-queries.ts`: the required home for **all** caller-facing reads (membership resolution, listing, browse, search, report) — shaped for API needs and implemented with Drizzle + `SqlSchema` here, not in the module (ADR-0004). Inline `SqlSchema` reads must not appear in `operations/<domain>.ts`.
 
 `packages/runtime-server/src/operations/<domain>.ts`
 

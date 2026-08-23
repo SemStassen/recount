@@ -3,7 +3,7 @@ import { SessionId, UserId, WorkspaceId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import * as S from "effect/Schema";
 
-import { SessionRepository } from "./session-repository.service.ts";
+import { SessionRepository } from "./session-repository.ts";
 
 export const SetLastActiveWorkspace = {
   Command: S.Struct({
