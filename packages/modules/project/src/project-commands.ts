@@ -4,7 +4,7 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { ProjectAlreadyExistsError } from "./project-errors.ts";
 import { ProjectNotFoundError } from "./project-errors.ts";
-import { ProjectRepository } from "./project-repository.service.ts";
+import { ProjectRepository } from "./project-repository.ts";
 import type { Project, ProjectScope } from "./project.ts";
 import {
   createProject,

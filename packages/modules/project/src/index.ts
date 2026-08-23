@@ -9,7 +9,7 @@ export {
   updateProject,
 } from "./project.ts";
 export * from "./project-errors.ts";
-export { ProjectRepository } from "./project-repository.service.ts";
+export { ProjectRepository } from "./project-repository.ts";
 export {
   CreateProject,
   ProjectCommands,

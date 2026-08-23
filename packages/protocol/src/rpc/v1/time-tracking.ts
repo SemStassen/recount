@@ -1,9 +1,4 @@
-import {
-  ProjectId,
-  TimeRecordId,
-  WorkspaceId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { ProjectId, TimeRecordId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
 
@@ -20,7 +15,6 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Timer = Schema.TaggedStruct("Timer", {
   id: TimeRecordId,
-  workspaceId: WorkspaceId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   startedAt: Schema.DateTimeUtc,
@@ -28,7 +22,6 @@ const Timer = Schema.TaggedStruct("Timer", {
 
 const TimeEntry = Schema.TaggedStruct("TimeEntry", {
   id: TimeRecordId,
-  workspaceId: WorkspaceId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   startedAt: Schema.DateTimeUtc,

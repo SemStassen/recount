@@ -18,7 +18,7 @@ import {
   TimeRecordNotFoundError,
   TimerAlreadyRunningError,
 } from "./time-tracking-errors.ts";
-import { TimeTrackingRepository } from "./time-tracking-repository.service.ts";
+import { TimeTrackingRepository } from "./time-tracking-repository.ts";
 
 export const StartTimer = {
   Input: Schema.Struct({

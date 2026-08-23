@@ -5,7 +5,6 @@
   "imports": {
     "#/*": "./src/*"
   },
-  "exports": {},
   "scripts": {
     "dev": "bun --env-file=../../.env.local --env-file=.env.local --watch src/serve.ts"
   },

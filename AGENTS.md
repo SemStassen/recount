@@ -46,8 +46,8 @@
 
 ## Architecture Notes
 
-- The target dependency direction is `@recount/kernel <- {packages/modules/*, @recount/protocol} <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior.
-- New domain behavior should prefer explicit operation contracts and repository-backed workflows like `ProjectCommands` over persistence-shaped methods such as `createMany`.
+- The target dependency direction is `@recount/kernel <- {packages/modules/*, @recount/protocol} <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior. Capability modules may depend on other modules' exported contracts (errors, entities, commands) as long as the module graph stays acyclic; cross-capability orchestration belongs in runtime operation layers. See `docs/shared-core-architecture.md`.
+- New domain behavior should prefer explicit operation contracts and repository-backed workflows like `ProjectCommands` over persistence-shaped methods such as `createMany`. When adding a new capability end-to-end, follow `docs/adding-a-capability.md`.
 - Shared modules should define ports with `Context.Service`; concrete database/cache/mail/auth implementations should be provided by runtime layers.
 - Stable caller-intent IDs are materialized before prediction and transport. Generic command IDs and durable mutation receipts are deferred; see `docs/shared-core-architecture.md` before changing command semantics.
 - Use Effect schema/model patterns already in `packages/kernel` and modules rather than introducing parallel validation or error vocabularies.

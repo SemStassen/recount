@@ -1,9 +1,10 @@
-import { PgPool } from "@recount/db";
+import { Database, PgPool, sessionsTable } from "@recount/db";
 import { Email } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
-import { bearer, emailOTP } from "better-auth/plugins";
-import { Effect, Layer, Schema, Context, Config } from "effect";
+import { bearer, customSession, emailOTP } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
+import { Layer, Schema, Context, Config, Effect } from "effect";
 
 export class BetterAuthError extends Schema.TaggedError<BetterAuthError>()(
   "auth/BetterAuthError",
@@ -22,9 +23,10 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
       });
 
       const pool = yield* PgPool;
+      const database = yield* Database;
       const mailer = yield* Mailer;
 
-      const services = yield* Effect.context<Mailer>();
+      const services = yield* Effect.context<Database | Mailer>();
       const runPromise = Effect.runPromiseWith(services);
 
       const betterAuthClient = betterAuth({
@@ -94,6 +96,28 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         plugins: [
           bearer({
             requireSignature: true,
+          }),
+          customSession(async ({ user, session }) => {
+            const [storedSession] = await runPromise(
+              Effect.gen(function* () {
+                return yield* database.drizzle
+                  .select({
+                    lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
+                  })
+                  .from(sessionsTable)
+                  .where(eq(sessionsTable.id, session.id))
+                  .limit(1);
+              })
+            );
+
+            return {
+              user,
+              session: {
+                ...session,
+                lastActiveWorkspaceId:
+                  storedSession?.lastActiveWorkspaceId ?? null,
+              },
+            };
           }),
           emailOTP({
             sendVerificationOTP: async ({ email: rawEmail, otp, type }) => {

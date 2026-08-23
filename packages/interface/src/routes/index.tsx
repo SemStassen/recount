@@ -1,12 +1,11 @@
-import { Button } from "@recount/ui/button";
-import { createFileRoute } from "@tanstack/react-router";
+import { useAtomValue } from "@effect/atom-react";
+import { Navigate, createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: App });
-
-function App() {
-  return (
-    <main>
-      <Button>Test</Button>
-    </main>
-  );
-}
+export const Route = createFileRoute("/")({
+  beforeLoad: ({ context: { auth } }) => {
+    if (!auth) {
+      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
+      throw redirect({ to: "/login" });
+    }
+  },
+});

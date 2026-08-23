@@ -1,9 +1,9 @@
 import type { RepositoryError } from "@recount/kernel";
 import { Effect, Context, Layer } from "effect";
 
-import { WorkspaceRepository } from "./workspace-repository.service.ts";
-import type { Workspace } from "./workspace.entity.ts";
-import { createWorkspace, WorkspaceCreate } from "./workspace.entity.ts";
+import { WorkspaceRepository } from "./workspace-repository.ts";
+import type { Workspace } from "./workspace.ts";
+import { createWorkspace, WorkspaceCreate } from "./workspace.ts";
 
 export const CreateWorkspace = {
   Command: WorkspaceCreate,
@@ -13,6 +13,7 @@ interface WorkspaceCommandsShape {
   readonly create: (
     command: typeof CreateWorkspace.Command.Type
   ) => Effect.Effect<Workspace, RepositoryError.Unexpected>;
+  
 }
 
 export class WorkspaceCommands extends Context.Service<

@@ -1,6 +1,7 @@
 import "./index.css";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 
+import { authClient } from "./auth/client.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
 const router = createRouter({
@@ -8,6 +9,9 @@ const router = createRouter({
   scrollRestoration: true,
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
+  context: {
+    auth: null,
+  },
 });
 
 declare module "@tanstack/react-router" {
@@ -17,5 +21,21 @@ declare module "@tanstack/react-router" {
 }
 
 export function App() {
-  return <RouterProvider router={router} />;
+  const auth = authClient.useSession();
+
+  if (auth.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <RouterProvider
+      router={router}
+      context={{
+        auth: {
+          data: auth.data,
+          error: auth.error,
+        },
+      }}
+    />
+  );
 }
