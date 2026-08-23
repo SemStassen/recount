@@ -1,5 +1,5 @@
 ---
-status: accepted; operation Input schemas and runtime-server payload decoding superseded by ADR-0003
+status: accepted; operation Input schemas and runtime-server payload decoding superseded by ADR-0003; caller-facing read ports superseded by runtime-owned reads per ADR-0004
 ---
 
 # Share command Facades through narrow repository ports

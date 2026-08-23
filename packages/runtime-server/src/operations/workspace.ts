@@ -5,12 +5,12 @@ import { SessionContext } from "@recount/protocol";
 import {
   CreateWorkspace,
   WorkspaceCommands,
-  WorkspaceQueries,
   WorkspaceNotFoundError,
-  WorkspaceRepository,
 } from "@recount/workspace";
 import { WorkspaceMemberCommands } from "@recount/workspace-member";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+
+import { WorkspaceQueries } from "#workspace/workspace-queries.ts";
 
 export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
   "@recount/runtime-server/WorkspaceOperations",
@@ -20,7 +20,6 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
 
       const workspaceCommands = yield* WorkspaceCommands;
       const workspaceQueries = yield* WorkspaceQueries;
-      const workspaceRepo = yield* WorkspaceRepository;
       const workspaceMemberCommands = yield* WorkspaceMemberCommands;
       const identityCommands = yield* IdentityCommands;
 
@@ -55,7 +54,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
           function* () {
             const session = yield* SessionContext;
 
-            return yield* workspaceRepo.listForUser(session.user.id);
+            return yield* workspaceQueries.listForUser(session.user.id);
           }
         ),
         createWorkspace: (payload: typeof CreateWorkspace.Command.Encoded) =>
