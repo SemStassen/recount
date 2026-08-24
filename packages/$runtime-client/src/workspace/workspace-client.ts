@@ -24,6 +24,7 @@ import {
   Struct,
 } from "effect";
 
+import { materialize } from "../materialize.ts";
 import { ProjectClient } from "../project/project-client-runtime.ts";
 import { TimeTrackingClient } from "../time-tracking/time-tracking-client-runtime.ts";
 
@@ -63,18 +64,25 @@ export interface CreateMutation<EntityId, Success, Error> extends Mutation<
   readonly entityId: EntityId;
 }
 
-const CreateProjectIntent = CreateProject.Input.mapFields(Struct.omit(["id"]));
+/**
+ * Strict caller intents: generated/defaulted fields are omitted entirely, so
+ * external callers cannot inject identity or sample defaults. The client owns
+ * materialization and the identity it produces.
+ */
+const CreateProjectIntent = CreateProject.Command.mapFields(
+  Struct.omit(["id"])
+);
 type CreateProjectInput = typeof CreateProjectIntent.Type;
 
-const StartTimerIntent = StartTimer.Input.mapFields(
+const StartTimerIntent = StartTimer.Command.mapFields(
   Struct.omit(["id", "startedAt"])
 );
 type StartTimerInput = typeof StartTimerIntent.Type;
 
-const StopTimerIntent = StopTimer.Input.mapFields(Struct.omit(["stoppedAt"]));
+const StopTimerIntent = StopTimer.Command.mapFields(Struct.omit(["stoppedAt"]));
 type StopTimerInput = typeof StopTimerIntent.Type;
 
-const CreateTimeEntryIntent = CreateTimeEntry.Input.mapFields(
+const CreateTimeEntryIntent = CreateTimeEntry.Command.mapFields(
   Struct.omit(["id"])
 );
 type CreateTimeEntryInput = typeof CreateTimeEntryIntent.Type;
@@ -171,7 +179,9 @@ export class WorkspaceClient extends Context.Service<
             Effect.gen(function* () {
               const decoded =
                 yield* Schema.decodeUnknownEffect(CreateProjectIntent)(input);
-              const command = yield* CreateProject.Command.makeEffect(decoded);
+              const command = yield* materialize(
+                CreateProject.Command.makeEffect(decoded)
+              );
               const mutation = yield* submit(
                 projectClient.createProject(command)
               );
@@ -190,7 +200,9 @@ export class WorkspaceClient extends Context.Service<
             Effect.gen(function* () {
               const decoded =
                 yield* Schema.decodeUnknownEffect(StartTimerIntent)(input);
-              const command = yield* StartTimer.Command.makeEffect(decoded);
+              const command = yield* materialize(
+                StartTimer.Command.makeEffect(decoded)
+              );
               const mutation = yield* submit(
                 timeTrackingClient.startTimer(command)
               );
@@ -200,7 +212,9 @@ export class WorkspaceClient extends Context.Service<
             Effect.gen(function* () {
               const decoded =
                 yield* Schema.decodeUnknownEffect(StopTimerIntent)(input);
-              const command = yield* StopTimer.Command.makeEffect(decoded);
+              const command = yield* materialize(
+                StopTimer.Command.makeEffect(decoded)
+              );
               return yield* submit(timeTrackingClient.stopTimer(command));
             }),
         },
@@ -210,8 +224,9 @@ export class WorkspaceClient extends Context.Service<
               const decoded = yield* Schema.decodeUnknownEffect(
                 CreateTimeEntryIntent
               )(input);
-              const command =
-                yield* CreateTimeEntry.Command.makeEffect(decoded);
+              const command = yield* materialize(
+                CreateTimeEntry.Command.makeEffect(decoded)
+              );
               const mutation = yield* submit(
                 timeTrackingClient.createTimeEntry(command)
               );
