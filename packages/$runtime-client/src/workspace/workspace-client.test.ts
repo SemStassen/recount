@@ -63,12 +63,12 @@ describe("WorkspaceClient mutations", () => {
 
       yield* Effect.gen(function* () {
         const client = yield* WorkspaceClient.WorkspaceClient;
+        // Simulate an untyped external caller smuggling an identity: the
+        // client owns generated identity and must ignore it.
+        const untypedInput: unknown = { id: suppliedId, name: "Runtime owned" };
         const mutation = yield* client.projects.create(
           /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- simulate an untyped external caller */
-          {
-            id: suppliedId,
-            name: "Runtime owned",
-          } as unknown as Parameters<typeof client.projects.create>[0]
+          untypedInput as Parameters<typeof client.projects.create>[0]
         );
         const project = yield* mutation.result;
 

@@ -31,6 +31,7 @@ import {
   SubscriptionRef,
 } from "effect";
 
+import { materialize } from "../materialize.ts";
 import {
   removeTimeRecord,
   setTimeRecord,
@@ -42,6 +43,28 @@ import type {
   MaterializedCommand,
   State,
 } from "./time-tracking-client-state.ts";
+
+/**
+ * Caller intents: their commands with generated/defaulted fields made
+ * absentable. Re-decoding a materialized command preserves its values.
+ */
+export const StartTimerIntent = StartTimer.Command.mapFields((fields) => ({
+  ...fields,
+  id: Schema.optionalKey(fields.id),
+  startedAt: Schema.optionalKey(fields.startedAt),
+}));
+
+export const StopTimerIntent = StopTimer.Command.mapFields((fields) => ({
+  ...fields,
+  stoppedAt: Schema.optionalKey(fields.stoppedAt),
+}));
+
+export const CreateTimeEntryIntent = CreateTimeEntry.Command.mapFields(
+  (fields) => ({
+    ...fields,
+    id: Schema.optionalKey(fields.id),
+  })
+);
 
 export class TimeTrackingTransportError extends Schema.TaggedError<TimeTrackingTransportError>()(
   "time-tracking/TimeTrackingTransportError",
@@ -321,10 +344,11 @@ export class TimeTrackingClient extends Context.Service<
           timeEntryChanges: timeRecordChanges.pipe(Stream.map(timeEntries)),
           startTimer: (input: unknown) =>
             Effect.gen(function* () {
-              const decoded = yield* Schema.decodeUnknownEffect(
-                StartTimer.Input
-              )(input);
-              const command = yield* StartTimer.Command.makeEffect(decoded);
+              const decoded =
+                yield* Schema.decodeUnknownEffect(StartTimerIntent)(input);
+              const command = yield* materialize(
+                StartTimer.Command.makeEffect(decoded)
+              );
               return yield* submit(
                 { _tag: "StartTimer", command },
                 command.id,
@@ -335,10 +359,11 @@ export class TimeTrackingClient extends Context.Service<
             }),
           stopTimer: (input: unknown) =>
             Effect.gen(function* () {
-              const decoded = yield* Schema.decodeUnknownEffect(
-                StopTimer.Input
-              )(input);
-              const command = yield* StopTimer.Command.makeEffect(decoded);
+              const decoded =
+                yield* Schema.decodeUnknownEffect(StopTimerIntent)(input);
+              const command = yield* materialize(
+                StopTimer.Command.makeEffect(decoded)
+              );
               return yield* submit(
                 { _tag: "StopTimer", command },
                 command.timeRecordId,
@@ -352,10 +377,11 @@ export class TimeTrackingClient extends Context.Service<
           createTimeEntry: (input: unknown) =>
             Effect.gen(function* () {
               const decoded = yield* Schema.decodeUnknownEffect(
-                CreateTimeEntry.Input
+                CreateTimeEntryIntent
               )(input);
-              const command =
-                yield* CreateTimeEntry.Command.makeEffect(decoded);
+              const command = yield* materialize(
+                CreateTimeEntry.Command.makeEffect(decoded)
+              );
               yield* createTimeEntry(scope, command);
               return yield* submit(
                 { _tag: "CreateTimeEntry", command },

@@ -21,6 +21,7 @@ import {
   SubscriptionRef,
 } from "effect";
 
+import { materialize } from "../materialize.ts";
 import {
   makeProjectRepository,
   projectState,
@@ -28,6 +29,17 @@ import {
   setProject,
 } from "./project-client-state.ts";
 import type { State } from "./project-client-state.ts";
+
+/**
+ * Caller intent: the create command with its generated identity made
+ * absentable. Re-decoding a materialized command preserves its identity.
+ */
+export const CreateProjectIntent = CreateProject.Command.mapFields(
+  (fields) => ({
+    ...fields,
+    id: Schema.optionalKey(fields.id),
+  })
+);
 
 export class ProjectTransportError extends Schema.TaggedError<ProjectTransportError>()(
   "project/ProjectTransportError",
@@ -191,10 +203,11 @@ export class ProjectClient extends Context.Service<
           changes,
           createProject: (input: unknown) =>
             Effect.gen(function* () {
-              const decoded = yield* Schema.decodeUnknownEffect(
-                CreateProject.Input
-              )(input);
-              const command = yield* CreateProject.Command.makeEffect(decoded);
+              const decoded =
+                yield* Schema.decodeUnknownEffect(CreateProjectIntent)(input);
+              const command = yield* materialize(
+                CreateProject.Command.makeEffect(decoded)
+              );
               return yield* submit(
                 command.id,
                 (commands) => commands.create({ scope, command }),
