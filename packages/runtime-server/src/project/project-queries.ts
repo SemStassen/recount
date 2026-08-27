@@ -1,16 +1,18 @@
 import { Database, projectsTable } from "@recount/db";
 import type { RepositoryError } from "@recount/kernel";
-import { Project, ProjectScope } from "@recount/project";
+import { Project } from "@recount/project";
+import { WorkspaceContext } from "@recount/protocol";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapUnexpectedError } from "../sql-errors.ts";
+import { mapSqlSchemaErrors } from "../sql-errors.ts";
 
 interface ProjectQueriesShape {
-  readonly list: (params: {
-    readonly scope: ProjectScope;
-  }) => Effect.Effect<ReadonlyArray<Project>, RepositoryError.Unexpected>;
+  readonly list: () => Effect.Effect<
+    ReadonlyArray<Project>,
+    RepositoryError.Unexpected
+  >;
 }
 
 export class ProjectQueries extends Context.Service<
@@ -22,20 +24,23 @@ export class ProjectQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
+      const workspaceContext = yield* WorkspaceContext;
+
       const listProjects = SqlSchema.findAll({
-        Request: Schema.Struct({ scope: ProjectScope }),
+        Request: Schema.Void,
         Result: Project,
-        execute: ({ scope }) =>
+        execute: () =>
           database.drizzle
             .select()
             .from(projectsTable)
-            .where(eq(projectsTable.workspaceId, scope.workspaceId))
+            .where(eq(projectsTable.workspaceId, workspaceContext.workspace.id))
             .execute(),
       });
 
       return ProjectQueries.of({
-        list: (params) =>
-          listProjects(params).pipe(Effect.mapError(mapUnexpectedError)),
+        list: Effect.fn("ProjectQueries.list")(function* () {
+          return yield* listProjects().pipe(mapSqlSchemaErrors);
+        }),
       });
     })
   );

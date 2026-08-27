@@ -22,11 +22,15 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
         function* (effect, { headers }) {
           const session = yield* SessionContext;
           const rawWorkspaceId = headers[WORKSPACE_ID_HEADER];
+
           if (rawWorkspaceId === undefined) {
             return yield* Effect.fail(new BadRequestError());
           }
 
-          const workspaceId = yield* WorkspaceId.makeEffect(rawWorkspaceId);
+          const workspaceId = yield* WorkspaceId.makeEffect(
+            rawWorkspaceId
+          ).pipe(Effect.mapError(() => new BadRequestError()));
+
           const workspace = yield* resolver.resolve({
             userId: session.user.id,
             workspaceId,
@@ -40,7 +44,6 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
           );
         },
         Effect.catchTags({
-          SchemaError: () => Effect.fail(new BadRequestError()),
           "runtime-server/WorkspaceAccessDeniedError": () =>
             Effect.fail(new ForbiddenError()),
           "repository/Unexpected": () => Effect.fail(new InternalServerError()),

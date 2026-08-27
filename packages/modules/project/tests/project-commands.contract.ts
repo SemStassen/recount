@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
-  CreateProject,
+  CreateProjectCommand,
   ProjectAlreadyExistsError,
   ProjectCommands,
   ProjectNotFoundError,
-  UpdateProject,
+  UpdateProjectCommand,
 } from "@recount/project";
 import type { Project, ProjectRepository } from "@recount/project";
 import { Effect, Option } from "effect";
@@ -37,7 +37,7 @@ export const projectCommandsContract = (
       Effect.gen(function* () {
         const harness = yield* makeHarness([]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* CreateProject.Command.makeEffect({
+        const command = yield* CreateProjectCommand.makeEffect({
           id: projectId,
           name: "Internal",
         });
@@ -62,7 +62,7 @@ export const projectCommandsContract = (
         const existing = makeProjectFixture(fixtures);
         const harness = yield* makeHarness([existing]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* UpdateProject.Command.makeEffect({
+        const command = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Client work", isBillable: true },
         });
@@ -90,7 +90,7 @@ export const projectCommandsContract = (
         const duplicateCommands = yield* makeCommands(
           duplicateHarness.repository
         );
-        const create = yield* CreateProject.Command.makeEffect({
+        const create = yield* CreateProjectCommand.makeEffect({
           id: projectId,
           name: "Duplicate",
         });
@@ -102,7 +102,7 @@ export const projectCommandsContract = (
 
         const missingHarness = yield* makeHarness([]);
         const missingCommands = yield* makeCommands(missingHarness.repository);
-        const update = yield* UpdateProject.Command.makeEffect({
+        const update = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Missing" },
         });

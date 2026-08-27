@@ -5,5 +5,5 @@ export const Route = createFileRoute("/_app/$workspaceSlug/demo/")({
 });
 
 function RouteComponent() {
-  return <div>Hello "/_app/$workspaceSlug/demo/"!</div>;
+  return <div>Hello &quot;/_app/$workspaceSlug/demo/&quot;!</div>;
 }

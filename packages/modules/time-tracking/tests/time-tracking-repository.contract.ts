@@ -45,6 +45,7 @@ export type MakeTimeTrackingRepositoryHarness = (
 ) => Effect.Effect<TimeTrackingRepositoryHarness>;
 
 const existing = Timer.make({
+  _tag: "Timer",
   id: timeRecordId,
   workspaceId,
   workspaceMemberId,
@@ -83,6 +84,7 @@ export const timeTrackingRepositoryContract = (
     it.effect("enforces global identity and explicit ownership on insert", () =>
       Effect.gen(function* () {
         const existingOutsideScope = Timer.make({
+          _tag: "Timer",
           id: existing.id,
           workspaceId: otherWorkspaceId,
           workspaceMemberId: existing.workspaceMemberId,
@@ -95,6 +97,7 @@ export const timeTrackingRepositoryContract = (
           .insert({ scope, timeRecord: existing })
           .pipe(Effect.flip);
         const foreign = Timer.make({
+          _tag: "Timer",
           id: makeTimeRecordIdFixture(),
           workspaceId: otherWorkspaceId,
           workspaceMemberId: existing.workspaceMemberId,
@@ -105,6 +108,7 @@ export const timeTrackingRepositoryContract = (
           .insert({ scope, timeRecord: foreign })
           .pipe(Effect.flip);
         const foreignMember = Timer.make({
+          _tag: "Timer",
           id: makeTimeRecordIdFixture(),
           workspaceId: existing.workspaceId,
           workspaceMemberId: otherWorkspaceMemberId,
@@ -127,6 +131,7 @@ export const timeTrackingRepositoryContract = (
     it.effect("finds only the Timer in the requested scope", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: makeTimeRecordIdFixture(),
           workspaceId,
           workspaceMemberId,
@@ -184,6 +189,7 @@ export const timeTrackingRepositoryContract = (
     it.effect("updates only a Time Entry inside the requested scope", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -221,6 +227,7 @@ export const timeTrackingRepositoryContract = (
     it.effect("inserts a Time Entry while a Timer is running", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: makeTimeRecordIdFixture(),
           workspaceId,
           workspaceMemberId,
@@ -243,6 +250,7 @@ export const timeTrackingRepositoryContract = (
     it.effect("deletes scoped Time Records", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: makeTimeRecordIdFixture(),
           workspaceId,
           workspaceMemberId,

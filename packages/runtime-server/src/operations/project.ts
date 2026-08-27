@@ -1,12 +1,12 @@
 import { Authorization, Permissions } from "@recount/authorization";
 import { Database } from "@recount/db";
-import {
-  CreateProject,
-  ProjectCommands,
-  UpdateProject,
+import type {
+  CreateProjectCommand,
+  UpdateProjectCommand,
 } from "@recount/project";
+import { ProjectCommands } from "@recount/project";
 import { WorkspaceContext } from "@recount/protocol";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 export class ProjectOperations extends Context.Service<ProjectOperations>()(
   "@recount/runtime-server/ProjectOperations",
@@ -17,42 +17,30 @@ export class ProjectOperations extends Context.Service<ProjectOperations>()(
       const projectCommands = yield* ProjectCommands;
 
       return {
-        createProject: (payload: typeof CreateProject.Command.Encoded) =>
+        createProject: (command: CreateProjectCommand) =>
           Effect.gen(function* () {
             const workspace = yield* WorkspaceContext;
 
-            const command = yield* Schema.decodeEffect(CreateProject.Command)(
-              payload
-            );
             yield* authorization.require({
               permission: Permissions.Project.Create,
               role: workspace.workspaceMember.role,
             });
 
             return yield* database.withTransaction(
-              projectCommands.create({
-                scope: { workspaceId: workspace.workspace.id },
-                command,
-              })
+              projectCommands.create(command)
             );
           }),
-        updateProject: (payload: typeof UpdateProject.Command.Encoded) =>
+        updateProject: (command: UpdateProjectCommand) =>
           Effect.gen(function* () {
             const workspace = yield* WorkspaceContext;
 
-            const command = yield* Schema.decodeEffect(UpdateProject.Command)(
-              payload
-            );
             yield* authorization.require({
               permission: Permissions.Project.Update,
               role: workspace.workspaceMember.role,
             });
 
             return yield* database.withTransaction(
-              projectCommands.update({
-                scope: { workspaceId: workspace.workspace.id },
-                command,
-              })
+              projectCommands.update(command)
             );
           }),
       } as const;

@@ -14,14 +14,14 @@ import {
 } from "@recount/kernel";
 import { WorkspaceContext } from "@recount/protocol";
 import {
-  startTimer,
-  createTimeEntry,
-  CreateTimeEntry,
-  DeleteTimeEntry,
-  StartTimer,
-  StopTimer,
+  CreateTimeEntryCommand,
+  makeTimeEntry as constructTimeEntry,
+  DeleteTimeEntryCommand,
+  StartTimerCommand,
+  StopTimerCommand,
   TimeTrackingCommands,
-  UpdateTimeEntry,
+  Timer,
+  UpdateTimeEntryCommand,
 } from "@recount/time-tracking";
 import type { TimeRecordScope } from "@recount/time-tracking";
 import { DateTime, Effect, Layer, Ref, Result, Schema } from "effect";
@@ -44,6 +44,15 @@ const secondTimeRecordId = decode(TimeRecordId)(
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
 
+const startTimer = (
+  timerScope: TimeRecordScope,
+  command: StartTimerCommand
+): Timer =>
+  Timer.make({
+    ...command,
+    workspaceId: timerScope.workspaceId,
+    workspaceMemberId: timerScope.workspaceMemberId,
+  });
 interface Delegation {
   readonly operation: "create" | "delete" | "start" | "stop" | "update";
   readonly scope: TimeRecordScope;
@@ -64,15 +73,14 @@ const makeTimeEntry = (params: {
   readonly projectId: ProjectId | null;
   readonly stoppedAt: typeof Schema.DateTimeUtc.Type;
 }) =>
-  createTimeEntry(
-    { workspaceId, workspaceMemberId },
-    {
-      id: params.id,
-      projectId: params.projectId,
-      startedAt,
-      stoppedAt: params.stoppedAt,
-    }
-  );
+  constructTimeEntry({
+    id: params.id,
+    workspaceId,
+    workspaceMemberId,
+    projectId: params.projectId,
+    startedAt,
+    stoppedAt: params.stoppedAt,
+  });
 
 const makeFixture = ({
   denyAuthorization = false,
@@ -175,8 +183,6 @@ const makeFixture = ({
     const database = Database.of({
       /* oxlint-disable-next-line typescript/no-unsafe-type-assertion */
       drizzle: undefined as never,
-      /* oxlint-disable-next-line typescript/no-unsafe-type-assertion */
-      pgPool: undefined as never,
       withTransaction: (effect) =>
         Ref.update(transactions, (count) => count + 1).pipe(
           Effect.andThen(record("transaction")),
@@ -222,30 +228,30 @@ describe(TimeTrackingOperations, () => {
 
       return yield* Effect.gen(function* () {
         const operations = yield* TimeTrackingOperations;
-        const start = yield* StartTimer.Command.makeEffect({
+        const start = yield* StartTimerCommand.makeEffect({
           id: timeRecordId,
           projectId,
           startedAt,
         });
-        const create = yield* CreateTimeEntry.Command.makeEffect({
+        const create = yield* CreateTimeEntryCommand.makeEffect({
           id: secondTimeRecordId,
           projectId,
           startedAt,
           stoppedAt,
         });
-        const update = yield* UpdateTimeEntry.Command.makeEffect({
+        const update = yield* UpdateTimeEntryCommand.makeEffect({
           timeRecordId: secondTimeRecordId,
           patch: { projectId },
         });
-        const detach = yield* UpdateTimeEntry.Command.makeEffect({
+        const detach = yield* UpdateTimeEntryCommand.makeEffect({
           timeRecordId: secondTimeRecordId,
           patch: { projectId: null },
         });
-        const stop = yield* StopTimer.Command.makeEffect({
+        const stop = yield* StopTimerCommand.makeEffect({
           timeRecordId,
           stoppedAt,
         });
-        const deletion = yield* DeleteTimeEntry.Command.makeEffect({
+        const deletion = yield* DeleteTimeEntryCommand.makeEffect({
           timeRecordId: secondTimeRecordId,
         });
 
@@ -279,33 +285,33 @@ describe(TimeTrackingOperations, () => {
 
         return yield* Effect.gen(function* () {
           const operations = yield* TimeTrackingOperations;
-          const start = yield* StartTimer.Command.makeEffect({
+          const start = yield* StartTimerCommand.makeEffect({
             id: timeRecordId,
             startedAt,
           });
-          const create = yield* CreateTimeEntry.Command.makeEffect({
+          const create = yield* CreateTimeEntryCommand.makeEffect({
             id: secondTimeRecordId,
             startedAt,
             stoppedAt,
           });
-          const update = yield* UpdateTimeEntry.Command.makeEffect({
+          const update = yield* UpdateTimeEntryCommand.makeEffect({
             timeRecordId: secondTimeRecordId,
             patch: { startedAt },
           });
-          const startWithoutAssignment = yield* StartTimer.Command.makeEffect({
+          const startWithoutAssignment = yield* StartTimerCommand.makeEffect({
             id: timeRecordId,
             projectId: null,
             startedAt,
           });
           const createWithoutAssignment =
-            yield* CreateTimeEntry.Command.makeEffect({
+            yield* CreateTimeEntryCommand.makeEffect({
               id: secondTimeRecordId,
               projectId: null,
               startedAt,
               stoppedAt,
             });
           const updateWithoutAssignment =
-            yield* UpdateTimeEntry.Command.makeEffect({
+            yield* UpdateTimeEntryCommand.makeEffect({
               timeRecordId: secondTimeRecordId,
               patch: { projectId: null },
             });
@@ -325,41 +331,28 @@ describe(TimeTrackingOperations, () => {
       })
   );
 
-  it.effect(
-    "decodes, authorizes, and delegates inside the transaction in order",
-    () =>
-      Effect.gen(function* () {
-        const fixture = yield* makeFixture();
+  it.effect("authorizes and delegates inside the transaction in order", () =>
+    Effect.gen(function* () {
+      const fixture = yield* makeFixture();
 
-        return yield* Effect.gen(function* () {
-          const operations = yield* TimeTrackingOperations;
-          const malformed = yield* operations
-            .startTimer(
-              /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- simulate an untyped external caller */
-              {
-                projectId,
-              } as unknown as typeof StartTimer.Command.Encoded
-            )
-            .pipe(Effect.result);
-          assert.isTrue(Result.isFailure(malformed));
-          if (Result.isFailure(malformed)) {
-            assert.isTrue(Schema.isSchemaError(malformed.failure));
-          }
-          assert.deepStrictEqual(yield* fixture.events, []);
-
-          const command = yield* StartTimer.Command.makeEffect({
-            id: timeRecordId,
-            projectId,
-            startedAt,
-          });
-          yield* operations.startTimer(command);
-          assert.deepStrictEqual(yield* fixture.events, [
-            "authorize",
-            "transaction",
-            "start",
-          ]);
-        }).pipe(Effect.provide(fixture.layer));
-      })
+      return yield* Effect.gen(function* () {
+        const operations = yield* TimeTrackingOperations;
+        // Malformed payloads are rejected at the transport boundary via
+        // Command.makeEffect (ADR-0003); operations only see materialized
+        // commands.
+        const command = yield* StartTimerCommand.makeEffect({
+          id: timeRecordId,
+          projectId,
+          startedAt,
+        });
+        yield* operations.startTimer(command);
+        assert.deepStrictEqual(yield* fixture.events, [
+          "authorize",
+          "transaction",
+          "start",
+        ]);
+      }).pipe(Effect.provide(fixture.layer));
+    })
   );
 
   it.effect("does not enter a transaction when authorization fails", () =>
@@ -368,7 +361,7 @@ describe(TimeTrackingOperations, () => {
 
       return yield* Effect.gen(function* () {
         const operations = yield* TimeTrackingOperations;
-        const command = yield* StartTimer.Command.makeEffect({
+        const command = yield* StartTimerCommand.makeEffect({
           id: timeRecordId,
           projectId,
           startedAt,

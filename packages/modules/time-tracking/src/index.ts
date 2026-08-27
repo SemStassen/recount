@@ -1,31 +1,24 @@
 /* oxlint-disable oxc/no-barrel-file */
 
 export {
-  createTimeEntry,
-  TimeEntry,
-  TimeEntryCreate,
-  TimeEntryUpdate,
-  updateTimeEntry,
-} from "./time-record/time-entry.ts";
-export {
-  isTimeEntry,
-  isTimer,
-  TimeRecord,
-  TimeRecordScope,
-} from "./time-record/time-record.ts";
-export {
-  startTimer,
-  stopTimer,
-  Timer,
-  TimerStart,
-} from "./time-record/timer.ts";
-export {
-  CreateTimeEntry,
-  DeleteTimeEntry,
-  StartTimer,
-  StopTimer,
   TimeTrackingCommands,
-  UpdateTimeEntry,
+  StartTimerCommand,
+  StopTimerCommand,
+  CreateCompletedTimeEntryCommand,
+  UpdateCompletedTimeEntryCommand,
+  DeleteTimeEntryCommand,
 } from "./time-tracking-commands.ts";
 export * from "./time-tracking-errors.ts";
-export { TimeTrackingRepository } from "./time-tracking-repository.ts";
+export { TimeEntryRepository } from "./time-entry-repository.ts";
+export {
+  CompletedTimeEntry,
+  CompletedTimeEntryPatch,
+  makeCompletedTimeEntry,
+  updateCompletedTimeEntry,
+} from "./time-entry/completed-time-entry.ts";
+export {
+  TimeEntry,
+  isCompletedTimeEntry,
+  isTimer,
+} from "./time-entry/time-entry.ts";
+export { Timer, stopTimer } from "./time-entry/timer.ts";

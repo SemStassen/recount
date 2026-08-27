@@ -9,14 +9,15 @@ import {
   TimeEntry,
   isTimer,
   isTimeEntry,
-  CreateTimeEntry,
-  DeleteTimeEntry,
+  CreateTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  InvalidTimeEntryIntervalError,
+  StartTimerCommand,
+  StopTimerCommand,
   TimeEntryExpectedError,
-  StartTimer,
-  StopTimer,
   TimeTrackingCommands,
   TimerAlreadyRunningError,
-  UpdateTimeEntry,
+  UpdateTimeEntryCommand,
 } from "@recount/time-tracking";
 import { DateTime, Effect, Option, Schema } from "effect";
 import * as TestClock from "effect/testing/TestClock";
@@ -63,8 +64,7 @@ export const timeTrackingCommandsContract = (
         yield* TestClock.setTime(defaultStart);
         const harness = yield* makeHarness([]);
         const commands = yield* makeCommands(harness.repository);
-        const input = yield* Schema.decodeUnknownEffect(StartTimer.Input)({});
-        const command = yield* StartTimer.Command.makeEffect(input);
+        const command = yield* StartTimerCommand.makeEffect({});
         const started: Timer = yield* commands.startTimer({
           scope,
           command,
@@ -89,20 +89,20 @@ export const timeTrackingCommandsContract = (
       "requires materialized fields when decoding untrusted commands",
       () =>
         Effect.gen(function* () {
-          const start = yield* Schema.decodeUnknownEffect(StartTimer.Command)({
+          const start = yield* Schema.decodeUnknownEffect(StartTimerCommand)({
             projectId: null,
           }).pipe(Effect.flip);
-          const stop = yield* Schema.decodeUnknownEffect(StopTimer.Command)({
+          const stop = yield* Schema.decodeUnknownEffect(StopTimerCommand)({
             timeRecordId,
           }).pipe(Effect.flip);
           const create = yield* Schema.decodeUnknownEffect(
-            CreateTimeEntry.Command
+            CreateTimeEntryCommand
           )({
             startedAt: DateTime.makeUnsafe("2026-07-20T08:00:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
           }).pipe(Effect.flip);
           const nullableUpdate = yield* Schema.decodeUnknownEffect(
-            UpdateTimeEntry.Command
+            UpdateTimeEntryCommand
           )({ timeRecordId, patch: { stoppedAt: null } }).pipe(Effect.flip);
 
           assert.isTrue(Schema.isSchemaError(start));
@@ -115,6 +115,7 @@ export const timeTrackingCommandsContract = (
     it.effect("allows at most one Timer per Workspace Member", () =>
       Effect.gen(function* () {
         const running = Timer.make({
+          _tag: "Timer",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -123,13 +124,13 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([running]);
         const commands = yield* makeCommands(harness.repository);
-        const blockedCommand = yield* StartTimer.Command.makeEffect({
+        const blockedCommand = yield* StartTimerCommand.makeEffect({
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
         });
         const blocked = yield* commands
           .startTimer({ scope, command: blockedCommand })
           .pipe(Effect.flip);
-        const otherMemberCommand = yield* StartTimer.Command.makeEffect({
+        const otherMemberCommand = yield* StartTimerCommand.makeEffect({
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
         });
         const otherMember = yield* commands.startTimer({
@@ -148,6 +149,7 @@ export const timeTrackingCommandsContract = (
     it.effect("stops a Timer without changing identity and is idempotent", () =>
       Effect.gen(function* () {
         const running = Timer.make({
+          _tag: "Timer",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -157,14 +159,14 @@ export const timeTrackingCommandsContract = (
         const harness = yield* makeHarness([running]);
         const commands = yield* makeCommands(harness.repository);
         yield* TestClock.setTime(defaultStart);
-        const command = yield* StopTimer.Command.makeEffect({
+        const command = yield* StopTimerCommand.makeEffect({
           timeRecordId,
         });
         const stopped: TimeEntry = yield* commands.stopTimer({
           scope,
           command,
         });
-        const laterCommand = yield* StopTimer.Command.makeEffect({
+        const laterCommand = yield* StopTimerCommand.makeEffect({
           timeRecordId,
           stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
         });
@@ -187,6 +189,7 @@ export const timeTrackingCommandsContract = (
     it.effect("rejects stopping before the Timer started", () =>
       Effect.gen(function* () {
         const running = Timer.make({
+          _tag: "Timer",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -195,7 +198,7 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([running]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* StopTimer.Command.makeEffect({
+        const command = yield* StopTimerCommand.makeEffect({
           timeRecordId,
           stoppedAt: DateTime.makeUnsafe("2026-07-20T08:59:59Z"),
         });
@@ -203,13 +206,14 @@ export const timeTrackingCommandsContract = (
           .stopTimer({ scope, command })
           .pipe(Effect.flip);
 
-        assert.isTrue(Schema.isSchemaError(error));
+        assert.instanceOf(error, InvalidTimeEntryIntervalError);
       })
     );
 
     it.effect("starts a new Time Record after stopping a Timer", () =>
       Effect.gen(function* () {
         const running = Timer.make({
+          _tag: "Timer",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -220,14 +224,14 @@ export const timeTrackingCommandsContract = (
         const commands = yield* makeCommands(harness.repository);
         const stopped = yield* commands.stopTimer({
           scope,
-          command: yield* StopTimer.Command.makeEffect({
+          command: yield* StopTimerCommand.makeEffect({
             timeRecordId,
             stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
           }),
         });
         const next = yield* commands.startTimer({
           scope,
-          command: yield* StartTimer.Command.makeEffect({
+          command: yield* StartTimerCommand.makeEffect({
             id: secondTimeRecordId,
             startedAt: DateTime.makeUnsafe("2026-07-20T10:01:00Z"),
           }),
@@ -245,6 +249,7 @@ export const timeTrackingCommandsContract = (
       () =>
         Effect.gen(function* () {
           const running = Timer.make({
+            _tag: "Timer",
             id: timeRecordId,
             workspaceId,
             workspaceMemberId,
@@ -253,7 +258,7 @@ export const timeTrackingCommandsContract = (
           });
           const harness = yield* makeHarness([running]);
           const commands = yield* makeCommands(harness.repository);
-          const command = yield* CreateTimeEntry.Command.makeEffect({
+          const command = yield* CreateTimeEntryCommand.makeEffect({
             projectId,
             startedAt: DateTime.makeUnsafe("2026-07-20T09:30:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-07-20T10:30:00Z"),
@@ -273,6 +278,7 @@ export const timeTrackingCommandsContract = (
     it.effect("creates overlapping Time Entries", () =>
       Effect.gen(function* () {
         const existing = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -284,7 +290,7 @@ export const timeTrackingCommandsContract = (
         const commands = yield* makeCommands(harness.repository);
         const created = yield* commands.createTimeEntry({
           scope,
-          command: yield* CreateTimeEntry.Command.makeEffect({
+          command: yield* CreateTimeEntryCommand.makeEffect({
             id: secondTimeRecordId,
             startedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-07-20T12:00:00Z"),
@@ -300,7 +306,7 @@ export const timeTrackingCommandsContract = (
       Effect.gen(function* () {
         const harness = yield* makeHarness([]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* CreateTimeEntry.Command.makeEffect({
+        const command = yield* CreateTimeEntryCommand.makeEffect({
           id: timeRecordId,
           startedAt: DateTime.makeUnsafe("2026-07-20T09:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-07-20T08:00:00Z"),
@@ -309,13 +315,14 @@ export const timeTrackingCommandsContract = (
           .createTimeEntry({ scope, command })
           .pipe(Effect.flip);
 
-        assert.isTrue(Schema.isSchemaError(error));
+        assert.instanceOf(error, InvalidTimeEntryIntervalError);
       })
     );
 
     it.effect("applies a sparse update to a Time Entry", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -326,7 +333,7 @@ export const timeTrackingCommandsContract = (
         const harness = yield* makeHarness([timeEntry]);
         const commands = yield* makeCommands(harness.repository);
         const updatedStart = DateTime.makeUnsafe("2026-07-20T08:30:00Z");
-        const command = yield* UpdateTimeEntry.Command.makeEffect({
+        const command = yield* UpdateTimeEntryCommand.makeEffect({
           timeRecordId,
           patch: { projectId: null, startedAt: updatedStart },
         });
@@ -345,6 +352,7 @@ export const timeTrackingCommandsContract = (
     it.effect("rejects updates to a Timer", () =>
       Effect.gen(function* () {
         const running = Timer.make({
+          _tag: "Timer",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -353,7 +361,7 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([running]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* UpdateTimeEntry.Command.makeEffect({
+        const command = yield* UpdateTimeEntryCommand.makeEffect({
           timeRecordId,
           patch: { projectId },
         });
@@ -368,6 +376,7 @@ export const timeTrackingCommandsContract = (
     it.effect("validates the resulting range after a sparse update", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -377,7 +386,7 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([timeEntry]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* UpdateTimeEntry.Command.makeEffect({
+        const command = yield* UpdateTimeEntryCommand.makeEffect({
           timeRecordId,
           patch: {
             startedAt: DateTime.makeUnsafe("2026-07-20T09:00:01Z"),
@@ -387,13 +396,14 @@ export const timeTrackingCommandsContract = (
           .updateTimeEntry({ scope, command })
           .pipe(Effect.flip);
 
-        assert.isTrue(Schema.isSchemaError(error));
+        assert.instanceOf(error, InvalidTimeEntryIntervalError);
       })
     );
 
     it.effect("treats an empty update as a no-op", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -403,7 +413,7 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([timeEntry]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* UpdateTimeEntry.Command.makeEffect({
+        const command = yield* UpdateTimeEntryCommand.makeEffect({
           timeRecordId,
           patch: {},
         });
@@ -412,13 +422,14 @@ export const timeTrackingCommandsContract = (
           command,
         });
 
-        assert.strictEqual(result, timeEntry);
+        assert.deepStrictEqual(result, timeEntry);
       })
     );
 
     it.effect("deletes and returns a Time Entry", () =>
       Effect.gen(function* () {
         const timeEntry = yield* TimeEntry.makeEffect({
+          _tag: "TimeEntry",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -428,7 +439,7 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([timeEntry]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* DeleteTimeEntry.Command.makeEffect({
+        const command = yield* DeleteTimeEntryCommand.makeEffect({
           timeRecordId,
         });
         const deleted: TimeEntry = yield* commands.deleteTimeEntry({
@@ -449,6 +460,7 @@ export const timeTrackingCommandsContract = (
     it.effect("rejects deleting a Timer", () =>
       Effect.gen(function* () {
         const running = Timer.make({
+          _tag: "Timer",
           id: timeRecordId,
           workspaceId,
           workspaceMemberId,
@@ -457,7 +469,7 @@ export const timeTrackingCommandsContract = (
         });
         const harness = yield* makeHarness([running]);
         const commands = yield* makeCommands(harness.repository);
-        const command = yield* DeleteTimeEntry.Command.makeEffect({
+        const command = yield* DeleteTimeEntryCommand.makeEffect({
           timeRecordId,
         });
         const error = yield* commands

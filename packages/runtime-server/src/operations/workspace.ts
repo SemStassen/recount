@@ -1,14 +1,20 @@
 import { Database } from "@recount/db";
-import { IdentityCommands } from "@recount/identity";
+import { SessionRepository } from "@recount/identity";
+import { generateUUID, WorkspaceMemberId } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { SessionContext } from "@recount/protocol";
+import type { CreateWorkspaceCommand } from "@recount/workspace";
 import {
-  CreateWorkspace,
-  WorkspaceCommands,
+  Workspace,
   WorkspaceNotFoundError,
+  WorkspaceRepository,
 } from "@recount/workspace";
-import { WorkspaceMemberCommands } from "@recount/workspace-member";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import {
+  WorkspaceMember,
+  WorkspaceMemberRepository,
+  WorkspaceMemberUsername,
+} from "@recount/workspace-member";
+import { Context, Effect, Layer, Option } from "effect";
 
 import { WorkspaceQueries } from "#workspace/workspace-queries.ts";
 
@@ -18,10 +24,10 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
     make: Effect.gen(function* () {
       const database = yield* Database;
 
-      const workspaceCommands = yield* WorkspaceCommands;
+      const workspaceRepo = yield* WorkspaceRepository;
+      const workspaceMemberRepo = yield* WorkspaceMemberRepository;
+      const sessionRepo = yield* SessionRepository;
       const workspaceQueries = yield* WorkspaceQueries;
-      const workspaceMemberCommands = yield* WorkspaceMemberCommands;
-      const identityCommands = yield* IdentityCommands;
 
       return {
         getWorkspaceById: Effect.fn("WorkspaceOperations.getWorkspaceById")(
@@ -37,11 +43,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                 Effect.flatMap(
                   Option.match({
                     onNone: () =>
-                      Effect.fail(
-                        new WorkspaceNotFoundError({
-                          workspaceId,
-                        })
-                      ),
+                      Effect.fail(new WorkspaceNotFoundError({ workspaceId })),
                     onSome: Effect.succeed,
                   })
                 )
@@ -57,31 +59,33 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
             return yield* workspaceQueries.listForUser(session.user.id);
           }
         ),
-        createWorkspace: (payload: typeof CreateWorkspace.Command.Encoded) =>
+        createWorkspace: (command: CreateWorkspaceCommand) =>
           Effect.gen(function* () {
             const session = yield* SessionContext;
 
-            const command = yield* Schema.decodeEffect(CreateWorkspace.Command)(
-              payload
-            );
-
             return yield* database.withTransaction(
               Effect.gen(function* () {
-                const workspace = yield* workspaceCommands.create(command);
+                const workspace = yield* workspaceRepo.insert(
+                  Workspace.make(command)
+                );
 
-                yield* workspaceMemberCommands.create({
-                  scope: {
-                    workspaceId: workspace.id,
-                  },
-                  command: {
+                const userFullName = session.user.fullName;
+                const username = WorkspaceMemberUsername.make(
+                  userFullName.trim().split(/\s+/u)[0] ?? userFullName
+                );
+
+                yield* workspaceMemberRepo.insert({
+                  workspaceId: workspace.id,
+                  workspaceMember: WorkspaceMember.make({
+                    id: WorkspaceMemberId.make(generateUUID()),
                     userId: session.user.id,
-                    workspaceRole: "owner",
-                    displayName: session.user.fullName,
-                  },
+                    role: "owner",
+                    username,
+                  }),
                 });
 
-                yield* identityCommands.setLastActiveWorkspace({
-                  sessionId: session.session.id,
+                yield* sessionRepo.setLastActiveWorkspace({
+                  id: session.session.id,
                   userId: session.user.id,
                   workspaceId: workspace.id,
                 });

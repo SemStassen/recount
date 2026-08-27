@@ -1,6 +1,5 @@
 import { BetterAuth } from "@recount/auth";
 import { Authorization } from "@recount/authorization";
-import { IdentityCommands } from "@recount/identity";
 import { ProjectCommands } from "@recount/project";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import {
@@ -12,11 +11,10 @@ import {
   WorkspaceContextResolver,
   WorkspaceMemberRepositoryLayer,
   WorkspaceOperations,
+  WorkspaceQueries,
   WorkspaceRepositoryLayer,
 } from "@recount/runtime-server";
 import { TimeTrackingCommands } from "@recount/time-tracking";
-import { WorkspaceCommands } from "@recount/workspace";
-import { WorkspaceMemberCommands } from "@recount/workspace-member";
 import { Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/unstable/http";
 import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
@@ -71,22 +69,24 @@ const RepositoriesLayer = Layer.mergeAll(
   ProjectRepositoryLayer,
   TimeTrackingRepositoryLayer,
   WorkspaceRepositoryLayer,
-  WorkspaceMemberRepositoryLayer
+  WorkspaceMemberRepositoryLayer,
+  WorkspaceQueries.layer
 );
 
 const CommandsLayer = Layer.mergeAll(
-  IdentityCommands.layer,
   ProjectCommands.layer,
-  TimeTrackingCommands.layer,
-  WorkspaceCommands.layer,
-  WorkspaceMemberCommands.layer
-).pipe(Layer.provide(RepositoriesLayer));
+  TimeTrackingCommands.layer
+);
 
 const OperationsLayer = Layer.mergeAll(
   ProjectOperations.layer,
   TimeTrackingOperations.layer,
   WorkspaceOperations.layer
-).pipe(Layer.provide(CommandsLayer), Layer.provide(Authorization.layer));
+).pipe(
+  Layer.provide(CommandsLayer),
+  Layer.provide(Authorization.layer),
+  Layer.provide(RepositoriesLayer)
+);
 
 const MainLayer = Layer.mergeAll(
   BetterAuth.layer,

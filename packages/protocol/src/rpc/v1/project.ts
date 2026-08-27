@@ -1,52 +1,46 @@
-import { NonEmptyTrimmedString, ProjectId, WorkspaceId } from "@recount/kernel";
-import { Schema } from "effect";
+import { ProjectId, WorkspaceId } from "@recount/kernel";
+import * as S from "effect/Schema";
+import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
 
-import {
-  BadRequestError,
-  ForbiddenError,
-  InternalServerError,
-  ProjectAlreadyExistsError,
-  ProjectNotFoundError,
-} from "./errors.ts";
+import { ProjectNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const Project = Schema.Struct({
+const Project = S.Struct({
   id: ProjectId,
   workspaceId: WorkspaceId,
-  name: NonEmptyTrimmedString,
-  isBillable: Schema.Boolean,
+  name: S.String,
+  isBillable: S.Boolean,
 }).annotate({ identifier: "RpcV1Project" });
 
 export class ProjectRpcs extends RpcGroup.make(
   Rpc.make("v1/project/create", {
-    payload: Schema.Struct({
-      id: ProjectId,
-      name: NonEmptyTrimmedString,
-      isBillable: Schema.optionalKey(Schema.Boolean),
+    payload: S.Struct({
+      id: S.optionalKey(ProjectId),
+      name: S.String,
+      isBillable: S.optionalKey(S.Boolean),
     }),
     success: Project,
-    error: Schema.Union([
-      BadRequestError,
-      ForbiddenError,
-      InternalServerError,
-      ProjectAlreadyExistsError,
+    error: S.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/project/update", {
-    payload: Schema.Struct({
-      projectId: ProjectId,
-      patch: Schema.Struct({
-        name: Schema.optionalKey(NonEmptyTrimmedString),
-        isBillable: Schema.optionalKey(Schema.Boolean),
+    payload: S.Struct({
+      id: ProjectId,
+      patch: S.Struct({
+        name: S.optionalKey(S.String),
+        isBillable: S.optionalKey(S.Boolean),
       }),
     }),
     success: Project,
-    error: Schema.Union([
-      BadRequestError,
-      ForbiddenError,
-      InternalServerError,
+    error: S.Union([
       ProjectNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
     ]),
   })
 )

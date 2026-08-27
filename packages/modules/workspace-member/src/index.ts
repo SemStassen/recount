@@ -1,3 +1,5 @@
-export { WorkspaceMemberCommands } from "./workspace-member-commands.ts";
 export { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
-export { WorkspaceMember } from "./workspace-member.ts";
+export {
+  WorkspaceMember,
+  WorkspaceMemberUsername,
+} from "./workspace-member.ts";

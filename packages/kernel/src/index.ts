@@ -1,6 +1,11 @@
 /* oxlint-disable oxc/no-barrel-file -- Preserve namespaces */
 
+export type { WorkspaceActorShape } from "./actors.ts";
+export { WorkspaceActor } from "./actors.ts";
+
 export * as RepositoryError from "./repository-error.ts";
+
+export { AuthorizationError } from "./policy.ts";
 
 export {
   UserId,
@@ -9,16 +14,9 @@ export {
   WorkspaceMemberId,
   WorkspaceInvitationId,
   ProjectId,
-  CommandId,
-  TimeRecordId,
+  TimeEntryId,
 } from "./ids.ts";
 
-export {
-  Email,
-  Slug,
-  NonEmptyTrimmedString,
-  WorkspaceRole,
-  WorkspaceScope,
-} from "./primitives.ts";
+export { Email, Slug, WorkspaceRole } from "./primitives.ts";
 
 export { generateUUID } from "./utils.ts";

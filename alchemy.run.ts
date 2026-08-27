@@ -16,7 +16,7 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     yield* Database;
-    const hyperdrive = yield* Hyperdrive;
+    yield* Hyperdrive;
 
     const backendWorker = yield* BackendWorker.pipe(
       Effect.provide(BackendWorkerLayer)
@@ -27,5 +27,5 @@ export default Alchemy.Stack(
         url: backendWorker.url,
       },
     };
-  })
+  }).pipe(Effect.provide(Alchemy.RuntimeContext.phantom))
 );

@@ -41,8 +41,6 @@ const provideDatabase = (drizzle: unknown) =>
       Layer.succeed(Database, {
         /* oxlint-disable-next-line typescript/no-unsafe-type-assertion */
         drizzle: drizzle as never,
-        /* oxlint-disable-next-line typescript/no-unsafe-type-assertion */
-        pgPool: undefined as never,
         withTransaction: (effect) => effect,
       })
     )

@@ -2,19 +2,19 @@
 
 ## Status
 
-Accepted direction for the shared domain architecture. The current client is online-first with best-effort in-memory optimistic updates. Durable queueing and restart recovery are deferred.
+Accepted direction for the shared domain architecture. There is no checked-in or active client runtime. Command schemas, command Facades, and repository ports preserve a future prediction seam, but current UI and desktop work use the authoritative server. Durable queueing, synchronization, delivery, reconciliation, and restart recovery are deferred.
 
-**Superseded in part by ADR-0003** (Materialize commands at the transport boundary). Modules no longer export `Input` schemas — operations own exactly one materialized `Command` schema, protocol payloads are the only caller-facing shape, backend handlers perform payload→Command mapping per protocol version, and internal RPC create payloads require entity IDs. **Also superseded in part by ADR-0004** (Command-side repositories and runtime-owned reads): capability repository ports are command-side only, caller-facing reads live in runtime layers (`<domain>-queries.ts` on the server), and forwarding-only facade methods are deleted. The optimistic-client sections below still describe the deferred future direction, but their `Input`-derived intent examples await reconciliation; the intent of a deferred client runtime is the internal RPC payload with its required ID filled in.
+**Superseded in part by ADR-0003** (Materialize commands at the transport boundary). Modules export direct named Command schemas, not `Input` schemas or one-property operation wrappers. Protocol callers map payloads to one materialized Command with `Command.makeEffect`. **Also superseded in part by ADR-0004** (Command-side repositories and runtime-owned reads): capability repository ports are command-side only, caller-facing reads live in runtime layers (`<domain>-queries.ts` on the server), and forwarding-only Facades are deleted. **ADR-0005** removes the experimental client runtime and supersedes this document's canonical command-module `make` construction rule. Its re-entry conditions govern all future optimistic-runtime work.
 
 ## Decision Summary
 
 Recount uses a Functional Core / Imperative Shell architecture organized with Ports and Adapters.
 
-The shared core consists of coarse, environment-agnostic capability packages. Each capability exposes named operation contracts and one Effect command module. Operation values define a stable Command and a distinct Input only when construction changes its shape; named capability errors remain directly reusable. The yielded module instance hides private lifecycle decisions and operation-specific repository workflows behind an explicit interface. Malformed boundary data fails separately with Effect's `SchemaError`. The module's canonical `make` effect yields the narrow repository port from the environment, and its Layer exposes that same construction for runtime composition. Internal decision seams stay private unless multiple callers genuinely need them.
+The shared core consists of coarse, environment-agnostic capability packages. Each capability exposes direct named Command schemas and, where workflows are shared, one Effect command module. Named capability errors remain directly reusable. The yielded module instance hides private lifecycle decisions and operation-specific repository workflows behind an explicit interface. Malformed boundary data fails separately with Effect's `SchemaError`. A command module exposes one `layer` construction interface; callers provide the narrow repository adapter through that Layer, then yield the module from Effect context. Internal decision seams stay private unless multiple callers genuinely need them.
 
-The client and server are different imperative shells:
+The future client and current server are different imperative shells:
 
-- The client decodes Input and constructs one stable Command, queues that materialized intent, predicts by replaying pending Commands against local facts, delivers in order, and reconciles with the response.
+- The client decodes its own caller payload, constructs one stable Command, queues that materialized intent, predicts by replaying pending Commands against local facts, delivers in order, and reconciles with the response.
 - The server authenticates in protocol adapters, then transport-neutral application flows authorize, load authoritative facts, re-evaluate commands, persist transactionally, and coordinate side effects.
 - The server is authoritative even when both runtimes execute the same operation workflow.
 - A shared operation may declare a narrow persistence seam when local and authoritative adapters satisfy the same replica-relative laws.
@@ -44,7 +44,7 @@ The important corrections are:
 - Do not hide server-only side-effect instructions in shared decision results.
 - Do not use "replay" without saying whether it means delivery retry, optimistic rebase, or authoritative re-evaluation.
 
-The current Project client runtime is intentionally an online-first optimistic shell. It applies each prediction immediately and serializes only authoritative delivery, so later local actions do not wait for an earlier network round trip while server responses remain ordered. Success means an authoritative server response. It rolls provisional state back when delivery or authoritative evaluation fails and removes stale authoritative state when the server reports that a Project is missing. Durable queueing, offline replay, restart recovery, and a full optimistic rebase engine are future features rather than requirements of this refactor.
+The deleted client runtime does not model the future implementation. A future client may apply predictions, deliver Commands, and reconcile authoritative results only after ADR-0005's read, delivery, reconciliation, and durable-queue decisions are explicit. Durable queueing, offline replay, restart recovery, and a full optimistic rebase engine remain future features.
 
 ## Zero As An Architectural Reference
 
@@ -58,13 +58,13 @@ Recount deliberately does not copy Zero's generic mutator registry, schema-wide 
 
 **Imperative Shell**: Runtime code that performs authentication, authorization, persistence, synchronization, transactions, and side effects.
 
-**Command Module**: A capability-level Effect module with an explicit interface of precisely typed operation methods. Its canonical constructor captures the repository port and directly implements the shared workflows. Named operation values expose validated Input and stable Command schemas independently of service construction. Project's command module is `ProjectCommands`.
+**Command Module**: A capability-level Effect module with an explicit interface of precisely typed operation methods. Its canonical constructor captures the repository port and directly implements shared workflows. Direct schemas such as `CreateProjectCommand` expose stable intent independently of service construction. Project's command module is `ProjectCommands`.
 
 **Context Service**: A named capability in the Effect dependency graph. It may be an architectural and organizational module with one canonical implementation. Do not require multiple Layers merely to justify the service; require real variation before introducing a separate port-and-adapters seam.
 
-**Input**: The validated caller input for one operation. A runtime method may accept `unknown` and decode it through this schema. Input may omit values that the Command constructor can generate.
+**Caller Payload**: A protocol- or runtime-owned schema for untrusted caller data. It may omit values that Command construction generates or normalizes. Capability modules do not export a universal payload or `Input` schema.
 
-**Command**: Stable transportable business intent. Retry-sensitive IDs and timestamps that are part of the caller's intent are required. Facts created by execution are not caller-controlled command fields. The same command shape may be persisted by a future durable queue.
+**Command**: Stable transportable business intent. Retry-sensitive IDs, timestamps, and normalized defaults that are part of caller intent are required in its Type. Facts created by execution are not caller-controlled command fields. The same command shape may be persisted by a future durable queue.
 
 **Repository Port**: The narrow reads and writes one capability command workflow needs from a persistence adapter. Reads needed to decide a transition or enforce an invariant belong here. In Effect code this is a `Context.Service` such as `ProjectRepository`. This is the Repository pattern used as a hexagonal port, not a generic repository base class or user-facing query API.
 
@@ -77,6 +77,8 @@ Recount deliberately does not copy Zero's generic mutator registry, schema-wide 
 **Accepted Patch**: The exact domain-approved fields a runtime may persist. It contains requested or derived fields, never unrelated snapshot fields.
 
 **Domain Error**: An expected, tagged business failure returned by command execution. Malformed input is a boundary `SchemaError`, not a domain-specific validation error.
+
+**Validation placement**: Decode unknown payloads and persisted rows through schemas, producing `SchemaError`. Keep complete, context-free entity invariants in checked entity schemas. When a materialized command can produce an invalid complete entity and callers need recovery semantics, the entity also exposes one smart constructor that returns a tagged domain error. Command workflows own rules requiring current facts, scope, or another capability. Protocol adapters project domain errors onto versioned wire errors. Do not add a generic validation framework: the entity and command module are the seams.
 
 **Application Operation**: A transport-neutral server module immediately below protocol adapters. It owns use-case authorization, transaction boundaries, and cross-capability orchestration while invoking shared capability behavior and persistence adapters. Project's initial operation family is the write-focused `ProjectsOperations`; the synchronized read path remains separate until its sync-engine design is settled.
 
@@ -177,16 +179,6 @@ packages/
       identity/
       outbox/
 
-  runtime-client/
-    src/
-      project/
-        project-client-runtime.ts
-        project-client-state.ts
-      time-tracking/
-        time-tracking-client-runtime.ts
-      sync/
-        electric.ts
-
   db/
     src/
       client.ts
@@ -233,108 +225,70 @@ Typical Context services are:
 - Outbox worker
 - Stateful runtime modules
 
-Effect's `Clock` remains useful through dependency injection and `TestClock`. Client command construction reads it when time is part of caller intent and must remain stable across retries, such as an explicitly chosen Time Record start. Command execution reads it only when time describes that execution. Classify the meaning first rather than putting every timestamp on the Command.
+Effect's `Clock` remains useful through dependency injection and `TestClock`. Protocol command materialization reads it when time is part of caller intent; a future runtime may do so only after ADR-0005's re-entry conditions are decided. Command execution reads it only when time describes that execution. Classify the meaning first rather than putting every timestamp on the Command.
 
-## Deep Runtime Modules
+## Server operation modules
 
-Application callers use semantic methods on deep runtime modules:
+Application callers use semantic methods on server operation modules:
 
 ```ts
-interface ProjectClient {
+interface ProjectOperations {
   readonly createProject: (
-    input: unknown
-  ) => Effect.Effect<
-    Project,
-    Schema.SchemaError | ProjectAlreadyExistsError | ClientRuntimeError
-  >;
+    command: CreateProjectCommand
+  ) => Effect.Effect<Project, ProjectAlreadyExistsError | ServerError>;
   readonly updateProject: (
-    input: unknown
-  ) => Effect.Effect<
-    Project,
-    Schema.SchemaError | ProjectNotFoundError | ClientRuntimeError
-  >;
-}
-```
-
-```ts
-interface TimeTrackingClient {
-  readonly startTimer: (
-    input: StartTimer.Input
-  ) => Effect.Effect<TimeRecord, StartTimer.Error | ClientRuntimeError>;
-  readonly stopTimer: (
-    input: StopTimer.Input
-  ) => Effect.Effect<TimeRecord, StopTimer.Error | ClientRuntimeError>;
-}
-```
-
-```ts
-interface ProjectsOperations {
-  readonly createProject: (
-    payload: unknown
-  ) => Effect.Effect<
-    Project,
-    Schema.SchemaError | ProjectAlreadyExistsError | ServerError
-  >;
-  readonly updateProject: (
-    payload: unknown
-  ) => Effect.Effect<
-    Project,
-    Schema.SchemaError | ProjectNotFoundError | ServerError
-  >;
+    command: UpdateProjectCommand
+  ) => Effect.Effect<Project, ProjectNotFoundError | ServerError>;
 }
 ```
 
 ```ts
 interface TimeTrackingOperations {
   readonly startTimer: (
-    command: StartTimer.Command
-  ) => Effect.Effect<TimeRecord, StartTimer.Error | ServerError>;
+    command: StartTimerCommand
+  ) => Effect.Effect<Timer, TimerAlreadyRunningError | ServerError>;
   readonly stopTimer: (
-    command: StopTimer.Command
-  ) => Effect.Effect<TimeRecord, StopTimer.Error | ServerError>;
+    command: StopTimerCommand
+  ) => Effect.Effect<TimeEntry, InvalidTimeEntryIntervalError | ServerError>;
 }
 ```
 
-The names align, but the interfaces are not falsely identical:
+Server success means the Command was authoritatively accepted and committed.
 
-- Client methods accept unknown caller data, decode it, construct one stable Command, predict locally when possible, send immediately, and succeed only after the authoritative response.
-- Server success means the command was authoritatively accepted and committed.
-
-The generated Effect RPC or HTTP client is a transport adapter behind the client runtime. Calling it directly bypasses optimistic behavior and response reconciliation.
-
-Transport keeps one explicit method per capability command. The backend RPC adapter normalizes a per-request header into one explicit, untrusted `WorkspaceId` selector. Protocol-specific middleware authenticates the Session and provides `SessionContext`, then resolves that User's Workspace Member and provides the trusted request-start snapshot as `WorkspaceContext` in the request Effect that invokes `ProjectsOperations`. Workspace-scoped RPC payloads encode fully materialized Commands but no duplicate `workspaceId`. A handler passes the command schema's typed `Encoded` payload to the corresponding operation method. The operation decodes it, derives explicit Workspace scope from the trusted context, requires its named static permission, and opens the authoritative transaction before invoking `ProjectCommands`. A cross-cutting operation requires every needed permission before its transaction; authorization joins the transaction only when the required permission itself depends on mutable transactional state. There is no capability-wide Command union because no generic dispatcher consumes one, and protocol handlers only extract requests, project versioned errors, and encode typed results. Project reads are deliberately excluded until the sync-engine read path is designed.
+Transport keeps one explicit method per capability Command. The backend RPC adapter normalizes a per-request header into one explicit, untrusted `WorkspaceId` selector. Protocol-specific middleware authenticates the Session and provides `SessionContext`, then resolves that User's Workspace Member and provides the trusted request-start snapshot as `WorkspaceContext` in the request Effect that invokes `ProjectsOperations`. Workspace-scoped RPC payloads encode materialized Commands but no duplicate `workspaceId`. A handler materializes the protocol payload, passes the Command to the operation, and projects typed errors. The operation derives explicit Workspace scope from trusted context, requires its named static permission, and opens the authoritative transaction before invoking `ProjectCommands`. A cross-cutting operation requires every needed permission before its transaction; authorization joins the transaction only when the required permission itself depends on mutable transactional state. There is no capability-wide Command union because no generic dispatcher consumes one. Project reads are deliberately excluded until a future synchronization read path is designed.
 
 Use one method per semantic operation. Do not create methods per field, a public generic command dispatcher, or a global mediator. `updateProject({ patch })` is one operation; `renameProject` and `changeProjectBillability` are not separate methods unless their behavior, authorization, or consequences become genuinely different.
 
 ## Command Module Convention
 
-Use one exported Effect command module per capability by default. Expose each boundary contract as a named operation value containing its strict Command schema and a distinct Input schema only when construction changes the shape. Use capability error classes directly rather than projecting aliases through operation values. Declare the yielded module interface explicitly so implementation edits cannot silently redefine it. Implement its semantic methods directly in one canonical `make` effect that yields the capability repository from Context, then expose a Layer over that same construction. Optimistic runtimes with per-write adapters may invoke `make` directly; ordinary runtime composition provides the Layer. Do not introduce a generic operation factory merely to enforce uniform syntax.
+Use one exported Effect command module per capability when present and future runtimes must share its decisions. Export each stable intent as a direct named schema such as `CreateProjectCommand`; do not add a one-property `{ Command }` wrapper or a module-level `Input`. Use capability error classes directly. Declare the yielded module interface explicitly so implementation edits cannot silently redefine it. Expose one `layer` that yields the repository adapter and constructs the semantic methods. Callers provide an adapter through that Layer and yield the command module from Effect context. Do not expose a separate `make` constructor or introduce a generic operation factory merely to enforce uniform syntax.
 
 For Project, the intended mental model is:
 
-- `project.ts`: entity schema, `EntitySchema` variants, and semantic predicates.
+- `project.ts`: the explicit `Project` entity schema, `ProjectPatch`, and pure transitions.
 - `project-errors.ts`: capability-wide semantic errors shared by operations and repository adapters.
-- `project-commands.ts`: four named operation contracts, the explicit `ProjectCommandsShape`, and one direct `ProjectCommands` implementation over the repository.
-- `project-repository.service.ts`: the directly exported, explicitly Workspace-scoped repository port, accepted write schema, and pure patch application implemented by runtime adapters.
+- `project-commands.ts`: direct Command schemas, the explicit `ProjectCommandsShape`, and one `ProjectCommands` implementation over the repository.
+- `project-repository.ts`: the directly exported, explicitly Workspace-scoped command-side repository port.
 
 ```ts
 // project-commands.ts
-export const CreateProject = {
-  Input: Schema.Struct(/* validated caller data */),
-  Command: Schema.Struct({
-    projectId: Model.UuidV7WithGenerate(ProjectId),
-    // stable intent fields
-  }),
-} as const;
+export const CreateProjectCommand = Schema.Struct({
+  id: GeneratedProjectId,
+  name: Project.fields.name,
+  isBillable: DefaultProjectBillability,
+});
+export type CreateProjectCommand = typeof CreateProjectCommand.Type;
 
-export const UpdateProject = {
-  Command: Schema.Struct(/* stable intent */),
-} as const;
+export const UpdateProjectCommand = Schema.Struct({
+  projectId: ProjectId,
+  patch: ProjectPatch,
+});
+export type UpdateProjectCommand = typeof UpdateProjectCommand.Type;
 
 interface ProjectCommandsShape {
   readonly create: (params: {
-    readonly workspaceId: WorkspaceId;
-    readonly command: typeof CreateProject.Command.Type;
+    readonly scope: ProjectScope;
+    readonly command: CreateProjectCommand;
   }) => ProjectWrite<ProjectAlreadyExistsError>;
   // update
 }
@@ -347,32 +301,27 @@ export class ProjectCommands extends Context.Service<
     ProjectCommands,
     Effect.gen(function* () {
       const repository = yield* ProjectRepository;
-
       return ProjectCommands.of({
         create: ({ scope, command }) =>
-          repository.insert({ scope, project: Project.create(scope, command) }),
-        update: ({ scope, command }) =>
-          Effect.gen(function* () {
-            const project = yield* repository.get({
-              scope,
-              projectId: command.projectId,
-            });
-            return yield* repository.update({
-              scope,
-              project: Project.update(project, command.patch),
-            });
+          repository.insert({
+            scope,
+            project: Project.make({
+              ...command,
+              workspaceId: scope.workspaceId,
+            }),
           }),
+        // update loads current facts, applies ProjectPatch, and persists Project
       });
     })
   );
 }
 ```
 
-The client runtime decodes unknown caller data through `CreateProject.Input`, then calls `CreateProject.Command.makeEffect(input)`. The Command owns the constructor default that generates an omitted Project ID. Schema constructor defaults apply only during construction, so authoritative `Schema.decodeUnknownEffect(CreateProject.Command)` still requires that ID and cannot resample intent. Update, Archive, and Restore expose only Command because no construction step changes their shape. Semantic execution failures use the named capability error classes directly. Normal execution yields `ProjectCommands` and calls `commands.create({ scope, command })`. Prediction and transport receive the same Command. Add a custom preparation function, generic dispatcher, or Command union only when a concrete consumer proves it necessary.
+A protocol or future client runtime decodes its own caller payload, then calls `CreateProjectCommand.makeEffect(payload)`. The Command owns constructor defaults for generated identity and normalized values such as billability. Constructor defaults apply only during construction, so `Schema.decodeUnknownEffect(CreateProjectCommand)` requires the materialized fields and cannot resample intent. Semantic execution failures use named capability error classes directly. Normal execution yields `ProjectCommands` and calls `commands.create({ scope, command })`. Prediction and transport receive the same materialized Command. Add a custom preparation function, generic dispatcher, or Command union only when a concrete consumer proves it necessary.
 
 The server does not mirror the client Runtime. `ProjectsOperations` is one coherent transport-neutral operation family for Project mutations. It yields the request-scoped `WorkspaceContext`, owns authorization and mutation transactions, and invokes `ProjectCommands` for shared behavior. Below the operation seam, Project persistence accepts only the explicit `workspaceId`; it accepts no role and returns no authorization errors. Runtime-server exports Effect constructors and service interfaces without composing Layers. The backend application composition root builds `ProjectRepository`, `ProjectCommands`, and `ProjectsOperations` Layers and provides their concrete dependencies. HTTP, RPC, and CLI handlers map individual operation methods without changing the application seam. The existing `ProjectQueries` adapter is not part of this write composition or the package-root interface while the synchronized read path remains undecided.
 
-The package has one root barrel. It exports the namespace-style `Project` domain module, the named `CreateProject` and `UpdateProject` contracts, `ProjectCommands`, capability-wide Project errors, and `ProjectRepository`. `Project.Scope` makes Workspace ownership explicit without introducing an ambient Workspace service.
+The package has one root barrel. It exports the `Project` domain model, `CreateProjectCommand`, `UpdateProjectCommand`, `ProjectCommands`, capability-wide Project errors, and `ProjectRepository`. `ProjectScope` makes Workspace ownership explicit without introducing an ambient Workspace service.
 
 Repository methods should prefer one named params object:
 
@@ -402,204 +351,65 @@ This keeps callsites readable (`repository.update({ scope, project })`) while ma
 
 Keep command-definition helpers private and capability-specific until a second capability proves that a shared abstraction would create leverage.
 
-Do not mechanically create `Input`, `Command`, `Decision`, and `Result` wrappers for every operation:
+Do not mechanically create payload, Command, Decision, and Result wrappers for every operation:
 
-- Reuse a shape when its semantics and required fields are identical.
-- Split Input from Command only when constructor defaults or other caller-intent fields genuinely change the shape.
+- Define direct command schemas and reuse entity fields when their semantics are identical.
+- Keep caller-friendly payload schemas in their protocol or runtime.
 - Return caller-oriented domain values from runtime methods.
 - Return caller-oriented domain values from shared operations. Runtime adapters can infer whether a write happened from their own repository behavior.
 
 ## Example: Start Timer
 
-The following is illustrative Effect 4 code. Exact entity helpers can follow the existing `EntitySchema` conventions.
-
-### Shared Operation
+`StartTimerCommand` derives its value schemas from `Timer.fields`. Constructor defaults materialize the Time Record ID, unassigned Project (`null`), and start time exactly once:
 
 ```ts
-import { DateTime, Effect, Option, Schema } from "effect";
-import { ProjectId, TimeRecordId, WorkspaceMemberId } from "@recount/kernel";
-
-export const Input = Schema.Struct({
-  timeRecordId: Schema.optionalKey(TimeRecordId),
-  projectId: Schema.optionalKey(ProjectId),
-  startedAt: Schema.optionalKey(Schema.DateTimeUtc),
+export const StartTimerCommand = Schema.Struct({
+  id: GeneratedTimeRecordId,
+  projectId: DefaultTimerProjectAssignment,
+  startedAt: Timer.fields.startedAt.pipe(
+    Schema.withConstructorDefault(DateTime.now)
+  ),
 });
-export type Input = typeof Input.Type;
-
-export const Command = Schema.Struct({
-  timeRecordId: TimeRecordId,
-  projectId: Schema.optionalKey(ProjectId),
-  startedAt: Schema.DateTimeUtc,
-});
-export type Command = typeof Command.Type;
-
-export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRunningError>()(
-  "timeTracking/TimerAlreadyRunning",
-  { runningTimeRecordId: TimeRecordId }
-) {}
-
-export class ProjectNotFound extends Schema.TaggedError<ProjectNotFound>()(
-  "timeTracking/ProjectNotFound",
-  { projectId: ProjectId }
-) {}
-
-export type Error = TimerAlreadyRunningError | ProjectNotFound;
-
-export interface Facts {
-  readonly workspaceMemberId: WorkspaceMemberId;
-  readonly currentTimer: Option.Option<Timer>;
-  readonly project: Option.Option<Project>;
-}
-
-const decide = (command: Command, facts: Facts) =>
-  Effect.gen(function* () {
-    if (Option.isSome(facts.currentTimer)) {
-      return yield* Effect.fail(
-        new TimerAlreadyRunningError({
-          runningTimeRecordId: facts.currentTimer.value.id,
-        })
-      );
-    }
-
-    if (command.projectId !== undefined && Option.isNone(facts.project)) {
-      return yield* Effect.fail(
-        new ProjectNotFound({ projectId: command.projectId })
-      );
-    }
-
-    return Timer.make({
-      id: command.timeRecordId,
-      workspaceMemberId: facts.workspaceMemberId,
-      projectId: command.projectId,
-      startedAt: command.startedAt,
-    });
-  });
-
-export const apply = (
-  timeRecords: ReadonlyArray<TimeRecord>,
-  accepted: TimeRecord
-): ReadonlyArray<TimeRecord> => [...timeRecords, accepted];
-
-export class TimeTrackingRepository extends Context.Service<
-  TimeTrackingRepository,
-  {
-    readonly facts: (params: {
-      readonly workspaceId: WorkspaceId;
-      readonly command: Command;
-    }) => Effect.Effect<Facts, RepositoryError>;
-    readonly insert: (params: {
-      readonly workspaceId: WorkspaceId;
-      readonly accepted: TimeRecord;
-    }) => Effect.Effect<InsertResult, RepositoryError>;
-  }
->()("@recount/time-tracking/TimeTrackingRepository") {}
-
-const execute = (workspaceId: WorkspaceId, command: Command) =>
-  Effect.gen(function* () {
-    const repository = yield* TimeTrackingRepository;
-    const facts = yield* repository.facts({ workspaceId, command });
-    const accepted = yield* decide(command, facts);
-    return yield* repository.insert({ workspaceId, accepted });
-  });
-
-export const TimeTrackingCommands = {
-  startTimer: {
-    Input,
-    Command,
-    execute,
-  },
-} as const;
+export type StartTimerCommand = typeof StartTimerCommand.Type;
 ```
 
-`makeTimeRecordId` may use Effect's UUID facilities or the project's Effect Schema constructor defaults. The important contract is that the stable Command contains the generated ID before prediction and transport.
-
-Starting a Timer fails with `TimerAlreadyRunningError` when the shared command workflow observes an existing Timer. It does not implicitly stop or replace that Timer. The Postgres adapter retains a partial unique constraint as the final race guard, maps that named constraint to `RepositoryError.Conflict`, and the shared command module maps the generic persistence conflict to the same domain error.
-
-### Client Runtime
+A protocol or future client owns its caller-friendly payload. It calls the standard Effect constructor:
 
 ```ts
-const startTimer = (input: StartTimer.Input) =>
-  Effect.gen(function* () {
-    const decoded = yield* Schema.decodeUnknownEffect(
-      TimeTrackingCommands.startTimer.Input
-    )(input);
-    const command = TimeTrackingCommands.startTimer.Command.make({
-      timeRecordId: decoded.timeRecordId ?? (yield* makeTimeRecordId),
-      projectId: decoded.projectId,
-      startedAt: decoded.startedAt ?? (yield* DateTime.now),
-    });
-    const prediction = yield* TimeTrackingCommands.startTimer
-      .execute(workspaceId, command)
-      .pipe(
-        Effect.provideService(TimeTrackingRepository, localRepository),
-        Effect.result
-      );
-
-    yield* optimisticState.apply(prediction);
-    return yield* transport.startTimer(command).pipe(
-      Effect.tap((accepted) => optimisticState.confirm(accepted)),
-      Effect.tapError(() => optimisticState.rollback(command.timeRecordId))
-    );
-  });
+const command = yield * StartTimerCommand.makeEffect(payload);
 ```
 
-Prediction is best effort. A local state-dependent domain error suppresses the optimistic change but not the request. The first-party client always constructs `timeRecordId` and `startedAt` before prediction and transport.
+The resulting Command requires `id`, `projectId`, and `startedAt`. Prediction and transport receive that same value. Decoding an already-materialized Command with `Schema.decodeUnknownEffect(StartTimerCommand)` requires all three and never samples defaults.
 
-### Server Mutations
+`TimeTrackingCommands.startTimer` receives `{ scope, command }`, checks the repository for an existing Timer, constructs the complete `Timer`, and inserts it. A future client supplies an in-memory repository adapter; the server supplies the authoritative Postgres adapter and wraps execution in its transaction and authorization operation. Starting while a Timer exists fails with `TimerAlreadyRunningError`; it does not implicitly stop or replace the Timer.
 
-```ts
-const startTimer = (command: StartTimer.Command) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-    yield* timeTrackingAuthorization.authorizeStartTimer(command);
-
-    return yield* database.withTransaction(
-      TimeTrackingCommands.startTimer
-        .execute(command)
-        .pipe(Effect.provideService(TimeTrackingRepository, repository))
-    );
-  });
-```
-
-The first-party client accepts ergonomic input and constructs one stable Command. The command transport and server handler both accept that Command, so generated IDs and caller-intent timestamps cross the seam unchanged. Runtime-owned facts may differ because the server re-evaluates with authoritative services and state.
-
-The shared operation does not own the transaction. The authoritative application flow wraps the operation in the db-owned `Database.withTransaction`; Effect SQL installs the active connection in the Effect context, so the Postgres adapter joins the ambient transaction for its reads and writes. The client runtime applies and rolls back each in-memory prediction atomically, then processes authoritative delivery in submission order. Recount does not add a separate transaction service that merely projects this Database method.
-
-The repository adapter retains operation-appropriate database safeguards. It normalizes known PostgreSQL constraints to the small generic `RepositoryError` vocabulary. The shared command module maps a generic persistence failure to a domain error only when the operation gives it useful domain meaning, such as mapping the running-Timer constraint conflict to `TimerAlreadyRunningError`.
+`TimeEntry` is a `Schema.TaggedStruct(...).check(...)`. Its complete interval invariant therefore participates in normal schema construction, union composition, and persistence decoding. `TimeEntryPatch` remains unchecked until a transition merges it with the current entity and constructs the complete checked `TimeEntry`.
 
 ## Example: Update Project Patch
 
-`UpdateProject` uses one sparse patch operation rather than methods or commands per field.
+`UpdateProjectCommand` uses one sparse `ProjectPatch` rather than commands per field.
 
 ```ts
-// caller
-const command = yield * Schema.decodeUnknownEffect(UpdateProject.Command)({
-  projectId,
-  patch,
-});
+const command =
+  yield *
+  Schema.decodeUnknownEffect(UpdateProjectCommand)({
+    projectId,
+    patch,
+  });
 
-// project-commands.ts
-update: (command) =>
-  Effect.gen(function* () {
-    const project = yield* repository.get({
-      projectId: command.projectId,
-    });
-    const { patch } = command;
-    if (Object.values(patch).every((value) => value === undefined)) {
-      return project;
-    }
-    return yield* repository.update({
-      projectId: command.projectId,
-      patch: Project.patch.make(patch),
-    });
-  }),
+// ProjectCommands.update
+const project =
+  yield * repository.findById({ scope, projectId: command.projectId });
+if (Object.values(command.patch).every((value) => value === undefined)) {
+  return project;
+}
+const updated = updateProject(project, command.patch);
+return yield * repository.update({ scope, project: updated });
 ```
 
-An empty patch is a successful no-op. The shared operation workflow returns the current Project and performs no repository write. The command is still sent immediately: local write detection is an optimization signal, not a delivery decision.
+An empty patch is a successful no-op. The shared workflow returns the current Project and performs no repository write. A future client still delivers the Command: local write detection is an optimization signal, not a delivery decision.
 
-The adapter persists only fields present in a non-empty accepted patch. Fields with values equal to current state are still written because field presence represents current caller intent. Recount can add same-value elimination later if repeated writes become costly.
-
-Project updates use the accepted `Project.patch` schema, and adapters use `Project.applyPatch` to materialize accepted patches consistently. Project adapters implement one shared `ProjectRepository` Effect module. Update spells out its small get/decide/update workflow rather than hiding it behind generic composition. Insert conflicts use `ProjectAlreadyExistsError`; missing entities use `ProjectNotFoundError`. Consumers reference those named error classes directly.
+The pure transition merges `ProjectPatch` into the current `Project` and constructs the complete entity. The repository receives that accepted entity, not a generic partial object. Its concrete adapter uses an adapter-private values schema for the exact database write; it does not reuse `ProjectPatch` as a persistence contract. Update spells out its small get/decide/update workflow rather than hiding it behind generic composition. Insert conflicts use `ProjectAlreadyExistsError`; missing entities use `ProjectNotFoundError`. Consumers reference those named error classes directly.
 
 The server applies the patch against current authoritative state. A stale client command can still succeed when unrelated fields changed. Exact-baseline checks should be added only to operations whose meaning requires them.
 
@@ -617,7 +427,7 @@ Protocol middleware composes two stages. Authentication supplies `SessionContext
 
 Workspace RBAC is grant-only and deliberately flat. Each Workspace Member has exactly one built-in role; there are no custom roles, inheritance, wildcards, direct grants, explicit denies, or conditional policy language. Owner and Admin receive all Project management permissions. Member receives only permission to list Projects. RBAC answers capability; repositories independently enforce Workspace ownership and any future row-level predicates.
 
-Commands carry neither trusted actor nor Workspace scope. The server flow reads access from its request-scoped `WorkspaceContext`, then passes `workspace.id` explicitly beside the Command to shared command modules and persistence ports; the client runtime uses the Workspace ID captured when its Workspace-scoped runtime is constructed. Commands, entities' pure behavior, shared command modules, and persistence ports do not read execution context.
+Commands carry neither trusted actor nor Workspace scope. The server flow reads access from its request-scoped `WorkspaceContext`, then passes `workspace.id` explicitly beside the Command to shared command modules and persistence ports. A future runtime must also pass captured Workspace scope explicitly. Commands, entities' pure behavior, shared command modules, and persistence ports do not read execution context.
 
 ## Transactions And Concurrency
 
@@ -627,8 +437,8 @@ Shared capability modules do not expose `withTransaction` on their repository po
 
 - The authoritative application operation wraps command handling in `Database.withTransaction`.
 - The Postgres adapter uses the current database transaction supplied by the Database service.
-- The client runtime wraps optimistic prediction in an atomic local state update before transport.
-- In-memory runtime repository adapters may provide their own transaction hook for tests, but that hook is not part of the shared capability interface.
+- Module test support may use in-memory repository adapters, but their transaction behavior is not part of the shared capability interface.
+- A future runtime must design its own atomic prediction behavior after ADR-0005's re-entry conditions are met.
 
 Use operation-specific concurrency controls rather than universal revisions for now:
 
@@ -658,28 +468,13 @@ No generic server idempotency key or command-receipt protocol is required by the
 
 Stable entity IDs make retried creates naturally address the same intended entity when the caller supplies the same ID. They do not make every update or side effect idempotent. Operations with non-idempotent consequences may later require operation-specific deduplication or a server idempotency protocol.
 
-Public API callers may omit generated entity IDs for convenience. If they retry an ambiguous create without reusing an ID, duplicate intent is their responsibility under the current contract. The first-party client does not omit those IDs.
+Public API callers may omit generated entity IDs for convenience. If they retry an ambiguous create without reusing an ID, duplicate intent is their responsibility under the current contract. A future first-party client must provide stable IDs when it is introduced.
 
-## Online-First Optimistic Mutation
+## Future Online-First Optimistic Mutation
 
-The current client uses conventional request/response mutations with an in-memory optimistic overlay. Electric is a read-path synchronization adapter; it does not decide how commands are delivered, failed, or rolled back.
+No optimistic runtime implementation is checked in. This section describes a possible future direction only; it is blocked by ADR-0005's explicit re-entry decisions. A synchronization adapter does not itself decide how Commands are delivered, failed, or reconciled.
 
-The current `TimeTracking` flow is:
-
-```text
-decode Input and construct one stable Command
--> append that Command to the in-memory pending queue
--> replay pending Commands through the shared command workflow against isolated local facts
--> expose an in-memory optimistic prediction when available
--> enqueue ordered transport delivery immediately, even when prediction is unchanged or unavailable
--> server re-evaluates and commits or returns a typed error
--> client confirms from the response, or rolls back on failure
--> Electric independently synchronizes authoritative rows
-```
-
-Input decoding or Command construction failure returns `SchemaError` and prevents transport because the intent itself is malformed. A state-dependent local prediction failure skips that provisional projection but does not remove or suppress the Command because the local replica may be stale. Client success means the authoritative request succeeded.
-
-A future durable client may persist the same stable Commands, retry after restart, and rebase pending predictions over synchronized state. That feature requires an explicit queue and acceptance model; it is not implied by the current optimistic overlay and is not part of this refactor.
+No pending-queue, replay, transport, or synchronization flow is chosen. A future design starts from the four ADR-0005 re-entry decisions, then defines its own runtime interface and tests. It reuses stable Commands and command-side repository laws; it does not restore a removed implementation.
 
 ## Testing
 
@@ -687,25 +482,26 @@ Use three test levels.
 
 ### Shared Command Tests
 
-Test Input decoding, Command construction, and complete command workflows through repository adapters.
+Test Command construction and complete command workflows through repository adapters. Test caller payload decoding in the protocol or runtime that owns that payload.
 
 - Use table tests for domain scenarios and edge cases.
 - Use property tests for invariants where valuable.
 - Use `TestClock` for timestamps sampled during Command construction or execution.
 - Supply stable IDs explicitly in most operation tests.
-- Assert boundary behavior through each named operation's Command and any genuinely distinct Input schema, then test workflows through the yielded `ProjectCommands` interface. Do not test private lifecycle decisions directly.
+- Assert constructor defaults and strict decoding through each direct named Command schema, then test workflows through the yielded `ProjectCommands` interface. Do not test private lifecycle decisions directly.
 - Verify no-op behavior, conflict mapping, sparse accepted writes, and domain errors through the command Facade.
 - Maintain one reusable `ProjectRepository` contract suite that tests only repository laws: required retrieval, duplicate handling, sparse patch semantics, and missing entities. Add the real Postgres adapter when database integration fixtures are available.
 - Maintain a separate `ProjectCommands` conformance suite. Given identical repository facts, `workspaceId`, and Command, every adapter must produce the same Project or tagged domain error. Different replicas or runtime modules are allowed to produce different outcomes.
 
 ### Runtime Module Tests
 
-Test through semantic runtime methods with small Layers.
+Test current server behavior through semantic operation methods with small Layers.
 
-- Server flow tests supply `WorkspaceContext`, command, Database transaction, and outbox adapters; authorization is observed through the public flow methods.
-- Client tests supply local state and transport adapters.
-- Verify transaction composition, immediate delivery of no-op or unpredicted commands, optimistic confirmation and rollback, authoritative domain errors, and interruption behavior.
+- Server flow tests supply `WorkspaceContext`, Command, Database transaction, and outbox adapters; authorization is observed through the public flow methods.
+- Verify transaction composition, authoritative domain errors, and interruption behavior.
 - Do not mock internal helper functions.
+
+A future client runtime needs its own test strategy only after ADR-0005's re-entry decisions are made.
 
 ### Adapter Integration Tests
 
@@ -713,9 +509,9 @@ Test real adapters at their seams.
 
 - Run Postgres tests for partial unique constraints, conditional updates, transaction joining, and outbox atomicity.
 - Test generated transport schema round trips.
-- Test Electric reconciliation when that adapter is selected.
+- Test a future synchronization adapter only after its reconciliation behavior is designed.
 
-Do not duplicate shared command scenarios separately in client and server runtime tests. Their runtimes should prove authorization, outer transaction composition, local prediction, immediate delivery, and response reconciliation. Row locking and SQL constraints remain adapter-specific integration concerns rather than parity requirements. Durable queue tests belong to the future queue feature.
+Do not duplicate shared command scenarios in server operation tests. Server operations prove authorization and outer transaction composition. Row locking and SQL constraints remain adapter-specific integration concerns. A future runtime may add prediction, delivery, and reconciliation tests after its behavior is designed; durable queue tests belong to that future feature.
 
 ## Changeset Verdict
 
@@ -741,15 +537,15 @@ Do not use:
 
 These names are intentionally conventional so future maintainers can look them up.
 
-**Facade** (Gang of Four) / **Application Service** (Domain-Driven Design): `ProjectCommands` is the single shared executable module for Project operations. Named operation values expose each strict Command and any genuinely distinct Input, while named capability errors remain direct. Its explicit instance interface exposes `create` and `update` methods. Boundary `SchemaError` remains separate from semantic execution errors. One canonical `make` effect yields `ProjectRepository`, implements the methods directly, and backs the shared Layer.
+**Facade** (Gang of Four) / **Application Service** (Domain-Driven Design): `ProjectCommands` is the single shared executable module for Project operations. Direct named schemas expose each strict Command, while caller payloads stay in protocols and capability errors remain direct. Its explicit instance interface exposes `create` and `update` methods. Boundary `SchemaError` remains separate from semantic execution errors. Its one `layer` yields `ProjectRepository`, implements the methods directly, and supplies the Facade.
 
-**Adapter** (Gang of Four) / **Ports and Adapters** (Hexagonal Architecture): `ProjectRepository` is the port that shared operations need. It is an Effect `Context.Service`, and runtime-client and runtime-server provide adapters for local optimistic state and authoritative persistence. The port is narrow and capability-specific; it is not a generic repository. Methods use named params objects so callsites read as business operations rather than positional plumbing.
+**Adapter** (Gang of Four) / **Ports and Adapters** (Hexagonal Architecture): `ProjectRepository` is the port that shared operations need. It is an Effect `Context.Service`; runtime-server currently provides the authoritative persistence adapter, while module tests provide in-memory test support. A future prediction adapter must satisfy the same named repository laws. The port is narrow and capability-specific; it is not a generic repository. Methods use named params objects so callsites read as business operations rather than positional plumbing.
 
 **Repository** (Domain-Driven Design / Patterns of Enterprise Application Architecture): `ProjectRepository` mediates between domain operations and persistence. It is intentionally capability-specific and defined as an Effect service because different runtimes provide different adapters.
 
 **Data Mapper** (Patterns of Enterprise Application Architecture): authoritative repository adapters own private row codecs that select, convert, and validate database values as shared entities. Database-specific columns, timestamp representations, and unbranded identifiers do not enter shared entity schemas.
 
-A physically Workspace-scoped client store may omit a redundant `workspaceId` column. Its repository adapter validates the shared `Project.workspaceId` ownership fact against the explicit `workspaceId`; this is a persistence mapping, not a second client domain model.
+A future physically Workspace-scoped client store may omit a redundant `workspaceId` column. Its repository adapter must validate the shared `Project.workspaceId` ownership fact against the explicit `workspaceId`; this is a persistence mapping, not a second client domain model.
 
 **Transaction Script** (Patterns of Enterprise Application Architecture): each command execution branch is a small script that loads facts, invokes a transition, and writes. This fits current Project behavior better than a rich object graph or event-sourced decider.
 
@@ -759,15 +555,15 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 
 **Explicit Execution Scope**: middleware resolves authenticated Session identity and authorized Workspace membership once per invocation. Application flows receive the trusted Workspace ID and role as ordinary inputs and pass only the minimum required scope to command and persistence modules. Pure domain code remains scope-free.
 
-**Functional Core / Imperative Shell**: `Project` domain transitions and the methods provided by `ProjectCommands.layer` form the shared core for Project lifecycle rules and workflows. Runtime-client and runtime-server are imperative shells that provide repository adapters, transactions, authorization, transport, and reconciliation.
+**Functional Core / Imperative Shell**: `Project` domain transitions and the methods provided by `ProjectCommands.layer` form the shared core for Project lifecycle rules and workflows. Runtime-server is the current imperative shell that provides repository adapters, transactions, authorization, and transport. A future client shell may add prediction and reconciliation only under ADR-0005.
 
-**Command Object**: schemas such as `CreateProject.Command` and `UpdateProject.Command` describe stable business intent across the client/server seam. Combined with separate query modules where needed, this supports pragmatic CQRS without introducing a command bus or requiring separate databases.
+**Command Object**: schemas such as `CreateProjectCommand` and `UpdateProjectCommand` describe stable business intent across the client/server seam. Combined with separate query modules where needed, this supports pragmatic CQRS without introducing a command bus or requiring separate databases.
 
-**Contract Test**: one reusable suite specifies `ProjectRepository` laws, while a separate conformance suite specifies `ProjectCommands` behavior across optimistic and authoritative adapters. This guards substitutability at each real seam without pretending that client and server runtime orchestration is identical.
+**Contract Test**: one reusable suite specifies `ProjectRepository` laws, while a separate conformance suite specifies `ProjectCommands` behavior through in-memory test support. The authoritative adapter is tested at its own seam. A future prediction adapter must satisfy those existing laws before it enters a runtime.
 
 **Unit of Work**, used only at the runtime transaction seam: `Database.withTransaction` defines the atomic server work unit. Recount does not expose a generic Unit of Work abstraction to domain modules; shared operations just use their repository port.
 
-**Optimistic UI / Pending Command Overlay**: the client runtime replays local pending materialized Commands over authoritative state through the shared command workflow and an isolated in-memory repository. This is a runtime state pattern, not a domain changeset pattern.
+**Optimistic UI / Pending Command Overlay**: a possible future runtime state pattern. It must not be implemented until ADR-0005's re-entry conditions are decided. It is not a domain changeset pattern.
 
 **Transactional Outbox**: server-only side effects should be written to an outbox inside the same Database transaction as the accepted business write, then performed after commit.
 
@@ -785,7 +581,7 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 - Private pure state machines for capabilities with explicit states and complex transition semantics
 - Actor runtimes only for genuine live coordination, optionally combined with transactions
 - Command Objects for stable client/server intent
-- Effect Schema for inputs, commands, state, and tagged errors
+- Effect Schema for caller payloads, Commands, state, and tagged errors
 - Stable client-generated IDs
 - Effect Clock during Command construction or execution, according to timestamp semantics
 - Narrow capability-specific repository ports as Effect services with local and authoritative adapters
@@ -812,13 +608,11 @@ A physically Workspace-scoped client store may omit a redundant `workspaceId` co
 - Global versioning before a concrete consistency requirement
 - Server-side side-effect details in shared client-visible results
 
-## Known Code Gaps
+## Known Future Work
 
-These were discovered while validating the model and are separate implementation work:
-
-- The RPC transport still needs handlers and an HTTP route. Authentication and Workspace-scoping middleware contracts are attached to the shared protocol groups; their backend layers provide the concrete implementations. Authentication provides `SessionContext`, then Workspace scoping consumes it plus the `x-recount-workspace-id` request header and uses the runtime-server resolver to provide `WorkspaceContext`.
-- Workspace Member persistence now declares uniqueness for one participation per `(workspaceId, userId)` and stores the Workspace Role as `Owner`, `Admin`, or `Member`, defaulting new rows to `Member`.
-- The existing `workspace` and `workspace-member` repository-backed module packages should move toward the same Facade/export pattern as Project when implementation begins.
+- An optimistic runtime is absent. Its future Command and repository seams remain stable in shared modules under ADR-0005.
+- A synchronization source, delivery and retry behavior, reconciliation, and durable-queue decision are required before implementation.
+- Workspace and Workspace Member executable command Facades remain absent until a second runtime must share those decisions.
 
 ## References
 

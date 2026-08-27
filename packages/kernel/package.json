@@ -6,8 +6,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./entity-schema": "./src/entity-schema.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "test": "vp test run"

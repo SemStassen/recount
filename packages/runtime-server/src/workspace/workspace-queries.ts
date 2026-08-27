@@ -7,7 +7,7 @@ import type { Option } from "effect";
 import { Effect, Context, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapUnexpectedError } from "#sql-errors.ts";
+import { mapSqlSchemaErrors } from "#sql-errors.ts";
 
 interface WorkspaceQueriesShape {
   readonly findByIdForUser: (params: {
@@ -73,14 +73,20 @@ export class WorkspaceQueries extends Context.Service<
       });
 
       return WorkspaceQueries.of({
-        findByIdForUser: (params) =>
-          findWorkspaceByIdForUser(params).pipe(
-            Effect.mapError(mapUnexpectedError)
-          ),
-        listForUser: (userId) =>
-          listWorkspacesForUser(userId).pipe(
-            Effect.mapError(mapUnexpectedError)
-          ),
+        findByIdForUser: Effect.fn("WorkspaceQueries.findByIdForUser")(
+          function* (params) {
+            return yield* findWorkspaceByIdForUser(params).pipe(
+              mapSqlSchemaErrors
+            );
+          }
+        ),
+        listForUser: Effect.fn("WorkspaceQueries.listForUser")(
+          function* (userId) {
+            return yield* listWorkspacesForUser(userId).pipe(
+              mapSqlSchemaErrors
+            );
+          }
+        ),
       });
     })
   );

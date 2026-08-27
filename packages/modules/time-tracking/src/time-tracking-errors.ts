@@ -1,20 +1,30 @@
-import { TimeRecordId, WorkspaceMemberId } from "@recount/kernel";
+import { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
 
-export class TimeRecordNotFoundError extends Schema.TaggedError<TimeRecordNotFoundError>()(
-  "time-tracking/TimeRecordNotFoundError",
-  { timeRecordId: TimeRecordId }
+export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFoundError>()(
+  "time-tracking/TimeEntryNotFoundError",
+  { timeEntryId: TimeEntryId }
+) {}
+
+export class TimerExpectedError extends Schema.TaggedError<TimerExpectedError>()(
+  "time-tracking/TimerExpectedError",
+  { timeEntryId: TimeEntryId }
+) {}
+
+export class CompletedTimeEntryExpectedError extends Schema.TaggedError<CompletedTimeEntryExpectedError>()(
+  "time-tracking/CompletedTimeEntryExpectedError",
+  { timeEntryId: TimeEntryId }
 ) {}
 
 export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRunningError>()(
   "time-tracking/TimerAlreadyRunningError",
   {
     workspaceMemberId: WorkspaceMemberId,
-    runningTimeRecordId: Schema.optionalKey(TimeRecordId),
+    timerId: Schema.optionalKey(TimeEntryId),
   }
 ) {}
 
-export class TimeEntryExpectedError extends Schema.TaggedError<TimeEntryExpectedError>()(
-  "time-tracking/TimeEntryExpectedError",
-  { timeRecordId: TimeRecordId }
+export class InvalidTimeEntryIntervalError extends Schema.TaggedError<InvalidTimeEntryIntervalError>()(
+  "time-tracking/InvalidTimeEntryIntervalError",
+  {}
 ) {}

@@ -1,35 +1,16 @@
-import type { RepositoryError } from "@recount/kernel";
-import { Effect, Context, Layer } from "effect";
+import { generateUUID, WorkspaceId } from "@recount/kernel";
+import { Effect } from "effect";
+import * as S from "effect/Schema";
 
-import { WorkspaceRepository } from "./workspace-repository.ts";
-import type { Workspace } from "./workspace.ts";
-import { createWorkspace, WorkspaceCreate } from "./workspace.ts";
+import { Workspace } from "./workspace.ts";
 
-export const CreateWorkspace = {
-  Command: WorkspaceCreate,
-};
-
-interface WorkspaceCommandsShape {
-  readonly create: (
-    command: typeof CreateWorkspace.Command.Type
-  ) => Effect.Effect<Workspace, RepositoryError.Unexpected>;
-  
-}
-
-export class WorkspaceCommands extends Context.Service<
-  WorkspaceCommands,
-  WorkspaceCommandsShape
->()("@recount/workspace/WorkspaceCommands") {
-  static readonly layer = Layer.effect(
-    WorkspaceCommands,
-    Effect.gen(function* () {
-      const workspaceRepo = yield* WorkspaceRepository;
-
-      return WorkspaceCommands.of({
-        create: Effect.fn("WorkspaceCommands.create")(function* (command) {
-          return yield* workspaceRepo.insert(createWorkspace(command));
-        }),
-      });
-    })
-  );
-}
+export const CreateWorkspaceCommand = S.Struct({
+  id: WorkspaceId.pipe(
+    S.withConstructorDefault(
+      Effect.sync(() => WorkspaceId.make(generateUUID()))
+    )
+  ),
+  name: Workspace.fields.name,
+  slug: Workspace.fields.slug,
+});
+export type CreateWorkspaceCommand = typeof CreateWorkspaceCommand.Type;

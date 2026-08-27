@@ -1,38 +1,6 @@
 import { TimeRecordId } from "@recount/kernel";
 import { Schema } from "effect";
 
-// Error tags remain rpc/v1 identifiers because they are part of the wire format.
-
-export class UnauthorizedError extends Schema.TaggedError<UnauthorizedError>()(
-  "rpc/v1/UnauthorizedError",
-  {},
-  { httpApiStatus: 401 }
-) {}
-
-export class ForbiddenError extends Schema.TaggedError<ForbiddenError>()(
-  "rpc/v1/ForbiddenError",
-  {},
-  { httpApiStatus: 403 }
-) {}
-
-export class BadRequestError extends Schema.TaggedError<BadRequestError>()(
-  "rpc/v1/BadRequestError",
-  {},
-  { httpApiStatus: 400 }
-) {}
-
-export class InternalServerError extends Schema.TaggedError<InternalServerError>()(
-  "rpc/v1/InternalServerError",
-  {},
-  { httpApiStatus: 500 }
-) {}
-
-export class ProjectAlreadyExistsError extends Schema.TaggedError<ProjectAlreadyExistsError>()(
-  "rpc/v1/ProjectAlreadyExistsError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
 export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFoundError>()(
   "rpc/v1/WorkspaceNotFoundError",
   {},
@@ -63,4 +31,10 @@ export class TimeEntryExpectedError extends Schema.TaggedError<TimeEntryExpected
   "rpc/v1/TimeEntryExpectedError",
   {},
   { httpApiStatus: 409 }
+) {}
+
+export class InvalidTimeEntryIntervalError extends Schema.TaggedError<InvalidTimeEntryIntervalError>()(
+  "rpc/v1/InvalidTimeEntryIntervalError",
+  {},
+  { httpApiStatus: 422 }
 ) {}

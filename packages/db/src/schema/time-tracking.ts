@@ -13,8 +13,8 @@ import { projectsTable } from "./project.ts";
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
-export const timeRecordTable = pgTable(
-  "time_record",
+export const timeEntriesTable = pgTable(
+  "time_entries",
   {
     ...primaryIdColumn(),
     // References
@@ -38,15 +38,15 @@ export const timeRecordTable = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "time_record_project_workspace_fk",
+      name: "time_entry_project_workspace_fk",
       columns: [table.projectId, table.workspaceId],
       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
     }).onDelete("no action"),
-    uniqueIndex("time_record_one_running_timer_per_member")
+    uniqueIndex("time_entry_one_running_timer_per_member")
       .on(table.workspaceMemberId)
       .where(isNull(table.stoppedAt)),
     check(
-      "time_record_valid_range",
+      "time_entry_valid_range",
       sql`${table.stoppedAt} is null or ${table.stoppedAt} >= ${table.startedAt}`
     ),
   ]

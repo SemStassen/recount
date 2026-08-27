@@ -14,7 +14,7 @@
 - Frontend dev server: `vp run @recount/interface#dev` on port `3000`.
 - Root `vp run dev` starts the backend and interface together. It filters to those two packages, so it does not recursively invoke itself.
 - Backend dev server: `vp run @recount/backend#dev`; it loads root `.env.local` and `apps/backend/.env.local`.
-- Project tests: `vp run @recount/project#test`, `vp run @recount/runtime-client#test`, and `vp run @recount/runtime-server#test`. The interface has no test task until it has checked-in tests.
+- Project tests: `vp run @recount/project#test` and `vp run @recount/runtime-server#test`. The interface has no test task until it has checked-in tests.
 - Build all package tasks: `vp run -r build`; currently only `@recount/interface` has a `build` script.
 - Drizzle dev DB tasks live on `@recount/db`: `db:generate`, `db:migrate`, `db:pull`, `db:push`; all load root `.env.local` and use `packages/db/drizzle-dev.config.ts`.
 - Sketchpad smoke test: `vp run @sketchpad/optimistic-mvp#smoke`.
@@ -26,13 +26,15 @@
 - `apps/backend/src/serve.ts` is the Bun/Effect HTTP entrypoint; `/health` is local, auth is mounted at `/api/auth/*` via Better Auth.
 - `packages/interface` is the React 19 + TanStack Router app; `packages/interface/src/main.tsx` wires `routeTree.gen.ts`.
 - `packages/ui` exports StyleX components and tokens for the interface.
-- `packages/kernel` owns branded IDs, primitives, `RepositoryError`, and `EntitySchema` variants (`entity`, `create`, `patch`, `draft`).
+- `packages/kernel` owns branded IDs, generic primitives, and `RepositoryError`; capability-specific schema policy belongs in its domain module. Domain entities use explicit `Schema.Struct` schemas, or `Schema.TaggedStruct` only when they participate in a tagged union. Commands and sparse `Patch` schemas are explicit and reuse entity field schemas such as `Project.fields.name`. Constructor defaults belong on command fields and fire during `Command.makeEffect`. Complete-entity invariants use schema `check` filters; transitions merge patches before constructing the checked entity. Name sparse update data `Patch`, not `Update`.
+- Command schemas exist only where caller intent crosses a seam — a transport boundary or a workflow a second runtime will re-execute. System-derived consequences of another operation construct entities directly via `Entity.make` (see ADR-0006; first application: no workspace-member command). Operations keep scope+command→entity assembly inline until a second caller shares that assembly or a second runtime must execute the decisions; then extract the Facade.
+- Schema construction vocabulary: `decodeUnknown` at edges only (applies transforms like `Trim`, fails with typed `SchemaError`); `.make` for trusted internal construction of already-canonical values (checks run, transforms do not, failure throws as defect); `.makeEffect` materializes Commands (defaults fire, failures typed). Brands are erased at runtime — route derived plain strings through the branded schema's constructor. See ADR-0006.
 - `packages/protocol` owns browser-safe execution contexts and versioned transport contracts. RPC contracts live under `packages/protocol/src/rpc`; concrete middleware layers and handlers do not belong there.
 - Protocol group modules are the caller interface; keep individual RPC definitions and schemas private unless callers genuinely need them. Wire errors should expose only recovery-relevant data and must not echo identifiers already present in the request.
 - `TimeTracking` / `time-tracking` is the capability name across modules, operations, and protocol procedure namespaces. Reserve `TimeRecord` / `timeRecords` for the persisted/domain record concept and the shared database table; do not use `time-records` as a capability or route namespace.
-- `packages/modules/*` are runtime-independent Effect domain modules; concrete persistence adapters belong in `packages/runtime-server`, and optimistic adapters belong in `packages/runtime-client`.
+- `packages/modules/*` are runtime-independent Effect domain modules. Their command Facades and narrow command-side repository ports preserve the future prediction seam; concrete persistence adapters currently belong in `packages/runtime-server`.
 - `packages/db` owns Drizzle schema and the `Database` layer; server repository layers adapt module repository services to Drizzle.
-- `packages/runtime-client` is the browser-safe optimistic runtime. It materializes commands once, predicts through an in-memory repository adapter, and reconciles authoritative transport responses.
+- An optimistic runtime, its synchronization source, delivery, retries, and reconciliation are deferred. Do not add client-runtime code before the re-entry conditions in ADR-0005 are decided.
 - `tools/sketchpad/optimistic-mvp` is a throwaway demo of the shared optimistic command architecture, not production app code.
 
 ## Generated And Configured Code
@@ -46,7 +48,7 @@
 
 ## Architecture Notes
 
-- The target dependency direction is `@recount/kernel <- {packages/modules/*, @recount/protocol} <- runtime-server/runtime-client <- interface`; preserve that direction when adding behavior. Capability modules may depend on other modules' exported contracts (errors, entities, commands) as long as the module graph stays acyclic; cross-capability orchestration belongs in runtime operation layers. See `docs/shared-core-architecture.md`.
+- The current dependency direction is `@recount/kernel <- {packages/modules/*, @recount/protocol} <- runtime-server <- interface`; preserve that direction when adding behavior. Capability modules may depend on other modules' exported contracts (errors, entities, commands) as long as the module graph stays acyclic; cross-capability orchestration belongs in runtime operation layers. See `docs/shared-core-architecture.md` and ADR-0005.
 - New domain behavior should prefer explicit operation contracts and repository-backed workflows like `ProjectCommands` over persistence-shaped methods such as `createMany`. When adding a new capability end-to-end, follow `docs/adding-a-capability.md`.
 - Shared modules should define ports with `Context.Service`; concrete database/cache/mail/auth implementations should be provided by runtime layers.
 - Stable caller-intent IDs are materialized before prediction and transport. Generic command IDs and durable mutation receipts are deferred; see `docs/shared-core-architecture.md` before changing command semantics.

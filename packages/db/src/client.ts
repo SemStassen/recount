@@ -1,5 +1,6 @@
 import { PgClient } from "@effect/sql-pg";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
+import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect";
 import type { Config } from "effect";
 import { Context, Layer, Effect, Schema, Redacted } from "effect";
 import * as SqlError from "effect/unstable/sql/SqlError";
@@ -12,25 +13,30 @@ import { Pool, types } from "pg";
  * Better Auth that specifically require a `pg.Pool`.
  */
 export class PgPool extends Context.Service<PgPool, Pool>()(
-  "@recount/db/PgPool",
-  {
-    make: ({ connectionString }: { connectionString: Redacted.Redacted }) =>
-      Effect.acquireRelease(
-        Effect.sync(
-          () => new Pool({ connectionString: Redacted.value(connectionString) })
-        ),
-        (pool) =>
-          Effect.promise(async () => {
-            await pool.end();
-          })
-      ),
-  }
+  "@recount/db/PgPool"
 ) {
   static readonly layer = ({
     connectionString,
   }: {
     connectionString: Redacted.Redacted;
-  }) => Layer.effect(PgPool, PgPool.make({ connectionString }));
+  }) =>
+    Layer.effect(
+      PgPool,
+      Effect.gen(function* () {
+        const pool = yield* Effect.acquireRelease(
+          Effect.sync(
+            () =>
+              new Pool({ connectionString: Redacted.value(connectionString) })
+          ),
+          (acquiredPool) =>
+            Effect.promise(async () => {
+              await acquiredPool.end();
+            })
+        );
+
+        return PgPool.of(pool);
+      })
+    );
 
   static readonly layerFromConfig = ({
     connectionString,
@@ -72,7 +78,14 @@ const PgClientLayer = PgClient.layerFrom(
   })
 );
 
-type DrizzleDb = PgDrizzle.EffectPgDatabase;
+/**
+ * Both node-postgres and PGlite Drizzle adapters implement this PostgreSQL
+ * query interface. Their concrete types differ only by their driver client.
+ */
+type DrizzleDb = PgEffectDatabase<
+  PgDrizzle.EffectPgQueryEffectHKT,
+  PgDrizzle.EffectPgQueryResultHKT
+>;
 
 type WithTransaction = <A, E, R>(
   effect: Effect.Effect<A, E, R>
@@ -93,20 +106,25 @@ export class Database extends Context.Service<
     withTransaction: WithTransaction;
   }
 >()("@recount/db/Database") {
-  static readonly layer = Layer.effect(
-    Database,
-    Effect.gen(function* () {
-      const db = yield* PgDrizzle.make().pipe(
-        Effect.provide(PgDrizzle.DefaultServices)
-      );
+  static readonly layerFromDrizzle = <E, R>(
+    makeDrizzle: Effect.Effect<DrizzleDb, E, R>
+  ) =>
+    Layer.effect(
+      Database,
+      Effect.gen(function* () {
+        const drizzle = yield* makeDrizzle;
 
-      return Database.of({
-        drizzle: db,
-        withTransaction: (effect) =>
-          db
-            .transaction(() => effect)
-            .pipe(Effect.mapError(mapTransactionError)),
-      });
-    })
+        return Database.of({
+          drizzle,
+          withTransaction: (effect) =>
+            drizzle
+              .transaction(() => effect)
+              .pipe(Effect.mapError(mapTransactionError)),
+        });
+      })
+    );
+
+  static readonly layer = Database.layerFromDrizzle(
+    PgDrizzle.make().pipe(Effect.provide(PgDrizzle.DefaultServices))
   ).pipe(Layer.provide(PgClientLayer));
 }

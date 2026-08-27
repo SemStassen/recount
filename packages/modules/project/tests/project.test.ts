@@ -1,12 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ProjectId, RepositoryError } from "@recount/kernel";
 import {
-  CreateProject,
+  CreateProjectCommand,
   ProjectAlreadyExistsError,
   ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
-  UpdateProject,
+  UpdateProjectCommand,
 } from "@recount/project";
 import type { Project } from "@recount/project";
 import {
@@ -116,38 +116,37 @@ describe(ProjectCommands, () => {
   describe("command schemas", () => {
     it.effect("normalizes inputs and generates omitted create IDs", () =>
       Effect.gen(function* () {
-        const createInput = yield* Schema.decodeUnknownEffect(
-          CreateProject.Input
-        )({
+        const create = yield* Schema.decodeUnknownEffect(CreateProjectCommand)({
           id: projectId,
           name: "  Internal  ",
+          isBillable: false,
         });
-        const create = yield* CreateProject.Command.makeEffect(createInput);
-        const update = yield* Schema.decodeUnknownEffect(UpdateProject.Command)(
-          {
-            projectId,
-            patch: { name: "  Client work  " },
-          }
-        );
-        const generated = yield* CreateProject.Command.makeEffect({
+        const update = yield* Schema.decodeUnknownEffect(UpdateProjectCommand)({
+          projectId,
+          patch: { name: "  Client work  " },
+        });
+        const generated = yield* CreateProjectCommand.makeEffect({
           name: "Generated",
         });
 
         assert.strictEqual(create.name, "Internal");
         assert.strictEqual(update.patch.name, "Client work");
         assert.isTrue(Schema.is(ProjectId)(generated.id));
+        assert.isFalse(generated.isBillable);
       })
     );
 
     it.effect("rejects invalid schema-level names before execution", () =>
       Effect.gen(function* () {
-        const create = yield* Schema.decodeUnknownEffect(CreateProject.Input)({
+        const create = yield* Schema.decodeUnknownEffect(CreateProjectCommand)({
           id: projectId,
           name: "   ",
+          isBillable: false,
         }).pipe(Effect.result);
-        const update = yield* Schema.decodeUnknownEffect(UpdateProject.Command)(
-          { projectId, patch: { name: "   " } }
-        ).pipe(Effect.result);
+        const update = yield* Schema.decodeUnknownEffect(UpdateProjectCommand)({
+          projectId,
+          patch: { name: "   " },
+        }).pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(create));
         assert.isTrue(Result.isFailure(update));
@@ -162,12 +161,12 @@ describe(ProjectCommands, () => {
 
     it.effect("decodes untrusted commands through the operation schema", () =>
       Effect.gen(function* () {
-        const command = yield* Schema.decodeUnknownEffect(
-          UpdateProject.Command
-        )({
-          projectId,
-          patch: { name: "  Decoded  " },
-        });
+        const command = yield* Schema.decodeUnknownEffect(UpdateProjectCommand)(
+          {
+            projectId,
+            patch: { name: "  Decoded  " },
+          }
+        );
 
         assert.strictEqual(command.patch.name, "Decoded");
       })
@@ -175,8 +174,9 @@ describe(ProjectCommands, () => {
 
     it.effect("requires generated IDs when decoding create commands", () =>
       Effect.gen(function* () {
-        const error = yield* Schema.decodeUnknownEffect(CreateProject.Command)({
+        const error = yield* Schema.decodeUnknownEffect(CreateProjectCommand)({
           name: "Internal",
+          isBillable: false,
         }).pipe(Effect.flip);
 
         assert.isTrue(Schema.isSchemaError(error));
@@ -190,7 +190,7 @@ describe(ProjectCommands, () => {
         const fixture = yield* makeRepositoryFixture([
           makeProject({ workspaceId: otherWorkspaceId }),
         ]);
-        const command = yield* CreateProject.Command.makeEffect({
+        const command = yield* CreateProjectCommand.makeEffect({
           id: projectId,
           name: "Duplicate",
         });
@@ -207,7 +207,7 @@ describe(ProjectCommands, () => {
     it.effect("preserves fields absent from a sparse update", () =>
       Effect.gen(function* () {
         const fixture = yield* makeRepositoryFixture([makeProject({})]);
-        const command = yield* UpdateProject.Command.makeEffect({
+        const command = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Client work" },
         });
@@ -225,7 +225,7 @@ describe(ProjectCommands, () => {
       Effect.gen(function* () {
         const current = makeProject({});
         const fixture = yield* makeRepositoryFixture([current]);
-        const command = yield* UpdateProject.Command.makeEffect({
+        const command = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: {},
         });
@@ -242,7 +242,7 @@ describe(ProjectCommands, () => {
     it.effect("preserves same-value caller intent as a sparse write", () =>
       Effect.gen(function* () {
         const fixture = yield* makeRepositoryFixture([makeProject({})]);
-        const command = yield* UpdateProject.Command.makeEffect({
+        const command = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Internal" },
         });
@@ -255,7 +255,7 @@ describe(ProjectCommands, () => {
     it.effect("fails required retrieval outside the scoped identity", () =>
       Effect.gen(function* () {
         const fixture = yield* makeRepositoryFixture([makeProject({})]);
-        const command = yield* UpdateProject.Command.makeEffect({
+        const command = yield* UpdateProjectCommand.makeEffect({
           projectId: otherProjectId,
           patch: { name: "Missing" },
         });
@@ -270,7 +270,7 @@ describe(ProjectCommands, () => {
     it.effect("preserves an update race reported by the repository", () =>
       Effect.gen(function* () {
         const fixture = yield* makeRepositoryFixture([makeProject({})]);
-        const command = yield* UpdateProject.Command.makeEffect({
+        const command = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Raced" },
         });

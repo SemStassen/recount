@@ -21,8 +21,5 @@ export const WorkspaceInvitationId = UUIDV7("WorkspaceInvitationId");
 export type ProjectId = typeof ProjectId.Type;
 export const ProjectId = UUIDV7("ProjectId");
 
-export type CommandId = typeof CommandId.Type;
-export const CommandId = UUIDV7("CommandId");
-
-export type TimeRecordId = typeof TimeRecordId.Type;
-export const TimeRecordId = UUIDV7("TimeRecordId");
+export type TimeEntryId = typeof TimeEntryId.Type;
+export const TimeEntryId = UUIDV7("TimeEntryId");
