@@ -1,17 +1,10 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export {
-  createProject,
-  Project,
-  ProjectCreate,
-  ProjectScope,
-  ProjectUpdate,
-  updateProject,
-} from "./project.ts";
+export { Project, updateProject } from "./project.ts";
 export * from "./project-errors.ts";
 export { ProjectRepository } from "./project-repository.ts";
 export {
-  CreateProject,
+  CreateProjectCommand,
   ProjectCommands,
-  UpdateProject,
+  UpdateProjectCommand,
 } from "./project-commands.ts";

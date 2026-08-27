@@ -27,24 +27,22 @@ export const SessionRpcMiddlewareLayer = Layer.effect(
             return yield* Effect.fail(new UnauthorizedError());
           }
 
-          const sessionId = yield* SessionId.makeEffect(
-            authenticated.session.id
-          );
-          const userId = yield* UserId.makeEffect(authenticated.user.id);
+          const sessionId = SessionId.make(authenticated.session.id);
+
+          const userId = UserId.make(authenticated.user.id);
 
           return yield* effect.pipe(
             Effect.provideService(
               SessionContext,
               SessionContext.of({
                 session: { id: sessionId },
-                user: { id: userId },
+                user: { id: userId, fullName: authenticated.user.name },
               })
             )
           );
         },
         Effect.catchTags({
           "auth/BetterAuthError": () => Effect.fail(new InternalServerError()),
-          SchemaError: () => Effect.fail(new InternalServerError()),
         })
       )
     );

@@ -8,6 +8,7 @@ import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+/* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin lacks a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
   const stylexPlugin: PluginOption = stylex({
     useCSSLayers: {

@@ -9,6 +9,7 @@ export {
 } from "./auth/workspace-context-resolver.ts";
 export { SessionRepositoryLayer } from "./identity/session-repository.ts";
 export { ProjectRepositoryLayer } from "./project/project-repository.ts";
-export { TimeTrackingRepositoryLayer } from "./time-tracking/time-tracking-repository.ts";
+export { TimeTrackingRepositoryLayer } from "./time-tracking/time-entry-repository.ts";
+export { WorkspaceQueries } from "./workspace/workspace-queries.ts";
 export { WorkspaceRepositoryLayer } from "./workspace/workspace-repository.ts";
 export { WorkspaceMemberRepositoryLayer } from "./workspace-member/workspace-member-repository.ts";

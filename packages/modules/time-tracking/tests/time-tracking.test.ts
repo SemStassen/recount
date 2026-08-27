@@ -1,25 +1,28 @@
 import { assert, describe, it } from "@effect/vitest";
 import { RepositoryError } from "@recount/kernel";
 import {
+  InvalidTimeEntryIntervalError,
   TimeEntry,
+  TimeEntryPatch,
   TimeRecord,
   TimeRecordNotFoundError,
   TimeTrackingRepository,
   Timer,
   stopTimer,
-  TimeEntryUpdate,
-  createTimeEntry,
   updateTimeEntry,
   isTimer,
   isTimeEntry,
 } from "@recount/time-tracking";
-import type { TimeRecordScope } from "@recount/time-tracking";
+import type {
+  CreateTimeEntryCommand,
+  TimeRecordScope,
+} from "@recount/time-tracking";
 import {
   timeTrackingCommandsContract,
   makeTimeTrackingFixtures,
   timeTrackingRepositoryContract,
 } from "@recount/time-tracking/testing";
-import { DateTime, Effect, Option, Ref, Result, Schema } from "effect";
+import { DateTime, Effect, Option, Ref, Schema } from "effect";
 
 const {
   workspaceId,
@@ -28,10 +31,22 @@ const {
 } = makeTimeTrackingFixtures();
 const startedAt = DateTime.makeUnsafe("2026-07-20T09:00:00Z");
 
+const createTimeEntry = (
+  scope: TimeRecordScope,
+  command: CreateTimeEntryCommand
+) =>
+  Schema.decodeUnknownEffect(TimeEntry)({
+    _tag: "TimeEntry",
+    ...command,
+    workspaceId: scope.workspaceId,
+    workspaceMemberId: scope.workspaceMemberId,
+  });
+
 describe("TimeRecord domain variants", () => {
   it.effect("constructs and decodes Timer without a stoppedAt property", () =>
     Effect.gen(function* () {
       const timer = Timer.make({
+        _tag: "Timer",
         id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
@@ -65,6 +80,7 @@ describe("TimeRecord domain variants", () => {
     Effect.gen(function* () {
       const stoppedAt = DateTime.makeUnsafe("2026-07-20T10:00:00Z");
       const timeEntry = yield* TimeEntry.makeEffect({
+        _tag: "TimeEntry",
         id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
@@ -72,7 +88,7 @@ describe("TimeRecord domain variants", () => {
         startedAt,
         stoppedAt,
       });
-      const patch = TimeEntryUpdate.make({ stoppedAt });
+      const patch = TimeEntryPatch.make({ stoppedAt });
       const stoppedAtIsRequired: undefined extends TimeEntry["stoppedAt"]
         ? false
         : true = true;
@@ -102,6 +118,24 @@ describe("TimeRecord domain variants", () => {
       assert.isTrue(isTimeEntry(timeEntry));
       assert.isTrue(Schema.isSchemaError(missingStop));
       assert.isTrue(Schema.isSchemaError(nullStop));
+    })
+  );
+
+  it.effect("round trips a Time Entry through the Time Record union", () =>
+    Effect.gen(function* () {
+      const timeEntry = yield* TimeEntry.makeEffect({
+        id: domainTimeRecordId,
+        workspaceId,
+        workspaceMemberId,
+        projectId: null,
+        startedAt,
+        stoppedAt: DateTime.makeUnsafe("2026-07-20T10:00:00Z"),
+      });
+      const encoded = yield* Schema.encodeEffect(TimeRecord)(timeEntry);
+      const decoded = yield* Schema.decodeUnknownEffect(TimeRecord)(encoded);
+
+      assert.strictEqual(decoded._tag, "TimeEntry");
+      assert.deepStrictEqual(decoded, timeEntry);
     })
   );
 
@@ -137,29 +171,33 @@ describe("TimeRecord domain variants", () => {
       })
   );
 
-  it.effect("stops a Timer without changing its retained facts", () =>
-    Effect.gen(function* () {
-      const timer = Timer.make({
-        id: domainTimeRecordId,
-        workspaceId,
-        workspaceMemberId,
-        projectId: null,
-        startedAt,
-      });
-      const stopped = yield* stopTimer(timer, startedAt);
+  it.effect(
+    "allows equal start and stop times without changing retained facts",
+    () =>
+      Effect.gen(function* () {
+        const timer = Timer.make({
+          _tag: "Timer",
+          id: domainTimeRecordId,
+          workspaceId,
+          workspaceMemberId,
+          projectId: null,
+          startedAt,
+        });
+        const stopped = yield* stopTimer(timer, startedAt);
 
-      assert.strictEqual(stopped.id, timer.id);
-      assert.strictEqual(stopped.workspaceId, timer.workspaceId);
-      assert.strictEqual(stopped.workspaceMemberId, timer.workspaceMemberId);
-      assert.strictEqual(stopped.projectId, timer.projectId);
-      assert.strictEqual(stopped.startedAt, timer.startedAt);
-      assert.strictEqual(stopped.stoppedAt, timer.startedAt);
-    })
+        assert.strictEqual(stopped.id, timer.id);
+        assert.strictEqual(stopped.workspaceId, timer.workspaceId);
+        assert.strictEqual(stopped.workspaceMemberId, timer.workspaceMemberId);
+        assert.strictEqual(stopped.projectId, timer.projectId);
+        assert.strictEqual(stopped.startedAt, timer.startedAt);
+        assert.strictEqual(stopped.stoppedAt, timer.startedAt);
+      })
   );
 
   it.effect("merges an update before validating its interval", () =>
     Effect.gen(function* () {
       const timeEntry = yield* TimeEntry.makeEffect({
+        _tag: "TimeEntry",
         id: domainTimeRecordId,
         workspaceId,
         workspaceMemberId,
@@ -169,7 +207,7 @@ describe("TimeRecord domain variants", () => {
       });
       const updated = yield* updateTimeEntry(
         timeEntry,
-        TimeEntryUpdate.make({
+        TimeEntryPatch.make({
           projectId: null,
           startedAt: DateTime.makeUnsafe("2026-07-20T11:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-07-20T12:00:00Z"),
@@ -177,7 +215,7 @@ describe("TimeRecord domain variants", () => {
       );
       const rejected = yield* updateTimeEntry(
         timeEntry,
-        TimeEntryUpdate.make({
+        TimeEntryPatch.make({
           startedAt: DateTime.makeUnsafe("2026-07-20T10:00:01Z"),
         })
       ).pipe(Effect.flip);
@@ -190,7 +228,7 @@ describe("TimeRecord domain variants", () => {
         updated.stoppedAt,
         DateTime.makeUnsafe("2026-07-20T12:00:00Z")
       );
-      assert.isTrue(Schema.isSchemaError(rejected));
+      assert.instanceOf(rejected, InvalidTimeEntryIntervalError);
     })
   );
 });

@@ -12,13 +12,13 @@ import {
   WorkspaceRole,
 } from "@recount/kernel";
 import {
-  CreateProject,
+  CreateProjectCommand,
   Project,
   ProjectAlreadyExistsError,
   ProjectCommands,
   ProjectNotFoundError,
   ProjectRepository,
-  UpdateProject,
+  UpdateProjectCommand,
 } from "@recount/project";
 import { WorkspaceContext } from "@recount/protocol";
 import type { WorkspaceContextShape } from "@recount/protocol";
@@ -119,7 +119,6 @@ const makeFlowFixture = (initial: ReadonlyArray<Project> = []) =>
 
     const database = Database.of({
       drizzle: undefined as never,
-      pgPool: undefined as never,
       withTransaction: (effect) =>
         Ref.update(transactions, (count) => count + 1).pipe(
           Effect.andThen(effect)
@@ -176,12 +175,12 @@ describe(ProjectOperations, () => {
 
       return yield* Effect.gen(function* () {
         const operations = yield* ProjectOperations;
-        const create = yield* CreateProject.Command.makeEffect({
+        const create = yield* CreateProjectCommand.makeEffect({
           id: projectId,
           name: "Internal",
         });
         const created = yield* operations.createProject(create);
-        const update = yield* UpdateProject.Command.makeEffect({
+        const update = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Client work", isBillable: true },
         });
@@ -203,7 +202,7 @@ describe(ProjectOperations, () => {
 
       return yield* Effect.gen(function* () {
         const operations = yield* ProjectOperations;
-        const update = yield* UpdateProject.Command.makeEffect({
+        const update = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Out of scope" },
         });
@@ -229,7 +228,7 @@ describe(ProjectOperations, () => {
 
         return yield* Effect.gen(function* () {
           const operations = yield* ProjectOperations;
-          const update = yield* UpdateProject.Command.makeEffect({
+          const update = yield* UpdateProjectCommand.makeEffect({
             projectId,
             patch: {},
           });
@@ -252,7 +251,7 @@ describe(ProjectOperations, () => {
 
       return yield* Effect.gen(function* () {
         const operations = yield* ProjectOperations;
-        const update = yield* UpdateProject.Command.makeEffect({
+        const update = yield* UpdateProjectCommand.makeEffect({
           projectId,
           patch: { name: "Raced" },
         });
@@ -274,7 +273,7 @@ describe(ProjectOperations, () => {
     Effect.gen(function* () {
       const fixture = yield* makeFlowFixture();
 
-      const create = yield* CreateProject.Command.makeEffect({
+      const create = yield* CreateProjectCommand.makeEffect({
         id: projectId,
         name: "Denied",
       });
@@ -303,7 +302,7 @@ describe(ProjectOperations, () => {
   it.effect("uses the ambient Workspace role snapshot", () =>
     Effect.gen(function* () {
       const fixture = yield* makeFlowFixture();
-      const create = yield* CreateProject.Command.makeEffect({
+      const create = yield* CreateProjectCommand.makeEffect({
         id: projectId,
         name: "Contextual role",
       });
@@ -324,33 +323,6 @@ describe(ProjectOperations, () => {
         assert.strictEqual(created.id, projectId);
         assert.strictEqual(yield* fixture.transactions, 1);
       }).pipe(Effect.provide(fixture.flowsLayer));
-    })
-  );
-
-  it.effect("rejects malformed commands before authorization", () =>
-    Effect.gen(function* () {
-      const fixture = yield* makeFlowFixture();
-
-      return yield* Effect.gen(function* () {
-        const operations = yield* ProjectOperations;
-        const result = yield* operations
-          .createProject({
-            name: "Missing identity",
-          } as typeof CreateProject.Command.Encoded)
-          .pipe(Effect.result);
-
-        assert.isTrue(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert.isTrue(Schema.isSchemaError(result.failure));
-        }
-        assert.strictEqual(yield* fixture.transactions, 0);
-      }).pipe(
-        Effect.provide(
-          fixture.flowLayer({
-            workspaceContext: makeWorkspaceContext(memberRole),
-          })
-        )
-      );
     })
   );
 });

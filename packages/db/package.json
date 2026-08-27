@@ -3,13 +3,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing/pglite": "./testing/pglite.ts"
   },
   "scripts": {
     "db:generate": "bun --env-file=../../.env.local run drizzle-kit generate --config=drizzle-dev.config.ts",
     "db:migrate": "bun --env-file=../../.env.local run drizzle-kit migrate --config=drizzle-dev.config.ts",
     "db:pull": "bun --env-file=../../.env.local run drizzle-kit pull --config=drizzle-dev.config.ts",
-    "db:push": "bun --env-file=../../.env.local run drizzle-kit push --config=drizzle-dev.config.ts"
+    "db:push": "bun --env-file=../../.env.local run drizzle-kit push --config=drizzle-dev.config.ts",
+    "test": "vp test run"
   },
   "dependencies": {
     "@effect/sql-pg": "catalog:effect",
@@ -19,6 +21,8 @@
     "pg": "^8.22.0"
   },
   "devDependencies": {
+    "@effect/sql-pglite": "catalog:effect",
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*",
     "@types/pg": "^8.20.0",
     "drizzle-kit": "catalog:"

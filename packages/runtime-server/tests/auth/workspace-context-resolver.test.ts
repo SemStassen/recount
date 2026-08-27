@@ -40,7 +40,6 @@ const provideDatabase = (rows: ReadonlyArray<unknown>) =>
               }),
             }),
           } as never,
-          pgPool: undefined as never,
           /* oxlint-enable typescript/no-unsafe-type-assertion */
           withTransaction: (effect) => effect,
         })

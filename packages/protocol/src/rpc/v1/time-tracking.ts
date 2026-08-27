@@ -1,12 +1,10 @@
 import { ProjectId, TimeRecordId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
+import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
 
 import {
-  BadRequestError,
-  ForbiddenError,
-  InternalServerError,
-  ProjectNotFoundError,
+  InvalidTimeEntryIntervalError,
   TimeEntryExpectedError,
   TimeRecordNotFoundError,
   TimerAlreadyRunningError,
@@ -31,50 +29,50 @@ const TimeEntry = Schema.TaggedStruct("TimeEntry", {
 export class TimeTrackingRpcs extends RpcGroup.make(
   Rpc.make("v1/time-tracking/start-timer", {
     payload: Schema.Struct({
-      id: TimeRecordId,
+      id: Schema.optionalKey(TimeRecordId),
       projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
       startedAt: Schema.DateTimeUtc,
     }),
     success: Timer,
     error: Schema.Union([
-      BadRequestError,
-      ForbiddenError,
-      InternalServerError,
-      ProjectNotFoundError,
       TimerAlreadyRunningError,
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/time-tracking/stop-timer", {
     payload: Schema.Struct({
-      timeRecordId: TimeRecordId,
+      id: TimeRecordId,
       stoppedAt: Schema.DateTimeUtc,
     }),
     success: TimeEntry,
     error: Schema.Union([
-      BadRequestError,
-      ForbiddenError,
-      InternalServerError,
+      InvalidTimeEntryIntervalError,
       TimeRecordNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/time-tracking/create-time-entry", {
     payload: Schema.Struct({
-      id: TimeRecordId,
+      id: Schema.optionalKey(TimeRecordId),
       projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
       startedAt: Schema.DateTimeUtc,
       stoppedAt: Schema.DateTimeUtc,
     }),
     success: TimeEntry,
     error: Schema.Union([
-      BadRequestError,
-      ForbiddenError,
-      InternalServerError,
-      ProjectNotFoundError,
+      InvalidTimeEntryIntervalError,
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/time-tracking/update-time-entry", {
     payload: Schema.Struct({
-      timeRecordId: TimeRecordId,
+      id: TimeRecordId,
       patch: Schema.Struct({
         projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
         startedAt: Schema.optionalKey(Schema.DateTimeUtc),
@@ -83,23 +81,23 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     }),
     success: TimeEntry,
     error: Schema.Union([
-      BadRequestError,
-      ForbiddenError,
-      InternalServerError,
-      ProjectNotFoundError,
+      InvalidTimeEntryIntervalError,
       TimeRecordNotFoundError,
       TimeEntryExpectedError,
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/time-tracking/delete-time-entry", {
-    payload: Schema.Struct({ timeRecordId: TimeRecordId }),
+    payload: Schema.Struct({ id: TimeRecordId }),
     success: TimeEntry,
     error: Schema.Union([
-      BadRequestError,
-      ForbiddenError,
-      InternalServerError,
       TimeRecordNotFoundError,
       TimeEntryExpectedError,
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
     ]),
   })
 )

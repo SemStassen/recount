@@ -1,5 +1,5 @@
 import { WorkspaceRole } from "@recount/kernel";
-import { pgEnum, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { primaryIdColumn, metadataColumns } from "../snippets.ts";
 import { usersTable } from "./identity.ts";
@@ -23,6 +23,7 @@ export const workspaceMembersTable = pgTable(
       .notNull(),
     // Columns
     role: workspaceMemberRoleEnum("role").default("member").notNull(),
+    username: text("username").notNull(),
     ...metadataColumns(),
   },
   (table) => [

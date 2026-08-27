@@ -53,16 +53,17 @@ vp run @recount/db#db:migrate
 Files, in dependency order:
 
 | File | Contents |
-|---|---|
-| `<domain>.ts` | Entity schemas: `<Domain>` (plain `S.Struct`), plus `<Domain>Create` and `<Domain>Update` derived with `EntitySchema.create` / `EntitySchema.patch` from `@recount/kernel` (generated fields optional-with-default, identity/scope omitted), pure decision helpers, and the scope type (`<Domain>Scope`) |
+| --- | --- |
+| `<domain>.ts` | Explicit domain entity schemas built with `Schema.Struct`, or `Schema.TaggedStruct` only when the entity participates in a tagged union. Define sparse `<Domain>Patch` schemas explicitly and reuse entity fields such as `<Domain>.fields.name`. Complete-entity invariants use schema `check` filters. Pure transitions merge patches before constructing the checked entity. Include transition helpers and the scope type (`<Domain>Scope`). |
 | `<domain>-errors.ts` | Named error classes extending `Schema.TaggedError`, tag format `"domain/DomainErrorName"` |
-| `<domain>-repository.service.ts` | The **command-side** repository port (ADR-0004): `Context.Service` with an explicit shape interface. Writes plus transactional `findById` decision reads only — no caller-facing reads, those live in runtime layers. Named domain errors + `RepositoryError.Unexpected` only; no authorization errors; every method takes explicit `scope`. Consumed solely by the `<Domain>Commands` facade |
-| `<domain>-commands.ts` | Operation values (`Create<Domain>`, `Update<Domain>`, each owning exactly one `Command` schema — there is no module-level `Input`) and the `<Domain>Commands` facade: `Context.Service` whose canonical `make` yields the repository port and implements semantic methods as small transaction scripts. Expose `<Domain>Commands.layer` over the same construction |
+| `<domain>-repository.service.ts` | The **command-side** repository port (ADR-0004): `Context.Service` with an explicit shape interface. Writes plus transactional `findById` decision reads only — no caller-facing reads, those live in runtime layers. Named domain errors + `RepositoryError.Unexpected` only; no authorization errors; every method takes explicit `scope`. A shared decision is consumed by the `<Domain>Commands` Facade; a server-only write with no decision stays in its runtime operation. |
+| `<domain>-commands.ts` | Direct command schemas (`Create<Domain>Command`, `Update<Domain>Command`; there is no one-property operation wrapper or module-level `Input`) and the `<Domain>Commands` facade. Derive related command fields from the entity schema, such as `name: Project.fields.name`, and attach generated IDs and other constructor defaults here. The `Context.Service` exposes one `layer`: it yields the repository port and implements semantic methods as small transaction scripts. Callers provide the repository adapter through the Layer, then yield the command Facade. |
 | `index.ts` | Public surface only: entity, commands, operation values (`Command` schemas), errors, repository port |
 
 Rules that reviews will check:
 
 - Modules export only materialized `Command` schemas; callers receive decoded protocol payloads and materialize via `Command.makeEffect`. See ADR-0003.
+- Unknown payloads and persisted rows decode through schemas. A complete entity invariant belongs in the entity's checked schema; add one entity smart constructor returning a tagged domain error only when a valid materialized command can violate that invariant and callers need to recover from it. Rules requiring current facts, scope, or another capability belong in command workflows. Do not introduce a shared validation abstraction.
 - Commands accept `{ scope, command }`; they never read execution context (`WorkspaceContext`, auth) — that belongs to operations.
 - No decide, no facade (ADR-0004): a facade method whose body only forwards to the repository gets deleted — callers use the appropriate seam directly.
 - Tests in `tests/<domain>.test.ts` cover command decisions against an in-memory repository adapter.
@@ -72,7 +73,7 @@ Rules that reviews will check:
 `packages/protocol/src/rpc/v1/`
 
 - Add `<domain>.ts`: one `RpcGroup` named `<Domain>Rpcs`, procedures `"v1/<domain>/<verb>"`.
-- Payloads/success use strict schemas annotated with `identifier: "RpcV1<Domain>"`. Create-style payloads require entity IDs (Workspace is the exception: server-generated); a future public API surface will omit them — see ADR-0003.
+- Payloads/success use strict schemas annotated with `identifier: "RpcV1<Domain>"`. While no client runtime exists, V1 create-style payloads may omit entity IDs and handlers materialize them on the server. Require IDs only when a future client runtime passes ADR-0005's re-entry conditions; Workspace remains server-generated — see ADR-0003 and ADR-0005.
 - Errors come from `errors.ts`: add wire variants of your domain errors there (tag `"rpc/v1/<DomainErrorName>"`). Wire errors expose only recovery-relevant data — no IDs already present in the request.
 - Attach `WorkspaceRpcMiddleware` and `SessionRpcMiddleware`.
 - Merge the group into `AppRpcs` in `rpc/v1/index.ts`.
@@ -86,7 +87,7 @@ Rules that reviews will check:
 
 `packages/runtime-server/src/operations/<domain>.ts`
 
-- One `<Domain>Operations` service immediately below protocol adapters. Operations are protocol-agnostic: methods take `{ scope, command }` with an already-materialized Command — payload→Command mapping does not happen here (ADR-0003). Per method:
+- One `<Domain>Operations` service immediately below protocol adapters. Operations are protocol-agnostic: methods take an already-materialized Command — payload→Command mapping does not happen here (ADR-0003). Per method:
   1. Yield `WorkspaceContext`
   2. Check permission via `Authorization.require({ permission, role })` (add permissions to `packages/modules/authorization` first)
   3. Derive explicit workspace scope and run the command inside `Database.withTransaction`
@@ -98,7 +99,7 @@ Export both from the package root/index.
 
 `apps/backend/src/rpc/<domain>.ts`
 
-- Handlers call exactly one operations method each (`Effect.fn("Rpc.<Domain>.<verb>")`) and own the version's payload→Command mapping: materialize the decoded protocol payload with `<Op>.Command.makeEffect(payload)` before calling operations (ADR-0003).
+- Handlers call exactly one operations method each (`Effect.fn("Rpc.<Domain>.<verb>")`) and own the version's payload→Command mapping: materialize the decoded protocol payload with `<Domain>Command.makeEffect(payload)` before calling operations (ADR-0003).
 - Map failures at this seam only: `SchemaError` → `BadRequestError`, `authorization/AuthorizationDeniedError` → `ForbiddenError`, `db/DatabaseError` and `repository/Unexpected` → `InternalServerError`, domain errors → their wire variants. Wire errors are hand-written in `errors.ts`; the exhaustive `catchTags` mapping is the drift guard (ADR-0003).
 
 `apps/backend/src/composition.ts`
@@ -118,7 +119,7 @@ vp run -r test
 vp run -r build
 ```
 
-Manual smoke: start `vp run dev`, exercise create/update through the UI, confirm optimistic state and authoritative reconciliation behave, and confirm a second workspace cannot see the data.
+Manual smoke: start `vp run dev`, exercise create/update through the UI, confirm the authoritative response is reflected, and confirm a second workspace cannot see the data.
 
 ## Checklist
 

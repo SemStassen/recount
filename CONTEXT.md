@@ -12,7 +12,7 @@ Recount records work performed by people within shared workspaces.
 
 **Session**: A User's authenticated interaction with Recount, independent of any Workspace.
 
-**Workspace Member**: A User's participation in exactly one Workspace and the ownership scope for that User's tracked work. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
+**Workspace Member**: A User's participation in exactly one Workspace and the ownership scope for that User's tracked work. In the minimum product, only its owning Workspace Member may access or discover that work. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
 
@@ -25,3 +25,5 @@ Recount records work performed by people within shared workspaces.
 **Timer**: The live form of a Time Record. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Record.
 
 **Time Entry**: A bounded Time Record. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries. _Avoid_: Completed Time Entry, Stopped Time Entry
+
+**Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update

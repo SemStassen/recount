@@ -82,7 +82,6 @@ describe(ProjectQueries, () => {
     };
     const database = Database.of({
       drizzle: drizzle as never,
-      pgPool: undefined as never,
       withTransaction: (effect) => effect,
     });
     const layer = ProjectQueries.layer.pipe(
@@ -119,7 +118,6 @@ describe(ProjectQueries, () => {
           }),
         }),
       } as never,
-      pgPool: undefined as never,
       withTransaction: (effect) => effect,
     });
     const layer = ProjectQueries.layer.pipe(

@@ -2,37 +2,33 @@ import { Database, projectsTable } from "@recount/db";
 import { ProjectId, RepositoryError } from "@recount/kernel";
 import {
   Project,
-  ProjectAlreadyExistsError,
   ProjectNotFoundError,
   ProjectRepository,
-  ProjectScope,
-  ProjectUpdate,
 } from "@recount/project";
+import { WorkspaceContext } from "@recount/protocol";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapFindOneError, mapUnexpectedError } from "../sql-errors.ts";
+import { mapFindOneErrors, mapSqlSchemaErrors } from "../sql-errors.ts";
 
 export const ProjectRepositoryLayer = Layer.effect(
   ProjectRepository,
   Effect.gen(function* () {
     const database = yield* Database;
+    const workspaceContext = yield* WorkspaceContext;
 
     const findProjectById = SqlSchema.findOneOption({
-      Request: Schema.Struct({
-        scope: ProjectScope,
-        projectId: ProjectId,
-      }),
+      Request: ProjectId,
       Result: Project,
-      execute: ({ scope, projectId }) =>
+      execute: (projectId) =>
         database.drizzle
           .select()
           .from(projectsTable)
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, scope.workspaceId)
+              eq(projectsTable.workspaceId, workspaceContext.workspace.id)
             )
           )
           .limit(1)
@@ -41,12 +37,15 @@ export const ProjectRepositoryLayer = Layer.effect(
     });
 
     const insertProject = SqlSchema.findOne({
-      Request: Schema.Struct({ project: Project }),
+      Request: Project,
       Result: Project,
-      execute: ({ project }) =>
+      execute: (project) =>
         database.drizzle
           .insert(projectsTable)
-          .values(project)
+          .values({
+            ...project,
+            workspaceId: workspaceContext.workspace.id,
+          })
           .onConflictDoNothing({ target: projectsTable.id })
           .returning()
           .execute(),
@@ -54,19 +53,21 @@ export const ProjectRepositoryLayer = Layer.effect(
 
     const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
-        scope: ProjectScope,
         projectId: ProjectId,
-        values: ProjectUpdate,
+        values: Schema.Struct({
+          name: Project.fields.name,
+          isBillable: Project.fields.isBillable,
+        }),
       }),
       Result: Project,
-      execute: ({ scope, projectId, values }) =>
+      execute: ({ projectId, values }) =>
         database.drizzle
           .update(projectsTable)
           .set(values)
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, scope.workspaceId)
+              eq(projectsTable.workspaceId, workspaceContext.workspace.id)
             )
           )
           .returning()
@@ -74,43 +75,33 @@ export const ProjectRepositoryLayer = Layer.effect(
     });
 
     return ProjectRepository.of({
-      findById: ({ scope, projectId }) =>
-        findProjectById({ scope, projectId }).pipe(
-          Effect.mapError(mapUnexpectedError)
-        ),
-      insert: ({ scope, project }) =>
-        Effect.gen(function* () {
-          if (project.workspaceId !== scope.workspaceId) {
-            return yield* Effect.fail(
+      findById: Effect.fn("ProjectRepository.findById")(function* (projectId) {
+        return yield* findProjectById(projectId).pipe(mapSqlSchemaErrors);
+      }),
+      insert: Effect.fn("ProjectRepository.insert")(function* (project) {
+        return yield* insertProject(project).pipe(
+          mapFindOneErrors({
+            onEmptyResult: (e) =>
               new RepositoryError.Unexpected({
-                cause: "Project does not belong to the current Workspace",
-              })
-            );
-          }
-
-          return yield* insertProject({ project }).pipe(
-            Effect.mapError(
-              mapFindOneError(
-                () => new ProjectAlreadyExistsError({ projectId: project.id })
-              )
-            )
-          );
-        }),
-      update: ({ scope, project }) =>
-        updateProject({
-          scope,
+                cause: e,
+              }),
+          })
+        );
+      }),
+      update: Effect.fn("ProjectRepository.update")(function* (project) {
+        return yield* updateProject({
           projectId: project.id,
           values: {
             name: project.name,
             isBillable: project.isBillable,
           },
         }).pipe(
-          Effect.mapError(
-            mapFindOneError(
-              () => new ProjectNotFoundError({ projectId: project.id })
-            )
-          )
-        ),
+          mapFindOneErrors({
+            onEmptyResult: () =>
+              new ProjectNotFoundError({ projectId: project.id }),
+          })
+        );
+      }),
     });
   })
 );

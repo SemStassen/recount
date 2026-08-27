@@ -5,20 +5,19 @@ import { and, eq, exists } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapUnexpectedError } from "../sql-errors.ts";
+import { mapSqlSchemaErrors } from "../sql-errors.ts";
 
 export const SessionRepositoryLayer = Layer.effect(
   SessionRepository,
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const setLastActiveWorkspace = SqlSchema.findOne({
+    const setLastActiveWorkspace = SqlSchema.void({
       Request: Schema.Struct({
         id: SessionId,
         userId: UserId,
         workspaceId: WorkspaceId,
       }),
-      Result: Schema.Struct({ id: SessionId }),
       execute: ({ id, userId, workspaceId }) =>
         database.drizzle
           .update(sessionsTable)
@@ -45,11 +44,11 @@ export const SessionRepositoryLayer = Layer.effect(
     });
 
     return SessionRepository.of({
-      setLastActiveWorkspace: (params) =>
-        setLastActiveWorkspace(params).pipe(
-          Effect.asVoid,
-          Effect.mapError(mapUnexpectedError)
-        ),
+      setLastActiveWorkspace: Effect.fn(
+        "SessionRepository.setLastActiveWorkspace"
+      )(function* (params) {
+        return yield* setLastActiveWorkspace(params).pipe(mapSqlSchemaErrors);
+      }),
     });
   })
 );
