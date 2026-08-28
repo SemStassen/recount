@@ -1,34 +1,14 @@
-# Vite+ Monorepo Starter
+# Recount
 
-A starter for creating a Vite+ monorepo.
+Recount records work performed by people in shared workspaces.
 
 ## Architecture
 
-- [Module and Runtime Architecture](docs/module-and-runtime-architecture.md) — short guide to capability modules and the optimistic-client/authoritative-server split.
-- [Shared Domain Modules and Optimistic Runtimes](docs/shared-core-architecture.md) — detailed architecture decision record.
+See [Module and Runtime Architecture](docs/module-and-runtime-architecture.md).
 
 ## Development
 
-- Check everything is ready:
-
-```bash
-vp run ready
-```
-
-- Run the tests:
-
-```bash
-vp run -r test
-```
-
-- Build the monorepo:
-
-```bash
-vp run -r build
-```
-
-- Start the backend and interface development servers:
-
-```bash
-vp run dev
+```sh
+vp run ready       # check, test, and build
+vp run dev         # backend and web app
 ```
