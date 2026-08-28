@@ -1,4 +1,4 @@
-import { TimeRecordId } from "@recount/kernel";
+import { TimeEntryId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFoundError>()(
@@ -13,8 +13,8 @@ export class ProjectNotFoundError extends Schema.TaggedError<ProjectNotFoundErro
   { httpApiStatus: 404 }
 ) {}
 
-export class TimeRecordNotFoundError extends Schema.TaggedError<TimeRecordNotFoundError>()(
-  "rpc/v1/TimeRecordNotFoundError",
+export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFoundError>()(
+  "rpc/v1/TimeEntryNotFoundError",
   {},
   { httpApiStatus: 404 }
 ) {}
@@ -22,13 +22,19 @@ export class TimeRecordNotFoundError extends Schema.TaggedError<TimeRecordNotFou
 export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRunningError>()(
   "rpc/v1/TimerAlreadyRunningError",
   {
-    runningTimeRecordId: Schema.optionalKey(TimeRecordId),
+    runningTimerId: Schema.optionalKey(TimeEntryId),
   },
   { httpApiStatus: 409 }
 ) {}
 
-export class TimeEntryExpectedError extends Schema.TaggedError<TimeEntryExpectedError>()(
-  "rpc/v1/TimeEntryExpectedError",
+export class TimerExpectedError extends Schema.TaggedError<TimerExpectedError>()(
+  "rpc/v1/TimerExpectedError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
+export class CompletedTimeEntryExpectedError extends Schema.TaggedError<CompletedTimeEntryExpectedError>()(
+  "rpc/v1/CompletedTimeEntryExpectedError",
   {},
   { httpApiStatus: 409 }
 ) {}

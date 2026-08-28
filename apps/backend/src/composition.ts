@@ -7,7 +7,7 @@ import {
   ProjectRepositoryLayer,
   SessionRepositoryLayer,
   TimeTrackingOperations,
-  TimeTrackingRepositoryLayer,
+  TimeEntryRepositoryLayer,
   WorkspaceContextResolver,
   WorkspaceMemberRepositoryLayer,
   WorkspaceOperations,
@@ -67,7 +67,7 @@ const HttpRoutesLayer = Layer.mergeAll(
 const RepositoriesLayer = Layer.mergeAll(
   SessionRepositoryLayer,
   ProjectRepositoryLayer,
-  TimeTrackingRepositoryLayer,
+  TimeEntryRepositoryLayer,
   WorkspaceRepositoryLayer,
   WorkspaceMemberRepositoryLayer,
   WorkspaceQueries.layer

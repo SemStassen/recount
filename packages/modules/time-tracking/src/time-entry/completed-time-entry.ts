@@ -1,19 +1,16 @@
-import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 import * as S from "effect/Schema";
 
 import { InvalidTimeEntryIntervalError } from "../time-tracking-errors.ts";
+import { TimeEntryFields } from "./shared.ts";
 
 const hasValidInterval = (
   timeEntry: Pick<CompletedTimeEntry, "startedAt" | "stoppedAt">
 ) => DateTime.isGreaterThanOrEqualTo(timeEntry.stoppedAt, timeEntry.startedAt);
 
-export type CompletedTimeEntry = typeof CompletedTimeEntry.Type;
-export const CompletedTimeEntry = S.TaggedStruct("CompletedTimeEntry", {
-  id: TimeEntryId,
-  workspaceMemberId: WorkspaceMemberId,
-  projectId: S.NullOr(ProjectId),
-  startedAt: S.DateTimeUtc,
+export const CompletedTimeEntry = S.Struct({
+  _tag: S.tag("CompletedTimeEntry"),
+  ...TimeEntryFields.fields,
   stoppedAt: S.DateTimeUtc,
 }).check(
   S.makeFilter((timeEntry) =>
@@ -25,6 +22,7 @@ export const CompletedTimeEntry = S.TaggedStruct("CompletedTimeEntry", {
         }
   )
 );
+export type CompletedTimeEntry = typeof CompletedTimeEntry.Type;
 
 export const makeCompletedTimeEntry = (
   timeEntry: Parameters<typeof CompletedTimeEntry.make>[0]

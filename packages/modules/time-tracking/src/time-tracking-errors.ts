@@ -20,7 +20,7 @@ export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRun
   "time-tracking/TimerAlreadyRunningError",
   {
     workspaceMemberId: WorkspaceMemberId,
-    timerId: Schema.optionalKey(TimeEntryId),
+    timerId: TimeEntryId,
   }
 ) {}
 

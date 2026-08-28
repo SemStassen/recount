@@ -1,18 +1,17 @@
-import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import type { Effect } from "effect";
+import { Struct } from "effect";
 import * as S from "effect/Schema";
 
 import type { InvalidTimeEntryIntervalError } from "../time-tracking-errors.ts";
 import type { CompletedTimeEntry } from "./completed-time-entry.ts";
 import { makeCompletedTimeEntry } from "./completed-time-entry.ts";
+import { TimeEntryFields } from "./shared.ts";
 
-export type Timer = typeof Timer.Type;
-export const Timer = S.TaggedStruct("Timer", {
-  id: TimeEntryId,
-  workspaceMemberId: WorkspaceMemberId,
-  projectId: S.NullOr(ProjectId),
-  startedAt: S.DateTimeUtc,
+export const Timer = S.Struct({
+  _tag: S.tag("Timer"),
+  ...Struct.omit(TimeEntryFields.fields, ["stoppedAt"]),
 });
+export type Timer = typeof Timer.Type;
 
 export function stopTimer(
   timer: Timer,

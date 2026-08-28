@@ -1,23 +1,21 @@
-import { generateUUID, TimeRecordId } from "@recount/kernel";
 import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import {
-  BadRequestError,
-  ForbiddenError,
-  InternalServerError,
+  CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
-  TimeEntryExpectedError,
-  TimeRecordNotFoundError,
+  TimeEntryNotFoundError,
   TimerAlreadyRunningError,
+  TimerExpectedError,
 } from "@recount/protocol/rpc/v1/errors";
 import { TimeTrackingOperations } from "@recount/runtime-server";
 import {
-  CreateTimeEntryCommand,
+  CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   StopTimerCommand,
-  UpdateTimeEntryCommand,
+  UpdateCompletedTimeEntryCommand,
 } from "@recount/time-tracking";
-import { Effect, Schema } from "effect";
+import { Effect, SchemaIssue } from "effect";
+import { HttpApiError } from "effect/unstable/httpapi";
 
 export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
   Effect.gen(function* () {
@@ -27,50 +25,49 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       "v1/time-tracking/start-timer": Effect.fn("Rpc.TimeTracking.startTimer")(
         (payload) =>
           Effect.gen(function* () {
-            const command = yield* Schema.decodeUnknownEffect(
-              StartTimerCommand
-            )({
-              id: payload.id ?? TimeRecordId.make(generateUUID()),
-              projectId: payload.projectId ?? null,
-              startedAt: payload.startedAt,
-            });
+            const command = yield* StartTimerCommand.makeEffect(payload);
 
             return yield* operations.startTimer(command);
           }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
         Effect.catchTags({
-          SchemaError: () => Effect.fail(new BadRequestError()),
-          "authorization/AuthorizationError": () =>
-            Effect.fail(new ForbiddenError()),
-          "db/DatabaseError": () => Effect.fail(new InternalServerError()),
-          "repository/Unexpected": () => Effect.fail(new InternalServerError()),
-          "time-tracking/TimerAlreadyRunningError": (error) =>
+          "time-tracking/TimerAlreadyRunningError": (e) =>
             Effect.fail(
-              new TimerAlreadyRunningError(
-                error.runningTimeRecordId === undefined
-                  ? {}
-                  : { runningTimeRecordId: error.runningTimeRecordId }
-              )
+              new TimerAlreadyRunningError({
+                runningTimerId: e.timerId,
+              })
             ),
+          "db/DatabaseError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
         })
       ),
       "v1/time-tracking/stop-timer": Effect.fn("Rpc.TimeTracking.stopTimer")(
         (payload) =>
           Effect.gen(function* () {
-            const command =
-              yield* Schema.decodeUnknownEffect(StopTimerCommand)(payload);
+            const command = yield* StopTimerCommand.makeEffect(payload);
 
             return yield* operations.stopTimer(command);
           }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
         Effect.catchTags({
-          SchemaError: () => Effect.fail(new BadRequestError()),
-          "authorization/AuthorizationError": () =>
-            Effect.fail(new ForbiddenError()),
-          "db/DatabaseError": () => Effect.fail(new InternalServerError()),
-          "repository/Unexpected": () => Effect.fail(new InternalServerError()),
+          "time-tracking/TimeEntryNotFoundError": () =>
+            Effect.fail(new TimeEntryNotFoundError()),
+          "time-tracking/TimerExpectedError": () =>
+            Effect.fail(new TimerExpectedError()),
           "time-tracking/InvalidTimeEntryIntervalError": () =>
             Effect.fail(new InvalidTimeEntryIntervalError()),
-          "time-tracking/TimerNotFoundError": () =>
-            Effect.fail(new TimeRecordNotFoundError()),
+          "authorization/AuthorizationError": () =>
+            Effect.fail(new HttpApiError.Forbidden()),
+          "db/DatabaseError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
         })
       ),
       "v1/time-tracking/create-time-entry": Effect.fn(
@@ -78,25 +75,21 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       )(
         (payload) =>
           Effect.gen(function* () {
-            const command = yield* Schema.decodeUnknownEffect(
-              CreateTimeEntryCommand
-            )({
-              id: payload.id ?? TimeRecordId.make(generateUUID()),
-              projectId: payload.projectId ?? null,
-              startedAt: payload.startedAt,
-              stoppedAt: payload.stoppedAt,
-            });
+            const command =
+              yield* CreateCompletedTimeEntryCommand.makeEffect(payload);
 
             return yield* operations.createTimeEntry(command);
           }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
         Effect.catchTags({
-          SchemaError: () => Effect.fail(new BadRequestError()),
-          "authorization/AuthorizationError": () =>
-            Effect.fail(new ForbiddenError()),
-          "db/DatabaseError": () => Effect.fail(new InternalServerError()),
-          "repository/Unexpected": () => Effect.fail(new InternalServerError()),
           "time-tracking/InvalidTimeEntryIntervalError": () =>
             Effect.fail(new InvalidTimeEntryIntervalError()),
+          "db/DatabaseError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
         })
       ),
       "v1/time-tracking/update-time-entry": Effect.fn(
@@ -104,20 +97,27 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       )(
         (payload) =>
           Effect.gen(function* () {
-            const command = yield* Schema.decodeUnknownEffect(
-              UpdateTimeEntryCommand
-            )(payload);
+            const command =
+              yield* UpdateCompletedTimeEntryCommand.makeEffect(payload);
 
             return yield* operations.updateTimeEntry(command);
           }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
         Effect.catchTags({
-          SchemaError: () => Effect.fail(new BadRequestError()),
-          "authorization/AuthorizationError": () =>
-            Effect.fail(new ForbiddenError()),
-          "db/DatabaseError": () => Effect.fail(new InternalServerError()),
-          "repository/Unexpected": () => Effect.fail(new InternalServerError()),
+          "time-tracking/TimeEntryNotFoundError": () =>
+            Effect.fail(new TimeEntryNotFoundError()),
+          "time-tracking/CompletedTimeEntryExpectedError": () =>
+            Effect.fail(new CompletedTimeEntryExpectedError()),
           "time-tracking/InvalidTimeEntryIntervalError": () =>
             Effect.fail(new InvalidTimeEntryIntervalError()),
+          "authorization/AuthorizationError": () =>
+            Effect.fail(new HttpApiError.Forbidden()),
+          "db/DatabaseError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
         })
       ),
       "v1/time-tracking/delete-time-entry": Effect.fn(
@@ -125,19 +125,22 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       )(
         (payload) =>
           Effect.gen(function* () {
-            const command = yield* Schema.decodeUnknownEffect(
-              DeleteTimeEntryCommand
-            )(payload);
+            const command = yield* DeleteTimeEntryCommand.makeEffect(payload);
 
             return yield* operations.deleteTimeEntry(command);
           }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
         Effect.catchTags({
-          SchemaError: () => Effect.fail(new BadRequestError()),
+          "time-tracking/TimeEntryNotFoundError": () =>
+            Effect.fail(new TimeEntryNotFoundError()),
           "authorization/AuthorizationError": () =>
-            Effect.fail(new ForbiddenError()),
-          "db/DatabaseError": () => Effect.fail(new InternalServerError()),
-          "repository/Unexpected": () => Effect.fail(new InternalServerError()),
-          "time-tracking/TimeEntryNotFoundError"
+            Effect.fail(new HttpApiError.Forbidden()),
+          "db/DatabaseError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
         })
       ),
     };

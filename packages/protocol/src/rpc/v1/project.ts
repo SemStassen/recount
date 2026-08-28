@@ -1,4 +1,4 @@
-import { ProjectId, WorkspaceId } from "@recount/kernel";
+import { ProjectId } from "@recount/kernel";
 import * as S from "effect/Schema";
 import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
@@ -8,7 +8,6 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Project = S.Struct({
   id: ProjectId,
-  workspaceId: WorkspaceId,
   name: S.String,
   isBillable: S.Boolean,
 }).annotate({ identifier: "RpcV1Project" });
