@@ -12,7 +12,7 @@ Recount records work performed by people within shared workspaces.
 
 **Session**: A User's authenticated interaction with Recount, independent of any Workspace.
 
-**Workspace Member**: A User's participation in exactly one Workspace and the ownership scope for that User's tracked work. In the minimum product, only its owning Workspace Member may access or discover that work. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
+**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. In the minimum product, only its owning Workspace Member may access or discover that work. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
 
