@@ -11,7 +11,6 @@
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",
     "@recount/auth": "workspace:*",
-    "@recount/authorization": "workspace:*",
     "@recount/db": "workspace:*",
     "@recount/identity": "workspace:*",
     "@recount/kernel": "workspace:*",

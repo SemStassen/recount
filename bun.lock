@@ -27,7 +27,6 @@
       "dependencies": {
         "@effect/platform-bun": "catalog:effect",
         "@recount/auth": "workspace:*",
-        "@recount/authorization": "workspace:*",
         "@recount/db": "workspace:*",
         "@recount/identity": "workspace:*",
         "@recount/kernel": "workspace:*",
@@ -88,7 +87,6 @@
       },
       "devDependencies": {
         "@effect/sql-pglite": "catalog:effect",
-        "@effect/vitest": "catalog:effect",
         "@recount/config": "workspace:*",
         "@types/pg": "^8.20.0",
         "drizzle-kit": "catalog:",
@@ -148,17 +146,6 @@
         "@recount/config": "workspace:*",
       },
     },
-    "packages/modules/authorization": {
-      "name": "@recount/authorization",
-      "dependencies": {
-        "@recount/kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-        "@recount/config": "workspace:*",
-      },
-    },
     "packages/modules/identity": {
       "name": "@recount/identity",
       "dependencies": {
@@ -176,7 +163,6 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
-        "@effect/vitest": "catalog:effect",
         "@recount/config": "workspace:*",
       },
     },
@@ -188,7 +174,6 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
-        "@effect/vitest": "catalog:effect",
         "@recount/config": "workspace:*",
       },
     },
@@ -235,7 +220,6 @@
     "packages/runtime-server": {
       "name": "@recount/runtime-server",
       "dependencies": {
-        "@recount/authorization": "workspace:*",
         "@recount/db": "workspace:*",
         "@recount/identity": "workspace:*",
         "@recount/kernel": "workspace:*",
@@ -248,7 +232,6 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
-        "@effect/vitest": "catalog:effect",
         "@recount/config": "workspace:*",
       },
     },
@@ -800,8 +783,6 @@
     "@posthog/types": ["@posthog/types@1.407.0", "", {}, "sha512-7J/aFVi7JWFt/ekGVsMFvkTcADoE9MTNf1N9cpBSMUQ/SPLiBjbg386Fzk5OlgWG/u5OemBy4wlgD7YebqeppQ=="],
 
     "@recount/auth": ["@recount/auth@workspace:packages/auth"],
-
-    "@recount/authorization": ["@recount/authorization@workspace:packages/modules/authorization"],
 
     "@recount/backend": ["@recount/backend@workspace:apps/backend"],
 

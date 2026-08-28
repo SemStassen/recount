@@ -88,9 +88,9 @@ Rules that reviews will check:
 `packages/runtime-server/src/operations/<domain>.ts`
 
 - One `<Domain>Operations` service immediately below protocol adapters. Operations are protocol-agnostic: methods take an already-materialized Command — payload→Command mapping does not happen here (ADR-0003). Per method:
-   1. Yield `WorkspaceActor`
-  2. Check permission via `Authorization.require({ permission, role })` (add permissions to `packages/modules/authorization` first)
-   3. Run the command inside `Database.withTransaction`; its repository is already Workspace-bound
+  1.  Yield `WorkspaceActor` only when the command needs trusted actor facts
+  2.  Run the command inside `Database.withTransaction`; its repository is already Workspace-bound
+  3.  Keep command-specific policy decisions in the capability module
 - Export constructors/service interfaces; do not compose Layers here — composition happens in the backend.
 
 Export both from the package root/index.
@@ -100,7 +100,7 @@ Export both from the package root/index.
 `apps/backend/src/rpc/<domain>.ts`
 
 - Handlers call exactly one operations method each (`Effect.fn("Rpc.<Domain>.<verb>")`) and own the version's payload→Command mapping: materialize the decoded protocol payload with `<Domain>Command.makeEffect(payload)` before calling operations (ADR-0003).
-- Map failures at this seam only: `SchemaError` → `BadRequestError`, `authorization/AuthorizationDeniedError` → `ForbiddenError`, `db/DatabaseError` and `repository/Unexpected` → `InternalServerError`, domain errors → their wire variants. Wire errors are hand-written in `errors.ts`; the exhaustive `catchTags` mapping is the drift guard (ADR-0003).
+- Map failures at this seam only: `SchemaError` → `BadRequestError`, capability policy denial errors → `ForbiddenError`, `db/DatabaseError` and `repository/Unexpected` → `InternalServerError`, domain errors → their wire variants. Wire errors are hand-written in `errors.ts`; the exhaustive `catchTags` mapping is the drift guard (ADR-0003).
 
 `apps/backend/src/composition.ts`
 
@@ -126,7 +126,7 @@ Manual smoke: start `vp run dev`, exercise create/update through the UI, confirm
 - [ ] Kernel IDs/primitives added and exported
 - [ ] Table + migration generated and applied
 - [ ] Module: entity, errors, repository port, commands facade, tests
-- [ ] Permissions added to `@recount/authorization`
+- [ ] Command policy added to the capability module when needed
 - [ ] Protocol: RpcGroup, wire errors, merged into `AppRpcs`
 - [ ] Runtime-server: Drizzle repository adapter, operations family
 - [ ] Backend: handlers with error mapping, composition wired

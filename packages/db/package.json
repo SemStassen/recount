@@ -10,8 +10,7 @@
     "db:generate": "bun --env-file=../../.env.local run drizzle-kit generate --config=drizzle-dev.config.ts",
     "db:migrate": "bun --env-file=../../.env.local run drizzle-kit migrate --config=drizzle-dev.config.ts",
     "db:pull": "bun --env-file=../../.env.local run drizzle-kit pull --config=drizzle-dev.config.ts",
-    "db:push": "bun --env-file=../../.env.local run drizzle-kit push --config=drizzle-dev.config.ts",
-    "test": "vp test run"
+    "db:push": "bun --env-file=../../.env.local run drizzle-kit push --config=drizzle-dev.config.ts"
   },
   "dependencies": {
     "@effect/sql-pg": "catalog:effect",
@@ -22,7 +21,6 @@
   },
   "devDependencies": {
     "@effect/sql-pglite": "catalog:effect",
-    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*",
     "@types/pg": "^8.20.0",
     "drizzle-kit": "catalog:"

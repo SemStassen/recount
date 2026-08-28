@@ -24,11 +24,7 @@ export class ProjectRpcs extends RpcGroup.make(
       isBillable: S.optionalKey(S.Boolean),
     }),
     success: Project,
-    error: S.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
+    error: S.Union([HttpApiError.BadRequest, HttpApiError.InternalServerError]),
   }),
   Rpc.make("v1/project/update", {
     payload: S.Struct({
@@ -42,7 +38,6 @@ export class ProjectRpcs extends RpcGroup.make(
     error: S.Union([
       ProjectNotFoundError,
       HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   })

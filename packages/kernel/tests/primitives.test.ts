@@ -4,7 +4,7 @@ import { Schema } from "effect";
 
 const decodeSlug = Schema.decodeUnknownSync(Slug);
 
-describe(Slug, () => {
+describe("Slug schema", () => {
   it("accepts lowercase ASCII words separated by single hyphens", () => {
     assert.strictEqual(decodeSlug("client-work-2026"), "client-work-2026");
   });

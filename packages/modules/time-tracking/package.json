@@ -6,11 +6,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./testing": "./tests/index.ts"
-  },
-  "scripts": {
-    "test": "vp test run"
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "@recount/kernel": "workspace:*",
@@ -18,7 +14,6 @@
     "effect": "catalog:effect"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }

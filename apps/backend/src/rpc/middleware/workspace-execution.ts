@@ -1,4 +1,3 @@
-import { Authorization } from "@recount/authorization";
 import { Database } from "@recount/db";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceContext } from "@recount/protocol";
@@ -9,11 +8,9 @@ import { Effect, Layer } from "effect";
 export const WorkspaceExecutionRpcMiddlewareLayer = Layer.effect(
   WorkspaceExecutionRpcMiddleware,
   Effect.gen(function* () {
-    const authorization = yield* Authorization;
     const database = yield* Database;
 
     const infrastructureLayer = Layer.mergeAll(
-      Layer.succeed(Authorization, authorization),
       Layer.succeed(Database, database)
     );
 

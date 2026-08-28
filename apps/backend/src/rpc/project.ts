@@ -19,8 +19,6 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
-        "authorization/AuthorizationDeniedError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
         "db/DatabaseError": () =>
           Effect.fail(new HttpApiError.InternalServerError()),
         "repository/Unexpected": () =>
@@ -41,8 +39,6 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
       Effect.catchTags({
         "project/ProjectNotFoundError": () =>
           Effect.fail(new ProjectNotFoundError()),
-        "authorization/AuthorizationDeniedError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
         "db/DatabaseError": () =>
           Effect.fail(new HttpApiError.InternalServerError()),
         "repository/Unexpected": () =>
