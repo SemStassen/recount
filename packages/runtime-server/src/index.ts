@@ -11,3 +11,4 @@ export { TimeEntryRepositoryLayer } from "./time-tracking/time-entry-repository.
 export { WorkspaceQueries } from "./workspace/workspace-queries.ts";
 export { WorkspaceRepositoryLayer } from "./workspace/workspace-repository.ts";
 export { WorkspaceMemberRepositoryLayer } from "./workspace-member/workspace-member-repository.ts";
+export { WorkspaceRequestLayer } from "./workspace-request-layer.ts";

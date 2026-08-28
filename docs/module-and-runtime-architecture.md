@@ -71,7 +71,7 @@ Command { id, name, isBillable }
 
 The Command type contains every generated or normalized caller-intent value needed for prediction and transport. Decoding an already-materialized Command requires those values and never resamples them. Modules do not export separate `Input` schemas.
 
-A command contains caller intent only. It does not contain trusted user identity, Workspace role, or server-derived ownership. The server derives those facts from authenticated request context and passes explicit Workspace scope beside the Command. A future runtime must do the same; scope is never client authority.
+A command contains caller intent only. It does not contain trusted user identity, Workspace role, or server-derived ownership. The server derives `WorkspaceActor` from authenticated request context and provides it to a fresh Workspace-bound execution graph. A future runtime supplies its own actor and repository graph; actor facts are never client authority on the server.
 
 ## Current mutation path and future seam
 

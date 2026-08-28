@@ -13,10 +13,10 @@ export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
       "v1/workspace/get-by-id": Effect.fn("Rpc.Workspace.getById")(
         (payload) => operations.getWorkspaceById(payload),
         Effect.catchTags({
-          "repository/Unexpected": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
           "workspace/WorkspaceNotFoundError": () =>
             Effect.fail(new WorkspaceNotFoundError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
         })
       ),
       "v1/workspace/list": Effect.fn("Rpc.Workspace.list")(

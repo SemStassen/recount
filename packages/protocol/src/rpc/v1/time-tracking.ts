@@ -10,7 +10,11 @@ import {
   TimerAlreadyRunningError,
   TimerExpectedError,
 } from "./errors.ts";
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import {
+  SessionRpcMiddleware,
+  WorkspaceExecutionRpcMiddleware,
+  WorkspaceRpcMiddleware,
+} from "./middleware.ts";
 
 const Timer = Schema.TaggedStruct("Timer", {
   id: TimeEntryId,
@@ -100,5 +104,6 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     ]),
   })
 )
+  .middleware(WorkspaceExecutionRpcMiddleware)
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

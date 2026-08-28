@@ -2,9 +2,9 @@ import { Database, timeEntriesTable } from "@recount/db";
 import {
   RepositoryError,
   TimeEntryId,
+  WorkspaceActor,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { WorkspaceContext } from "@recount/protocol";
 import {
   TimeEntryNotFoundError,
   TimeEntryRepository,
@@ -21,7 +21,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const workspaceContext = yield* WorkspaceContext;
+    const workspaceActor = yield* WorkspaceActor;
 
     const findTimeEntryById = SqlSchema.findOneOption({
       Request: TimeEntryId,
@@ -33,7 +33,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntryId),
-              eq(timeEntriesTable.workspaceId, workspaceContext.workspace.id)
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
           .limit(1)
@@ -50,7 +50,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           .from(timeEntriesTable)
           .where(
             and(
-              eq(timeEntriesTable.workspaceId, workspaceContext.workspace.id),
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(timeEntriesTable.workspaceMemberId, workspaceMemberId),
               isNull(timeEntriesTable.stoppedAt)
             )
@@ -68,7 +68,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           .insert(timeEntriesTable)
           .values({
             ...timeRecord,
-            workspaceId: workspaceContext.workspace.id,
+            workspaceId: workspaceActor.workspaceId,
           })
           .returning()
           .execute(),
@@ -88,7 +88,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntry.id),
-              eq(timeEntriesTable.workspaceId, workspaceContext.workspace.id),
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(
                 timeEntriesTable.workspaceMemberId,
                 timeEntry.workspaceMemberId
@@ -108,7 +108,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntry.id),
-              eq(timeEntriesTable.workspaceId, workspaceContext.workspace.id),
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(
                 timeEntriesTable.workspaceMemberId,
                 timeEntry.workspaceMemberId

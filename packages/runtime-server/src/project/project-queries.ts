@@ -1,7 +1,7 @@
 import { Database, projectsTable } from "@recount/db";
+import { WorkspaceActor } from "@recount/kernel";
 import type { RepositoryError } from "@recount/kernel";
 import { Project } from "@recount/project";
-import { WorkspaceContext } from "@recount/protocol";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
@@ -24,7 +24,7 @@ export class ProjectQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const workspaceContext = yield* WorkspaceContext;
+      const workspaceActor = yield* WorkspaceActor;
 
       const listProjects = SqlSchema.findAll({
         Request: Schema.Void,
@@ -33,7 +33,7 @@ export class ProjectQueries extends Context.Service<
           database.drizzle
             .select()
             .from(projectsTable)
-            .where(eq(projectsTable.workspaceId, workspaceContext.workspace.id))
+            .where(eq(projectsTable.workspaceId, workspaceActor.workspaceId))
             .execute(),
       });
 

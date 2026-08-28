@@ -1,11 +1,11 @@
 import { Authorization, Permissions } from "@recount/authorization";
 import { Database } from "@recount/db";
+import { WorkspaceActor } from "@recount/kernel";
 import type {
   CreateProjectCommand,
   UpdateProjectCommand,
 } from "@recount/project";
 import { ProjectCommands } from "@recount/project";
-import { WorkspaceContext } from "@recount/protocol";
 import { Context, Effect, Layer } from "effect";
 
 export class ProjectOperations extends Context.Service<ProjectOperations>()(
@@ -19,11 +19,11 @@ export class ProjectOperations extends Context.Service<ProjectOperations>()(
       return {
         createProject: (command: CreateProjectCommand) =>
           Effect.gen(function* () {
-            const workspace = yield* WorkspaceContext;
+            const workspaceActor = yield* WorkspaceActor;
 
             yield* authorization.require({
               permission: Permissions.Project.Create,
-              role: workspace.workspaceMember.role,
+              role: workspaceActor.role,
             });
 
             return yield* database.withTransaction(
@@ -32,11 +32,11 @@ export class ProjectOperations extends Context.Service<ProjectOperations>()(
           }),
         updateProject: (command: UpdateProjectCommand) =>
           Effect.gen(function* () {
-            const workspace = yield* WorkspaceContext;
+            const workspaceActor = yield* WorkspaceActor;
 
             yield* authorization.require({
               permission: Permissions.Project.Update,
-              role: workspace.workspaceMember.role,
+              role: workspaceActor.role,
             });
 
             return yield* database.withTransaction(

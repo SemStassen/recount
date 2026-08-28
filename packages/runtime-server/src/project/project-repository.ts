@@ -1,11 +1,10 @@
 import { Database, projectsTable } from "@recount/db";
-import { ProjectId, RepositoryError } from "@recount/kernel";
+import { ProjectId, RepositoryError, WorkspaceActor } from "@recount/kernel";
 import {
   Project,
   ProjectNotFoundError,
   ProjectRepository,
 } from "@recount/project";
-import { WorkspaceContext } from "@recount/protocol";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
@@ -16,7 +15,7 @@ export const ProjectRepositoryLayer = Layer.effect(
   ProjectRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const workspaceContext = yield* WorkspaceContext;
+    const workspaceActor = yield* WorkspaceActor;
 
     const findProjectById = SqlSchema.findOneOption({
       Request: ProjectId,
@@ -28,7 +27,7 @@ export const ProjectRepositoryLayer = Layer.effect(
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceContext.workspace.id)
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
           .limit(1)
@@ -44,7 +43,7 @@ export const ProjectRepositoryLayer = Layer.effect(
           .insert(projectsTable)
           .values({
             ...project,
-            workspaceId: workspaceContext.workspace.id,
+            workspaceId: workspaceActor.workspaceId,
           })
           .onConflictDoNothing({ target: projectsTable.id })
           .returning()
@@ -67,7 +66,23 @@ export const ProjectRepositoryLayer = Layer.effect(
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceContext.workspace.id)
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .returning()
+          .execute(),
+    });
+
+    const deleteProject = SqlSchema.findOne({
+      Request: ProjectId,
+      Result: Project,
+      execute: (projectId) =>
+        database.drizzle
+          .delete(projectsTable)
+          .where(
+            and(
+              eq(projectsTable.id, projectId),
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
           .returning()
@@ -96,6 +111,14 @@ export const ProjectRepositoryLayer = Layer.effect(
             isBillable: project.isBillable,
           },
         }).pipe(
+          mapFindOneErrors({
+            onEmptyResult: () =>
+              new ProjectNotFoundError({ projectId: project.id }),
+          })
+        );
+      }),
+      delete: Effect.fn("ProjectRepository.delete")(function* (project) {
+        yield* deleteProject(project.id).pipe(
           mapFindOneErrors({
             onEmptyResult: () =>
               new ProjectNotFoundError({ projectId: project.id }),
