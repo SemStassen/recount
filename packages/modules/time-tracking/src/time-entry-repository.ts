@@ -14,8 +14,8 @@ export const TimeEntryRow = S.Struct({
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: S.NullOr(ProjectId),
-  startedAt: S.DateTimeUtc,
-  stoppedAt: S.NullOr(S.DateTimeUtc),
+  startedAt: S.DateTimeUtcFromDate,
+  stoppedAt: S.NullOr(S.DateTimeUtcFromDate),
 });
 export type TimeEntryRow = typeof TimeEntryRow.Type;
 
