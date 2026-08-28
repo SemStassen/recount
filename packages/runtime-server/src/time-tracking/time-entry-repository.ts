@@ -5,30 +5,16 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import { WorkspaceContext } from "@recount/protocol";
-import type { TimeEntry, Timer } from "@recount/time-tracking";
 import {
-  isTimer,
   TimeEntryNotFoundError,
   TimeEntryRepository,
+  TimeEntryRow,
 } from "@recount/time-tracking";
 import { and, eq, isNull } from "drizzle-orm";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "../sql-errors.ts";
-import { TimeEntryRow } from "./time-entry-row.ts";
-
-const wrongVariantError = (expected: "Timer") =>
-  new RepositoryError.Unexpected({
-    cause: `Expected ${expected} from the Time Record repository`,
-  });
-
-const expectTimer = (
-  timeEntry: TimeEntry
-): Effect.Effect<Timer, RepositoryError.Unexpected> =>
-  isTimer(timeEntry)
-    ? Effect.succeed(timeEntry)
-    : Effect.fail(wrongVariantError("Timer"));
 
 export const TimeEntryRepositoryLayer = Layer.effect(
   TimeEntryRepository,
@@ -159,18 +145,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
       }),
       findTimer: Effect.fn("TimeEntryRepository.findTimer")(
         function* (workspaceMemberId) {
-          return yield* findTimer(workspaceMemberId).pipe(
-            mapSqlSchemaErrors,
-            Effect.flatMap(
-              Option.match({
-                onNone: () => Effect.succeed(Option.none()),
-                onSome: (timeEntry) =>
-                  expectTimer(timeEntry).pipe(
-                    Effect.map((timer) => Option.some(timer))
-                  ),
-              })
-            )
-          );
+          return yield* findTimer(workspaceMemberId).pipe(mapSqlSchemaErrors);
         }
       ),
       findById: Effect.fn("TimeEntryRepository.findById")(
