@@ -1,7 +1,7 @@
 /* oxlint-disable oxc/no-barrel-file -- Preserve namespaces */
 
-export type { WorkspaceActorShape } from "./actors.ts";
-export { WorkspaceActor } from "./actors.ts";
+export type { SessionActorShape, WorkspaceActorShape } from "./actors.ts";
+export { SessionActor, WorkspaceActor } from "./actors.ts";
 
 export * as RepositoryError from "./repository-error.ts";
 

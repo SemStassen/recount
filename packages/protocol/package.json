@@ -6,7 +6,6 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/index.ts",
     "./rpc/v1": "./src/rpc/v1/index.ts",
     "./rpc/v1/errors": "./src/rpc/v1/errors.ts",
     "./rpc/v1/middleware": "./src/rpc/v1/middleware.ts"

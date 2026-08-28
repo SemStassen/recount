@@ -1,12 +1,28 @@
 import { Context } from "effect";
 
-import type { WorkspaceId, WorkspaceMemberId } from "./ids.ts";
+import type {
+  SessionId,
+  UserId,
+  WorkspaceId,
+  WorkspaceMemberId,
+} from "./ids.ts";
 import type { WorkspaceRole } from "./primitives.ts";
 
+export interface SessionActorShape {
+  readonly sessionId: SessionId;
+  readonly userId: UserId;
+  readonly userFullName: string;
+}
+
+export class SessionActor extends Context.Service<
+  SessionActor,
+  SessionActorShape
+>()("@recount/kernel/SessionActor") {}
+
 export interface WorkspaceActorShape {
-  workspaceId: WorkspaceId;
-  workspaceMemberId: WorkspaceMemberId;
-  role: WorkspaceRole;
+  readonly workspaceId: WorkspaceId;
+  readonly workspaceMemberId: WorkspaceMemberId;
+  readonly role: WorkspaceRole;
 }
 
 export class WorkspaceActor extends Context.Service<

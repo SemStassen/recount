@@ -1,12 +1,11 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
-import type { RepositoryError } from "@recount/kernel";
+import type { RepositoryError, WorkspaceActorShape } from "@recount/kernel";
 import {
   UserId,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
-import type { WorkspaceContextShape } from "@recount/protocol";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
@@ -18,26 +17,26 @@ export class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAcce
   { workspaceId: WorkspaceId }
 ) {}
 
-interface WorkspaceContextResolverShape {
+interface WorkspaceActorResolverShape {
   readonly resolve: (params: {
     readonly userId: UserId;
     readonly workspaceId: WorkspaceId;
   }) => Effect.Effect<
-    WorkspaceContextShape,
+    WorkspaceActorShape,
     WorkspaceAccessDeniedError | RepositoryError.Unexpected
   >;
 }
 
-export class WorkspaceContextResolver extends Context.Service<
-  WorkspaceContextResolver,
-  WorkspaceContextResolverShape
->()("@recount/runtime-server/WorkspaceContextResolver") {
+export class WorkspaceActorResolver extends Context.Service<
+  WorkspaceActorResolver,
+  WorkspaceActorResolverShape
+>()("@recount/runtime-server/WorkspaceActorResolver") {
   static readonly layer = Layer.effect(
-    WorkspaceContextResolver,
+    WorkspaceActorResolver,
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const findWorkspaceContext = SqlSchema.findOneOption({
+      const findWorkspaceActor = SqlSchema.findOneOption({
         Request: Schema.Struct({
           userId: UserId,
           workspaceId: WorkspaceId,
@@ -69,12 +68,12 @@ export class WorkspaceContextResolver extends Context.Service<
             .execute(),
       });
 
-      return WorkspaceContextResolver.of({
-        resolve: Effect.fn("WorkspaceContextResolver.resolve")(function* ({
+      return WorkspaceActorResolver.of({
+        resolve: Effect.fn("WorkspaceActorResolver.resolve")(function* ({
           userId,
           workspaceId,
         }) {
-          const resolved = yield* findWorkspaceContext({
+          const resolved = yield* findWorkspaceActor({
             userId,
             workspaceId,
           }).pipe(Effect.mapError(mapUnexpectedError));
@@ -86,13 +85,9 @@ export class WorkspaceContextResolver extends Context.Service<
           }
 
           return {
-            workspace: {
-              id: resolved.value.workspaceId,
-            },
-            workspaceMember: {
-              id: resolved.value.workspaceMemberId,
-              role: resolved.value.role,
-            },
+            workspaceId: resolved.value.workspaceId,
+            workspaceMemberId: resolved.value.workspaceMemberId,
+            role: resolved.value.role,
           };
         }),
       });

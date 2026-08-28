@@ -1,8 +1,7 @@
 import { Database } from "@recount/db";
 import { SessionRepository } from "@recount/identity";
-import { generateUUID, WorkspaceMemberId } from "@recount/kernel";
+import { generateUUID, SessionActor, WorkspaceMemberId } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
-import { SessionContext } from "@recount/protocol";
 import type { CreateWorkspaceCommand } from "@recount/workspace";
 import {
   Workspace,
@@ -32,12 +31,12 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
       return {
         getWorkspaceById: Effect.fn("WorkspaceOperations.getWorkspaceById")(
           function* ({ workspaceId }: { readonly workspaceId: WorkspaceId }) {
-            const session = yield* SessionContext;
+            const session = yield* SessionActor;
 
             const workspace = yield* workspaceQueries
               .findByIdForUser({
                 workspaceId,
-                userId: session.user.id,
+                userId: session.userId,
               })
               .pipe(
                 Effect.flatMap(
@@ -54,14 +53,14 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
         ),
         listWorkspaces: Effect.fn("WorkspaceOperations.listWorkspaces")(
           function* () {
-            const session = yield* SessionContext;
+            const session = yield* SessionActor;
 
-            return yield* workspaceQueries.listForUser(session.user.id);
+            return yield* workspaceQueries.listForUser(session.userId);
           }
         ),
         createWorkspace: (command: CreateWorkspaceCommand) =>
           Effect.gen(function* () {
-            const session = yield* SessionContext;
+            const session = yield* SessionActor;
 
             return yield* database.withTransaction(
               Effect.gen(function* () {
@@ -69,7 +68,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                   Workspace.make(command)
                 );
 
-                const userFullName = session.user.fullName;
+                const { userFullName } = session;
                 const username = WorkspaceMemberUsername.make(
                   userFullName.trim().split(/\s+/u)[0] ?? userFullName
                 );
@@ -78,15 +77,15 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                   workspaceId: workspace.id,
                   workspaceMember: WorkspaceMember.make({
                     id: WorkspaceMemberId.make(generateUUID()),
-                    userId: session.user.id,
+                    userId: session.userId,
                     role: "owner",
                     username,
                   }),
                 });
 
                 yield* sessionRepo.setLastActiveWorkspace({
-                  id: session.session.id,
-                  userId: session.user.id,
+                  id: session.sessionId,
+                  userId: session.userId,
                   workspaceId: workspace.id,
                 });
 

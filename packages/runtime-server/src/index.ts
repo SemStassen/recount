@@ -2,9 +2,9 @@ export { ProjectOperations } from "./operations/project.ts";
 export { TimeTrackingOperations } from "./operations/time-tracking.ts";
 export { WorkspaceOperations } from "./operations/workspace.ts";
 export {
-  WorkspaceContextResolver,
+  WorkspaceActorResolver,
   WorkspaceAccessDeniedError,
-} from "./auth/workspace-context-resolver.ts";
+} from "./auth/workspace-actor-resolver.ts";
 export { SessionRepositoryLayer } from "./identity/session-repository.ts";
 export { ProjectRepositoryLayer } from "./project/project-repository.ts";
 export { TimeEntryRepositoryLayer } from "./time-tracking/time-entry-repository.ts";
@@ -12,6 +12,6 @@ export { WorkspaceQueries } from "./workspace/workspace-queries.ts";
 export { WorkspaceRepositoryLayer } from "./workspace/workspace-repository.ts";
 export { WorkspaceMemberRepositoryLayer } from "./workspace-member/workspace-member-repository.ts";
 export {
-  WorkspaceRequestLayer,
+  WorkspaceExecutionLayer,
   type WorkspaceExecutionServices,
-} from "./workspace-request-layer.ts";
+} from "./workspace-execution-layer.ts";
