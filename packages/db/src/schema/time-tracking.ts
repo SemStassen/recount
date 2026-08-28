@@ -18,15 +18,9 @@ export const timeEntriesTable = pgTable(
   {
     ...primaryIdColumn(),
     // References
-    workspaceId: uuid("workspace_id")
-      .references(() => workspacesTable.id, { onDelete: "cascade" })
-      .notNull(),
-    workspaceMemberId: uuid("workspace_member_id")
-      .references(() => workspaceMembersTable.id, { onDelete: "cascade" })
-      .notNull(),
-    projectId: uuid("project_id").references(() => projectsTable.id, {
-      onDelete: "set null",
-    }),
+    workspaceId: uuid("workspace_id").notNull(),
+    workspaceMemberId: uuid("workspace_member_id").notNull(),
+    projectId: uuid("project_id"),
     // Columns
     startedAt: timestamp("started_at", {
       withTimezone: true,
@@ -40,15 +34,28 @@ export const timeEntriesTable = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "time_entry_project_workspace_fk",
+      name: "time_entries_workspace_id_fkey",
+      columns: [table.workspaceId],
+      foreignColumns: [workspacesTable.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "time_entries_project_id_workspace_id_fkey",
       columns: [table.projectId, table.workspaceId],
       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
     }).onDelete("no action"),
-    uniqueIndex("time_entry_one_running_timer_per_member")
+    foreignKey({
+      name: "time_entries_workspace_member_id_workspace_id_fkey",
+      columns: [table.workspaceMemberId, table.workspaceId],
+      foreignColumns: [
+        workspaceMembersTable.id,
+        workspaceMembersTable.workspaceId,
+      ],
+    }).onDelete("cascade"),
+    uniqueIndex("time_entries_one_running_per_member_idx")
       .on(table.workspaceMemberId)
       .where(isNull(table.stoppedAt)),
     check(
-      "time_entry_valid_range",
+      "time_entries_valid_range_check",
       sql`${table.stoppedAt} is null or ${table.stoppedAt} >= ${table.startedAt}`
     ),
   ]
