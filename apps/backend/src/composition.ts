@@ -15,7 +15,6 @@ import type { RpcGroup } from "effect/unstable/rpc";
 
 import { BetterAuthRoutesLayer } from "./routes/better-auth.ts";
 import { SessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
-import { WorkspaceExecutionRpcMiddlewareLayer } from "./rpc/middleware/workspace-execution.ts";
 import { WorkspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { ProjectsRpcHandlersLayer } from "./rpc/project.ts";
 import { TimeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
@@ -30,8 +29,7 @@ const RpcImplementationsLayer = Layer.mergeAll(
   TimeTrackingRpcHandlersLayer,
   WorkspacesRpcHandlersLayer,
   SessionRpcMiddlewareLayer,
-  WorkspaceRpcMiddlewareLayer,
-  WorkspaceExecutionRpcMiddlewareLayer
+  WorkspaceRpcMiddlewareLayer
 );
 
 const BackendRpcRoutesLayer = RpcServer.layerHttp<

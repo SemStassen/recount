@@ -4,11 +4,7 @@ import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
 
 import { ProjectNotFoundError } from "./errors.ts";
-import {
-  SessionRpcMiddleware,
-  WorkspaceExecutionRpcMiddleware,
-  WorkspaceRpcMiddleware,
-} from "./middleware.ts";
+import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Project = S.Struct({
   id: ProjectId,
@@ -42,6 +38,5 @@ export class ProjectRpcs extends RpcGroup.make(
     ]),
   })
 )
-  .middleware(WorkspaceExecutionRpcMiddleware)
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}
