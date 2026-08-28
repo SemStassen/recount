@@ -54,9 +54,9 @@ Files, in dependency order:
 
 | File | Contents |
 | --- | --- |
-| `<domain>.ts` | Explicit domain entity schemas built with `Schema.Struct`, or `Schema.TaggedStruct` only when the entity participates in a tagged union. Define sparse `<Domain>Patch` schemas explicitly and reuse entity fields such as `<Domain>.fields.name`. Complete-entity invariants use schema `check` filters. Pure transitions merge patches before constructing the checked entity. Include transition helpers and the scope type (`<Domain>Scope`). |
+| `<domain>.ts` | Explicit domain entity schemas built with `Schema.Struct`, or `Schema.TaggedStruct` only when the entity participates in a tagged union. Define sparse `<Domain>Patch` schemas explicitly and reuse entity fields such as `<Domain>.fields.name`. Complete-entity invariants use schema `check` filters. Pure transitions merge patches before constructing the checked entity. |
 | `<domain>-errors.ts` | Named error classes extending `Schema.TaggedError`, tag format `"domain/DomainErrorName"` |
-| `<domain>-repository.service.ts` | The **command-side** repository port (ADR-0004): `Context.Service` with an explicit shape interface. Writes plus transactional `findById` decision reads only — no caller-facing reads, those live in runtime layers. Named domain errors + `RepositoryError.Unexpected` only; no authorization errors; every method takes explicit `scope`. A shared decision is consumed by the `<Domain>Commands` Facade; a server-only write with no decision stays in its runtime operation. |
+| `<domain>-repository.service.ts` | The **command-side** repository port (ADR-0004): `Context.Service` with an explicit shape interface. Writes plus transactional `findById` decision reads only — no caller-facing reads, those live in runtime layers. Named domain errors + `RepositoryError.Unexpected` only; no authorization errors. Runtime adapters bind the verified tenant partition when they construct the repository. A shared decision is consumed by the `<Domain>Commands` Facade; a server-only write with no decision stays in its runtime operation. |
 | `<domain>-commands.ts` | Direct command schemas (`Create<Domain>Command`, `Update<Domain>Command`; there is no one-property operation wrapper or module-level `Input`) and the `<Domain>Commands` facade. Derive related command fields from the entity schema, such as `name: Project.fields.name`, and attach generated IDs and other constructor defaults here. The `Context.Service` exposes one `layer`: it yields the repository port and implements semantic methods as small transaction scripts. Callers provide the repository adapter through the Layer, then yield the command Facade. |
 | `index.ts` | Public surface only: entity, commands, operation values (`Command` schemas), errors, repository port |
 
@@ -64,7 +64,7 @@ Rules that reviews will check:
 
 - Modules export only materialized `Command` schemas; callers receive decoded protocol payloads and materialize via `Command.makeEffect`. See ADR-0003.
 - Unknown payloads and persisted rows decode through schemas. A complete entity invariant belongs in the entity's checked schema; add one entity smart constructor returning a tagged domain error only when a valid materialized command can violate that invariant and callers need to recover from it. Rules requiring current facts, scope, or another capability belong in command workflows. Do not introduce a shared validation abstraction.
-- Commands accept `{ scope, command }`; they never read execution context (`WorkspaceContext`, auth) — that belongs to operations.
+- Commands accept caller-intent Commands only. A shared decision may read the runtime-provided `WorkspaceActor` for actor-owned facts; commands never carry trusted authority or tenant scope.
 - No decide, no facade (ADR-0004): a facade method whose body only forwards to the repository gets deleted — callers use the appropriate seam directly.
 - Tests in `tests/<domain>.test.ts` cover command decisions against an in-memory repository adapter.
 
@@ -75,22 +75,22 @@ Rules that reviews will check:
 - Add `<domain>.ts`: one `RpcGroup` named `<Domain>Rpcs`, procedures `"v1/<domain>/<verb>"`.
 - Payloads/success use strict schemas annotated with `identifier: "RpcV1<Domain>"`. While no client runtime exists, V1 create-style payloads may omit entity IDs and handlers materialize them on the server. Require IDs only when a future client runtime passes ADR-0005's re-entry conditions; Workspace remains server-generated — see ADR-0003 and ADR-0005.
 - Errors come from `errors.ts`: add wire variants of your domain errors there (tag `"rpc/v1/<DomainErrorName>"`). Wire errors expose only recovery-relevant data — no IDs already present in the request.
-- Attach `WorkspaceRpcMiddleware` and `SessionRpcMiddleware`.
+- Attach `WorkspaceExecutionRpcMiddleware`, `WorkspaceRpcMiddleware`, and `SessionRpcMiddleware` for Workspace-selected capabilities.
 - Merge the group into `AppRpcs` in `rpc/v1/index.ts`.
 
 ## 5. Runtime-server adapters
 
 `packages/runtime-server/src/<domain>/`
 
-- `<domain>-repository.ts`: implement the module's **command-side** repository port with Drizzle + `SqlSchema`. Always filter by `scope.workspaceId` alongside the entity id; use `.for("update")` on decision reads; map SQL conflicts/misses to the named domain errors via `mapFindOneError` / `mapUnexpectedError` from `../sql-errors.ts`. Export a `Layer` (e.g. `ProjectRepositoryLayer`).
+- `<domain>-repository.ts`: implement the module's **command-side** repository port with Drizzle + `SqlSchema`. Close over the verified Workspace partition in the request Layer and always retain its `workspace_id` predicate alongside the entity id; use `.for("update")` on decision reads; map SQL conflicts/misses to the named domain errors via `mapFindOneError` / `mapUnexpectedError` from `../sql-errors.ts`. Export a `Layer` (e.g. `ProjectRepositoryLayer`).
 - `<domain>-queries.ts`: the required home for **all** caller-facing reads (membership resolution, listing, browse, search, report) — shaped for API needs and implemented with Drizzle + `SqlSchema` here, not in the module (ADR-0004). Inline `SqlSchema` reads must not appear in `operations/<domain>.ts`.
 
 `packages/runtime-server/src/operations/<domain>.ts`
 
 - One `<Domain>Operations` service immediately below protocol adapters. Operations are protocol-agnostic: methods take an already-materialized Command — payload→Command mapping does not happen here (ADR-0003). Per method:
-  1. Yield `WorkspaceContext`
+   1. Yield `WorkspaceActor`
   2. Check permission via `Authorization.require({ permission, role })` (add permissions to `packages/modules/authorization` first)
-  3. Derive explicit workspace scope and run the command inside `Database.withTransaction`
+   3. Run the command inside `Database.withTransaction`; its repository is already Workspace-bound
 - Export constructors/service interfaces; do not compose Layers here — composition happens in the backend.
 
 Export both from the package root/index.

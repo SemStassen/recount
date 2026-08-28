@@ -1,20 +1,14 @@
 import { BetterAuth } from "@recount/auth";
 import { Authorization } from "@recount/authorization";
-import { ProjectCommands } from "@recount/project";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import {
-  ProjectOperations,
-  ProjectRepositoryLayer,
   SessionRepositoryLayer,
-  TimeTrackingOperations,
-  TimeEntryRepositoryLayer,
   WorkspaceContextResolver,
   WorkspaceMemberRepositoryLayer,
   WorkspaceOperations,
   WorkspaceQueries,
   WorkspaceRepositoryLayer,
 } from "@recount/runtime-server";
-import { TimeTrackingCommands } from "@recount/time-tracking";
 import { Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/unstable/http";
 import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
@@ -22,6 +16,7 @@ import type { RpcGroup } from "effect/unstable/rpc";
 
 import { BetterAuthRoutesLayer } from "./routes/better-auth.ts";
 import { SessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
+import { WorkspaceExecutionRpcMiddlewareLayer } from "./rpc/middleware/workspace-execution.ts";
 import { WorkspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { ProjectsRpcHandlersLayer } from "./rpc/project.ts";
 import { TimeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
@@ -36,7 +31,8 @@ const RpcImplementationsLayer = Layer.mergeAll(
   TimeTrackingRpcHandlersLayer,
   WorkspacesRpcHandlersLayer,
   SessionRpcMiddlewareLayer,
-  WorkspaceRpcMiddlewareLayer
+  WorkspaceRpcMiddlewareLayer,
+  WorkspaceExecutionRpcMiddlewareLayer
 );
 
 const BackendRpcRoutesLayer = RpcServer.layerHttp<
@@ -66,32 +62,20 @@ const HttpRoutesLayer = Layer.mergeAll(
 
 const RepositoriesLayer = Layer.mergeAll(
   SessionRepositoryLayer,
-  ProjectRepositoryLayer,
-  TimeEntryRepositoryLayer,
   WorkspaceRepositoryLayer,
   WorkspaceMemberRepositoryLayer,
   WorkspaceQueries.layer
 );
 
-const CommandsLayer = Layer.mergeAll(
-  ProjectCommands.layer,
-  TimeTrackingCommands.layer
-);
-
-const OperationsLayer = Layer.mergeAll(
-  ProjectOperations.layer,
-  TimeTrackingOperations.layer,
-  WorkspaceOperations.layer
-).pipe(
-  Layer.provide(CommandsLayer),
-  Layer.provide(Authorization.layer),
+const OperationsLayer = WorkspaceOperations.layer.pipe(
   Layer.provide(RepositoriesLayer)
 );
 
 const MainLayer = Layer.mergeAll(
   BetterAuth.layer,
   OperationsLayer,
-  WorkspaceContextResolver.layer
+  WorkspaceContextResolver.layer,
+  Authorization.layer
 );
 
 export const BackendLayer = HttpRoutesLayer.pipe(Layer.provide(MainLayer));
