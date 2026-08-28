@@ -17,8 +17,8 @@ export class WorkspaceRpcs extends RpcGroup.make(
     payload: Schema.Struct({ workspaceId: WorkspaceId }),
     success: Workspace,
     error: Schema.Union([
-      HttpApiError.InternalServerError,
       WorkspaceNotFoundError,
+      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/workspace/list", {

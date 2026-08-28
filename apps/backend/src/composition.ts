@@ -1,5 +1,4 @@
 import { BetterAuth } from "@recount/auth";
-import { Authorization } from "@recount/authorization";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import {
   SessionRepositoryLayer,
@@ -74,8 +73,7 @@ const OperationsLayer = WorkspaceOperations.layer.pipe(
 const MainLayer = Layer.mergeAll(
   BetterAuth.layer,
   OperationsLayer,
-  WorkspaceContextResolver.layer,
-  Authorization.layer
+  WorkspaceContextResolver.layer
 );
 
 export const BackendLayer = HttpRoutesLayer.pipe(Layer.provide(MainLayer));
