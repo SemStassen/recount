@@ -1,34 +1,63 @@
-import type {
-  RepositoryError,
-  TimeEntryId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import type { RepositoryError } from "@recount/kernel";
+import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
+import * as S from "effect/Schema";
 
+import { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 import type { TimeEntry } from "./time-entry/time-entry.ts";
-import type { Timer } from "./time-entry/timer.ts";
+import { isTimer } from "./time-entry/time-entry.ts";
+import { Timer } from "./time-entry/timer.ts";
 import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
+
+export const TimeEntryRow = S.Struct({
+  id: TimeEntryId,
+  workspaceMemberId: WorkspaceMemberId,
+  projectId: S.NullOr(ProjectId),
+  startedAt: S.DateTimeUtc,
+  stoppedAt: S.NullOr(S.DateTimeUtc),
+});
+export type TimeEntryRow = typeof TimeEntryRow.Type;
+
+export function timeEntryFromRow(row: TimeEntryRow): TimeEntry {
+  if (row.stoppedAt === null) {
+    return Timer.make(row);
+  }
+
+  const { stoppedAt } = row;
+
+  return CompletedTimeEntry.make({
+    ...row,
+    stoppedAt,
+  });
+}
+
+export function timeEntryToRow(timeEntry: TimeEntry): TimeEntryRow {
+  return TimeEntryRow.make({
+    ...timeEntry,
+    stoppedAt: isTimer(timeEntry) ? null : timeEntry.stoppedAt,
+  });
+}
 
 interface TimeEntryRepositoryShape {
   readonly insert: (
-    timeEntry: TimeEntry
-  ) => Effect.Effect<TimeEntry, RepositoryError.Unexpected>;
+    row: TimeEntryRow
+  ) => Effect.Effect<TimeEntryRow, RepositoryError.Unexpected>;
   readonly update: (
-    timeEntry: TimeEntry
+    row: TimeEntryRow
   ) => Effect.Effect<
-    TimeEntry,
+    TimeEntryRow,
     TimeEntryNotFoundError | RepositoryError.Unexpected
   >;
   readonly delete: (
-    timeEntry: TimeEntry
+    timeEntry: TimeEntryRow
   ) => Effect.Effect<void, TimeEntryNotFoundError | RepositoryError.Unexpected>;
   readonly findTimer: (
     workspaceMemberId: WorkspaceMemberId
-  ) => Effect.Effect<Option.Option<Timer>, RepositoryError.Unexpected>;
+  ) => Effect.Effect<Option.Option<TimeEntryRow>, RepositoryError.Unexpected>;
   readonly findById: (
     timeEntryId: TimeEntryId
-  ) => Effect.Effect<Option.Option<TimeEntry>, RepositoryError.Unexpected>;
+  ) => Effect.Effect<Option.Option<TimeEntryRow>, RepositoryError.Unexpected>;
 }
 
 export class TimeEntryRepository extends Context.Service<

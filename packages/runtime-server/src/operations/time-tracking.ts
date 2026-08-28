@@ -1,10 +1,10 @@
 import { Database } from "@recount/db";
 import type {
-  CreateTimeEntryCommand,
+  CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   StopTimerCommand,
-  UpdateTimeEntryCommand,
+  UpdateCompletedTimeEntryCommand,
 } from "@recount/time-tracking";
 import { TimeTrackingCommands } from "@recount/time-tracking";
 import { Context, Effect, Layer } from "effect";
@@ -27,16 +27,16 @@ export class TimeTrackingOperations extends Context.Service<TimeTrackingOperatio
           Effect.gen(function* () {
             return yield* database.withTransaction(commands.stopTimer(command));
           }),
-        createTimeEntry: (command: CreateTimeEntryCommand) =>
+        createTimeEntry: (command: CreateCompletedTimeEntryCommand) =>
           Effect.gen(function* () {
             return yield* database.withTransaction(
-              commands.createTimeEntry(command)
+              commands.createCompletedTimeEntry(command)
             );
           }),
-        updateTimeEntry: (command: UpdateTimeEntryCommand) =>
+        updateTimeEntry: (command: UpdateCompletedTimeEntryCommand) =>
           Effect.gen(function* () {
             return yield* database.withTransaction(
-              commands.updateTimeEntry(command)
+              commands.updateCompletedTimeEntry(command)
             );
           }),
         deleteTimeEntry: (command: DeleteTimeEntryCommand) =>

@@ -7,7 +7,11 @@ import {
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 
 import { TimeTrackingPolicy } from "./policy.ts";
-import { TimeEntryRepository } from "./time-entry-repository.ts";
+import {
+  timeEntryFromRow,
+  timeEntryToRow,
+  TimeEntryRepository,
+} from "./time-entry-repository.ts";
 import {
   CompletedTimeEntry,
   CompletedTimeEntryPatch,
@@ -136,9 +140,9 @@ export class TimeTrackingCommands extends Context.Service<
 
       const timeEntryRepo = yield* TimeEntryRepository;
 
-      const requireCompletedTimeEntry = (timeEntryId: TimeEntryId) =>
+      const requireTimeEntry = (timeEntryId: TimeEntryId) =>
         Effect.gen(function* () {
-          const record = yield* timeEntryRepo.findById(timeEntryId).pipe(
+          const row = yield* timeEntryRepo.findById(timeEntryId).pipe(
             Effect.flatMap(
               Option.match({
                 onNone: () =>
@@ -152,64 +156,64 @@ export class TimeTrackingCommands extends Context.Service<
             )
           );
 
-          if (!isCompletedTimeEntry(record)) {
+          const timeEntry = timeEntryFromRow(row);
+
+          return timeEntry;
+        });
+
+      const requireCompletedTimeEntry = (timeEntryId: TimeEntryId) =>
+        Effect.gen(function* () {
+          const timeEntry = yield* requireTimeEntry(timeEntryId);
+
+          if (!isCompletedTimeEntry(timeEntry)) {
             return yield* new CompletedTimeEntryExpectedError({
               timeEntryId,
             });
           }
 
-          return record;
+          return timeEntry;
         });
 
       const requireTimer = (timeEntryId: TimeEntryId) =>
         Effect.gen(function* () {
-          const record = yield* timeEntryRepo.findById(timeEntryId).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () =>
-                  Effect.fail(
-                    new TimeEntryNotFoundError({
-                      timeEntryId,
-                    })
-                  ),
-                onSome: Effect.succeed,
-              })
-            )
-          );
+          const timeEntry = yield* requireTimeEntry(timeEntryId);
 
-          if (!isTimer(record)) {
+          if (!isTimer(timeEntry)) {
             return yield* new TimerExpectedError({
               timeEntryId,
             });
           }
 
-          return record;
+          return timeEntry;
         });
 
       return TimeTrackingCommands.of({
         startTimer: Effect.fn("TimeTrackingCommands.startTimer")(
           function* (command) {
-            const timer = yield* timeEntryRepo.findTimer(
+            const maybeRow = yield* timeEntryRepo.findTimer(
               workspaceActor.workspaceMemberId
             );
 
-            if (Option.isSome(timer)) {
+            if (Option.isSome(maybeRow)) {
               return yield* Effect.fail(
                 new TimerAlreadyRunningError({
                   workspaceMemberId: workspaceActor.workspaceMemberId,
-                  timerId: timer.value.id,
+                  timerId: maybeRow.value.id,
                 })
               );
             }
 
+            const timer = Timer.make({
+              ...command,
+              workspaceMemberId: workspaceActor.workspaceMemberId,
+            });
+
             return yield* timeEntryRepo
-              .insert(
-                Timer.make({
-                  ...command,
-                  workspaceMemberId: workspaceActor.workspaceMemberId,
-                })
-              )
-              .pipe(Effect.flatMap(expectPersistedTimer));
+              .insert(timeEntryToRow(timer))
+              .pipe(
+                Effect.map(timeEntryFromRow),
+                Effect.flatMap(expectPersistedTimer)
+              );
           }
         ),
         stopTimer: Effect.fn("TimeTrackingCommands.stopTimer")(
@@ -220,11 +224,17 @@ export class TimeTrackingCommands extends Context.Service<
               return yield* new AuthorizationError();
             }
 
-            const timeEntry = yield* stopTimer(timer, command.stoppedAt);
+            const completedTimeEntry = yield* stopTimer(
+              timer,
+              command.stoppedAt
+            );
 
             return yield* timeEntryRepo
-              .update(timeEntry)
-              .pipe(Effect.flatMap(expectPersistedCompletedTimeEntry));
+              .update(timeEntryToRow(completedTimeEntry))
+              .pipe(
+                Effect.map(timeEntryFromRow),
+                Effect.flatMap(expectPersistedCompletedTimeEntry)
+              );
           }
         ),
         createCompletedTimeEntry: Effect.fn(
@@ -236,8 +246,11 @@ export class TimeTrackingCommands extends Context.Service<
           });
 
           return yield* timeEntryRepo
-            .insert(completedTimeEntry)
-            .pipe(Effect.flatMap(expectPersistedCompletedTimeEntry));
+            .insert(timeEntryToRow(completedTimeEntry))
+            .pipe(
+              Effect.map(timeEntryFromRow),
+              Effect.flatMap(expectPersistedCompletedTimeEntry)
+            );
         }),
         updateCompletedTimeEntry: Effect.fn(
           "TimeTrackingCommands.updateCompletedTimeEntry"
@@ -261,24 +274,15 @@ export class TimeTrackingCommands extends Context.Service<
           );
 
           return yield* timeEntryRepo
-            .update(updated)
-            .pipe(Effect.flatMap(expectPersistedCompletedTimeEntry));
+            .update(timeEntryToRow(updated))
+            .pipe(
+              Effect.map(timeEntryFromRow),
+              Effect.flatMap(expectPersistedCompletedTimeEntry)
+            );
         }),
         deleteTimeEntry: Effect.fn("TimeTrackingCommands.deleteTimeEntry")(
           function* (command) {
-            const timeEntry = yield* timeEntryRepo.findById(command.id).pipe(
-              Effect.flatMap(
-                Option.match({
-                  onNone: () =>
-                    Effect.fail(
-                      new TimeEntryNotFoundError({
-                        timeEntryId: command.id,
-                      })
-                    ),
-                  onSome: Effect.succeed,
-                })
-              )
-            );
+            const timeEntry = yield* requireTimeEntry(command.id);
 
             if (
               !TimeTrackingPolicy.canDeleteTimeEntry(workspaceActor, timeEntry)
@@ -286,7 +290,7 @@ export class TimeTrackingCommands extends Context.Service<
               return yield* new AuthorizationError();
             }
 
-            yield* timeEntryRepo.delete(timeEntry);
+            yield* timeEntryRepo.delete(timeEntryToRow(timeEntry));
 
             return yield* Effect.void;
           }

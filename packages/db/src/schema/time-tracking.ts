@@ -24,7 +24,9 @@ export const timeEntriesTable = pgTable(
     workspaceMemberId: uuid("workspace_member_id")
       .references(() => workspaceMembersTable.id, { onDelete: "cascade" })
       .notNull(),
-    projectId: uuid("project_id"),
+    projectId: uuid("project_id").references(() => projectsTable.id, {
+      onDelete: "set null",
+    }),
     // Columns
     startedAt: timestamp("started_at", {
       withTimezone: true,

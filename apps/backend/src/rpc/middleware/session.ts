@@ -1,12 +1,9 @@
 import { BetterAuth } from "@recount/auth";
 import { SessionId, UserId } from "@recount/kernel";
 import { SessionContext } from "@recount/protocol";
-import {
-  InternalServerError,
-  UnauthorizedError,
-} from "@recount/protocol/rpc/v1/errors";
 import { SessionRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { Effect, Layer } from "effect";
+import { HttpApiError } from "effect/unstable/httpapi";
 
 export const SessionRpcMiddlewareLayer = Layer.effect(
   SessionRpcMiddleware,
@@ -24,7 +21,7 @@ export const SessionRpcMiddlewareLayer = Layer.effect(
           );
 
           if (authenticated === null) {
-            return yield* Effect.fail(new UnauthorizedError());
+            return yield* Effect.fail(new HttpApiError.Unauthorized());
           }
 
           const sessionId = SessionId.make(authenticated.session.id);
@@ -42,7 +39,8 @@ export const SessionRpcMiddlewareLayer = Layer.effect(
           );
         },
         Effect.catchTags({
-          "auth/BetterAuthError": () => Effect.fail(new InternalServerError()),
+          "auth/BetterAuthError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
         })
       )
     );
