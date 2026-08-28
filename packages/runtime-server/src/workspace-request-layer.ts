@@ -29,3 +29,7 @@ export const WorkspaceRequestLayer = (actor: WorkspaceActorShape) => {
 
   return operationsLayer;
 };
+
+export type WorkspaceExecutionServices = Layer.Success<
+  ReturnType<typeof WorkspaceRequestLayer>
+>;

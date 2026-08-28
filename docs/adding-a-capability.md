@@ -75,7 +75,7 @@ Rules that reviews will check:
 - Add `<domain>.ts`: one `RpcGroup` named `<Domain>Rpcs`, procedures `"v1/<domain>/<verb>"`.
 - Payloads/success use strict schemas annotated with `identifier: "RpcV1<Domain>"`. While no client runtime exists, V1 create-style payloads may omit entity IDs and handlers materialize them on the server. Require IDs only when a future client runtime passes ADR-0005's re-entry conditions; Workspace remains server-generated — see ADR-0003 and ADR-0005.
 - Errors come from `errors.ts`: add wire variants of your domain errors there (tag `"rpc/v1/<DomainErrorName>"`). Wire errors expose only recovery-relevant data — no IDs already present in the request.
-- Attach `WorkspaceExecutionRpcMiddleware`, `WorkspaceRpcMiddleware`, and `SessionRpcMiddleware` for Workspace-selected capabilities.
+- Attach `WorkspaceRpcMiddleware` and `SessionRpcMiddleware` for Workspace-selected capabilities. Wrap each Workspace mutation handler with the backend `withWorkspaceExecution` adapter so it runs in the actor-scoped request graph.
 - Merge the group into `AppRpcs` in `rpc/v1/index.ts`.
 
 ## 5. Runtime-server adapters

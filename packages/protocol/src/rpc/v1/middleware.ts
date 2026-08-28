@@ -1,4 +1,3 @@
-import type { WorkspaceActor } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 import { RpcMiddleware } from "effect/unstable/rpc";
@@ -17,14 +16,6 @@ export class SessionRpcMiddleware extends RpcMiddleware.Service<
     HttpApiError.InternalServerError,
   ]),
 }) {}
-
-export class WorkspaceExecutionRpcMiddleware extends RpcMiddleware.Service<
-  WorkspaceExecutionRpcMiddleware,
-  {
-    provides: WorkspaceActor;
-    requires: WorkspaceContext;
-  }
->()("@recount/protocol/rpc/v1/WorkspaceExecutionRpcMiddleware") {}
 
 export class WorkspaceRpcMiddleware extends RpcMiddleware.Service<
   WorkspaceRpcMiddleware,
