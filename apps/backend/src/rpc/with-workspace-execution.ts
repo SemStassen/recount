@@ -14,6 +14,7 @@ export const withWorkspaceExecution =
   (payload: Payload) =>
     Effect.gen(function* () {
       const workspace = yield* WorkspaceContext;
+
       const actor = WorkspaceActor.of({
         workspaceId: workspace.workspace.id,
         workspaceMemberId: workspace.workspaceMember.id,
