@@ -98,13 +98,13 @@ This is the closest reference to Recount's intended split:
 - A separate resolver consumes authenticated User plus an untrusted organization selector or an entity-derived Organization ID.
 - Policies and handlers call the resolver at the point where the required scope is known.
 
-Hazel does not create one Organization context for every RPC. Many payloads carry an Organization ID, while entity-scoped operations derive it through Channel or Message lookup. Recount's single active Workspace model makes a request-scoped `WorkspaceContext` more useful, but the resolver should remain reusable independently of that middleware.
+Hazel does not create one Organization context for every RPC. Many payloads carry an Organization ID, while entity-scoped operations derive it through Channel or Message lookup. Recount's single active Workspace model makes a request-scoped `WorkspaceActor` useful, while the resolver remains reusable independently of middleware.
 
 ### Depth assessment
 
 Hazel gains leverage from one `OrgResolver` interface across many policy modules, and the membership lookup stays local. Its deeper `fromChannelWithAccess` and `fromMessage` methods also hide repeated traversal.
 
-There is some shallowness in the middleware placement: nearly every RPC declaration repeats `.middleware(AuthMiddleware)`, and `CurrentUser.Schema` includes `organizationId` and `role` even though the resolver re-reads persisted membership. Recount's smaller `SessionContext` and separate `WorkspaceContext` have a cleaner interface for the chosen model.
+There is some shallowness in the middleware placement: nearly every RPC declaration repeats `.middleware(AuthMiddleware)`, and `CurrentUser.Schema` includes `organizationId` and `role` even though the resolver re-reads persisted membership. Recount's small `SessionActor` and `WorkspaceActor` have a cleaner interface for the chosen model.
 
 ## Executor
 
@@ -137,7 +137,7 @@ Cloud treats the request's organization selector as untrusted. It reads a header
 
 This closely validates Recount's decision that `lastActiveWorkspaceId` is routing preference, not request authority.
 
-Executor differs from Recount in one important way: its shared identity interface returns an already organization-scoped `Principal`. The host adapter owns both credential validation and organization membership resolution. That is appropriate because its two adapters have materially different organization semantics: WorkOS cloud is multi-organization and verifies live membership; Better Auth self-host is a seeded single-organization installation. Recount expects several future adapters to share the same Workspace membership repository, so a separate `WorkspaceContextResolver` seam offers more locality and leverage than forcing that lookup into every authentication adapter.
+Executor differs from Recount in one important way: its shared identity interface returns an already organization-scoped `Principal`. The host adapter owns both credential validation and organization membership resolution. That is appropriate because its two adapters have materially different organization semantics: WorkOS cloud is multi-organization and verifies live membership; Better Auth self-host is a seeded single-organization installation. Recount expects several future adapters to share the same Workspace membership repository, so a separate `WorkspaceActorResolver` seam offers more locality and leverage than forcing that lookup into every authentication adapter.
 
 ### Depth assessment
 
@@ -155,10 +155,10 @@ Recount should borrow the normalization and adapter plurality, but not necessari
 ```text
 backend request middleware
   -> authentication adapter
-  -> SessionContext
+  -> SessionActor
   -> Workspace selector extraction
-  -> runtime-server WorkspaceContextResolver
-  -> WorkspaceContext
+  -> runtime-server WorkspaceActorResolver
+  -> WorkspaceActor
   -> flow module
 ```
 
@@ -196,8 +196,8 @@ For Recount:
 
 - `packages/protocol/src/rpc` should own client-safe middleware declarations and versioned error/request/response schemas.
 - `apps/backend` should own the RPC middleware adapter that reads cookies, bearer credentials, and `x-recount-workspace-id`.
-- `packages/runtime-server` should own the reusable `WorkspaceContextResolver` interface and authoritative membership adapter.
-- Flow modules should consume `SessionContext` and `WorkspaceContext`, yielding only the fields they actually need.
+- `packages/runtime-server` should own the reusable `WorkspaceActorResolver` interface and authoritative membership adapter.
+- Flow modules should consume `WorkspaceActor`, yielding only the fields they actually need.
 
 This placement keeps transport extraction local to the backend adapter and Workspace trust local to runtime-server. The resulting resolver seam is real as soon as browser RPC and one future bot/CLI/public HTTP adapter both use it.
 

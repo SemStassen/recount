@@ -14,7 +14,7 @@ The current seam is valuable: protocol adapters invoke capability-scoped methods
 
 Both operation modules execute a request to completion in one Effect:
 
-1. yield `WorkspaceContext`;
+1. yield `WorkspaceActor`;
 2. derive trusted scope;
 3. decode a Command;
 4. authorize;

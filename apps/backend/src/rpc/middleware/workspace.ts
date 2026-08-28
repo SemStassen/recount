@@ -1,22 +1,21 @@
-import { WorkspaceId } from "@recount/kernel";
-import { SessionContext, WorkspaceContext } from "@recount/protocol";
+import { SessionActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import {
   WORKSPACE_ID_HEADER,
   WorkspaceRpcMiddleware,
 } from "@recount/protocol/rpc/v1/middleware";
-import { WorkspaceContextResolver } from "@recount/runtime-server";
+import { WorkspaceActorResolver } from "@recount/runtime-server";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 
 export const WorkspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
   Effect.gen(function* () {
-    const resolver = yield* WorkspaceContextResolver;
+    const resolver = yield* WorkspaceActorResolver;
 
     return WorkspaceRpcMiddleware.of(
-      Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceContext")(
+      Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(
         function* (effect, { headers }) {
-          const session = yield* SessionContext;
+          const session = yield* SessionActor;
           const rawWorkspaceId = headers[WORKSPACE_ID_HEADER];
 
           if (rawWorkspaceId === undefined) {
@@ -27,15 +26,15 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
             rawWorkspaceId
           ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
 
-          const workspace = yield* resolver.resolve({
-            userId: session.user.id,
+          const resolvedWorkspaceActor = yield* resolver.resolve({
+            userId: session.userId,
             workspaceId,
           });
 
           return yield* effect.pipe(
             Effect.provideService(
-              WorkspaceContext,
-              WorkspaceContext.of(workspace)
+              WorkspaceActor,
+              WorkspaceActor.of(resolvedWorkspaceActor)
             )
           );
         },
