@@ -207,10 +207,9 @@ function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
 
           yield* auth.use(
             async (client) =>
-              await client.emailOtp.checkVerificationOtp({
+              await client.signIn.emailOtp({
                 otp: input.otp,
                 email,
-                type: "sign-in",
               })
           );
         })

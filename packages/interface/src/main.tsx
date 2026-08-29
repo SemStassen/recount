@@ -1,6 +1,8 @@
 import "./index.css";
+import { RegistryContext } from "@effect/atom-react";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 
+import { appAtomRegistry } from "./atoms/registry.ts";
 import { authClient } from "./auth/client.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
@@ -28,14 +30,16 @@ export function App() {
   }
 
   return (
-    <RouterProvider
-      router={router}
-      context={{
-        auth: {
-          data: auth.data,
-          error: auth.error,
-        },
-      }}
-    />
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <RouterProvider
+        router={router}
+        context={{
+          auth: {
+            data: auth.data,
+            error: auth.error,
+          },
+        }}
+      />
+    </RegistryContext.Provider>
   );
 }

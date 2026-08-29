@@ -1,6 +1,7 @@
 import { Database, workspacesTable } from "@recount/db";
 import { RepositoryError } from "@recount/kernel";
 import { Workspace, WorkspaceRepository } from "@recount/workspace";
+import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
@@ -11,21 +12,21 @@ export const WorkspaceRepositoryLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const insertWorkspace = SqlSchema.findOne({
+    const updateWorkspace = SqlSchema.findOne({
       Request: Workspace,
       Result: Workspace,
       execute: (workspace) =>
         database.drizzle
-          .insert(workspacesTable)
-          .values(workspace)
-          .onConflictDoNothing({ target: workspacesTable.id })
+          .update(workspacesTable)
+          .set(workspace)
+          .where(eq(workspacesTable.id, workspace.id))
           .returning()
           .execute(),
     });
 
     return WorkspaceRepository.of({
-      insert: Effect.fn("WorkspaceRepository.insert")(function* (workspace) {
-        return yield* insertWorkspace(workspace).pipe(
+      update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
+        return yield* updateWorkspace(workspace).pipe(
           mapFindOneErrors({
             onEmptyResult: (e) => new RepositoryError.Unexpected({ cause: e }),
           })
