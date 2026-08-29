@@ -6,7 +6,10 @@ import {
   TimerAlreadyRunningError,
   TimerExpectedError,
 } from "@recount/protocol/rpc/v1/errors";
-import { TimeTrackingOperations } from "@recount/runtime-server";
+import {
+  TimeTrackingOperations,
+  TimeTrackingQueries,
+} from "@recount/runtime-server";
 import {
   CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
@@ -14,7 +17,7 @@ import {
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
 } from "@recount/time-tracking";
-import { Effect, SchemaIssue } from "effect";
+import { Effect, Option, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
@@ -146,6 +149,21 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
             Effect.fail(new HttpApiError.Forbidden()),
           "db/DatabaseError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+        })
+      )
+    ),
+    "v1/time-tracking/get-active-timer": withWorkspaceExecution(
+      Effect.fn("Rpc.TimeTracking.getActiveTimer")(
+        () =>
+          Effect.gen(function* () {
+            const queries = yield* TimeTrackingQueries;
+            const maybeTimer = yield* queries.getActiveTimer();
+
+            return Option.getOrNull(maybeTimer);
+          }),
+        Effect.catchTags({
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
         })

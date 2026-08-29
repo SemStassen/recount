@@ -8,6 +8,7 @@ export {
 export { SessionRepositoryLayer } from "./identity/session-repository.ts";
 export { ProjectRepositoryLayer } from "./project/project-repository.ts";
 export { TimeEntryRepositoryLayer } from "./time-tracking/time-entry-repository.ts";
+export { TimeTrackingQueries } from "./time-tracking/time-tracking-queries.ts";
 export { WorkspaceQueries } from "./workspace/workspace-queries.ts";
 export { WorkspaceRepositoryLayer } from "./workspace/workspace-repository.ts";
 export { WorkspaceServerRepositoryLayer } from "./workspace/workspace-server-repository.ts";

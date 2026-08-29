@@ -64,8 +64,7 @@ const RepositoriesLayer = Layer.mergeAll(
   SessionRepositoryLayer,
   WorkspaceRepositoryLayer,
   WorkspaceServerRepositoryLayer,
-  WorkspaceMemberRepositoryLayer,
-  WorkspaceQueries.layer
+  WorkspaceMemberRepositoryLayer
 );
 
 const OperationsLayer = WorkspaceOperations.layer.pipe(
@@ -75,6 +74,7 @@ const OperationsLayer = WorkspaceOperations.layer.pipe(
 const MainLayer = Layer.mergeAll(
   BetterAuth.layer,
   OperationsLayer,
+  WorkspaceQueries.layer,
   WorkspaceActorResolver.layer
 );
 

@@ -11,7 +11,6 @@ import { Context, Effect, Layer } from "effect";
 
 import type { CreateWorkspaceCommand } from "#workspace/workspace-commands.ts";
 import { WorkspaceSlugReservedError } from "#workspace/workspace-errors.ts";
-import { WorkspaceQueries } from "#workspace/workspace-queries.ts";
 import { WorkspaceServerRepository } from "#workspace/workspace-server-repository.ts";
 
 const reservedWorkspaceSlugs = new Set([
@@ -30,7 +29,6 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
       const workspaceServerRepo = yield* WorkspaceServerRepository;
       const workspaceMemberRepo = yield* WorkspaceMemberRepository;
       const sessionRepo = yield* SessionRepository;
-      const workspaceQueries = yield* WorkspaceQueries;
 
       return {
         createWorkspace: (command: CreateWorkspaceCommand) =>
@@ -74,13 +72,6 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
               })
             );
           }),
-        listWorkspaces: Effect.fn("WorkspaceOperations.listWorkspaces")(
-          function* () {
-            const session = yield* SessionActor;
-
-            return yield* workspaceQueries.listForUser(session.userId);
-          }
-        ),
       } as const;
     }),
   }

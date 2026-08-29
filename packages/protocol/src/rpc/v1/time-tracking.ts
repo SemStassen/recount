@@ -98,6 +98,15 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
+  }),
+  Rpc.make("v1/time-tracking/get-active-timer", {
+    payload: Schema.Void,
+    success: Schema.NullOr(Timer),
+    error: Schema.Union([
+      HttpApiError.Forbidden,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

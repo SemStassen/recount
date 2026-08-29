@@ -9,9 +9,11 @@ export {
   DeleteTimeEntryCommand,
 } from "./time-tracking-commands.ts";
 export { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
+export { Timer } from "./time-entry/timer.ts";
 export * from "./time-tracking-errors.ts";
+export { TimeEntryRepository } from "./time-entry-repository.ts";
 export {
-  TimeEntryRepository,
   TimeEntryRow,
   timeEntryFromRow,
-} from "./time-entry-repository.ts";
+  timeEntryToRow,
+} from "./time-entry/time-entry-row.ts";
