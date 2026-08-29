@@ -41,7 +41,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           .execute(),
     });
 
-    const findTimer = SqlSchema.findOneOption({
+    const findActiveTimer = SqlSchema.findOneOption({
       Request: WorkspaceMemberId,
       Result: TimeEntryRow,
       execute: (workspaceMemberId) =>
@@ -56,7 +56,6 @@ export const TimeEntryRepositoryLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
           .execute(),
     });
 
@@ -143,12 +142,14 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           })
         );
       }),
-      findTimer: Effect.fn("TimeEntryRepository.findTimer")(
+      findActiveTimer: Effect.fn("TimeEntryRepository.findActiveTimer")(
         function* (workspaceMemberId) {
-          return yield* findTimer(workspaceMemberId).pipe(mapSqlSchemaErrors);
+          return yield* findActiveTimer(workspaceMemberId).pipe(
+            mapSqlSchemaErrors
+          );
         }
       ),
-      findById: Effect.fn("TimeEntryRepository.findById")(
+      findByIdForUpdate: Effect.fn("TimeEntryRepository.findByIdForUpdate")(
         function* (timeEntryId) {
           return yield* findTimeEntryById(timeEntryId).pipe(mapSqlSchemaErrors);
         }

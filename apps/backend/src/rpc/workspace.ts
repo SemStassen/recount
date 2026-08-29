@@ -1,8 +1,10 @@
+import { SessionActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceSlugReservedError } from "@recount/protocol/rpc/v1/errors";
 import {
   CreateWorkspaceCommand,
   WorkspaceOperations,
+  WorkspaceQueries,
 } from "@recount/runtime-server";
 import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
@@ -10,6 +12,7 @@ import { HttpApiError } from "effect/unstable/httpapi";
 export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
   Effect.gen(function* () {
     const operations = yield* WorkspaceOperations;
+    const queries = yield* WorkspaceQueries;
 
     return {
       "v1/workspace/create": Effect.fn("Rpc.Workspace.create")(
@@ -32,7 +35,12 @@ export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
         })
       ),
       "v1/workspace/list": Effect.fn("Rpc.Workspace.list")(
-        () => operations.listWorkspaces(),
+        () =>
+          Effect.gen(function* () {
+            const session = yield* SessionActor;
+
+            return yield* queries.listForUser(session.userId);
+          }),
         Effect.catchTags({
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),

@@ -7,11 +7,7 @@ import {
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 
 import { TimeTrackingPolicy } from "./policy.ts";
-import {
-  timeEntryFromRow,
-  timeEntryToRow,
-  TimeEntryRepository,
-} from "./time-entry-repository.ts";
+import { TimeEntryRepository } from "./time-entry-repository.ts";
 import {
   CompletedTimeEntry,
   CompletedTimeEntryPatch,
@@ -19,6 +15,10 @@ import {
   updateCompletedTimeEntry,
 } from "./time-entry/completed-time-entry.ts";
 import { GeneratedTimeEntryId } from "./time-entry/shared.ts";
+import {
+  timeEntryFromRow,
+  timeEntryToRow,
+} from "./time-entry/time-entry-row.ts";
 import { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
 import type { TimeEntry } from "./time-entry/time-entry.ts";
 import { stopTimer, Timer } from "./time-entry/timer.ts";
@@ -142,7 +142,7 @@ export class TimeTrackingCommands extends Context.Service<
 
       const requireTimeEntry = (timeEntryId: TimeEntryId) =>
         Effect.gen(function* () {
-          const row = yield* timeEntryRepo.findById(timeEntryId).pipe(
+          const row = yield* timeEntryRepo.findByIdForUpdate(timeEntryId).pipe(
             Effect.flatMap(
               Option.match({
                 onNone: () =>
@@ -190,7 +190,7 @@ export class TimeTrackingCommands extends Context.Service<
       return TimeTrackingCommands.of({
         startTimer: Effect.fn("TimeTrackingCommands.startTimer")(
           function* (command) {
-            const maybeRow = yield* timeEntryRepo.findTimer(
+            const maybeRow = yield* timeEntryRepo.findActiveTimer(
               workspaceActor.workspaceMemberId
             );
 
