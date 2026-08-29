@@ -6,6 +6,9 @@ import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
 
 import { env } from "#/env.ts";
 
+/** AtomRpc requires an explicit cache-key payload for a Schema.Void RPC. */
+export const voidPayload = undefined;
+
 const ProtocolHttpLayer = RpcClient.layerProtocolHttp({
   url: `${env.VITE_SERVER_URL}/rpc`,
 }).pipe(

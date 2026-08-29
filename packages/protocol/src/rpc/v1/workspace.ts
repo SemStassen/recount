@@ -26,7 +26,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
     ]),
   }),
   Rpc.make("v1/workspace/list", {
-    payload: Schema.Null,
+    payload: Schema.Void,
     success: Schema.Array(Workspace),
     error: Schema.Union([HttpApiError.InternalServerError]),
   })
