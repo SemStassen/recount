@@ -1,0 +1,108 @@
+import { Button } from "@recount/ui/button";
+import {
+  fontSizeVars,
+  fontWeightVars,
+  spacingVars,
+} from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
+import { createFileRoute } from "@tanstack/react-router";
+import { Effect, Schema } from "effect";
+import { NonEmptyString } from "effect/Schema";
+
+import { useAppForm } from "#/forms/app-form.tsx";
+import { BetterAuthClient } from "#/lib/services/better-auth.ts";
+import { runtime } from "#/lib/services/runtime.ts";
+
+export const Route = createFileRoute("/_app/_onboarding/user")({
+  component: RouteComponent,
+});
+
+const updateUserSchema = Schema.Struct({
+  fullName: NonEmptyString,
+});
+
+function RouteComponent() {
+  const form = useAppForm({
+    defaultValues: {
+      fullName: "",
+    },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(updateUserSchema),
+    },
+    onSubmit: async ({ value }) => {
+      await runtime.runPromise(
+        Effect.gen(function* () {
+          const input = yield* Schema.decodeEffect(updateUserSchema)(value);
+
+          const auth = yield* BetterAuthClient;
+
+          yield* auth.use(
+            async (client) =>
+              await client.updateUser({
+                name: input.fullName,
+              })
+          );
+        })
+      );
+    },
+  });
+
+  return (
+    <div {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.content)}>
+        <h1 {...stylex.props(styles.title)}>Tell us about you</h1>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          {...stylex.props(styles.form)}
+        >
+          <form.AppField
+            name="fullName"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Full Name" }}
+                input={{
+                  size: "xl",
+                  type: "text",
+                }}
+              />
+            )}
+          />
+          <Button size="xl" type="submit">
+            Confirm
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const styles = stylex.create({
+  root: {
+    height: "100%",
+    paddingBlock: spacingVars[12],
+    display: "flex",
+    justifyContent: "center",
+  },
+  content: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: spacingVars[3],
+    marginTop: "max(0px, 50svh - 240px)",
+  },
+  title: {
+    fontSize: fontSizeVars.lg,
+    fontWeight: fontWeightVars.medium,
+    textAlign: "center",
+  },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: spacingVars[3],
+  },
+});

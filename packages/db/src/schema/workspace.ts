@@ -6,6 +6,6 @@ export const workspacesTable = pgTable("workspaces", {
   ...primaryIdColumn(),
   // Columns
   name: text("name").notNull(),
-  slug: text("slug").notNull(),
+  slug: text("slug").notNull().unique(),
   ...metadataColumns(),
 });

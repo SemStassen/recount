@@ -7,6 +7,12 @@ export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFound
   { httpApiStatus: 404 }
 ) {}
 
+export class WorkspaceSlugReservedError extends Schema.TaggedError<WorkspaceSlugReservedError>()(
+  "rpc/v1/WorkspaceSlugReservedError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
 export class ProjectNotFoundError extends Schema.TaggedError<ProjectNotFoundError>()(
   "rpc/v1/ProjectNotFoundError",
   {},

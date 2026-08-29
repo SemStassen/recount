@@ -1,4 +1,5 @@
 import { Database } from "@recount/db";
+import { RepositoryError, WorkspaceActor } from "@recount/kernel";
 import type {
   CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
@@ -6,14 +7,20 @@ import type {
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
 } from "@recount/time-tracking";
-import { TimeTrackingCommands } from "@recount/time-tracking";
-import { Context, Effect, Layer } from "effect";
+import {
+  isCompletedTimeEntry,
+  timeEntryFromRow,
+  TimeEntryRepository,
+  TimeTrackingCommands,
+} from "@recount/time-tracking";
+import { Context, Effect, Layer, Option } from "effect";
 
 export class TimeTrackingOperations extends Context.Service<TimeTrackingOperations>()(
   "@recount/runtime-server/TimeTrackingOperations",
   {
     make: Effect.gen(function* () {
       const database = yield* Database;
+      const timeEntryRepo = yield* TimeEntryRepository;
       const commands = yield* TimeTrackingCommands;
 
       return {
@@ -44,6 +51,28 @@ export class TimeTrackingOperations extends Context.Service<TimeTrackingOperatio
             return yield* database.withTransaction(
               commands.deleteTimeEntry(command)
             );
+          }),
+        getActiveTimer: () =>
+          Effect.gen(function* () {
+            const workspaceActor = yield* WorkspaceActor;
+
+            const maybeRow = yield* timeEntryRepo.findTimer(
+              workspaceActor.workspaceMemberId
+            );
+
+            if (Option.isNone(maybeRow)) {
+              return Option.none();
+            }
+
+            const timeEntry = timeEntryFromRow(maybeRow.value);
+
+            if (isCompletedTimeEntry(timeEntry)) {
+              return yield* new RepositoryError.Unexpected({
+                cause: "findTimer returned a completed time entry",
+              });
+            }
+
+            return Option.some(timeEntry);
           }),
       } as const;
     }),

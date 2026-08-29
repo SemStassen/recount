@@ -7,6 +7,7 @@ import {
   WorkspaceOperations,
   WorkspaceQueries,
   WorkspaceRepositoryLayer,
+  WorkspaceServerRepositoryLayer,
 } from "@recount/runtime-server";
 import { Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/unstable/http";
@@ -14,6 +15,7 @@ import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
 import type { RpcGroup } from "effect/unstable/rpc";
 
 import { BetterAuthRoutesLayer } from "./routes/better-auth.ts";
+import { ErrorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
 import { SessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { WorkspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { ProjectsRpcHandlersLayer } from "./rpc/project.ts";
@@ -28,6 +30,7 @@ const RpcImplementationsLayer = Layer.mergeAll(
   ProjectsRpcHandlersLayer,
   TimeTrackingRpcHandlersLayer,
   WorkspacesRpcHandlersLayer,
+  ErrorBoundaryRpcMiddlewareLayer,
   SessionRpcMiddlewareLayer,
   WorkspaceRpcMiddlewareLayer
 );
@@ -39,7 +42,7 @@ const BackendRpcRoutesLayer = RpcServer.layerHttp<
   path: "/rpc",
   protocol: "http",
 }).pipe(
-  Layer.provide(RpcSerialization.layerJson),
+  Layer.provide(RpcSerialization.layerNdjson),
   Layer.provide(RpcImplementationsLayer)
 );
 
@@ -60,6 +63,7 @@ const HttpRoutesLayer = Layer.mergeAll(
 const RepositoriesLayer = Layer.mergeAll(
   SessionRepositoryLayer,
   WorkspaceRepositoryLayer,
+  WorkspaceServerRepositoryLayer,
   WorkspaceMemberRepositoryLayer,
   WorkspaceQueries.layer
 );

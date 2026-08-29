@@ -1,3 +1,4 @@
+import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
 import { TimeTrackingRpcs } from "./time-tracking.ts";
 import { WorkspaceRpcs } from "./workspace.ts";
@@ -9,4 +10,4 @@ export { WorkspaceRpcs } from "./workspace.ts";
 export class AppRpcs extends ProjectRpcs.merge(
   TimeTrackingRpcs,
   WorkspaceRpcs
-) {}
+).middleware(RpcErrorBoundaryMiddleware) {}

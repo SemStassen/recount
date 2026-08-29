@@ -1,8 +1,7 @@
 import { generateUUID, WorkspaceId } from "@recount/kernel";
+import { Workspace } from "@recount/workspace";
 import { Effect } from "effect";
 import * as S from "effect/Schema";
-
-import { Workspace } from "./workspace.ts";
 
 export const CreateWorkspaceCommand = S.Struct({
   id: WorkspaceId.pipe(

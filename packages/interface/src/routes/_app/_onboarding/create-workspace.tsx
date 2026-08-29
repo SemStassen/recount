@@ -1,6 +1,7 @@
 import { useAtomSet } from "@effect/atom-react";
 import { Slug } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
+import { Input } from "@recount/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -21,6 +22,7 @@ import { NonEmptyString } from "effect/Schema";
 import { createWorkspaceMutation } from "#/atoms/workspace-atoms.ts";
 import { useAppForm, FormField } from "#/forms/app-form.tsx";
 import { runtime } from "#/lib/services/runtime.ts";
+import { slugify } from "#/lib/utils.ts";
 
 export const Route = createFileRoute("/_app/_onboarding/create-workspace")({
   component: RouteComponent,
@@ -33,7 +35,7 @@ const createWorkspaceSchema = Schema.Struct({
 
 function RouteComponent() {
   const createWorkspace = useAtomSet(createWorkspaceMutation, {
-    mode: "promise",
+    mode: "promiseExit",
   });
 
   const form = useAppForm({
@@ -68,16 +70,24 @@ function RouteComponent() {
           <form.AppField
             name="name"
             children={(field) => (
-              <field.Input
-                label={{
-                  children: "Name",
-                }}
-                input={{
-                  size: "xl",
-                  type: "text",
-                  placeholder: "",
-                }}
-              />
+              <FormField label={{ children: "Name" }}>
+                <Input
+                  size="xl"
+                  type="text"
+                  value={field.state.value}
+                  onChange={(event) => {
+                    const name = event.target.value;
+                    field.handleChange(name);
+
+                    if (form.getFieldMeta("slug")?.isDirty !== true) {
+                      form.setFieldValue("slug", slugify(name), {
+                        dontUpdateMeta: true,
+                      });
+                    }
+                  }}
+                  onBlur={field.handleBlur}
+                />
+              </FormField>
             )}
           />
           <form.AppField

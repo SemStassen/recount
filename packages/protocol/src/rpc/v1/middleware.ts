@@ -5,6 +5,11 @@ import { RpcMiddleware } from "effect/unstable/rpc";
 
 export const WORKSPACE_ID_HEADER = "x-recount-workspace-id" as const;
 
+export class RpcErrorBoundaryMiddleware extends RpcMiddleware.Service<RpcErrorBoundaryMiddleware>()(
+  "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
+  { error: HttpApiError.InternalServerError }
+) {}
+
 export class SessionRpcMiddleware extends RpcMiddleware.Service<
   SessionRpcMiddleware,
   { provides: SessionActor }
