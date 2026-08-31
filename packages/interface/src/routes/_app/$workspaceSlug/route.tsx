@@ -22,9 +22,11 @@ export const Route = createFileRoute("/_app/$workspaceSlug")({
 });
 
 function RouteComponent() {
+  const { workspace } = Route.useRouteContext();
+
   return (
     <div>
-      <Sidebar />
+      <Sidebar workspaceId={workspace.id} />
       <Outlet />
     </div>
   );

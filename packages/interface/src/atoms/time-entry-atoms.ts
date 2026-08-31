@@ -1,9 +1,18 @@
-import { AppRpcClient, voidPayload } from "#/lib/services/rpc-client.ts";
+import type { WorkspaceId } from "@recount/kernel";
 
-export const activeTimerQuery = AppRpcClient.query(
-  "v1/time-tracking/get-active-timer",
-  voidPayload
-);
+import { AppRpcClient, voidPayload } from "#/lib/services/rpc-client.ts";
+import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
+
+export const activeTimerReactivityKeys = ["activeTimer"];
+
+export const activeTimerQuery = (workspaceId: WorkspaceId) => {
+  const rpc = workspaceRpc(workspaceId);
+
+  return AppRpcClient.query("v1/time-tracking/get-active-timer", voidPayload, {
+    headers: rpc.headers,
+    reactivityKeys: rpc.reactivityKeys(activeTimerReactivityKeys),
+  });
+};
 
 export const startTimerMutation = AppRpcClient.mutation(
   "v1/time-tracking/start-timer"
