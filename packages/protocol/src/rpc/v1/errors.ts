@@ -25,6 +25,12 @@ export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFound
   { httpApiStatus: 404 }
 ) {}
 
+export class NoActiveTimerError extends Schema.TaggedError<NoActiveTimerError>()(
+  "rpc/v1/NoActiveTimerError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
 export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRunningError>()(
   "rpc/v1/TimerAlreadyRunningError",
   {

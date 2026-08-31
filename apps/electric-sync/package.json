@@ -1,0 +1,16 @@
+{
+  "name": "@recount/electric-sync",
+  "private": true,
+  "type": "module",
+  "imports": {},
+  "exports": {},
+  "scripts": {
+    "dev": "vp dev --port 3476"
+  },
+  "dependencies": {
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

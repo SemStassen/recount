@@ -2,6 +2,7 @@ import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import {
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
+  NoActiveTimerError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
   TimerExpectedError,
@@ -29,6 +30,9 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
         (payload) =>
           Effect.gen(function* () {
             const operations = yield* TimeTrackingOperations;
+
+            yield* Effect.log("Test");
+
             const command = yield* StartTimerCommand.makeEffect(payload);
 
             return yield* operations.startTimer(command);
@@ -67,6 +71,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
             Effect.fail(new TimeEntryNotFoundError()),
           "time-tracking/TimerExpectedError": () =>
             Effect.fail(new TimerExpectedError()),
+          "time-tracking/NoActiveTimerError": () =>
+            Effect.fail(new NoActiveTimerError()),
           "time-tracking/InvalidTimeEntryIntervalError": () =>
             Effect.fail(new InvalidTimeEntryIntervalError()),
           "authorization/AuthorizationError": () =>

@@ -19,6 +19,9 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
           const rawWorkspaceId = headers[WORKSPACE_ID_HEADER];
 
           if (rawWorkspaceId === undefined) {
+            yield* Effect.logDebug("Workspace header missing", {
+              header: WORKSPACE_ID_HEADER,
+            });
             return yield* Effect.fail(new HttpApiError.BadRequest());
           }
 

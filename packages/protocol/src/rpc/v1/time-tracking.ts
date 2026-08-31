@@ -6,6 +6,7 @@ import { Rpc, RpcGroup } from "effect/unstable/rpc";
 import {
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
+  NoActiveTimerError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
   TimerExpectedError,
@@ -50,6 +51,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     error: Schema.Union([
       TimeEntryNotFoundError,
       TimerExpectedError,
+      NoActiveTimerError,
       InvalidTimeEntryIntervalError,
       HttpApiError.Forbidden,
       HttpApiError.BadRequest,

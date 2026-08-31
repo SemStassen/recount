@@ -1,12 +1,13 @@
+import type { WorkspaceId } from "@recount/kernel";
 import { spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import { Timer } from "./timer.tsx";
 
-export function Sidebar() {
+export function Sidebar({ workspaceId }: { workspaceId: WorkspaceId }) {
   return (
     <aside {...stylex.props(styles.root)}>
-      <Timer />
+      <Timer workspaceId={workspaceId} />
     </aside>
   );
 }
