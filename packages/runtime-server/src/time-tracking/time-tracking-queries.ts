@@ -1,12 +1,13 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import { RepositoryError, WorkspaceActor } from "@recount/kernel";
 import {
+  isCompletedTimeEntry,
   isTimer,
   timeEntryFromRow,
   TimeEntryRow,
 } from "@recount/time-tracking";
-import type { Timer } from "@recount/time-tracking";
-import { and, eq, isNull } from "drizzle-orm";
+import type { CompletedTimeEntry, Timer } from "@recount/time-tracking";
+import { and, eq, isNull, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
@@ -15,6 +16,10 @@ import { mapSqlSchemaErrors } from "../sql-errors.ts";
 interface TimeTrackingQueriesShape {
   readonly getActiveTimer: () => Effect.Effect<
     Option.Option<Timer>,
+    RepositoryError.Unexpected
+  >;
+  readonly listTimeEntries: () => Effect.Effect<
+    Array<CompletedTimeEntry>,
     RepositoryError.Unexpected
   >;
 }
@@ -57,6 +62,32 @@ export class TimeTrackingQueries extends Context.Service<
             .execute(),
       });
 
+      const listCompletedTimeEntries = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: TimeEntryRow,
+        execute: () =>
+          database.drizzle
+            .select({
+              id: timeEntriesTable.id,
+              workspaceMemberId: timeEntriesTable.workspaceMemberId,
+              projectId: timeEntriesTable.projectId,
+              startedAt: timeEntriesTable.startedAt,
+              stoppedAt: timeEntriesTable.stoppedAt,
+            })
+            .from(timeEntriesTable)
+            .where(
+              and(
+                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                eq(
+                  timeEntriesTable.workspaceMemberId,
+                  workspaceActor.workspaceMemberId
+                ),
+                isNotNull(timeEntriesTable.stoppedAt)
+              )
+            )
+            .execute(),
+      });
+
       return TimeTrackingQueries.of({
         getActiveTimer: Effect.fn("TimeTrackingQueries.getActiveTimer")(
           function* () {
@@ -75,6 +106,29 @@ export class TimeTrackingQueries extends Context.Service<
             }
 
             return Option.some(timeEntry);
+          }
+        ),
+        listTimeEntries: Effect.fn("TimeTrackingQueries.listTimeEntries")(
+          function* () {
+            const rows =
+              yield* listCompletedTimeEntries().pipe(mapSqlSchemaErrors);
+
+            return yield* Effect.all(
+              rows.map((row) => {
+                const timeEntry = timeEntryFromRow(row);
+
+                if (!isCompletedTimeEntry(timeEntry)) {
+                  return Effect.fail(
+                    new RepositoryError.Unexpected({
+                      cause: "listTimeEntries returned an active timer",
+                    })
+                  );
+                }
+
+                return Effect.succeed(timeEntry);
+              }),
+              { concurrency: "unbounded" }
+            );
           }
         ),
       });

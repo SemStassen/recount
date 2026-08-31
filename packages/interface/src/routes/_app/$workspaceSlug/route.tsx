@@ -1,4 +1,8 @@
+import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+
+import { CreateProjectDialog } from "#/features/project/create-project-dialog.tsx";
+import { DeleteProjectDialog } from "#/features/project/delete-project-dialog.tsx";
 
 import { Sidebar } from "./-components/sidebar.tsx";
 
@@ -25,9 +29,20 @@ function RouteComponent() {
   const { workspace } = Route.useRouteContext();
 
   return (
-    <div>
-      <Sidebar workspaceId={workspace.id} />
-      <Outlet />
-    </div>
+    <>
+      <div {...stylex.props(styles.root)}>
+        <Sidebar workspaceId={workspace.id} />
+        <Outlet />
+      </div>
+      <CreateProjectDialog workspaceId={workspace.id} />
+      <DeleteProjectDialog workspaceId={workspace.id} />
+    </>
   );
 }
+
+const styles = stylex.create({
+  root: {
+    display: "flex",
+    flexDirection: "row",
+  },
+});

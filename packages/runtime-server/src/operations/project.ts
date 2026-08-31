@@ -1,6 +1,7 @@
 import { Database } from "@recount/db";
 import type {
   CreateProjectCommand,
+  DeleteProjectCommand,
   UpdateProjectCommand,
 } from "@recount/project";
 import { ProjectCommands } from "@recount/project";
@@ -24,6 +25,12 @@ export class ProjectOperations extends Context.Service<ProjectOperations>()(
           Effect.gen(function* () {
             return yield* database.withTransaction(
               projectCommands.update(command)
+            );
+          }),
+        deleteProject: (command: DeleteProjectCommand) =>
+          Effect.gen(function* () {
+            return yield* database.withTransaction(
+              projectCommands.delete(command)
             );
           }),
       } as const;

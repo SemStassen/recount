@@ -6,7 +6,6 @@ import { ProjectNotFoundError } from "./project-errors.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import { Project, ProjectPatch, updateProject } from "./project.ts";
 
-export type CreateProjectCommand = typeof CreateProjectCommand.Type;
 export const CreateProjectCommand = Schema.Struct({
   id: ProjectId.pipe(
     Schema.withConstructorDefault(
@@ -18,12 +17,18 @@ export const CreateProjectCommand = Schema.Struct({
     Schema.withConstructorDefault(Effect.succeed(false))
   ),
 });
+export type CreateProjectCommand = typeof CreateProjectCommand.Type;
 
-export type UpdateProjectCommand = typeof UpdateProjectCommand.Type;
 export const UpdateProjectCommand = Schema.Struct({
   id: ProjectId,
   patch: ProjectPatch,
 });
+export type UpdateProjectCommand = typeof UpdateProjectCommand.Type;
+
+export const DeleteProjectCommand = Schema.Struct({
+  id: ProjectId,
+});
+export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;
 
 interface ProjectCommandsShape {
   readonly create: (
@@ -35,6 +40,9 @@ interface ProjectCommandsShape {
     Project,
     ProjectNotFoundError | RepositoryError.Unexpected
   >;
+  readonly delete: (
+    command: DeleteProjectCommand
+  ) => Effect.Effect<void, ProjectNotFoundError | RepositoryError.Unexpected>;
 }
 
 export class ProjectCommands extends Context.Service<
@@ -66,6 +74,23 @@ export class ProjectCommands extends Context.Service<
           const updated = updateProject(project, command.patch);
 
           return yield* projectRepo.update(updated);
+        }),
+        delete: Effect.fn("ProjectCommands.delete")(function* (command) {
+          const project = yield* projectRepo.findById(command.id).pipe(
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.fail(
+                    new ProjectNotFoundError({ projectId: command.id })
+                  ),
+                onSome: Effect.succeed,
+              })
+            )
+          );
+
+          yield* projectRepo.delete(project);
+
+          return yield* Effect.void;
         }),
       });
     })

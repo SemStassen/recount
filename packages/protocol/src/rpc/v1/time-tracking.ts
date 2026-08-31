@@ -109,6 +109,15 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
+  }),
+  Rpc.make("v1/time-tracking/list-time-entries", {
+    payload: Schema.Void,
+    success: Schema.Array(CompletedTimeEntry),
+    error: Schema.Union([
+      HttpApiError.Forbidden,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

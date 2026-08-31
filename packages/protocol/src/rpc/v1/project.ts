@@ -37,6 +37,15 @@ export class ProjectRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/project/delete", {
+    payload: S.Struct({ id: ProjectId }),
+    success: S.Void,
+    error: S.Union([
+      ProjectNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/project/list", {
     payload: S.Void,
     success: S.Array(Project),

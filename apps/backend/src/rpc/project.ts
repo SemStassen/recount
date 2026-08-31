@@ -1,4 +1,8 @@
-import { CreateProjectCommand, UpdateProjectCommand } from "@recount/project";
+import {
+  CreateProjectCommand,
+  DeleteProjectCommand,
+  UpdateProjectCommand,
+} from "@recount/project";
 import { ProjectRpcs } from "@recount/protocol/rpc/v1";
 import { ProjectNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import { ProjectOperations, ProjectQueries } from "@recount/runtime-server";
@@ -37,6 +41,28 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
             const command = yield* UpdateProjectCommand.makeEffect(payload);
 
             return yield* operations.updateProject(command);
+          }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
+        Effect.catchTags({
+          "project/ProjectNotFoundError": () =>
+            Effect.fail(new ProjectNotFoundError()),
+          "db/DatabaseError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+        })
+      )
+    ),
+    "v1/project/delete": withWorkspaceExecution(
+      Effect.fn("Rpc.Project.delete")(
+        (payload) =>
+          Effect.gen(function* () {
+            const operations = yield* ProjectOperations;
+            const command = yield* DeleteProjectCommand.makeEffect(payload);
+
+            return yield* operations.deleteProject(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())

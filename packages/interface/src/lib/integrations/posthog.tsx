@@ -23,6 +23,6 @@ interface PostHogProviderProps {
   children: ReactNode;
 }
 
-export default function PostHogProvider({ children }: PostHogProviderProps) {
+export function PostHogProvider({ children }: PostHogProviderProps) {
   return <BasePostHogProvider client={posthog}>{children}</BasePostHogProvider>;
 }

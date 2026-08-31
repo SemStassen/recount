@@ -1,0 +1,23 @@
+id: effect-all-requires-concurrency
+
+valid:
+  - |
+    Effect.all(effects, { concurrency: 10 });
+  - |
+    Effect.all(effects, { discard: true, concurrency: "unbounded" });
+  - |
+    Effect.all(effects, { concurrency: getConcurrency() });
+  - |
+    Other.all(effects);
+
+invalid:
+  - |
+    Effect.all([Effect.succeed({ concurrency: 10 })]);
+  - |
+    Effect.all(effects);
+  - |
+    Effect.all(effects, {});
+  - |
+    Effect.all(effects, { discard: true });
+  - |
+    Effect.all(effects, options);

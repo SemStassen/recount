@@ -8,8 +8,7 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import type { authClient } from "#/auth/client.ts";
-
-import PostHogProvider from "../integrations/posthog/provider.tsx";
+import { PostHogProvider } from "#/lib/integrations/posthog.tsx";
 
 export const Route = createRootRouteWithContext<{
   auth: {

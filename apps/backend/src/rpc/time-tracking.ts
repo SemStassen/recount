@@ -173,5 +173,19 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
         })
       )
     ),
+    "v1/time-tracking/list-time-entries": withWorkspaceExecution(
+      Effect.fn("Rpc.TimeTracking.listTimeEntries")(
+        () =>
+          Effect.gen(function* () {
+            const queries = yield* TimeTrackingQueries;
+
+            return yield* queries.listTimeEntries();
+          }),
+        Effect.catchTags({
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+        })
+      )
+    ),
   })
 );

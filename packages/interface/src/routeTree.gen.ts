@@ -15,9 +15,11 @@ import { Route as AppIndexRouteImport } from './routes/_app/index.tsx'
 import { Route as AppWorkspaceSlugRouteRouteImport } from './routes/_app/$workspaceSlug/route.tsx'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login.tsx'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup.tsx'
+import { Route as AppWorkspaceSlugIndexRouteImport } from './routes/_app/$workspaceSlug/index.tsx'
 import { Route as AppOnboardingCreateWorkspaceRouteImport } from './routes/_app/_onboarding/create-workspace.tsx'
 import { Route as AppOnboardingUserRouteImport } from './routes/_app/_onboarding/user.tsx'
 import { Route as AppWorkspaceSlugDemoIndexRouteImport } from './routes/_app/$workspaceSlug/demo/index.tsx'
+import { Route as AppWorkspaceSlugProjectsIndexRouteImport } from './routes/_app/$workspaceSlug/projects/index.tsx'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -47,6 +49,11 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const AppWorkspaceSlugIndexRoute = AppWorkspaceSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppWorkspaceSlugRouteRoute,
+} as any)
 const AppOnboardingCreateWorkspaceRoute =
   AppOnboardingCreateWorkspaceRouteImport.update({
     id: '/_onboarding/create-workspace',
@@ -64,6 +71,12 @@ const AppWorkspaceSlugDemoIndexRoute =
     path: '/demo/',
     getParentRoute: () => AppWorkspaceSlugRouteRoute,
   } as any)
+const AppWorkspaceSlugProjectsIndexRoute =
+  AppWorkspaceSlugProjectsIndexRouteImport.update({
+    id: '/projects/',
+    path: '/projects/',
+    getParentRoute: () => AppWorkspaceSlugRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -72,16 +85,19 @@ export interface FileRoutesByFullPath {
   '/signup': typeof AuthSignupRoute
   '/create-workspace': typeof AppOnboardingCreateWorkspaceRoute
   '/user': typeof AppOnboardingUserRoute
+  '/$workspaceSlug/': typeof AppWorkspaceSlugIndexRoute
   '/$workspaceSlug/demo/': typeof AppWorkspaceSlugDemoIndexRoute
+  '/$workspaceSlug/projects/': typeof AppWorkspaceSlugProjectsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
-  '/$workspaceSlug': typeof AppWorkspaceSlugRouteRouteWithChildren
   '/login': typeof AuthLoginRoute
   '/signup': typeof AuthSignupRoute
   '/create-workspace': typeof AppOnboardingCreateWorkspaceRoute
   '/user': typeof AppOnboardingUserRoute
+  '/$workspaceSlug': typeof AppWorkspaceSlugIndexRoute
   '/$workspaceSlug/demo': typeof AppWorkspaceSlugDemoIndexRoute
+  '/$workspaceSlug/projects': typeof AppWorkspaceSlugProjectsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -93,7 +109,9 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/_onboarding/create-workspace': typeof AppOnboardingCreateWorkspaceRoute
   '/_app/_onboarding/user': typeof AppOnboardingUserRoute
+  '/_app/$workspaceSlug/': typeof AppWorkspaceSlugIndexRoute
   '/_app/$workspaceSlug/demo/': typeof AppWorkspaceSlugDemoIndexRoute
+  '/_app/$workspaceSlug/projects/': typeof AppWorkspaceSlugProjectsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -104,16 +122,19 @@ export interface FileRouteTypes {
     | '/signup'
     | '/create-workspace'
     | '/user'
+    | '/$workspaceSlug/'
     | '/$workspaceSlug/demo/'
+    | '/$workspaceSlug/projects/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/$workspaceSlug'
     | '/login'
     | '/signup'
     | '/create-workspace'
     | '/user'
+    | '/$workspaceSlug'
     | '/$workspaceSlug/demo'
+    | '/$workspaceSlug/projects'
   id:
     | '__root__'
     | '/_app'
@@ -124,7 +145,9 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/_onboarding/create-workspace'
     | '/_app/_onboarding/user'
+    | '/_app/$workspaceSlug/'
     | '/_app/$workspaceSlug/demo/'
+    | '/_app/$workspaceSlug/projects/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -176,6 +199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignupRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/_app/$workspaceSlug/': {
+      id: '/_app/$workspaceSlug/'
+      path: '/'
+      fullPath: '/$workspaceSlug/'
+      preLoaderRoute: typeof AppWorkspaceSlugIndexRouteImport
+      parentRoute: typeof AppWorkspaceSlugRouteRoute
+    }
     '/_app/_onboarding/create-workspace': {
       id: '/_app/_onboarding/create-workspace'
       path: '/create-workspace'
@@ -197,15 +227,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugDemoIndexRouteImport
       parentRoute: typeof AppWorkspaceSlugRouteRoute
     }
+    '/_app/$workspaceSlug/projects/': {
+      id: '/_app/$workspaceSlug/projects/'
+      path: '/projects'
+      fullPath: '/$workspaceSlug/projects/'
+      preLoaderRoute: typeof AppWorkspaceSlugProjectsIndexRouteImport
+      parentRoute: typeof AppWorkspaceSlugRouteRoute
+    }
   }
 }
 
 interface AppWorkspaceSlugRouteRouteChildren {
+  AppWorkspaceSlugIndexRoute: typeof AppWorkspaceSlugIndexRoute
   AppWorkspaceSlugDemoIndexRoute: typeof AppWorkspaceSlugDemoIndexRoute
+  AppWorkspaceSlugProjectsIndexRoute: typeof AppWorkspaceSlugProjectsIndexRoute
 }
 
 const AppWorkspaceSlugRouteRouteChildren: AppWorkspaceSlugRouteRouteChildren = {
+  AppWorkspaceSlugIndexRoute: AppWorkspaceSlugIndexRoute,
   AppWorkspaceSlugDemoIndexRoute: AppWorkspaceSlugDemoIndexRoute,
+  AppWorkspaceSlugProjectsIndexRoute: AppWorkspaceSlugProjectsIndexRoute,
 }
 
 const AppWorkspaceSlugRouteRouteWithChildren =

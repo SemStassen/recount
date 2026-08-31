@@ -51,11 +51,23 @@ const variantStyles = stylex.create({
     color: colorVars.secondaryForeground,
   },
   ghost: {
-    backgroundColor: "transparent",
+    backgroundColor: {
+      default: "transparent",
+      ":hover": colorVars.muted,
+    },
+    color: {
+      default: colorVars.mutedForeground,
+      ":hover": colorVars.foreground,
+    },
   },
 });
 
 const sizeStyles = stylex.create({
+  "icon-sm": {
+    height: sizeVars.controlSm,
+    minWidth: sizeVars.controlSm,
+    paddingInline: spacingVars[0.5],
+  },
   md: {
     height: sizeVars.controlMd,
     gap: spacingVars[1.5],

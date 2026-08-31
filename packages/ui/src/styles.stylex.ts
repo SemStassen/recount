@@ -1,5 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 
+export const iconStyles = stylex.create({
+  small: {
+    width: 14,
+    height: 14,
+  },
+});
+
 export const a11yStyles = stylex.create({
   visuallyHidden: {
     position: "absolute",
