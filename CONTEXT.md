@@ -20,10 +20,10 @@ Recount records work performed by people within shared workspaces.
 
 **Project Assignment**: The relationship assigning a Time Record to one Project in the same Workspace.
 
-**Time Record**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Time Entry. It retains its identity when it changes from Timer to Time Entry. _Avoid_: Tracked Time
+**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
 
-**Timer**: The live form of a Time Record. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Record.
+**Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
 
-**Time Entry**: A bounded Time Record. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries. _Avoid_: Completed Time Entry, Stopped Time Entry
+**Completed Time Entry**: A bounded Time Entry. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Completed Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Completed Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries. _Avoid_: Stopped Time Entry
 
 **Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update

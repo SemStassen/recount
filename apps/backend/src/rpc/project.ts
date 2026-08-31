@@ -1,7 +1,7 @@
 import { CreateProjectCommand, UpdateProjectCommand } from "@recount/project";
 import { ProjectRpcs } from "@recount/protocol/rpc/v1";
 import { ProjectNotFoundError } from "@recount/protocol/rpc/v1/errors";
-import { ProjectOperations } from "@recount/runtime-server";
+import { ProjectOperations, ProjectQueries } from "@recount/runtime-server";
 import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 
@@ -46,6 +46,20 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
             Effect.fail(new ProjectNotFoundError()),
           "db/DatabaseError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+        })
+      )
+    ),
+    "v1/project/list": withWorkspaceExecution(
+      Effect.fn("Rpc.Project.list")(
+        () =>
+          Effect.gen(function* () {
+            const queries = yield* ProjectQueries;
+
+            return yield* queries.list();
+          }),
+        Effect.catchTags({
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
         })

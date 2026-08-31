@@ -4,6 +4,7 @@ import { Layer } from "effect";
 
 import { ProjectOperations } from "./operations/project.ts";
 import { TimeTrackingOperations } from "./operations/time-tracking.ts";
+import { ProjectQueries } from "./project/project-queries.ts";
 import { ProjectRepositoryLayer } from "./project/project-repository.ts";
 import { TimeEntryRepositoryLayer } from "./time-tracking/time-entry-repository.ts";
 import { TimeTrackingQueries } from "./time-tracking/time-tracking-queries.ts";
@@ -25,6 +26,7 @@ const commandsLayer = Layer.mergeAll(
 export const WorkspaceExecutionLayer = Layer.mergeAll(
   ProjectOperations.layer,
   TimeTrackingOperations.layer,
+  ProjectQueries.layer,
   TimeTrackingQueries.layer
 ).pipe(Layer.provideMerge(commandsLayer));
 
