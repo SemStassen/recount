@@ -21,3 +21,16 @@ export const startTimerMutation = AppRpcClient.mutation(
 export const stopTimerMutation = AppRpcClient.mutation(
   "v1/time-tracking/stop-timer"
 );
+
+export const listTimeEntriesQuery = (workspaceId: WorkspaceId) => {
+  const rpc = workspaceRpc(workspaceId);
+
+  return AppRpcClient.query("v1/time-tracking/list-time-entries", voidPayload, {
+    headers: rpc.headers,
+    reactivityKeys: rpc.reactivityKeys([]),
+  });
+};
+
+export const deleteTimeEntryMutation = AppRpcClient.mutation(
+  "v1/time-tracking/delete-time-entry"
+);

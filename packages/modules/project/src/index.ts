@@ -7,4 +7,5 @@ export {
   CreateProjectCommand,
   ProjectCommands,
   UpdateProjectCommand,
+  DeleteProjectCommand,
 } from "./project-commands.ts";

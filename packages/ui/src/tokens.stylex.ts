@@ -30,6 +30,7 @@ export const radiusVars = stylex.defineConsts({
   none: "0px",
   md: "6px",
   lg: "8px",
+  xl: "22px",
   full: "9999px",
 } as const);
 
@@ -53,12 +54,15 @@ export const fontFamilyVars = stylex.defineConsts({
 });
 
 export const sizeVars = stylex.defineConsts({
+  controlSm: "28px",
   controlMd: "32px",
   controlXl: "44px",
 } as const);
 
 export const spacingVars = stylex.defineConsts({
   "0": "0px",
+  "0.5": "2px",
+  "1": "4px",
   "1.5": "6px",
   "2": "8px",
   "2.5": "10px",
@@ -77,7 +81,7 @@ export const zIndexVars = stylex.defineConsts({
 export const boxShadowVars = stylex.defineConsts({
   // sm: "0px 3px 6px -2px lch(0% 0 0 / 0.02), 0px 1px 1px lch(0% 0 0 / 0.04)",
   md: "0 6px 18px lch(0% 0 0 / 0.02), 0 3px 9px lch(0% 0 0 / 0.04), 0 1px 1px lch(0% 0 0 / 0.04)",
-  // lg: "0 9px 48px lch(0% 0 0 / 0.08), 0 6px 24px lch(0% 0 0 / 0.1), 0 1px 1px lch(0% 0 0 / 0.04)",
+  lg: "0 9px 48px lch(0% 0 0 / 0.08), 0 6px 24px lch(0% 0 0 / 0.1), 0 1px 1px lch(0% 0 0 / 0.04)",
   // outline: "0 0 0 0.5px lch(90.55% 0 282 / 1)",
   // inset:
   // "0 1px 1px inset lch(0% 0 0 / 0.07), 0 1px 3px inset lch(0% 0 0 / 0.07), 0 2px 5px inset lch(0% 0 0 / 0.1)",

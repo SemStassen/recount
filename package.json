@@ -11,9 +11,10 @@
   ],
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run -r test && vp run -r build",
+    "lint:ast-grep": "bunx ast-grep test --filter '^effect-all-requires-concurrency$' && bunx ast-grep scan --filter '^effect-all-requires-concurrency$'",
+    "ready": "bun run lint:ast-grep && vp check && vp run -r test && vp run -r build",
     "clean": "bun tools/scripts/clean.ts",
-    "dev": "vp run --parallel --filter @recount/backend --filter @recount/electric-sync --filter @recount/web dev",
+    "dev": "vp run --parallel --filter @recount/backend --filter @recount/web dev",
     "prepare": "lefthook install"
   },
   "dependencies": {

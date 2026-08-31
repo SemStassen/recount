@@ -25,5 +25,12 @@ export const reactLint = {
       },
     ],
     "react/no-children-prop": "off",
+    // React does not consume event-handler promises. Async handlers still
+    // handle their own success and failure paths.
+    "typescript/no-misused-promises": [
+      "error",
+      { checksVoidReturn: { attributes: false } },
+    ],
+    "typescript/strict-void-return": "off",
   },
 } satisfies Omit<OxlintOverride, "files">;
