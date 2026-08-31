@@ -31,8 +31,6 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
           Effect.gen(function* () {
             const operations = yield* TimeTrackingOperations;
 
-            yield* Effect.log("Test");
-
             const command = yield* StartTimerCommand.makeEffect(payload);
 
             return yield* operations.startTimer(command);

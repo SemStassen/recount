@@ -9,6 +9,9 @@
     "hazelChat": {
       "repository": "https://github.com/HazelChat/hazel",
     },
+    "maple": {
+      "repository": "https://github.com/MapleTechLabs/maple",
+    },
     "executor": {
       "repository": "https://github.com/UsefulSoftwareCo/executor",
     },

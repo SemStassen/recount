@@ -6,7 +6,7 @@ import {
   HttpServerResponse,
 } from "effect/unstable/http";
 
-export const BetterAuthRoutesLayer = HttpRouter.use((router) =>
+export const BetterAuthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const betterAuth = yield* BetterAuth;
 

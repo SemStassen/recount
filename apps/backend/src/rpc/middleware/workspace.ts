@@ -1,8 +1,6 @@
 import { SessionActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
-import {
-  WORKSPACE_ID_HEADER,
-  WorkspaceRpcMiddleware,
-} from "@recount/protocol/rpc/v1/middleware";
+import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
+import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { WorkspaceActorResolver } from "@recount/runtime-server";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";

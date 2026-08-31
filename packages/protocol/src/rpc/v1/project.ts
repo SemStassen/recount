@@ -36,6 +36,11 @@ export class ProjectRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
+  }),
+  Rpc.make("v1/project/list", {
+    payload: S.Void,
+    success: S.Array(Project),
+    error: S.Union([HttpApiError.BadRequest, HttpApiError.InternalServerError]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

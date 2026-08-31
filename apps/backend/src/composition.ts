@@ -14,7 +14,7 @@ import { HttpRouter, HttpServerResponse } from "effect/unstable/http";
 import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
 import type { RpcGroup } from "effect/unstable/rpc";
 
-import { BetterAuthRoutesLayer } from "./routes/better-auth.ts";
+import { BetterAuthRouterLayer } from "./routes/better-auth.ts";
 import { ErrorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
 import { SessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { WorkspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
@@ -48,7 +48,7 @@ const BackendRpcRoutesLayer = RpcServer.layerHttp<
 
 const HttpRoutesLayer = Layer.mergeAll(
   BackendRpcRoutesLayer,
-  BetterAuthRoutesLayer,
+  BetterAuthRouterLayer,
   HealthRouter
 ).pipe(
   Layer.provide(

@@ -7,6 +7,7 @@ export {
 } from "./auth/workspace-actor-resolver.ts";
 export { SessionRepositoryLayer } from "./identity/session-repository.ts";
 export { ProjectRepositoryLayer } from "./project/project-repository.ts";
+export { ProjectQueries } from "./project/project-queries.ts";
 export { TimeEntryRepositoryLayer } from "./time-tracking/time-entry-repository.ts";
 export { TimeTrackingQueries } from "./time-tracking/time-tracking-queries.ts";
 export { WorkspaceQueries } from "./workspace/workspace-queries.ts";
