@@ -7,15 +7,7 @@ export * as RepositoryError from "./repository-error.ts";
 
 export { AuthorizationError } from "./policy.ts";
 
-export {
-  UserId,
-  SessionId,
-  WorkspaceId,
-  WorkspaceMemberId,
-  WorkspaceInvitationId,
-  ProjectId,
-  TimeEntryId,
-} from "./ids.ts";
+export * from "./ids.ts";
 
 export { Email, Slug, WorkspaceRole } from "./primitives.ts";
 

@@ -22,8 +22,12 @@ export const workspaceMembersTable = pgTable(
   {
     ...primaryIdColumn(),
     // References
-    userId: uuid("user_id").notNull(),
-    workspaceId: uuid("workspace_id").notNull(),
+    userId: uuid("user_id")
+      .references(() => usersTable.id, { onDelete: "cascade" })
+      .notNull(),
+    workspaceId: uuid("workspace_id")
+      .references(() => workspacesTable.id, { onDelete: "cascade" })
+      .notNull(),
     // Columns
     role: workspaceMemberRoleEnum("role").default("member").notNull(),
     username: text("username").notNull(),

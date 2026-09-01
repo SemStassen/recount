@@ -23,3 +23,9 @@ export const ProjectId = UUIDV7("ProjectId");
 
 export type TimeEntryId = typeof TimeEntryId.Type;
 export const TimeEntryId = UUIDV7("TimeEntryId");
+
+export type IntegrationId = typeof IntegrationId.Type;
+export const IntegrationId = UUIDV7("IntegrationId");
+
+export type ProjectIntegrationId = typeof ProjectIntegrationId.Type;
+export const ProjectIntegrationId = UUIDV7("ProjectIntegrationId");

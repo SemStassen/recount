@@ -18,15 +18,15 @@ Dependencies point inward. Modules do not depend on database, server, or transpo
 
 ## Commands
 
-A Command represents caller intent that crosses a transport boundary or must later run in another runtime. Protocol handlers materialize payloads with `Command.makeEffect`; command modules receive only materialized Commands. System-derived work constructs entities directly with `Entity.make`.
+A Command represents caller intent that crosses a transport boundary or must later run in another runtime. A Command is server-only when the authoritative server is its only executor; place that Command with its server runtime. Protocol handlers materialize payloads with `Command.makeEffect`; command modules receive only materialized Commands. System-derived work constructs entities directly with `Entity.make`.
 
-A capability command module holds a shared load-decide-write workflow. Its repository port contains only the reads and writes that workflow needs. UI reads belong to runtime query services. Do not create a Facade that only forwards to a repository.
+A capability command module holds a shared load-decide-write workflow only when another runtime needs to execute it. Its repository port contains only the reads and writes that workflow needs. UI reads belong to runtime query services. Do not create a Facade that only forwards to a repository.
 
 ## Server execution
 
 Backend middleware authenticates the Session and resolves a trusted `WorkspaceActor`. Each Workspace request receives a fresh Layer with Workspace-bound repositories, command Facades, and operations. Repositories retain the verified Workspace predicate; commands never receive caller-controlled authority or Workspace scope.
 
-Operations own transactions and server-only orchestration. Protocol handlers decode payloads and map errors. Database adapters map database failures. Entities and transitions remain pure.
+Operations are server-only and own transactions and orchestration. Protocol handlers decode payloads and map errors. Database adapters map database failures. Entities and transitions remain pure.
 
 ## Future client runtime
 
