@@ -3,19 +3,29 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#*": "./src/*"
+    "#shared/*": "./src/shared/*",
+    "#modules/identity": "./src/modules/identity/index.ts",
+    "#modules/integrations": "./src/modules/integrations/index.ts",
+    "#modules/project": "./src/modules/project/index.ts",
+    "#modules/time-tracking": "./src/modules/time-tracking/index.ts",
+    "#modules/workspace": "./src/modules/workspace/index.ts",
+    "#modules/workspace-member": "./src/modules/workspace-member/index.ts"
   },
   "exports": {
-    ".": "./src/index.ts"
+    "./workspace-execution-layer": "./src/workspace-execution-layer.ts",
+    "./auth": "./src/auth/workspace-actor-resolver.ts",
+    "./operations": "./src/operations/index.ts",
+    "./modules/identity": "./src/modules/identity/index.ts",
+    "./modules/integrations": "./src/modules/integrations/index.ts",
+    "./modules/project": "./src/modules/project/index.ts",
+    "./modules/time-tracking": "./src/modules/time-tracking/index.ts",
+    "./modules/workspace": "./src/modules/workspace/index.ts",
+    "./modules/workspace-member": "./src/modules/workspace-member/index.ts"
   },
   "dependencies": {
     "@recount/db": "workspace:*",
-    "@recount/identity": "workspace:*",
     "@recount/kernel": "workspace:*",
-    "@recount/project": "workspace:*",
-    "@recount/time-tracking": "workspace:*",
-    "@recount/workspace": "workspace:*",
-    "@recount/workspace-member": "workspace:*",
+    "@recount/modules": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:effect"
   },

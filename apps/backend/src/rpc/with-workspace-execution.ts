@@ -1,5 +1,5 @@
-import { WorkspaceExecutionLayer } from "@recount/runtime-server";
-import type { WorkspaceExecutionServices } from "@recount/runtime-server";
+import { WorkspaceExecutionLayer } from "@recount/runtime-server/workspace-execution-layer";
+import type { WorkspaceExecutionServices } from "@recount/runtime-server/workspace-execution-layer";
 import { Effect } from "effect";
 
 /** Provides the trusted actor-scoped graph to one workspace RPC invocation. */

@@ -28,15 +28,11 @@
         "@effect/platform-bun": "catalog:effect",
         "@recount/auth": "workspace:*",
         "@recount/db": "workspace:*",
-        "@recount/identity": "workspace:*",
         "@recount/kernel": "workspace:*",
+        "@recount/modules": "workspace:*",
         "@recount/notifications": "workspace:*",
-        "@recount/project": "workspace:*",
         "@recount/protocol": "workspace:*",
         "@recount/runtime-server": "workspace:*",
-        "@recount/time-tracking": "workspace:*",
-        "@recount/workspace": "workspace:*",
-        "@recount/workspace-member": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -164,60 +160,8 @@
         "@recount/config": "workspace:*",
       },
     },
-    "packages/modules/identity": {
-      "name": "@recount/identity",
-      "dependencies": {
-        "@recount/kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/modules/integrations": {
-      "name": "@recount/integrations",
-      "dependencies": {
-        "@linear/sdk": "^92.0.0",
-        "@recount/kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/modules/project": {
-      "name": "@recount/project",
-      "dependencies": {
-        "@recount/kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/modules/time-tracking": {
-      "name": "@recount/time-tracking",
-      "dependencies": {
-        "@recount/kernel": "workspace:*",
-        "@recount/project": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/modules/workspace": {
-      "name": "@recount/workspace",
-      "dependencies": {
-        "@recount/kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/modules/workspace-member": {
-      "name": "@recount/workspace-member",
+    "packages/modules": {
+      "name": "@recount/modules",
       "dependencies": {
         "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
@@ -250,12 +194,8 @@
       "name": "@recount/runtime-server",
       "dependencies": {
         "@recount/db": "workspace:*",
-        "@recount/identity": "workspace:*",
         "@recount/kernel": "workspace:*",
-        "@recount/project": "workspace:*",
-        "@recount/time-tracking": "workspace:*",
-        "@recount/workspace": "workspace:*",
-        "@recount/workspace-member": "workspace:*",
+        "@recount/modules": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:effect",
       },
@@ -584,8 +524,6 @@
 
     "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@5.3.0", "", {}, "sha512-vBbuwDEo9AkrqADMXOrlAR3DFcJi4/JxeuU43FoiQERnNwsfXNnvxvReZG02cQKmyk4DZkZdBZX3oTDvy2zBAw=="],
 
-    "@graphql-typed-document-node/core": ["@graphql-typed-document-node/core@3.2.0", "", { "peerDependencies": { "graphql": "^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0" } }, "sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ=="],
-
     "@hono/node-server": ["@hono/node-server@1.19.9", "", { "peerDependencies": { "hono": "^4" } }, "sha512-vHL6w3ecZsky+8P5MD+eFfaGTyCeOHUIFYMGpQGbrBTSmNNoxv0if69rEZ5giu36weC5saFuznL411gRX7bJDw=="],
 
     "@hugeicons/core-free-icons": ["@hugeicons/core-free-icons@4.3.0", "", {}, "sha512-5DC5gq2psNDKBQThOjpuFCtMco8nl2FkrBzZgG15cFGM0kSwUoych/pw0DmjBygF9qRDITdBPtmzJqLsOeImMg=="],
@@ -683,8 +621,6 @@
     "@libsql/linux-x64-musl": ["@libsql/linux-x64-musl@0.5.29", "", { "os": "linux", "cpu": "x64" }, "sha512-gquqwA/39tH4pFl+J9n3SOMSymjX+6kZ3kWgY3b94nXFTwac9bnFNMffIomgvlFaC4ArVqMnOZD3nuJ3H3VO1w=="],
 
     "@libsql/win32-x64-msvc": ["@libsql/win32-x64-msvc@0.5.29", "", { "os": "win32", "cpu": "x64" }, "sha512-4/0CvEdhi6+KjMxMaVbFM2n2Z44escBRoEYpR+gZg64DdetzGnYm8mcNLcoySaDJZNaBd6wz5DNdgRmcI4hXcg=="],
-
-    "@linear/sdk": ["@linear/sdk@92.0.0", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0" } }, "sha512-MDqvUcgkvVNg//ivlJx2a4d9bjELrMo2h5qK0xc6hYABTV98oAOsZkepd9RV8n5j1rqfA5vJsQNeIC5en40TkQ=="],
 
     "@microsoft/fetch-event-source": ["@microsoft/fetch-event-source@2.0.1", "", {}, "sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA=="],
 
@@ -918,31 +854,21 @@
 
     "@recount/electric-sync": ["@recount/electric-sync@workspace:apps/electric-sync"],
 
-    "@recount/identity": ["@recount/identity@workspace:packages/modules/identity"],
-
-    "@recount/integrations": ["@recount/integrations@workspace:packages/modules/integrations"],
-
     "@recount/interface": ["@recount/interface@workspace:packages/interface"],
 
     "@recount/kernel": ["@recount/kernel@workspace:packages/kernel"],
 
-    "@recount/notifications": ["@recount/notifications@workspace:packages/notifications"],
+    "@recount/modules": ["@recount/modules@workspace:packages/modules"],
 
-    "@recount/project": ["@recount/project@workspace:packages/modules/project"],
+    "@recount/notifications": ["@recount/notifications@workspace:packages/notifications"],
 
     "@recount/protocol": ["@recount/protocol@workspace:packages/protocol"],
 
     "@recount/runtime-server": ["@recount/runtime-server@workspace:packages/runtime-server"],
 
-    "@recount/time-tracking": ["@recount/time-tracking@workspace:packages/modules/time-tracking"],
-
     "@recount/ui": ["@recount/ui@workspace:packages/ui"],
 
     "@recount/web": ["@recount/web@workspace:apps/web"],
-
-    "@recount/workspace": ["@recount/workspace@workspace:packages/modules/workspace"],
-
-    "@recount/workspace-member": ["@recount/workspace-member@workspace:packages/modules/workspace-member"],
 
     "@redis/bloom": ["@redis/bloom@6.2.1", "", { "peerDependencies": { "@redis/client": "^6.2.1" } }, "sha512-huQgNLaCIZfQ9SeLn4q9124uOUd8HbZDYHwwUzNcRgHqCHiHKl2dDxMqJCeWh8cMqZAoWuHR8XnWbDMIf+o7ag=="],
 
@@ -1461,8 +1387,6 @@
     "grammex": ["grammex@3.1.13", "", {}, "sha512-LnPnhOBLEJEVKS8WFDVaA397L9Kq55Q9oSITJiVLHVdhAclfUkWzQv74KhvZHKL2Q09Pb1XdsrOsZ4LfTFFTEg=="],
 
     "graphmatch": ["graphmatch@1.1.1", "", {}, "sha512-5ykVn/EXM1hF0XCaWh05VbYvEiOL2lY1kBxZtaYsyvjp7cmWOU1XsAdfQBwClraEofXDT197lFbXOEVMHpvQOg=="],
-
-    "graphql": ["graphql@17.0.2", "", {}, "sha512-FRWbddMxfkjiB7z+aQDWIR+E34xo9I8c9mtK2RPv8PmMzKRvrdsreHL/Ui/TmwHJfhHChEtsFPyMHKI+xuarQQ=="],
 
     "hono": ["hono@4.11.4", "", {}, "sha512-U7tt8JsyrxSRKspfhtLET79pU8K+tInj5QZXs1jSugO1Vq5dFj3kmZsRldo29mTBfcjDRVRXrEZ6LS63Cog9ZA=="],
 

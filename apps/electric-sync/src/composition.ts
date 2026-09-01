@@ -2,7 +2,7 @@ import { BetterAuth } from "@recount/auth";
 import { Database, PgPool } from "@recount/db";
 import { Mailer } from "@recount/notifications";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
-import { WorkspaceActorResolver } from "@recount/runtime-server";
+import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Config, Layer } from "effect";
 import { FetchHttpClient, HttpRouter } from "effect/unstable/http";
 

@@ -1,0 +1,19 @@
+{
+  "name": "@recount/modules",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./project": "./src/project/index.ts",
+    "./time-tracking": "./src/time-tracking/index.ts"
+  },
+  "dependencies": {
+    "@recount/kernel": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

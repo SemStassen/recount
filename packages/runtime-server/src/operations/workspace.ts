@@ -1,17 +1,19 @@
 import { Database } from "@recount/db";
-import { SessionRepository } from "@recount/identity";
 import { generateUUID, SessionActor, WorkspaceMemberId } from "@recount/kernel";
-import { Workspace } from "@recount/workspace";
+import { Context, Effect, Layer } from "effect";
+
+import { SessionRepository } from "#modules/identity";
+import type { CreateWorkspaceCommand } from "#modules/workspace";
+import {
+  Workspace,
+  WorkspaceRepository,
+  WorkspaceSlugReservedError,
+} from "#modules/workspace";
 import {
   WorkspaceMember,
   WorkspaceMemberRepository,
   WorkspaceMemberUsername,
-} from "@recount/workspace-member";
-import { Context, Effect, Layer } from "effect";
-
-import type { CreateWorkspaceCommand } from "#workspace/workspace-commands.ts";
-import { WorkspaceSlugReservedError } from "#workspace/workspace-errors.ts";
-import { WorkspaceServerRepository } from "#workspace/workspace-server-repository.ts";
+} from "#modules/workspace-member";
 
 const reservedWorkspaceSlugs = new Set([
   "create-workspace",
@@ -26,7 +28,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
     make: Effect.gen(function* () {
       const database = yield* Database;
 
-      const workspaceServerRepo = yield* WorkspaceServerRepository;
+      const workspaceServerRepo = yield* WorkspaceRepository;
       const workspaceMemberRepo = yield* WorkspaceMemberRepository;
       const sessionRepo = yield* SessionRepository;
 

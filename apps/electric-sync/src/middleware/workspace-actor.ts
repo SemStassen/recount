@@ -1,7 +1,7 @@
 import { BetterAuth } from "@recount/auth";
 import { UserId, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
-import { WorkspaceActorResolver } from "@recount/runtime-server";
+import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Effect } from "effect";
 import { HttpRouter, HttpServerRequest } from "effect/unstable/http";
 import { HttpApiError } from "effect/unstable/httpapi";

@@ -1,3 +1,10 @@
+import {
+  CreateCompletedTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  StartTimerCommand,
+  StopTimerCommand,
+  UpdateCompletedTimeEntryCommand,
+} from "@recount/modules/time-tracking";
 import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import {
   CompletedTimeEntryExpectedError,
@@ -7,17 +14,8 @@ import {
   TimerAlreadyRunningError,
   TimerExpectedError,
 } from "@recount/protocol/rpc/v1/errors";
-import {
-  TimeTrackingOperations,
-  TimeTrackingQueries,
-} from "@recount/runtime-server";
-import {
-  CreateCompletedTimeEntryCommand,
-  DeleteTimeEntryCommand,
-  StartTimerCommand,
-  StopTimerCommand,
-  UpdateCompletedTimeEntryCommand,
-} from "@recount/time-tracking";
+import { TimeTrackingQueries } from "@recount/runtime-server/modules/time-tracking";
+import { TimeTrackingOperations } from "@recount/runtime-server/operations";
 import { Effect, Option, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 
