@@ -1,0 +1,24 @@
+{
+  "name": "@recount/desktop",
+  "private": true,
+  "type": "module",
+  "main": "src/main.ts",
+  "scripts": {
+    "build": "vp build",
+    "dev": "electron .",
+    "dev:renderer": "vp dev --host 127.0.0.1 --port 5173"
+  },
+  "dependencies": {
+    "@recount/interface": "workspace:*",
+    "react": "catalog:react",
+    "react-dom": "catalog:react"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react",
+    "electron": "^44.1.0",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
