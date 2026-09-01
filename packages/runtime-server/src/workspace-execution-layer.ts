@@ -1,13 +1,15 @@
-import { ProjectCommands } from "@recount/project";
-import { TimeTrackingCommands } from "@recount/time-tracking";
+import { ProjectCommands } from "@recount/modules/project";
+import { TimeTrackingCommands } from "@recount/modules/time-tracking";
 import { Layer } from "effect";
+
+import { ProjectQueries, ProjectRepositoryLayer } from "#modules/project";
+import {
+  TimeTrackingQueries,
+  TimeEntryRepositoryLayer,
+} from "#modules/time-tracking";
 
 import { ProjectOperations } from "./operations/project.ts";
 import { TimeTrackingOperations } from "./operations/time-tracking.ts";
-import { ProjectQueries } from "./project/project-queries.ts";
-import { ProjectRepositoryLayer } from "./project/project-repository.ts";
-import { TimeEntryRepositoryLayer } from "./time-tracking/time-entry-repository.ts";
-import { TimeTrackingQueries } from "./time-tracking/time-tracking-queries.ts";
 
 const repositoriesLayer = Layer.mergeAll(
   ProjectRepositoryLayer,

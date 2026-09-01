@@ -2,10 +2,11 @@ import {
   CreateProjectCommand,
   DeleteProjectCommand,
   UpdateProjectCommand,
-} from "@recount/project";
+} from "@recount/modules/project";
 import { ProjectRpcs } from "@recount/protocol/rpc/v1";
 import { ProjectNotFoundError } from "@recount/protocol/rpc/v1/errors";
-import { ProjectOperations, ProjectQueries } from "@recount/runtime-server";
+import { ProjectQueries } from "@recount/runtime-server/modules/project";
+import { ProjectOperations } from "@recount/runtime-server/operations";
 import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 

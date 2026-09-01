@@ -3,8 +3,8 @@ import type {
   CreateProjectCommand,
   DeleteProjectCommand,
   UpdateProjectCommand,
-} from "@recount/project";
-import { ProjectCommands } from "@recount/project";
+} from "@recount/modules/project";
+import { ProjectCommands } from "@recount/modules/project";
 import { Context, Effect, Layer } from "effect";
 
 export class ProjectOperations extends Context.Service<ProjectOperations>()(

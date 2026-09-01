@@ -5,8 +5,8 @@ import type {
   StartTimerCommand,
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
-} from "@recount/time-tracking";
-import { TimeTrackingCommands } from "@recount/time-tracking";
+} from "@recount/modules/time-tracking";
+import { TimeTrackingCommands } from "@recount/modules/time-tracking";
 import { Context, Effect, Layer } from "effect";
 
 export class TimeTrackingOperations extends Context.Service<TimeTrackingOperations>()(

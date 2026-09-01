@@ -3,9 +3,9 @@ import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceSlugReservedError } from "@recount/protocol/rpc/v1/errors";
 import {
   CreateWorkspaceCommand,
-  WorkspaceOperations,
   WorkspaceQueries,
-} from "@recount/runtime-server";
+} from "@recount/runtime-server/modules/workspace";
+import { WorkspaceOperations } from "@recount/runtime-server/operations";
 import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 

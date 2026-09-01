@@ -1,0 +1,77 @@
+import { Database, workspacesTable } from "@recount/db";
+import { RepositoryError } from "@recount/kernel";
+import { eq } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
+import { SqlSchema } from "effect/unstable/sql";
+
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
+
+import type { WorkspaceNotFoundError } from "./workspace-errors.ts";
+import { Workspace } from "./workspace.ts";
+
+interface WorkspaceRepositoryShape {
+  readonly insert: (
+    workspace: Workspace
+  ) => Effect.Effect<Workspace, RepositoryError.Unexpected>;
+  readonly update: (
+    workspace: Workspace
+  ) => Effect.Effect<
+    Workspace,
+    WorkspaceNotFoundError | RepositoryError.Unexpected
+  >;
+}
+
+export class WorkspaceRepository extends Context.Service<
+  WorkspaceRepository,
+  WorkspaceRepositoryShape
+>()("@recount/workspace/WorkspaceRepository") {
+  static readonly layer = Layer.effect(
+    WorkspaceRepository,
+    Effect.gen(function* () {
+      const database = yield* Database;
+
+      const insertWorkspace = SqlSchema.findOne({
+        Request: Workspace,
+        Result: Workspace,
+        execute: (workspace) =>
+          database.drizzle
+            .insert(workspacesTable)
+            .values(workspace)
+            .onConflictDoNothing({ target: workspacesTable.id })
+            .returning()
+            .execute(),
+      });
+
+      const updateWorkspace = SqlSchema.findOne({
+        Request: Workspace,
+        Result: Workspace,
+        execute: (workspace) =>
+          database.drizzle
+            .update(workspacesTable)
+            .set(workspace)
+            .where(eq(workspacesTable.id, workspace.id))
+            .returning()
+            .execute(),
+      });
+
+      return WorkspaceRepository.of({
+        insert: Effect.fn("WorkspaceRepository.insert")(function* (workspace) {
+          return yield* insertWorkspace(workspace).pipe(
+            mapFindOneErrors({
+              onEmptyResult: (e) =>
+                new RepositoryError.Unexpected({ cause: e }),
+            })
+          );
+        }),
+        update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
+          return yield* updateWorkspace(workspace).pipe(
+            mapFindOneErrors({
+              onEmptyResult: (e) =>
+                new RepositoryError.Unexpected({ cause: e }),
+            })
+          );
+        }),
+      });
+    })
+  );
+}

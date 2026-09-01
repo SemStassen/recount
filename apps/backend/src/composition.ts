@@ -1,14 +1,13 @@
 import { BetterAuth } from "@recount/auth";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
+import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
+import { SessionRepository } from "@recount/runtime-server/modules/identity";
 import {
-  SessionRepositoryLayer,
-  WorkspaceActorResolver,
-  WorkspaceMemberRepositoryLayer,
-  WorkspaceOperations,
   WorkspaceQueries,
-  WorkspaceRepositoryLayer,
-  WorkspaceServerRepositoryLayer,
-} from "@recount/runtime-server";
+  WorkspaceRepository,
+} from "@recount/runtime-server/modules/workspace";
+import { WorkspaceMemberRepository } from "@recount/runtime-server/modules/workspace-member";
+import { WorkspaceOperations } from "@recount/runtime-server/operations";
 import { Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/unstable/http";
 import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
@@ -61,10 +60,9 @@ const HttpRoutesLayer = Layer.mergeAll(
 );
 
 const RepositoriesLayer = Layer.mergeAll(
-  SessionRepositoryLayer,
-  WorkspaceRepositoryLayer,
-  WorkspaceServerRepositoryLayer,
-  WorkspaceMemberRepositoryLayer
+  SessionRepository.layer,
+  WorkspaceRepository.layer,
+  WorkspaceMemberRepository.layer
 );
 
 const OperationsLayer = WorkspaceOperations.layer.pipe(
