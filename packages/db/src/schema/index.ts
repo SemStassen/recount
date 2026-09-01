@@ -1,5 +1,6 @@
 /* oxlint-disable oxc/no-barrel-file */
 export * from "./identity.ts";
+export * from "./integrations.ts";
 export * from "./project.ts";
 export * from "./time-tracking.ts";
 export * from "./workspace.ts";
