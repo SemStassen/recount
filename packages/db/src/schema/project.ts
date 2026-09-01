@@ -1,6 +1,5 @@
 import {
   boolean,
-  foreignKey,
   jsonb,
   pgTable,
   text,
@@ -16,7 +15,9 @@ export const projectsTable = pgTable(
   {
     ...primaryIdColumn(),
     // References
-    workspaceId: uuid("workspace_id").notNull(),
+    workspaceId: uuid("workspace_id")
+      .references(() => workspacesTable.id, { onDelete: "cascade" })
+      .notNull(),
     // Columns
     name: text("name").notNull(),
     isBillable: boolean("is_billable").default(false).notNull(),
@@ -24,11 +25,6 @@ export const projectsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
-    foreignKey({
-      name: "projects_workspace_id_fkey",
-      columns: [table.workspaceId],
-      foreignColumns: [workspacesTable.id],
-    }).onDelete("cascade"),
     uniqueIndex("projects_id_workspace_id_key").on(table.id, table.workspaceId),
   ]
 );

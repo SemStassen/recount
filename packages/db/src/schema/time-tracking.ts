@@ -18,9 +18,15 @@ export const timeEntriesTable = pgTable(
   {
     ...primaryIdColumn(),
     // References
-    workspaceId: uuid("workspace_id").notNull(),
-    workspaceMemberId: uuid("workspace_member_id").notNull(),
-    projectId: uuid("project_id"),
+    workspaceId: uuid("workspace_id")
+      .references(() => workspacesTable.id, { onDelete: "cascade" })
+      .notNull(),
+    workspaceMemberId: uuid("workspace_member_id")
+      .references(() => workspaceMembersTable.id, { onDelete: "cascade" })
+      .notNull(),
+    projectId: uuid("project_id").references(() => projectsTable.id, {
+      onDelete: "no action",
+    }),
     // Columns
     startedAt: timestamp("started_at", {
       withTimezone: true,
@@ -33,11 +39,6 @@ export const timeEntriesTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
-    foreignKey({
-      name: "time_entries_workspace_id_fkey",
-      columns: [table.workspaceId],
-      foreignColumns: [workspacesTable.id],
-    }).onDelete("cascade"),
     foreignKey({
       name: "time_entries_project_id_workspace_id_fkey",
       columns: [table.projectId, table.workspaceId],
