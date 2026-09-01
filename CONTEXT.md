@@ -20,6 +20,12 @@ Recount records work performed by people within shared workspaces.
 
 **Project Assignment**: The relationship assigning a Time Record to one Project in the same Workspace.
 
+**Integration Provider**: An external system that Recount can connect to, such as Linear. A Provider defines API behavior but is not Workspace data.
+
+**Connected Integration**: One Workspace's authenticated connection to an account in an Integration Provider. It owns the secret credentials needed to access that provider account.
+
+**Integration Project**: An external project discovered through a Connected Integration and linked to one Project in the same Workspace.
+
 **Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
 
 **Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.

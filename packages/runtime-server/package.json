@@ -23,6 +23,7 @@
     "./modules/workspace-member": "./src/modules/workspace-member/index.ts"
   },
   "dependencies": {
+    "@linear/sdk": "^92.0.0",
     "@recount/db": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/modules": "workspace:*",
