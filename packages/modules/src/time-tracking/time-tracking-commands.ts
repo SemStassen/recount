@@ -5,7 +5,7 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
-import * as S from "Effect/Schema";
+import * as S from "effect/Schema";
 
 import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";

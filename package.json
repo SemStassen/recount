@@ -14,7 +14,8 @@
     "ready": "bun run lint:ast-grep && vp check && vp run -r test && vp run -r build",
     "clean": "bun tools/scripts/clean.ts",
     "dev": "vp run --parallel --filter @recount/backend --filter @recount/web dev",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "knip": "knip"
   },
   "dependencies": {
     "@effect/platform-bun": "^4.0.0-rc.108",
@@ -27,6 +28,8 @@
     "@effect/language-service": "^0.87.2",
     "@recount/config": "workspace:*",
     "@stylexjs/eslint-plugin": "catalog:react",
+    "@types/node": "^26.4.0",
+    "knip": "^6.34.0",
     "lefthook": "^2.1.9",
     "typescript": "^7.0.2",
     "ultracite": "7.10.3",
