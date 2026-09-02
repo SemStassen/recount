@@ -1,4 +1,5 @@
-import type { RepositoryError } from "@recount/kernel";
+import { Transaction } from "@recount/kernel";
+import type { RepositoryError, TransactionError } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import type {
@@ -13,16 +14,19 @@ import { Project, updateProject } from "./project.ts";
 interface ProjectCommandsShape {
   readonly create: (
     command: CreateProjectCommand
-  ) => Effect.Effect<Project, RepositoryError.Unexpected>;
+  ) => Effect.Effect<Project, RepositoryError.Unexpected | TransactionError>;
   readonly update: (
     command: UpdateProjectCommand
   ) => Effect.Effect<
     Project,
-    ProjectNotFoundError | RepositoryError.Unexpected
+    ProjectNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
   readonly delete: (
     command: DeleteProjectCommand
-  ) => Effect.Effect<void, ProjectNotFoundError | RepositoryError.Unexpected>;
+  ) => Effect.Effect<
+    void,
+    ProjectNotFoundError | RepositoryError.Unexpected | TransactionError
+  >;
 }
 
 export class ProjectCommands extends Context.Service<
@@ -33,44 +37,57 @@ export class ProjectCommands extends Context.Service<
     ProjectCommands,
     Effect.gen(function* () {
       const projectRepo = yield* ProjectRepository;
+      const transaction = yield* Transaction;
 
       return ProjectCommands.of({
         create: Effect.fn("ProjectCommands.create")(function* (command) {
-          return yield* projectRepo.insert(Project.make(command));
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              return yield* projectRepo.insert(Project.make(command));
+            })
+          );
         }),
         update: Effect.fn("ProjectCommands.update")(function* (command) {
-          const project = yield* projectRepo.findById(command.id).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () =>
-                  Effect.fail(
-                    new ProjectNotFoundError({ projectId: command.id })
-                  ),
-                onSome: Effect.succeed,
-              })
-            )
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const project = yield* projectRepo.findById(command.id).pipe(
+                Effect.flatMap(
+                  Option.match({
+                    onNone: () =>
+                      Effect.fail(
+                        new ProjectNotFoundError({ projectId: command.id })
+                      ),
+                    onSome: Effect.succeed,
+                  })
+                )
+              );
+
+              const updated = updateProject(project, command.patch);
+
+              return yield* projectRepo.update(updated);
+            })
           );
-
-          const updated = updateProject(project, command.patch);
-
-          return yield* projectRepo.update(updated);
         }),
         delete: Effect.fn("ProjectCommands.delete")(function* (command) {
-          const project = yield* projectRepo.findById(command.id).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () =>
-                  Effect.fail(
-                    new ProjectNotFoundError({ projectId: command.id })
-                  ),
-                onSome: Effect.succeed,
-              })
-            )
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const project = yield* projectRepo.findById(command.id).pipe(
+                Effect.flatMap(
+                  Option.match({
+                    onNone: () =>
+                      Effect.fail(
+                        new ProjectNotFoundError({ projectId: command.id })
+                      ),
+                    onSome: Effect.succeed,
+                  })
+                )
+              );
+
+              yield* projectRepo.delete(project);
+
+              return yield* Effect.void;
+            })
           );
-
-          yield* projectRepo.delete(project);
-
-          return yield* Effect.void;
         }),
       });
     })

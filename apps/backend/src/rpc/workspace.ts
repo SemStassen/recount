@@ -28,7 +28,7 @@ export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
         Effect.catchTags({
           "workspace/WorkspaceSlugReservedError": () =>
             Effect.fail(new WorkspaceSlugReservedError()),
-          "db/DatabaseError": () =>
+          "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),

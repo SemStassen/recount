@@ -1,6 +1,7 @@
 import { BetterAuth } from "@recount/auth";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
+import { Encryption } from "@recount/runtime-server/encryption";
 import { SessionRepository } from "@recount/runtime-server/modules/identity";
 import {
   WorkspaceQueries,
@@ -76,4 +77,7 @@ const MainLayer = Layer.mergeAll(
   WorkspaceActorResolver.layer
 );
 
-export const BackendLayer = HttpRoutesLayer.pipe(Layer.provide(MainLayer));
+export const BackendLayer = HttpRoutesLayer.pipe(
+  Layer.provide(MainLayer),
+  Layer.provide(Encryption.layer)
+);

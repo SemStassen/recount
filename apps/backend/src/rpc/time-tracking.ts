@@ -4,6 +4,7 @@ import {
   StartTimerCommand,
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
+  TimeTrackingCommands,
 } from "@recount/modules/time-tracking";
 import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import {
@@ -15,7 +16,6 @@ import {
   TimerExpectedError,
 } from "@recount/protocol/rpc/v1/errors";
 import { TimeTrackingQueries } from "@recount/runtime-server/modules/time-tracking";
-import { TimeTrackingOperations } from "@recount/runtime-server/operations";
 import { Effect, Option, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 
@@ -27,11 +27,11 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.startTimer")(
         (payload) =>
           Effect.gen(function* () {
-            const operations = yield* TimeTrackingOperations;
+            const commands = yield* TimeTrackingCommands;
 
             const command = yield* StartTimerCommand.makeEffect(payload);
 
-            return yield* operations.startTimer(command);
+            return yield* commands.startTimer(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -43,7 +43,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
                 runningTimerId: e.timerId,
               })
             ),
-          "db/DatabaseError": () =>
+          "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
@@ -54,10 +54,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.stopTimer")(
         (payload) =>
           Effect.gen(function* () {
-            const operations = yield* TimeTrackingOperations;
+            const commands = yield* TimeTrackingCommands;
             const command = yield* StopTimerCommand.makeEffect(payload);
 
-            return yield* operations.stopTimer(command);
+            return yield* commands.stopTimer(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -73,7 +73,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
             Effect.fail(new InvalidTimeEntryIntervalError()),
           "authorization/AuthorizationError": () =>
             Effect.fail(new HttpApiError.Forbidden()),
-          "db/DatabaseError": () =>
+          "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
@@ -84,11 +84,11 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.createTimeEntry")(
         (payload) =>
           Effect.gen(function* () {
-            const operations = yield* TimeTrackingOperations;
+            const commands = yield* TimeTrackingCommands;
             const command =
               yield* CreateCompletedTimeEntryCommand.makeEffect(payload);
 
-            return yield* operations.createTimeEntry(command);
+            return yield* commands.createCompletedTimeEntry(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -96,7 +96,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
         Effect.catchTags({
           "time-tracking/InvalidTimeEntryIntervalError": () =>
             Effect.fail(new InvalidTimeEntryIntervalError()),
-          "db/DatabaseError": () =>
+          "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
@@ -107,11 +107,11 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.updateTimeEntry")(
         (payload) =>
           Effect.gen(function* () {
-            const operations = yield* TimeTrackingOperations;
+            const commands = yield* TimeTrackingCommands;
             const command =
               yield* UpdateCompletedTimeEntryCommand.makeEffect(payload);
 
-            return yield* operations.updateTimeEntry(command);
+            return yield* commands.updateCompletedTimeEntry(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -125,7 +125,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
             Effect.fail(new InvalidTimeEntryIntervalError()),
           "authorization/AuthorizationError": () =>
             Effect.fail(new HttpApiError.Forbidden()),
-          "db/DatabaseError": () =>
+          "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
@@ -136,10 +136,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.deleteTimeEntry")(
         (payload) =>
           Effect.gen(function* () {
-            const operations = yield* TimeTrackingOperations;
+            const commands = yield* TimeTrackingCommands;
             const command = yield* DeleteTimeEntryCommand.makeEffect(payload);
 
-            return yield* operations.deleteTimeEntry(command);
+            return yield* commands.deleteTimeEntry(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -149,7 +149,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
             Effect.fail(new TimeEntryNotFoundError()),
           "authorization/AuthorizationError": () =>
             Effect.fail(new HttpApiError.Forbidden()),
-          "db/DatabaseError": () =>
+          "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),

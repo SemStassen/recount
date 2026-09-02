@@ -1,7 +1,8 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { TimeEntryId, TransactionError } from "@recount/kernel";
 import {
   AuthorizationError,
   RepositoryError,
+  Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
@@ -57,7 +58,7 @@ interface TimeTrackingCommandsShape {
     command: StartTimerCommand
   ) => Effect.Effect<
     Timer,
-    TimerAlreadyRunningError | RepositoryError.Unexpected
+    TimerAlreadyRunningError | RepositoryError.Unexpected | TransactionError
   >;
   readonly stopTimer: (
     command: StopTimerCommand
@@ -69,12 +70,15 @@ interface TimeTrackingCommandsShape {
     | InvalidTimeEntryIntervalError
     | AuthorizationError
     | RepositoryError.Unexpected
+    | TransactionError
   >;
   readonly createCompletedTimeEntry: (
     command: CreateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    InvalidTimeEntryIntervalError | RepositoryError.Unexpected
+    | InvalidTimeEntryIntervalError
+    | RepositoryError.Unexpected
+    | TransactionError
   >;
   readonly updateCompletedTimeEntry: (
     command: UpdateCompletedTimeEntryCommand
@@ -85,12 +89,16 @@ interface TimeTrackingCommandsShape {
     | InvalidTimeEntryIntervalError
     | AuthorizationError
     | RepositoryError.Unexpected
+    | TransactionError
   >;
   readonly deleteTimeEntry: (
     command: DeleteTimeEntryCommand
   ) => Effect.Effect<
     void,
-    TimeEntryNotFoundError | AuthorizationError | RepositoryError.Unexpected
+    | TimeEntryNotFoundError
+    | AuthorizationError
+    | RepositoryError.Unexpected
+    | TransactionError
   >;
 }
 
@@ -104,6 +112,7 @@ export class TimeTrackingCommands extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const timeEntryRepo = yield* TimeEntryRepository;
+      const transaction = yield* Transaction;
 
       const requireTimeEntry = (timeEntryId: TimeEntryId) =>
         Effect.gen(function* () {
@@ -155,122 +164,150 @@ export class TimeTrackingCommands extends Context.Service<
       return TimeTrackingCommands.of({
         startTimer: Effect.fn("TimeTrackingCommands.startTimer")(
           function* (command) {
-            const maybeRow = yield* timeEntryRepo.findActiveTimer(
-              workspaceActor.workspaceMemberId
-            );
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const maybeRow = yield* timeEntryRepo.findActiveTimer(
+                  workspaceActor.workspaceMemberId
+                );
 
-            if (Option.isSome(maybeRow)) {
-              return yield* Effect.fail(
-                new TimerAlreadyRunningError({
+                if (Option.isSome(maybeRow)) {
+                  return yield* Effect.fail(
+                    new TimerAlreadyRunningError({
+                      workspaceMemberId: workspaceActor.workspaceMemberId,
+                      timerId: maybeRow.value.id,
+                    })
+                  );
+                }
+
+                const timer = Timer.make({
+                  ...command,
                   workspaceMemberId: workspaceActor.workspaceMemberId,
-                  timerId: maybeRow.value.id,
-                })
-              );
-            }
+                });
 
-            const timer = Timer.make({
-              ...command,
-              workspaceMemberId: workspaceActor.workspaceMemberId,
-            });
-
-            return yield* timeEntryRepo
-              .insert(timeEntryToRow(timer))
-              .pipe(Effect.map(timeEntryFromRow), Effect.flatMap(expectTimer));
+                return yield* timeEntryRepo
+                  .insert(timeEntryToRow(timer))
+                  .pipe(
+                    Effect.map(timeEntryFromRow),
+                    Effect.flatMap(expectTimer)
+                  );
+              })
+            );
           }
         ),
         stopTimer: Effect.fn("TimeTrackingCommands.stopTimer")(
           function* (command) {
-            const timer = command.id
-              ? yield* requireTimer(command.id)
-              : yield* Effect.gen(function* () {
-                  const maybeRow = yield* timeEntryRepo.findActiveTimer(
-                    workspaceActor.workspaceMemberId
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const timer = command.id
+                  ? yield* requireTimer(command.id)
+                  : yield* Effect.gen(function* () {
+                      const maybeRow = yield* timeEntryRepo.findActiveTimer(
+                        workspaceActor.workspaceMemberId
+                      );
+
+                      if (Option.isNone(maybeRow)) {
+                        return yield* Effect.fail(
+                          new NoActiveTimerError({
+                            workspaceMemberId: workspaceActor.workspaceMemberId,
+                          })
+                        );
+                      }
+
+                      return yield* expectTimer(
+                        timeEntryFromRow(maybeRow.value)
+                      );
+                    });
+
+                if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
+                  return yield* new AuthorizationError();
+                }
+
+                const completedTimeEntry = yield* stopTimer(
+                  timer,
+                  command.stoppedAt
+                );
+
+                return yield* timeEntryRepo
+                  .update(timeEntryToRow(completedTimeEntry))
+                  .pipe(
+                    Effect.map(timeEntryFromRow),
+                    Effect.flatMap(expectCompletedTimeEntry)
                   );
-
-                  if (Option.isNone(maybeRow)) {
-                    return yield* Effect.fail(
-                      new NoActiveTimerError({
-                        workspaceMemberId: workspaceActor.workspaceMemberId,
-                      })
-                    );
-                  }
-
-                  return yield* expectTimer(timeEntryFromRow(maybeRow.value));
-                });
-
-            if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
-              return yield* new AuthorizationError();
-            }
-
-            const completedTimeEntry = yield* stopTimer(
-              timer,
-              command.stoppedAt
+              })
             );
-
-            return yield* timeEntryRepo
-              .update(timeEntryToRow(completedTimeEntry))
-              .pipe(
-                Effect.map(timeEntryFromRow),
-                Effect.flatMap(expectCompletedTimeEntry)
-              );
           }
         ),
         createCompletedTimeEntry: Effect.fn(
           "TimeTrackingCommands.createCompletedTimeEntry"
         )(function* (command) {
-          const completedTimeEntry = yield* makeCompletedTimeEntry({
-            ...command,
-            workspaceMemberId: workspaceActor.workspaceMemberId,
-          });
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const completedTimeEntry = yield* makeCompletedTimeEntry({
+                ...command,
+                workspaceMemberId: workspaceActor.workspaceMemberId,
+              });
 
-          return yield* timeEntryRepo
-            .insert(timeEntryToRow(completedTimeEntry))
-            .pipe(
-              Effect.map(timeEntryFromRow),
-              Effect.flatMap(expectCompletedTimeEntry)
-            );
+              return yield* timeEntryRepo
+                .insert(timeEntryToRow(completedTimeEntry))
+                .pipe(
+                  Effect.map(timeEntryFromRow),
+                  Effect.flatMap(expectCompletedTimeEntry)
+                );
+            })
+          );
         }),
         updateCompletedTimeEntry: Effect.fn(
           "TimeTrackingCommands.updateCompletedTimeEntry"
         )(function* (command) {
-          const completedTimeEntry = yield* requireCompletedTimeEntry(
-            command.id
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const completedTimeEntry = yield* requireCompletedTimeEntry(
+                command.id
+              );
+
+              if (
+                !TimeTrackingPolicy.canUpdateTimeEntry(
+                  workspaceActor,
+                  completedTimeEntry
+                )
+              ) {
+                return yield* new AuthorizationError();
+              }
+
+              const updated = yield* updateCompletedTimeEntry(
+                completedTimeEntry,
+                command.patch
+              );
+
+              return yield* timeEntryRepo
+                .update(timeEntryToRow(updated))
+                .pipe(
+                  Effect.map(timeEntryFromRow),
+                  Effect.flatMap(expectCompletedTimeEntry)
+                );
+            })
           );
-
-          if (
-            !TimeTrackingPolicy.canUpdateTimeEntry(
-              workspaceActor,
-              completedTimeEntry
-            )
-          ) {
-            return yield* new AuthorizationError();
-          }
-
-          const updated = yield* updateCompletedTimeEntry(
-            completedTimeEntry,
-            command.patch
-          );
-
-          return yield* timeEntryRepo
-            .update(timeEntryToRow(updated))
-            .pipe(
-              Effect.map(timeEntryFromRow),
-              Effect.flatMap(expectCompletedTimeEntry)
-            );
         }),
         deleteTimeEntry: Effect.fn("TimeTrackingCommands.deleteTimeEntry")(
           function* (command) {
-            const timeEntry = yield* requireTimeEntry(command.id);
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const timeEntry = yield* requireTimeEntry(command.id);
 
-            if (
-              !TimeTrackingPolicy.canDeleteTimeEntry(workspaceActor, timeEntry)
-            ) {
-              return yield* new AuthorizationError();
-            }
+                if (
+                  !TimeTrackingPolicy.canDeleteTimeEntry(
+                    workspaceActor,
+                    timeEntry
+                  )
+                ) {
+                  return yield* new AuthorizationError();
+                }
 
-            yield* timeEntryRepo.delete(timeEntryToRow(timeEntry));
+                yield* timeEntryRepo.delete(timeEntryToRow(timeEntry));
 
-            return yield* Effect.void;
+                return yield* Effect.void;
+              })
+            );
           }
         ),
       });
