@@ -1,6 +1,6 @@
 import {
   foreignKey,
-  integer,
+  jsonb,
   pgTable,
   text,
   uniqueIndex,
@@ -21,7 +21,6 @@ export const integrationsTable = pgTable(
       .notNull(),
     // Columns
     provider: text("provider").notNull(),
-    externalAccountId: text("external_account_id").notNull(),
     ...metadataColumns(),
   },
   (table) => [
@@ -41,10 +40,11 @@ export const integrationCredentialsTable = pgTable(
     workspaceId: uuid("workspace_id")
       .references(() => workspacesTable.id, { onDelete: "cascade" })
       .notNull(),
-    integrationId: uuid("integration_id").notNull(),
+    integrationId: uuid("integration_id")
+      .references(() => integrationsTable.id, { onDelete: "cascade" })
+      .notNull(),
     // Columns
-    encryptedPayload: text("encrypted_payload").notNull(),
-    keyVersion: integer("key_version").notNull(),
+    credentials: jsonb("credentials").notNull(),
     ...metadataColumns(),
   },
   (table) => [

@@ -1,5 +1,6 @@
 import { Database, PgPool } from "@recount/db";
 import { Mailer } from "@recount/notifications";
+import { Encryption } from "@recount/runtime-server/encryption";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer, Path } from "effect";
 import {
@@ -49,6 +50,7 @@ export default BackendWorker.make(
 
     const InfrastructureLayer = Layer.mergeAll(
       DatabaseLayer,
+      Encryption.layer,
       Mailer.layerDev,
       Etag.layer,
       HttpPlatformLayer,

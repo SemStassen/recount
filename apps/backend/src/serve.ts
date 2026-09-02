@@ -1,6 +1,7 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { Database, PgPool } from "@recount/db";
 import { Mailer } from "@recount/notifications";
+import { Encryption } from "@recount/runtime-server/encryption";
 import { Config, Layer } from "effect";
 import { HttpMiddleware, HttpRouter } from "effect/unstable/http";
 
@@ -16,6 +17,7 @@ const DatabaseLayer = Database.layer.pipe(
 
 const InfrastructureLayer = Layer.mergeAll(
   DatabaseLayer,
+  Encryption.layer,
   Mailer.layerDev,
   Layer.succeed(
     HttpMiddleware.TracerDisabledWhen,
