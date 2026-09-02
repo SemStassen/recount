@@ -1,5 +1,5 @@
-import { Database } from "@recount/db";
-import { generateUUID, IntegrationId, RepositoryError } from "@recount/kernel";
+import type { RepositoryError, TransactionError } from "@recount/kernel";
+import { generateUUID, IntegrationId, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 import * as S from "effect/Schema";
 
@@ -37,7 +37,10 @@ interface IntegrationOperationsShape {
     command: CreateIntegrationCommand
   ) => Effect.Effect<
     Integration,
-    EncryptionError | ProviderError | RepositoryError.Unexpected
+    | EncryptionError
+    | ProviderError
+    | RepositoryError.Unexpected
+    | TransactionError
   >;
   deleteIntegration: (
     command: DeleteIntegrationCommand
@@ -54,7 +57,7 @@ export class IntegrationOperations extends Context.Service<
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {
-      const database = yield* Database;
+      const transaction = yield* Transaction;
       const integrationRepo = yield* IntegrationRepository;
       const linearProvider = yield* LinearProvider;
 
@@ -63,7 +66,7 @@ export class IntegrationOperations extends Context.Service<
           function* (command) {
             yield* linearProvider.validateCredentials(command.credentials);
 
-            return yield* database.withTransaction(
+            return yield* transaction.run(
               Effect.gen(function* () {
                 const integration = yield* integrationRepo.insertIntegration(
                   Integration.make({
@@ -80,11 +83,7 @@ export class IntegrationOperations extends Context.Service<
                 return integration;
               })
             );
-          },
-          Effect.catchTags({
-            "db/DatabaseError": (error) =>
-              Effect.fail(new RepositoryError.Unexpected({ cause: error })),
-          })
+          }
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* (command) {

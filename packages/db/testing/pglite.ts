@@ -5,7 +5,7 @@ import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
 import { migrate } from "drizzle-orm/effect-pglite/migrator";
 import { Effect, Layer } from "effect";
 
-import { Database } from "../src/client.ts";
+import { Database, DatabaseTransactionLayer } from "../src/client.ts";
 
 const migrationsFolder = fileURLToPath(
   new URL("../migrations", import.meta.url)
@@ -19,8 +19,8 @@ const migrationsFolder = fileURLToPath(
  */
 export const pgliteDatabaseLayer = (
   options: PgliteClient.PgliteClientConfig.Create = {}
-) =>
-  Database.layerFromDrizzle(
+) => {
+  const databaseLayer = Database.layerFromDrizzle(
     Effect.gen(function* () {
       const drizzle = yield* PgliteDrizzle.makeWithDefaults();
 
@@ -32,3 +32,9 @@ export const pgliteDatabaseLayer = (
       return drizzle;
     })
   ).pipe(Layer.provide(PgliteClient.layer(options)));
+
+  return Layer.merge(
+    databaseLayer,
+    DatabaseTransactionLayer.pipe(Layer.provide(databaseLayer))
+  );
+};

@@ -13,8 +13,6 @@ import { IntegrationQueries } from "./modules/integrations/integration-queries.t
 import { IntegrationRepository } from "./modules/integrations/integration-repository.ts";
 import { LinearApiClient } from "./modules/integrations/providers/linear/linear-api-client.ts";
 import { LinearProvider } from "./modules/integrations/providers/linear/linear-provider.ts";
-import { ProjectOperations } from "./operations/project.ts";
-import { TimeTrackingOperations } from "./operations/time-tracking.ts";
 
 const repositoriesLayer = Layer.mergeAll(
   ProjectRepositoryLayer,
@@ -38,9 +36,7 @@ const integrationOperationsLayer = IntegrationOperations.layer.pipe(
 export const WorkspaceExecutionLayer = Layer.mergeAll(
   integrationOperationsLayer,
   IntegrationQueries.layer,
-  ProjectOperations.layer,
   ProjectQueries.layer,
-  TimeTrackingOperations.layer,
   TimeTrackingQueries.layer
 ).pipe(Layer.provideMerge(commandsLayer));
 

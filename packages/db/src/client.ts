@@ -1,8 +1,9 @@
 import { PgClient } from "@effect/sql-pg";
+import { Transaction, TransactionError } from "@recount/kernel";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect";
 import type { Config } from "effect";
-import { Context, Layer, Effect, Schema, Redacted } from "effect";
+import { Context, Layer, Effect, Redacted } from "effect";
 import * as SqlError from "effect/unstable/sql/SqlError";
 import { Pool, types } from "pg";
 
@@ -87,24 +88,26 @@ type DrizzleDb = PgEffectDatabase<
   PgDrizzle.EffectPgQueryResultHKT
 >;
 
-type WithTransaction = <A, E, R>(
-  effect: Effect.Effect<A, E, R>
-) => Effect.Effect<A, E | DatabaseError, R>;
-
-export class DatabaseError extends Schema.TaggedError<DatabaseError>()(
-  "db/DatabaseError",
-  { cause: Schema.Unknown }
-) {}
-
 const mapTransactionError = <E>(error: E | SqlError.SqlError) =>
-  SqlError.isSqlError(error) ? new DatabaseError({ cause: error }) : error;
+  SqlError.isSqlError(error) ? new TransactionError({ cause: error }) : error;
+
+export const DatabaseTransactionLayer = Layer.effect(
+  Transaction,
+  Effect.gen(function* () {
+    const database = yield* Database;
+
+    return Transaction.of({
+      run: (effect) =>
+        database.drizzle
+          .transaction(() => effect)
+          .pipe(Effect.mapError(mapTransactionError)),
+    });
+  })
+);
 
 export class Database extends Context.Service<
   Database,
-  {
-    drizzle: DrizzleDb;
-    withTransaction: WithTransaction;
-  }
+  { drizzle: DrizzleDb }
 >()("@recount/db/Database") {
   static readonly layerFromDrizzle = <E, R>(
     makeDrizzle: Effect.Effect<DrizzleDb, E, R>
@@ -114,13 +117,7 @@ export class Database extends Context.Service<
       Effect.gen(function* () {
         const drizzle = yield* makeDrizzle;
 
-        return Database.of({
-          drizzle,
-          withTransaction: (effect) =>
-            drizzle
-              .transaction(() => effect)
-              .pipe(Effect.mapError(mapTransactionError)),
-        });
+        return Database.of({ drizzle });
       })
     );
 

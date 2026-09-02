@@ -1,5 +1,9 @@
-import { Database } from "@recount/db";
-import { generateUUID, SessionActor, WorkspaceMemberId } from "@recount/kernel";
+import {
+  generateUUID,
+  SessionActor,
+  Transaction,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionRepository } from "#modules/identity";
@@ -26,7 +30,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
   "@recount/runtime-server/WorkspaceOperations",
   {
     make: Effect.gen(function* () {
-      const database = yield* Database;
+      const transaction = yield* Transaction;
 
       const workspaceServerRepo = yield* WorkspaceRepository;
       const workspaceMemberRepo = yield* WorkspaceMemberRepository;
@@ -43,7 +47,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
 
             const session = yield* SessionActor;
 
-            return yield* database.withTransaction(
+            return yield* transaction.run(
               Effect.gen(function* () {
                 const workspace = yield* workspaceServerRepo.insert(
                   Workspace.make(command)

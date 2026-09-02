@@ -26,7 +26,7 @@ A capability command module holds a shared load-decide-write workflow only when 
 
 Backend middleware authenticates the Session and resolves a trusted `WorkspaceActor`. Each Workspace request receives a fresh Layer with Workspace-bound repositories, command Facades, and operations. Repositories retain the verified Workspace predicate; commands never receive caller-controlled authority or Workspace scope.
 
-Operations are server-only and own transactions and orchestration. Protocol handlers decode payloads and map errors. Database adapters map database failures. Entities and transitions remain pure.
+Command Facades own the atomic scope of their workflows through the environment-agnostic `Transaction` port. Runtime adapters implement its transaction and rollback guarantees. Operations remain server-only when they orchestrate server-specific concerns. Protocol handlers decode payloads and map errors. Database adapters map database failures. Entities and transitions remain pure.
 
 ## Future client runtime
 
@@ -39,3 +39,4 @@ The existing Command and repository seams preserve an option for prediction. Do 
 - [ADR-0003: Defer the optimistic runtime](adr/0003-defer-optimistic-runtime-preserve-command-seam.md)
 - [ADR-0004: Commands only at intent seams](adr/0004-command-applicability-and-schema-construction-vocabulary.md)
 - [ADR-0005: Bind Workspace execution per request](adr/0005-request-scoped-workspace-execution.md)
+- [ADR-0006: Command Facades own atomic workflow scope](adr/0006-command-facades-own-atomic-workflow-scope.md)
