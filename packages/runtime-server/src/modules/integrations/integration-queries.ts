@@ -1,8 +1,4 @@
-import {
-  Database,
-  integrationCredentialsTable,
-  integrationsTable,
-} from "@recount/db";
+import { Database, integrationsTable } from "@recount/db";
 import type { RepositoryError } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
@@ -38,7 +34,7 @@ export class IntegrationQueries extends Context.Service<
         execute: () =>
           database.drizzle
             .select()
-            .from(integrationCredentialsTable)
+            .from(integrationsTable)
             .where(
               eq(integrationsTable.workspaceId, workspaceActor.workspaceId)
             ),

@@ -1,4 +1,4 @@
-import { TimeEntryId } from "@recount/kernel";
+import { IntegrationId, TimeEntryId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFoundError>()(
@@ -16,6 +16,12 @@ export class WorkspaceSlugReservedError extends Schema.TaggedError<WorkspaceSlug
 export class ProjectNotFoundError extends Schema.TaggedError<ProjectNotFoundError>()(
   "rpc/v1/ProjectNotFoundError",
   {},
+  { httpApiStatus: 404 }
+) {}
+
+export class IntegrationNotFoundError extends Schema.TaggedError<IntegrationNotFoundError>()(
+  "rpc/v1/IntegrationNotFoundError",
+  { integrationId: IntegrationId },
   { httpApiStatus: 404 }
 ) {}
 
