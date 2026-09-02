@@ -5,7 +5,7 @@ export * from "./project-errors.ts";
 export { ProjectRepository } from "./project-repository.ts";
 export {
   CreateProjectCommand,
-  ProjectCommands,
   UpdateProjectCommand,
   DeleteProjectCommand,
-} from "./project-commands.ts";
+} from "./commands.ts";
+export { ProjectCommands } from "./command-module.ts";

@@ -1,0 +1,28 @@
+import { generateUUID, ProjectId } from "@recount/kernel";
+import { Effect, Schema } from "effect";
+
+import { Project, ProjectPatch } from "./project.ts";
+
+export const CreateProjectCommand = Schema.Struct({
+  id: ProjectId.pipe(
+    Schema.withConstructorDefault(
+      Effect.sync(() => ProjectId.make(generateUUID()))
+    )
+  ),
+  name: Project.fields.name,
+  isBillable: Project.fields.isBillable.pipe(
+    Schema.withConstructorDefault(Effect.succeed(false))
+  ),
+});
+export type CreateProjectCommand = typeof CreateProjectCommand.Type;
+
+export const UpdateProjectCommand = Schema.Struct({
+  id: ProjectId,
+  patch: ProjectPatch,
+});
+export type UpdateProjectCommand = typeof UpdateProjectCommand.Type;
+
+export const DeleteProjectCommand = Schema.Struct({
+  id: ProjectId,
+});
+export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;

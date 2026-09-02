@@ -1,34 +1,14 @@
 import type { RepositoryError } from "@recount/kernel";
-import { generateUUID, ProjectId } from "@recount/kernel";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
+import type {
+  CreateProjectCommand,
+  DeleteProjectCommand,
+  UpdateProjectCommand,
+} from "./commands.ts";
 import { ProjectNotFoundError } from "./project-errors.ts";
 import { ProjectRepository } from "./project-repository.ts";
-import { Project, ProjectPatch, updateProject } from "./project.ts";
-
-export const CreateProjectCommand = Schema.Struct({
-  id: ProjectId.pipe(
-    Schema.withConstructorDefault(
-      Effect.sync(() => ProjectId.make(generateUUID()))
-    )
-  ),
-  name: Project.fields.name,
-  isBillable: Project.fields.isBillable.pipe(
-    Schema.withConstructorDefault(Effect.succeed(false))
-  ),
-});
-export type CreateProjectCommand = typeof CreateProjectCommand.Type;
-
-export const UpdateProjectCommand = Schema.Struct({
-  id: ProjectId,
-  patch: ProjectPatch,
-});
-export type UpdateProjectCommand = typeof UpdateProjectCommand.Type;
-
-export const DeleteProjectCommand = Schema.Struct({
-  id: ProjectId,
-});
-export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;
+import { Project, updateProject } from "./project.ts";
 
 interface ProjectCommandsShape {
   readonly create: (

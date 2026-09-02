@@ -1,21 +1,25 @@
+import type { TimeEntryId } from "@recount/kernel";
 import {
   AuthorizationError,
   RepositoryError,
-  TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer, Option } from "effect";
-import * as S from "effect/Schema";
+import { Context, Effect, Layer, Option } from "effect";
 
+import type {
+  CreateCompletedTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  StartTimerCommand,
+  StopTimerCommand,
+  UpdateCompletedTimeEntryCommand,
+} from "./commands.ts";
 import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
+import type { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 import {
-  CompletedTimeEntry,
-  CompletedTimeEntryPatch,
   makeCompletedTimeEntry,
   updateCompletedTimeEntry,
 } from "./time-entry/completed-time-entry.ts";
-import { GeneratedTimeEntryId } from "./time-entry/shared.ts";
 import {
   timeEntryFromRow,
   timeEntryToRow,
@@ -31,48 +35,6 @@ import {
   TimerAlreadyRunningError,
   TimerExpectedError,
 } from "./time-tracking-errors.ts";
-
-export const StartTimerCommand = S.Struct({
-  id: GeneratedTimeEntryId,
-  projectId: Timer.fields.projectId.pipe(
-    S.withConstructorDefault(Effect.succeed(null))
-  ),
-  startedAt: Timer.fields.startedAt.pipe(
-    S.withConstructorDefault(DateTime.now)
-  ),
-});
-export type StartTimerCommand = typeof StartTimerCommand.Type;
-
-export const StopTimerCommand = S.Struct({
-  id: S.optionalKey(TimeEntryId),
-  stoppedAt: CompletedTimeEntry.fields.stoppedAt.pipe(
-    S.withConstructorDefault(DateTime.now)
-  ),
-});
-export type StopTimerCommand = typeof StopTimerCommand.Type;
-
-export const CreateCompletedTimeEntryCommand = S.Struct({
-  id: GeneratedTimeEntryId,
-  projectId: CompletedTimeEntry.fields.projectId.pipe(
-    S.withConstructorDefault(Effect.succeed(null))
-  ),
-  startedAt: CompletedTimeEntry.fields.startedAt,
-  stoppedAt: CompletedTimeEntry.fields.stoppedAt,
-});
-export type CreateCompletedTimeEntryCommand =
-  typeof CreateCompletedTimeEntryCommand.Type;
-
-export const UpdateCompletedTimeEntryCommand = S.Struct({
-  id: TimeEntryId,
-  patch: CompletedTimeEntryPatch,
-});
-export type UpdateCompletedTimeEntryCommand =
-  typeof UpdateCompletedTimeEntryCommand.Type;
-
-export const DeleteTimeEntryCommand = S.Struct({
-  id: TimeEntryId,
-});
-export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;
 
 const expectTimer = (timeEntry: TimeEntry) =>
   isTimer(timeEntry)
