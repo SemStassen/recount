@@ -12,7 +12,7 @@ import { LinearCredentials } from "./providers/linear/linear-credentials.ts";
 import { LinearProvider } from "./providers/linear/linear-provider.ts";
 import type { ProviderError } from "./providers/provider.ts";
 
-const CreateLinearIntegrationCommand = S.Struct({
+export const CreateLinearIntegrationCommand = S.Struct({
   id: IntegrationId.pipe(
     S.withConstructorDefault(
       Effect.sync(() => IntegrationId.make(generateUUID()))
@@ -22,10 +22,8 @@ const CreateLinearIntegrationCommand = S.Struct({
   credentials: LinearCredentials,
 });
 
-export const CreateIntegrationCommand = S.Union([
-  CreateLinearIntegrationCommand,
-]);
-export type CreateIntegrationCommand = typeof CreateIntegrationCommand.Type;
+export type CreateLinearIntegrationCommand =
+  typeof CreateLinearIntegrationCommand.Type;
 
 export const DeleteIntegrationCommand = S.Struct({
   id: IntegrationId,
@@ -33,8 +31,8 @@ export const DeleteIntegrationCommand = S.Struct({
 export type DeleteIntegrationCommand = typeof DeleteIntegrationCommand.Type;
 
 interface IntegrationOperationsShape {
-  createIntegration: (
-    command: CreateIntegrationCommand
+  createLinearIntegration: (
+    command: CreateLinearIntegrationCommand
   ) => Effect.Effect<
     Integration,
     | EncryptionError
@@ -62,29 +60,29 @@ export class IntegrationOperations extends Context.Service<
       const linearProvider = yield* LinearProvider;
 
       return IntegrationOperations.of({
-        createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
-          function* (command) {
-            yield* linearProvider.validateCredentials(command.credentials);
+        createLinearIntegration: Effect.fn(
+          "IntegrationOperations.createLinearIntegration"
+        )(function* (command) {
+          yield* linearProvider.validateCredentials(command.credentials);
 
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const integration = yield* integrationRepo.insertIntegration(
-                  Integration.make({
-                    id: command.id,
-                    provider: command.provider,
-                  })
-                );
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const integration = yield* integrationRepo.insertIntegration(
+                Integration.make({
+                  id: command.id,
+                  provider: command.provider,
+                })
+              );
 
-                yield* integrationRepo.insertCredentials({
-                  integrationId: integration.id,
-                  credentials: command.credentials,
-                });
+              yield* integrationRepo.insertCredentials({
+                integrationId: integration.id,
+                credentials: command.credentials,
+              });
 
-                return integration;
-              })
-            );
-          }
-        ),
+              return integration;
+            })
+          );
+        }),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* (command) {
             const integration = yield* integrationRepo
