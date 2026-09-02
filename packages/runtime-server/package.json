@@ -14,6 +14,7 @@
   "exports": {
     "./workspace-execution-layer": "./src/workspace-execution-layer.ts",
     "./auth": "./src/auth/workspace-actor-resolver.ts",
+    "./encryption": "./src/shared/encryption.ts",
     "./operations": "./src/operations/index.ts",
     "./modules/identity": "./src/modules/identity/index.ts",
     "./modules/integrations": "./src/modules/integrations/index.ts",
@@ -21,6 +22,9 @@
     "./modules/time-tracking": "./src/modules/time-tracking/index.ts",
     "./modules/workspace": "./src/modules/workspace/index.ts",
     "./modules/workspace-member": "./src/modules/workspace-member/index.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
   },
   "dependencies": {
     "@linear/sdk": "^92.0.0",
@@ -31,6 +35,7 @@
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }
