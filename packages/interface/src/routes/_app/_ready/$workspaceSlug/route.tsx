@@ -1,12 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 
+import { DeleteIntegrationDialog } from "#/features/integration/delete-integration-dialog.tsx";
 import { CreateProjectDialog } from "#/features/project/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#/features/project/delete-project-dialog.tsx";
 
 import { Sidebar } from "./-components/sidebar.tsx";
 
-export const Route = createFileRoute("/_app/$workspaceSlug")({
+export const Route = createFileRoute("/_app/_ready/$workspaceSlug")({
   beforeLoad: ({ context: { workspaces }, params }) => {
     const activeWorkspace = workspaces.find(
       (workspace) => workspace.slug === params.workspaceSlug
@@ -36,6 +37,7 @@ function RouteComponent() {
       </div>
       <CreateProjectDialog workspaceId={workspace.id} />
       <DeleteProjectDialog workspaceId={workspace.id} />
+      <DeleteIntegrationDialog workspaceId={workspace.id} />
     </>
   );
 }

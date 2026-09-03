@@ -16,7 +16,10 @@ export const projectsTable = pgTable(
     ...primaryIdColumn(),
     // References
     workspaceId: uuid("workspace_id")
-      .references(() => workspacesTable.id, { onDelete: "cascade" })
+      .references(() => workspacesTable.id, {
+        name: "projects_workspace_id_fkey",
+        onDelete: "cascade",
+      })
       .notNull(),
     // Columns
     name: text("name").notNull(),
@@ -25,6 +28,7 @@ export const projectsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    // Lets workspace-scoped children verify a project belongs to their workspace.
     uniqueIndex("projects_id_workspace_id_key").on(table.id, table.workspaceId),
   ]
 );
