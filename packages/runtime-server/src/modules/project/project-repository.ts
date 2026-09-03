@@ -73,9 +73,8 @@ export const ProjectRepositoryLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteProject = SqlSchema.findOne({
+    const deleteProject = SqlSchema.void({
       Request: ProjectId,
-      Result: Project,
       execute: (projectId) =>
         database.drizzle
           .delete(projectsTable)
@@ -118,12 +117,7 @@ export const ProjectRepositoryLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
-        yield* deleteProject(project.id).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () =>
-              new ProjectNotFoundError({ projectId: project.id }),
-          })
-        );
+        yield* deleteProject(project.id).pipe(mapSqlSchemaErrors);
       }),
     });
   })

@@ -1,1 +1,0 @@
-ALTER TABLE "workspace_members" ADD COLUMN "username" text NOT NULL;

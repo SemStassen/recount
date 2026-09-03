@@ -16,7 +16,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Schema } from "effect";
+import { Exit, Schema } from "effect";
 import { NonEmptyString } from "effect/Schema";
 
 import { createWorkspaceMutation } from "#/atoms/workspace-atoms.ts";
@@ -52,7 +52,21 @@ function RouteComponent() {
         Schema.decodeEffect(createWorkspaceSchema)(value)
       );
 
-      await createWorkspace({ payload: input });
+      const exit = await createWorkspace({ payload: input });
+
+      Exit.match(exit, {
+        onSuccess: (workspace) => {
+          Route.redirect({
+            to: "/$workspaceSlug",
+            params: {
+              workspaceSlug: workspace.slug,
+            },
+          });
+        },
+        onFailure: () => {
+          console.error("Error creating workspace");
+        },
+      });
     },
   });
 

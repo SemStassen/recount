@@ -118,6 +118,7 @@
         "pg": "^8.22.0",
       },
       "devDependencies": {
+        "@effect/platform-bun": "catalog:effect",
         "@effect/sql-pglite": "catalog:effect",
         "@recount/config": "workspace:*",
         "@types/pg": "^8.20.0",

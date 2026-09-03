@@ -82,6 +82,7 @@ export class IntegrationRepository extends Context.Service<
             .insert(integrationsTable)
             .values({
               workspaceId: workspaceActor.workspaceId,
+              createdByWorkspaceMemberId: workspaceActor.workspaceMemberId,
               ...integration,
             })
             .returning()
@@ -123,9 +124,8 @@ export class IntegrationRepository extends Context.Service<
             .execute(),
       });
 
-      const deleteIntegration = SqlSchema.findOne({
+      const deleteIntegration = SqlSchema.void({
         Request: IntegrationId,
-        Result: S.Void,
         execute: (integrationId) =>
           database.drizzle
             .delete(integrationsTable)
@@ -223,12 +223,7 @@ export class IntegrationRepository extends Context.Service<
         delete: Effect.fn("IntegrationRepository.delete")(
           function* (integration) {
             return yield* deleteIntegration(integration.id).pipe(
-              mapFindOneErrors({
-                onEmptyResult: () =>
-                  new IntegrationNotFoundError({
-                    integrationId: integration.id,
-                  }),
-              })
+              mapSqlSchemaErrors
             );
           }
         ),

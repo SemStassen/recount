@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_app/$workspaceSlug/demo/")({
+export const Route = createFileRoute("/_app/_ready/$workspaceSlug/demo/")({
   component: RouteComponent,
 });
 

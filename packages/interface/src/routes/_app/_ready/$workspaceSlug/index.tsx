@@ -12,7 +12,7 @@ import {
 } from "#/atoms/time-entry-atoms.ts";
 import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
-export const Route = createFileRoute("/_app/$workspaceSlug/")({
+export const Route = createFileRoute("/_app/_ready/$workspaceSlug/")({
   component: RouteComponent,
 });
 

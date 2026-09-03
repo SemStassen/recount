@@ -9,7 +9,7 @@ import { listProjectsQuery } from "#/atoms/project-atoms.ts";
 import { createProjectDialogHandle } from "#/features/project/create-project-dialog.tsx";
 import { deleteProjectDialogHandle } from "#/features/project/delete-project-dialog.tsx";
 
-export const Route = createFileRoute("/_app/$workspaceSlug/projects/")({
+export const Route = createFileRoute("/_app/_ready/$workspaceSlug/projects/")({
   component: RouteComponent,
 });
 

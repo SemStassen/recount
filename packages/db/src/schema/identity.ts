@@ -24,7 +24,10 @@ export const sessionsTable = pgTable("sessions", {
   ...primaryIdColumn(),
   // References
   userId: uuid("user_id")
-    .references(() => usersTable.id, { onDelete: "cascade" })
+    .references(() => usersTable.id, {
+      name: "sessions_user_id_fkey",
+      onDelete: "cascade",
+    })
     .notNull(),
   // Columns
   sessionToken: varchar("session_token").notNull(),
@@ -36,7 +39,10 @@ export const sessionsTable = pgTable("sessions", {
   userAgent: varchar("user_agent").notNull(),
   lastActiveWorkspaceId: uuid("last_active_workspace_id").references(
     () => workspacesTable.id,
-    { onDelete: "set null" }
+    {
+      name: "sessions_last_active_workspace_id_fkey",
+      onDelete: "set null",
+    }
   ),
   ...metadataColumns(),
 });
@@ -45,7 +51,10 @@ export const accountsTable = pgTable("accounts", {
   ...primaryIdColumn(),
   // References
   userId: uuid("user_id")
-    .references(() => usersTable.id, { onDelete: "cascade" })
+    .references(() => usersTable.id, {
+      name: "accounts_user_id_fkey",
+      onDelete: "cascade",
+    })
     .notNull(),
   // Columns
   accountId: varchar("account_id").notNull(),
