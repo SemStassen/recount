@@ -18,7 +18,8 @@ const makePlugins = (): Array<PluginOption> => {
   });
 
   return [
-    stylexPlugin,
+    // StyleX ties its CSS-update timer cleanup to an HTTP server that Vitest does not run.
+    process.env.VITEST === "true" ? undefined : stylexPlugin,
     devtools(),
     tanstackRouter({
       target: "react",

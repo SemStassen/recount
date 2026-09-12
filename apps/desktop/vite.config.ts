@@ -1,4 +1,15 @@
 import interfaceViteConfig from "@recount/interface/vite.config.ts";
+import electron from "vite-plugin-electron/simple";
 import { defineConfig, mergeConfig } from "vite-plus";
 
-export default defineConfig(mergeConfig(interfaceViteConfig, { base: "./" }));
+export default defineConfig(
+  mergeConfig(interfaceViteConfig, {
+    base: "./",
+    plugins: [
+      electron({
+        main: { entry: "src/main.ts" },
+        preload: { input: "src/preload.ts" },
+      }),
+    ],
+  })
+);

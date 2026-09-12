@@ -1,0 +1,11 @@
+{
+  "name": "@tools/scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "bun clean.ts"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

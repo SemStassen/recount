@@ -1,5 +1,15 @@
 # Recount Agent Notes
 
+## Screenpipe licensing constraint
+
+Recount currently uses Screenpipe code from the final MIT-licensed core revision:
+
+`892199f742e46d0c5d9e8c06687b35ca7c2b6547`
+
+Never update Screenpipe beyond this commit without explicit human approval and a licensing review. The immediately following commit, `81e412ff5315dd7f6e270bed1911fadb2de5dc44`, changed the core repository to the Screenpipe Commercial License.
+
+Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or copy later code, automatically update this dependency, or treat code under Screenpipe's `ee/` directory as MIT licensed. The pinned commit is a hard upper boundary.
+
 ## Tooling
 
 - Use `vp`, not raw Vite, Vitest, Oxlint, or Oxfmt. Use Bun for packages.
@@ -18,6 +28,7 @@ Read [the architecture guide](docs/module-and-runtime-architecture.md) and relev
 - Create Commands only for caller intent crossing transport or a shared future-runtime workflow. Construct system-derived entities directly.
 - Repositories are command-side only. Runtime query services own caller-facing reads.
 - An optimistic client runtime is deferred. Do not add one until ADR-0003's re-entry decisions are made.
+- Shared interface code must not depend directly on Electron or host APIs. Model host-specific capabilities as narrow browser-safe interfaces supplied by the web or desktop composition root. Capability operations may return environment-free Effects with recovery-relevant tagged errors.
 
 ## Conventions
 

@@ -21,8 +21,8 @@ import { NonEmptyString } from "effect/Schema";
 
 import { createWorkspaceMutation } from "#/atoms/workspace-atoms.ts";
 import { useAppForm, FormField } from "#/forms/app-form.tsx";
-import { runtime } from "#/lib/services/runtime.ts";
 import { slugify } from "#/lib/utils.ts";
+import { interfaceRuntime as runtime } from "#/runtime.ts";
 
 export const Route = createFileRoute("/_app/_onboarding/create-workspace")({
   component: RouteComponent,

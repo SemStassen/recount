@@ -16,7 +16,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { BetterAuthClient } from "#/lib/services/better-auth.ts";
-import { runtime } from "#/lib/services/runtime.ts";
+import { interfaceRuntime as runtime } from "#/runtime.ts";
 
 import { useAppForm } from "../../forms/app-form.tsx";
 

@@ -7,10 +7,12 @@
   },
   "exports": {
     ".": "./src/main.tsx",
+    "./platform": "./src/platform/index.ts",
     "./vite.config.ts": "./vite.config.ts"
   },
   "scripts": {
-    "generate-routes": "tsr generate"
+    "generate-routes": "tsr generate",
+    "test": "vp test run"
   },
   "dependencies": {
     "@effect/atom-react": "catalog:effect",
