@@ -12,6 +12,12 @@ Recount records work performed by people within shared workspaces.
 
 **Session**: A User's authenticated interaction with Recount, independent of any Workspace.
 
+**Screen Capture**: The collection of new on-screen activity for later review and reconstruction of work. _Avoid_: Recording, when it could mean the stored history rather than collection
+
+**Recorded Activity**: Previously collected on-screen activity available for review, including while Screen Capture is paused.
+
+**Capture Preference**: The enabled or paused setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses intent rather than whether capture is currently running.
+
 **Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. In the minimum product, only its owning Workspace Member may access or discover that work. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.

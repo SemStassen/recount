@@ -1,9 +1,13 @@
 import "./index.css";
 import { RegistryContext } from "@effect/atom-react";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { Effect, Fiber } from "effect";
+import { useEffect } from "react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
 import { authClient } from "./auth/client.ts";
+import { InterfaceHostProvider } from "./platform/host.tsx";
+import type { InterfaceHost } from "./platform/host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 
 const router = createRouter({
@@ -22,24 +26,64 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export function App() {
+export function App({ host }: { readonly host: InterfaceHost }) {
   const auth = authClient.useSession();
+
+  useEffect(() => {
+    let synchronization: ReturnType<typeof Effect.runFork> | undefined;
+    if (
+      !auth.isPending &&
+      host.screenObservation.kind === "supported" &&
+      !(
+        (auth.data === null || auth.data === undefined) &&
+        auth.error !== null &&
+        auth.error !== undefined
+      )
+    ) {
+      const authorization = auth.data
+        ? {
+            state: "authorized" as const,
+            userId: auth.data.user.id,
+            expiresAt: new Date(auth.data.session.expiresAt).toISOString(),
+          }
+        : { state: "signedOut" as const };
+      synchronization = Effect.runFork(
+        host.screenObservation.adapter
+          .updateAuthorization(authorization)
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logError(
+                "[interface] failed to synchronize tracker authorization.",
+                cause
+              )
+            )
+          )
+      );
+    }
+    return () => {
+      if (synchronization !== undefined) {
+        void Effect.runFork(Fiber.interrupt(synchronization));
+      }
+    };
+  }, [auth.data, auth.error, auth.isPending, host]);
 
   if (auth.isPending) {
     return <div>Loading...</div>;
   }
 
   return (
-    <RegistryContext.Provider value={appAtomRegistry}>
-      <RouterProvider
-        router={router}
-        context={{
-          auth: {
-            data: auth.data,
-            error: auth.error,
-          },
-        }}
-      />
-    </RegistryContext.Provider>
+    <InterfaceHostProvider host={host}>
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <RouterProvider
+          router={router}
+          context={{
+            auth: {
+              data: auth.data,
+              error: auth.error,
+            },
+          }}
+        />
+      </RegistryContext.Provider>
+    </InterfaceHostProvider>
   );
 }

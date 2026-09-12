@@ -1,0 +1,29 @@
+import { NodeSocketServer } from "@effect/platform-node";
+import { Effect, Schema } from "effect";
+
+export class FindAvailablePortError extends Schema.TaggedError<FindAvailablePortError>()(
+  "FindAvailablePortError",
+  { cause: Schema.Unknown }
+) {}
+
+/** Finds a free TCP port on the host; the port is released before returning. */
+export const findAvailablePort = (
+  host: string
+): Effect.Effect<number, FindAvailablePortError> =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const server = yield* NodeSocketServer.make({ host, port: 0 });
+
+      if (server.address._tag !== "TcpAddress") {
+        return yield* new FindAvailablePortError({
+          cause: "Could not find an available TCP port.",
+        });
+      }
+
+      return server.address.port;
+    })
+  ).pipe(
+    Effect.catchTag("SocketServerError", (e) =>
+      Effect.fail(new FindAvailablePortError({ cause: e }))
+    )
+  );

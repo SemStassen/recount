@@ -12,7 +12,7 @@ import { NonEmptyString } from "effect/Schema";
 
 import { useAppForm } from "#/forms/app-form.tsx";
 import { BetterAuthClient } from "#/lib/services/better-auth.ts";
-import { runtime } from "#/lib/services/runtime.ts";
+import { interfaceRuntime as runtime } from "#/runtime.ts";
 
 export const Route = createFileRoute("/_app/_onboarding/user")({
   component: RouteComponent,

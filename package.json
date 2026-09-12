@@ -12,7 +12,7 @@
   "scripts": {
     "lint:ast-grep": "bunx ast-grep test --filter '^effect-all-requires-concurrency$' && bunx ast-grep scan --filter '^effect-all-requires-concurrency$'",
     "ready": "bun run lint:ast-grep && vp check && vp run -r test && vp run -r build",
-    "clean": "bun tools/scripts/clean.ts",
+    "clean": "vp run @tools/scripts#clean",
     "dev": "vp run --parallel --filter @recount/backend --filter @recount/web dev",
     "prepare": "lefthook install",
     "knip": "knip"
@@ -58,6 +58,7 @@
       "@effect/atom-react": "^4.0.0-rc.108",
       "@effect/vitest": "^4.0.0-rc.108",
       "@effect/platform-bun": "^4.0.0-rc.108",
+      "@effect/platform-node": "^4.0.0-rc.108",
       "@effect/sql-pg": "^4.0.0-rc.108",
       "@effect/sql-pglite": "^4.0.0-rc.108",
       "effect": "^4.0.0-rc.108"

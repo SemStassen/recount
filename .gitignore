@@ -34,7 +34,13 @@ dist-ssr
 .agents
 .pi
 
+# Desktop build output and Screenpipe sidecar (rebuilt from the pinned revision).
+apps/desktop/dist-electron/
+apps/desktop/dist-tracker/
+apps/desktop/resources/screenpipe/
+
 # Misc.
 !.env.local
 !**/.env.local
 .alchemy
+.tanstack

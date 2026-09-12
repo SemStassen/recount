@@ -35,7 +35,7 @@ export const ElectricSyncLayer = electricShapeRouterLayer.pipe(
   Layer.provide(WorkspaceActorHttpMiddleware.layer),
   Layer.provide(
     HttpRouter.cors({
-      allowedOrigins: ["http://localhost:3000"],
+      allowedOrigins: ["http://localhost:3000", "http://localhost:3001"],
       allowedMethods: ["GET", "OPTIONS"],
       allowedHeaders: [WORKSPACE_ID_HEADER],
       credentials: true,

@@ -34,7 +34,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         secret: config.secret,
         baseURL: config.url,
         database: pool,
-        trustedOrigins: ["http://localhost:3000"],
+        trustedOrigins: ["http://localhost:3000", "http://localhost:3001"],
         advanced: {
           database: {
             generateId: false,
