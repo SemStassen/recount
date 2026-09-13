@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import { Context, Effect, FileSystem, Layer, Schedule } from "effect";
 import { ChildProcess } from "effect/unstable/process";
 
+import { findAvailablePort } from "../utils/find-available-port.ts";
 import { ScreenpipeClient } from "./client.ts";
 import { ScreenpipeError } from "./errors.ts";
-import { findAvailablePort } from "./find-available-port.ts";
 
 export const SCREENPIPE_REVISION = "892199f742e46d0c5d9e8c06687b35ca7c2b6547";
 export const SCREENPIPE_LOOPBACK_ADDRESS = "127.0.0.1";
