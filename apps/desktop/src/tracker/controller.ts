@@ -1,12 +1,10 @@
 import {
-  CapturePreference as CapturePreferenceSchema,
-  ScreenObservationAuthorization as TrackerAuthorizationSchema,
+  CapturePreference,
+  ScreenObservationAuthorization,
 } from "@recount/interface/platform";
 import type {
   ActivitySummary,
   ActivitySummaryQuery,
-  CapturePreference as InterfaceCapturePreference,
-  ScreenObservationAuthorization,
   ScreenObservationStatus,
 } from "@recount/interface/platform";
 import {
@@ -24,20 +22,15 @@ import {
 import { ScreenpipeError } from "./screenpipe/errors.ts";
 import { ScreenpipeSession } from "./screenpipe/session.ts";
 
-export type CapturePreference = InterfaceCapturePreference;
-export type TrackerAuthorization = ScreenObservationAuthorization;
-
 export interface TrackerStoredState {
-  readonly capturePreference: CapturePreference;
-  readonly authorization: TrackerAuthorization;
+  readonly capturePreference: typeof CapturePreference.Type;
+  readonly authorization: typeof ScreenObservationAuthorization.Type;
 }
 
 export const TrackerStoredStateSchema = Schema.Struct({
-  capturePreference: CapturePreferenceSchema,
-  authorization: TrackerAuthorizationSchema,
+  capturePreference: CapturePreference,
+  authorization: ScreenObservationAuthorization,
 });
-
-export type TrackerStatus = ScreenObservationStatus;
 
 export class TrackerError extends Schema.TaggedError<TrackerError>()(
   "desktop/TrackerError",
@@ -71,7 +64,7 @@ export const createTrackerController = <E, StoreError>(
     const lock = yield* Semaphore.make(1);
     const now = options.now ?? Date.now;
     let state = (yield* options.load) ?? defaultState;
-    let collector: TrackerStatus["collector"] = "stopped";
+    let collector: ScreenObservationStatus["collector"] = "stopped";
     let active:
       | {
           readonly scope: Scope.Closeable;
@@ -89,17 +82,18 @@ export const createTrackerController = <E, StoreError>(
       return Date.parse(state.authorization.expiresAt) > now();
     };
 
-    const historyAvailability = (): TrackerStatus["historyAvailability"] => {
-      if (hasAuthorization()) {
-        if (state.capturePreference === "paused") {
-          return "unavailableWhilePaused";
+    const historyAvailability =
+      (): ScreenObservationStatus["historyAvailability"] => {
+        if (hasAuthorization()) {
+          if (state.capturePreference === "paused") {
+            return "unavailableWhilePaused";
+          }
+          return collector === "running" ? "available" : "collectorFailed";
         }
-        return collector === "running" ? "available" : "collectorFailed";
-      }
-      return "unauthorized";
-    };
+        return "unauthorized";
+      };
 
-    const status = (): TrackerStatus => ({
+    const status = (): ScreenObservationStatus => ({
       capturePreference: state.capturePreference,
       authorization: hasAuthorization() ? "authorized" : "signedOut",
       collector,
@@ -236,7 +230,7 @@ export const createTrackerController = <E, StoreError>(
       })
     );
 
-    const setCapturePreference = (preference: CapturePreference) =>
+    const setCapturePreference = (preference: typeof CapturePreference.Type) =>
       lock.withPermit(
         Effect.gen(function* () {
           state = { ...state, capturePreference: preference };
@@ -246,7 +240,9 @@ export const createTrackerController = <E, StoreError>(
         })
       );
 
-    const updateAuthorization = (authorization: TrackerAuthorization) =>
+    const updateAuthorization = (
+      authorization: typeof ScreenObservationAuthorization.Type
+    ) =>
       lock.withPermit(
         Effect.gen(function* () {
           state = { ...state, authorization };

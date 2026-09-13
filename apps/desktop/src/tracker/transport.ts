@@ -5,13 +5,14 @@ import http from "node:http";
 import type { Scope } from "effect";
 import { Context, Deferred, Effect, Layer, Schema } from "effect";
 
+import type { TrackerController } from "./controller.ts";
 import {
   trackerDescriptorPath,
   trackerLockPath,
   trackerSocketPath,
 } from "./paths.ts";
 import { createTrackerRpcHandler } from "./rpc.ts";
-import type { TrackerCapability, TrackerRpcRequest } from "./rpc.ts";
+import type { TrackerRpcRequest } from "./rpc.ts";
 
 const TrackerDescriptor = Schema.Struct({
   version: Schema.Literal(1),
@@ -116,7 +117,7 @@ export const makeTrackerConnection = (
 
 interface TrackerServerOptions<E, R> {
   readonly dataDirectory: string;
-  readonly controller: Effect.Effect<TrackerCapability, E, R>;
+  readonly controller: Effect.Effect<TrackerController, E, R>;
 }
 
 export interface TrackerServer {

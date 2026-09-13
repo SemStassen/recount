@@ -3,30 +3,10 @@ import {
   CapturePreference,
   ScreenObservationAuthorization,
 } from "@recount/interface/platform";
-import type { ActivitySummary } from "@recount/interface/platform";
 import { Cause, Effect, Exit, Schema } from "effect";
 
-import type {
-  CapturePreference as TrackerCapturePreference,
-  TrackerAuthorization,
-  TrackerStatus,
-} from "./controller.ts";
+import type { TrackerController } from "./controller.ts";
 import { TrackerError } from "./controller.ts";
-
-export interface TrackerCapability {
-  readonly getStatus: Effect.Effect<TrackerStatus, unknown>;
-  readonly setCapturePreference: (
-    preference: TrackerCapturePreference
-  ) => Effect.Effect<TrackerStatus, unknown>;
-  readonly updateAuthorization: (
-    authorization: TrackerAuthorization
-  ) => Effect.Effect<TrackerStatus, unknown>;
-  readonly retryCollector: Effect.Effect<TrackerStatus, unknown>;
-  readonly getActivitySummary: (
-    query?: typeof ActivitySummaryQuery.Type
-  ) => Effect.Effect<ActivitySummary, unknown>;
-  readonly shutdown: Effect.Effect<void, unknown>;
-}
 
 export const TrackerRpcRequest = Schema.Union([
   Schema.Struct({
@@ -120,7 +100,7 @@ const trackerFailure = (error: TrackerError): TrackerRpcResponse => {
 
 /** Runtime-validates and authenticates every operation before invoking the tracker. */
 export const createTrackerRpcHandler =
-  (controller: TrackerCapability, ipcToken: string) =>
+  (controller: TrackerController, ipcToken: string) =>
   (
     authorizationHeader: string | undefined,
     input: unknown

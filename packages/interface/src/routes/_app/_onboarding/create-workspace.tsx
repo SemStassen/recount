@@ -22,7 +22,7 @@ import { NonEmptyString } from "effect/Schema";
 import { createWorkspaceMutation } from "#/atoms/workspace-atoms.ts";
 import { useAppForm, FormField } from "#/forms/app-form.tsx";
 import { slugify } from "#/lib/utils.ts";
-import { interfaceRuntime as runtime } from "#/runtime.ts";
+import { interfaceRuntime } from "#/runtime.ts";
 
 export const Route = createFileRoute("/_app/_onboarding/create-workspace")({
   component: RouteComponent,
@@ -48,7 +48,7 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(createWorkspaceSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await runtime.runPromise(
+      const input = await interfaceRuntime.runPromise(
         Schema.decodeEffect(createWorkspaceSchema)(value)
       );
 

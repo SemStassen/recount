@@ -16,7 +16,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { BetterAuthClient } from "#/lib/services/better-auth.ts";
-import { interfaceRuntime as runtime } from "#/runtime.ts";
+import { interfaceRuntime } from "#/runtime.ts";
 
 import { useAppForm } from "../../forms/app-form.tsx";
 
@@ -119,7 +119,7 @@ function EnterEmailStep({ onEnterEmail, onBack }: EnterEmailStepProps) {
       onDynamic: Schema.toStandardSchemaV1(sendVerificationOtpSchema),
     },
     onSubmit: async ({ value }) => {
-      await runtime.runPromise(
+      await interfaceRuntime.runPromise(
         Effect.gen(function* () {
           const input = yield* Schema.decodeEffect(sendVerificationOtpSchema)(
             value
@@ -197,7 +197,7 @@ function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
       onDynamic: Schema.toStandardSchemaV1(checkVerificationOtpSchema),
     },
     onSubmit: async ({ value }) => {
-      await runtime.runPromise(
+      await interfaceRuntime.runPromise(
         Effect.gen(function* () {
           const input = yield* Schema.decodeEffect(checkVerificationOtpSchema)(
             value
