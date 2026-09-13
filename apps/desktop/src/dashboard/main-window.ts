@@ -1,6 +1,4 @@
-import path from "node:path";
-
-import { Context, Effect, Layer, Semaphore } from "effect";
+import { Context, Effect, Layer, Path, Semaphore } from "effect";
 import { BrowserWindow, shell } from "electron";
 
 import { safeExternalUrl } from "./window-security.ts";
@@ -43,7 +41,7 @@ const configureNavigationSecurity = (
   });
 };
 
-const loadRenderer = (window: BrowserWindow) =>
+const loadRenderer = (window: BrowserWindow, path: Path.Path) =>
   Effect.tryPromise(async () => {
     const developmentUrl = process.env.VITE_DEV_SERVER_URL;
     await (developmentUrl === undefined
@@ -52,6 +50,7 @@ const loadRenderer = (window: BrowserWindow) =>
   });
 
 const makeMainWindow = Effect.gen(function* () {
+  const path = yield* Path.Path;
   const scope = yield* Effect.scope;
   const openings = yield* Semaphore.make(1);
   let mainWindow: BrowserWindow | undefined;
@@ -99,7 +98,7 @@ const makeMainWindow = Effect.gen(function* () {
       configureNavigationSecurity(window, (url) => {
         Effect.runFork(openExternal(url).pipe(Effect.forkIn(scope)));
       });
-      yield* loadRenderer(window).pipe(
+      yield* loadRenderer(window, path).pipe(
         Effect.onError(() =>
           Effect.sync(() => {
             if (!window.isDestroyed()) {

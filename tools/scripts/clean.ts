@@ -1,8 +1,6 @@
-import { readdir, rm } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const rootDirectory = fileURLToPath(new URL("../..", import.meta.url));
+import { BunServices } from "@effect/platform-bun";
+import type { PlatformError } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 
 const removableDirectories = new Set([
   ".cache",
@@ -17,12 +15,7 @@ const removableDirectories = new Set([
 ]);
 
 const skippedDirectories = new Set([".git"]);
-
 const removableFileSuffixes = new Set([".log", ".tsbuildinfo"]);
-
-const shouldRemoveDirectory = (name: string) => removableDirectories.has(name);
-
-const shouldSkipDirectory = (name: string) => skippedDirectories.has(name);
 
 const shouldRemoveFile = (name: string) => {
   for (const suffix of removableFileSuffixes) {
@@ -30,44 +23,49 @@ const shouldRemoveFile = (name: string) => {
       return true;
     }
   }
-
   return false;
 };
 
-const removePath = async (targetPath: string) => {
-  await rm(targetPath, { force: true, recursive: true });
-
-  console.log(`Removed ${path.relative(rootDirectory, targetPath)}`);
-};
-
-const cleanDirectory = async (directory: string) => {
-  const entries = await readdir(directory, { withFileTypes: true });
-
-  await Promise.all(
-    entries.map(async (entry) => {
-      const entryPath = path.join(directory, entry.name);
-
-      if (entry.isDirectory()) {
-        if (shouldSkipDirectory(entry.name)) {
-          return;
-        }
-
-        if (shouldRemoveDirectory(entry.name)) {
-          await removePath(entryPath);
-
-          return;
-        }
-
-        await cleanDirectory(entryPath);
-
-        return;
-      }
-
-      if (entry.isFile() && shouldRemoveFile(entry.name)) {
-        await removePath(entryPath);
-      }
-    })
+const clean = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const rootDirectory = yield* path.fromFileUrl(
+    new URL("../..", import.meta.url)
   );
-};
 
-await cleanDirectory(rootDirectory);
+  const removePath = Effect.fn("removePath")(function* (targetPath: string) {
+    yield* fileSystem.remove(targetPath, { force: true, recursive: true });
+    yield* Effect.log(`Removed ${path.relative(rootDirectory, targetPath)}`);
+  });
+
+  const cleanDirectory = Effect.fn("cleanDirectory")(function* (
+    directory: string
+  ): Effect.fn.Return<void, PlatformError.PlatformError> {
+    const entries = yield* fileSystem.readDirectory(directory);
+    yield* Effect.forEach(
+      entries,
+      (name) =>
+        Effect.gen(function* () {
+          const entryPath = path.join(directory, name);
+          const entry = yield* fileSystem.stat(entryPath);
+          if (entry.type === "Directory") {
+            if (skippedDirectories.has(name)) {
+              return;
+            }
+            if (removableDirectories.has(name)) {
+              yield* removePath(entryPath);
+              return;
+            }
+            yield* cleanDirectory(entryPath);
+          } else if (entry.type === "File" && shouldRemoveFile(name)) {
+            yield* removePath(entryPath);
+          }
+        }),
+      { concurrency: "unbounded", discard: true }
+    );
+  });
+
+  yield* cleanDirectory(rootDirectory);
+});
+
+await Effect.runPromise(clean.pipe(Effect.provide(BunServices.layer)));

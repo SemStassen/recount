@@ -1,46 +1,18 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
 import { ScreenpipeSession } from "./session.ts";
 
-// A local stand-in for the native executable; no recording or Screenpipe build.
-const childScript = `
-  const http = require("node:http");
-  const [mode, ...args] = process.argv.slice(1);
-  if (mode === "exit") process.exit(1);
-  if (mode === "stubborn") process.on("SIGTERM", () => {});
-  const port = Number(args[args.indexOf("--port") + 1]);
-  http.createServer((request, response) => {
-    if (request.headers.authorization !== "Bearer " + process.env.SCREENPIPE_API_KEY) {
-      response.writeHead(401).end();
-      return;
-    }
-    if (mode === "unhealthy") {
-      response.writeHead(503).end();
-      return;
-    }
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify(request.url.startsWith("/activity-summary") ? {
-      apps: [],
-      audio_summary: { segment_count: 0, speakers: [], top_transcriptions: [] },
-      data_status: "complete",
-      edited_files: [],
-      key_texts: [],
-      query_status: "complete",
-      time_range: { start: "2026-06-09T12:00:00Z", end: "2026-06-09T13:00:00Z" },
-      total_active_minutes: 0,
-      total_frames: 0,
-      windows: []
-    } : {}));
-  }).listen(port, "127.0.0.1");
-`;
-
 const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
   Effect.gen(function* () {
     const native = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const path = yield* Path.Path;
+    const fixturePath = yield* path.fromFileUrl(
+      new URL("../test-fixtures/fake-screenpipe.ts", import.meta.url)
+    );
     let handle: ChildProcessSpawner.ChildProcessHandle | undefined;
     const spawner = ChildProcessSpawner.make((command) =>
       Effect.gen(function* () {
@@ -63,11 +35,14 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
           "--disable-clipboard-capture",
         ]);
         handle = yield* native.spawn(
-          ChildProcess.make(
-            process.execPath,
-            ["-e", childScript, mode, ...command.args],
-            command.options
-          )
+          ChildProcess.make("bun", [fixturePath, ...command.args], {
+            ...command.options,
+            env: {
+              ...command.options.env,
+              FAKE_SCREENPIPE_MODE: mode,
+            },
+            extendEnv: true,
+          })
         );
         return handle;
       })

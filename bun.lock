@@ -249,7 +249,9 @@
     "tools/scripts": {
       "name": "@tools/scripts",
       "devDependencies": {
+        "@effect/platform-bun": "catalog:effect",
         "@recount/config": "workspace:*",
+        "effect": "catalog:effect",
       },
     },
   },

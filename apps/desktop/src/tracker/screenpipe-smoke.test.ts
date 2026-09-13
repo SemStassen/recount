@@ -1,165 +1,165 @@
-import { spawn } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
+import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
+import { FetchHttpClient } from "effect/unstable/http";
+import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
 import { ScreenObservationGetActivitySummaryReply } from "../dashboard/screen-observation/ipc-contract.ts";
-import { makeTrackerConnection } from "./transport.ts";
+import { TrackerConnection } from "./transport.ts";
 
-const desktopDirectory = fileURLToPath(new URL("../..", import.meta.url));
-const trackerEntry = path.join(desktopDirectory, "src", "tracker", "main.ts");
-const executablePath = path.join(
-  desktopDirectory,
-  "resources",
-  "screenpipe",
-  process.platform,
-  process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
-);
-
-const waitForExit = async (
-  child: ReturnType<typeof spawn>
-): Promise<number | null> =>
-  // oxlint-disable-next-line promise/avoid-new -- ChildProcess exit is callback-based.
-  await new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("exit", resolve);
-  });
+const makeConnection = Effect.fn("makeConnection")(function* (
+  dataDirectory: string
+) {
+  const context = yield* Layer.build(TrackerConnection.layer(dataDirectory));
+  return Context.get(context, TrackerConnection);
+});
 
 describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
   "real Screenpipe smoke",
   () => {
-    it("collects authorized activity and stops the collector when paused", async () => {
-      const dataDirectory = await mkdtemp(
-        path.join(tmpdir(), "recount-screenpipe-smoke-")
-      );
-      await writeFile(
-        path.join(dataDirectory, "tracker-state.json"),
-        JSON.stringify({
-          capturePreference: "enabled",
-          authorization: {
-            state: "authorized",
-            userId: "smoke-test-user",
-            expiresAt: new Date(Date.now() + 60_000).toISOString(),
-          },
-        })
-      );
-      const tracker = spawn("bun", [trackerEntry], {
-        cwd: desktopDirectory,
-        env: {
-          ...process.env,
-          RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
-          SCREENPIPE_EXECUTABLE: executablePath,
-        },
-        stdio: "ignore",
-      });
-      try {
-        const connection = makeTrackerConnection(dataDirectory);
-        await vi.waitFor(
-          async () => {
-            const reply = await Effect.runPromise(
-              connection.call({ method: "getStatus", payload: {} })
-            );
-            assert.deepNestedInclude(reply, {
-              ok: true,
-              value: { collector: "running" },
-            });
-          },
-          { timeout: 15_000, interval: 250 }
-        );
+    it.live(
+      "collects authorized activity and stops the collector when paused",
+      () =>
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+          const desktopDirectory = yield* path.fromFileUrl(
+            new URL("../..", import.meta.url)
+          );
+          const trackerEntry = path.join(
+            desktopDirectory,
+            "src",
+            "tracker",
+            "main.ts"
+          );
+          const executablePath = path.join(
+            desktopDirectory,
+            "resources",
+            "screenpipe",
+            process.platform,
+            process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
+          );
+          const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
+            prefix: "recount-screenpipe-smoke-",
+          });
+          yield* fileSystem.writeFileString(
+            path.join(dataDirectory, "tracker-state.json"),
+            JSON.stringify({
+              capturePreference: "enabled",
+              authorization: {
+                state: "authorized",
+                userId: "smoke-test-user",
+                expiresAt: new Date(Date.now() + 60_000).toISOString(),
+              },
+            })
+          );
+          const tracker = yield* spawner.spawn(
+            ChildProcess.make("bun", [trackerEntry], {
+              cwd: desktopDirectory,
+              env: {
+                RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
+                SCREENPIPE_EXECUTABLE: executablePath,
+              },
+              extendEnv: true,
+              stdout: "ignore",
+              stderr: "ignore",
+            })
+          );
+          const connection = yield* makeConnection(dataDirectory);
 
-        await Effect.runPromise(Effect.sleep("5 seconds"));
-        const activity = await Effect.runPromise(
-          connection.call({
+          yield* Effect.tryPromise(async () => {
+            await vi.waitFor(
+              async () => {
+                const reply = await Effect.runPromise(
+                  connection.call({ method: "getStatus", payload: {} })
+                );
+                assert.deepNestedInclude(reply, {
+                  ok: true,
+                  value: { collector: "running" },
+                });
+              },
+              { timeout: 15_000, interval: 250 }
+            );
+          });
+
+          yield* Effect.sleep("5 seconds");
+          const activity = yield* connection.call({
             method: "getActivitySummary",
             payload: { query: {} },
-          })
-        );
-        const decodedActivity = await Schema.decodeUnknownPromise(
-          ScreenObservationGetActivitySummaryReply
-        )(activity);
-        assert.isTrue(decodedActivity.ok);
-        if (decodedActivity.ok) {
-          assert.isAbove(
-            decodedActivity.value.apps.length,
-            0,
-            "Expected Screenpipe to observe at least one application."
-          );
-        }
+          });
+          const decodedActivity = yield* Schema.decodeUnknownEffect(
+            ScreenObservationGetActivitySummaryReply
+          )(activity);
+          assert.isTrue(decodedActivity.ok);
+          if (decodedActivity.ok) {
+            assert.isAbove(
+              decodedActivity.value.apps.length,
+              0,
+              "Expected Screenpipe to observe at least one application."
+            );
+          }
 
-        const paused = await Effect.runPromise(
-          connection.call({
+          const paused = yield* connection.call({
             method: "setCapturePreference",
             payload: { preference: "paused" },
-          })
-        );
-        assert.deepNestedInclude(paused, {
-          ok: true,
-          value: {
-            capturePreference: "paused",
-            collector: "stopped",
-            historyAvailability: "unavailableWhilePaused",
-          },
-        });
+          });
+          assert.deepNestedInclude(paused, {
+            ok: true,
+            value: {
+              capturePreference: "paused",
+              collector: "stopped",
+              historyAvailability: "unavailableWhilePaused",
+            },
+          });
 
-        // History is intentionally unavailable while paused. Re-enable capture,
-        // then query the fully paused interval to prove that no activity was added.
-        await Effect.runPromise(Effect.sleep("1 second"));
-        const pausedIntervalStart = new Date().toISOString();
-        await Effect.runPromise(Effect.sleep("2 seconds"));
-        const pausedIntervalEnd = new Date().toISOString();
-        await Effect.runPromise(
-          connection.call({
+          yield* Effect.sleep("1 second");
+          const pausedIntervalStart = new Date().toISOString();
+          yield* Effect.sleep("2 seconds");
+          const pausedIntervalEnd = new Date().toISOString();
+          yield* connection.call({
             method: "setCapturePreference",
             payload: { preference: "enabled" },
-          })
-        );
-        await vi.waitFor(
-          async () => {
-            const reply = await Effect.runPromise(
-              connection.call({ method: "getStatus", payload: {} })
+          });
+          yield* Effect.tryPromise(async () => {
+            await vi.waitFor(
+              async () => {
+                const reply = await Effect.runPromise(
+                  connection.call({ method: "getStatus", payload: {} })
+                );
+                assert.deepNestedInclude(reply, {
+                  ok: true,
+                  value: { collector: "running" },
+                });
+              },
+              { timeout: 15_000, interval: 250 }
             );
-            assert.deepNestedInclude(reply, {
-              ok: true,
-              value: { collector: "running" },
-            });
-          },
-          { timeout: 15_000, interval: 250 }
-        );
-        const pausedActivity = await Effect.runPromise(
-          connection.call({
+          });
+          const pausedActivity = yield* connection.call({
             method: "getActivitySummary",
             payload: {
               query: { start: pausedIntervalStart, end: pausedIntervalEnd },
             },
-          })
-        );
-        const decodedPausedActivity = await Schema.decodeUnknownPromise(
-          ScreenObservationGetActivitySummaryReply
-        )(pausedActivity);
-        assert.isTrue(decodedPausedActivity.ok);
-        if (decodedPausedActivity.ok) {
-          assert.isEmpty(
-            decodedPausedActivity.value.apps,
-            "Expected no activity to be recorded during the paused interval."
-          );
-        }
+          });
+          const decodedPausedActivity = yield* Schema.decodeUnknownEffect(
+            ScreenObservationGetActivitySummaryReply
+          )(pausedActivity);
+          assert.isTrue(decodedPausedActivity.ok);
+          if (decodedPausedActivity.ok) {
+            assert.isEmpty(
+              decodedPausedActivity.value.apps,
+              "Expected no activity to be recorded during the paused interval."
+            );
+          }
 
-        await Effect.runPromise(
-          connection.call({ method: "shutdown", payload: {} })
-        );
-        assert.strictEqual(await waitForExit(tracker), 0);
-      } finally {
-        if (tracker.exitCode === null) {
-          tracker.kill("SIGTERM");
-          await waitForExit(tracker);
-        }
-        await rm(dataDirectory, { recursive: true, force: true });
-      }
-    }, 60_000);
+          yield* connection.call({ method: "shutdown", payload: {} });
+          assert.strictEqual(yield* tracker.exitCode, 0);
+        }).pipe(
+          Effect.scoped,
+          Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
+        ),
+      60_000
+    );
   }
 );

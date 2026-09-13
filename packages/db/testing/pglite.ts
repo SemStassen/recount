@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import * as PgliteClient from "@effect/sql-pglite/PgliteClient";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
 import { migrate } from "drizzle-orm/effect-pglite/migrator";
@@ -7,9 +5,7 @@ import { Effect, Layer } from "effect";
 
 import { Database, DatabaseTransactionLayer } from "../src/client.ts";
 
-const migrationsFolder = fileURLToPath(
-  new URL("../migrations", import.meta.url)
-);
+const migrationsFolder = `${import.meta.dirname}/../migrations`;
 
 /**
  * Provides a migrated `Database` backed by PGlite.

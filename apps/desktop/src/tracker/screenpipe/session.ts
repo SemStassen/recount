@@ -1,6 +1,4 @@
-import { randomUUID } from "node:crypto";
-
-import { Context, Effect, FileSystem, Layer, Schedule } from "effect";
+import { Context, Crypto, Effect, FileSystem, Layer, Schedule } from "effect";
 import { ChildProcess } from "effect/unstable/process";
 
 import { findAvailablePort } from "../utils/find-available-port.ts";
@@ -45,6 +43,7 @@ export class ScreenpipeSession extends Context.Service<
       ScreenpipeSession,
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
+        const crypto = yield* Crypto.Crypto;
 
         const { executablePath } = options;
         const executableExists = yield* fileSystem.exists(executablePath);
@@ -57,7 +56,7 @@ export class ScreenpipeSession extends Context.Service<
 
         const port = yield* findAvailablePort(screenpipeLoopbackAddress);
 
-        const apiKey = randomUUID();
+        const apiKey = yield* crypto.randomUUIDv4;
         const childEnvironment: Record<string, string> = {
           SCREENPIPE_API_KEY: apiKey,
         };

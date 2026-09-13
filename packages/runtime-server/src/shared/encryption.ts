@@ -1,23 +1,27 @@
-import { Buffer } from "node:buffer";
-
-import { Config, Context, Effect, Layer, Schema } from "effect";
+import {
+  Config,
+  Context,
+  Effect,
+  Encoding,
+  Layer,
+  Result,
+  Schema,
+} from "effect";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const AES_GCM_IV_LENGTH = 12;
 const AES_GCM_TAG_LENGTH = 16;
 
-const encodeBase64 = (bytes: Uint8Array): string =>
-  Buffer.from(bytes).toString("base64");
-
 const decodeBase64 = (value: string): Uint8Array<ArrayBuffer> => {
-  const bytes = Buffer.from(value, "base64");
-
-  if (bytes.toString("base64") !== value) {
+  const decoded = Encoding.decodeBase64(value);
+  if (
+    Result.isFailure(decoded) ||
+    Encoding.encodeBase64(decoded.success) !== value
+  ) {
     throw new Error("Value must be canonical base64.");
   }
-
-  return Uint8Array.from(bytes);
+  return Uint8Array.from(decoded.success);
 };
 
 /** An opaque authenticated ciphertext envelope. */
@@ -103,8 +107,8 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
               );
 
               return EncryptedValue.make({
-                iv: encodeBase64(iv),
-                ciphertext: encodeBase64(new Uint8Array(ciphertext)),
+                iv: Encoding.encodeBase64(iv),
+                ciphertext: Encoding.encodeBase64(new Uint8Array(ciphertext)),
               });
             },
             catch: (cause) => new EncryptionError({ cause }),

@@ -1,7 +1,5 @@
-import path from "node:path";
-
 import { NodeServices } from "@effect/platform-node";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
 import { createTrackerController } from "./controller.ts";
@@ -9,17 +7,6 @@ import { trackerDataDirectory } from "./paths.ts";
 import { ScreenpipeSession } from "./screenpipe/session.ts";
 import { makeTrackerStorage } from "./storage.ts";
 import { makeTrackerServer } from "./transport.ts";
-
-const dataDirectory = trackerDataDirectory();
-const executablePath =
-  process.env.SCREENPIPE_EXECUTABLE ??
-  path.join(
-    process.cwd(),
-    "resources",
-    "screenpipe",
-    process.platform,
-    process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
-  );
 
 const waitForTerminationSignal = Effect.callback<boolean>((resume) => {
   const terminate = () => {
@@ -37,7 +24,18 @@ const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
 const tracker = Effect.scoped(
   Effect.gen(function* () {
-    const storage = makeTrackerStorage(dataDirectory);
+    const path = yield* Path.Path;
+    const dataDirectory = trackerDataDirectory(path);
+    const executablePath =
+      process.env.SCREENPIPE_EXECUTABLE ??
+      path.join(
+        process.cwd(),
+        "resources",
+        "screenpipe",
+        process.platform,
+        process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
+      );
+    const storage = yield* makeTrackerStorage(dataDirectory);
     const server = yield* makeTrackerServer({
       dataDirectory,
       controller: createTrackerController({
@@ -57,6 +55,7 @@ const tracker = Effect.scoped(
 
 await Effect.runPromise(
   tracker.pipe(
+    Effect.provide(dependencies),
     Effect.catchTag("desktop/TrackerAlreadyRunningError", () =>
       Effect.logInfo("[tracker] an instance is already running.")
     ),

@@ -1,8 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
-
-import { Effect, Schema } from "effect";
+import { Crypto, Effect, FileSystem, Path, Schema } from "effect";
 
 import type { TrackerStoredState } from "./controller.ts";
 import { TrackerStoredStateSchema } from "./controller.ts";
@@ -22,55 +18,50 @@ interface TrackerStorage {
   ) => Effect.Effect<void, TrackerStorageError>;
 }
 
-export const makeTrackerStorage = (dataDirectory: string): TrackerStorage => {
+export const makeTrackerStorage = Effect.fn("makeTrackerStorage")(function* (
+  dataDirectory: string
+) {
+  const crypto = yield* Crypto.Crypto;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const statePath = path.join(dataDirectory, "tracker-state.json");
 
   return {
-    load: Effect.tryPromise({
-      try: async (): Promise<TrackerStoredState | undefined> => {
-        let contents: string | undefined;
-        try {
-          contents = await readFile(statePath, "utf-8");
-        } catch (error) {
-          if (
-            typeof error === "object" &&
-            error !== null &&
-            "code" in error &&
-            error.code === "ENOENT"
-          ) {
-            contents = undefined;
-          } else {
-            throw error;
-          }
-        }
-        if (contents === undefined) {
-          return undefined;
-        }
-        return await Schema.decodeUnknownPromise(TrackerStoredStateSchema)(
-          JSON.parse(contents)
+    load: Effect.gen(function* () {
+      let state: TrackerStoredState | undefined;
+      if (yield* fileSystem.exists(statePath)) {
+        const contents = yield* fileSystem.readFileString(statePath);
+        state = yield* Schema.decodeUnknownEffect(
+          Schema.fromJsonString(TrackerStoredStateSchema)
+        )(contents);
+      }
+      return state;
+    }).pipe(Effect.mapError((cause) => new TrackerStorageError({ cause }))),
+    save: (state: TrackerStoredState) =>
+      Effect.gen(function* () {
+        yield* fileSystem.makeDirectory(dataDirectory, {
+          recursive: true,
+          mode: 0o700,
+        });
+        const id = yield* crypto.randomUUIDv4;
+        const temporaryPath = path.join(
+          dataDirectory,
+          `.tracker-state-${id}.json`
         );
-      },
-      catch: (cause) => new TrackerStorageError({ cause }),
-    }),
-    save: (state) =>
-      Effect.tryPromise({
-        try: async () => {
-          await mkdir(dataDirectory, { recursive: true, mode: 0o700 });
-          const temporaryPath = path.join(
-            dataDirectory,
-            `.tracker-state-${randomUUID()}.json`
+        yield* fileSystem.writeFileString(
+          temporaryPath,
+          JSON.stringify(state),
+          { mode: 0o600 }
+        );
+        yield* fileSystem
+          .rename(temporaryPath, statePath)
+          .pipe(
+            Effect.ensuring(
+              fileSystem
+                .remove(temporaryPath, { force: true })
+                .pipe(Effect.orDie)
+            )
           );
-          try {
-            await writeFile(temporaryPath, JSON.stringify(state), {
-              encoding: "utf-8",
-              mode: 0o600,
-            });
-            await rename(temporaryPath, statePath);
-          } finally {
-            await rm(temporaryPath, { force: true });
-          }
-        },
-        catch: (cause) => new TrackerStorageError({ cause }),
-      }),
-  };
-};
+      }).pipe(Effect.mapError((cause) => new TrackerStorageError({ cause }))),
+  } satisfies TrackerStorage;
+});
