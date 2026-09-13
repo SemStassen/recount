@@ -1,7 +1,7 @@
 import { NodeSocketServer } from "@effect/platform-node";
 import { Effect, Schema } from "effect";
 
-export class FindAvailablePortError extends Schema.TaggedError<FindAvailablePortError>()(
+class FindAvailablePortError extends Schema.TaggedError<FindAvailablePortError>()(
   "FindAvailablePortError",
   { cause: Schema.Unknown }
 ) {}

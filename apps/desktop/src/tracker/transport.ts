@@ -32,7 +32,7 @@ export class TrackerTransportError extends Schema.TaggedError<TrackerTransportEr
   { cause: Schema.Unknown }
 ) {}
 
-export class TrackerAlreadyRunningError extends Schema.TaggedError<TrackerAlreadyRunningError>()(
+class TrackerAlreadyRunningError extends Schema.TaggedError<TrackerAlreadyRunningError>()(
   "desktop/TrackerAlreadyRunningError",
   {}
 ) {}
@@ -120,7 +120,7 @@ interface TrackerServerOptions<E, R> {
   readonly controller: Effect.Effect<TrackerController, E, R>;
 }
 
-export interface TrackerServer {
+interface TrackerServer {
   readonly shutdownRequested: Effect.Effect<void>;
 }
 

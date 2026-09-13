@@ -7,8 +7,7 @@ import { findAvailablePort } from "../utils/find-available-port.ts";
 import { ScreenpipeClient } from "./client.ts";
 import { ScreenpipeError } from "./errors.ts";
 
-export const SCREENPIPE_REVISION = "892199f742e46d0c5d9e8c06687b35ca7c2b6547";
-export const SCREENPIPE_LOOPBACK_ADDRESS = "127.0.0.1";
+const screenpipeLoopbackAddress = "127.0.0.1";
 
 /** Arguments which keep Screenpipe limited to local visual OCR. */
 const screenpipeArguments = (
@@ -56,7 +55,7 @@ export class ScreenpipeSession extends Context.Service<
           });
         }
 
-        const port = yield* findAvailablePort(SCREENPIPE_LOOPBACK_ADDRESS);
+        const port = yield* findAvailablePort(screenpipeLoopbackAddress);
 
         const apiKey = randomUUID();
         const childEnvironment: Record<string, string> = {
@@ -71,7 +70,7 @@ export class ScreenpipeSession extends Context.Service<
         // The endpoint and token belong to this capture session, as does the client layer.
         const clientContext = yield* Layer.build(
           ScreenpipeClient.layer({
-            baseUrl: new URL(`http://${SCREENPIPE_LOOPBACK_ADDRESS}:${port}/`),
+            baseUrl: new URL(`http://${screenpipeLoopbackAddress}:${port}/`),
             apiKey,
           })
         );
