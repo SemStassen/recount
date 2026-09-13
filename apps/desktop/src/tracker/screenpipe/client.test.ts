@@ -2,8 +2,8 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
-import type { paths } from "../../generated/screenpipe/api.gen.ts";
 import { ScreenpipeClient } from "./client.ts";
+import type { paths } from "./generated/api.gen.ts";
 
 const clientLayer = (fetch: typeof globalThis.fetch) =>
   ScreenpipeClient.layer({

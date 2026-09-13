@@ -2,9 +2,9 @@ import { assert, describe, it } from "@effect/vitest";
 import { Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
-import { ScreenpipeSession } from "../screen-observation/screenpipe/session.ts";
 import { createTrackerController } from "./controller.ts";
 import type { TrackerStoredState } from "./controller.ts";
+import { ScreenpipeSession } from "./screenpipe/session.ts";
 
 const session = {
   getActivitySummary: () => Effect.succeed({ apps: [{ name: "Calendar" }] }),

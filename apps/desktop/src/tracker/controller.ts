@@ -21,8 +21,8 @@ import {
   Semaphore,
 } from "effect";
 
-import { ScreenpipeError } from "../screen-observation/screenpipe/errors.ts";
-import { ScreenpipeSession } from "../screen-observation/screenpipe/session.ts";
+import { ScreenpipeError } from "./screenpipe/errors.ts";
+import { ScreenpipeSession } from "./screenpipe/session.ts";
 
 export type CapturePreference = InterfaceCapturePreference;
 export type TrackerAuthorization = ScreenObservationAuthorization;

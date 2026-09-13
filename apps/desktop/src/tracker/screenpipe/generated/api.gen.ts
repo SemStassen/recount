@@ -2,7 +2,7 @@
 /* oxlint-disable */
 // oxfmt-ignore-file
 /**
- * Generated from apps/desktop/src/generated/screenpipe/openapi.json. Do not edit.
+ * Generated from apps/desktop/src/tracker/screenpipe/generated/openapi.json. Do not edit.
  * Run vp run @recount/desktop#generate-screenpipe-types to regenerate.
  */
 export interface paths {

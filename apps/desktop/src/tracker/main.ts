@@ -4,9 +4,9 @@ import { NodeServices } from "@effect/platform-node";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
-import { ScreenpipeSession } from "../screen-observation/screenpipe/session.ts";
 import { createTrackerController } from "./controller.ts";
 import { trackerDataDirectory } from "./paths.ts";
+import { ScreenpipeSession } from "./screenpipe/session.ts";
 import { makeTrackerStorage } from "./storage.ts";
 import { makeTrackerServer } from "./transport.ts";
 
