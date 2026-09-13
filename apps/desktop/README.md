@@ -4,7 +4,7 @@ See the [Screenpipe build and API pipeline](scripts/screenpipe/README.md) for na
 
 ## Runtime composition
 
-`src/composition.ts` wires the dashboard layers, like the backend composition root. `src/main.ts` runs the Electron dashboard and exits it after cleanup. `src/tracker/main.ts` is a separate entry point and process which owns Screen Capture.
+`src/dashboard/` is the Electron dashboard app: its composition root, window, renderer, preload, and dashboard IPC. `src/tracker/` is the independent tracker app and owns Screen Capture. Screenpipe is an implementation detail under `src/tracker/screenpipe/`.
 
 There are three resource lifetimes:
 

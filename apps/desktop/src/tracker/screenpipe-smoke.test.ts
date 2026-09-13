@@ -8,10 +8,10 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { vi } from "vite-plus/test";
 
-import { ScreenObservationGetActivitySummaryReply } from "../src/screen-observation/ipc-contract.ts";
-import { makeTrackerConnection } from "../src/tracker/transport.ts";
+import { ScreenObservationGetActivitySummaryReply } from "../dashboard/screen-observation/ipc-contract.ts";
+import { makeTrackerConnection } from "./transport.ts";
 
-const desktopDirectory = fileURLToPath(new URL("..", import.meta.url));
+const desktopDirectory = fileURLToPath(new URL("../..", import.meta.url));
 const trackerEntry = path.join(desktopDirectory, "src", "tracker", "main.ts");
 const executablePath = path.join(
   desktopDirectory,

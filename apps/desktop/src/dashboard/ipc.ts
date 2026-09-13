@@ -1,9 +1,9 @@
 import { Context, Effect, Layer } from "effect";
 import { ipcMain } from "electron";
 
+import { TrackerConnection } from "../tracker/transport.ts";
 import { MainWindow } from "./main-window.ts";
 import { createScreenObservationIpcHandlers } from "./screen-observation/ipc.ts";
-import { TrackerConnection } from "./tracker/transport.ts";
 
 /** Owns desktop IPC registration, sender validation, and handler cleanup. */
 export class DesktopIpc extends Context.Service<

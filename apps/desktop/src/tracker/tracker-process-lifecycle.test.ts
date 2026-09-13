@@ -8,14 +8,12 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { vi } from "vite-plus/test";
 
-import { makeTrackerConnection } from "../src/tracker/transport.ts";
+import { makeTrackerConnection } from "./transport.ts";
 
 const fixturePath = fileURLToPath(
-  new URL("fixtures/fake-screenpipe.ts", import.meta.url)
+  new URL("test-fixtures/fake-screenpipe.ts", import.meta.url)
 );
-const trackerEntry = fileURLToPath(
-  new URL("../src/tracker/main.ts", import.meta.url)
-);
+const trackerEntry = fileURLToPath(new URL("main.ts", import.meta.url));
 
 const waitForExit = async (
   child: ReturnType<typeof spawn>

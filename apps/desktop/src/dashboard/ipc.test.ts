@@ -3,14 +3,14 @@ import { Context, Effect, Exit, Layer, Scope } from "effect";
 import { ipcMain } from "electron";
 import { expect, vi } from "vite-plus/test";
 
-import { desktopIpc } from "./ipc-contract.ts";
-import { DesktopIpc } from "./ipc.ts";
-import { MainWindow } from "./main-window.ts";
 import {
   TrackerConnection,
   TrackerTransportError,
-} from "./tracker/transport.ts";
-import type { TrackerConnectionService } from "./tracker/transport.ts";
+} from "../tracker/transport.ts";
+import type { TrackerConnectionService } from "../tracker/transport.ts";
+import { desktopIpc } from "./ipc-contract.ts";
+import { DesktopIpc } from "./ipc.ts";
+import { MainWindow } from "./main-window.ts";
 
 const pausedStatus = {
   capturePreference: "paused",

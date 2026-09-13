@@ -3,8 +3,8 @@ import { ActivitySummary } from "@recount/interface/platform";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/unstable/http";
 
-import type { paths } from "../../generated/screenpipe/api.gen.ts";
 import { ScreenpipeError } from "./errors.ts";
+import type { paths } from "./generated/api.gen.ts";
 import { ScreenpipeActivitySummary } from "./schema.ts";
 import type { ScreenpipeActivitySummaryQuery } from "./schema.ts";
 

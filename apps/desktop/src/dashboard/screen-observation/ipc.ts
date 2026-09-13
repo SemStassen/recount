@@ -8,7 +8,7 @@ import { Effect, Schema } from "effect";
 import type {
   TrackerConnectionService,
   TrackerTransportError,
-} from "../tracker/transport.ts";
+} from "../../tracker/transport.ts";
 import { screenObservationIpc } from "./ipc-contract.ts";
 
 const failedReply = {
