@@ -7,12 +7,12 @@ import { Effect, Schema } from "effect";
 import type { TrackerStoredState } from "./controller.ts";
 import { TrackerStoredStateSchema } from "./controller.ts";
 
-export class TrackerStorageError extends Schema.TaggedError<TrackerStorageError>()(
+class TrackerStorageError extends Schema.TaggedError<TrackerStorageError>()(
   "desktop/TrackerStorageError",
   { cause: Schema.Unknown }
 ) {}
 
-export interface TrackerStorage {
+interface TrackerStorage {
   readonly load: Effect.Effect<
     TrackerStoredState | undefined,
     TrackerStorageError

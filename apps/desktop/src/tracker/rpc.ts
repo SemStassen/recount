@@ -36,7 +36,7 @@ export const TrackerRpcRequest = Schema.Union([
 ]);
 export type TrackerRpcRequest = typeof TrackerRpcRequest.Type;
 
-export interface TrackerRpcResponse {
+interface TrackerRpcResponse {
   readonly status: number;
   readonly body: unknown;
 }
