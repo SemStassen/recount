@@ -45,7 +45,7 @@ describe("tracker process lifecycle", () => {
           })
         );
         const command = ChildProcess.make("bun", [trackerEntry], {
-          cwd: path.resolve(path.dirname(trackerEntry), "../.."),
+          cwd: path.resolve(path.dirname(trackerEntry), ".."),
           env: {
             RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
             SCREENPIPE_EXECUTABLE: fixturePath,

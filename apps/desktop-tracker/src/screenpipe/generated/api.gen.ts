@@ -2,8 +2,8 @@
 /* oxlint-disable */
 // oxfmt-ignore-file
 /**
- * Generated from apps/desktop/src/tracker/screenpipe/generated/openapi.json. Do not edit.
- * Run vp run @recount/desktop#generate-screenpipe-types to regenerate.
+ * Generated from apps/desktop-tracker/src/screenpipe/generated/openapi.json. Do not edit.
+ * Run vp run @recount/desktop-tracker#generate-screenpipe-types to regenerate.
  */
 export interface paths {
     "/activity-summary": {

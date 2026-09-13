@@ -1,36 +1,31 @@
 {
-  "name": "@recount/desktop",
+  "name": "@recount/desktop-tracker",
   "private": true,
   "type": "module",
-  "main": "dist-electron/main.js",
+  "exports": {
+    "./paths": "./src/paths.ts",
+    "./transport": "./src/transport.ts"
+  },
   "scripts": {
-    "build": "vp build && vp build --config vite.tracker.config.ts",
+    "build": "vp build",
     "build-screenpipe": "bun scripts/screenpipe/build.ts",
-    "dev": "vp run build-screenpipe && vp run --parallel dev:tracker dev:dashboard",
-    "dev:dashboard": "vp dev --port 3001 --strictPort",
-    "dev:tracker": "bun src/tracker/main.ts",
-    "stop-tracker": "bun src/tracker/stop.ts",
-    "test": "vp test run",
+    "dev": "bun src/main.ts",
+    "stop": "bun src/stop.ts",
+    "test": "vp test run --no-file-parallelism",
     "refresh-screenpipe-api": "vp run build-screenpipe && bun scripts/screenpipe/capture-openapi.ts && vp run generate-screenpipe-types",
     "generate-screenpipe-types": "bun scripts/screenpipe/generate-types.ts"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:effect",
     "@recount/interface": "workspace:*",
-    "effect": "catalog:effect",
-    "react": "catalog:react",
-    "react-dom": "catalog:react"
+    "effect": "catalog:effect"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*",
-    "@types/react": "catalog:react",
-    "@types/react-dom": "catalog:react",
-    "electron": "^44.1.0",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "vite": "catalog:",
-    "vite-plugin-electron": "^1.1.2",
     "vite-plus": "catalog:"
   }
 }

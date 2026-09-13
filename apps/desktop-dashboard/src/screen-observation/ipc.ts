@@ -1,3 +1,7 @@
+import type {
+  TrackerConnectionService,
+  TrackerTransportError,
+} from "@recount/desktop-tracker/transport";
 import {
   ActivitySummaryQuery,
   CapturePreference,
@@ -5,10 +9,6 @@ import {
 } from "@recount/interface/platform";
 import { Effect, Schema } from "effect";
 
-import type {
-  TrackerConnectionService,
-  TrackerTransportError,
-} from "../../tracker/transport.ts";
 import { screenObservationIpc } from "./ipc-contract.ts";
 
 const failedReply = {

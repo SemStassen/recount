@@ -1,7 +1,7 @@
+import { TrackerConnection } from "@recount/desktop-tracker/transport";
 import { Context, Effect, Layer } from "effect";
 import { ipcMain } from "electron";
 
-import { TrackerConnection } from "../tracker/transport.ts";
 import { MainWindow } from "./main-window.ts";
 import { createScreenObservationIpcHandlers } from "./screen-observation/ipc.ts";
 
@@ -11,7 +11,7 @@ export class DesktopIpc extends Context.Service<
   {
     readonly stop: Effect.Effect<void>;
   }
->()("@recount/desktop/DesktopIpc") {
+>()("@recount/desktop-dashboard/DesktopIpc") {
   static readonly layer = Layer.effect(
     DesktopIpc,
     Effect.gen(function* () {

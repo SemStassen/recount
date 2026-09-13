@@ -1,12 +1,17 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
+import { ActivitySummary } from "@recount/interface/platform";
 import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
-import { ScreenObservationGetActivitySummaryReply } from "../dashboard/screen-observation/ipc-contract.ts";
 import { TrackerConnection } from "./transport.ts";
+
+const ActivitySummarySuccessReply = Schema.Struct({
+  ok: Schema.Literal(true),
+  value: ActivitySummary,
+});
 
 const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string
@@ -26,14 +31,9 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           const path = yield* Path.Path;
           const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
           const desktopDirectory = yield* path.fromFileUrl(
-            new URL("../..", import.meta.url)
+            new URL("..", import.meta.url)
           );
-          const trackerEntry = path.join(
-            desktopDirectory,
-            "src",
-            "tracker",
-            "main.ts"
-          );
+          const trackerEntry = path.join(desktopDirectory, "src", "main.ts");
           const executablePath = path.join(
             desktopDirectory,
             "resources",
@@ -90,16 +90,13 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             payload: { query: {} },
           });
           const decodedActivity = yield* Schema.decodeUnknownEffect(
-            ScreenObservationGetActivitySummaryReply
+            ActivitySummarySuccessReply
           )(activity);
-          assert.isTrue(decodedActivity.ok);
-          if (decodedActivity.ok) {
-            assert.isAbove(
-              decodedActivity.value.apps.length,
-              0,
-              "Expected Screenpipe to observe at least one application."
-            );
-          }
+          assert.isAbove(
+            decodedActivity.value.apps.length,
+            0,
+            "Expected Screenpipe to observe at least one application."
+          );
 
           const paused = yield* connection.call({
             method: "setCapturePreference",
@@ -143,15 +140,12 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             },
           });
           const decodedPausedActivity = yield* Schema.decodeUnknownEffect(
-            ScreenObservationGetActivitySummaryReply
+            ActivitySummarySuccessReply
           )(pausedActivity);
-          assert.isTrue(decodedPausedActivity.ok);
-          if (decodedPausedActivity.ok) {
-            assert.isEmpty(
-              decodedPausedActivity.value.apps,
-              "Expected no activity to be recorded during the paused interval."
-            );
-          }
+          assert.isEmpty(
+            decodedPausedActivity.value.apps,
+            "Expected no activity to be recorded during the paused interval."
+          );
 
           yield* connection.call({ method: "shutdown", payload: {} });
           assert.strictEqual(yield* tracker.exitCode, 0);

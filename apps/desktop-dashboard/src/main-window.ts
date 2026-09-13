@@ -116,6 +116,6 @@ const makeMainWindow = Effect.gen(function* () {
 export class MainWindow extends Context.Service<
   MainWindow,
   Effect.Success<typeof makeMainWindow>
->()("@recount/desktop/MainWindow") {
+>()("@recount/desktop-dashboard/MainWindow") {
   static readonly layer = Layer.effect(MainWindow, makeMainWindow);
 }
