@@ -1,4 +1,7 @@
-import path from "node:path";
+import { NodePath } from "@effect/platform-node";
+import { Effect, Path } from "effect";
+
+const path = Effect.runSync(Path.Path.pipe(Effect.provide(NodePath.layer)));
 
 /** Final MIT-licensed upstream core and its immutable Recount snapshot. */
 export const upstreamRevision = "892199f742e46d0c5d9e8c06687b35ca7c2b6547";

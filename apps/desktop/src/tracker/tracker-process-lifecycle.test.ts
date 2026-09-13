@@ -1,65 +1,90 @@
-import { spawn } from "node:child_process";
-import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
+import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Context, Effect, FileSystem, Layer, Path } from "effect";
+import { FetchHttpClient } from "effect/unstable/http";
+import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
-import { makeTrackerConnection } from "./transport.ts";
+import { TrackerConnection } from "./transport.ts";
 
-const fixturePath = fileURLToPath(
-  new URL("test-fixtures/fake-screenpipe.ts", import.meta.url)
-);
-const trackerEntry = fileURLToPath(new URL("main.ts", import.meta.url));
-
-const waitForExit = async (
-  child: ReturnType<typeof spawn>
-): Promise<number | null> =>
-  // oxlint-disable-next-line promise/avoid-new -- ChildProcess exit is callback-based.
-  await new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("exit", resolve);
-  });
+const makeConnection = Effect.fn("makeConnection")(function* (
+  dataDirectory: string
+) {
+  const context = yield* Layer.build(TrackerConnection.layer(dataDirectory));
+  return Context.get(context, TrackerConnection);
+});
 
 describe("tracker process lifecycle", () => {
-  it("outlives dashboard clients and prevents duplicate collectors", async () => {
-    const dataDirectory = await mkdtemp(
-      path.join(tmpdir(), "recount-tracker-process-")
-    );
-    const startsPath = path.join(dataDirectory, "collector-starts.txt");
-    await chmod(fixturePath, 0o755);
-    await writeFile(
-      path.join(dataDirectory, "tracker-state.json"),
-      JSON.stringify({
-        capturePreference: "enabled",
-        authorization: {
-          state: "authorized",
-          userId: "user-1",
-          expiresAt: "2099-01-01T00:00:00.000Z",
-        },
-      })
-    );
-    const environment = {
-      ...process.env,
-      RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
-      SCREENPIPE_EXECUTABLE: fixturePath,
-    };
-    const first = spawn("bun", [trackerEntry], {
-      cwd: path.resolve(path.dirname(trackerEntry), "../.."),
-      env: environment,
-      stdio: "ignore",
-    });
-    try {
-      const firstDashboard = makeTrackerConnection(dataDirectory);
-      await vi.waitFor(
-        async () => {
-          const reply = await Effect.runPromise(
-            firstDashboard.call({ method: "getStatus", payload: {} })
+  it.live(
+    "outlives dashboard clients and prevents duplicate collectors",
+    () =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const fixturePath = yield* path.fromFileUrl(
+          new URL("test-fixtures/fake-screenpipe.ts", import.meta.url)
+        );
+        const trackerEntry = yield* path.fromFileUrl(
+          new URL("main.ts", import.meta.url)
+        );
+        yield* fileSystem.chmod(fixturePath, 0o755);
+        const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "recount-tracker-process-",
+        });
+        const startsPath = path.join(dataDirectory, "collector-starts.txt");
+        yield* fileSystem.writeFileString(
+          path.join(dataDirectory, "tracker-state.json"),
+          JSON.stringify({
+            capturePreference: "enabled",
+            authorization: {
+              state: "authorized",
+              userId: "user-1",
+              expiresAt: "2099-01-01T00:00:00.000Z",
+            },
+          })
+        );
+        const command = ChildProcess.make("bun", [trackerEntry], {
+          cwd: path.resolve(path.dirname(trackerEntry), "../.."),
+          env: {
+            RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
+            SCREENPIPE_EXECUTABLE: fixturePath,
+            FAKE_SCREENPIPE_STARTS_PATH: startsPath,
+          },
+          extendEnv: true,
+          stdout: "ignore",
+          stderr: "ignore",
+        });
+        const first = yield* spawner.spawn(command);
+        const firstDashboard = yield* makeConnection(dataDirectory);
+
+        yield* Effect.tryPromise(async () => {
+          await vi.waitFor(
+            async () => {
+              const reply = await Effect.runPromise(
+                firstDashboard.call({ method: "getStatus", payload: {} })
+              );
+              assert.deepStrictEqual(reply, {
+                ok: true,
+                value: {
+                  capturePreference: "enabled",
+                  authorization: "authorized",
+                  collector: "running",
+                  historyAvailability: "available",
+                },
+              });
+            },
+            { timeout: 5000 }
           );
-          assert.deepStrictEqual(reply, {
+        });
+
+        const second = yield* spawner.spawn(command);
+        assert.strictEqual(yield* second.exitCode, 0);
+
+        const secondDashboard = yield* makeConnection(dataDirectory);
+        assert.deepStrictEqual(
+          yield* secondDashboard.call({ method: "getStatus", payload: {} }),
+          {
             ok: true,
             value: {
               capturePreference: "enabled",
@@ -67,47 +92,18 @@ describe("tracker process lifecycle", () => {
               collector: "running",
               historyAvailability: "available",
             },
-          });
-        },
-        { timeout: 5000 }
-      );
+          }
+        );
+        assert.isTrue(yield* first.isRunning);
+        const starts = yield* fileSystem.readFileString(startsPath);
+        assert.strictEqual(starts.trim().split("\n").length, 1);
 
-      const second = spawn("bun", [trackerEntry], {
-        cwd: path.resolve(path.dirname(trackerEntry), "../.."),
-        env: environment,
-        stdio: "ignore",
-      });
-      assert.strictEqual(await waitForExit(second), 0);
-
-      const secondDashboard = makeTrackerConnection(dataDirectory);
-      assert.deepStrictEqual(
-        await Effect.runPromise(
-          secondDashboard.call({ method: "getStatus", payload: {} })
-        ),
-        {
-          ok: true,
-          value: {
-            capturePreference: "enabled",
-            authorization: "authorized",
-            collector: "running",
-            historyAvailability: "available",
-          },
-        }
-      );
-      assert.strictEqual(first.exitCode, null);
-      const starts = await readFile(startsPath, "utf-8");
-      assert.strictEqual(starts.trim().split("\n").length, 1);
-
-      await Effect.runPromise(
-        secondDashboard.call({ method: "shutdown", payload: {} })
-      );
-      assert.strictEqual(await waitForExit(first), 0);
-    } finally {
-      if (first.exitCode === null) {
-        first.kill("SIGTERM");
-        await waitForExit(first);
-      }
-      await rm(dataDirectory, { recursive: true, force: true });
-    }
-  }, 15_000);
+        yield* secondDashboard.call({ method: "shutdown", payload: {} });
+        assert.strictEqual(yield* first.exitCode, 0);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
+      ),
+    15_000
+  );
 });

@@ -6,6 +6,8 @@
     "clean": "bun clean.ts"
   },
   "devDependencies": {
-    "@recount/config": "workspace:*"
+    "@effect/platform-bun": "catalog:effect",
+    "@recount/config": "workspace:*",
+    "effect": "catalog:effect"
   }
 }
