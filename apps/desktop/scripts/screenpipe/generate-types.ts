@@ -56,9 +56,9 @@ const generateTypes = Effect.gen(function* () {
   );
   const outputPath = path.resolve(
     import.meta.dirname,
-    "../../src/screenpipe/generated/api.gen.ts"
+    "../../src/tracker/screenpipe/generated/api.gen.ts"
   );
-  const contents = `/* oxlint-disable unicorn/no-abusive-eslint-disable */\n/* oxlint-disable */\n// oxfmt-ignore-file\n/**\n * Generated from apps/desktop-tracker/src/screenpipe/generated/openapi.json. Do not edit.\n * Run vp run @recount/desktop-tracker#generate-screenpipe-types to regenerate.\n */\n${types}`;
+  const contents = `/* oxlint-disable unicorn/no-abusive-eslint-disable */\n/* oxlint-disable */\n// oxfmt-ignore-file\n/**\n * Generated from apps/desktop/src/tracker/screenpipe/generated/openapi.json. Do not edit.\n * Run vp run @recount/desktop#generate-screenpipe-types to regenerate.\n */\n${types}`;
   const previous = (yield* fileSystem.exists(outputPath))
     ? yield* fileSystem.readFileString(outputPath)
     : undefined;

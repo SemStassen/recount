@@ -7,8 +7,8 @@ export default defineConfig(
     base: "./",
     plugins: [
       electron({
-        main: { entry: "src/main.ts" },
-        preload: { input: "src/preload.ts" },
+        main: { entry: "src/app/main.ts" },
+        preload: { input: "src/app/preload.ts" },
       }),
     ],
   })

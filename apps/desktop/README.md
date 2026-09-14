@@ -1,22 +1,27 @@
-# Recount Desktop Tracker
+# Recount Desktop
 
-The tracker is an independent background app that owns capture preference, authorization, Screenpipe, and the authenticated loopback transport consumed by the desktop dashboard.
+The desktop package contains two independently scoped runtimes under one application package:
 
-Run it with `vp run @recount/desktop-tracker#dev` and stop it completely with `vp run @recount/desktop-tracker#stop`. Build the pinned Screenpipe binary first with `vp run @recount/desktop-tracker#build-screenpipe`.
+- `src/app` owns Electron, the window, renderer, preload, and renderer IPC.
+- `src/tracker` owns capture preference, authorization, Screenpipe, and its authenticated loopback transport.
 
-See the [Screenpipe build and API pipeline](scripts/screenpipe/README.md) for the native build and generated API workflow.
+Closing the app unregisters Electron IPC and closes the window without stopping the tracker. The app reconnects to the tracker's user-local socket; it does not start capture or own Screenpipe.
 
-## Runtime composition
+Run both runtimes with `vp run @recount/desktop#dev`. They can also run independently with `vp run @recount/desktop#dev:app` and `vp run @recount/desktop#dev:tracker`. Use `vp run @recount/desktop#stop-tracker` for a complete tracker stop.
 
-The authenticated local IPC server, Capture Preference, authorization lease, and collector controller belong to the tracker lifetime. The tracker stores preference and a non-secret authorization lease independently of Workspace selection; its random IPC bearer token is separate from User authorization.
+## Tracker lifetime
+
+The tracker stores Capture Preference and a non-secret authorization lease independently of Workspace selection. Its random IPC bearer token is separate from User authorization.
 
 `ScreenpipeSession` and `ScreenpipeClient` belong to a shorter capture-session lifetime. An enabled Capture Preference plus current User authorization builds a fresh session scope; pausing capture or revoking authorization closes that scope. Closing a session requests graceful process termination, then forces termination after three seconds if Screenpipe has not exited.
 
 The tracker chooses a port and token, builds its authenticated client layer in the same scope, validates Screenpipe's complete activity-summary response, and maps it to the small host interface before crossing the validated IPC bridge.
 
+See the [Screenpipe build and API pipeline](scripts/screenpipe/README.md) for native build commands, generated types, and the approved licensing boundary.
+
 ## Screenpipe authentication and security
 
-The tracker generates a random token each time it starts Screenpipe, passes it through `SCREENPIPE_API_KEY`, and sends it as `Authorization: Bearer <token>` on local HTTP requests. The token is not exposed to the dashboard renderer and requires no Screenpipe account. Screenpipe binds to loopback by default.
+The tracker generates a random token each time it starts Screenpipe, passes it through `SCREENPIPE_API_KEY`, and sends it as `Authorization: Bearer <token>` on local HTTP requests. The token is not exposed to the app renderer and requires no Screenpipe account. Screenpipe binds to loopback by default.
 
 This does not protect every endpoint or keep the token exclusively in memory:
 
