@@ -87,7 +87,7 @@ export interface TrackerConnectionService {
 export class TrackerConnection extends Context.Service<
   TrackerConnection,
   TrackerConnectionService
->()("@recount/desktop-tracker/TrackerConnection") {
+>()("@recount/desktop/TrackerConnection") {
   static readonly layer = (dataDirectory: string) =>
     Layer.effect(
       TrackerConnection,

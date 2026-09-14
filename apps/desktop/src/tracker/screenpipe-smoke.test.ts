@@ -31,9 +31,14 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           const path = yield* Path.Path;
           const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
           const desktopDirectory = yield* path.fromFileUrl(
-            new URL("..", import.meta.url)
+            new URL("../..", import.meta.url)
           );
-          const trackerEntry = path.join(desktopDirectory, "src", "main.ts");
+          const trackerEntry = path.join(
+            desktopDirectory,
+            "src",
+            "tracker",
+            "main.ts"
+          );
           const executablePath = path.join(
             desktopDirectory,
             "resources",

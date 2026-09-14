@@ -16,7 +16,7 @@ export const executablePath = path.resolve(
 );
 export const specPath = path.resolve(
   import.meta.dirname,
-  "../../src/screenpipe/generated/openapi.json"
+  "../../src/tracker/screenpipe/generated/openapi.json"
 );
 export const buildStampPath = `${executablePath}.revision`;
 export const buildStamp = `${snapshotRevision} ${process.platform} ${process.arch}\n`;

@@ -1,9 +1,9 @@
 import { NodeServices } from "@effect/platform-node";
-import { trackerDataDirectory } from "@recount/desktop-tracker/paths";
-import { TrackerConnection } from "@recount/desktop-tracker/transport";
 import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
+import { trackerDataDirectory } from "../tracker/paths.ts";
+import { TrackerConnection } from "../tracker/transport.ts";
 import { DesktopIpc } from "./ipc.ts";
 import { MainWindow } from "./main-window.ts";
 

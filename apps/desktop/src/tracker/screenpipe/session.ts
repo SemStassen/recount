@@ -37,7 +37,7 @@ export class ScreenpipeSession extends Context.Service<
     >["getActivitySummary"];
     readonly waitForExit: Effect.Effect<void, ScreenpipeError>;
   }
->()("@recount/desktop-tracker/ScreenpipeSession") {
+>()("@recount/desktop/ScreenpipeSession") {
   static readonly layer = (options: ScreenpipeOptions) =>
     Layer.effect(
       ScreenpipeSession,
@@ -50,7 +50,7 @@ export class ScreenpipeSession extends Context.Service<
 
         if (!executableExists) {
           return yield* new ScreenpipeError({
-            cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop-tracker#build-screenpipe\`.`,
+            cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#build-screenpipe\`.`,
           });
         }
 
