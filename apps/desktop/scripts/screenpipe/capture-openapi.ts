@@ -1,5 +1,6 @@
 import { NodeServices, NodeSocketServer } from "@effect/platform-node";
-import { Crypto, Effect, FileSystem, Path, Schedule, Schema } from "effect";
+import { generateUUID } from "@recount/kernel";
+import { Effect, FileSystem, Path, Schedule, Schema } from "effect";
 import {
   FetchHttpClient,
   HttpClient,
@@ -30,7 +31,6 @@ const reservePort = Effect.scoped(
 /** Capture from the built binary; the temporary process and data are scoped. */
 const captureOpenapi = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const crypto = yield* Crypto.Crypto;
   const path = yield* Path.Path;
   const stamp = yield* fileSystem.readFileString(buildStampPath);
   if (stamp !== buildStamp) {
@@ -42,7 +42,7 @@ const captureOpenapi = Effect.gen(function* () {
     prefix: "recount-openapi-",
   });
   const port = yield* reservePort;
-  const key = yield* crypto.randomUUIDv4;
+  const key = generateUUID();
   const child = yield* ChildProcess.make(
     executablePath,
     [

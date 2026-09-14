@@ -1,4 +1,5 @@
-import { Crypto, Effect, FileSystem, Path, Schema } from "effect";
+import { generateUUID } from "@recount/kernel";
+import { Effect, FileSystem, Path, Schema } from "effect";
 
 import type { TrackerStoredState } from "./controller.ts";
 import { TrackerStoredStateSchema } from "./controller.ts";
@@ -21,7 +22,6 @@ interface TrackerStorage {
 export const makeTrackerStorage = Effect.fn("makeTrackerStorage")(function* (
   dataDirectory: string
 ) {
-  const crypto = yield* Crypto.Crypto;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const statePath = path.join(dataDirectory, "tracker-state.json");
@@ -43,7 +43,7 @@ export const makeTrackerStorage = Effect.fn("makeTrackerStorage")(function* (
           recursive: true,
           mode: 0o700,
         });
-        const id = yield* crypto.randomUUIDv4;
+        const id = generateUUID();
         const temporaryPath = path.join(
           dataDirectory,
           `.tracker-state-${id}.json`

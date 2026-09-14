@@ -46,6 +46,7 @@
       "dependencies": {
         "@effect/platform-node": "catalog:effect",
         "@recount/interface": "workspace:*",
+        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
         "react": "catalog:react",
         "react-dom": "catalog:react",

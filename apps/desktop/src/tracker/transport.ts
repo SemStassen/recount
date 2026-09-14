@@ -1,10 +1,10 @@
 import { createServer } from "node:http";
 
 import { NodeHttpServer } from "@effect/platform-node";
+import { generateUUID } from "@recount/kernel";
 import type { Scope } from "effect";
 import {
   Context,
-  Crypto,
   Deferred,
   Effect,
   FileSystem,
@@ -217,23 +217,15 @@ export const makeTrackerServer = <E, R>({
 }: TrackerServerOptions<E, R>): Effect.Effect<
   TrackerServer,
   E | TrackerAlreadyRunningError | TrackerTransportError,
-  | Crypto.Crypto
-  | FileSystem.FileSystem
-  | HttpClient.HttpClient
-  | Path.Path
-  | R
-  | Scope.Scope
+  FileSystem.FileSystem | HttpClient.HttpClient | Path.Path | R | Scope.Scope
 > =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
-    const crypto = yield* Crypto.Crypto;
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const descriptorPath = path.join(dataDirectory, "tracker.json");
     const lockPath = path.join(dataDirectory, "tracker.lock");
-    const token = yield* crypto.randomUUIDv4.pipe(
-      Effect.mapError((cause) => new TrackerTransportError({ cause }))
-    );
+    const token = generateUUID();
 
     yield* Effect.acquireRelease(
       fileSystem
