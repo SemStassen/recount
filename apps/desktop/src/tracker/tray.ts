@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { Effect, Layer } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
-import { TrackerCapture } from "./capture.ts";
+import { TrackerCoordinator } from "./coordinator.ts";
 
 /** Launch another process from the same desktop package. */
 const launchDashboard = (quit = false) => {
@@ -24,7 +24,7 @@ const launchDashboard = (quit = false) => {
 /** Acquires tray controls for the tracker lifetime. */
 export const TrackerTrayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
-    const capture = yield* TrackerCapture;
+    const coordinator = yield* TrackerCoordinator;
     const scope = yield* Effect.scope;
 
     const run = (effect: Effect.Effect<unknown, unknown>) => {
@@ -37,6 +37,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
         )
       );
     };
+
     // A template icon with a transparent margin, without a renderer or asset dependency.
     const pixels = Buffer.alloc(16 * 16 * 4);
     for (let y = 3; y < 13; y += 1) {
@@ -46,6 +47,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
         }
       }
     }
+
     const icon = nativeImage.createFromBitmap(pixels, {
       width: 16,
       height: 16,
@@ -57,8 +59,9 @@ export const TrackerTrayLayer = Layer.effectDiscard(
         tray.destroy();
       })
     );
+
     const refresh = Effect.gen(function* () {
-      const status = yield* capture.getStatus;
+      const status = yield* coordinator.getStatus;
       let label = `Tracker ${status.collector}`;
       if (status.collector === "running") {
         label = "Tracking";
@@ -86,7 +89,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
                 : "Resume Tracking",
             click: () => {
               run(
-                capture.setCapturePreference(
+                coordinator.setCapturePreference(
                   status.capturePreference === "enabled" ? "paused" : "enabled"
                 )
               );
@@ -96,7 +99,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
             label: "Retry Capture",
             enabled: status.collector === "failed",
             click: () => {
-              run(capture.retryCollector);
+              run(coordinator.retryCollector);
             },
           },
           ...(process.platform === "darwin" || process.platform === "win32"
@@ -121,7 +124,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
             label: "Quit Recount Completely",
             click: () => {
               run(
-                capture.shutdown.pipe(
+                coordinator.shutdown.pipe(
                   Effect.andThen(
                     Effect.sync(() => {
                       launchDashboard(true);

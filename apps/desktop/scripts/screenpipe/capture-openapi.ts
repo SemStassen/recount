@@ -38,11 +38,13 @@ const captureOpenapi = Effect.gen(function* () {
       new Error("Screenpipe build is stale. Run the build command first.")
     );
   }
+
   const directory = yield* fileSystem.makeTempDirectoryScoped({
     prefix: "recount-openapi-",
   });
   const port = yield* reservePort;
   const key = generateUUID();
+
   const child = yield* ChildProcess.make(
     executablePath,
     [
@@ -85,9 +87,11 @@ const captureOpenapi = Effect.gen(function* () {
       )
     )
   );
+
   const spec = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
   )(json);
+
   yield* fileSystem.makeDirectory(path.dirname(specPath), {
     recursive: true,
   });

@@ -18,10 +18,23 @@ const args = process.argv.slice(2);
 const port = Number(args[args.indexOf("--port") + 1]);
 const dataDirectory = args[args.indexOf("--data-dir") + 1];
 const mode = process.env.FAKE_SCREENPIPE_MODE ?? "healthy";
+const parentPid = process.ppid;
+
+// A timed-out test runner cannot run Effect finalizers. Do not leave its fake
+// sidecar alive indefinitely and exhaust the host's process table.
+const parentWatch = setInterval(() => {
+  try {
+    process.kill(parentPid, 0);
+  } catch {
+    process.exit(1);
+  }
+}, 1000);
+parentWatch.unref();
 
 if (mode === "exit") {
   process.exit(1);
 }
+
 if (mode === "stubborn") {
   process.on("SIGTERM", () => {
     // Intentionally ignore graceful termination to exercise forced cleanup.
@@ -51,6 +64,7 @@ const app = Effect.gen(function* () {
   ) {
     return HttpServerResponse.empty({ status: 401 });
   }
+
   if (mode === "unhealthy") {
     return HttpServerResponse.empty({ status: 503 });
   }
@@ -67,6 +81,7 @@ const program = Effect.gen(function* () {
     dataDirectory !== undefined
       ? path.join(dataDirectory, "..", "collector-starts.txt")
       : undefined);
+
   if (startsPath !== undefined) {
     const fileSystem = yield* FileSystem.FileSystem;
     yield* fileSystem.writeFileString(startsPath, `${process.pid}\n`, {

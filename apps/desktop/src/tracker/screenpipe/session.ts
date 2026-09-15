@@ -29,90 +29,83 @@ interface ScreenpipeOptions {
   readonly dataDirectory: string;
 }
 
-/** The local Screenpipe sidecar and its activity query interface. */
-export class ScreenpipeSession extends Context.Service<
-  ScreenpipeSession,
-  {
-    readonly getActivitySummary: Context.Service.Shape<
-      typeof ScreenpipeClient
-    >["getActivitySummary"];
-    readonly waitForExit: Effect.Effect<void, ScreenpipeError>;
-  }
->()("@recount/desktop/ScreenpipeSession") {
-  static readonly layer = (options: ScreenpipeOptions) =>
-    Layer.effect(
-      ScreenpipeSession,
-      Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const { executablePath } = options;
-        const executableExists = yield* fileSystem.exists(executablePath);
+export interface ScreenpipeSession {
+  readonly getActivitySummary: Context.Service.Shape<
+    typeof ScreenpipeClient
+  >["getActivitySummary"];
+  readonly waitForExit: Effect.Effect<void, ScreenpipeError>;
+}
 
-        if (!executableExists) {
-          return yield* new ScreenpipeError({
-            cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#build-screenpipe\`.`,
-          });
-        }
+/** Acquires one ready sidecar. Closing the caller's scope terminates the child. */
+export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const { executablePath } = options;
+    const executableExists = yield* fileSystem.exists(executablePath);
 
-        const port = yield* findAvailablePort(screenpipeLoopbackAddress);
+    if (!executableExists) {
+      return yield* new ScreenpipeError({
+        cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#build-screenpipe\`.`,
+      });
+    }
 
-        const apiKey = generateUUID();
-        const childEnvironment: Record<string, string> = {
-          SCREENPIPE_API_KEY: apiKey,
-        };
-        if (process.env.PATH !== undefined) {
-          childEnvironment.PATH = process.env.PATH;
-        }
-        if (process.env.SystemRoot !== undefined) {
-          childEnvironment.SystemRoot = process.env.SystemRoot;
-        }
-        // The endpoint and token belong to this capture session, as does the client layer.
-        const clientContext = yield* Layer.build(
-          ScreenpipeClient.layer({
-            baseUrl: new URL(`http://${screenpipeLoopbackAddress}:${port}/`),
-            apiKey,
-          })
-        );
-        const client = Context.get(clientContext, ScreenpipeClient);
+    const port = yield* findAvailablePort(screenpipeLoopbackAddress);
 
-        const child = yield* ChildProcess.make(
-          executablePath,
-          screenpipeArguments(port, options.dataDirectory),
-          {
-            env: childEnvironment,
-            stderr: "ignore",
-            stdout: "ignore",
-            windowsHide: true,
-            // Session closure must finish even if Screenpipe ignores SIGTERM.
-            forceKillAfter: "3 seconds",
-          }
-        );
+    const apiKey = generateUUID();
+    const childEnvironment: Record<string, string> = {
+      SCREENPIPE_API_KEY: apiKey,
+    };
+    if (process.env.PATH !== undefined) {
+      childEnvironment.PATH = process.env.PATH;
+    }
+    if (process.env.SystemRoot !== undefined) {
+      childEnvironment.SystemRoot = process.env.SystemRoot;
+    }
 
-        // Wait for readiness, failing if the child exits or startup takes too long.
-        yield* client.getHealth().pipe(
-          Effect.retry(Schedule.spaced("250 millis")),
-          Effect.raceFirst(
-            child.exitCode.pipe(
-              Effect.flatMap((code) =>
-                Effect.fail(
-                  new ScreenpipeError({
-                    cause: new Error(
-                      `Screenpipe exited during startup (${code}).`
-                    ),
-                  })
-                )
-              )
-            )
-          ),
-          Effect.timeout("10 seconds")
-        );
-
-        return ScreenpipeSession.of({
-          getActivitySummary: client.getActivitySummary,
-          waitForExit: child.exitCode.pipe(
-            Effect.asVoid,
-            Effect.mapError((cause) => new ScreenpipeError({ cause }))
-          ),
-        });
+    // The endpoint and token belong to this capture session, as does the client layer.
+    const clientContext = yield* Layer.build(
+      ScreenpipeClient.layer({
+        baseUrl: new URL(`http://${screenpipeLoopbackAddress}:${port}/`),
+        apiKey,
       })
     );
-}
+    const client = Context.get(clientContext, ScreenpipeClient);
+
+    const child = yield* ChildProcess.make(
+      executablePath,
+      screenpipeArguments(port, options.dataDirectory),
+      {
+        env: childEnvironment,
+        stderr: "ignore",
+        stdout: "ignore",
+        windowsHide: true,
+        // Session closure must finish even if Screenpipe ignores SIGTERM.
+        forceKillAfter: "3 seconds",
+      }
+    );
+
+    // Wait for readiness, failing if the child exits or startup takes too long.
+    yield* client.getHealth().pipe(
+      Effect.retry(Schedule.spaced("250 millis")),
+      Effect.raceFirst(
+        child.exitCode.pipe(
+          Effect.flatMap((code) =>
+            Effect.fail(
+              new ScreenpipeError({
+                cause: new Error(`Screenpipe exited during startup (${code}).`),
+              })
+            )
+          )
+        )
+      ),
+      Effect.timeout("10 seconds")
+    );
+
+    return {
+      getActivitySummary: client.getActivitySummary,
+      waitForExit: child.exitCode.pipe(
+        Effect.asVoid,
+        Effect.mapError((cause) => new ScreenpipeError({ cause }))
+      ),
+    } satisfies ScreenpipeSession;
+  });

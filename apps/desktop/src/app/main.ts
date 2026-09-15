@@ -3,10 +3,11 @@ import nodePath from "node:path";
 import { Effect } from "effect";
 import { app, Menu } from "electron";
 
-import { application } from "./application.ts";
 import { DesktopLayer } from "./composition.ts";
+import { dashboardLifecycle } from "./lifecycle.ts";
 
 export const startDashboard = () => {
+  // Profile and singleton ownership must be established before Electron is ready.
   app.setName("Recount Dashboard");
   app.setPath(
     "userData",
@@ -14,6 +15,7 @@ export const startDashboard = () => {
       ? nodePath.join(app.getPath("appData"), "Recount Dashboard")
       : nodePath.join(process.env.RECOUNT_DESKTOP_DATA_DIR, "dashboard-profile")
   );
+
   const singleton = app.requestSingleInstanceLock();
   if (!singleton || process.argv.includes("--quit-dashboard")) {
     app.exit(0);
@@ -43,6 +45,7 @@ export const startDashboard = () => {
         ])
       );
     });
+
     app.on("second-instance", (_event, argv) => {
       if (argv.includes("--quit-dashboard")) {
         app.quit();
@@ -50,8 +53,9 @@ export const startDashboard = () => {
         app.emit("activate");
       }
     });
+
     Effect.runFork(
-      application.pipe(
+      dashboardLifecycle.pipe(
         Effect.scoped,
         Effect.provide(DesktopLayer),
         Effect.catchCause((cause) =>

@@ -8,9 +8,9 @@ const SessionReply = Schema.NullOr(
   })
 );
 
-/** Internal credential storage and verification adapter. Capture owns eligibility. */
-export class TrackerAuthorization extends Context.Service<
-  TrackerAuthorization,
+/** Encrypted credential storage and backend verification. The coordinator owns authority. */
+export class TrackerCredentials extends Context.Service<
+  TrackerCredentials,
   {
     readonly load: Effect.Effect<string | null>;
     readonly save: (credential: string | null) => Effect.Effect<void, unknown>;
@@ -18,21 +18,23 @@ export class TrackerAuthorization extends Context.Service<
       credential: string
     ) => Effect.Effect<ScreenObservationAuthorization, unknown>;
   }
->()("@recount/desktop/TrackerAuthorization") {
+>()("@recount/desktop/TrackerCredentials") {
   static readonly layer = (credentialPath: string, serverUrl: string) =>
     Layer.effect(
-      TrackerAuthorization,
+      TrackerCredentials,
       Effect.gen(function* () {
         const { safeStorage } = yield* Effect.promise(
           async () => await import("electron")
         );
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        return TrackerAuthorization.of({
+
+        return TrackerCredentials.of({
           load: Effect.gen(function* () {
             if (!(yield* fs.exists(credentialPath))) {
               return null;
             }
+
             const encrypted = yield* fs.readFile(credentialPath);
             return safeStorage.decryptString(Buffer.from(encrypted));
           }).pipe(
@@ -58,10 +60,12 @@ export class TrackerAuthorization extends Context.Service<
                 );
                 return;
               }
+
               yield* fs.makeDirectory(path.dirname(credentialPath), {
                 recursive: true,
                 mode: 0o700,
               });
+
               const encrypted = safeStorage.encryptString(credential);
               yield* fs.writeFile(`${credentialPath}.tmp`, encrypted, {
                 mode: 0o600,
@@ -94,6 +98,7 @@ export class TrackerAuthorization extends Context.Service<
                   new Error("Session validation unavailable")
                 );
               }
+
               const raw = yield* Effect.tryPromise(
                 async (): Promise<unknown> => await response.json()
               );

@@ -11,7 +11,7 @@ import {
 import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
 
 import { TrackerTransportError } from "../../connection/client.ts";
-import type { TrackerDescriptor } from "../../connection/client.ts";
+import type { TrackerDescriptor } from "../../connection/discovery.ts";
 import { TrackerRpcs } from "../../connection/protocol.ts";
 import { TrackerShutdown } from "./shutdown.ts";
 
@@ -79,6 +79,7 @@ export class TrackerServer extends Context.Service<
         });
         const httpApp = yield* HttpRouter.toHttpEffect(routes);
         yield* server.serve(httpApp);
+
         const descriptor: TrackerDescriptor = {
           version: 2,
           host: trackerHost,

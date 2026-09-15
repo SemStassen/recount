@@ -14,6 +14,7 @@ app.setPath(
     ? nodePath.join(app.getPath("appData"), "Recount Tracker")
     : nodePath.join(process.env.RECOUNT_DESKTOP_DATA_DIR, "electron-profile")
 );
+
 const singleton = app.requestSingleInstanceLock();
 if (singleton) {
   const stopping = Deferred.makeUnsafe<boolean>();
@@ -21,6 +22,7 @@ if (singleton) {
     event.preventDefault();
     Effect.runSync(Deferred.succeed(stopping, true));
   };
+
   const terminate = () => {
     Effect.runSync(Deferred.succeed(stopping, true));
   };
@@ -30,10 +32,12 @@ if (singleton) {
   });
   process.on("SIGTERM", terminate);
   process.on("SIGINT", terminate);
+
   const program = Effect.gen(function* () {
     yield* Effect.tryPromise(async () => {
       await app.whenReady();
     });
+
     app.dock?.hide();
     yield* Effect.gen(function* () {
       const server = yield* TrackerServer;
@@ -42,6 +46,7 @@ if (singleton) {
       );
     }).pipe(Effect.provide(TrackerLayer));
   }).pipe(Effect.scoped);
+
   Effect.runFork(
     program.pipe(
       Effect.exit,

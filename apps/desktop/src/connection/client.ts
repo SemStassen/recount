@@ -15,33 +15,13 @@ import {
 } from "effect/unstable/rpc";
 import type { Rpc, RpcGroup } from "effect/unstable/rpc";
 
+import { readDescriptor } from "./discovery.ts";
 import { TrackerRpcs } from "./protocol.ts";
-
-export const TrackerDescriptor = Schema.Struct({
-  version: Schema.Literal(2),
-  host: Schema.Literal("127.0.0.1"),
-  port: Schema.Number,
-  token: Schema.String,
-  pid: Schema.Number,
-});
-export type TrackerDescriptor = typeof TrackerDescriptor.Type;
 
 export class TrackerTransportError extends Schema.TaggedError<TrackerTransportError>()(
   "desktop/TrackerTransportError",
   { cause: Schema.Unknown }
 ) {}
-
-export const readDescriptor = (
-  fileSystem: FileSystem.FileSystem,
-  descriptorPath: string
-) =>
-  fileSystem
-    .readFileString(descriptorPath)
-    .pipe(
-      Effect.flatMap(
-        Schema.decodeUnknownEffect(Schema.fromJsonString(TrackerDescriptor))
-      )
-    );
 
 type TrackerProcedures = RpcGroup.Rpcs<typeof TrackerRpcs>;
 export type TrackerConnectionShape = {
@@ -62,6 +42,7 @@ export class TrackerConnection extends Context.Service<
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const descriptorPath = path.join(dataDirectory, "tracker.json");
+
         // Resolve discovery for each call so an existing dashboard survives tracker restarts.
         const withClient = <A, E>(
           use: (
@@ -78,6 +59,7 @@ export class TrackerConnection extends Context.Service<
             ).pipe(
               Effect.mapError((cause) => new TrackerTransportError({ cause }))
             );
+
             const protocol = RpcClient.layerProtocolHttp({
               url: `http://${descriptor.host}:${descriptor.port}/rpc`,
               transformClient: (http) =>
@@ -98,6 +80,7 @@ export class TrackerConnection extends Context.Service<
                 )
               )
             );
+
             return yield* RpcClient.make(TrackerRpcs).pipe(
               Effect.flatMap(use),
               Effect.provide(protocol),
@@ -115,6 +98,7 @@ export class TrackerConnection extends Context.Service<
               return cause;
             })
           );
+
         return TrackerConnection.of({
           getStatus: () => withClient((rpc) => rpc.getStatus()),
           setCapturePreference: (payload) =>

@@ -1,7 +1,7 @@
 import type { ScreenObservationAuthorization } from "@recount/interface/platform";
 import { Effect, Layer } from "effect";
 
-import { TrackerAuthorization } from "../../../src/tracker/authorization.ts";
+import { TrackerCredentials } from "../../../src/tracker/credentials.ts";
 
 export const verifiedAuthorization: ScreenObservationAuthorization = {
   state: "authorized",
@@ -15,7 +15,7 @@ export const testAuthorization = (
     credential: string
   ) => Effect.Effect<ScreenObservationAuthorization, unknown>
 ) =>
-  Layer.succeed(TrackerAuthorization, {
+  Layer.succeed(TrackerCredentials, {
     load: Effect.succeed(
       initial?.state === "authorized" ? "test-credential" : null
     ),

@@ -29,6 +29,7 @@ const configureNavigationSecurity = (
     if (externalUrl !== undefined) {
       launchExternal(externalUrl);
     }
+
     return { action: "deny" };
   });
 
@@ -79,6 +80,7 @@ const makeMainWindow = Effect.gen(function* () {
         mainWindow.show();
         return;
       }
+
       const window = new BrowserWindow({
         width: 800,
         height: 600,
@@ -89,15 +91,18 @@ const makeMainWindow = Effect.gen(function* () {
           preload: path.join(import.meta.dirname, "preload.mjs"),
         },
       });
+
       mainWindow = window;
       window.once("closed", () => {
         if (mainWindow === window) {
           mainWindow = undefined;
         }
       });
+
       configureNavigationSecurity(window, (url) => {
         Effect.runFork(openExternal(url).pipe(Effect.forkIn(scope)));
       });
+
       yield* loadRenderer(window, path).pipe(
         Effect.onError(() =>
           Effect.sync(() => {
@@ -109,6 +114,7 @@ const makeMainWindow = Effect.gen(function* () {
       );
     })
   );
+
   return { open, hasWindow, isTrustedSender };
 });
 

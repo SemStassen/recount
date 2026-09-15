@@ -22,7 +22,8 @@ const windowAllClosed = () => {
   }
 };
 
-export const application = Effect.gen(function* () {
+/** Runs the ready-to-quit workflow inside the dashboard's resource scope. */
+export const dashboardLifecycle = Effect.gen(function* () {
   const scope = yield* Effect.scope;
   const window = yield* MainWindow;
   const ipc = yield* DesktopIpc;
@@ -31,6 +32,7 @@ export const application = Effect.gen(function* () {
     window.open.pipe(
       Effect.catchCause(failed("Could not open the Recount window."))
     );
+
   const quitting = yield* Deferred.make<boolean>();
   let stopping = false;
 
@@ -41,6 +43,7 @@ export const application = Effect.gen(function* () {
       Effect.runSync(Deferred.succeed(quitting, true));
     }
   };
+
   const activate = () => {
     if (!stopping) {
       Effect.runFork(
@@ -75,7 +78,7 @@ export const application = Effect.gen(function* () {
       yield* openWindow();
     }
   }).pipe(
-    Effect.catchCause(failed("Could not start screen observation.")),
+    Effect.catchCause(failed("Could not start the Recount dashboard.")),
     Effect.forkScoped
   );
 

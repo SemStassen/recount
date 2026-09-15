@@ -3,11 +3,10 @@ import { assert, describe, it } from "@effect/vitest";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 import { vi } from "vite-plus/test";
 
-import { TrackerAuthorization } from "../../src/tracker/authorization.ts";
-import { TrackerCapture } from "../../src/tracker/capture.ts";
-import { ScreenpipeSession } from "../../src/tracker/screenpipe/session.ts";
-import type { TrackerStoredState } from "../../src/tracker/state-store.ts";
-import { TrackerStateStore } from "../../src/tracker/state-store.ts";
+import { TrackerCoordinator } from "../../src/tracker/coordinator.ts";
+import { TrackerCredentials } from "../../src/tracker/credentials.ts";
+import type { TrackerPreferences } from "../../src/tracker/preference-store.ts";
+import { TrackerPreferenceStore } from "../../src/tracker/preference-store.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
@@ -46,6 +45,7 @@ describe("tracker-owned authorization", () => {
             vi.unstubAllGlobals();
           })
         );
+
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const directory = yield* fs.makeTempDirectoryScoped();
@@ -60,32 +60,31 @@ describe("tracker-owned authorization", () => {
             },
           })
         );
+
         const credentialPath = path.join(directory, "session.enc");
         // The mocked safeStorage above uses an identity encoding.
         yield* fs.writeFileString(
           credentialPath,
           "recount.session_token=credential"
         );
-        const capture = yield* TrackerCapture.layer({
-          makeSession: () =>
-            Layer.effect(
-              ScreenpipeSession,
-              Effect.sync(() => {
-                starts += 1;
-                return {
-                  getActivitySummary: () => Effect.succeed({ apps: [] }),
-                  waitForExit: Effect.never,
-                };
-              })
-            ),
+
+        const capture = yield* TrackerCoordinator.layer({
+          acquireSession: Effect.sync(() => {
+            starts += 1;
+            return {
+              getActivitySummary: () => Effect.succeed({ apps: [] }),
+              waitForExit: Effect.never,
+            };
+          }),
         }).pipe(
-          Layer.provide(TrackerStateStore.layer(directory)),
+          Layer.provide(TrackerPreferenceStore.layer(directory)),
           Layer.provide(
-            TrackerAuthorization.layer(credentialPath, "https://recount.test")
+            TrackerCredentials.layer(credentialPath, "https://recount.test")
           ),
           Layer.build,
-          Effect.map((context) => Context.get(context, TrackerCapture))
+          Effect.map((context) => Context.get(context, TrackerCoordinator))
         );
+
         assert.strictEqual(starts, 0);
         assert.deepStrictEqual(yield* capture.getStatus, {
           capturePreference: "enabled",
@@ -94,6 +93,7 @@ describe("tracker-owned authorization", () => {
           historyAvailability: "unauthorized",
         });
         assert.strictEqual(starts, 0);
+
         offline = false;
         yield* capture.handlePowerEvent("resume");
         assert.strictEqual(starts, 1);
@@ -132,33 +132,29 @@ describe("tracker-owned authorization", () => {
             vi.unstubAllGlobals();
           })
         );
+
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const directory = yield* fs.makeTempDirectoryScoped();
-        const capture = yield* TrackerCapture.layer({
-          makeSession: () =>
-            Layer.effect(
-              ScreenpipeSession,
-              Effect.gen(function* () {
-                starts += 1;
-                yield* Effect.addFinalizer(() =>
-                  Effect.sync(() => {
-                    stops += 1;
-                  })
-                );
-                return {
-                  getActivitySummary: () => Effect.succeed({ apps: [] }),
-                  waitForExit: Effect.never,
-                };
+        const capture = yield* TrackerCoordinator.layer({
+          acquireSession: Effect.gen(function* () {
+            starts += 1;
+            yield* Effect.addFinalizer(() =>
+              Effect.sync(() => {
+                stops += 1;
               })
-            ),
+            );
+            return {
+              getActivitySummary: () => Effect.succeed({ apps: [] }),
+              waitForExit: Effect.never,
+            };
+          }),
         })
           .pipe(
             Layer.provide(
-              Layer.succeed(TrackerStateStore, {
-                load: Effect.succeed<TrackerStoredState>({
+              Layer.succeed(TrackerPreferenceStore, {
+                load: Effect.succeed<TrackerPreferences>({
                   capturePreference: "enabled",
-                  authorization: { state: "signedOut" },
                 }),
                 save: () => Effect.void,
               })
@@ -166,14 +162,15 @@ describe("tracker-owned authorization", () => {
           )
           .pipe(
             Layer.provide(
-              TrackerAuthorization.layer(
+              TrackerCredentials.layer(
                 path.join(directory, "session.enc"),
                 "https://recount.test"
               )
             ),
             Layer.build,
-            Effect.map((context) => Context.get(context, TrackerCapture))
+            Effect.map((context) => Context.get(context, TrackerCoordinator))
           );
+
         assert.strictEqual(starts, 0);
         yield* capture.updateAuthorization(
           {
@@ -184,9 +181,11 @@ describe("tracker-owned authorization", () => {
           "recount.session_token=credential"
         );
         assert.strictEqual(starts, 1);
+
         mode = "offline";
         yield* capture.handlePowerEvent("resume");
         assert.strictEqual(stops, 0);
+
         mode = "invalid";
         yield* capture.handlePowerEvent("resume");
         assert.strictEqual(stops, 1);

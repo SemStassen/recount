@@ -1,14 +1,15 @@
 import { assert, describe, it } from "@effect/vitest";
+import type { ScreenObservationAuthorization } from "@recount/interface/platform";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
-import { TrackerCapture } from "../../src/tracker/capture.ts";
-import { ScreenpipeSession } from "../../src/tracker/screenpipe/session.ts";
+import { TrackerCoordinator } from "../../src/tracker/coordinator.ts";
+import { TrackerCredentials } from "../../src/tracker/credentials.ts";
 import {
-  TrackerStateStore,
-  TrackerStateStoreError,
-} from "../../src/tracker/state-store.ts";
-import type { TrackerStoredState } from "../../src/tracker/state-store.ts";
+  TrackerPreferenceStore,
+  TrackerPreferenceStoreError,
+} from "../../src/tracker/preference-store.ts";
+import type { TrackerPreferences } from "../../src/tracker/preference-store.ts";
 import { testAuthorization } from "./test-fixtures/authorization.ts";
 
 const session = {
@@ -17,33 +18,35 @@ const session = {
 };
 
 const makeHarness = async (
-  initial?: TrackerStoredState,
+  initial?: TrackerPreferences & {
+    authorization: ScreenObservationAuthorization;
+  },
   verify?: Parameters<typeof testAuthorization>[1]
 ) => {
-  let stored = initial;
+  let stored: TrackerPreferences | undefined =
+    initial === undefined
+      ? undefined
+      : { capturePreference: initial.capturePreference };
   let starts = 0;
   let stops = 0;
   const scope = Scope.makeUnsafe();
+
   const capture = await Effect.runPromise(
-    TrackerCapture.layer({
+    TrackerCoordinator.layer({
       recoveryAttempts: 0,
-      makeSession: () =>
-        Layer.effect(
-          ScreenpipeSession,
-          Effect.gen(function* () {
-            starts += 1;
-            yield* Effect.addFinalizer(() =>
-              Effect.sync(() => {
-                stops += 1;
-              })
-            );
-            return session;
+      acquireSession: Effect.gen(function* () {
+        starts += 1;
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            stops += 1;
           })
-        ),
+        );
+        return session;
+      }),
     })
       .pipe(
         Layer.provide(
-          Layer.succeed(TrackerStateStore, {
+          Layer.succeed(TrackerPreferenceStore, {
             load: Effect.sync(() => stored ?? null),
             save: (state) =>
               Effect.sync(() => {
@@ -55,7 +58,7 @@ const makeHarness = async (
       .pipe(
         Layer.provide(testAuthorization(initial?.authorization, verify)),
         Layer.build,
-        Effect.map((context) => Context.get(context, TrackerCapture))
+        Effect.map((context) => Context.get(context, TrackerCoordinator))
       )
       .pipe(Effect.provideService(Scope.Scope, scope))
   );
@@ -101,7 +104,6 @@ describe("tracker capability", () => {
       assert.strictEqual(harness.starts(), 0);
       assert.deepStrictEqual(harness.stored(), {
         capturePreference: "enabled",
-        authorization: { state: "signedOut" },
       });
 
       const status = await Effect.runPromise(
@@ -128,7 +130,6 @@ describe("tracker capability", () => {
       assert.strictEqual(harness.stops(), 1);
       assert.deepStrictEqual(harness.stored(), {
         capturePreference: "enabled",
-        authorization: { state: "signedOut" },
       });
     } finally {
       await harness.close();
@@ -140,28 +141,22 @@ describe("tracker capability", () => {
     const queryCancelled = vi.fn<() => void>();
     const scope = Scope.makeUnsafe();
     const capture = await Effect.runPromise(
-      TrackerCapture.layer({
+      TrackerCoordinator.layer({
         recoveryAttempts: 0,
-        makeSession: () =>
-          Layer.succeed(ScreenpipeSession, {
-            ...session,
-            getActivitySummary: () =>
-              Deferred.succeed(queryStarted, true).pipe(
-                Effect.andThen(Effect.never),
-                Effect.ensuring(Effect.sync(queryCancelled))
-              ),
-          }),
+        acquireSession: Effect.succeed({
+          ...session,
+          getActivitySummary: () =>
+            Deferred.succeed(queryStarted, true).pipe(
+              Effect.andThen(Effect.never),
+              Effect.ensuring(Effect.sync(queryCancelled))
+            ),
+        }),
       })
         .pipe(
           Layer.provide(
-            Layer.succeed(TrackerStateStore, {
-              load: Effect.succeed<TrackerStoredState>({
+            Layer.succeed(TrackerPreferenceStore, {
+              load: Effect.succeed<TrackerPreferences>({
                 capturePreference: "enabled",
-                authorization: {
-                  state: "authorized",
-                  userId: "user-1",
-                  expiresAt: "2099-01-01T00:00:00.000Z",
-                },
               }),
               save: () => Effect.void,
             })
@@ -176,10 +171,11 @@ describe("tracker capability", () => {
             })
           ),
           Layer.build,
-          Effect.map((context) => Context.get(context, TrackerCapture))
+          Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
         .pipe(Effect.provideService(Scope.Scope, scope))
     );
+
     try {
       const query = Effect.runFork(capture.getActivitySummary({}));
       await Effect.runPromise(Deferred.await(queryStarted));
@@ -189,7 +185,12 @@ describe("tracker capability", () => {
       await vi.waitFor(() => {
         assert.strictEqual(queryCancelled.mock.calls.length, 1);
       });
-      await Effect.runPromise(Fiber.await(query));
+
+      const result = await Effect.runPromise(Fiber.await(query));
+      assert.strictEqual(result._tag, "Failure");
+      await expect(Effect.runPromise(result)).rejects.toMatchObject({
+        reason: "queryCancelled",
+      });
     } finally {
       await Effect.runPromise(
         capture.shutdown.pipe(Effect.ensuring(Scope.close(scope, Exit.void)))
@@ -201,30 +202,25 @@ describe("tracker capability", () => {
     const exited = Deferred.makeUnsafe<boolean>();
     let starts = 0;
     const scope = Scope.makeUnsafe();
-    let stored: TrackerStoredState | undefined = {
+    let stored: TrackerPreferences | undefined = {
       capturePreference: "enabled",
-      authorization: {
-        state: "authorized",
-        userId: "user-1",
-        expiresAt: "2099-01-01T00:00:00.000Z",
-      },
     };
     const capture = await Effect.runPromise(
-      TrackerCapture.layer({
+      TrackerCoordinator.layer({
         recoveryAttempts: 0,
-        makeSession: () => {
+        acquireSession: Effect.suspend(() => {
           starts += 1;
           return starts === 1
-            ? Layer.succeed(ScreenpipeSession, {
+            ? Effect.succeed({
                 ...session,
                 waitForExit: Deferred.await(exited).pipe(Effect.asVoid),
               })
-            : Layer.succeed(ScreenpipeSession, session);
-        },
+            : Effect.succeed(session);
+        }),
       })
         .pipe(
           Layer.provide(
-            Layer.succeed(TrackerStateStore, {
+            Layer.succeed(TrackerPreferenceStore, {
               load: Effect.sync(() => stored ?? null),
               save: (state) =>
                 Effect.sync(() => {
@@ -242,10 +238,11 @@ describe("tracker capability", () => {
             })
           ),
           Layer.build,
-          Effect.map((context) => Context.get(context, TrackerCapture))
+          Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
         .pipe(Effect.provideService(Scope.Scope, scope))
     );
+
     try {
       await Effect.runPromise(Deferred.succeed(exited, true));
       await vi.waitFor(async () => {
@@ -253,6 +250,7 @@ describe("tracker capability", () => {
         assert.strictEqual(status.collector, "failed");
       });
       assert.strictEqual(stored?.capturePreference, "enabled");
+
       const retried = await Effect.runPromise(capture.retryCollector);
       assert.strictEqual(retried.collector, "running");
       assert.strictEqual(starts, 2);
@@ -286,7 +284,7 @@ describe("tracker capability", () => {
     }
   });
 
-  it("stops capture when persisted authorization expires", async () => {
+  it("stops capture when verified authorization expires", async () => {
     const harness = await makeHarness({
       capturePreference: "enabled",
       authorization: {
@@ -302,7 +300,6 @@ describe("tracker capability", () => {
       });
       assert.deepStrictEqual(harness.stored(), {
         capturePreference: "enabled",
-        authorization: { state: "signedOut" },
       });
     } finally {
       await harness.close();
@@ -311,40 +308,90 @@ describe("tracker capability", () => {
 });
 
 describe("tracker shutdown invariants", () => {
-  it("stops capture even when sign-out cannot be persisted", async () => {
-    const scope = Scope.makeUnsafe();
-    let stops = 0;
-    const capture = await Effect.runPromise(
-      TrackerCapture.layer({
-        makeSession: () =>
-          Layer.effect(
-            ScreenpipeSession,
-            Effect.gen(function* () {
-              yield* Effect.addFinalizer(() =>
-                Effect.sync(() => {
-                  stops += 1;
-                })
-              );
-              return session;
+  it.live(
+    "stops before deleting credentials even when deletion fails, without persisting authority",
+    () =>
+      Effect.gen(function* () {
+        const events: Array<string> = [];
+        const capture = yield* TrackerCoordinator.layer({
+          acquireSession: Effect.gen(function* () {
+            yield* Effect.addFinalizer(() =>
+              Effect.sync(() => {
+                events.push("stop");
+              })
+            );
+            return session;
+          }),
+        }).pipe(
+          Layer.provide(
+            Layer.succeed(TrackerPreferenceStore, {
+              load: Effect.succeed<TrackerPreferences>({
+                capturePreference: "enabled",
+              }),
+              save: () =>
+                Effect.die("Authorization must not write preferences"),
             })
           ),
-      })
-        .pipe(
           Layer.provide(
-            Layer.succeed(TrackerStateStore, {
-              load: Effect.succeed<TrackerStoredState>({
-                capturePreference: "enabled",
-                authorization: {
+            Layer.succeed(TrackerCredentials, {
+              load: Effect.succeed("credential"),
+              verify: () =>
+                Effect.succeed({
                   state: "authorized",
                   userId: "user-1",
                   expiresAt: "2099-01-01T00:00:00Z",
-                },
+                }),
+              save: (credential) =>
+                Effect.gen(function* () {
+                  assert.strictEqual(credential, null);
+                  events.push("delete credential");
+                  return yield* Effect.fail(new Error("disk unavailable"));
+                }),
+            })
+          ),
+          Layer.build,
+          Effect.map((context) => Context.get(context, TrackerCoordinator))
+        );
+        assert.strictEqual((yield* capture.getStatus).collector, "running");
+        const exit = yield* Effect.exit(
+          capture.updateAuthorization({ state: "signedOut" })
+        );
+        assert.strictEqual(exit._tag, "Failure");
+        assert.deepStrictEqual(events, ["stop", "delete credential"]);
+        assert.deepStrictEqual(yield* capture.getStatus, {
+          capturePreference: "enabled",
+          authorization: "signedOut",
+          collector: "stopped",
+          historyAvailability: "unauthorized",
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it("stops capture even when pausing cannot be persisted", async () => {
+    const scope = Scope.makeUnsafe();
+    let stops = 0;
+    const capture = await Effect.runPromise(
+      TrackerCoordinator.layer({
+        acquireSession: Effect.gen(function* () {
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+              stops += 1;
+            })
+          );
+          return session;
+        }),
+      })
+        .pipe(
+          Layer.provide(
+            Layer.succeed(TrackerPreferenceStore, {
+              load: Effect.succeed<TrackerPreferences>({
+                capturePreference: "enabled",
               }),
               save: (state) =>
-                state.authorization.state === "authorized"
+                state.capturePreference === "enabled"
                   ? Effect.void
                   : Effect.fail(
-                      new TrackerStateStoreError({
+                      new TrackerPreferenceStoreError({
                         cause: new Error("disk full"),
                       })
                     ),
@@ -360,13 +407,14 @@ describe("tracker shutdown invariants", () => {
             })
           ),
           Layer.build,
-          Effect.map((context) => Context.get(context, TrackerCapture))
+          Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
         .pipe(Effect.provideService(Scope.Scope, scope))
     );
+
     try {
       const exit = await Effect.runPromiseExit(
-        capture.updateAuthorization({ state: "signedOut" })
+        capture.setCapturePreference("paused")
       );
       assert.strictEqual(exit._tag, "Failure");
       assert.strictEqual(stops, 1);
@@ -401,27 +449,19 @@ describe("capture recovery", () => {
     const scope = Scope.makeUnsafe();
     let starts = 0;
     const capture = await Effect.runPromise(
-      TrackerCapture.layer({
+      TrackerCoordinator.layer({
         recoveryAttempts: 2,
         recoveryDelay: 1,
-        makeSession: () => {
+        acquireSession: Effect.suspend(() => {
           starts += 1;
-          return Layer.effect(
-            ScreenpipeSession,
-            Effect.fail(new Error("collector failed"))
-          );
-        },
+          return Effect.fail(new Error("collector failed"));
+        }),
       })
         .pipe(
           Layer.provide(
-            Layer.succeed(TrackerStateStore, {
-              load: Effect.succeed<TrackerStoredState>({
+            Layer.succeed(TrackerPreferenceStore, {
+              load: Effect.succeed<TrackerPreferences>({
                 capturePreference: "enabled",
-                authorization: {
-                  state: "authorized",
-                  userId: "user-1",
-                  expiresAt: "2099-01-01T00:00:00Z",
-                },
               }),
               save: () => Effect.void,
             })
@@ -436,10 +476,11 @@ describe("capture recovery", () => {
             })
           ),
           Layer.build,
-          Effect.map((context) => Context.get(context, TrackerCapture))
+          Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
         .pipe(Effect.provideService(Scope.Scope, scope))
     );
+
     try {
       await vi.waitFor(() => {
         assert.strictEqual(starts, 3);
@@ -456,6 +497,55 @@ describe("capture recovery", () => {
 });
 
 describe("authorization-aware power events", () => {
+  it("requires a new verification when an in-flight check predates suspension", async () => {
+    const oldStarted = Deferred.makeUnsafe<boolean>();
+    const releaseOld = Deferred.makeUnsafe<boolean>();
+    const freshStarted = Deferred.makeUnsafe<boolean>();
+    const releaseFresh = Deferred.makeUnsafe<boolean>();
+    let requests = 0;
+    const authorization = {
+      state: "authorized",
+      userId: "user-1",
+      expiresAt: "2099-01-01T00:00:00Z",
+    } as const;
+    const harness = await makeHarness(
+      { capturePreference: "enabled", authorization },
+      () =>
+        Effect.gen(function* () {
+          requests += 1;
+          if (requests === 2) {
+            yield* Deferred.succeed(oldStarted, true);
+            yield* Deferred.await(releaseOld);
+          }
+          if (requests === 3) {
+            yield* Deferred.succeed(freshStarted, true);
+            yield* Deferred.await(releaseFresh);
+          }
+          return authorization;
+        })
+    );
+    try {
+      const pending = Effect.runFork(
+        harness.capture.updateAuthorization(authorization, "test-credential")
+      );
+      await Effect.runPromise(Deferred.await(oldStarted));
+      await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
+      const resume = Effect.runFork(harness.capture.handlePowerEvent("resume"));
+      await Effect.runPromise(Deferred.succeed(releaseOld, true));
+      await Effect.runPromise(Deferred.await(freshStarted));
+      assert.strictEqual(harness.starts(), 1);
+      const status = await Effect.runPromise(harness.capture.getStatus);
+      assert.strictEqual(status.collector, "stopped");
+      await Effect.runPromise(Deferred.succeed(releaseFresh, true));
+      await Effect.runPromise(Fiber.join(pending));
+      await Effect.runPromise(Fiber.join(resume));
+      assert.strictEqual(requests, 3);
+      assert.strictEqual(harness.starts(), 2);
+    } finally {
+      await harness.close();
+    }
+  });
+
   it("shares verification without letting an old resume undo sleep or lock", async () => {
     const started = Deferred.makeUnsafe<boolean>();
     const verified = Deferred.makeUnsafe<boolean>();

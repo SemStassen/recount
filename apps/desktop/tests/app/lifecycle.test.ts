@@ -3,8 +3,8 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 import { app, dialog } from "electron";
 import { vi } from "vite-plus/test";
 
-import { application } from "../../src/app/application.ts";
 import { DesktopIpc } from "../../src/app/ipc.ts";
+import { dashboardLifecycle } from "../../src/app/lifecycle.ts";
 import { MainWindow } from "../../src/app/main-window.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
@@ -24,6 +24,7 @@ vi.mock(import("electron"), async (importOriginal) => {
     },
   };
 });
+
 describe("desktop application lifecycle", () => {
   it("handles reopening failures and blocks repeated quits until cleanup finishes", async () => {
     const released = Deferred.makeUnsafe<boolean>();
@@ -44,10 +45,12 @@ describe("desktop application lifecycle", () => {
         ),
       })
     );
+
     vi.stubEnv("SCREENPIPE_AUTOSTART", "0");
     const running = Effect.runFork(
-      application.pipe(Effect.scoped, Effect.provide(testLayer))
+      dashboardLifecycle.pipe(Effect.scoped, Effect.provide(testLayer))
     );
+
     try {
       await vi.waitFor(() => {
         assert.strictEqual(open.mock.calls.length, 1);
