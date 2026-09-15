@@ -3,12 +3,12 @@ import { assert, describe, it } from "@effect/vitest";
 import { Context, Effect, FileSystem, Layer } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
-import { TrackerConnection } from "../../connection/client.ts";
-import { TrackerCapture } from "../capture.ts";
-import type { TrackerCaptureShape } from "../capture.ts";
-import { TrackerRpcHandlersLayer } from "./handlers.ts";
-import { TrackerServer } from "./server.ts";
-import { TrackerShutdown } from "./shutdown.ts";
+import { TrackerConnection } from "../../../src/connection/client.ts";
+import { TrackerCapture } from "../../../src/tracker/capture.ts";
+import type { TrackerCaptureShape } from "../../../src/tracker/capture.ts";
+import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
+import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
+import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 
 const status = {
   capturePreference: "enabled",

@@ -3,12 +3,12 @@ import { NodeServices } from "@effect/platform-node";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
-import { TrackerCapture } from "../capture.ts";
-import { TrackerRpcHandlersLayer } from "../rpc/handlers.ts";
-import { TrackerServer } from "../rpc/server.ts";
-import { TrackerShutdown } from "../rpc/shutdown.ts";
-import { ScreenpipeSession } from "../screenpipe/session.ts";
-import { TrackerStateStore } from "../state-store.ts";
+import { TrackerCapture } from "../../../src/tracker/capture.ts";
+import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
+import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
+import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
+import { ScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
+import { TrackerStateStore } from "../../../src/tracker/state-store.ts";
 import { testAuthorization } from "./authorization.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
