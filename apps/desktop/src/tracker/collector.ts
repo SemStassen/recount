@@ -15,6 +15,7 @@ export const makeCollector = <E>(
 ) =>
   Effect.gen(function* () {
     const owner = yield* Effect.scope;
+
     let active:
       | {
           readonly scope: Scope.Closeable;
@@ -26,6 +27,7 @@ export const makeCollector = <E>(
     const stop = Effect.gen(function* () {
       const previous = active;
       active = undefined;
+
       if (previous !== undefined) {
         yield* Fiber.interrupt(previous.monitor);
         yield* Scope.close(previous.scope, Exit.void);
@@ -35,6 +37,7 @@ export const makeCollector = <E>(
     const start = Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
         const sessionScope = yield* Scope.fork(owner);
+
         const session = yield* restore(
           acquireSession.pipe(Effect.provideService(Scope.Scope, sessionScope))
         ).pipe(
@@ -47,6 +50,7 @@ export const makeCollector = <E>(
             Exit.isFailure(exit) ? Scope.close(sessionScope, exit) : Effect.void
           )
         );
+
         const monitor = yield* session.waitForExit.pipe(
           Effect.exit,
           Effect.flatMap((exit) =>

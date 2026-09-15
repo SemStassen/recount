@@ -6,4 +6,5 @@ export const Workspace = Schema.Struct({
   name: Schema.Trimmed.check(Schema.isMinLength(1)),
   slug: Slug,
 });
+
 export type Workspace = typeof Workspace.Type;

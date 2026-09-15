@@ -1,6 +1,6 @@
 import { NodeServices, NodeSocketServer } from "@effect/platform-node";
 import { generateUUID } from "@recount/kernel";
-import { Effect, FileSystem, Path, Schedule, Schema } from "effect";
+import { Effect, FileSystem, Path, Predicate, Schedule, Schema } from "effect";
 import {
   FetchHttpClient,
   HttpClient,
@@ -19,11 +19,13 @@ import {
 const reservePort = Effect.scoped(
   Effect.gen(function* () {
     const server = yield* NodeSocketServer.make({ host: "127.0.0.1", port: 0 });
-    if (server.address._tag !== "TcpAddress") {
+
+    if (!Predicate.isTagged("TcpAddress")(server.address)) {
       return yield* Effect.fail(
         new Error("Could not reserve a Screenpipe port.")
       );
     }
+
     return server.address.port;
   })
 );
@@ -33,6 +35,7 @@ const captureOpenapi = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const stamp = yield* fileSystem.readFileString(buildStampPath);
+
   if (stamp !== buildStamp) {
     yield* Effect.fail(
       new Error("Screenpipe build is stale. Run the build command first.")
@@ -42,6 +45,7 @@ const captureOpenapi = Effect.gen(function* () {
   const directory = yield* fileSystem.makeTempDirectoryScoped({
     prefix: "recount-openapi-",
   });
+
   const port = yield* reservePort;
   const key = generateUUID();
 
@@ -68,6 +72,7 @@ const captureOpenapi = Effect.gen(function* () {
       forceKillAfter: "3 seconds",
     }
   );
+
   const json = yield* HttpClient.get(`http://127.0.0.1:${port}/openapi.json`, {
     headers: { Authorization: `Bearer ${key}` },
   }).pipe(

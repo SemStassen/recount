@@ -27,6 +27,7 @@ export type CreateLinearIntegrationCommand =
 export const DeleteIntegrationCommand = Schema.Struct({
   id: IntegrationId,
 });
+
 export type DeleteIntegrationCommand = typeof DeleteIntegrationCommand.Type;
 
 interface IntegrationOperationsShape {

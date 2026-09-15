@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import type { Schema } from "effect";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
@@ -21,13 +22,17 @@ const health = ScreenpipeClient.pipe(
 describe(ScreenpipeClient, () => {
   it("aborts a stalled health request when its deadline expires", async () => {
     let requestSignal: AbortSignal | null | undefined;
+
     const layer = clientLayer(async (_input, init) => {
       requestSignal = init?.signal;
+
       return await Effect.runPromise(Effect.never);
     });
+
     const exit = await Effect.runPromiseExit(
       health.pipe(Effect.timeout("10 millis"), Effect.provide(layer))
     );
+
     assert.strictEqual(exit._tag, "Failure");
     assert.strictEqual(requestSignal?.aborted, true);
   });
@@ -36,9 +41,11 @@ describe(ScreenpipeClient, () => {
     const layer = clientLayer(
       async () => await Promise.resolve(new Response(null, { status: 503 }))
     );
+
     const error = await Effect.runPromise(
       health.pipe(Effect.provide(layer), Effect.flip)
     );
+
     assert.strictEqual(error._tag, "desktop/ScreenpipeError");
   });
 
@@ -46,14 +53,16 @@ describe(ScreenpipeClient, () => {
     const layer = clientLayer(
       async () => await Promise.resolve(new Response(null, { status: 204 }))
     );
+
     const exit = await Effect.runPromiseExit(
       health.pipe(Effect.provide(layer))
     );
+
     assert.strictEqual(exit._tag, "Success");
   });
 });
 
-const querySummary = (response: unknown) =>
+const querySummary = (response: Schema.Json) =>
   ScreenpipeClient.pipe(
     Effect.flatMap((client) => client.getActivitySummary({})),
     Effect.provide(
@@ -171,6 +180,7 @@ describe("activity summary responses", () => {
 
   it("decodes the JSON returned by the activity summary endpoint", async () => {
     let requestedUrl: string | undefined;
+
     const layer = ScreenpipeClient.layer({
       baseUrl: new URL("http://127.0.0.1:43123/"),
       apiKey: "test-screenpipe-key",
@@ -183,6 +193,7 @@ describe("activity summary responses", () => {
             new Headers(init?.headers).get("Authorization"),
             "Bearer test-screenpipe-key"
           );
+
           return await Promise.resolve(Response.json(validSummary));
         })
       )

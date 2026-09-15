@@ -54,6 +54,7 @@ describe("screen observation atoms", () => {
     const setCapturePreference = vi.fn<
       ScreenObservationAdapter["setCapturePreference"]
     >(adapter.setCapturePreference);
+
     const atoms = screenObservationAtoms({ ...adapter, setCapturePreference });
     registry.mount(atoms.status);
     registry.mount(atoms.setCapturePreference);
@@ -71,18 +72,22 @@ describe("screen observation atoms", () => {
   it("refreshes after a sidecar exit and stops polling when settings close", async () => {
     vi.useFakeTimers();
     let preference: "enabled" | "paused" = "paused";
+
     const getStatus = vi.fn<ScreenObservationAdapter["getStatus"]>(() =>
       Effect.succeed(status(preference))
     );
+
     const atoms = screenObservationAtoms({
       ...adapter,
       getStatus,
       setCapturePreference: (next) =>
         Effect.sync(() => {
           preference = next;
+
           return status(preference);
         }),
     });
+
     try {
       const unmountResult = registry.mount(atoms.status);
       const unmountMutation = registry.mount(atoms.setCapturePreference);
@@ -113,10 +118,12 @@ describe("screen observation atoms", () => {
 
   it("exposes pending work and its final status without a separate loading flag", async () => {
     const completed = Deferred.makeUnsafe<ScreenObservationStatus>();
+
     const atoms = screenObservationAtoms({
       ...adapter,
       setCapturePreference: () => Deferred.await(completed),
     });
+
     registry.mount(atoms.status);
     registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
@@ -137,6 +144,7 @@ describe("screen observation atoms", () => {
   it("keeps a failed toggle separate from refreshed status, without repeating it", () => {
     let preference: "enabled" | "paused" = "paused";
     const error = new ScreenObservationFailedError({});
+
     const setCapturePreference = vi.fn<
       ScreenObservationAdapter["setCapturePreference"]
     >(() =>
@@ -144,11 +152,13 @@ describe("screen observation atoms", () => {
         preference = "enabled";
       }).pipe(Effect.andThen(Effect.fail(error)))
     );
+
     const atoms = screenObservationAtoms({
       ...adapter,
       getStatus: () => Effect.sync(() => status(preference)),
       setCapturePreference,
     });
+
     registry.mount(atoms.status);
     registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
@@ -171,6 +181,7 @@ describe("screen observation atoms", () => {
 
   it("keeps a successful toggle successful when the following status read fails", () => {
     let changed = false;
+
     const atoms = screenObservationAtoms({
       ...adapter,
       getStatus: () =>
@@ -180,9 +191,11 @@ describe("screen observation atoms", () => {
       setCapturePreference: (preference) =>
         Effect.sync(() => {
           changed = true;
+
           return status(preference);
         }),
     });
+
     registry.mount(atoms.status);
     registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
@@ -194,10 +207,12 @@ describe("screen observation atoms", () => {
 
   it("retains permission errors for recovery-specific rendering", () => {
     const error = new ScreenRecordingPermissionRequiredError({});
+
     const atoms = screenObservationAtoms({
       ...adapter,
       setCapturePreference: () => Effect.fail(error),
     });
+
     registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
     expect(
@@ -212,6 +227,7 @@ describe("screen observation atoms", () => {
         throw new Error("broken bridge");
       },
     });
+
     registry.mount(atoms.status);
     const result = registry.get(atoms.status);
     expect(result._tag).toBe("Failure");
@@ -224,6 +240,7 @@ describe("screen observation atoms", () => {
     const setCapturePreference = vi.fn<
       ScreenObservationAdapter["setCapturePreference"]
     >(adapter.setCapturePreference);
+
     const atoms = screenObservationAtoms({ ...adapter, setCapturePreference });
     const unmount = registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
@@ -238,10 +255,12 @@ describe("screen observation atoms", () => {
 
   it("interrupts pending work when the final subscriber leaves", async () => {
     const cleanup = vi.fn<() => void>();
+
     const atoms = screenObservationAtoms({
       ...adapter,
       getStatus: () => Effect.never.pipe(Effect.ensuring(Effect.sync(cleanup))),
     });
+
     const unmount = registry.mount(atoms.status);
     expect(registry.get(atoms.status).waiting).toBeTruthy();
     unmount();

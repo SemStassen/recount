@@ -20,6 +20,7 @@ const styles = stylex.create({
 });
 
 export type FieldProps = FieldPrimitive.Root.Props;
+
 export function Field(props: FieldProps) {
   return <FieldPrimitive.Root {...props} {...stylex.props(styles.root)} />;
 }
@@ -27,6 +28,7 @@ export function Field(props: FieldProps) {
 export type FieldLabelProps = FieldPrimitive.Label.Props & {
   xstyle?: StyleXStyles;
 };
+
 export function FieldLabel({ xstyle, ...props }: FieldLabelProps) {
   return (
     <FieldPrimitive.Label {...props} {...stylex.props(styles.label, xstyle)} />
@@ -36,6 +38,7 @@ export function FieldLabel({ xstyle, ...props }: FieldLabelProps) {
 export const FieldControl = FieldPrimitive.Control;
 
 export type FieldDescriptionProps = FieldPrimitive.Description.Props;
+
 export function FieldDescription(props: FieldDescriptionProps) {
   return (
     <FieldPrimitive.Description
@@ -48,6 +51,7 @@ export function FieldDescription(props: FieldDescriptionProps) {
 export const FieldItem = FieldPrimitive.Item;
 
 export type FieldErrorProps = FieldPrimitive.Error.Props;
+
 export function FieldError(props: FieldErrorProps) {
   return <FieldPrimitive.Error {...props} {...stylex.props(styles.error)} />;
 }

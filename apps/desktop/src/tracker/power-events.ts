@@ -8,6 +8,7 @@ export const TrackerPowerEventsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const coordinator = yield* TrackerCoordinator;
     const scope = yield* Effect.scope;
+
     const run = (effect: Effect.Effect<unknown, unknown>) => {
       Effect.runFork(
         effect.pipe(
@@ -22,12 +23,15 @@ export const TrackerPowerEventsLayer = Layer.effectDiscard(
     const suspend = () => {
       run(coordinator.handlePowerEvent("suspend"));
     };
+
     const lock = () => {
       run(coordinator.handlePowerEvent("lock-screen"));
     };
+
     const resume = () => {
       run(coordinator.handlePowerEvent("resume"));
     };
+
     const unlock = () => {
       run(coordinator.handlePowerEvent("unlock-screen"));
     };

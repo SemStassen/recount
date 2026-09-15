@@ -12,6 +12,7 @@ const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string
 ) {
   const context = yield* Layer.build(TrackerConnection.layer(dataDirectory));
+
   return Context.get(context, TrackerConnection);
 });
 
@@ -25,9 +26,11 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           const fileSystem = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
           const desktopDirectory = yield* path.fromFileUrl(
             new URL("../..", import.meta.url)
           );
+
           const trackerEntry = path.join(
             desktopDirectory,
             "tests",
@@ -35,6 +38,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             "test-fixtures",
             "tracker-host.ts"
           );
+
           const executablePath = path.join(
             desktopDirectory,
             "resources",
@@ -42,9 +46,11 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             process.platform,
             process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
           );
+
           const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
             prefix: "recount-screenpipe-smoke-",
           });
+
           yield* fileSystem.writeFileString(
             path.join(dataDirectory, "tracker-state.json"),
             JSON.stringify({
@@ -56,6 +62,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
               },
             })
           );
+
           const tracker = yield* spawner.spawn(
             ChildProcess.make("bun", [trackerEntry], {
               cwd: desktopDirectory,
@@ -68,6 +75,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
               stderr: "ignore",
             })
           );
+
           const connection = yield* makeConnection(dataDirectory);
 
           yield* Effect.tryPromise(async () => {
@@ -89,8 +97,10 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           });
           yield* Effect.sleep("5 seconds");
           const activity = yield* connection.getActivitySummary({ query: {} });
+
           const decodedActivity =
             yield* Schema.decodeUnknownEffect(ActivitySummary)(activity);
+
           assert.isAbove(
             decodedActivity.apps.length,
             0,
@@ -100,6 +110,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           const paused = yield* connection.setCapturePreference({
             preference: "paused",
           });
+
           assert.deepNestedInclude(paused, {
             capturePreference: "paused",
             collector: "stopped",
@@ -120,11 +131,14 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
               { timeout: 15_000, interval: 250 }
             );
           });
+
           const pausedActivity = yield* connection.getActivitySummary({
             query: { start: pausedIntervalStart, end: pausedIntervalEnd },
           });
+
           const decodedPausedActivity =
             yield* Schema.decodeUnknownEffect(ActivitySummary)(pausedActivity);
+
           assert.isEmpty(
             decodedPausedActivity.apps,
             "Expected no activity to be recorded during the paused interval."

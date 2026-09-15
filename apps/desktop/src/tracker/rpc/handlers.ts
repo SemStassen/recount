@@ -15,18 +15,22 @@ const historyError = (error: TrackerError) => {
     case "authorizationRequired": {
       return new ScreenObservationAuthorizationRequiredError();
     }
+
     case "historyUnavailableWhilePaused": {
       return new ScreenObservationHistoryUnavailableError({ reason: "paused" });
     }
+
     case "collectorUnavailable": {
       return new ScreenObservationHistoryUnavailableError({
         reason: "collectorFailed",
       });
     }
+
     case "shuttingDown":
     case "queryCancelled": {
       return new ScreenObservationFailedError();
     }
+
     default: {
       return error.reason satisfies never;
     }

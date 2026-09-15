@@ -2,6 +2,7 @@ import type { Effect } from "effect";
 import { Schema } from "effect";
 
 export const CapturePreference = Schema.Literals(["enabled", "paused"]);
+
 export type CapturePreference = typeof CapturePreference.Type;
 
 export const ScreenObservationAuthorization = Schema.Union([
@@ -12,6 +13,7 @@ export const ScreenObservationAuthorization = Schema.Union([
     expiresAt: Schema.String,
   }),
 ]);
+
 export type ScreenObservationAuthorization =
   typeof ScreenObservationAuthorization.Type;
 
@@ -26,12 +28,14 @@ export const ScreenObservationStatus = Schema.Struct({
     "unauthorized",
   ]),
 });
+
 export type ScreenObservationStatus = typeof ScreenObservationStatus.Type;
 
 export const ActivitySummaryQuery = Schema.Struct({
   start: Schema.optionalKey(Schema.String),
   end: Schema.optionalKey(Schema.String),
 });
+
 export type ActivitySummaryQuery = typeof ActivitySummaryQuery.Type;
 
 export const ActivitySummary = Schema.Struct({
@@ -41,6 +45,7 @@ export const ActivitySummary = Schema.Struct({
     })
   ),
 });
+
 export type ActivitySummary = typeof ActivitySummary.Type;
 
 export class ScreenObservationFailedError extends Schema.TaggedError<ScreenObservationFailedError>()(

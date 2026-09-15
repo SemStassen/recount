@@ -14,6 +14,7 @@ export const ScreenpipeActivitySummaryQuery = Schema.Struct({
   max_snippet_chars: Schema.optionalKey(Schema.Number),
   max_memories: Schema.optionalKey(Schema.Number),
 });
+
 export type ScreenpipeActivitySummaryQuery =
   typeof ScreenpipeActivitySummaryQuery.Type;
 
@@ -111,4 +112,5 @@ export const ScreenpipeActivitySummary = Schema.Struct({
     })
   ),
 });
+
 export type ScreenpipeActivitySummary = typeof ScreenpipeActivitySummary.Type;

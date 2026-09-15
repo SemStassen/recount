@@ -54,6 +54,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                 );
 
                 const { userFullName } = session;
+
                 const username = WorkspaceMemberUsername.make(
                   userFullName.trim().split(/\s+/u)[0] ?? userFullName
                 );

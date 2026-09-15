@@ -18,6 +18,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
   }
 
   const connectionString = yield* Config.string("DATABASE_URL");
+
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new Pool({ connectionString })),
     (acquiredPool) =>
@@ -42,6 +43,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
 
     return result;
   });
+
   const [target] = rows;
 
   if (target === undefined) {
@@ -66,6 +68,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
   const confirmation = yield* Prompt.text({
     message: `Type 'y' or 'yes' then press Enter to reset '${target.database}'`,
   });
+
   const confirmed = confirmation === "y" || confirmation === "yes";
 
   if (!confirmed) {
@@ -78,6 +81,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
   yield* Effect.tryPromise(async () => {
     await pool.query("CREATE SCHEMA public");
   });
+
   return yield* Console.log(
     `Reset public schema in database '${target.database}'.`
   );

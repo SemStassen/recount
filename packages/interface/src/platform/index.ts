@@ -1,4 +1,5 @@
 export type { InterfaceHost } from "./host.tsx";
+
 export {
   ActivitySummary,
   ActivitySummaryQuery,
@@ -10,6 +11,7 @@ export {
   ScreenObservationStatus,
   ScreenRecordingPermissionRequiredError,
 } from "./screen-observation.ts";
+
 export type {
   ScreenObservationAdapter,
   ScreenObservationHost,

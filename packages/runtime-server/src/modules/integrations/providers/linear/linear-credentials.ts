@@ -6,6 +6,7 @@ const LinearCredentialsValue = Schema.Struct({
 });
 
 export type LinearCredentials = typeof LinearCredentials.Type;
+
 export const LinearCredentials = Schema.RedactedFromValue(
   LinearCredentialsValue
 );

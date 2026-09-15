@@ -28,6 +28,7 @@ export class DesktopIpc extends Context.Service<
           registered.delete(channel);
         }
       });
+
       // Register cleanup first, including when a later channel fails to register.
       yield* Effect.addFinalizer(() => stop);
 
@@ -53,6 +54,7 @@ export class DesktopIpc extends Context.Service<
                       )
                     );
                   }
+
                   return yield* handler(...args);
                 })
               )

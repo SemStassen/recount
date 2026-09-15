@@ -11,6 +11,7 @@ const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string
 ) {
   const context = yield* Layer.build(TrackerConnection.layer(dataDirectory));
+
   return Context.get(context, TrackerConnection);
 });
 
@@ -22,16 +23,21 @@ describe("tracker process lifecycle", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
         const fixturePath = yield* path.fromFileUrl(
           new URL("test-fixtures/fake-screenpipe.ts", import.meta.url)
         );
+
         const trackerEntry = yield* path.fromFileUrl(
           new URL("test-fixtures/tracker-host.ts", import.meta.url)
         );
+
         yield* fileSystem.chmod(fixturePath, 0o755);
+
         const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
           prefix: "recount-tracker-process-",
         });
+
         const startsPath = path.join(dataDirectory, "collector-starts.txt");
         yield* fileSystem.writeFileString(
           path.join(dataDirectory, "tracker-state.json"),
@@ -44,6 +50,7 @@ describe("tracker process lifecycle", () => {
             },
           })
         );
+
         const command = ChildProcess.make("bun", [trackerEntry], {
           cwd: path.resolve(path.dirname(trackerEntry), "../../.."),
           env: {
@@ -55,6 +62,7 @@ describe("tracker process lifecycle", () => {
           stdout: "ignore",
           stderr: "ignore",
         });
+
         const first = yield* spawner.spawn(command);
         const firstDashboard = yield* makeConnection(dataDirectory);
 

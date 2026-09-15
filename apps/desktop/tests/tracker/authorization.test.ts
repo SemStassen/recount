@@ -10,6 +10,7 @@ import { TrackerPreferenceStore } from "../../src/tracker/preference-store.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
+
   return {
     ...electron,
     safeStorage: {
@@ -29,16 +30,20 @@ describe("tracker-owned authorization", () => {
       Effect.gen(function* () {
         let starts = 0;
         let offline = true;
+
         const fetchMock = vi.fn<typeof fetch>(async () => {
           await Promise.resolve();
+
           if (offline) {
             throw new Error("offline");
           }
+
           return Response.json({
             user: { id: "verified-user" },
             session: { expiresAt: "2099-01-01T00:00:00Z" },
           });
         });
+
         vi.stubGlobal("fetch", fetchMock);
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
@@ -71,6 +76,7 @@ describe("tracker-owned authorization", () => {
         const capture = yield* TrackerCoordinator.layer({
           acquireSession: Effect.sync(() => {
             starts += 1;
+
             return {
               getActivitySummary: () => Effect.succeed({ apps: [] }),
               waitForExit: Effect.never,
@@ -113,19 +119,24 @@ describe("tracker-owned authorization", () => {
         let starts = 0;
         let stops = 0;
         let mode: "valid" | "offline" | "invalid" = "valid";
+
         const fetchMock = vi.fn<typeof fetch>(async () => {
           await Promise.resolve();
+
           if (mode === "offline") {
             throw new Error("offline");
           }
+
           if (mode === "invalid") {
             return new Response(null, { status: 401 });
           }
+
           return Response.json({
             user: { id: "verified-user" },
             session: { expiresAt: "2099-01-01T00:00:00Z" },
           });
         });
+
         vi.stubGlobal("fetch", fetchMock);
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
@@ -136,6 +147,7 @@ describe("tracker-owned authorization", () => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const directory = yield* fs.makeTempDirectoryScoped();
+
         const capture = yield* TrackerCoordinator.layer({
           acquireSession: Effect.gen(function* () {
             starts += 1;
@@ -144,6 +156,7 @@ describe("tracker-owned authorization", () => {
                 stops += 1;
               })
             );
+
             return {
               getActivitySummary: () => Effect.succeed({ apps: [] }),
               waitForExit: Effect.never,

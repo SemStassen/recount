@@ -44,6 +44,7 @@ export class TrackerPreferenceStore extends Context.Service<
             }
 
             const contents = yield* fs.readFileString(statePath);
+
             // The schema strips the legacy authorization snapshot: disk cannot grant authority.
             return yield* Schema.decodeUnknownEffect(
               Schema.fromJsonString(TrackerPreferencesSchema)
@@ -64,6 +65,7 @@ export class TrackerPreferenceStore extends Context.Service<
                 dataDirectory,
                 `.tracker-state-${generateUUID()}.json`
               );
+
               yield* fs.writeFileString(
                 temporaryPath,
                 JSON.stringify({ capturePreference }),

@@ -13,6 +13,7 @@ export const TimeEntryRow = Schema.Struct({
   startedAt: Schema.DateTimeUtcFromDate,
   stoppedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
 });
+
 export type TimeEntryRow = typeof TimeEntryRow.Type;
 
 export function timeEntryFromRow(row: TimeEntryRow): TimeEntry {

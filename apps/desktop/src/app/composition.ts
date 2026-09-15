@@ -11,6 +11,7 @@ import { MainWindow } from "./main-window.ts";
 const desktopCapabilities = Layer.unwrap(
   Effect.gen(function* () {
     const path = yield* Path.Path;
+
     return Layer.merge(
       MainWindow.layer,
       TrackerConnection.layer(

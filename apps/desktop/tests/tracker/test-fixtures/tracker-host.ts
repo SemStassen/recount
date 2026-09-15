@@ -18,10 +18,13 @@ await Effect.runPromise(
     const dataDirectory = Schema.decodeUnknownSync(Schema.String)(
       process.env.RECOUNT_DESKTOP_DATA_DIR
     );
+
     const executablePath = Schema.decodeUnknownSync(Schema.String)(
       process.env.SCREENPIPE_EXECUTABLE
     );
+
     const path = yield* Path.Path;
+
     const coordinatorLayer = TrackerCoordinator.layer({
       acquireSession: acquireScreenpipeSession({
         executablePath,
@@ -31,6 +34,7 @@ await Effect.runPromise(
       Layer.provide(TrackerPreferenceStore.layer(dataDirectory)),
       Layer.provide(testAuthorization())
     );
+
     const server = yield* TrackerServer.layer(dataDirectory).pipe(
       Layer.provide(TrackerRpcHandlersLayer),
       Layer.provide(TrackerShutdown.layer),
@@ -38,6 +42,7 @@ await Effect.runPromise(
       Layer.build,
       Effect.map((context) => Context.get(context, TrackerServer))
     );
+
     yield* server.shutdownRequested;
   }).pipe(Effect.scoped, Effect.provide(dependencies))
 );

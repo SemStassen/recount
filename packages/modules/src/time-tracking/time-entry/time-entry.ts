@@ -4,16 +4,17 @@ import { CompletedTimeEntry } from "./completed-time-entry.ts";
 import { Timer } from "./timer.ts";
 
 export type TimeEntry = typeof TimeEntry.Type;
+
 export const TimeEntry = Schema.Union([Timer, CompletedTimeEntry]).pipe(
   Schema.toTaggedUnion("_tag")
 );
 
 export function isTimer(timeEntry: TimeEntry): timeEntry is Timer {
-  return timeEntry._tag === "Timer";
+  return TimeEntry.guards.Timer(timeEntry);
 }
 
 export function isCompletedTimeEntry(
   timeEntry: TimeEntry
 ): timeEntry is CompletedTimeEntry {
-  return timeEntry._tag === "CompletedTimeEntry";
+  return TimeEntry.guards.CompletedTimeEntry(timeEntry);
 }

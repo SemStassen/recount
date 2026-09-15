@@ -16,6 +16,7 @@ export class TrackerShutdown extends Context.Service<
     Effect.gen(function* () {
       const ready = yield* Deferred.make<boolean>();
       let requested = false;
+
       return TrackerShutdown.of({
         request: Effect.sync(() => {
           requested = true;

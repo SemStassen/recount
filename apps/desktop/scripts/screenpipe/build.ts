@@ -21,7 +21,9 @@ const run = (command: string, args: ReadonlyArray<string>, cwd: string) =>
         stdout: "inherit",
         stderr: "inherit",
       });
+
       const exitCode = yield* process.exitCode;
+
       if (exitCode !== 0) {
         yield* Effect.fail(
           new Error(
@@ -51,9 +53,11 @@ const checkoutSnapshot = (sourceDirectory: string) =>
 const verifyProvenance = (sourceDirectory: string, path: Path.Path) =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
+
     const provenance = yield* fileSystem.readFileString(
       path.join(sourceDirectory, "UPSTREAM.md")
     );
+
     if (!provenance.includes(upstreamRevision)) {
       yield* Effect.fail(
         new Error(
@@ -67,13 +71,16 @@ const verifyProvenance = (sourceDirectory: string, path: Path.Path) =>
 const build = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
   if (
     (yield* fileSystem.exists(executablePath)) &&
     (yield* fileSystem.exists(buildStampPath))
   ) {
     const previous = yield* fileSystem.readFileString(buildStampPath);
+
     if (previous === buildStamp) {
       yield* Effect.log(`Using pinned Screenpipe binary at ${executablePath}.`);
+
       return;
     }
   }
@@ -81,6 +88,7 @@ const build = Effect.gen(function* () {
   const sourceDirectory = yield* fileSystem.makeTempDirectoryScoped({
     prefix: "recount-screenpipe-",
   });
+
   yield* checkoutSnapshot(sourceDirectory);
   yield* verifyProvenance(sourceDirectory, path);
   yield* run(

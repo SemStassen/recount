@@ -21,6 +21,7 @@ export const CompletedTimeEntry = Schema.Struct({
         }
   )
 );
+
 export type CompletedTimeEntry = typeof CompletedTimeEntry.Type;
 
 export const makeCompletedTimeEntry = (
@@ -35,6 +36,7 @@ export const makeCompletedTimeEntry = (
   });
 
 export type CompletedTimeEntryPatch = typeof CompletedTimeEntryPatch.Type;
+
 export const CompletedTimeEntryPatch = Schema.Struct({
   projectId: Schema.optionalKey(CompletedTimeEntry.fields.projectId),
   startedAt: Schema.optionalKey(CompletedTimeEntry.fields.startedAt),

@@ -49,14 +49,17 @@ function RouteComponent() {
       case "choose-method": {
         return <ChooseLoginMethodStep onChooseEmail={handleChooseEmail} />;
       }
+
       case "enter-email": {
         return (
           <EnterEmailStep onEnterEmail={handleEnterEmail} onBack={handleBack} />
         );
       }
+
       case "confirm-email": {
         return <ConfirmEmailStep email={state.email} onBack={handleBack} />;
       }
+
       default: {
         throw new Error("Unknown login step");
       }

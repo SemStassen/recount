@@ -1,5 +1,5 @@
 import { NodeSocketServer } from "@effect/platform-node";
-import { Effect, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 
 class FindAvailablePortError extends Schema.TaggedError<FindAvailablePortError>()(
   "FindAvailablePortError",
@@ -14,7 +14,7 @@ export const findAvailablePort = (
     Effect.gen(function* () {
       const server = yield* NodeSocketServer.make({ host, port: 0 });
 
-      if (server.address._tag !== "TcpAddress") {
+      if (!Predicate.isTagged("TcpAddress")(server.address)) {
         return yield* new FindAvailablePortError({
           cause: "Could not find an available TCP port.",
         });

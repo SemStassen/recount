@@ -22,6 +22,7 @@ export const StartTimerCommand = Schema.Struct({
     Schema.withConstructorDefault(DateTime.now)
   ),
 });
+
 export type StartTimerCommand = typeof StartTimerCommand.Type;
 
 export const StopTimerCommand = Schema.Struct({
@@ -30,6 +31,7 @@ export const StopTimerCommand = Schema.Struct({
     Schema.withConstructorDefault(DateTime.now)
   ),
 });
+
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
 export const CreateCompletedTimeEntryCommand = Schema.Struct({
@@ -40,6 +42,7 @@ export const CreateCompletedTimeEntryCommand = Schema.Struct({
   startedAt: CompletedTimeEntry.fields.startedAt,
   stoppedAt: CompletedTimeEntry.fields.stoppedAt,
 });
+
 export type CreateCompletedTimeEntryCommand =
   typeof CreateCompletedTimeEntryCommand.Type;
 
@@ -47,10 +50,12 @@ export const UpdateCompletedTimeEntryCommand = Schema.Struct({
   id: TimeEntryId,
   patch: CompletedTimeEntryPatch,
 });
+
 export type UpdateCompletedTimeEntryCommand =
   typeof UpdateCompletedTimeEntryCommand.Type;
 
 export const DeleteTimeEntryCommand = Schema.Struct({
   id: TimeEntryId,
 });
+
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

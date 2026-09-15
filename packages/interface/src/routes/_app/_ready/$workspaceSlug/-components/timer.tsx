@@ -43,6 +43,7 @@ export function Timer({ workspaceId }: { workspaceId: WorkspaceId }) {
   const rpc = workspaceRpc(workspaceId);
 
   const nowSeconds = useAtomValue(nowSecondsAtom);
+
   const timer = useAtomValue(activeTimerQuery(workspaceId)).pipe(
     AsyncResult.getOrElse(() => null)
   );

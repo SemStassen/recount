@@ -10,6 +10,7 @@ import { MainWindow } from "../../src/app/main-window.ts";
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
   const { EventEmitter } = await import("node:events");
+
   return {
     ...electron,
     // oxlint-disable-next-line unicorn/prefer-event-target -- Electron App uses the EventEmitter API.
@@ -29,9 +30,11 @@ describe("desktop application lifecycle", () => {
   it("handles reopening failures and blocks repeated quits until cleanup finishes", async () => {
     const released = Deferred.makeUnsafe<boolean>();
     const unregister = vi.fn<() => void>();
+
     const open = vi
       .fn<() => Effect.Effect<void>>()
       .mockReturnValue(Effect.never);
+
     const testLayer = Layer.mergeAll(
       Layer.succeed(MainWindow, {
         open: Effect.suspend(open),
@@ -47,6 +50,7 @@ describe("desktop application lifecycle", () => {
     );
 
     vi.stubEnv("SCREENPIPE_AUTOSTART", "0");
+
     const running = Effect.runFork(
       dashboardLifecycle.pipe(Effect.scoped, Effect.provide(testLayer))
     );

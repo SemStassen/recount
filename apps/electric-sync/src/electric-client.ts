@@ -14,6 +14,7 @@ const UPSTREAM_SNAPSHOT_TIMEOUT = Duration.seconds(30);
 
 const isLiveRequest = (clientParams: URLSearchParams): boolean => {
   const live = clientParams.get("live");
+
   return live !== null && live !== "false";
 };
 
@@ -60,12 +61,14 @@ export class ElectricClient extends Context.Service<
             url.searchParams.set("table", definition.table);
             url.searchParams.set("columns", definition.columns.join(","));
             url.searchParams.set("where", predicate.text);
+
             for (const [index, value] of predicate.params.entries()) {
               url.searchParams.set(`params[${index + 1}]`, value);
             }
 
             for (const key of ELECTRIC_PROTOCOL_QUERY_PARAMS) {
               const value = clientParams.get(key);
+
               if (value !== null) {
                 url.searchParams.set(key, value);
               }

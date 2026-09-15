@@ -18,9 +18,7 @@ export const ELECTRIC_RESPONSE_HEADERS = [
   "electric-up-to-date",
 ] as const;
 
-export const shapeResponseHeaders = (
-  headers: Record<string, string>
-): Record<string, string> => {
+export const shapeResponseHeaders = (headers: Record<string, string>) => {
   const result = { ...headers };
   delete result["content-encoding"];
   delete result["content-length"];
@@ -28,6 +26,7 @@ export const shapeResponseHeaders = (
   // Do not allow an intermediary cache to reuse a workspace-scoped response.
   result["cache-control"] = "no-store";
   result.vary = `Cookie, ${WORKSPACE_ID_HEADER}`;
+
   return result;
 };
 
@@ -39,6 +38,7 @@ export const electricShapeRouterLayer = HttpRouter.use((router) =>
       Effect.gen(function* () {
         const clientParams = new URL(request.url, REQUEST_URL_BASE)
           .searchParams;
+
         const rawShape = clientParams.get("shape");
 
         if (!isShapeName(rawShape)) {

@@ -17,6 +17,7 @@ export const startDashboard = () => {
   );
 
   const singleton = app.requestSingleInstanceLock();
+
   if (!singleton || process.argv.includes("--quit-dashboard")) {
     app.exit(0);
   } else {
