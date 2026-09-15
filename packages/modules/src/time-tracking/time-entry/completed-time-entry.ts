@@ -35,13 +35,13 @@ export const makeCompletedTimeEntry = (
     return CompletedTimeEntry.make(timeEntry, { disableChecks: true });
   });
 
-export type CompletedTimeEntryPatch = typeof CompletedTimeEntryPatch.Type;
-
 export const CompletedTimeEntryPatch = Schema.Struct({
   projectId: Schema.optionalKey(CompletedTimeEntry.fields.projectId),
   startedAt: Schema.optionalKey(CompletedTimeEntry.fields.startedAt),
   stoppedAt: Schema.optionalKey(CompletedTimeEntry.fields.stoppedAt),
 });
+
+export type CompletedTimeEntryPatch = typeof CompletedTimeEntryPatch.Type;
 
 export function updateCompletedTimeEntry(
   timeEntry: CompletedTimeEntry,
