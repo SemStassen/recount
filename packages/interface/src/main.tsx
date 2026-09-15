@@ -60,6 +60,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
           )
       );
     }
+
     return () => {
       if (synchronization !== undefined) {
         void Effect.runFork(Fiber.interrupt(synchronization));

@@ -26,6 +26,7 @@
   "devDependencies": {
     "@ast-grep/cli": "^0.45.1",
     "@effect/language-service": "^0.87.2",
+    "@oxlint/plugins": "1.77.0",
     "@recount/config": "workspace:*",
     "@stylexjs/eslint-plugin": "catalog:react",
     "@types/node": "^26.4.0",
