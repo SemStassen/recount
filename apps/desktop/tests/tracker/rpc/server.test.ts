@@ -32,9 +32,11 @@ describe("tracker local transport", () => {
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
+
         const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
           prefix: "recount-tracker-test-",
         });
+
         yield* TrackerServer.layer(dataDirectory).pipe(
           Layer.provide(TrackerRpcHandlersLayer),
           Layer.provide(TrackerShutdown.layer),
@@ -48,12 +50,14 @@ describe("tracker local transport", () => {
         const firstContext = yield* Layer.build(
           TrackerConnection.layer(dataDirectory)
         );
+
         const first = Context.get(firstContext, TrackerConnection);
         assert.deepStrictEqual(yield* first.getStatus(), status);
 
         const secondContext = yield* Layer.build(
           TrackerConnection.layer(dataDirectory)
         );
+
         const second = Context.get(secondContext, TrackerConnection);
         assert.deepStrictEqual(yield* second.getStatus(), status);
       }).pipe(
@@ -65,13 +69,17 @@ describe("tracker local transport", () => {
   it.effect("rediscovers the tracker after its port and token change", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
+
       const dataDirectory = yield* fs.makeTempDirectoryScoped({
         prefix: "recount-rpc-restart-",
       });
+
       const context = yield* Layer.build(
         TrackerConnection.layer(dataDirectory)
       );
+
       const client = Context.get(context, TrackerConnection);
+
       const runServer = Effect.gen(function* () {
         yield* TrackerServer.layer(dataDirectory).pipe(
           Layer.provide(TrackerRpcHandlersLayer),
@@ -84,6 +92,7 @@ describe("tracker local transport", () => {
         );
         assert.deepStrictEqual(yield* client.getStatus(), status);
       }).pipe(Effect.scoped);
+
       yield* runServer;
       yield* runServer;
     }).pipe(

@@ -2,6 +2,7 @@ import { Email, generateUUID, UserId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export type User = typeof User.Type;
+
 export const User = Schema.Struct({
   id: UserId,
   fullName: Schema.NonEmptyString,
@@ -10,12 +11,14 @@ export const User = Schema.Struct({
 });
 
 export type UserCreate = typeof UserCreate.Type;
+
 export const UserCreate = Schema.Struct({
   fullName: User.fields.fullName,
   email: User.fields.email,
 });
 
 export type UserUpdate = typeof UserUpdate.Type;
+
 export const UserUpdate = Schema.Struct({
   fullName: Schema.optionalKey(User.fields.fullName),
 });

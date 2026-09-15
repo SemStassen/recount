@@ -16,6 +16,7 @@ export const WorkspaceActorHttpMiddleware = HttpRouter.middleware<{
     return Effect.fn("WorkspaceActorHttpMiddleware.provideWorkspaceActor")(
       function* (effect) {
         const request = yield* HttpServerRequest.HttpServerRequest;
+
         const session = yield* betterAuth.use(
           async (client) =>
             await client.api.getSession({
@@ -33,12 +34,14 @@ export const WorkspaceActorHttpMiddleware = HttpRouter.middleware<{
           yield* Effect.logDebug("Workspace header missing", {
             header: WORKSPACE_ID_HEADER,
           });
+
           return yield* Effect.fail(new HttpApiError.BadRequest());
         }
 
         const workspaceId = yield* WorkspaceId.makeEffect(rawWorkspaceId).pipe(
           Effect.mapError(() => new HttpApiError.BadRequest())
         );
+
         const actor = yield* resolver.resolve({
           userId: UserId.make(session.user.id),
           workspaceId,

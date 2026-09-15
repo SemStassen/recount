@@ -8,4 +8,5 @@ export const TimeEntryFields = Schema.Struct({
   startedAt: Schema.DateTimeUtc,
   stoppedAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+
 export type TimeEntryFields = typeof TimeEntryFields.Type;

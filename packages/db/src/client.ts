@@ -3,7 +3,7 @@ import { Transaction, TransactionError } from "@recount/kernel";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect";
 import type { Config } from "effect";
-import { Context, Layer, Effect, Redacted } from "effect";
+import { Context, Layer, Effect, Function, Redacted } from "effect";
 import * as SqlError from "effect/unstable/sql/SqlError";
 import { Pool, types } from "pg";
 
@@ -68,7 +68,7 @@ const PgClientLayer = PgClient.layerFrom(
       types: {
         getTypeParser: (typeId, format) => {
           if (dateTimeTypeIds.has(typeId)) {
-            return (val: unknown) => val;
+            return Function.identity;
           }
 
           /* oxlint-disable-next-line typescript/no-unsafe-return */

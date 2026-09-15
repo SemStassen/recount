@@ -14,15 +14,18 @@ export const CreateProjectCommand = Schema.Struct({
     Schema.withConstructorDefault(Effect.succeed(false))
   ),
 });
+
 export type CreateProjectCommand = typeof CreateProjectCommand.Type;
 
 export const UpdateProjectCommand = Schema.Struct({
   id: ProjectId,
   patch: ProjectPatch,
 });
+
 export type UpdateProjectCommand = typeof UpdateProjectCommand.Type;
 
 export const DeleteProjectCommand = Schema.Struct({
   id: ProjectId,
 });
+
 export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;

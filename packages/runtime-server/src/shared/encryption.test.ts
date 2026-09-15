@@ -42,6 +42,7 @@ describe(Encryption, () => {
     const first = await runEncryption((encryption) =>
       encryption.encrypt("secret ✅")
     );
+
     const second = await runEncryption((encryption) =>
       encryption.encrypt("secret ✅")
     );
@@ -67,6 +68,7 @@ describe(Encryption, () => {
     const encrypted = await runEncryption((encryption) =>
       encryption.encrypt("secret")
     );
+
     const ciphertext = `${
       encrypted.ciphertext.startsWith("A") ? "B" : "A"
     }${encrypted.ciphertext.slice(1)}`;

@@ -8,6 +8,7 @@ import { trackerDataDirectory } from "../connection/paths.ts";
 const connectionLayer = Layer.unwrap(
   Effect.gen(function* () {
     const path = yield* Path.Path;
+
     return TrackerConnection.layer(trackerDataDirectory(path));
   })
 ).pipe(Layer.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer)));

@@ -85,6 +85,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
         (payload) =>
           Effect.gen(function* () {
             const commandHandlers = yield* TimeTrackingCommandHandlers;
+
             const command =
               yield* CreateCompletedTimeEntryCommand.makeEffect(payload);
 
@@ -108,6 +109,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
         (payload) =>
           Effect.gen(function* () {
             const commandHandlers = yield* TimeTrackingCommandHandlers;
+
             const command =
               yield* UpdateCompletedTimeEntryCommand.makeEffect(payload);
 

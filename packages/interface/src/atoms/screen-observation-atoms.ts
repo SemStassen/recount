@@ -24,6 +24,7 @@ export const screenObservationAtoms = Atom.family(
       Effect.suspend(() => adapter.setCapturePreference(preference)).pipe(
         Effect.tap(() => {
           get.refresh(status);
+
           return Effect.void;
         }),
         Effect.tapDefect(Effect.logError)
@@ -34,6 +35,7 @@ export const screenObservationAtoms = Atom.family(
       Effect.suspend(adapter.retryCollector).pipe(
         Effect.tap(() => {
           get.refresh(status);
+
           return Effect.void;
         }),
         Effect.tapDefect(Effect.logError)

@@ -3,7 +3,10 @@ import type { ScreenObservationAuthorization } from "@recount/interface/platform
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
-import { TrackerCoordinator } from "../../src/tracker/coordinator.ts";
+import {
+  TrackerCoordinator,
+  TrackerError,
+} from "../../src/tracker/coordinator.ts";
 import { TrackerCredentials } from "../../src/tracker/credentials.ts";
 import {
   TrackerPreferenceStore,
@@ -27,6 +30,7 @@ const makeHarness = async (
     initial === undefined
       ? undefined
       : { capturePreference: initial.capturePreference };
+
   let starts = 0;
   let stops = 0;
   const scope = Scope.makeUnsafe();
@@ -41,6 +45,7 @@ const makeHarness = async (
             stops += 1;
           })
         );
+
         return session;
       }),
     })
@@ -79,6 +84,7 @@ const makeHarness = async (
 describe("tracker capability", () => {
   it("keeps capture preference separate from authorization and collector status", async () => {
     const harness = await makeHarness();
+
     try {
       assert.deepStrictEqual(
         await Effect.runPromise(harness.capture.getStatus),
@@ -116,6 +122,7 @@ describe("tracker capability", () => {
           "test-credential"
         )
       );
+
       assert.deepStrictEqual(status, {
         capturePreference: "enabled",
         authorization: "authorized",
@@ -140,6 +147,7 @@ describe("tracker capability", () => {
     const queryStarted = Deferred.makeUnsafe<boolean>();
     const queryCancelled = vi.fn<() => void>();
     const scope = Scope.makeUnsafe();
+
     const capture = await Effect.runPromise(
       TrackerCoordinator.layer({
         recoveryAttempts: 0,
@@ -202,14 +210,17 @@ describe("tracker capability", () => {
     const exited = Deferred.makeUnsafe<boolean>();
     let starts = 0;
     const scope = Scope.makeUnsafe();
+
     let stored: TrackerPreferences | undefined = {
       capturePreference: "enabled",
     };
+
     const capture = await Effect.runPromise(
       TrackerCoordinator.layer({
         recoveryAttempts: 0,
         acquireSession: Effect.suspend(() => {
           starts += 1;
+
           return starts === 1
             ? Effect.succeed({
                 ...session,
@@ -270,15 +281,17 @@ describe("tracker capability", () => {
         expiresAt: "2099-01-01T00:00:00.000Z",
       },
     });
+
     try {
       const status = await Effect.runPromise(harness.capture.getStatus);
       assert.strictEqual(status.historyAvailability, "unavailableWhilePaused");
-      await expect(
-        Effect.runPromise(harness.capture.getActivitySummary({}))
-      ).rejects.toMatchObject({
-        _tag: "desktop/TrackerError",
-        reason: "historyUnavailableWhilePaused",
-      });
+
+      const error = await Effect.runPromise(
+        harness.capture.getActivitySummary({}).pipe(Effect.flip)
+      );
+
+      assert.instanceOf(error, TrackerError);
+      assert.strictEqual(error.reason, "historyUnavailableWhilePaused");
     } finally {
       await harness.close();
     }
@@ -293,6 +306,7 @@ describe("tracker capability", () => {
         expiresAt: new Date(Date.now() + 30).toISOString(),
       },
     });
+
     try {
       assert.strictEqual(harness.starts(), 1);
       await vi.waitFor(() => {
@@ -313,6 +327,7 @@ describe("tracker shutdown invariants", () => {
     () =>
       Effect.gen(function* () {
         const events: Array<string> = [];
+
         const capture = yield* TrackerCoordinator.layer({
           acquireSession: Effect.gen(function* () {
             yield* Effect.addFinalizer(() =>
@@ -320,6 +335,7 @@ describe("tracker shutdown invariants", () => {
                 events.push("stop");
               })
             );
+
             return session;
           }),
         }).pipe(
@@ -345,6 +361,7 @@ describe("tracker shutdown invariants", () => {
                 Effect.gen(function* () {
                   assert.strictEqual(credential, null);
                   events.push("delete credential");
+
                   return yield* Effect.fail(new Error("disk unavailable"));
                 }),
             })
@@ -352,10 +369,13 @@ describe("tracker shutdown invariants", () => {
           Layer.build,
           Effect.map((context) => Context.get(context, TrackerCoordinator))
         );
+
         assert.strictEqual((yield* capture.getStatus).collector, "running");
+
         const exit = yield* Effect.exit(
           capture.updateAuthorization({ state: "signedOut" })
         );
+
         assert.strictEqual(exit._tag, "Failure");
         assert.deepStrictEqual(events, ["stop", "delete credential"]);
         assert.deepStrictEqual(yield* capture.getStatus, {
@@ -370,6 +390,7 @@ describe("tracker shutdown invariants", () => {
   it("stops capture even when pausing cannot be persisted", async () => {
     const scope = Scope.makeUnsafe();
     let stops = 0;
+
     const capture = await Effect.runPromise(
       TrackerCoordinator.layer({
         acquireSession: Effect.gen(function* () {
@@ -378,6 +399,7 @@ describe("tracker shutdown invariants", () => {
               stops += 1;
             })
           );
+
           return session;
         }),
       })
@@ -416,6 +438,7 @@ describe("tracker shutdown invariants", () => {
       const exit = await Effect.runPromiseExit(
         capture.setCapturePreference("paused")
       );
+
       assert.strictEqual(exit._tag, "Failure");
       assert.strictEqual(stops, 1);
       const status = await Effect.runPromise(capture.getStatus);
@@ -427,8 +450,10 @@ describe("tracker shutdown invariants", () => {
 
   it("rejects attempts to restart capture after shutdown", async () => {
     const harness = await makeHarness();
+
     try {
       await Effect.runPromise(harness.capture.shutdown);
+
       const exit = await Effect.runPromiseExit(
         harness.capture.updateAuthorization({
           state: "authorized",
@@ -436,6 +461,7 @@ describe("tracker shutdown invariants", () => {
           expiresAt: "2099-01-01T00:00:00Z",
         })
       );
+
       assert.strictEqual(exit._tag, "Failure");
       assert.strictEqual(harness.starts(), 0);
     } finally {
@@ -448,12 +474,14 @@ describe("capture recovery", () => {
   it("bounds automatic recovery and cancels it on shutdown", async () => {
     const scope = Scope.makeUnsafe();
     let starts = 0;
+
     const capture = await Effect.runPromise(
       TrackerCoordinator.layer({
         recoveryAttempts: 2,
         recoveryDelay: 1,
         acquireSession: Effect.suspend(() => {
           starts += 1;
+
           return Effect.fail(new Error("collector failed"));
         }),
       })
@@ -503,31 +531,38 @@ describe("authorization-aware power events", () => {
     const freshStarted = Deferred.makeUnsafe<boolean>();
     const releaseFresh = Deferred.makeUnsafe<boolean>();
     let requests = 0;
+
     const authorization = {
       state: "authorized",
       userId: "user-1",
       expiresAt: "2099-01-01T00:00:00Z",
     } as const;
+
     const harness = await makeHarness(
       { capturePreference: "enabled", authorization },
       () =>
         Effect.gen(function* () {
           requests += 1;
+
           if (requests === 2) {
             yield* Deferred.succeed(oldStarted, true);
             yield* Deferred.await(releaseOld);
           }
+
           if (requests === 3) {
             yield* Deferred.succeed(freshStarted, true);
             yield* Deferred.await(releaseFresh);
           }
+
           return authorization;
         })
     );
+
     try {
       const pending = Effect.runFork(
         harness.capture.updateAuthorization(authorization, "test-credential")
       );
+
       await Effect.runPromise(Deferred.await(oldStarted));
       await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
       const resume = Effect.runFork(harness.capture.handlePowerEvent("resume"));
@@ -551,29 +586,36 @@ describe("authorization-aware power events", () => {
     const verified = Deferred.makeUnsafe<boolean>();
     let delayed = false;
     let requests = 0;
+
     const authorization = {
       state: "authorized",
       userId: "user-1",
       expiresAt: "2099-01-01T00:00:00Z",
     } as const;
+
     const harness = await makeHarness(
       { capturePreference: "enabled", authorization },
       () =>
         Effect.gen(function* () {
           requests += 1;
+
           if (delayed) {
             yield* Deferred.succeed(started, true);
             yield* Deferred.await(verified);
           }
+
           return authorization;
         })
     );
+
     try {
       await Effect.runPromise(harness.capture.handlePowerEvent("lock-screen"));
       delayed = true;
+
       const unlock = Effect.runFork(
         harness.capture.handlePowerEvent("unlock-screen")
       );
+
       await Effect.runPromise(Deferred.await(started));
       const resume = Effect.runFork(harness.capture.handlePowerEvent("resume"));
       await Effect.runPromise(harness.capture.handlePowerEvent("lock-screen"));
@@ -599,11 +641,13 @@ describe("authorization-aware power events", () => {
     const started = Deferred.makeUnsafe<boolean>();
     const verified = Deferred.makeUnsafe<boolean>();
     let delayed = false;
+
     const authorization = {
       state: "authorized",
       userId: "user-1",
       expiresAt: "2099-01-01T00:00:00Z",
     } as const;
+
     const harness = await makeHarness(
       { capturePreference: "enabled", authorization },
       () =>
@@ -612,19 +656,25 @@ describe("authorization-aware power events", () => {
             yield* Deferred.succeed(started, true);
             yield* Deferred.await(verified);
           }
+
           return authorization;
         })
     );
+
     try {
       await Effect.runPromise(harness.capture.handlePowerEvent("lock-screen"));
       delayed = true;
+
       const unlock = Effect.runFork(
         harness.capture.handlePowerEvent("unlock-screen")
       );
+
       await Effect.runPromise(Deferred.await(started));
+
       const status = await Effect.runPromise(
         harness.capture.updateAuthorization({ state: "signedOut" })
       );
+
       assert.strictEqual(status.authorization, "signedOut");
       await Effect.runPromise(Deferred.succeed(verified, true));
       await Effect.runPromise(Fiber.join(unlock));

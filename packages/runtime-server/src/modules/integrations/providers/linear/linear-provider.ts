@@ -27,6 +27,7 @@ export class LinearProvider extends Context.Service<
             const projects = yield* linearApiClient(credentials).use(
               async (client) => {
                 const projectConnection = await client.projects();
+
                 return projectConnection.nodes.map(({ id, name }) => ({
                   id,
                   name,

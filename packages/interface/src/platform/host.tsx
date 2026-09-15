@@ -22,8 +22,10 @@ export function InterfaceHostProvider({
 
 export const useInterfaceHost = (): InterfaceHost => {
   const host = useContext(InterfaceHostContext);
+
   if (host === null) {
     throw new Error("The interface host has not been provided.");
   }
+
   return host;
 };

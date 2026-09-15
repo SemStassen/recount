@@ -9,6 +9,7 @@ import { TrackerPowerEventsLayer } from "../../src/tracker/power-events.ts";
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
   const { EventEmitter } = await import("node:events");
+
   return {
     ...electron,
     // oxlint-disable-next-line unicorn/prefer-event-target -- Electron exposes an EventEmitter.
@@ -19,12 +20,14 @@ vi.mock(import("electron"), async (importOriginal) => {
 it.live("forwards power events and releases listeners", () =>
   Effect.gen(function* () {
     const events: Array<string> = [];
+
     const names = [
       "suspend",
       "lock-screen",
       "resume",
       "unlock-screen",
     ] as const;
+
     yield* Effect.scoped(
       Effect.gen(function* () {
         yield* TrackerPowerEventsLayer.pipe(
@@ -48,6 +51,7 @@ it.live("forwards power events and releases listeners", () =>
         for (const event of names) {
           powerMonitor.emit(event);
         }
+
         yield* Effect.tryPromise(async () => {
           await vi.waitFor(() => {
             assert.deepStrictEqual(events, [...names]);

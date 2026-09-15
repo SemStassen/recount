@@ -18,6 +18,7 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer(
         (payload) =>
           Effect.gen(function* () {
             const operations = yield* IntegrationOperations;
+
             const command = yield* CreateLinearIntegrationCommand.makeEffect({
               ...payload,
               credentials: Redacted.make(payload.credentials),

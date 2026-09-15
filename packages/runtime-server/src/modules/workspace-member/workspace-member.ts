@@ -6,6 +6,7 @@ export const WorkspaceMemberUsername = Schema.Trimmed.check(
 ).pipe(Schema.brand("WorkspaceMemberUsername"));
 
 export type WorkspaceMember = typeof WorkspaceMember.Type;
+
 export const WorkspaceMember = Schema.Struct({
   id: WorkspaceMemberId,
   userId: UserId,

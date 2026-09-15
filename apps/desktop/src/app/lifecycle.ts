@@ -9,6 +9,7 @@ const failed = (message: string) => (cause: Cause.Cause<unknown>) =>
     if (Cause.hasInterruptsOnly(cause)) {
       return;
     }
+
     yield* Effect.logError(`[desktop] ${message}`, cause);
     yield* Effect.sync(() => {
       dialog.showErrorBox("Recount could not start", message);
@@ -38,6 +39,7 @@ export const dashboardLifecycle = Effect.gen(function* () {
 
   const beforeQuit = (event: Electron.Event) => {
     event.preventDefault();
+
     if (!stopping) {
       stopping = true;
       Effect.runSync(Deferred.succeed(quitting, true));
@@ -74,6 +76,7 @@ export const dashboardLifecycle = Effect.gen(function* () {
     yield* Effect.tryPromise(async () => {
       await app.whenReady();
     });
+
     if (!stopping) {
       yield* openWindow();
     }

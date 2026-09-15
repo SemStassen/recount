@@ -9,18 +9,23 @@ import {
 } from "effect";
 
 const encoder = new TextEncoder();
+
 const decoder = new TextDecoder("utf-8", { fatal: true });
+
 const AES_GCM_IV_LENGTH = 12;
+
 const AES_GCM_TAG_LENGTH = 16;
 
 const decodeBase64 = (value: string): Uint8Array<ArrayBuffer> => {
   const decoded = Encoding.decodeBase64(value);
+
   if (
     Result.isFailure(decoded) ||
     Encoding.encodeBase64(decoded.success) !== value
   ) {
     throw new Error("Value must be canonical base64.");
   }
+
   return Uint8Array.from(decoded.success);
 };
 
@@ -29,6 +34,7 @@ export const EncryptedValue = Schema.Struct({
   iv: Schema.String,
   ciphertext: Schema.String,
 }).pipe(Schema.brand("EncryptedValue"));
+
 export type EncryptedValue = typeof EncryptedValue.Type;
 
 export class EncryptionError extends Schema.TaggedError<EncryptionError>()(
@@ -96,6 +102,7 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
             try: async () => {
               const iv = new Uint8Array(new ArrayBuffer(AES_GCM_IV_LENGTH));
               crypto.getRandomValues(iv);
+
               const ciphertext = await crypto.subtle.encrypt(
                 {
                   name: "AES-GCM",

@@ -15,9 +15,13 @@ import {
 } from "effect/unstable/http";
 
 const args = process.argv.slice(2);
+
 const port = Number(args[args.indexOf("--port") + 1]);
+
 const dataDirectory = args[args.indexOf("--data-dir") + 1];
+
 const mode = process.env.FAKE_SCREENPIPE_MODE ?? "healthy";
+
 const parentPid = process.ppid;
 
 // A timed-out test runner cannot run Effect finalizers. Do not leave its fake
@@ -29,6 +33,7 @@ const parentWatch = setInterval(() => {
     process.exit(1);
   }
 }, 1000);
+
 parentWatch.unref();
 
 if (mode === "exit") {
@@ -59,6 +64,7 @@ const activitySummary = {
 
 const app = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
+
   if (
     request.headers.authorization !== `Bearer ${process.env.SCREENPIPE_API_KEY}`
   ) {
@@ -68,6 +74,7 @@ const app = Effect.gen(function* () {
   if (mode === "unhealthy") {
     return HttpServerResponse.empty({ status: 503 });
   }
+
   return HttpServerResponse.jsonUnsafe(
     request.url.startsWith("/activity-summary") ? activitySummary : {}
   );
@@ -75,6 +82,7 @@ const app = Effect.gen(function* () {
 
 const program = Effect.gen(function* () {
   const path = yield* Path.Path;
+
   const startsPath =
     process.env.FAKE_SCREENPIPE_STARTS_PATH ??
     (process.env.FAKE_SCREENPIPE_MODE === undefined &&
@@ -88,6 +96,7 @@ const program = Effect.gen(function* () {
       flag: "a",
     });
   }
+
   yield* HttpServer.serveEffect(app);
   yield* Effect.never;
 }).pipe(

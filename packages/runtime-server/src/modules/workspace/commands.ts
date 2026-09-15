@@ -12,4 +12,5 @@ export const CreateWorkspaceCommand = Schema.Struct({
   name: Workspace.fields.name,
   slug: Workspace.fields.slug,
 });
+
 export type CreateWorkspaceCommand = typeof CreateWorkspaceCommand.Type;

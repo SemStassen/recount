@@ -26,6 +26,7 @@ const configureNavigationSecurity = (
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     const externalUrl = safeExternalUrl(url);
+
     if (externalUrl !== undefined) {
       launchExternal(externalUrl);
     }
@@ -36,6 +37,7 @@ const configureNavigationSecurity = (
   window.webContents.on("will-navigate", (event, url) => {
     event.preventDefault();
     const externalUrl = safeExternalUrl(url);
+
     if (externalUrl !== undefined) {
       launchExternal(externalUrl);
     }
@@ -67,6 +69,7 @@ const makeMainWindow = Effect.gen(function* () {
   const hasWindow = Effect.sync(
     () => mainWindow !== undefined && !mainWindow.isDestroyed()
   );
+
   const isTrustedSender = (id: number) =>
     Effect.sync(
       () =>
@@ -74,10 +77,12 @@ const makeMainWindow = Effect.gen(function* () {
         !mainWindow.isDestroyed() &&
         mainWindow.webContents.id === id
     );
+
   const open = openings.withPermit(
     Effect.gen(function* () {
       if (mainWindow !== undefined && !mainWindow.isDestroyed()) {
         mainWindow.show();
+
         return;
       }
 

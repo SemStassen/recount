@@ -22,6 +22,7 @@ export const TrackerLayer = Layer.unwrap(
   Effect.gen(function* () {
     const path = yield* Path.Path;
     const dataDirectory = trackerDataDirectory(path, app.getPath("appData"));
+
     const executablePath =
       process.env.SCREENPIPE_EXECUTABLE ??
       nodePath.join(
@@ -32,11 +33,13 @@ export const TrackerLayer = Layer.unwrap(
         process.platform,
         process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
       );
+
     const serverUrl = Schema.decodeUnknownSync(Schema.String)(
       process.env.RECOUNT_SERVER_URL ?? import.meta.env.VITE_SERVER_URL
     );
 
     const storage = TrackerPreferenceStore.layer(dataDirectory);
+
     const coordinator = TrackerCoordinator.layer({
       initiallyLocked: powerMonitor.getSystemIdleState(1) === "locked",
       acquireSession: acquireScreenpipeSession({

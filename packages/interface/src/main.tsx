@@ -31,6 +31,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
 
   useEffect(() => {
     let synchronization: ReturnType<typeof Effect.runFork> | undefined;
+
     if (
       !auth.isPending &&
       host.screenObservation.kind === "supported" &&
@@ -47,6 +48,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
             expiresAt: new Date(auth.data.session.expiresAt).toISOString(),
           }
         : { state: "signedOut" as const };
+
       synchronization = Effect.runFork(
         host.screenObservation.adapter
           .updateAuthorization(authorization)

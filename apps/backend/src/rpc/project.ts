@@ -21,6 +21,7 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
         (payload) =>
           Effect.gen(function* () {
             const commandHandlers = yield* ProjectCommandHandlers;
+
             const command = yield* CreateProjectCommand.makeEffect({
               ...payload,
               name: yield* Schema.decodeEffect(ProjectName)(payload.name),
@@ -45,6 +46,7 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
         (payload) =>
           Effect.gen(function* () {
             const commandHandlers = yield* ProjectCommandHandlers;
+
             const command = yield* UpdateProjectCommand.makeEffect({
               ...payload,
               patch: yield* Schema.decodeEffect(ProjectPatch)(payload.patch),

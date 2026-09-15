@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 
 import { NodeHttpServer } from "@effect/platform-node";
 import { generateUUID } from "@recount/kernel";
-import { Context, Effect, FileSystem, Layer, Path } from "effect";
+import { Context, Effect, FileSystem, Layer, Path, Predicate } from "effect";
 import {
   HttpIncomingMessage,
   HttpRouter,
@@ -43,6 +43,7 @@ export class TrackerServer extends Context.Service<
           );
 
         const shutdown = yield* TrackerShutdown;
+
         const handle = yield* RpcServer.toHttpEffect(TrackerRpcs).pipe(
           Effect.provide(RpcSerialization.layerJson)
         );
@@ -54,7 +55,7 @@ export class TrackerServer extends Context.Service<
           Effect.mapError((cause) => new TrackerTransportError({ cause }))
         );
 
-        if (server.address._tag !== "TcpAddress") {
+        if (!Predicate.isTagged("TcpAddress")(server.address)) {
           return yield* new TrackerTransportError({
             cause: "Tracker did not bind a TCP loopback address.",
           });
@@ -64,9 +65,11 @@ export class TrackerServer extends Context.Service<
           if (request.headers.authorization !== `Bearer ${token}`) {
             return Effect.succeed(HttpServerResponse.empty({ status: 401 }));
           }
+
           if (Number(request.headers["content-length"]) > 1024 * 1024) {
             return Effect.succeed(HttpServerResponse.empty({ status: 413 }));
           }
+
           // Read once under the limit. Parse failures retain their HttpServerError type.
           return request.text.pipe(
             Effect.andThen(handle),
@@ -77,6 +80,7 @@ export class TrackerServer extends Context.Service<
             )
           );
         });
+
         const httpApp = yield* HttpRouter.toHttpEffect(routes);
         yield* server.serve(httpApp);
 
@@ -87,6 +91,7 @@ export class TrackerServer extends Context.Service<
           token,
           pid: process.pid,
         };
+
         yield* Effect.acquireRelease(
           fileSystem
             .writeFileString(descriptorPath, JSON.stringify(descriptor), {

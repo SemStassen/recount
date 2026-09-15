@@ -10,14 +10,18 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
   Effect.gen(function* () {
     const native = yield* ChildProcessSpawner.ChildProcessSpawner;
     const path = yield* Path.Path;
+
     const fixturePath = yield* path.fromFileUrl(
       new URL("../test-fixtures/fake-screenpipe.ts", import.meta.url)
     );
+
     let handle: ChildProcessSpawner.ChildProcessHandle | undefined;
+
     const spawner = ChildProcessSpawner.make((command) =>
       Effect.gen(function* () {
         assert.strictEqual(command._tag, "StandardCommand");
-        if (command._tag !== "StandardCommand") {
+
+        if (!ChildProcess.isStandardCommand(command)) {
           return yield* Effect.die("Expected a single Screenpipe command.");
         }
 
@@ -45,6 +49,7 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
             extendEnv: true,
           })
         );
+
         return handle;
       })
     );
@@ -60,6 +65,7 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
       acquire,
       child: () => {
         assert.ok(handle);
+
         return handle;
       },
     };
@@ -91,6 +97,7 @@ describe("Screenpipe session", () => {
     async () => {
       let watchdogFired = false;
       let watchdog: ReturnType<typeof setTimeout> | undefined;
+
       try {
         await Effect.runPromise(
           Effect.gen(function* () {

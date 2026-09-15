@@ -9,6 +9,7 @@ export const TrackerDescriptor = Schema.Struct({
   token: Schema.String,
   pid: Schema.Number,
 });
+
 export type TrackerDescriptor = typeof TrackerDescriptor.Type;
 
 export const readDescriptor = (

@@ -24,6 +24,7 @@ export class TrackerTransportError extends Schema.TaggedError<TrackerTransportEr
 ) {}
 
 type TrackerProcedures = RpcGroup.Rpcs<typeof TrackerRpcs>;
+
 export type TrackerConnectionShape = {
   readonly [R in TrackerProcedures as R["_tag"]]: (
     payload: Rpc.PayloadConstructor<R>
@@ -95,6 +96,7 @@ export class TrackerConnection extends Context.Service<
               ) {
                 return new TrackerTransportError({ cause });
               }
+
               return cause;
             })
           );

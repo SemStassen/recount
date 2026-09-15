@@ -10,6 +10,7 @@ export const ToastViewport = ToastPrimitive.Viewport;
 export interface ToastProps {
   toast: ToastObject<object>;
 }
+
 export function Toast({ toast }: ToastProps) {
   return (
     <ToastPrimitive.Root toast={toast}>

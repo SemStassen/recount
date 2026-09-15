@@ -30,6 +30,7 @@ const IntegrationCredentialsRow = Schema.Struct({
   integrationId: IntegrationId,
   credentials: Schema.Redacted(EncryptedValue),
 });
+
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
 const ProviderCredentialsJson = Schema.fromJsonString(ProviderCredentials);

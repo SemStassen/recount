@@ -9,7 +9,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
-import { Cause } from "effect";
+import { Cause, Predicate } from "effect";
 import { AsyncResult, Atom } from "effect/unstable/reactivity";
 
 import { useScreenObservationAtoms } from "#/atoms/screen-observation-atoms.ts";
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_app/_ready/observation")({
 const errorMessage = (
   error: ScreenObservationFailedError | ScreenRecordingPermissionRequiredError
 ): string =>
-  error._tag === "platform/ScreenRecordingPermissionRequiredError"
+  Predicate.isTagged("platform/ScreenRecordingPermissionRequiredError")(error)
     ? "Allow screen recording for Recount in your system settings, then try again."
     : "Recount could not complete the screen observation request.";
 
@@ -37,6 +37,7 @@ const actionLabel = (enabled: boolean, waiting: boolean): string => {
   if (waiting) {
     return "Updating...";
   }
+
   return enabled ? "Pause" : "Enable";
 };
 
@@ -44,15 +45,19 @@ const statusMessage = (status: ScreenObservationStatus): string => {
   if (status.capturePreference === "paused") {
     return "Screen Capture is paused. Recorded Activity is available only while capture is running.";
   }
+
   if (status.authorization === "signedOut") {
     return "Screen Capture will resume from this preference after sign-in.";
   }
+
   if (status.collector === "running") {
     return "Screen Capture is running locally on this device.";
   }
+
   if (status.collector === "failed") {
     return "The collector failed. Your enabled preference is still remembered.";
   }
+
   return "Screen Capture is starting.";
 };
 
@@ -62,15 +67,23 @@ const activityErrorMessage = (
     | ScreenObservationAuthorizationRequiredError
     | ScreenObservationHistoryUnavailableError
 ): string => {
-  if (error._tag === "platform/ScreenObservationAuthorizationRequiredError") {
+  if (
+    Predicate.isTagged("platform/ScreenObservationAuthorizationRequiredError")(
+      error
+    )
+  ) {
     return "Sign in to review Recorded Activity.";
   }
+
   if (
-    error._tag === "platform/ScreenObservationHistoryUnavailableError" &&
+    Predicate.isTagged("platform/ScreenObservationHistoryUnavailableError")(
+      error
+    ) &&
     error.reason === "paused"
   ) {
     return "Recorded Activity is unavailable while capture is paused.";
   }
+
   return "The collector could not provide Recorded Activity.";
 };
 
@@ -162,6 +175,7 @@ function ActivityHistoryPanel() {
     ),
     onSuccess: (success) => {
       const summary = success.value;
+
       return (
         <section {...stylex.props(styles.card)}>
           <h2 {...stylex.props(styles.cardTitle)}>Recorded Activity</h2>
@@ -239,10 +253,7 @@ function ObservationError({
         </Button>
       </section>
     ),
-    onDefect: (
-      _defect: unknown,
-      failure: AsyncResult.Failure<unknown, unknown>
-    ) =>
+    onDefect: (_defect, failure: AsyncResult.Failure<unknown, unknown>) =>
       Cause.hasInterruptsOnly(failure.cause) ? (
         <section {...stylex.props(styles.card)}>
           <Button onClick={checkStatus}>Check status</Button>
@@ -263,6 +274,7 @@ function ObservationError({
 
 function RouteComponent() {
   const { screenObservation } = useInterfaceHost();
+
   return (
     <main {...stylex.props(styles.page)}>
       <div {...stylex.props(styles.content)}>

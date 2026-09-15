@@ -15,6 +15,7 @@ const removableDirectories = new Set([
 ]);
 
 const skippedDirectories = new Set([".git"]);
+
 const removableFileSuffixes = new Set([".log", ".tsbuildinfo"]);
 
 const shouldRemoveFile = (name: string) => {
@@ -23,12 +24,14 @@ const shouldRemoveFile = (name: string) => {
       return true;
     }
   }
+
   return false;
 };
 
 const clean = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
   const rootDirectory = yield* path.fromFileUrl(
     new URL("../..", import.meta.url)
   );
@@ -48,14 +51,18 @@ const clean = Effect.gen(function* () {
         Effect.gen(function* () {
           const entryPath = path.join(directory, name);
           const entry = yield* fileSystem.stat(entryPath);
+
           if (entry.type === "Directory") {
             if (skippedDirectories.has(name)) {
               return;
             }
+
             if (removableDirectories.has(name)) {
               yield* removePath(entryPath);
+
               return;
             }
+
             yield* cleanDirectory(entryPath);
           } else if (entry.type === "File" && shouldRemoveFile(name)) {
             yield* removePath(entryPath);

@@ -131,24 +131,28 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
                     case "sign-in": {
                       return yield* mailer.sendSignInOtp({ email, otp });
                     }
+
                     case "email-verification": {
                       return yield* mailer.sendEmailVerificationOtp({
                         email,
                         otp,
                       });
                     }
+
                     case "change-email": {
                       return yield* mailer.sendEmailVerificationOtp({
                         email,
                         otp,
                       });
                     }
+
                     case "forget-password": {
                       return yield* mailer.sendPasswordResetOtp({
                         email,
                         otp,
                       });
                     }
+
                     default: {
                       return yield* new BetterAuthError({
                         cause: `Unsupported OTP type`,

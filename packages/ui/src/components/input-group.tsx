@@ -68,6 +68,7 @@ export function InputGroup({ size = "md", xstyle, ...props }: InputGroupProps) {
 interface InputGroupAddonProps extends React.ComponentProps<"div"> {
   align?: keyof typeof addonAlignStyles;
 }
+
 export function InputGroupAddon({
   align = "inlineStart",
   ...props
@@ -80,6 +81,7 @@ export function InputGroupAddon({
         if (e.target instanceof Element && e.target.closest("button")) {
           return;
         }
+
         e.currentTarget.parentElement?.querySelector("input")?.focus();
       }}
       {...props}
