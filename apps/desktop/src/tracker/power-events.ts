@@ -1,12 +1,12 @@
 import { Effect, Layer } from "effect";
 import { powerMonitor } from "electron";
 
-import { TrackerCapture } from "./capture.ts";
+import { TrackerCoordinator } from "./coordinator.ts";
 
 /** Applies sleep and screen-lock events to capture eligibility for the tracker lifetime. */
 export const TrackerPowerEventsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
-    const capture = yield* TrackerCapture;
+    const coordinator = yield* TrackerCoordinator;
     const scope = yield* Effect.scope;
     const run = (effect: Effect.Effect<unknown, unknown>) => {
       Effect.runFork(
@@ -18,29 +18,34 @@ export const TrackerPowerEventsLayer = Layer.effectDiscard(
         )
       );
     };
+
     const suspend = () => {
-      run(capture.handlePowerEvent("suspend"));
+      run(coordinator.handlePowerEvent("suspend"));
     };
     const lock = () => {
-      run(capture.handlePowerEvent("lock-screen"));
+      run(coordinator.handlePowerEvent("lock-screen"));
     };
     const resume = () => {
-      run(capture.handlePowerEvent("resume"));
+      run(coordinator.handlePowerEvent("resume"));
     };
     const unlock = () => {
-      run(capture.handlePowerEvent("unlock-screen"));
+      run(coordinator.handlePowerEvent("unlock-screen"));
     };
-    powerMonitor.on("suspend", suspend);
-    powerMonitor.on("lock-screen", lock);
-    powerMonitor.on("resume", resume);
-    powerMonitor.on("unlock-screen", unlock);
-    yield* Effect.addFinalizer(() =>
+
+    yield* Effect.acquireRelease(
       Effect.sync(() => {
-        powerMonitor.removeListener("suspend", suspend);
-        powerMonitor.removeListener("lock-screen", lock);
-        powerMonitor.removeListener("resume", resume);
-        powerMonitor.removeListener("unlock-screen", unlock);
-      })
+        powerMonitor.on("suspend", suspend);
+        powerMonitor.on("lock-screen", lock);
+        powerMonitor.on("resume", resume);
+        powerMonitor.on("unlock-screen", unlock);
+      }),
+      () =>
+        Effect.sync(() => {
+          powerMonitor.removeListener("suspend", suspend);
+          powerMonitor.removeListener("lock-screen", lock);
+          powerMonitor.removeListener("resume", resume);
+          powerMonitor.removeListener("unlock-screen", unlock);
+        })
     );
   })
 );

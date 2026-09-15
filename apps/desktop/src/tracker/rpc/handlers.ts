@@ -6,8 +6,8 @@ import {
 import { Effect } from "effect";
 
 import { TrackerRpcs } from "../../connection/protocol.ts";
-import { TrackerCapture } from "../capture.ts";
-import type { TrackerError } from "../capture.ts";
+import { TrackerCoordinator } from "../coordinator.ts";
+import type { TrackerError } from "../coordinator.ts";
 import { TrackerShutdown } from "./shutdown.ts";
 
 const historyError = (error: TrackerError) => {
@@ -44,20 +44,22 @@ const recover = <A, E>(operation: Effect.Effect<A, E>) =>
 
 export const TrackerRpcHandlersLayer = TrackerRpcs.toLayer(
   Effect.gen(function* () {
-    const capture = yield* TrackerCapture;
+    const coordinator = yield* TrackerCoordinator;
     const shutdown = yield* TrackerShutdown;
 
     return {
-      getStatus: () => recover(capture.getStatus),
+      getStatus: () => recover(coordinator.getStatus),
       setCapturePreference: ({ preference }) =>
-        recover(capture.setCapturePreference(preference)),
+        recover(coordinator.setCapturePreference(preference)),
       updateAuthorization: ({ authorization: state, credential }) =>
-        recover(capture.updateAuthorization(state, credential)),
-      retryCollector: () => recover(capture.retryCollector),
+        recover(coordinator.updateAuthorization(state, credential)),
+      retryCollector: () => recover(coordinator.retryCollector),
       getActivitySummary: ({ query }) =>
-        capture.getActivitySummary(query).pipe(Effect.mapError(historyError)),
+        coordinator
+          .getActivitySummary(query)
+          .pipe(Effect.mapError(historyError)),
       shutdown: () =>
-        recover(capture.shutdown).pipe(Effect.andThen(shutdown.request)),
+        recover(coordinator.shutdown).pipe(Effect.andThen(shutdown.request)),
     };
   })
 );

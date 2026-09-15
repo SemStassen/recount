@@ -1,10 +1,10 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Context, Effect, Layer, Path } from "effect";
+import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
-import { ScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
+import { acquireScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
 
 const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
   Effect.gen(function* () {
@@ -20,6 +20,7 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
         if (command._tag !== "StandardCommand") {
           return yield* Effect.die("Expected a single Screenpipe command.");
         }
+
         assert.strictEqual(command.command, process.execPath);
         const port = command.args.at(2);
         assert.ok(port !== undefined && Number(port) > 0);
@@ -47,18 +48,16 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
         return handle;
       })
     );
-    const layer = ScreenpipeSession.layer({
+
+    const acquire = acquireScreenpipeSession({
       executablePath: process.execPath,
       dataDirectory: "/test/screenpipe",
     }).pipe(
-      Layer.provide(
-        Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner)
-      )
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner)
     );
+
     return {
-      acquire: Layer.build(layer).pipe(
-        Effect.map((context) => Context.get(context, ScreenpipeSession))
-      ),
+      acquire,
       child: () => {
         assert.ok(handle);
         return handle;

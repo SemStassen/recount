@@ -4,8 +4,7 @@ import { Context, Effect, FileSystem, Layer } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
 import { TrackerConnection } from "../../../src/connection/client.ts";
-import { TrackerCapture } from "../../../src/tracker/capture.ts";
-import type { TrackerCaptureShape } from "../../../src/tracker/capture.ts";
+import { TrackerCoordinator } from "../../../src/tracker/coordinator.ts";
 import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
 import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
@@ -17,7 +16,7 @@ const status = {
   historyAvailability: "available",
 } as const;
 
-const capture = {
+const coordinator = TrackerCoordinator.of({
   handlePowerEvent: () => Effect.void,
   getStatus: Effect.succeed(status),
   setCapturePreference: () => Effect.succeed(status),
@@ -25,7 +24,7 @@ const capture = {
   retryCollector: Effect.succeed(status),
   getActivitySummary: () => Effect.succeed({ apps: [] }),
   shutdown: Effect.void,
-} satisfies TrackerCaptureShape;
+});
 
 describe("tracker local transport", () => {
   it.effect(
@@ -39,7 +38,7 @@ describe("tracker local transport", () => {
         yield* TrackerServer.layer(dataDirectory).pipe(
           Layer.provide(TrackerRpcHandlersLayer),
           Layer.provide(TrackerShutdown.layer),
-          Layer.provide(Layer.succeed(TrackerCapture, capture)),
+          Layer.provide(Layer.succeed(TrackerCoordinator, coordinator)),
           Layer.build,
           Effect.map((serverContext) =>
             Context.get(serverContext, TrackerServer)
@@ -62,6 +61,7 @@ describe("tracker local transport", () => {
         Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
       )
   );
+
   it.effect("rediscovers the tracker after its port and token change", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -76,7 +76,7 @@ describe("tracker local transport", () => {
         yield* TrackerServer.layer(dataDirectory).pipe(
           Layer.provide(TrackerRpcHandlersLayer),
           Layer.provide(TrackerShutdown.layer),
-          Layer.provide(Layer.succeed(TrackerCapture, capture)),
+          Layer.provide(Layer.succeed(TrackerCoordinator, coordinator)),
           Layer.build,
           Effect.map((serverContext) =>
             Context.get(serverContext, TrackerServer)

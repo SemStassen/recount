@@ -3,8 +3,8 @@ import { Effect, Layer } from "effect";
 import { powerMonitor } from "electron";
 import { vi } from "vite-plus/test";
 
-import { TrackerCapture } from "./capture.ts";
-import { TrackerPowerEventsLayer } from "./power-events.ts";
+import { TrackerCoordinator } from "../../src/tracker/coordinator.ts";
+import { TrackerPowerEventsLayer } from "../../src/tracker/power-events.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
@@ -29,7 +29,7 @@ it.live("forwards power events and releases listeners", () =>
       Effect.gen(function* () {
         yield* TrackerPowerEventsLayer.pipe(
           Layer.provide(
-            Layer.succeed(TrackerCapture, {
+            Layer.succeed(TrackerCoordinator, {
               handlePowerEvent: (event) =>
                 Effect.sync(() => {
                   events.push(event);
@@ -44,6 +44,7 @@ it.live("forwards power events and releases listeners", () =>
           ),
           Layer.build
         );
+
         for (const event of names) {
           powerMonitor.emit(event);
         }
@@ -54,6 +55,7 @@ it.live("forwards power events and releases listeners", () =>
         });
       })
     );
+
     for (const event of names) {
       assert.strictEqual(powerMonitor.listenerCount(event), 0);
     }

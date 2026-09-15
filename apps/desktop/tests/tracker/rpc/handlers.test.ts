@@ -8,12 +8,12 @@ import {
   HttpClientRequest,
 } from "effect/unstable/http";
 
+import { TrackerConnection } from "../../../src/connection/client.ts";
+import { readDescriptor } from "../../../src/connection/discovery.ts";
 import {
-  readDescriptor,
-  TrackerConnection,
-} from "../../../src/connection/client.ts";
-import { TrackerError, TrackerCapture } from "../../../src/tracker/capture.ts";
-import type { TrackerCaptureShape } from "../../../src/tracker/capture.ts";
+  TrackerError,
+  TrackerCoordinator,
+} from "../../../src/tracker/coordinator.ts";
 import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
 import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
@@ -31,8 +31,9 @@ const setup = Effect.gen(function* () {
   const directory = yield* fs.makeTempDirectoryScoped({
     prefix: "recount-rpc-",
   });
+
   let mutations = 0;
-  const capture = {
+  const coordinator = TrackerCoordinator.of({
     handlePowerEvent: () => Effect.void,
     getStatus: Effect.succeed(status),
     setCapturePreference: () =>
@@ -45,18 +46,21 @@ const setup = Effect.gen(function* () {
     getActivitySummary: () =>
       Effect.fail(new TrackerError({ reason: "authorizationRequired" })),
     shutdown: Effect.void,
-  } satisfies TrackerCaptureShape;
+  });
+
   yield* TrackerServer.layer(directory).pipe(
     Layer.provide(TrackerRpcHandlersLayer),
     Layer.provide(TrackerShutdown.layer),
-    Layer.provide(Layer.succeed(TrackerCapture, capture)),
+    Layer.provide(Layer.succeed(TrackerCoordinator, coordinator)),
     Layer.build,
     Effect.map((context) => Context.get(context, TrackerServer))
   );
+
   const descriptor = yield* readDescriptor(
     fs,
     path.join(directory, "tracker.json")
   );
+
   const http = yield* HttpClient.HttpClient;
   const request = (token: string, tag = "getStatus", payload: unknown = null) =>
     http.execute(
@@ -67,7 +71,9 @@ const setup = Effect.gen(function* () {
         ])
       )
     );
+
   const context = yield* Layer.build(TrackerConnection.layer(directory));
+
   return {
     http,
     url: `http://127.0.0.1:${descriptor.port}`,
@@ -77,6 +83,7 @@ const setup = Effect.gen(function* () {
     mutations: () => mutations,
   };
 });
+
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
 describe("tracker Effect RPC", () => {

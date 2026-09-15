@@ -18,6 +18,7 @@ const generateTypes = Effect.gen(function* () {
         )
       )
     );
+
   if (spec["x-recount-screenpipe-snapshot-revision"] !== snapshotRevision) {
     yield* Effect.fail(
       new Error(
@@ -25,6 +26,7 @@ const generateTypes = Effect.gen(function* () {
       )
     );
   }
+
   // Upstream route aliases share operation IDs. Use unique method/path IDs.
   if (!isRecord(spec.paths)) {
     yield* Effect.fail(new Error("OpenAPI snapshot has no paths."));
@@ -51,6 +53,7 @@ const generateTypes = Effect.gen(function* () {
       }
     }
   }
+
   const types = yield* Effect.tryPromise(async () =>
     astToString(await openapiTS(JSON.stringify({ ...spec, paths })))
   );
@@ -58,6 +61,7 @@ const generateTypes = Effect.gen(function* () {
     import.meta.dirname,
     "../../src/tracker/screenpipe/generated/api.gen.ts"
   );
+
   const contents = `/* oxlint-disable unicorn/no-abusive-eslint-disable */\n/* oxlint-disable */\n// oxfmt-ignore-file\n/**\n * Generated from apps/desktop/src/tracker/screenpipe/generated/openapi.json. Do not edit.\n * Run vp run @recount/desktop#generate-screenpipe-types to regenerate.\n */\n${types}`;
   const previous = (yield* fileSystem.exists(outputPath))
     ? yield* fileSystem.readFileString(outputPath)
@@ -65,6 +69,7 @@ const generateTypes = Effect.gen(function* () {
   if (previous !== contents) {
     yield* fileSystem.writeFileString(outputPath, contents);
   }
+
   yield* Effect.log(`Generated Screenpipe API types at ${outputPath}.`);
 });
 

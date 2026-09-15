@@ -3,15 +3,16 @@ import { NodeServices } from "@effect/platform-node";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
-import { TrackerCapture } from "../../../src/tracker/capture.ts";
+import { TrackerCoordinator } from "../../../src/tracker/coordinator.ts";
+import { TrackerPreferenceStore } from "../../../src/tracker/preference-store.ts";
 import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
 import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
-import { ScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
-import { TrackerStateStore } from "../../../src/tracker/state-store.ts";
+import { acquireScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
 import { testAuthorization } from "./authorization.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
+
 await Effect.runPromise(
   Effect.gen(function* () {
     const dataDirectory = Schema.decodeUnknownSync(Schema.String)(
@@ -21,20 +22,19 @@ await Effect.runPromise(
       process.env.SCREENPIPE_EXECUTABLE
     );
     const path = yield* Path.Path;
-    const captureLayer = TrackerCapture.layer({
-      makeSession: () =>
-        ScreenpipeSession.layer({
-          executablePath,
-          dataDirectory: path.join(dataDirectory, "screenpipe"),
-        }).pipe(Layer.provide(dependencies)),
+    const coordinatorLayer = TrackerCoordinator.layer({
+      acquireSession: acquireScreenpipeSession({
+        executablePath,
+        dataDirectory: path.join(dataDirectory, "screenpipe"),
+      }).pipe(Effect.provide(dependencies)),
     }).pipe(
-      Layer.provide(TrackerStateStore.layer(dataDirectory)),
+      Layer.provide(TrackerPreferenceStore.layer(dataDirectory)),
       Layer.provide(testAuthorization())
     );
     const server = yield* TrackerServer.layer(dataDirectory).pipe(
       Layer.provide(TrackerRpcHandlersLayer),
       Layer.provide(TrackerShutdown.layer),
-      Layer.provide(captureLayer),
+      Layer.provide(coordinatorLayer),
       Layer.build,
       Effect.map((context) => Context.get(context, TrackerServer))
     );
