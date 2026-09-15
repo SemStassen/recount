@@ -7,20 +7,20 @@ export const ProjectName = Schema.Trimmed.check(Schema.isMinLength(1)).pipe(
 
 export type ProjectName = typeof ProjectName;
 
-export type Project = typeof Project.Type;
-
 export const Project = Schema.Struct({
   id: ProjectId,
   name: ProjectName,
   isBillable: Schema.Boolean,
 });
 
-export type ProjectPatch = typeof ProjectPatch.Type;
+export type Project = typeof Project.Type;
 
 export const ProjectPatch = Schema.Struct({
   name: Schema.optionalKey(Project.fields.name),
   isBillable: Schema.optionalKey(Project.fields.isBillable),
 });
+
+export type ProjectPatch = typeof ProjectPatch.Type;
 
 export function updateProject(project: Project, patch: ProjectPatch): Project {
   return Project.make({

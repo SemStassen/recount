@@ -5,8 +5,8 @@ const LinearCredentialsValue = Schema.Struct({
   apiKey: Schema.NonEmptyString,
 });
 
-export type LinearCredentials = typeof LinearCredentials.Type;
-
 export const LinearCredentials = Schema.RedactedFromValue(
   LinearCredentialsValue
 );
+
+export type LinearCredentials = typeof LinearCredentials.Type;
