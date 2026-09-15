@@ -42,7 +42,7 @@ const actionLabel = (enabled: boolean, waiting: boolean): string => {
 
 const statusMessage = (status: ScreenObservationStatus): string => {
   if (status.capturePreference === "paused") {
-    return "Screen Capture is paused. Recorded Activity is temporarily unavailable in this MVP.";
+    return "Screen Capture is paused. Recorded Activity is available only while capture is running.";
   }
   if (status.authorization === "signedOut") {
     return "Screen Capture will resume from this preference after sign-in.";
@@ -69,7 +69,7 @@ const activityErrorMessage = (
     error._tag === "platform/ScreenObservationHistoryUnavailableError" &&
     error.reason === "paused"
   ) {
-    return "Recorded Activity is temporarily unavailable while paused in this MVP.";
+    return "Recorded Activity is unavailable while capture is paused.";
   }
   return "The collector could not provide Recorded Activity.";
 };

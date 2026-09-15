@@ -2,13 +2,15 @@ import {
   ActivitySummaryQuery,
   CapturePreference,
   ScreenObservationAuthorization,
+  ScreenObservationFailedError,
+  ScreenObservationAuthorizationRequiredError,
+  ScreenObservationHistoryUnavailableError,
+  ScreenRecordingPermissionRequiredError,
 } from "@recount/interface/platform";
 import { Effect, Schema } from "effect";
 
-import type {
-  TrackerConnectionService,
-  TrackerTransportError,
-} from "../../tracker/transport.ts";
+import { TrackerTransportError } from "../../connection/client.ts";
+import type { TrackerConnectionShape } from "../../connection/client.ts";
 import { screenObservationIpc } from "./ipc-contract.ts";
 
 const failedReply = {
@@ -16,19 +18,48 @@ const failedReply = {
   error: { _tag: "platform/ScreenObservationFailedError" },
 } as const;
 
-const recoverTransport = <A, R>(
+const observationError = Schema.Union([
+  ScreenObservationFailedError,
+  ScreenObservationAuthorizationRequiredError,
+  ScreenObservationHistoryUnavailableError,
+  ScreenRecordingPermissionRequiredError,
+]);
+
+const recoverTransport = <A, E extends typeof observationError.Type, R>(
   message: string,
-  operation: Effect.Effect<A, TrackerTransportError, R>
-): Effect.Effect<A | typeof failedReply, never, R> =>
+  operation: Effect.Effect<A, E | TrackerTransportError, R>
+) =>
   operation.pipe(
-    Effect.catchTag("desktop/TrackerTransportError", (cause) =>
-      Effect.logError(message, cause).pipe(Effect.as(failedReply))
-    )
+    Effect.map((value) => ({ ok: true as const, value })),
+    Effect.matchEffect({
+      onSuccess: Effect.succeed,
+      onFailure: (
+        error
+      ): Effect.Effect<
+        | typeof failedReply
+        | {
+            readonly ok: false;
+            readonly error: typeof observationError.Encoded;
+          }
+      > => {
+        if (error instanceof TrackerTransportError) {
+          return Effect.logError(message, error).pipe(Effect.as(failedReply));
+        }
+        return Effect.succeed({
+          ok: false as const,
+          error: Schema.encodeSync(observationError)(error),
+        });
+      },
+    })
   );
 
 /** Validates renderer payloads and proxies them to the independent tracker. */
 export const createScreenObservationIpcHandlers = (
-  tracker: TrackerConnectionService
+  tracker: TrackerConnectionShape,
+  sessionCredential: Effect.Effect<
+    string | undefined,
+    TrackerTransportError
+  > = Effect.succeed("")
 ) => ({
   [screenObservationIpc.getActivitySummary]: (query: unknown = {}) =>
     recoverTransport(
@@ -36,22 +67,19 @@ export const createScreenObservationIpcHandlers = (
       Schema.decodeUnknownEffect(ActivitySummaryQuery)(query).pipe(
         Effect.orDie,
         Effect.flatMap((decoded) =>
-          tracker.call({
-            method: "getActivitySummary",
-            payload: { query: decoded },
-          })
+          tracker.getActivitySummary({ query: decoded })
         )
       )
     ),
   [screenObservationIpc.getStatus]: () =>
     recoverTransport(
       "[desktop] tracker status request failed.",
-      tracker.call({ method: "getStatus", payload: {} })
+      tracker.getStatus()
     ),
   [screenObservationIpc.retryCollector]: () =>
     recoverTransport(
       "[desktop] tracker retry request failed.",
-      tracker.call({ method: "retryCollector", payload: {} })
+      tracker.retryCollector()
     ),
   [screenObservationIpc.setCapturePreference]: (preference: unknown) =>
     recoverTransport(
@@ -59,10 +87,7 @@ export const createScreenObservationIpcHandlers = (
       Schema.decodeUnknownEffect(CapturePreference)(preference).pipe(
         Effect.orDie,
         Effect.flatMap((decoded) =>
-          tracker.call({
-            method: "setCapturePreference",
-            payload: { preference: decoded },
-          })
+          tracker.setCapturePreference({ preference: decoded })
         )
       )
     ),
@@ -74,9 +99,17 @@ export const createScreenObservationIpcHandlers = (
       ).pipe(
         Effect.orDie,
         Effect.flatMap((decoded) =>
-          tracker.call({
-            method: "updateAuthorization",
-            payload: { authorization: decoded },
+          Effect.gen(function* () {
+            const credential =
+              decoded.state === "authorized"
+                ? yield* sessionCredential
+                : undefined;
+            return yield* tracker.updateAuthorization({
+              authorization: decoded,
+              ...(credential === undefined || credential === ""
+                ? {}
+                : { credential }),
+            });
           })
         )
       )

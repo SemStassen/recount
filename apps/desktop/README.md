@@ -1,23 +1,68 @@
 # Recount Desktop
 
-The desktop package contains two independently scoped runtimes under one application package:
+One workspace package contains two independently running Electron runtimes:
 
-- `src/app` owns Electron, the window, renderer, preload, and renderer IPC.
-- `src/tracker` owns capture preference, authorization, Screenpipe, and its authenticated loopback transport.
+- `src/main.ts` selects the process role: dashboard by default, tracker with `--tracker` or a macOS login launch.
+- `src/app` owns the dashboard, renderer, preload, and renderer IPC.
+- `src/tracker` owns capture, authorization, recorded history, and the tray. Its files are organized by responsibility (see below).
+- `src/connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after tracker restarts, and descriptor version 2 rejects the earlier custom protocol.
+- `packages/interface/src/platform/screen-observation.ts` owns the browser-safe operations, results, and errors required by the UI, exported through `@recount/interface/platform`. Desktop supplies the implementation; its local protocol reuses these schemas directly.
 
-Closing the app unregisters Electron IPC and closes the window without stopping the tracker. The app reconnects to the tracker's user-local socket; it does not start capture or own Screenpipe.
+The processes retain separate Electron profiles and singleton locks. Closing, quitting, or crashing the dashboard leaves tracking running. The tracker tray offers **Quit Recount Completely**. Launching the dashboard from the tray starts another process from this same package.
 
-Run both runtimes with `vp run @recount/desktop#dev`. They can also run independently with `vp run @recount/desktop#dev:app` and `vp run @recount/desktop#dev:tracker`. Use `vp run @recount/desktop#stop-tracker` for a complete tracker stop.
+## Tracker structure
 
-## Tracker lifetime
+```text
+src/tracker/
+  main.ts             Electron startup, singleton ownership, and process exit
+  composition.ts      Configuration and layer wiring
+  capture.ts          Capture eligibility, session lifetime, recovery, and history access
+  authorization.ts    Credential verification, encrypted persistence, and refresh
+  state-store.ts      Atomic tracker state persistence and preference restoration
+  tray.ts             Status menu, login toggle, and dashboard launch
+  power-events.ts     Suspend, lock, resume, and unlock handling
+  stop.ts             Command-line client for requesting a complete stop
+  rpc/
+    server.ts         Authenticated loopback server and discovery file
+    handlers.ts       Request dispatch and caller-facing error translation
+    shutdown.ts       Wait for the shutdown response before process exit
+  screenpipe/
+    session.ts        One owned Screenpipe process and its readiness/lifetime
+    client.ts         Screenpipe health and activity queries
+```
 
-The tracker stores Capture Preference and a non-secret authorization lease independently of Workspace selection. Its random IPC bearer token is separate from User authorization.
+Tray controls and RPC handlers call `TrackerCapture`; power events suspend capture and refresh authorization before resuming. `TrackerAuthorization` verifies credentials before updating capture authorization. `TrackerStateStore` restores the persisted preference but always returns signed-out authorization; the saved authorization snapshot cannot grant capture access on restart. `composition.ts` only configures and connects these layers.
 
-`ScreenpipeSession` and `ScreenpipeClient` belong to a shorter capture-session lifetime. An enabled Capture Preference plus current User authorization builds a fresh session scope; pausing capture or revoking authorization closes that scope. Closing a session requests graceful process termination, then forces termination after three seconds if Screenpipe has not exited.
+Tests sit alongside the responsibility they exercise. The process lifecycle test uses `test-fixtures/tracker-host.ts`, a headless host with fake authorization; the opt-in smoke test exercises the pinned Screenpipe executable.
 
-The tracker chooses a port and token, builds its authenticated client layer in the same scope, validates Screenpipe's complete activity-summary response, and maps it to the small host interface before crossing the validated IPC bridge.
+## Development and builds
 
-See the [Screenpipe build and API pipeline](scripts/screenpipe/README.md) for native build commands, generated types, and the approved licensing boundary.
+- `vp run @recount/desktop#dev` builds both runtimes, then starts the dashboard dev server and the independent tracker.
+- `vp run @recount/desktop#dev:app` starts only the dashboard dev server.
+- `vp run @recount/desktop#dev:tracker` builds and starts only the tracker.
+- `vp run @recount/desktop#start:tracker` starts an already built tracker with `electron . --tracker`.
+- `vp run @recount/desktop#stop-tracker` asks the tracker to stop.
+- `vp run @recount/desktop#build-screenpipe` builds the approved native snapshot separately.
+- `vp run @recount/desktop#build` builds the renderer/dashboard in `dist` and `dist-electron`, and the tracker in `dist-tracker`.
+- `vp run @recount/desktop#test` runs both runtimes' tests; actual capture requires explicit `RUN_SCREENPIPE_SMOKE=1` opt-in.
+
+The renderer requests authorization synchronization. The dashboard main process reads the HTTP-only session cookie from Electron, and the tracker verifies it with the configured backend. Renderer-supplied identity and expiry are never authority.
+
+## Ownership
+
+The Electron singleton lock is held until cleanup finishes. Capture preference is persisted independently of process state. Pause and sign-out stop capture even if saving fails; shutdown rejects subsequent mutations. Collector failures receive at most three automatic attempts, spaced one, two, and three seconds apart, until a user preference change or explicit retry resets the budget. Suspend and lock stop capture without changing preference. Resume/unlock first refresh authorization and re-evaluate eligibility.
+
+Recorded Activity is queried through the running Screenpipe HTTP API. Pausing capture stops Screenpipe and temporarily makes history unavailable; sign-out also blocks access. Recount does not read the Screenpipe database directly. Keeping queries available while capture is paused is deferred to a future change in the pinned Screenpipe fork.
+
+The tracker starts signed out until its own backend session check succeeds. Session credentials arrive from the dashboard main process over authenticated loopback IPC and are persisted with Electron `safeStorage`. Plaintext fallback storage is rejected. Verification runs at launch, once per minute, and on resume. Temporary verification failures preserve an existing authorization only until its verified expiry. Confirmed invalidation stops capture and removes credentials. `RECOUNT_SERVER_URL` overrides the backend URL compiled from the desktop Vite env.
+
+Data lives under Electron's app-data directory in `Recount` (macOS retains the existing Application Support location). `RECOUNT_DESKTOP_DATA_DIR` isolates data and the tracker Electron profile for tests. Windows/Linux installations using the earlier experimental paths must migrate their data explicitly. The tracker and dashboard never share a Chromium profile.
+
+## Distribution work still required
+
+Package the renderer, launcher, and tracker as one versioned product. Both process roles use the same executable; Windows login registration passes `--tracker`, and macOS login launches select tracker mode. A separate dashboard executable configuration is unnecessary. The native collector belongs at `screenpipe/<platform>/screenpipe[.exe]` under Electron's resources path.
+
+The login toggle is enabled only in packaged macOS/Windows builds. Linux login registration, signed helper identities, OS-disabled background execution, coordinated updates/uninstall, and crash-safe native process-tree supervision remain distribution requirements. Graceful scope cleanup does not cover SIGKILL.
 
 ## Screenpipe authentication and security
 

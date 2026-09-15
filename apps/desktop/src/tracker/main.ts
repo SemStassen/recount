@@ -1,67 +1,61 @@
-import { NodeServices } from "@effect/platform-node";
-import { Effect, Layer, Path } from "effect";
-import { FetchHttpClient } from "effect/unstable/http";
+import nodePath from "node:path";
 
-import { createTrackerController } from "./controller.ts";
-import { trackerDataDirectory } from "./paths.ts";
-import { ScreenpipeSession } from "./screenpipe/session.ts";
-import { makeTrackerStorage } from "./storage.ts";
-import { makeTrackerServer } from "./transport.ts";
+import { Deferred, Effect } from "effect";
+import { app } from "electron";
 
-const waitForTerminationSignal = Effect.callback<boolean>((resume) => {
-  const terminate = () => {
-    resume(Effect.succeed(true));
+import { TrackerLayer } from "./composition.ts";
+import { TrackerServer } from "./rpc/server.ts";
+
+app.setName("Recount Tracker");
+// Separate Electron profiles give tracker and dashboard independent singleton locks.
+app.setPath(
+  "userData",
+  process.env.RECOUNT_DESKTOP_DATA_DIR === undefined
+    ? nodePath.join(app.getPath("appData"), "Recount Tracker")
+    : nodePath.join(process.env.RECOUNT_DESKTOP_DATA_DIR, "electron-profile")
+);
+const singleton = app.requestSingleInstanceLock();
+if (singleton) {
+  const stopping = Deferred.makeUnsafe<boolean>();
+  const quit = (event: Electron.Event) => {
+    event.preventDefault();
+    Effect.runSync(Deferred.succeed(stopping, true));
   };
-  process.once("SIGINT", terminate);
-  process.once("SIGTERM", terminate);
-  return Effect.sync(() => {
-    process.removeListener("SIGINT", terminate);
-    process.removeListener("SIGTERM", terminate);
+  const terminate = () => {
+    Effect.runSync(Deferred.succeed(stopping, true));
+  };
+  app.on("before-quit", quit);
+  app.on("window-all-closed", () => {
+    /* The tracker intentionally has no window. */
   });
-});
-
-const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
-
-const tracker = Effect.scoped(
-  Effect.gen(function* () {
-    const path = yield* Path.Path;
-    const dataDirectory = trackerDataDirectory(path);
-    const executablePath =
-      process.env.SCREENPIPE_EXECUTABLE ??
-      path.join(
-        process.cwd(),
-        "resources",
-        "screenpipe",
-        process.platform,
-        process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
-      );
-    const storage = yield* makeTrackerStorage(dataDirectory);
-    const server = yield* makeTrackerServer({
-      dataDirectory,
-      controller: createTrackerController({
-        ...storage,
-        makeSession: () =>
-          ScreenpipeSession.layer({
-            executablePath,
-            dataDirectory: path.join(dataDirectory, "screenpipe"),
-          }).pipe(Layer.provide(dependencies)),
-      }),
+  process.on("SIGTERM", terminate);
+  process.on("SIGINT", terminate);
+  const program = Effect.gen(function* () {
+    yield* Effect.tryPromise(async () => {
+      await app.whenReady();
     });
-    yield* server.shutdownRequested.pipe(
-      Effect.raceFirst(waitForTerminationSignal)
-    );
-  })
-);
-
-await Effect.runPromise(
-  tracker.pipe(
-    Effect.provide(dependencies),
-    Effect.catchTag("desktop/TrackerAlreadyRunningError", () =>
-      Effect.logInfo("[tracker] an instance is already running.")
-    ),
-    Effect.catchCause((cause) =>
-      Effect.logError("[tracker] terminated unexpectedly.", cause)
+    app.dock?.hide();
+    yield* Effect.gen(function* () {
+      const server = yield* TrackerServer;
+      yield* server.shutdownRequested.pipe(
+        Effect.raceFirst(Deferred.await(stopping))
+      );
+    }).pipe(Effect.provide(TrackerLayer));
+  }).pipe(Effect.scoped);
+  Effect.runFork(
+    program.pipe(
+      Effect.exit,
+      Effect.flatMap((exit) =>
+        Effect.sync(() => {
+          if (exit._tag === "Failure") {
+            console.error("[tracker] terminated unexpectedly", exit.cause);
+          }
+          app.removeListener("before-quit", quit);
+          app.exit(exit._tag === "Success" ? 0 : 1);
+        })
+      )
     )
-  )
-);
-process.exitCode = 0;
+  );
+} else {
+  app.exit(0);
+}

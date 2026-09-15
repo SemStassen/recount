@@ -1,7 +1,10 @@
-import { Context, Effect, Layer } from "effect";
-import { ipcMain } from "electron";
+import { Context, Effect, Layer, Schema } from "effect";
+import { ipcMain, session } from "electron";
 
-import { TrackerConnection } from "../tracker/transport.ts";
+import {
+  TrackerTransportError,
+  TrackerConnection,
+} from "../connection/client.ts";
 import { MainWindow } from "./main-window.ts";
 import { createScreenObservationIpcHandlers } from "./screen-observation/ipc.ts";
 
@@ -29,7 +32,27 @@ export class DesktopIpc extends Context.Service<
       const handlers: Record<
         string,
         (...args: Array<unknown>) => Effect.Effect<unknown>
-      > = createScreenObservationIpcHandlers(tracker);
+      > = createScreenObservationIpcHandlers(
+        tracker,
+        Effect.tryPromise({
+          try: async () => {
+            const cookies = await session.defaultSession.cookies.get({
+              url: Schema.decodeUnknownSync(Schema.String)(
+                import.meta.env.VITE_SERVER_URL
+              ),
+            });
+            const cookie = cookies.find(
+              (value) =>
+                value.name === "recount.session_token" ||
+                value.name === "__Secure-recount.session_token"
+            );
+            return cookie === undefined
+              ? undefined
+              : `${cookie.name}=${cookie.value}`;
+          },
+          catch: (cause) => new TrackerTransportError({ cause }),
+        })
+      );
       for (const [channel, handler] of Object.entries(handlers)) {
         yield* Effect.sync(() => {
           ipcMain.handle(

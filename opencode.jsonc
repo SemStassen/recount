@@ -22,6 +22,16 @@
     "overseer": {
       "repository": "https://github.com/dmmulroy/overseer",
     },
+    // Desktop references
+    "element": {
+      "repository": "https://github.com/element-hq/element-web",
+    },
+    "octo": {
+      "repository": "https://github.com/Mininglamp-OSS/octo-web",
+    },
+    "tailscale": {
+      "repository": "https://github.com/tailscale/tailscale",
+    },
     // Structure references
     "medusa": {
       "repository": "https://github.com/medusajs/medusa",

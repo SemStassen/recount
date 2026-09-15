@@ -1,0 +1,38 @@
+# EARLY and Rize capture lifecycle
+
+Investigated 2026-09-11 against current first-party help, product, and documentation pages. This describes documented product behavior, not either product's internal architecture. Product pages are identified where more precise help documentation was unavailable. An unknown means this investigation did not establish the behavior; it does not mean the feature is absent.
+
+## Evidence matrix
+
+| Question | EARLY (formerly Timeular) | Rize |
+| --- | --- | --- |
+| Automatic capture versus time entries | Automatic tracking collects app/site context; a separate action creates a time entry from that context. Users can disable automatic tracking or block individual apps/sites. [Automatic Tracking](https://support.early.app/en/articles/7257317-automatic-tracking) | Automatic tracking records activity and produces live calendar entries and suggestions. Pausing via the dashboard power icon stops new activity capture. [Tracking overview](https://docs.rize.io/automatic-tracking/tracking-overview) |
+| Manual timers | Starting an activity or using the hardware Tracker creates a tracked time entry; calendar entries can also be entered directly. These are distinct from automatic context. [Calendar tab](https://support.early.app/en/articles/2855139-the-calendar-tab) | Manual entries are supported through the Home tab. This does not establish that manual entry creation depends on automatic capture being enabled. [FAQ](https://docs.rize.io/getting-started/faq) |
+| History while paused | Existing context is displayed in the calendar, and collection can be disabled. The exact combination—querying earlier context after disabling—was not explicitly documented in the reviewed help. [Automatic Tracking](https://support.early.app/en/articles/7257317-automatic-tracking) | The documentation shows a paused dashboard and says pause stops new capture. History remaining usable is a reasonable inference from that UI, but not an explicit guarantee in the reviewed prose. [Tracking overview](https://docs.rize.io/automatic-tracking/tracking-overview) |
+| Background and window visibility | The product page describes background collection followed by later timesheet reconstruction. Exact close-window/tray/explicit-Quit semantics remain unverified. [Automated tracking product page](https://early.app/automated-time-tracking/) | The product page explicitly describes a macOS menu-bar app and Windows system-tray app running in the background. This supports collection without the dashboard visible; it does not establish process topology. [Automatic tracking product page](https://rize.io/features/automatic-time-tracking) |
+| Startup and resumption | Launch-at-login defaults and persistence of a paused preference across restarts were not established. | The product page advertises launch at login/startup. Documentation provides a tracking schedule; without that schedule, a manual pause requires manual resumption. Exact preference restoration across restart remains unverified. [Product page](https://rize.io/features/automatic-time-tracking), [Tracking overview](https://docs.rize.io/automatic-tracking/tracking-overview) |
+| Explicit Quit | Automatic collector shutdown after explicit Quit was not established. | Setup instructions distinguish Quit/reopen for permission changes, but do not specify a background helper's lifetime. Do not claim an independently running daemon, or the lack of one. [First-time setup](https://docs.rize.io/getting-started/first-time-setup) |
+| Internet loss | Desktop supports creating/tracking time entries offline and synchronizing later; only Calendar is available offline, and preexisting entries cannot be edited then. This page is about time entries, not a precise automatic-context/authentication contract. [Offline tracking](https://support.early.app/en/articles/4120155-offline-tracking) | The first-party buyer guide explicitly says desktop activity is captured offline and synchronized to the cloud after reconnection. Marketing evidence, not a detailed authentication or queue specification. [Choosing time tracking software](https://www.rize.io/how-to-choose-time-tracking-software) |
+| Sign-out and authentication expiry | Help documents sign-out returning the app to the Sign In screen. Capture termination, token-expiry behavior, and restoration of capture preference after sign-in were not established. [Password reset](https://support.early.app/en/articles/7060782-how-to-reset-your-password) | Setup requires sign-in. The reviewed docs do not establish capture behavior after sign-out, confirmed expiry, or network failure during authentication checks. [First-time setup](https://docs.rize.io/getting-started/first-time-setup) |
+| Storage and capture scope | Automatic context is documented as encrypted and stored locally only. That statement concerns automatic context, not all timesheet/account data. [Automatic Tracking](https://support.early.app/en/articles/7257317-automatic-tracking) | Capture contains active-window metadata (app, title, URL, timestamps), not screenshots, keystrokes, or window contents. Raw activity can be redacted separately from higher-level project/productivity information. [Tracking overview](https://docs.rize.io/automatic-tracking/tracking-overview) Rize says activity data is cloud-stored. [Rize's comparison with Memtime](https://rize.io/blog/rize-vs-memtime) |
+
+## Implications for Recount
+
+These are design conclusions, not claims about competitor implementation:
+
+1. The useful precedent is an always-available desktop experience with independently controlled collection. Avoid using process existence as the user-facing definition of “capture enabled.” The evidence does not dictate whether Recount needs a controller, child process, permanent service, or separate reader.
+2. Keep observed context distinct from user-facing time records. EARLY's model is especially close to reconstructing yesterday from local evidence; Rize increasingly processes activity into live entries and suggestions.
+3. Treat window visibility, explicit Quit, capture preference, authentication eligibility, and history availability as independent inputs. Rize's background/tray model supports the first distinction; it does not settle Recount's shutdown implementation.
+4. Paused-history availability, device preference ownership, bounded crash recovery, explicit-Quit shutdown, and sign-out suspension remain Recount decisions agreed during this design conversation. The sources reviewed do not establish that both competitors implement those exact policies.
+5. Offline operation is materially different from confirmed sign-out. The sources support offline work, but do not establish a safe duration or validation policy for Recount's cached authentication.
+6. Do not infer that Screenpipe's screen-content capture is equivalent to these products. Rize explicitly limits itself to metadata; EARLY documents app/site context. Recount's capture scope is a separate product decision from lifetime management.
+
+## Remaining questions worth testing only if implementation depends on parity
+
+- With capture manually paused, quit/reopen each app: does the pause persist, and what overrides it?
+- Disable automatic capture, then read yesterday's raw activity; repeat offline.
+- Distinguish closing the dashboard, explicit Quit, and OS logout.
+- Sign out while capture runs, sign in as another account under the same OS user, and inspect which prior context is accessible.
+- Confirm how offline startup differs from losing connectivity after authentication.
+
+No application interaction or account experiment was performed for this note.

@@ -8,11 +8,6 @@ import type { paths } from "./generated/api.gen.ts";
 import { ScreenpipeActivitySummary } from "./schema.ts";
 import type { ScreenpipeActivitySummaryQuery } from "./schema.ts";
 
-interface ScreenpipeClientOptions {
-  readonly baseUrl: URL;
-  readonly apiKey: string;
-}
-
 interface ScreenpipeClientShape {
   readonly getHealth: () => Effect.Effect<void, ScreenpipeError>;
   readonly getActivitySummary: (
@@ -24,7 +19,10 @@ export class ScreenpipeClient extends Context.Service<
   ScreenpipeClient,
   ScreenpipeClientShape
 >()("@recount/desktop/ScreenpipeClient") {
-  static readonly layer = (clientOptions: ScreenpipeClientOptions) =>
+  static readonly layer = (clientOptions: {
+    readonly baseUrl: URL;
+    readonly apiKey: string;
+  }) =>
     Layer.effect(
       ScreenpipeClient,
       Effect.gen(function* () {
