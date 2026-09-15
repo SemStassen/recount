@@ -8,12 +8,15 @@ import {
   HttpClientRequest,
 } from "effect/unstable/http";
 
-import { readDescriptor, TrackerConnection } from "../../connection/client.ts";
-import { TrackerError, TrackerCapture } from "../capture.ts";
-import type { TrackerCaptureShape } from "../capture.ts";
-import { TrackerRpcHandlersLayer } from "./handlers.ts";
-import { TrackerServer } from "./server.ts";
-import { TrackerShutdown } from "./shutdown.ts";
+import {
+  readDescriptor,
+  TrackerConnection,
+} from "../../../src/connection/client.ts";
+import { TrackerError, TrackerCapture } from "../../../src/tracker/capture.ts";
+import type { TrackerCaptureShape } from "../../../src/tracker/capture.ts";
+import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
+import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
+import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 
 const status = {
   capturePreference: "paused",

@@ -6,7 +6,7 @@ import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
-import { TrackerConnection } from "../connection/client.ts";
+import { TrackerConnection } from "../../src/connection/client.ts";
 
 const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string
@@ -30,7 +30,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           );
           const trackerEntry = path.join(
             desktopDirectory,
-            "src",
+            "tests",
             "tracker",
             "test-fixtures",
             "tracker-host.ts"

@@ -3,9 +3,9 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 import { app, dialog } from "electron";
 import { vi } from "vite-plus/test";
 
-import { application } from "./application.ts";
-import { DesktopIpc } from "./ipc.ts";
-import { MainWindow } from "./main-window.ts";
+import { application } from "../../src/app/application.ts";
+import { DesktopIpc } from "../../src/app/ipc.ts";
+import { MainWindow } from "../../src/app/main-window.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();

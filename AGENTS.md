@@ -32,6 +32,7 @@ Read [the architecture guide](docs/module-and-runtime-architecture.md) and relev
 
 ## Conventions
 
+- Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
 - `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` names the persisted record and table.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
 - Do not hand-edit generated code.

@@ -33,7 +33,7 @@ src/tracker/
 
 Tray controls and RPC handlers call `TrackerCapture`; power events suspend capture and refresh authorization before resuming. `TrackerAuthorization` verifies credentials before updating capture authorization. `TrackerStateStore` restores the persisted preference but always returns signed-out authorization; the saved authorization snapshot cannot grant capture access on restart. `composition.ts` only configures and connects these layers.
 
-Tests sit alongside the responsibility they exercise. The process lifecycle test uses `test-fixtures/tracker-host.ts`, a headless host with fake authorization; the opt-in smoke test exercises the pinned Screenpipe executable.
+Cross-file tracker tests and shared fixtures live in `tests/tracker`. The process lifecycle test uses `tests/tracker/test-fixtures/tracker-host.ts`, a headless host with fake authorization; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
 
 ## Development and builds
 

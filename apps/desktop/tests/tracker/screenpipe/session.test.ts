@@ -4,7 +4,7 @@ import { Context, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
-import { ScreenpipeSession } from "./session.ts";
+import { ScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
 
 const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
   Effect.gen(function* () {

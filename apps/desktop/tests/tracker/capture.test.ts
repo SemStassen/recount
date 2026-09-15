@@ -2,10 +2,13 @@ import { assert, describe, it } from "@effect/vitest";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
-import { TrackerCapture } from "./capture.ts";
-import { ScreenpipeSession } from "./screenpipe/session.ts";
-import { TrackerStateStore, TrackerStateStoreError } from "./state-store.ts";
-import type { TrackerStoredState } from "./state-store.ts";
+import { TrackerCapture } from "../../src/tracker/capture.ts";
+import { ScreenpipeSession } from "../../src/tracker/screenpipe/session.ts";
+import {
+  TrackerStateStore,
+  TrackerStateStoreError,
+} from "../../src/tracker/state-store.ts";
+import type { TrackerStoredState } from "../../src/tracker/state-store.ts";
 import { testAuthorization } from "./test-fixtures/authorization.ts";
 
 const session = {

@@ -1,7 +1,7 @@
 import type { ScreenObservationAuthorization } from "@recount/interface/platform";
 import { Effect, Layer } from "effect";
 
-import { TrackerAuthorization } from "../authorization.ts";
+import { TrackerAuthorization } from "../../../src/tracker/authorization.ts";
 
 export const verifiedAuthorization: ScreenObservationAuthorization = {
   state: "authorized",
