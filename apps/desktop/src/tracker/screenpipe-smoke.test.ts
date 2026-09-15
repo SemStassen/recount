@@ -6,12 +6,7 @@ import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
-import { TrackerConnection } from "./transport.ts";
-
-const ActivitySummarySuccessReply = Schema.Struct({
-  ok: Schema.Literal(true),
-  value: ActivitySummary,
-});
+import { TrackerConnection } from "../connection/client.ts";
 
 const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string
@@ -37,7 +32,8 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             desktopDirectory,
             "src",
             "tracker",
-            "main.ts"
+            "test-fixtures",
+            "tracker-host.ts"
           );
           const executablePath = path.join(
             desktopDirectory,
@@ -77,82 +73,64 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           yield* Effect.tryPromise(async () => {
             await vi.waitFor(
               async () => {
-                const reply = await Effect.runPromise(
-                  connection.call({ method: "getStatus", payload: {} })
-                );
-                assert.deepNestedInclude(reply, {
-                  ok: true,
-                  value: { collector: "running" },
-                });
+                const reply = await Effect.runPromise(connection.getStatus());
+                assert.deepNestedInclude(reply, { authorization: "signedOut" });
               },
               { timeout: 15_000, interval: 250 }
             );
           });
 
-          yield* Effect.sleep("5 seconds");
-          const activity = yield* connection.call({
-            method: "getActivitySummary",
-            payload: { query: {} },
+          yield* connection.updateAuthorization({
+            authorization: {
+              state: "authorized",
+              userId: "smoke-test-user",
+              expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            },
           });
-          const decodedActivity = yield* Schema.decodeUnknownEffect(
-            ActivitySummarySuccessReply
-          )(activity);
+          yield* Effect.sleep("5 seconds");
+          const activity = yield* connection.getActivitySummary({ query: {} });
+          const decodedActivity =
+            yield* Schema.decodeUnknownEffect(ActivitySummary)(activity);
           assert.isAbove(
-            decodedActivity.value.apps.length,
+            decodedActivity.apps.length,
             0,
             "Expected Screenpipe to observe at least one application."
           );
 
-          const paused = yield* connection.call({
-            method: "setCapturePreference",
-            payload: { preference: "paused" },
+          const paused = yield* connection.setCapturePreference({
+            preference: "paused",
           });
           assert.deepNestedInclude(paused, {
-            ok: true,
-            value: {
-              capturePreference: "paused",
-              collector: "stopped",
-              historyAvailability: "unavailableWhilePaused",
-            },
+            capturePreference: "paused",
+            collector: "stopped",
+            historyAvailability: "unavailableWhilePaused",
           });
 
           yield* Effect.sleep("1 second");
           const pausedIntervalStart = new Date().toISOString();
           yield* Effect.sleep("2 seconds");
           const pausedIntervalEnd = new Date().toISOString();
-          yield* connection.call({
-            method: "setCapturePreference",
-            payload: { preference: "enabled" },
-          });
+          yield* connection.setCapturePreference({ preference: "enabled" });
           yield* Effect.tryPromise(async () => {
             await vi.waitFor(
               async () => {
-                const reply = await Effect.runPromise(
-                  connection.call({ method: "getStatus", payload: {} })
-                );
-                assert.deepNestedInclude(reply, {
-                  ok: true,
-                  value: { collector: "running" },
-                });
+                const reply = await Effect.runPromise(connection.getStatus());
+                assert.deepNestedInclude(reply, { collector: "running" });
               },
               { timeout: 15_000, interval: 250 }
             );
           });
-          const pausedActivity = yield* connection.call({
-            method: "getActivitySummary",
-            payload: {
-              query: { start: pausedIntervalStart, end: pausedIntervalEnd },
-            },
+          const pausedActivity = yield* connection.getActivitySummary({
+            query: { start: pausedIntervalStart, end: pausedIntervalEnd },
           });
-          const decodedPausedActivity = yield* Schema.decodeUnknownEffect(
-            ActivitySummarySuccessReply
-          )(pausedActivity);
+          const decodedPausedActivity =
+            yield* Schema.decodeUnknownEffect(ActivitySummary)(pausedActivity);
           assert.isEmpty(
-            decodedPausedActivity.value.apps,
+            decodedPausedActivity.apps,
             "Expected no activity to be recorded during the paused interval."
           );
 
-          yield* connection.call({ method: "shutdown", payload: {} });
+          yield* connection.shutdown();
           assert.strictEqual(yield* tracker.exitCode, 0);
         }).pipe(
           Effect.scoped,

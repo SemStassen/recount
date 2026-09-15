@@ -1,9 +1,18 @@
+import process from "node:process";
+
 import type { Path } from "effect";
 
-export const trackerDataDirectory = (path: Path.Path): string => {
+export const trackerDataDirectory = (
+  path: Path.Path,
+  appData?: string
+): string => {
   const configured = process.env.RECOUNT_DESKTOP_DATA_DIR;
   if (configured !== undefined && configured !== "") {
     return path.resolve(configured);
+  }
+
+  if (appData !== undefined) {
+    return path.join(appData, "Recount");
   }
 
   const homeDirectory =
@@ -18,12 +27,12 @@ export const trackerDataDirectory = (path: Path.Path): string => {
   }
   if (process.platform === "win32") {
     return path.join(
-      process.env.LOCALAPPDATA ?? path.join(homeDirectory, "AppData", "Local"),
+      process.env.APPDATA ?? path.join(homeDirectory, "AppData", "Roaming"),
       "Recount"
     );
   }
   return path.join(
-    process.env.XDG_STATE_HOME ?? path.join(homeDirectory, ".local", "state"),
-    "recount"
+    process.env.XDG_CONFIG_HOME ?? path.join(homeDirectory, ".config"),
+    "Recount"
   );
 };

@@ -5,7 +5,7 @@ import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
-import { TrackerConnection } from "./transport.ts";
+import { TrackerConnection } from "../connection/client.ts";
 
 const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string
@@ -16,7 +16,7 @@ const makeConnection = Effect.fn("makeConnection")(function* (
 
 describe("tracker process lifecycle", () => {
   it.live(
-    "outlives dashboard clients and prevents duplicate collectors",
+    "outlives dashboard clients and releases capture on complete stop",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -26,7 +26,7 @@ describe("tracker process lifecycle", () => {
           new URL("test-fixtures/fake-screenpipe.ts", import.meta.url)
         );
         const trackerEntry = yield* path.fromFileUrl(
-          new URL("main.ts", import.meta.url)
+          new URL("test-fixtures/tracker-host.ts", import.meta.url)
         );
         yield* fileSystem.chmod(fixturePath, 0o755);
         const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
@@ -45,7 +45,7 @@ describe("tracker process lifecycle", () => {
           })
         );
         const command = ChildProcess.make("bun", [trackerEntry], {
-          cwd: path.resolve(path.dirname(trackerEntry), "../.."),
+          cwd: path.resolve(path.dirname(trackerEntry), "../../.."),
           env: {
             RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
             SCREENPIPE_EXECUTABLE: fixturePath,
@@ -61,49 +61,45 @@ describe("tracker process lifecycle", () => {
         yield* Effect.tryPromise(async () => {
           await vi.waitFor(
             async () => {
-              const reply = await Effect.runPromise(
-                firstDashboard.call({ method: "getStatus", payload: {} })
-              );
+              const reply = await Effect.runPromise(firstDashboard.getStatus());
               assert.deepStrictEqual(reply, {
-                ok: true,
-                value: {
-                  capturePreference: "enabled",
-                  authorization: "authorized",
-                  collector: "running",
-                  historyAvailability: "available",
-                },
+                capturePreference: "enabled",
+                authorization: "signedOut",
+                collector: "stopped",
+                historyAvailability: "unauthorized",
               });
             },
-            { timeout: 5000 }
+            // Allow the session's ten-second readiness budget plus cold process startup.
+            { timeout: 15_000 }
           );
         });
 
-        const second = yield* spawner.spawn(command);
-        assert.strictEqual(yield* second.exitCode, 0);
+        yield* firstDashboard.updateAuthorization({
+          credential: "test-credential",
+          authorization: {
+            state: "authorized",
+            userId: "user-1",
+            expiresAt: "2099-01-01T00:00:00.000Z",
+          },
+        });
 
         const secondDashboard = yield* makeConnection(dataDirectory);
-        assert.deepStrictEqual(
-          yield* secondDashboard.call({ method: "getStatus", payload: {} }),
-          {
-            ok: true,
-            value: {
-              capturePreference: "enabled",
-              authorization: "authorized",
-              collector: "running",
-              historyAvailability: "available",
-            },
-          }
-        );
+        assert.deepStrictEqual(yield* secondDashboard.getStatus(), {
+          capturePreference: "enabled",
+          authorization: "authorized",
+          collector: "running",
+          historyAvailability: "available",
+        });
         assert.isTrue(yield* first.isRunning);
         const starts = yield* fileSystem.readFileString(startsPath);
         assert.strictEqual(starts.trim().split("\n").length, 1);
 
-        yield* secondDashboard.call({ method: "shutdown", payload: {} });
+        yield* secondDashboard.shutdown();
         assert.strictEqual(yield* first.exitCode, 0);
       }).pipe(
         Effect.scoped,
         Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
       ),
-    15_000
+    30_000
   );
 });

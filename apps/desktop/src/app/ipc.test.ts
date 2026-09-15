@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { ScreenObservationHistoryUnavailableError } from "@recount/interface/platform";
 import { Context, Effect, Exit, Layer, Scope } from "effect";
 import { ipcMain } from "electron";
 import { expect, vi } from "vite-plus/test";
@@ -6,8 +7,8 @@ import { expect, vi } from "vite-plus/test";
 import {
   TrackerConnection,
   TrackerTransportError,
-} from "../tracker/transport.ts";
-import type { TrackerConnectionService } from "../tracker/transport.ts";
+} from "../connection/client.ts";
+import type { TrackerConnectionShape } from "../connection/client.ts";
 import { desktopIpc } from "./ipc-contract.ts";
 import { DesktopIpc } from "./ipc.ts";
 import { MainWindow } from "./main-window.ts";
@@ -31,9 +32,28 @@ vi.mock(import("electron"), async (importOriginal) => {
   };
 });
 
-const dependencies = (call: TrackerConnectionService["call"]) =>
+const makeTracker = () =>
+  ({
+    getStatus: vi.fn<TrackerConnectionShape["getStatus"]>(
+      (): Effect.Effect<typeof pausedStatus, TrackerTransportError> =>
+        Effect.succeed(pausedStatus)
+    ),
+    setCapturePreference: vi.fn<TrackerConnectionShape["setCapturePreference"]>(
+      (_payload: { preference: "enabled" | "paused" }) =>
+        Effect.succeed(pausedStatus)
+    ),
+    updateAuthorization: () => Effect.succeed(pausedStatus),
+    retryCollector: () => Effect.succeed(pausedStatus),
+    getActivitySummary: vi.fn<TrackerConnectionShape["getActivitySummary"]>(
+      (_payload: { query: { start?: string; end?: string } }) =>
+        Effect.succeed({ apps: [] })
+    ),
+    shutdown: () => Effect.void,
+  }) satisfies TrackerConnectionShape;
+
+const dependencies = (tracker: TrackerConnectionShape) =>
   Layer.merge(
-    Layer.succeed(TrackerConnection, { call }),
+    Layer.succeed(TrackerConnection, tracker),
     Layer.succeed(MainWindow, {
       open: Effect.void,
       hasWindow: Effect.succeed(true),
@@ -53,9 +73,7 @@ describe("desktop IPC", () => {
       try {
         const result = yield* Effect.scoped(
           Layer.build(
-            DesktopIpc.layer.pipe(
-              Layer.provide(dependencies(() => Effect.succeed({})))
-            )
+            DesktopIpc.layer.pipe(Layer.provide(dependencies(makeTracker())))
           )
         ).pipe(Effect.exit);
         assert.strictEqual(result._tag, "Failure");
@@ -69,16 +87,11 @@ describe("desktop IPC", () => {
   );
 
   it("validates callers and payloads, proxies requests, and unregisters handlers", async () => {
-    const call = vi.fn<TrackerConnectionService["call"]>((request) => {
-      if (request.method === "getStatus") {
-        return Effect.succeed({ ok: true, value: pausedStatus });
-      }
-      return Effect.succeed({ ok: true, value: pausedStatus });
-    });
+    const tracker = makeTracker();
     const scope = Scope.makeUnsafe();
     const context = await Effect.runPromise(
       Layer.buildWithScope(
-        DesktopIpc.layer.pipe(Layer.provide(dependencies(call))),
+        DesktopIpc.layer.pipe(Layer.provide(dependencies(tracker))),
         scope
       )
     );
@@ -117,22 +130,37 @@ describe("desktop IPC", () => {
         value: pausedStatus,
       });
       await setPreference(trusted, "enabled");
-      assert.deepStrictEqual(call.mock.calls.at(-1), [
+      assert.deepStrictEqual(tracker.setCapturePreference.mock.calls.at(-1), [
         {
-          method: "setCapturePreference",
-          payload: { preference: "enabled" },
+          preference: "enabled",
         },
       ]);
       await getActivitySummary(trusted, {
         start: "2026-06-09T12:00:00Z",
       });
-      assert.deepStrictEqual(call.mock.calls.at(-1), [
+      assert.deepStrictEqual(tracker.getActivitySummary.mock.calls.at(-1), [
         {
-          method: "getActivitySummary",
-          payload: { query: { start: "2026-06-09T12:00:00Z" } },
+          query: { start: "2026-06-09T12:00:00Z" },
         },
       ]);
-      call.mockReturnValueOnce(
+      tracker.getActivitySummary.mockReturnValueOnce(
+        Effect.fail(
+          new ScreenObservationHistoryUnavailableError({
+            reason: "collectorFailed",
+          })
+        )
+      );
+      const historyFailure: unknown = structuredClone(
+        await getActivitySummary(trusted, {})
+      );
+      assert.deepStrictEqual(historyFailure, {
+        ok: false,
+        error: {
+          _tag: "platform/ScreenObservationHistoryUnavailableError",
+          reason: "collectorFailed",
+        },
+      });
+      tracker.getStatus.mockReturnValueOnce(
         Effect.fail(new TrackerTransportError({ cause: "disconnected" }))
       );
       assert.deepStrictEqual(await status(trusted), {
