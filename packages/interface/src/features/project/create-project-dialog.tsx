@@ -1,5 +1,6 @@
 import { useAtomSet } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
+import { ProjectName } from "@recount/modules/project";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -20,7 +21,7 @@ import { useAppForm } from "#/forms/app-form.tsx";
 import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
 const createProjectSchema = Schema.Struct({
-  name: Schema.NonEmptyString,
+  name: ProjectName,
 });
 
 export const createProjectDialogHandle = DialogCreateHandle();

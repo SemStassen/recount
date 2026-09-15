@@ -1,11 +1,11 @@
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
-import * as S from "effect/Schema";
+import { Schema } from "effect";
 
-export const TimeEntryFields = S.Struct({
+export const TimeEntryFields = Schema.Struct({
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
-  projectId: S.NullOr(ProjectId),
-  startedAt: S.DateTimeUtc,
-  stoppedAt: S.NullOr(S.DateTimeUtc),
+  projectId: Schema.NullOr(ProjectId),
+  startedAt: Schema.DateTimeUtc,
+  stoppedAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type TimeEntryFields = typeof TimeEntryFields.Type;

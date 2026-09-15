@@ -53,7 +53,7 @@ const expectCompletedTimeEntry = (timeEntry: TimeEntry) =>
         })
       );
 
-interface TimeTrackingCommandsShape {
+interface TimeTrackingCommandHandlersShape {
   readonly startTimer: (
     command: StartTimerCommand
   ) => Effect.Effect<
@@ -102,12 +102,12 @@ interface TimeTrackingCommandsShape {
   >;
 }
 
-export class TimeTrackingCommands extends Context.Service<
-  TimeTrackingCommands,
-  TimeTrackingCommandsShape
->()("@recount/time-tracking/TimeTrackingCommands") {
+export class TimeTrackingCommandHandlers extends Context.Service<
+  TimeTrackingCommandHandlers,
+  TimeTrackingCommandHandlersShape
+>()("@recount/time-tracking/TimeTrackingCommandHandlers") {
   static readonly layer = Layer.effect(
-    TimeTrackingCommands,
+    TimeTrackingCommandHandlers,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
 
@@ -161,8 +161,8 @@ export class TimeTrackingCommands extends Context.Service<
           return timeEntry;
         });
 
-      return TimeTrackingCommands.of({
-        startTimer: Effect.fn("TimeTrackingCommands.startTimer")(
+      return TimeTrackingCommandHandlers.of({
+        startTimer: Effect.fn("TimeTrackingCommandHandlers.startTimer")(
           function* (command) {
             return yield* transaction.run(
               Effect.gen(function* () {
@@ -194,7 +194,7 @@ export class TimeTrackingCommands extends Context.Service<
             );
           }
         ),
-        stopTimer: Effect.fn("TimeTrackingCommands.stopTimer")(
+        stopTimer: Effect.fn("TimeTrackingCommandHandlers.stopTimer")(
           function* (command) {
             return yield* transaction.run(
               Effect.gen(function* () {
@@ -238,7 +238,7 @@ export class TimeTrackingCommands extends Context.Service<
           }
         ),
         createCompletedTimeEntry: Effect.fn(
-          "TimeTrackingCommands.createCompletedTimeEntry"
+          "TimeTrackingCommandHandlers.createCompletedTimeEntry"
         )(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -257,7 +257,7 @@ export class TimeTrackingCommands extends Context.Service<
           );
         }),
         updateCompletedTimeEntry: Effect.fn(
-          "TimeTrackingCommands.updateCompletedTimeEntry"
+          "TimeTrackingCommandHandlers.updateCompletedTimeEntry"
         )(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -288,28 +288,28 @@ export class TimeTrackingCommands extends Context.Service<
             })
           );
         }),
-        deleteTimeEntry: Effect.fn("TimeTrackingCommands.deleteTimeEntry")(
-          function* (command) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const timeEntry = yield* requireTimeEntry(command.id);
+        deleteTimeEntry: Effect.fn(
+          "TimeTrackingCommandHandlers.deleteTimeEntry"
+        )(function* (command) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const timeEntry = yield* requireTimeEntry(command.id);
 
-                if (
-                  !TimeTrackingPolicy.canDeleteTimeEntry(
-                    workspaceActor,
-                    timeEntry
-                  )
-                ) {
-                  return yield* new AuthorizationError();
-                }
+              if (
+                !TimeTrackingPolicy.canDeleteTimeEntry(
+                  workspaceActor,
+                  timeEntry
+                )
+              ) {
+                return yield* new AuthorizationError();
+              }
 
-                yield* timeEntryRepo.delete(timeEntryToRow(timeEntry));
+              yield* timeEntryRepo.delete(timeEntryToRow(timeEntry));
 
-                return yield* Effect.void;
-              })
-            );
-          }
-        ),
+              return yield* Effect.void;
+            })
+          );
+        }),
       });
     })
   );

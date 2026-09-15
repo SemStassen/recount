@@ -1,5 +1,4 @@
-import { DateTime, Effect } from "effect";
-import * as S from "effect/Schema";
+import { DateTime, Effect, Schema } from "effect";
 
 import { InvalidTimeEntryIntervalError } from "../time-tracking-errors.ts";
 import { TimeEntryFields } from "./shared.ts";
@@ -8,12 +7,12 @@ const hasValidInterval = (
   timeEntry: Pick<CompletedTimeEntry, "startedAt" | "stoppedAt">
 ) => DateTime.isGreaterThanOrEqualTo(timeEntry.stoppedAt, timeEntry.startedAt);
 
-export const CompletedTimeEntry = S.Struct({
-  _tag: S.tag("CompletedTimeEntry"),
+export const CompletedTimeEntry = Schema.Struct({
+  _tag: Schema.tag("CompletedTimeEntry"),
   ...TimeEntryFields.fields,
-  stoppedAt: S.DateTimeUtc,
+  stoppedAt: Schema.DateTimeUtc,
 }).check(
-  S.makeFilter((timeEntry) =>
+  Schema.makeFilter((timeEntry) =>
     hasValidInterval(timeEntry)
       ? true
       : {
@@ -36,10 +35,10 @@ export const makeCompletedTimeEntry = (
   });
 
 export type CompletedTimeEntryPatch = typeof CompletedTimeEntryPatch.Type;
-export const CompletedTimeEntryPatch = S.Struct({
-  projectId: S.optionalKey(CompletedTimeEntry.fields.projectId),
-  startedAt: S.optionalKey(CompletedTimeEntry.fields.startedAt),
-  stoppedAt: S.optionalKey(CompletedTimeEntry.fields.stoppedAt),
+export const CompletedTimeEntryPatch = Schema.Struct({
+  projectId: Schema.optionalKey(CompletedTimeEntry.fields.projectId),
+  startedAt: Schema.optionalKey(CompletedTimeEntry.fields.startedAt),
+  stoppedAt: Schema.optionalKey(CompletedTimeEntry.fields.stoppedAt),
 });
 
 export function updateCompletedTimeEntry(

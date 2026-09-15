@@ -2,8 +2,7 @@ import { Database, integrationsTable } from "@recount/db";
 import type { RepositoryError } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer } from "effect";
-import * as S from "effect/Schema";
+import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
 import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
@@ -29,7 +28,7 @@ export class IntegrationQueries extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const listIntegrations = SqlSchema.findAll({
-        Request: S.Void,
+        Request: Schema.Void,
         Result: Integration,
         execute: () =>
           database.drizzle

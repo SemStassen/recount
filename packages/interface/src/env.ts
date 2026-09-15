@@ -1,5 +1,5 @@
 import { createEnv } from "@t3-oss/env-core";
-import * as Schema from "effect/Schema";
+import { Schema } from "effect";
 
 const urlString = Schema.String.check(
   Schema.makeFilter((value) =>
