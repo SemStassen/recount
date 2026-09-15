@@ -11,7 +11,7 @@ import { ProjectNotFoundError } from "./project-errors.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import { Project, updateProject } from "./project.ts";
 
-interface ProjectCommandsShape {
+interface ProjectCommandHandlersShape {
   readonly create: (
     command: CreateProjectCommand
   ) => Effect.Effect<Project, RepositoryError.Unexpected | TransactionError>;
@@ -29,25 +29,25 @@ interface ProjectCommandsShape {
   >;
 }
 
-export class ProjectCommands extends Context.Service<
-  ProjectCommands,
-  ProjectCommandsShape
->()("@recount/project/ProjectCommands") {
+export class ProjectCommandHandlers extends Context.Service<
+  ProjectCommandHandlers,
+  ProjectCommandHandlersShape
+>()("@recount/project/ProjectCommandHandlers") {
   static readonly layer = Layer.effect(
-    ProjectCommands,
+    ProjectCommandHandlers,
     Effect.gen(function* () {
       const projectRepo = yield* ProjectRepository;
       const transaction = yield* Transaction;
 
-      return ProjectCommands.of({
-        create: Effect.fn("ProjectCommands.create")(function* (command) {
+      return ProjectCommandHandlers.of({
+        create: Effect.fn("ProjectCommandHandlers.create")(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
               return yield* projectRepo.insert(Project.make(command));
             })
           );
         }),
-        update: Effect.fn("ProjectCommands.update")(function* (command) {
+        update: Effect.fn("ProjectCommandHandlers.update")(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const project = yield* projectRepo.findById(command.id).pipe(
@@ -68,7 +68,7 @@ export class ProjectCommands extends Context.Service<
             })
           );
         }),
-        delete: Effect.fn("ProjectCommands.delete")(function* (command) {
+        delete: Effect.fn("ProjectCommandHandlers.delete")(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const project = yield* projectRepo.findById(command.id).pipe(

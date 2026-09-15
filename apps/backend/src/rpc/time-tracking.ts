@@ -4,7 +4,7 @@ import {
   StartTimerCommand,
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
-  TimeTrackingCommands,
+  TimeTrackingCommandHandlers,
 } from "@recount/modules/time-tracking";
 import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import {
@@ -27,11 +27,11 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.startTimer")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* TimeTrackingCommands;
+            const commandHandlers = yield* TimeTrackingCommandHandlers;
 
             const command = yield* StartTimerCommand.makeEffect(payload);
 
-            return yield* commands.startTimer(command);
+            return yield* commandHandlers.startTimer(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -54,10 +54,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.stopTimer")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* TimeTrackingCommands;
+            const commandHandlers = yield* TimeTrackingCommandHandlers;
             const command = yield* StopTimerCommand.makeEffect(payload);
 
-            return yield* commands.stopTimer(command);
+            return yield* commandHandlers.stopTimer(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -84,11 +84,11 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.createTimeEntry")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* TimeTrackingCommands;
+            const commandHandlers = yield* TimeTrackingCommandHandlers;
             const command =
               yield* CreateCompletedTimeEntryCommand.makeEffect(payload);
 
-            return yield* commands.createCompletedTimeEntry(command);
+            return yield* commandHandlers.createCompletedTimeEntry(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -107,11 +107,11 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.updateTimeEntry")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* TimeTrackingCommands;
+            const commandHandlers = yield* TimeTrackingCommandHandlers;
             const command =
               yield* UpdateCompletedTimeEntryCommand.makeEffect(payload);
 
-            return yield* commands.updateCompletedTimeEntry(command);
+            return yield* commandHandlers.updateCompletedTimeEntry(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
@@ -136,10 +136,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer(
       Effect.fn("Rpc.TimeTracking.deleteTimeEntry")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* TimeTrackingCommands;
+            const commandHandlers = yield* TimeTrackingCommandHandlers;
             const command = yield* DeleteTimeEntryCommand.makeEffect(payload);
 
-            return yield* commands.deleteTimeEntry(command);
+            return yield* commandHandlers.deleteTimeEntry(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())

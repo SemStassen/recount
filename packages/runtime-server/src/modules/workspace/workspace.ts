@@ -1,9 +1,9 @@
 import { Slug, WorkspaceId } from "@recount/kernel";
-import * as S from "effect/Schema";
+import { Schema } from "effect";
 
-export const Workspace = S.Struct({
+export const Workspace = Schema.Struct({
   id: WorkspaceId,
-  name: S.Trimmed.check(S.isMinLength(1)),
+  name: Schema.Trimmed.check(Schema.isMinLength(1)),
   slug: Slug,
 });
 export type Workspace = typeof Workspace.Type;

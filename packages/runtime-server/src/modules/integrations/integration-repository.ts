@@ -12,8 +12,7 @@ import {
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import type { Option } from "effect";
-import { Context, Effect, Layer, Redacted } from "effect";
-import * as S from "effect/Schema";
+import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
 import type { EncryptionError } from "#shared/encryption.ts";
@@ -26,14 +25,14 @@ import {
 } from "./integration-errors.ts";
 import { Integration, ProviderCredentials } from "./integration.ts";
 
-const IntegrationCredentialsRow = S.Struct({
+const IntegrationCredentialsRow = Schema.Struct({
   id: IntegrationCredentialsId,
   integrationId: IntegrationId,
-  credentials: S.Redacted(EncryptedValue),
+  credentials: Schema.Redacted(EncryptedValue),
 });
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
-const ProviderCredentialsJson = S.fromJsonString(ProviderCredentials);
+const ProviderCredentialsJson = Schema.fromJsonString(ProviderCredentials);
 
 interface IntegrationRepositoryShape {
   readonly insertIntegration: (
@@ -91,7 +90,7 @@ export class IntegrationRepository extends Context.Service<
 
       const insertIntegrationCredentials = SqlSchema.findOne({
         Request: IntegrationCredentialsRow,
-        Result: S.Void,
+        Result: Schema.Void,
         execute: (integrationCredentials) =>
           database.drizzle
             .insert(integrationCredentialsTable)
@@ -168,7 +167,7 @@ export class IntegrationRepository extends Context.Service<
         ),
         insertCredentials: Effect.fn("IntegrationRepository.insertCredentials")(
           function* ({ integrationId, credentials }) {
-            const serializedCredentials = yield* S.encodeEffect(
+            const serializedCredentials = yield* Schema.encodeEffect(
               ProviderCredentialsJson
             )(credentials).pipe(Effect.orDie);
 
@@ -210,7 +209,7 @@ export class IntegrationRepository extends Context.Service<
                 )
               );
 
-            return yield* S.decodeUnknownEffect(ProviderCredentialsJson)(
+            return yield* Schema.decodeUnknownEffect(ProviderCredentialsJson)(
               plaintext
             ).pipe(
               Effect.mapError(

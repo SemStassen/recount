@@ -1,5 +1,5 @@
-import { ProjectCommands } from "@recount/modules/project";
-import { TimeTrackingCommands } from "@recount/modules/time-tracking";
+import { ProjectCommandHandlers } from "@recount/modules/project";
+import { TimeTrackingCommandHandlers } from "@recount/modules/time-tracking";
 import { Layer } from "effect";
 
 import { ProjectQueries, ProjectRepositoryLayer } from "#modules/project";
@@ -20,8 +20,8 @@ const repositoriesLayer = Layer.mergeAll(
 );
 
 const commandsLayer = Layer.mergeAll(
-  ProjectCommands.layer,
-  TimeTrackingCommands.layer
+  ProjectCommandHandlers.layer,
+  TimeTrackingCommandHandlers.layer
 ).pipe(Layer.provideMerge(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(

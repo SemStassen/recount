@@ -2,12 +2,14 @@ import {
   CreateProjectCommand,
   DeleteProjectCommand,
   UpdateProjectCommand,
-  ProjectCommands,
+  ProjectCommandHandlers,
+  ProjectName,
+  ProjectPatch,
 } from "@recount/modules/project";
 import { ProjectRpcs } from "@recount/protocol/rpc/v1";
 import { ProjectNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import { ProjectQueries } from "@recount/runtime-server/modules/project";
-import { Effect, SchemaIssue } from "effect";
+import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
@@ -18,15 +20,19 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
       Effect.fn("Rpc.Project.create")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* ProjectCommands;
-            const command = yield* CreateProjectCommand.makeEffect(payload);
+            const commandHandlers = yield* ProjectCommandHandlers;
+            const command = yield* CreateProjectCommand.makeEffect({
+              ...payload,
+              name: yield* Schema.decodeEffect(ProjectName)(payload.name),
+            });
 
-            return yield* commands.create(command);
+            return yield* commandHandlers.create(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
         ),
         Effect.catchTags({
+          SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
           "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
@@ -38,15 +44,19 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
       Effect.fn("Rpc.Project.update")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* ProjectCommands;
-            const command = yield* UpdateProjectCommand.makeEffect(payload);
+            const commandHandlers = yield* ProjectCommandHandlers;
+            const command = yield* UpdateProjectCommand.makeEffect({
+              ...payload,
+              patch: yield* Schema.decodeEffect(ProjectPatch)(payload.patch),
+            });
 
-            return yield* commands.update(command);
+            return yield* commandHandlers.update(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())
         ),
         Effect.catchTags({
+          SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
           "project/ProjectNotFoundError": () =>
             Effect.fail(new ProjectNotFoundError()),
           "transaction/TransactionError": () =>
@@ -60,10 +70,10 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
       Effect.fn("Rpc.Project.delete")(
         (payload) =>
           Effect.gen(function* () {
-            const commands = yield* ProjectCommands;
+            const commandHandlers = yield* ProjectCommandHandlers;
             const command = yield* DeleteProjectCommand.makeEffect(payload);
 
-            return yield* commands.delete(command);
+            return yield* commandHandlers.delete(command);
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())

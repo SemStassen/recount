@@ -1,55 +1,61 @@
 import { ProjectId } from "@recount/kernel";
-import * as S from "effect/Schema";
+import { Schema } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
 
 import { ProjectNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const Project = S.Struct({
+const Project = Schema.Struct({
   id: ProjectId,
-  name: S.String,
-  isBillable: S.Boolean,
+  name: Schema.String,
+  isBillable: Schema.Boolean,
 }).annotate({ identifier: "RpcV1Project" });
 
 export class ProjectRpcs extends RpcGroup.make(
   Rpc.make("v1/project/create", {
-    payload: S.Struct({
-      id: S.optionalKey(ProjectId),
-      name: S.String,
-      isBillable: S.optionalKey(S.Boolean),
+    payload: Schema.Struct({
+      id: Schema.optionalKey(ProjectId),
+      name: Schema.String,
+      isBillable: Schema.optionalKey(Schema.Boolean),
     }),
     success: Project,
-    error: S.Union([HttpApiError.BadRequest, HttpApiError.InternalServerError]),
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
   }),
   Rpc.make("v1/project/update", {
-    payload: S.Struct({
+    payload: Schema.Struct({
       id: ProjectId,
-      patch: S.Struct({
-        name: S.optionalKey(S.String),
-        isBillable: S.optionalKey(S.Boolean),
+      patch: Schema.Struct({
+        name: Schema.optionalKey(Schema.String),
+        isBillable: Schema.optionalKey(Schema.Boolean),
       }),
     }),
     success: Project,
-    error: S.Union([
+    error: Schema.Union([
       ProjectNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/project/delete", {
-    payload: S.Struct({ id: ProjectId }),
-    success: S.Void,
-    error: S.Union([
+    payload: Schema.Struct({ id: ProjectId }),
+    success: Schema.Void,
+    error: Schema.Union([
       ProjectNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("v1/project/list", {
-    payload: S.Void,
-    success: S.Array(Project),
-    error: S.Union([HttpApiError.BadRequest, HttpApiError.InternalServerError]),
+    payload: Schema.Void,
+    success: Schema.Array(Project),
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

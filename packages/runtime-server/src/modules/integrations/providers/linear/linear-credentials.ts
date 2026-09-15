@@ -1,9 +1,11 @@
-import * as S from "effect/Schema";
+import { Schema } from "effect";
 
 /** The clear credential payload received for a Linear connection. */
-const LinearCredentialsValue = S.Struct({
-  apiKey: S.NonEmptyString,
+const LinearCredentialsValue = Schema.Struct({
+  apiKey: Schema.NonEmptyString,
 });
 
 export type LinearCredentials = typeof LinearCredentials.Type;
-export const LinearCredentials = S.RedactedFromValue(LinearCredentialsValue);
+export const LinearCredentials = Schema.RedactedFromValue(
+  LinearCredentialsValue
+);

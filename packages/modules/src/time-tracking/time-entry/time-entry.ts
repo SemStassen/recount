@@ -1,11 +1,11 @@
-import * as S from "effect/Schema";
+import { Schema } from "effect";
 
 import { CompletedTimeEntry } from "./completed-time-entry.ts";
 import { Timer } from "./timer.ts";
 
 export type TimeEntry = typeof TimeEntry.Type;
-export const TimeEntry = S.Union([Timer, CompletedTimeEntry]).pipe(
-  S.toTaggedUnion("_tag")
+export const TimeEntry = Schema.Union([Timer, CompletedTimeEntry]).pipe(
+  Schema.toTaggedUnion("_tag")
 );
 
 export function isTimer(timeEntry: TimeEntry): timeEntry is Timer {

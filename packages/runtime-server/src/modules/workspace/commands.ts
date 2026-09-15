@@ -1,6 +1,5 @@
 import { generateUUID, WorkspaceId } from "@recount/kernel";
-import { Effect } from "effect";
-import * as Schema from "effect/Schema";
+import { Effect, Schema } from "effect";
 
 import { Workspace } from "./workspace.ts";
 

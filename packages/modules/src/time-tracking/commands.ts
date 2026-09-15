@@ -1,6 +1,5 @@
 import { generateUUID, TimeEntryId } from "@recount/kernel";
-import { DateTime, Effect } from "effect";
-import * as S from "effect/Schema";
+import { DateTime, Effect, Schema } from "effect";
 
 import {
   CompletedTimeEntry,
@@ -9,32 +8,34 @@ import {
 import { Timer } from "./time-entry/timer.ts";
 
 const GeneratedTimeEntryId = TimeEntryId.pipe(
-  S.withConstructorDefault(Effect.sync(() => TimeEntryId.make(generateUUID())))
+  Schema.withConstructorDefault(
+    Effect.sync(() => TimeEntryId.make(generateUUID()))
+  )
 );
 
-export const StartTimerCommand = S.Struct({
+export const StartTimerCommand = Schema.Struct({
   id: GeneratedTimeEntryId,
   projectId: Timer.fields.projectId.pipe(
-    S.withConstructorDefault(Effect.succeed(null))
+    Schema.withConstructorDefault(Effect.succeed(null))
   ),
   startedAt: Timer.fields.startedAt.pipe(
-    S.withConstructorDefault(DateTime.now)
+    Schema.withConstructorDefault(DateTime.now)
   ),
 });
 export type StartTimerCommand = typeof StartTimerCommand.Type;
 
-export const StopTimerCommand = S.Struct({
-  id: S.optionalKey(TimeEntryId),
+export const StopTimerCommand = Schema.Struct({
+  id: Schema.optionalKey(TimeEntryId),
   stoppedAt: CompletedTimeEntry.fields.stoppedAt.pipe(
-    S.withConstructorDefault(DateTime.now)
+    Schema.withConstructorDefault(DateTime.now)
   ),
 });
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
-export const CreateCompletedTimeEntryCommand = S.Struct({
+export const CreateCompletedTimeEntryCommand = Schema.Struct({
   id: GeneratedTimeEntryId,
   projectId: CompletedTimeEntry.fields.projectId.pipe(
-    S.withConstructorDefault(Effect.succeed(null))
+    Schema.withConstructorDefault(Effect.succeed(null))
   ),
   startedAt: CompletedTimeEntry.fields.startedAt,
   stoppedAt: CompletedTimeEntry.fields.stoppedAt,
@@ -42,14 +43,14 @@ export const CreateCompletedTimeEntryCommand = S.Struct({
 export type CreateCompletedTimeEntryCommand =
   typeof CreateCompletedTimeEntryCommand.Type;
 
-export const UpdateCompletedTimeEntryCommand = S.Struct({
+export const UpdateCompletedTimeEntryCommand = Schema.Struct({
   id: TimeEntryId,
   patch: CompletedTimeEntryPatch,
 });
 export type UpdateCompletedTimeEntryCommand =
   typeof UpdateCompletedTimeEntryCommand.Type;
 
-export const DeleteTimeEntryCommand = S.Struct({
+export const DeleteTimeEntryCommand = Schema.Struct({
   id: TimeEntryId,
 });
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

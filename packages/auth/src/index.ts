@@ -122,10 +122,10 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           emailOTP({
             disableSignUp: false,
             sendVerificationOnSignUp: true,
-            sendVerificationOTP: async ({ email: rawEmail, otp, type }) => {
+            sendVerificationOTP: async ({ email: plainEmail, otp, type }) => {
               await runPromise(
                 Effect.gen(function* () {
-                  const email = yield* Email.makeEffect(rawEmail);
+                  const email = yield* Email.makeEffect(plainEmail);
 
                   switch (type) {
                     case "sign-in": {

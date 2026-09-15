@@ -1,7 +1,6 @@
 import type { RepositoryError, TransactionError } from "@recount/kernel";
 import { generateUUID, IntegrationId, Transaction } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
-import * as S from "effect/Schema";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { EncryptionError } from "#shared/encryption.ts";
 
@@ -12,20 +11,20 @@ import { LinearCredentials } from "./providers/linear/linear-credentials.ts";
 import { LinearProvider } from "./providers/linear/linear-provider.ts";
 import type { ProviderError } from "./providers/provider.ts";
 
-export const CreateLinearIntegrationCommand = S.Struct({
+export const CreateLinearIntegrationCommand = Schema.Struct({
   id: IntegrationId.pipe(
-    S.withConstructorDefault(
+    Schema.withConstructorDefault(
       Effect.sync(() => IntegrationId.make(generateUUID()))
     )
   ),
-  provider: S.Literal("linear"),
+  provider: Schema.Literal("linear"),
   credentials: LinearCredentials,
 });
 
 export type CreateLinearIntegrationCommand =
   typeof CreateLinearIntegrationCommand.Type;
 
-export const DeleteIntegrationCommand = S.Struct({
+export const DeleteIntegrationCommand = Schema.Struct({
   id: IntegrationId,
 });
 export type DeleteIntegrationCommand = typeof DeleteIntegrationCommand.Type;
