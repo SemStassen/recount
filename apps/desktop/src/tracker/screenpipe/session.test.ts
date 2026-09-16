@@ -4,7 +4,7 @@ import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
-import { acquireScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
+import { acquireScreenpipeSession } from "./session.ts";
 
 const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
   Effect.gen(function* () {
@@ -12,7 +12,10 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
     const path = yield* Path.Path;
 
     const fixturePath = yield* path.fromFileUrl(
-      new URL("../test-fixtures/fake-screenpipe.ts", import.meta.url)
+      new URL(
+        "../../../tests/tracker/test-fixtures/fake-screenpipe.ts",
+        import.meta.url
+      )
     );
 
     let handle: ChildProcessSpawner.ChildProcessHandle | undefined;

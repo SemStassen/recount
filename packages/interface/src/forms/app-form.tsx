@@ -13,30 +13,12 @@ import {
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
+import { Option, Schema } from "effect";
 import type { PropsWithChildren } from "react";
 
 const { fieldContext, formContext, useFieldContext } = createFormHookContexts();
 
-function formatValidationError(error: unknown): string {
-  if (typeof error === "string") {
-    return error;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error &&
-    typeof error.message === "string"
-  ) {
-    return error.message;
-  }
-
-  return "Invalid value";
-}
+const ValidationError = Schema.Struct({ message: Schema.String });
 
 interface FormFieldProps extends PropsWithChildren {
   field?: Omit<FieldProps, "dirty" | "invalid" | "name" | "touched">;
@@ -55,7 +37,15 @@ export function FormField({
   const field = useFieldContext<unknown>();
 
   const { errors, isDirty, isTouched } = field.state.meta;
-  const validationError: unknown = errors.at(0);
+
+  const validationError = Schema.decodeUnknownOption(ValidationError)(
+    errors.at(0)
+  );
+
+  const validationMessage = Option.match(validationError, {
+    onSome: ({ message }) => message,
+    onNone: () => "Invalid value",
+  });
 
   return (
     <Field
@@ -69,9 +59,7 @@ export function FormField({
       {description && <FieldDescription {...description} />}
       {children}
       <FieldError {...error}>
-        {validationError === undefined
-          ? null
-          : formatValidationError(validationError)}
+        {errors.length === 0 ? null : validationMessage}
       </FieldError>
     </Field>
   );

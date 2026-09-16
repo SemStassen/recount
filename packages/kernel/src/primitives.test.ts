@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Slug } from "@recount/kernel";
 import { Schema } from "effect";
+
+import { Slug } from "./primitives.ts";
 
 const decodeSlug = Schema.decodeUnknownSync(Slug);
 

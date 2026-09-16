@@ -1,23 +1,21 @@
 import { NodeServices } from "@effect/platform-node";
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Path } from "effect";
+import type { OpenAPI3 } from "openapi-typescript";
 import openapiTS, { astToString } from "openapi-typescript";
 
 import { snapshotRevision, specPath } from "./config.ts";
 
-const isRecord = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
-
 const generateTypes = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const spec = yield* fileSystem
-    .readFileString(specPath)
-    .pipe(
-      Effect.flatMap(
-        Schema.decodeUnknownEffect(
-          Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
-        )
-      )
-    );
+
+  const contentsJson = yield* fileSystem.readFileString(specPath);
+
+  const spec = yield* Effect.try(
+    () =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: This build script trusts our captured OpenAPI snapshot; openapi-typescript handles OpenAPI processing.
+      JSON.parse(contentsJson) as OpenAPI3
+  );
 
   if (spec["x-recount-screenpipe-snapshot-revision"] !== snapshotRevision) {
     yield* Effect.fail(
@@ -28,16 +26,16 @@ const generateTypes = Effect.gen(function* () {
   }
 
   // Upstream route aliases share operation IDs. Use unique method/path IDs.
-  if (!isRecord(spec.paths)) {
-    yield* Effect.fail(new Error("OpenAPI snapshot has no paths."));
-  }
-  const paths = { ...(isRecord(spec.paths) ? spec.paths : {}) };
+  const paths = { ...spec.paths };
+
   for (const [route, original] of Object.entries(paths)) {
-    if (!isRecord(original)) {
+    if ("$ref" in original) {
       continue;
     }
+
     const item = { ...original };
     paths[route] = item;
+
     for (const method of [
       "get",
       "post",
@@ -47,25 +45,33 @@ const generateTypes = Effect.gen(function* () {
       "head",
       "options",
       "trace",
-    ]) {
-      if (isRecord(item[method])) {
-        item[method] = { ...item[method], operationId: `${method} ${route}` };
+    ] as const) {
+      const originalOperation = item[method];
+
+      if (originalOperation !== undefined && !("$ref" in originalOperation)) {
+        item[method] = {
+          ...originalOperation,
+          operationId: `${method} ${route}`,
+        };
       }
     }
   }
 
   const types = yield* Effect.tryPromise(async () =>
-    astToString(await openapiTS(JSON.stringify({ ...spec, paths })))
+    astToString(await openapiTS({ ...spec, paths }))
   );
+
   const outputPath = path.resolve(
     import.meta.dirname,
     "../../src/tracker/screenpipe/generated/api.gen.ts"
   );
 
   const contents = `/* oxlint-disable unicorn/no-abusive-eslint-disable */\n/* oxlint-disable */\n// oxfmt-ignore-file\n/**\n * Generated from apps/desktop/src/tracker/screenpipe/generated/openapi.json. Do not edit.\n * Run vp run @recount/desktop#generate-screenpipe-types to regenerate.\n */\n${types}`;
+
   const previous = (yield* fileSystem.exists(outputPath))
     ? yield* fileSystem.readFileString(outputPath)
     : undefined;
+
   if (previous !== contents) {
     yield* fileSystem.writeFileString(outputPath, contents);
   }
