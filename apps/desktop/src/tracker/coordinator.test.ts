@@ -3,17 +3,14 @@ import type { ScreenObservationAuthorization } from "@recount/interface/platform
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
-import {
-  TrackerCoordinator,
-  TrackerError,
-} from "../../src/tracker/coordinator.ts";
-import { TrackerCredentials } from "../../src/tracker/credentials.ts";
+import { testAuthorization } from "../../tests/tracker/test-fixtures/authorization.ts";
+import { TrackerCoordinator, TrackerError } from "./coordinator.ts";
+import { TrackerCredentials } from "./credentials.ts";
 import {
   TrackerPreferenceStore,
   TrackerPreferenceStoreError,
-} from "../../src/tracker/preference-store.ts";
-import type { TrackerPreferences } from "../../src/tracker/preference-store.ts";
-import { testAuthorization } from "./test-fixtures/authorization.ts";
+} from "./preference-store.ts";
+import type { TrackerPreferences } from "./preference-store.ts";
 
 const session = {
   getActivitySummary: () => Effect.succeed({ apps: [{ name: "Calendar" }] }),

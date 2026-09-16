@@ -18,7 +18,7 @@ import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
 import type { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 import {
-  makeCompletedTimeEntry,
+  createCompletedTimeEntry,
   updateCompletedTimeEntry,
 } from "./time-entry/completed-time-entry.ts";
 import {
@@ -242,7 +242,7 @@ export class TimeTrackingCommandHandlers extends Context.Service<
         )(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const completedTimeEntry = yield* makeCompletedTimeEntry({
+              const completedTimeEntry = yield* createCompletedTimeEntry({
                 ...command,
                 workspaceMemberId: workspaceActor.workspaceMemberId,
               });
