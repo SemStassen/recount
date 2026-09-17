@@ -55,9 +55,9 @@ export const TrackerRpcHandlersLayer = TrackerRpcs.toLayer(
       getStatus: () => recover(coordinator.getStatus),
       setCapturePreference: ({ preference }) =>
         recover(coordinator.setCapturePreference(preference)),
-      updateAuthorization: ({ authorization: state, credential }) =>
-        recover(coordinator.updateAuthorization(state, credential)),
-      retryCollector: () => recover(coordinator.retryCollector),
+      syncSession: ({ authorization: state, credential }) =>
+        recover(coordinator.syncSession(state, credential)),
+      retryCapture: () => recover(coordinator.retryCapture),
       getActivitySummary: ({ query }) =>
         coordinator
           .getActivitySummary(query)

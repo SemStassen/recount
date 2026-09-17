@@ -51,7 +51,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
 
       synchronization = Effect.runFork(
         host.screenObservation.adapter
-          .updateAuthorization(authorization)
+          .syncSession(authorization)
           .pipe(
             Effect.catchCause((cause) =>
               Effect.logError(

@@ -185,7 +185,7 @@ describe("tracker-owned authorization", () => {
           );
 
         assert.strictEqual(starts, 0);
-        yield* capture.updateAuthorization(
+        yield* capture.syncSession(
           {
             state: "authorized",
             userId: "untrusted",

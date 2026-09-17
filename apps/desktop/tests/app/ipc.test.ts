@@ -1,12 +1,15 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ScreenObservationHistoryUnavailableError } from "@recount/interface/platform";
+import {
+  ScreenObservationFailedError,
+  ScreenObservationHistoryUnavailableError,
+} from "@recount/interface/platform";
 import { Context, Effect, Exit, Layer, Scope } from "effect";
-import { ipcMain } from "electron";
 import { expect, vi } from "vite-plus/test";
 
-import { desktopIpc } from "../../src/app/ipc-contract.ts";
+import type { IpcRegistration } from "../../src/app/ipc-registration.ts";
 import { DesktopIpc } from "../../src/app/ipc.ts";
 import { MainWindow } from "../../src/app/main-window.ts";
+import { screenObservationIpc } from "../../src/app/screen-observation/ipc-contract.ts";
 import {
   TrackerConnection,
   TrackerTransportError,
@@ -20,16 +23,9 @@ const pausedStatus = {
   historyAvailability: "unauthorized",
 } as const;
 
-vi.mock(import("electron"), async (importOriginal) => {
-  const electron = await importOriginal();
-  return {
-    ...electron,
-    ipcMain: {
-      ...electron.ipcMain,
-      handle: vi.fn<typeof ipcMain.handle>(),
-      removeHandler: vi.fn<typeof ipcMain.removeHandler>(),
-    },
-  };
+const makeRegistration = () => ({
+  handle: vi.fn<IpcRegistration["handle"]>(),
+  removeHandler: vi.fn<IpcRegistration["removeHandler"]>(),
 });
 
 const makeTracker = () =>
@@ -42,8 +38,8 @@ const makeTracker = () =>
       (_payload: { preference: "enabled" | "paused" }) =>
         Effect.succeed(pausedStatus)
     ),
-    updateAuthorization: () => Effect.succeed(pausedStatus),
-    retryCollector: () => Effect.succeed(pausedStatus),
+    syncSession: () => Effect.succeed(pausedStatus),
+    retryCapture: () => Effect.succeed(pausedStatus),
     getActivitySummary: vi.fn<TrackerConnectionShape["getActivitySummary"]>(
       (_payload: { query: { start?: string; end?: string } }) =>
         Effect.succeed({ apps: [] })
@@ -65,55 +61,65 @@ describe("desktop IPC", () => {
   it.effect("unregisters acquired handlers if layer construction fails", () =>
     Effect.gen(function* () {
       const failure = new Error("registration failed");
-      vi.spyOn(ipcMain, "handle")
+      const registration = makeRegistration();
+
+      registration.handle
         .mockImplementationOnce(() => {})
         .mockImplementationOnce(() => {
           throw failure;
         });
-      try {
-        const result = yield* Effect.scoped(
-          Layer.build(
-            DesktopIpc.layer.pipe(Layer.provide(dependencies(makeTracker())))
+
+      const result = yield* Effect.scoped(
+        Layer.build(
+          DesktopIpc.layer(registration).pipe(
+            Layer.provide(dependencies(makeTracker()))
           )
-        ).pipe(Effect.exit);
-        assert.strictEqual(result._tag, "Failure");
-        assert.deepStrictEqual(vi.spyOn(ipcMain, "removeHandler").mock.calls, [
-          [desktopIpc.screenObservation.getActivitySummary],
-        ]);
-      } finally {
-        vi.clearAllMocks();
-      }
+        )
+      ).pipe(Effect.exit);
+
+      assert.strictEqual(result._tag, "Failure");
+      assert.deepStrictEqual(registration.removeHandler.mock.calls, [
+        ["screenObservation:getActivitySummary"],
+      ]);
     })
   );
 
   it("validates callers and payloads, proxies requests, and unregisters handlers", async () => {
     const tracker = makeTracker();
+    const registration = makeRegistration();
     const scope = Scope.makeUnsafe();
+
     const context = await Effect.runPromise(
       Layer.buildWithScope(
-        DesktopIpc.layer.pipe(Layer.provide(dependencies(tracker))),
+        DesktopIpc.layer(registration).pipe(
+          Layer.provide(dependencies(tracker))
+        ),
         scope
       )
     );
+
     const ipc = Context.get(context, DesktopIpc);
-    const { calls } = vi.spyOn(ipcMain, "handle").mock;
+    const { calls } = registration.handle.mock;
+
     const status = calls.find(
-      ([channel]) => channel === desktopIpc.screenObservation.getStatus
+      ([channel]) => channel === "screenObservation:getStatus"
     )?.[1];
+
     const setPreference = calls.find(
-      ([channel]) =>
-        channel === desktopIpc.screenObservation.setCapturePreference
+      ([channel]) => channel === "screenObservation:setCapturePreference"
     )?.[1];
+
     const getActivitySummary = calls.find(
-      ([channel]) => channel === desktopIpc.screenObservation.getActivitySummary
+      ([channel]) => channel === "screenObservation:getActivitySummary"
     )?.[1];
+
     assert.ok(status);
     assert.ok(setPreference);
     assert.ok(getActivitySummary);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The handler only reads sender.id.
-    const trusted = { sender: { id: 1 } } as Electron.IpcMainInvokeEvent;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The handler only reads sender.id.
-    const untrusted = { sender: { id: 2 } } as Electron.IpcMainInvokeEvent;
+
+    const trusted = { sender: { id: 1 } };
+    const untrusted = { sender: { id: 2 } };
+
     try {
       await expect(status(untrusted)).rejects.toThrow("main window");
       await expect(setPreference(untrusted, "enabled")).rejects.toThrow(
@@ -125,10 +131,12 @@ describe("desktop IPC", () => {
       await expect(getActivitySummary(trusted, { start: 3 })).rejects.toThrow(
         "string"
       );
-      assert.deepStrictEqual(await status(trusted), {
-        ok: true,
-        value: pausedStatus,
-      });
+      assert.deepStrictEqual(
+        await Effect.runPromise(
+          screenObservationIpc.getStatus.decode(await status(trusted))
+        ),
+        pausedStatus
+      );
       await setPreference(trusted, "enabled");
       assert.deepStrictEqual(tracker.setCapturePreference.mock.calls.at(-1), [
         {
@@ -150,33 +158,41 @@ describe("desktop IPC", () => {
           })
         )
       );
-      const historyFailure: unknown = structuredClone(
-        await getActivitySummary(trusted, {})
+
+      const historyFailure = await Effect.runPromise(
+        screenObservationIpc.getActivitySummary
+          .decode(await getActivitySummary(trusted, {}))
+          .pipe(Effect.flip)
       );
-      assert.deepStrictEqual(historyFailure, {
-        ok: false,
-        error: {
-          _tag: "platform/ScreenObservationHistoryUnavailableError",
-          reason: "collectorFailed",
-        },
-      });
+
+      assert.ok(
+        historyFailure instanceof ScreenObservationHistoryUnavailableError
+      );
+      assert.strictEqual(historyFailure.reason, "collectorFailed");
       tracker.getStatus.mockReturnValueOnce(
         Effect.fail(new TrackerTransportError({ cause: "disconnected" }))
       );
-      assert.deepStrictEqual(await status(trusted), {
-        ok: false,
-        error: { _tag: "platform/ScreenObservationFailedError" },
-      });
+
+      const statusFailure = await Effect.runPromise(
+        screenObservationIpc.getStatus
+          .decode(await status(trusted))
+          .pipe(Effect.flip)
+      );
+
+      assert.ok(statusFailure instanceof ScreenObservationFailedError);
     } finally {
       await Effect.runPromise(ipc.stop);
       await Effect.runPromise(Scope.close(scope, Exit.void));
       assert.deepStrictEqual(
-        vi
-          .spyOn(ipcMain, "removeHandler")
-          .mock.calls.map(([channel]) => channel),
-        Object.values(desktopIpc.screenObservation)
+        registration.removeHandler.mock.calls.map(([channel]) => channel),
+        [
+          "screenObservation:getActivitySummary",
+          "screenObservation:getStatus",
+          "screenObservation:retryCapture",
+          "screenObservation:setCapturePreference",
+          "screenObservation:syncSession",
+        ]
       );
-      vi.clearAllMocks();
     }
   });
 });

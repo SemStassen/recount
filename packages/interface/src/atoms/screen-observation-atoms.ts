@@ -31,8 +31,8 @@ export const screenObservationAtoms = Atom.family(
       )
     );
 
-    const retryCollector = Atom.fn((_input: "retry", get) =>
-      Effect.suspend(adapter.retryCollector).pipe(
+    const retryCapture = Atom.fn((_input: "retry", get) =>
+      Effect.suspend(adapter.retryCapture).pipe(
         Effect.tap(() => {
           get.refresh(status);
 
@@ -46,7 +46,7 @@ export const screenObservationAtoms = Atom.family(
       status,
       activitySummary,
       setCapturePreference,
-      retryCollector,
+      retryCapture,
     };
   }
 );

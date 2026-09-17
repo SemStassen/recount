@@ -81,11 +81,11 @@ export interface ScreenObservationAdapter {
     ScreenObservationStatus,
     ScreenObservationFailedError | ScreenRecordingPermissionRequiredError
   >;
-  readonly retryCollector: () => Effect.Effect<
+  readonly retryCapture: () => Effect.Effect<
     ScreenObservationStatus,
     ScreenObservationFailedError | ScreenRecordingPermissionRequiredError
   >;
-  readonly updateAuthorization: (
+  readonly syncSession: (
     authorization: ScreenObservationAuthorization
   ) => Effect.Effect<ScreenObservationStatus, ScreenObservationFailedError>;
   readonly getActivitySummary: (

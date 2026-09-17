@@ -1,19 +1,7 @@
-import {
-  Cause,
-  Context,
-  Effect,
-  FileSystem,
-  Layer,
-  Path,
-  Schema,
-} from "effect";
+import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/unstable/http";
-import {
-  RpcClient,
-  RpcSerialization,
-  RpcClientError,
-} from "effect/unstable/rpc";
-import type { Rpc, RpcGroup } from "effect/unstable/rpc";
+import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
+import type { Rpc, RpcGroup, RpcClientError } from "effect/unstable/rpc";
 
 import { readDescriptor } from "./discovery.ts";
 import { TrackerRpcs } from "./protocol.ts";
@@ -89,25 +77,18 @@ export class TrackerConnection extends Context.Service<
             );
           }).pipe(
             Effect.timeout("15 seconds"),
-            Effect.mapError((cause) => {
-              if (
-                cause instanceof RpcClientError.RpcClientError ||
-                Cause.isTimeoutError(cause)
-              ) {
-                return new TrackerTransportError({ cause });
-              }
-
-              return cause;
-            })
+            Effect.catchTag(["RpcClientError", "TimeoutError"], (cause) =>
+              Effect.fail(new TrackerTransportError({ cause }))
+            )
           );
 
         return TrackerConnection.of({
           getStatus: () => withClient((rpc) => rpc.getStatus()),
           setCapturePreference: (payload) =>
             withClient((rpc) => rpc.setCapturePreference(payload)),
-          updateAuthorization: (payload) =>
-            withClient((rpc) => rpc.updateAuthorization(payload)),
-          retryCollector: () => withClient((rpc) => rpc.retryCollector()),
+          syncSession: (payload) =>
+            withClient((rpc) => rpc.syncSession(payload)),
+          retryCapture: () => withClient((rpc) => rpc.retryCapture()),
           getActivitySummary: (payload) =>
             withClient((rpc) => rpc.getActivitySummary(payload)),
           shutdown: () => withClient((rpc) => rpc.shutdown()),

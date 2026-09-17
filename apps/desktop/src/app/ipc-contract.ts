@@ -1,12 +1,20 @@
-import { screenObservationIpc } from "./screen-observation/ipc-contract.ts";
-import type { ScreenObservationPreloadApi } from "./screen-observation/ipc-contract.ts";
+import type { screenObservationIpc } from "./screen-observation/ipc-contract.ts";
 
-export const desktopIpc = {
-  screenObservation: screenObservationIpc,
-} as const;
+type Operations = typeof screenObservationIpc;
+
+type ScreenObservationBridge = {
+  readonly [Name in keyof Operations]: (
+    ...args: Operations[Name]["payload"]["Encoded"]
+  ) => Promise<Operations[Name]["reply"]["Encoded"]>;
+};
+
+/** Channel signatures are inferred from the operation schemas. */
+export type RequestResponseChannels = {
+  readonly [Name in keyof Operations as `screenObservation:${Name}`]: ScreenObservationBridge[Name];
+};
 
 export interface DesktopPreloadApi {
-  readonly screenObservation: ScreenObservationPreloadApi;
+  readonly screenObservation: ScreenObservationBridge;
 }
 
 declare global {
