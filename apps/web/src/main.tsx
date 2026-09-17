@@ -1,15 +1,18 @@
 import { App } from "@recount/interface";
+import type { AppPlatform } from "@recount/interface/platform";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
-import { host } from "./platform/host.ts";
+const platform: AppPlatform = {
+  screenObservation: { kind: "unsupported" },
+};
 
 const rootElement = document.querySelector("#root");
 
 if (rootElement && !rootElement.innerHTML) {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
-      <App host={host} />
+      <App platform={platform} />
     </StrictMode>
   );
 }

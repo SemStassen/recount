@@ -7,8 +7,8 @@ import { useEffect } from "react";
 import { appAtomRegistry } from "./atoms/registry.ts";
 import { authClient } from "./auth/client.ts";
 import { appRuntime } from "./lib/services/runtime.ts";
-import { InterfaceHostProvider } from "./platform/host.tsx";
-import type { InterfaceHost } from "./platform/host.tsx";
+import { AppPlatformProvider } from "./platform/app-platform.tsx";
+import type { AppPlatform } from "./platform/app-platform.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 
 const router = createRouter({
@@ -27,7 +27,7 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export function App({ host }: { readonly host: InterfaceHost }) {
+export function App({ platform }: { readonly platform: AppPlatform }) {
   const auth = authClient.useSession();
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
 
     if (
       !auth.isPending &&
-      host.screenObservation.kind === "supported" &&
+      platform.screenObservation.kind === "supported" &&
       !(
         (auth.data === null || auth.data === undefined) &&
         auth.error !== null &&
@@ -51,7 +51,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
         : { state: "signedOut" as const };
 
       synchronization = appRuntime.runFork(
-        host.screenObservation.adapter
+        platform.screenObservation.operations
           .syncSession(authorization)
           .pipe(
             Effect.catchCause((cause) =>
@@ -69,14 +69,14 @@ export function App({ host }: { readonly host: InterfaceHost }) {
         void appRuntime.runFork(Fiber.interrupt(synchronization));
       }
     };
-  }, [auth.data, auth.error, auth.isPending, host]);
+  }, [auth.data, auth.error, auth.isPending, platform]);
 
   if (auth.isPending) {
     return <div>Loading...</div>;
   }
 
   return (
-    <InterfaceHostProvider host={host}>
+    <AppPlatformProvider platform={platform}>
       <RegistryContext.Provider value={appAtomRegistry}>
         <RouterProvider
           router={router}
@@ -88,6 +88,6 @@ export function App({ host }: { readonly host: InterfaceHost }) {
           }}
         />
       </RegistryContext.Provider>
-    </InterfaceHostProvider>
+    </AppPlatformProvider>
   );
 }
