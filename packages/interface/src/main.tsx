@@ -6,6 +6,7 @@ import { useEffect } from "react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
 import { authClient } from "./auth/client.ts";
+import { appRuntime } from "./lib/services/runtime.ts";
 import { InterfaceHostProvider } from "./platform/host.tsx";
 import type { InterfaceHost } from "./platform/host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
@@ -30,7 +31,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
   const auth = authClient.useSession();
 
   useEffect(() => {
-    let synchronization: ReturnType<typeof Effect.runFork> | undefined;
+    let synchronization: ReturnType<typeof appRuntime.runFork> | undefined;
 
     if (
       !auth.isPending &&
@@ -49,7 +50,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
           }
         : { state: "signedOut" as const };
 
-      synchronization = Effect.runFork(
+      synchronization = appRuntime.runFork(
         host.screenObservation.adapter
           .syncSession(authorization)
           .pipe(
@@ -65,7 +66,7 @@ export function App({ host }: { readonly host: InterfaceHost }) {
 
     return () => {
       if (synchronization !== undefined) {
-        void Effect.runFork(Fiber.interrupt(synchronization));
+        void appRuntime.runFork(Fiber.interrupt(synchronization));
       }
     };
   }, [auth.data, auth.error, auth.isPending, host]);

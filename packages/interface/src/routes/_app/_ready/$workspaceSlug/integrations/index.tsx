@@ -5,7 +5,7 @@ import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Effect, Exit, Schema } from "effect";
+import { Exit, Schema } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
 import {
@@ -14,6 +14,7 @@ import {
 } from "#/atoms/integration-atoms.ts";
 import { deleteIntegrationDialogHandle } from "#/features/integration/delete-integration-dialog.tsx";
 import { useAppForm } from "#/forms/app-form.tsx";
+import { appRuntime } from "#/lib/services/runtime.ts";
 import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
 export const Route = createFileRoute(
@@ -47,7 +48,7 @@ function CreateLinearIntegration({
       onDynamic: Schema.toStandardSchemaV1(CreateLinearIntegrationSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await Effect.runPromise(
+      const input = await appRuntime.runPromise(
         Schema.decodeEffect(CreateLinearIntegrationSchema)(value)
       );
 

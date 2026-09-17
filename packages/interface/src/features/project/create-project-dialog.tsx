@@ -14,10 +14,11 @@ import {
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Effect, Exit, Schema } from "effect";
+import { Exit, Schema } from "effect";
 
 import { createProjectMutation } from "#/atoms/project-atoms.ts";
 import { useAppForm } from "#/forms/app-form.tsx";
+import { appRuntime } from "#/lib/services/runtime.ts";
 import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
 const createProjectSchema = Schema.Struct({
@@ -47,7 +48,7 @@ export function CreateProjectDialog({ workspaceId }: CreateProjectDialogProps) {
       onDynamic: Schema.toStandardSchemaV1(createProjectSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await Effect.runPromise(
+      const input = await appRuntime.runPromise(
         Schema.decodeEffect(createProjectSchema)(value)
       );
 

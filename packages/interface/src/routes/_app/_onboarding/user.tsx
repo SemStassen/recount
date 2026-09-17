@@ -12,7 +12,7 @@ import { NonEmptyString } from "effect/Schema";
 
 import { useAppForm } from "#/forms/app-form.tsx";
 import { BetterAuthClient } from "#/lib/services/better-auth.ts";
-import { interfaceRuntime } from "#/runtime.ts";
+import { appRuntime } from "#/lib/services/runtime.ts";
 
 export const Route = createFileRoute("/_app/_onboarding/user")({
   component: RouteComponent,
@@ -32,7 +32,7 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(updateUserSchema),
     },
     onSubmit: async ({ value }) => {
-      await interfaceRuntime.runPromise(
+      await appRuntime.runPromise(
         Effect.gen(function* () {
           const input = yield* Schema.decodeEffect(updateUserSchema)(value);
 
