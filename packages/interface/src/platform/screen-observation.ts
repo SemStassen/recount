@@ -11,11 +11,6 @@ export class ScreenRecordingPermissionRequiredError extends Schema.TaggedError<S
   {}
 ) {}
 
-export class ScreenObservationAuthorizationRequiredError extends Schema.TaggedError<ScreenObservationAuthorizationRequiredError>()(
-  "platform/ScreenObservationAuthorizationRequiredError",
-  {}
-) {}
-
 export class ScreenObservationHistoryUnavailableError extends Schema.TaggedError<ScreenObservationHistoryUnavailableError>()(
   "platform/ScreenObservationHistoryUnavailableError",
   {
@@ -27,27 +22,13 @@ export const CapturePreference = Schema.Literals(["enabled", "paused"]);
 
 export type CapturePreference = typeof CapturePreference.Type;
 
-export const ScreenObservationAuthorization = Schema.Union([
-  Schema.Struct({ state: Schema.Literal("signedOut") }),
-  Schema.Struct({
-    state: Schema.Literal("authorized"),
-    userId: Schema.String,
-    expiresAt: Schema.String,
-  }),
-]);
-
-export type ScreenObservationAuthorization =
-  typeof ScreenObservationAuthorization.Type;
-
 export const ScreenObservationStatus = Schema.Struct({
   capturePreference: CapturePreference,
-  authorization: Schema.Literals(["authorized", "signedOut"]),
   collector: Schema.Literals(["stopped", "starting", "running", "failed"]),
   historyAvailability: Schema.Literals([
     "available",
     "unavailableWhilePaused",
     "collectorFailed",
-    "unauthorized",
   ]),
 });
 
@@ -81,15 +62,10 @@ export interface ScreenObservation {
     ScreenObservationStatus,
     ScreenObservationFailedError | ScreenRecordingPermissionRequiredError
   >;
-  readonly syncSession: (
-    authorization: ScreenObservationAuthorization
-  ) => Effect.Effect<ScreenObservationStatus, ScreenObservationFailedError>;
   readonly getActivitySummary: (
     query?: ActivitySummaryQuery
   ) => Effect.Effect<
     ActivitySummary,
-    | ScreenObservationFailedError
-    | ScreenObservationAuthorizationRequiredError
-    | ScreenObservationHistoryUnavailableError
+    ScreenObservationFailedError | ScreenObservationHistoryUnavailableError
   >;
 }

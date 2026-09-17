@@ -13,7 +13,6 @@ const installBridge = (reply: Schema.Json) => {
         getStatus: async () => await Promise.resolve(reply),
         retryCapture: async () => await Promise.resolve(reply),
         setCapturePreference: async () => await Promise.resolve(reply),
-        syncSession: async () => await Promise.resolve(reply),
       },
     },
   });

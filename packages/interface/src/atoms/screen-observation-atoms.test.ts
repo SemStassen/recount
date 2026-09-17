@@ -21,7 +21,7 @@ import { screenObservationAtoms } from "./screen-observation-atoms.ts";
 
 const status = (capturePreference: "enabled" | "paused") => ({
   capturePreference,
-  authorization: "authorized" as const,
+
   collector:
     capturePreference === "enabled"
       ? ("running" as const)
@@ -37,7 +37,6 @@ const adapter: ScreenObservation = {
   getStatus: () => Effect.succeed(status("paused")),
   retryCapture: () => Effect.succeed(status("enabled")),
   setCapturePreference: (preference) => Effect.succeed(status(preference)),
-  syncSession: () => Effect.succeed(status("paused")),
 };
 
 describe("screen observation atoms", () => {

@@ -2,8 +2,6 @@ import {
   ActivitySummary,
   ActivitySummaryQuery,
   CapturePreference,
-  ScreenObservationAuthorization,
-  ScreenObservationAuthorizationRequiredError,
   ScreenObservationStatus,
   ScreenObservationFailedError,
   ScreenObservationHistoryUnavailableError,
@@ -24,7 +22,6 @@ export const screenObservationIpc = {
     ActivitySummary,
     Schema.Union([
       ScreenObservationFailedError,
-      ScreenObservationAuthorizationRequiredError,
       ScreenObservationHistoryUnavailableError,
     ])
   ),
@@ -42,10 +39,5 @@ export const screenObservationIpc = {
     Schema.Tuple([CapturePreference]),
     ScreenObservationStatus,
     mutationError
-  ),
-  syncSession: ipcOperation(
-    Schema.Tuple([ScreenObservationAuthorization]),
-    ScreenObservationStatus,
-    ScreenObservationFailedError
   ),
 };

@@ -9,7 +9,6 @@ import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
 import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 import { acquireScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
-import { testAuthorization } from "./authorization.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
@@ -30,10 +29,7 @@ await Effect.runPromise(
         executablePath,
         dataDirectory: path.join(dataDirectory, "screenpipe"),
       }).pipe(Effect.provide(dependencies)),
-    }).pipe(
-      Layer.provide(TrackerPreferenceStore.layer(dataDirectory)),
-      Layer.provide(testAuthorization())
-    );
+    }).pipe(Layer.provide(TrackerPreferenceStore.layer(dataDirectory)));
 
     const server = yield* TrackerServer.layer(dataDirectory).pipe(
       Layer.provide(TrackerRpcHandlersLayer),

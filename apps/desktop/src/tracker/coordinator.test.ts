@@ -1,11 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { ScreenObservationAuthorization } from "@recount/interface/platform";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
-import { testAuthorization } from "../../tests/tracker/test-fixtures/authorization.ts";
 import { TrackerCoordinator, TrackerError } from "./coordinator.ts";
-import { TrackerCredentials } from "./credentials.ts";
 import {
   TrackerPreferenceStore,
   TrackerPreferenceStoreError,
@@ -17,12 +14,7 @@ const session = {
   waitForExit: Effect.never,
 };
 
-const makeHarness = async (
-  initial?: TrackerPreferences & {
-    authorization: ScreenObservationAuthorization;
-  },
-  verify?: Parameters<typeof testAuthorization>[1]
-) => {
+const makeHarness = async (initial?: TrackerPreferences) => {
   let stored: TrackerPreferences | undefined =
     initial === undefined
       ? undefined
@@ -58,7 +50,6 @@ const makeHarness = async (
         )
       )
       .pipe(
-        Layer.provide(testAuthorization(initial?.authorization, verify)),
         Layer.build,
         Effect.map((context) => Context.get(context, TrackerCoordinator))
       )
@@ -79,68 +70,36 @@ const makeHarness = async (
 };
 
 describe("tracker capability", () => {
-  it("keeps capture preference separate from authorization and collector status", async () => {
+  it("starts and pauses local capture without an account session", async () => {
     const harness = await makeHarness();
 
     try {
-      assert.deepStrictEqual(
-        await Effect.runPromise(harness.capture.getStatus),
-        {
-          capturePreference: "paused",
-          authorization: "signedOut",
-          collector: "stopped",
-          historyAvailability: "unauthorized",
-        }
+      const initialStatus = await Effect.runPromise(harness.capture.getStatus);
+      assert.strictEqual(initialStatus.collector, "stopped");
+
+      const enabled = await Effect.runPromise(
+        harness.capture.setCapturePreference("enabled")
       );
 
-      assert.deepStrictEqual(
-        await Effect.runPromise(
-          harness.capture.setCapturePreference("enabled")
-        ),
-        {
-          capturePreference: "enabled",
-          authorization: "signedOut",
-          collector: "stopped",
-          historyAvailability: "unauthorized",
-        }
-      );
-      assert.strictEqual(harness.starts(), 0);
-      assert.deepStrictEqual(harness.stored(), {
+      assert.deepStrictEqual(enabled, {
         capturePreference: "enabled",
-      });
-
-      const status = await Effect.runPromise(
-        harness.capture.syncSession(
-          {
-            state: "authorized",
-            userId: "user-1",
-            expiresAt: "2099-01-01T00:00:00.000Z",
-          },
-          "test-credential"
-        )
-      );
-
-      assert.deepStrictEqual(status, {
-        capturePreference: "enabled",
-        authorization: "authorized",
         collector: "running",
         historyAvailability: "available",
       });
-      assert.strictEqual(harness.starts(), 1);
-
-      await Effect.runPromise(
-        harness.capture.syncSession({ state: "signedOut" })
+      assert.deepStrictEqual(
+        await Effect.runPromise(harness.capture.getActivitySummary()),
+        { apps: [{ name: "Calendar" }] }
       );
+      assert.strictEqual(harness.starts(), 1);
+      await Effect.runPromise(harness.capture.setCapturePreference("paused"));
       assert.strictEqual(harness.stops(), 1);
-      assert.deepStrictEqual(harness.stored(), {
-        capturePreference: "enabled",
-      });
+      assert.deepStrictEqual(harness.stored(), { capturePreference: "paused" });
     } finally {
       await harness.close();
     }
   });
 
-  it("cancels outstanding history queries when authorization is revoked", async () => {
+  it("cancels outstanding history queries when capture is paused", async () => {
     const queryStarted = Deferred.makeUnsafe<boolean>();
     const queryCancelled = vi.fn<() => void>();
     const scope = Scope.makeUnsafe();
@@ -168,13 +127,6 @@ describe("tracker capability", () => {
           )
         )
         .pipe(
-          Layer.provide(
-            testAuthorization({
-              state: "authorized",
-              userId: "user-1",
-              expiresAt: "2099-01-01T00:00:00Z",
-            })
-          ),
           Layer.build,
           Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
@@ -184,7 +136,7 @@ describe("tracker capability", () => {
     try {
       const query = Effect.runFork(capture.getActivitySummary({}));
       await Effect.runPromise(Deferred.await(queryStarted));
-      await Effect.runPromise(capture.syncSession({ state: "signedOut" }));
+      await Effect.runPromise(capture.setCapturePreference("paused"));
       await vi.waitFor(() => {
         assert.strictEqual(queryCancelled.mock.calls.length, 1);
       });
@@ -236,13 +188,6 @@ describe("tracker capability", () => {
           )
         )
         .pipe(
-          Layer.provide(
-            testAuthorization({
-              state: "authorized",
-              userId: "user-1",
-              expiresAt: "2099-01-01T00:00:00Z",
-            })
-          ),
           Layer.build,
           Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
@@ -270,11 +215,6 @@ describe("tracker capability", () => {
   it("states the paused history limitation explicitly", async () => {
     const harness = await makeHarness({
       capturePreference: "paused",
-      authorization: {
-        state: "authorized",
-        userId: "user-1",
-        expiresAt: "2099-01-01T00:00:00.000Z",
-      },
     });
 
     try {
@@ -291,97 +231,9 @@ describe("tracker capability", () => {
       await harness.close();
     }
   });
-
-  it("stops capture when verified authorization expires", async () => {
-    const harness = await makeHarness({
-      capturePreference: "enabled",
-      authorization: {
-        state: "authorized",
-        userId: "user-1",
-        expiresAt: new Date(Date.now() + 30).toISOString(),
-      },
-    });
-
-    try {
-      assert.strictEqual(harness.starts(), 1);
-      await vi.waitFor(() => {
-        assert.strictEqual(harness.stops(), 1);
-      });
-      assert.deepStrictEqual(harness.stored(), {
-        capturePreference: "enabled",
-      });
-    } finally {
-      await harness.close();
-    }
-  });
 });
 
 describe("tracker shutdown invariants", () => {
-  it.live(
-    "stops before deleting credentials even when deletion fails, without persisting authority",
-    () =>
-      Effect.gen(function* () {
-        const events: Array<string> = [];
-
-        const capture = yield* TrackerCoordinator.layer({
-          acquireSession: Effect.gen(function* () {
-            yield* Effect.addFinalizer(() =>
-              Effect.sync(() => {
-                events.push("stop");
-              })
-            );
-
-            return session;
-          }),
-        }).pipe(
-          Layer.provide(
-            Layer.succeed(TrackerPreferenceStore, {
-              load: Effect.succeed<TrackerPreferences>({
-                capturePreference: "enabled",
-              }),
-              save: () =>
-                Effect.die("Authorization must not write preferences"),
-            })
-          ),
-          Layer.provide(
-            Layer.succeed(TrackerCredentials, {
-              load: Effect.succeed("credential"),
-              verify: () =>
-                Effect.succeed({
-                  state: "authorized",
-                  userId: "user-1",
-                  expiresAt: "2099-01-01T00:00:00Z",
-                }),
-              save: (credential) =>
-                Effect.gen(function* () {
-                  assert.strictEqual(credential, null);
-                  events.push("delete credential");
-
-                  return yield* Effect.fail(new Error("disk unavailable"));
-                }),
-            })
-          ),
-          Layer.build,
-          Effect.map((context) => Context.get(context, TrackerCoordinator))
-        );
-
-        assert.strictEqual((yield* capture.getStatus).collector, "running");
-
-        const exit = yield* Effect.exit(
-          capture.syncSession({ state: "signedOut" })
-        );
-
-        assert.strictEqual(exit._tag, "Failure");
-        assert.deepStrictEqual(events, ["stop", "delete credential"]);
-        assert.deepStrictEqual(yield* capture.getStatus, {
-          capturePreference: "enabled",
-          authorization: "signedOut",
-          collector: "stopped",
-          historyAvailability: "unauthorized",
-        });
-      }).pipe(Effect.scoped)
-  );
-
   it("stops capture even when pausing cannot be persisted", async () => {
     const scope = Scope.makeUnsafe();
     let stops = 0;
@@ -416,13 +268,6 @@ describe("tracker shutdown invariants", () => {
           )
         )
         .pipe(
-          Layer.provide(
-            testAuthorization({
-              state: "authorized",
-              userId: "user-1",
-              expiresAt: "2099-01-01T00:00:00Z",
-            })
-          ),
           Layer.build,
           Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
@@ -450,11 +295,7 @@ describe("tracker shutdown invariants", () => {
       await Effect.runPromise(harness.capture.shutdown);
 
       const exit = await Effect.runPromiseExit(
-        harness.capture.syncSession({
-          state: "authorized",
-          userId: "user-1",
-          expiresAt: "2099-01-01T00:00:00Z",
-        })
+        harness.capture.setCapturePreference("enabled")
       );
 
       assert.strictEqual(exit._tag, "Failure");
@@ -491,13 +332,6 @@ describe("capture recovery", () => {
           )
         )
         .pipe(
-          Layer.provide(
-            testAuthorization({
-              state: "authorized",
-              userId: "user-1",
-              expiresAt: "2099-01-01T00:00:00Z",
-            })
-          ),
           Layer.build,
           Effect.map((context) => Context.get(context, TrackerCoordinator))
         )
@@ -519,163 +353,25 @@ describe("capture recovery", () => {
   });
 });
 
-describe("authorization-aware power events", () => {
-  it("requires a new verification when an in-flight check predates suspension", async () => {
-    const oldStarted = Deferred.makeUnsafe<boolean>();
-    const releaseOld = Deferred.makeUnsafe<boolean>();
-    const freshStarted = Deferred.makeUnsafe<boolean>();
-    const releaseFresh = Deferred.makeUnsafe<boolean>();
-    let requests = 0;
-
-    const authorization = {
-      state: "authorized",
-      userId: "user-1",
-      expiresAt: "2099-01-01T00:00:00Z",
-    } as const;
-
-    const harness = await makeHarness(
-      { capturePreference: "enabled", authorization },
-      () =>
-        Effect.gen(function* () {
-          requests += 1;
-
-          if (requests === 2) {
-            yield* Deferred.succeed(oldStarted, true);
-            yield* Deferred.await(releaseOld);
-          }
-
-          if (requests === 3) {
-            yield* Deferred.succeed(freshStarted, true);
-            yield* Deferred.await(releaseFresh);
-          }
-
-          return authorization;
-        })
-    );
+describe("local capture power events", () => {
+  it("restores enabled capture on startup and waits for both wake and unlock", async () => {
+    const harness = await makeHarness({ capturePreference: "enabled" });
 
     try {
-      const pending = Effect.runFork(
-        harness.capture.syncSession(authorization, "test-credential")
-      );
-
-      await Effect.runPromise(Deferred.await(oldStarted));
-      await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
-      const resume = Effect.runFork(harness.capture.handlePowerEvent("resume"));
-      await Effect.runPromise(Deferred.succeed(releaseOld, true));
-      await Effect.runPromise(Deferred.await(freshStarted));
       assert.strictEqual(harness.starts(), 1);
-      const status = await Effect.runPromise(harness.capture.getStatus);
-      assert.strictEqual(status.collector, "stopped");
-      await Effect.runPromise(Deferred.succeed(releaseFresh, true));
-      await Effect.runPromise(Fiber.join(pending));
-      await Effect.runPromise(Fiber.join(resume));
-      assert.strictEqual(requests, 3);
-      assert.strictEqual(harness.starts(), 2);
-    } finally {
-      await harness.close();
-    }
-  });
-
-  it("shares verification without letting an old resume undo sleep or lock", async () => {
-    const started = Deferred.makeUnsafe<boolean>();
-    const verified = Deferred.makeUnsafe<boolean>();
-    let delayed = false;
-    let requests = 0;
-
-    const authorization = {
-      state: "authorized",
-      userId: "user-1",
-      expiresAt: "2099-01-01T00:00:00Z",
-    } as const;
-
-    const harness = await makeHarness(
-      { capturePreference: "enabled", authorization },
-      () =>
-        Effect.gen(function* () {
-          requests += 1;
-
-          if (delayed) {
-            yield* Deferred.succeed(started, true);
-            yield* Deferred.await(verified);
-          }
-
-          return authorization;
-        })
-    );
-
-    try {
-      await Effect.runPromise(harness.capture.handlePowerEvent("lock-screen"));
-      delayed = true;
-
-      const unlock = Effect.runFork(
-        harness.capture.handlePowerEvent("unlock-screen")
-      );
-
-      await Effect.runPromise(Deferred.await(started));
-      const resume = Effect.runFork(harness.capture.handlePowerEvent("resume"));
       await Effect.runPromise(harness.capture.handlePowerEvent("lock-screen"));
       await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
-      delayed = false;
-      await Effect.runPromise(Deferred.succeed(verified, true));
-      await Effect.runPromise(Fiber.join(unlock));
-      await Effect.runPromise(Fiber.join(resume));
-      assert.strictEqual(requests, 2);
+      assert.strictEqual(harness.stops(), 1);
+      await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
       assert.strictEqual(harness.starts(), 1);
       await Effect.runPromise(
         harness.capture.handlePowerEvent("unlock-screen")
       );
-      assert.strictEqual(harness.starts(), 1);
+      assert.strictEqual(harness.starts(), 2);
+      await Effect.runPromise(harness.capture.setCapturePreference("paused"));
+      await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
       await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
       assert.strictEqual(harness.starts(), 2);
-    } finally {
-      await harness.close();
-    }
-  });
-
-  it("signs out while verification is pending and ignores its late success", async () => {
-    const started = Deferred.makeUnsafe<boolean>();
-    const verified = Deferred.makeUnsafe<boolean>();
-    let delayed = false;
-
-    const authorization = {
-      state: "authorized",
-      userId: "user-1",
-      expiresAt: "2099-01-01T00:00:00Z",
-    } as const;
-
-    const harness = await makeHarness(
-      { capturePreference: "enabled", authorization },
-      () =>
-        Effect.gen(function* () {
-          if (delayed) {
-            yield* Deferred.succeed(started, true);
-            yield* Deferred.await(verified);
-          }
-
-          return authorization;
-        })
-    );
-
-    try {
-      await Effect.runPromise(harness.capture.handlePowerEvent("lock-screen"));
-      delayed = true;
-
-      const unlock = Effect.runFork(
-        harness.capture.handlePowerEvent("unlock-screen")
-      );
-
-      await Effect.runPromise(Deferred.await(started));
-
-      const status = await Effect.runPromise(
-        harness.capture.syncSession({ state: "signedOut" })
-      );
-
-      assert.strictEqual(status.authorization, "signedOut");
-      await Effect.runPromise(Deferred.succeed(verified, true));
-      await Effect.runPromise(Fiber.join(unlock));
-      const finalStatus = await Effect.runPromise(harness.capture.getStatus);
-      assert.strictEqual(finalStatus.authorization, "signedOut");
-      assert.strictEqual(harness.starts(), 1);
     } finally {
       await harness.close();
     }

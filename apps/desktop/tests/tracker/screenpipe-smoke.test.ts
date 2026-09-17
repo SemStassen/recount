@@ -20,7 +20,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
   "real Screenpipe smoke",
   () => {
     it.live(
-      "collects authorized activity and stops the collector when paused",
+      "collects local activity and stops the collector when paused",
       () =>
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
@@ -55,11 +55,6 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             path.join(dataDirectory, "tracker-state.json"),
             JSON.stringify({
               capturePreference: "enabled",
-              authorization: {
-                state: "authorized",
-                userId: "smoke-test-user",
-                expiresAt: new Date(Date.now() + 60_000).toISOString(),
-              },
             })
           );
 
@@ -82,18 +77,10 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             await vi.waitFor(
               async () => {
                 const reply = await Effect.runPromise(connection.getStatus());
-                assert.deepNestedInclude(reply, { authorization: "signedOut" });
+                assert.deepNestedInclude(reply, { collector: "running" });
               },
               { timeout: 15_000, interval: 250 }
             );
-          });
-
-          yield* connection.syncSession({
-            authorization: {
-              state: "authorized",
-              userId: "smoke-test-user",
-              expiresAt: new Date(Date.now() + 60_000).toISOString(),
-            },
           });
           yield* Effect.sleep("5 seconds");
           const activity = yield* connection.getActivitySummary({ query: {} });

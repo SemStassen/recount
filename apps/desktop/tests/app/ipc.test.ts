@@ -18,9 +18,8 @@ import type { TrackerConnectionShape } from "../../src/connection/client.ts";
 
 const pausedStatus = {
   capturePreference: "paused",
-  authorization: "signedOut",
   collector: "stopped",
-  historyAvailability: "unauthorized",
+  historyAvailability: "unavailableWhilePaused",
 } as const;
 
 const makeRegistration = () => ({
@@ -38,7 +37,7 @@ const makeTracker = () =>
       (_payload: { preference: "enabled" | "paused" }) =>
         Effect.succeed(pausedStatus)
     ),
-    syncSession: () => Effect.succeed(pausedStatus),
+
     retryCapture: () => Effect.succeed(pausedStatus),
     getActivitySummary: vi.fn<TrackerConnectionShape["getActivitySummary"]>(
       (_payload: { query: { start?: string; end?: string } }) =>
@@ -190,7 +189,6 @@ describe("desktop IPC", () => {
           "screenObservation:getStatus",
           "screenObservation:retryCapture",
           "screenObservation:setCapturePreference",
-          "screenObservation:syncSession",
         ]
       );
     }

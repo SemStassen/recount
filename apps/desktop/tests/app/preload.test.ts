@@ -83,13 +83,6 @@ describe("desktop preload bridge", () => {
     assert.strictEqual(await bridge.retryCapture(), reply);
     assert.strictEqual(await bridge.setCapturePreference("enabled"), reply);
 
-    const authorization = {
-      state: "authorized",
-      userId: "user-1",
-      expiresAt: "2026-09-16T12:00:00Z",
-    } as const;
-
-    assert.strictEqual(await bridge.syncSession(authorization), reply);
     assert.strictEqual(await bridge.getActivitySummary(), reply);
     const query = { start: "2026-09-16T10:00:00Z" };
     assert.strictEqual(await bridge.getActivitySummary(query), reply);
@@ -98,7 +91,6 @@ describe("desktop preload bridge", () => {
       ["screenObservation:getStatus"],
       ["screenObservation:retryCapture"],
       ["screenObservation:setCapturePreference", "enabled"],
-      ["screenObservation:syncSession", authorization],
       ["screenObservation:getActivitySummary", {}],
       ["screenObservation:getActivitySummary", query],
     ]);

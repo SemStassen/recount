@@ -4,8 +4,8 @@ One workspace package contains two independently running Electron runtimes:
 
 - `src/main.ts` selects the process role: dashboard by default, tracker with `--tracker` or a macOS login launch.
 - `src/app` owns the dashboard, renderer, preload, and renderer IPC.
-- `src/tracker` owns capture, authorization, recorded history, and the tray. Its files are organized by responsibility (see below).
-- `src/connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after tracker restarts, and descriptor version 2 rejects the earlier custom protocol.
+- `src/tracker` owns capture, local recorded history, and the tray. Its files are organized by responsibility (see below).
+- `src/connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after tracker restarts, and descriptor version 3 rejects older trackers with session-bound capture.
 - `packages/interface/src/platform/screen-observation.ts` owns the browser-safe operations, results, and errors required by the UI, exported through `@recount/interface/platform`. Desktop supplies the implementation; its local protocol reuses these schemas directly.
 
 The processes retain separate Electron profiles and singleton locks. Closing, quitting, or crashing the dashboard leaves tracking running. The tracker tray offers **Quit Recount Completely**. Launching the dashboard from the tray starts another process from this same package.
@@ -16,9 +16,8 @@ The processes retain separate Electron profiles and singleton locks. Closing, qu
 src/tracker/
   main.ts             Electron startup, singleton ownership, and process exit
   composition.ts      Configuration and layer wiring
-  coordinator.ts      Eligibility, authorization lifecycle, recovery decisions, and history access
+  coordinator.ts      Capture preference, power state, recovery decisions, and history access
   collector.ts        Private owner of the session, exit monitor, and query lifetime
-  credentials.ts      Encrypted credential persistence and backend verification
   preference-store.ts Atomic preference persistence and legacy-file restoration
   tray.ts             Status menu, login toggle, and dashboard launch
   power-events.ts     Suspend, lock, resume, and unlock handling
@@ -32,21 +31,19 @@ src/tracker/
     client.ts         Screenpipe health and activity queries
 ```
 
-Tray controls and RPC handlers call `TrackerCoordinator`; power events suspend capture and refresh authorization before resuming. The coordinator calls `TrackerCredentials` to verify credentials, then applies the result under its own lock. `TrackerPreferenceStore` restores only capture preference. Legacy `tracker-state.json` files remain readable; authorization snapshots are ignored, and subsequent preference writes omit them. `composition.ts` configures and connects the runtime.
+Tray controls and RPC handlers call `TrackerCoordinator`; power events suspend capture and re-evaluate local eligibility before resuming. `TrackerPreferenceStore` restores capture preference. Legacy `tracker-state.json` files remain readable; obsolete fields are ignored, and subsequent preference writes omit them. `composition.ts` configures and connects the runtime.
 
 ### Reading the tracker
 
-Start with `coordinator.ts`. Its state distinguishes what the user wants (capture preference), what the backend permits (verified authorization), and what the machine is doing (power and collector state). Its workflows share one lock so sign-out, wake-up, and recovery cannot independently decide to restart recording.
+Start with `coordinator.ts`. Its state distinguishes what the user wants (capture preference) from what the machine is doing (power and collector state). Its workflows share one lock so pause, wake-up, and recovery cannot independently decide to restart capture.
 
-- **Enable:** persist preference, then reconcile eligibility. Start only when authorized, awake, unlocked, and open for work. Pause stops the session before saving, so a disk failure cannot leave recording running.
-- **Sign out:** invalidate the credential version, revoke authority, stop the session, and attempt encrypted credential deletion even if cleanup fails. Late verification from the old credential is ignored.
-- **Wake:** clear the relevant sleep/lock flag, block capture while checking credentials, and verify that the wake cycle is still current before resuming. A check begun before suspension cannot replace the new wake check.
+- **Startup:** restore preference, defaulting to paused. Enabled capture starts without a dashboard session or backend request.
+- **Enable:** persist preference, then start when awake, unlocked, and open for work. Pause stops the session before saving, so a disk failure cannot leave capture running.
+- **Wake:** clear the relevant sleep/lock flag and reconcile. Capture waits until both sleeping and locked flags are cleared.
 - **Collector exit:** `collector.ts` checks session identity under the coordinator's serialization and reports unexpected exit. The coordinator owns the retry budget and rechecks eligibility before retrying.
-- **Shutdown:** reject mutations, invalidate verification, interrupt owned background work, and stop the session. RPC shutdown additionally waits for a buffered response before the host exits.
+- **Shutdown:** reject mutations, cancel recovery, and stop the session. RPC shutdown additionally waits for a buffered response before the host exits.
 
-The collector is a private resource-owning factory, not an independently synchronized service. Composition or tests supply its session acquisition Effect. Each session has a scope that owns the child and its queries; closing it terminates the child and cancels outstanding queries. Query results are awaited outside the coordinator lock so slow history requests cannot block sign-out.
-
-Authorization stays in memory and is reverified from encrypted credentials after restart. Refresh and expiry do not write preference files. Verification fibers carry credential and suspension versions together to prevent stale work from undoing newer decisions.
+Each collector session has a scope that owns the child and its queries; closing it terminates the child and cancels outstanding queries. Query results are awaited outside the coordinator lock so slow history requests cannot block pause or shutdown.
 
 ## Dashboard and connection structure
 
@@ -54,7 +51,7 @@ Authorization stays in memory and is reverified from encrypted credentials after
 - `app/lifecycle.ts` tells the ready-to-quit story: open the window, handle activation, wait for quit, and stop IPC before scoped cleanup finishes.
 - `app/composition.ts` supplies the native window, tracker connection, and IPC registration.
 - `app/main-window.ts` owns the window, navigation policy, and trusted sender identity.
-- `app/ipc.ts` owns registration, sender validation, and cleanup. `app/screen-observation/ipc.ts` owns feature payloads, HTTP-only session-cookie lookup, and reply translation.
+- `app/ipc.ts` owns registration, sender validation, and cleanup. `app/screen-observation/ipc.ts` owns feature payloads and reply translation.
 - `connection/protocol.ts` defines operations; `discovery.ts` defines the shared descriptor; `client.ts` rereads discovery and authenticates each call.
 
 A UI operation follows this path:
@@ -68,7 +65,7 @@ shared UI capability → screen-observation/desktop-adapter.ts
 
 Preload exposes a narrow Electron bridge; the renderer adapter decodes its replies into browser-safe Effects. Request validation and error translation stay at transport seams.
 
-Cross-file tracker tests and shared fixtures live in `tests/tracker`. The process lifecycle test uses `tests/tracker/test-fixtures/tracker-host.ts`, a headless host with fake authorization; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
+Cross-file tracker tests and shared fixtures live in `tests/tracker`. The process lifecycle test uses `tests/tracker/test-fixtures/tracker-host.ts`, a headless host; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
 
 ## Development and builds
 
@@ -81,15 +78,13 @@ Cross-file tracker tests and shared fixtures live in `tests/tracker`. The proces
 - `vp run @recount/desktop#build` builds the renderer/dashboard in `dist` and `dist-electron`, and the tracker in `dist-tracker`.
 - `vp run @recount/desktop#test` runs both runtimes' tests; actual capture requires explicit `RUN_SCREENPIPE_SMOKE=1` opt-in.
 
-The renderer requests authorization synchronization. The dashboard main process reads the HTTP-only session cookie from Electron, and the tracker verifies it with the configured backend. Renderer-supplied identity and expiry are never authority.
-
 ## Ownership
 
-The Electron singleton lock is held until cleanup finishes. Capture preference is persisted independently of process state. Pause and sign-out stop capture even if saving fails; shutdown rejects subsequent mutations. Collector failures receive at most three automatic attempts, spaced one, two, and three seconds apart, until a user preference change or explicit retry resets the budget. Suspend and lock stop capture without changing preference. Resume/unlock first refresh authorization and re-evaluate eligibility.
+Recorded Activity and capture preference belong to the local OS user on this device. All tracker data stays local, independently of Recount accounts and Workspaces. Sign-in, sign-out, account switching, expired sessions, and backend outages do not affect capture or local history access. The tracker has no backend credential or auth synchronization bridge. Local RPC and Screenpipe requests still authenticate with process-local tokens.
 
-Recorded Activity is queried through the running Screenpipe HTTP API. Pausing capture stops Screenpipe and temporarily makes history unavailable; sign-out also blocks access. Recount does not read the Screenpipe database directly. Keeping queries available while capture is paused is deferred to a future change in the pinned Screenpipe fork.
+The Electron singleton lock is held until cleanup finishes. Capture preference is persisted independently of process state. Pause stops capture even if saving fails; shutdown rejects subsequent mutations. Collector failures receive at most three automatic attempts, spaced one, two, and three seconds apart, until a user preference change or explicit retry resets the budget. Suspend and lock stop capture without changing preference. Resume/unlock re-evaluate local eligibility.
 
-The tracker starts signed out until its own backend session check succeeds. Session credentials arrive from the dashboard main process over authenticated loopback IPC and are persisted with Electron `safeStorage`. Plaintext fallback storage is rejected. Verification runs at launch, once per minute, and on resume. Temporary verification failures preserve an existing authorization only until its verified expiry. Confirmed invalidation stops capture and removes credentials. `RECOUNT_SERVER_URL` overrides the backend URL compiled from the desktop Vite env.
+Recorded Activity is queried through the running Screenpipe HTTP API. Pausing capture stops Screenpipe and temporarily makes history unavailable. Recount does not read the Screenpipe database directly. Keeping queries available while capture is paused is deferred to a future change in the pinned Screenpipe fork.
 
 Data lives under Electron's app-data directory in `Recount` (macOS retains the existing Application Support location). `RECOUNT_DESKTOP_DATA_DIR` isolates data and the tracker Electron profile for tests. Windows/Linux installations using the earlier experimental paths must migrate their data explicitly. The tracker and dashboard never share a Chromium profile.
 

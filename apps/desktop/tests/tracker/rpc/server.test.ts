@@ -11,7 +11,6 @@ import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 
 const status = {
   capturePreference: "enabled",
-  authorization: "authorized",
   collector: "running",
   historyAvailability: "available",
 } as const;
@@ -20,7 +19,6 @@ const coordinator = TrackerCoordinator.of({
   handlePowerEvent: () => Effect.void,
   getStatus: Effect.succeed(status),
   setCapturePreference: () => Effect.succeed(status),
-  syncSession: () => Effect.succeed(status),
   retryCapture: Effect.succeed(status),
   getActivitySummary: () => Effect.succeed({ apps: [] }),
   shutdown: Effect.void,

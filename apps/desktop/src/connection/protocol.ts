@@ -2,10 +2,8 @@ import {
   ActivitySummary,
   ActivitySummaryQuery,
   CapturePreference,
-  ScreenObservationAuthorization,
   ScreenObservationStatus,
   ScreenObservationFailedError,
-  ScreenObservationAuthorizationRequiredError,
   ScreenObservationHistoryUnavailableError,
   ScreenRecordingPermissionRequiredError,
 } from "@recount/interface/platform";
@@ -27,14 +25,6 @@ export class TrackerRpcs extends RpcGroup.make(
     success: ScreenObservationStatus,
     error: mutationError,
   }),
-  Rpc.make("syncSession", {
-    payload: {
-      authorization: ScreenObservationAuthorization,
-      credential: Schema.optionalKey(Schema.String),
-    },
-    success: ScreenObservationStatus,
-    error: ScreenObservationFailedError,
-  }),
   Rpc.make("retryCapture", {
     success: ScreenObservationStatus,
     error: mutationError,
@@ -44,7 +34,6 @@ export class TrackerRpcs extends RpcGroup.make(
     success: ActivitySummary,
     error: Schema.Union([
       ScreenObservationFailedError,
-      ScreenObservationAuthorizationRequiredError,
       ScreenObservationHistoryUnavailableError,
     ]),
   }),

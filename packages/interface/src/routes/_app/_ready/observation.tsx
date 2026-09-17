@@ -15,7 +15,6 @@ import { AsyncResult, Atom } from "effect/unstable/reactivity";
 import { useScreenObservationAtoms } from "#/atoms/screen-observation-atoms.ts";
 import { useAppPlatform } from "#/platform/app-platform.tsx";
 import type {
-  ScreenObservationAuthorizationRequiredError,
   ScreenObservationFailedError,
   ScreenObservationHistoryUnavailableError,
   ScreenObservationStatus,
@@ -46,10 +45,6 @@ const statusMessage = (status: ScreenObservationStatus): string => {
     return "Screen Capture is paused. Recorded Activity is available only while capture is running.";
   }
 
-  if (status.authorization === "signedOut") {
-    return "Screen Capture will resume from this preference after sign-in.";
-  }
-
   if (status.collector === "running") {
     return "Screen Capture is running locally on this device.";
   }
@@ -62,19 +57,8 @@ const statusMessage = (status: ScreenObservationStatus): string => {
 };
 
 const activityErrorMessage = (
-  error:
-    | ScreenObservationFailedError
-    | ScreenObservationAuthorizationRequiredError
-    | ScreenObservationHistoryUnavailableError
+  error: ScreenObservationFailedError | ScreenObservationHistoryUnavailableError
 ): string => {
-  if (
-    Predicate.isTagged("platform/ScreenObservationAuthorizationRequiredError")(
-      error
-    )
-  ) {
-    return "Sign in to review Recorded Activity.";
-  }
-
   if (
     Predicate.isTagged("platform/ScreenObservationHistoryUnavailableError")(
       error
@@ -197,7 +181,6 @@ function ActivityHistoryPanel() {
     onError: (
       error:
         | ScreenObservationFailedError
-        | ScreenObservationAuthorizationRequiredError
         | ScreenObservationHistoryUnavailableError
     ) => (
       <section {...stylex.props(styles.card)} role="alert">

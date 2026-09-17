@@ -11,8 +11,6 @@ const bridge: DesktopPreloadApi = {
     retryCapture: async () => await invoke("screenObservation:retryCapture"),
     setCapturePreference: async (preference) =>
       await invoke("screenObservation:setCapturePreference", preference),
-    syncSession: async (authorization) =>
-      await invoke("screenObservation:syncSession", authorization),
   },
 };
 
