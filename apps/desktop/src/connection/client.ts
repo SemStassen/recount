@@ -86,8 +86,6 @@ export class TrackerConnection extends Context.Service<
           getStatus: () => withClient((rpc) => rpc.getStatus()),
           setCapturePreference: (payload) =>
             withClient((rpc) => rpc.setCapturePreference(payload)),
-          syncSession: (payload) =>
-            withClient((rpc) => rpc.syncSession(payload)),
           retryCapture: () => withClient((rpc) => rpc.retryCapture()),
           getActivitySummary: (payload) =>
             withClient((rpc) => rpc.getActivitySummary(payload)),

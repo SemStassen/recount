@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { ScreenObservationAuthorizationRequiredError } from "@recount/interface/platform";
+import { ScreenObservationHistoryUnavailableError } from "@recount/interface/platform";
 import type { Schema } from "effect";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 import {
@@ -21,9 +21,8 @@ import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 
 const status = {
   capturePreference: "paused",
-  authorization: "signedOut",
   collector: "stopped",
-  historyAvailability: "unauthorized",
+  historyAvailability: "unavailableWhilePaused",
 } as const;
 
 const setup = Effect.gen(function* () {
@@ -45,10 +44,12 @@ const setup = Effect.gen(function* () {
 
         return status;
       }),
-    syncSession: () => Effect.succeed(status),
+
     retryCapture: Effect.succeed(status),
     getActivitySummary: () =>
-      Effect.fail(new TrackerError({ reason: "authorizationRequired" })),
+      Effect.fail(
+        new TrackerError({ reason: "historyUnavailableWhilePaused" })
+      ),
     shutdown: Effect.void,
   });
 
@@ -157,7 +158,7 @@ describe("tracker Effect RPC", () => {
         .getActivitySummary({ query: {} })
         .pipe(Effect.flip);
 
-      assert.instanceOf(error, ScreenObservationAuthorizationRequiredError);
+      assert.instanceOf(error, ScreenObservationHistoryUnavailableError);
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 });

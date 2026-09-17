@@ -4,10 +4,7 @@ import { TrackerConnection } from "../connection/client.ts";
 import type { RequestResponseChannels } from "./ipc-contract.ts";
 import type { IpcRegistration } from "./ipc-registration.ts";
 import { MainWindow } from "./main-window.ts";
-import {
-  createScreenObservationIpcHandlers,
-  readSessionCredential,
-} from "./screen-observation/ipc.ts";
+import { createScreenObservationIpcHandlers } from "./screen-observation/ipc.ts";
 
 /** Owns desktop IPC registration, sender validation, and handler cleanup. */
 export class DesktopIpc extends Context.Service<
@@ -34,10 +31,7 @@ export class DesktopIpc extends Context.Service<
         // Register cleanup first, including when a later channel fails to register.
         yield* Effect.addFinalizer(() => stop);
 
-        const handlers = createScreenObservationIpcHandlers(
-          tracker,
-          readSessionCredential
-        );
+        const handlers = createScreenObservationIpcHandlers(tracker);
 
         const handle = <Channel extends keyof RequestResponseChannels>(
           channel: Channel,
@@ -82,10 +76,6 @@ export class DesktopIpc extends Context.Service<
         yield* handle(
           "screenObservation:setCapturePreference",
           handlers["screenObservation:setCapturePreference"]
-        );
-        yield* handle(
-          "screenObservation:syncSession",
-          handlers["screenObservation:syncSession"]
         );
 
         return { stop };

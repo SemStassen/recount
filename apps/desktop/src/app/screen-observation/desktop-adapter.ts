@@ -55,9 +55,4 @@ export const screenObservationDesktop = {
       async (bridge) => await bridge.setCapturePreference(preference),
       screenObservationIpc.setCapturePreference
     ),
-  syncSession: (authorization) =>
-    invoke(
-      async (bridge) => await bridge.syncSession(authorization),
-      screenObservationIpc.syncSession
-    ),
 } satisfies ScreenObservation;

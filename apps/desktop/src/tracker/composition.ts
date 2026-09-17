@@ -1,13 +1,12 @@
 import nodePath from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
-import { Effect, Layer, Path, Schema } from "effect";
+import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { app, powerMonitor } from "electron";
 
 import { trackerDataDirectory } from "../connection/paths.ts";
 import { TrackerCoordinator } from "./coordinator.ts";
-import { TrackerCredentials } from "./credentials.ts";
 import { TrackerPowerEventsLayer } from "./power-events.ts";
 import { TrackerPreferenceStore } from "./preference-store.ts";
 import { TrackerRpcHandlersLayer } from "./rpc/handlers.ts";
@@ -34,10 +33,6 @@ export const TrackerLayer = Layer.unwrap(
         process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
       );
 
-    const serverUrl = Schema.decodeUnknownSync(Schema.String)(
-      process.env.RECOUNT_SERVER_URL ?? import.meta.env.VITE_SERVER_URL
-    );
-
     const storage = TrackerPreferenceStore.layer(dataDirectory);
 
     const coordinator = TrackerCoordinator.layer({
@@ -46,15 +41,7 @@ export const TrackerLayer = Layer.unwrap(
         executablePath,
         dataDirectory: path.join(dataDirectory, "screenpipe"),
       }).pipe(Effect.provide(platform)),
-    }).pipe(
-      Layer.provide(storage),
-      Layer.provide(
-        TrackerCredentials.layer(
-          path.join(dataDirectory, "session.enc"),
-          serverUrl
-        )
-      )
-    );
+    }).pipe(Layer.provide(storage));
 
     const server = TrackerServer.layer(dataDirectory).pipe(
       Layer.provide(TrackerRpcHandlersLayer)

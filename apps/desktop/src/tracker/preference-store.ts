@@ -15,7 +15,7 @@ export class TrackerPreferenceStoreError extends Schema.TaggedError<TrackerPrefe
   { cause: Schema.Unknown }
 ) {}
 
-/** Restores user preference only; credentials and verified authority have separate lifetimes. */
+/** Persists capture intent for the local OS user on this device. */
 export class TrackerPreferenceStore extends Context.Service<
   TrackerPreferenceStore,
   {
@@ -45,7 +45,7 @@ export class TrackerPreferenceStore extends Context.Service<
 
             const contents = yield* fs.readFileString(statePath);
 
-            // The schema strips the legacy authorization snapshot: disk cannot grant authority.
+            // Only restore capture preference, ignoring obsolete fields from older versions.
             return yield* Schema.decodeUnknownEffect(
               Schema.fromJsonString(TrackerPreferencesSchema)
             )(contents);

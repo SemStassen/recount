@@ -77,10 +77,6 @@ export const TrackerTrayLayer = Layer.effectDiscard(
         label = "Tracking paused";
       }
 
-      if (status.authorization === "signedOut") {
-        label = "Signed out";
-      }
-
       tray.setToolTip(`Recount — ${label}`);
       tray.setContextMenu(
         Menu.buildFromTemplate([

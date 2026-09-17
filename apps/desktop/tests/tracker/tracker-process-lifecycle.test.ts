@@ -43,11 +43,6 @@ describe("tracker process lifecycle", () => {
           path.join(dataDirectory, "tracker-state.json"),
           JSON.stringify({
             capturePreference: "enabled",
-            authorization: {
-              state: "authorized",
-              userId: "user-1",
-              expiresAt: "2099-01-01T00:00:00.000Z",
-            },
           })
         );
 
@@ -72,9 +67,8 @@ describe("tracker process lifecycle", () => {
               const reply = await Effect.runPromise(firstDashboard.getStatus());
               assert.deepStrictEqual(reply, {
                 capturePreference: "enabled",
-                authorization: "signedOut",
-                collector: "stopped",
-                historyAvailability: "unauthorized",
+                collector: "running",
+                historyAvailability: "available",
               });
             },
             // Allow the session's ten-second readiness budget plus cold process startup.
@@ -82,19 +76,9 @@ describe("tracker process lifecycle", () => {
           );
         });
 
-        yield* firstDashboard.syncSession({
-          credential: "test-credential",
-          authorization: {
-            state: "authorized",
-            userId: "user-1",
-            expiresAt: "2099-01-01T00:00:00.000Z",
-          },
-        });
-
         const secondDashboard = yield* makeConnection(dataDirectory);
         assert.deepStrictEqual(yield* secondDashboard.getStatus(), {
           capturePreference: "enabled",
-          authorization: "authorized",
           collector: "running",
           historyAvailability: "available",
         });

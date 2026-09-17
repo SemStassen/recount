@@ -1,6 +1,5 @@
 import {
   ScreenObservationFailedError,
-  ScreenObservationAuthorizationRequiredError,
   ScreenObservationHistoryUnavailableError,
 } from "@recount/interface/platform";
 import { Effect } from "effect";
@@ -12,10 +11,6 @@ import { TrackerShutdown } from "./shutdown.ts";
 
 const historyError = (error: TrackerError) => {
   switch (error.reason) {
-    case "authorizationRequired": {
-      return new ScreenObservationAuthorizationRequiredError();
-    }
-
     case "historyUnavailableWhilePaused": {
       return new ScreenObservationHistoryUnavailableError({ reason: "paused" });
     }
@@ -55,8 +50,6 @@ export const TrackerRpcHandlersLayer = TrackerRpcs.toLayer(
       getStatus: () => recover(coordinator.getStatus),
       setCapturePreference: ({ preference }) =>
         recover(coordinator.setCapturePreference(preference)),
-      syncSession: ({ authorization: state, credential }) =>
-        recover(coordinator.syncSession(state, credential)),
       retryCapture: () => recover(coordinator.retryCapture),
       getActivitySummary: ({ query }) =>
         coordinator

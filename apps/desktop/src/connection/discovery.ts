@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 
 /** Shared discovery contract written by the tracker and read anew for each call. */
 export const TrackerDescriptor = Schema.Struct({
-  version: Schema.Literal(2),
+  version: Schema.Literal(3),
   host: Schema.Literal("127.0.0.1"),
   port: Schema.Number,
   token: Schema.String,

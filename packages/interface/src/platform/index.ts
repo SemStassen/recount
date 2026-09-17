@@ -3,10 +3,8 @@ export type { AppPlatform } from "./app-platform.tsx";
 export {
   ScreenObservationFailedError,
   ScreenRecordingPermissionRequiredError,
-  ScreenObservationAuthorizationRequiredError,
   ScreenObservationHistoryUnavailableError,
   CapturePreference,
-  ScreenObservationAuthorization,
   ScreenObservationStatus,
   ActivitySummaryQuery,
   ActivitySummary,
