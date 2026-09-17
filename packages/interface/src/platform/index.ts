@@ -1,18 +1,15 @@
-export type { InterfaceHost } from "./host.tsx";
+export type { AppPlatform } from "./app-platform.tsx";
 
 export {
-  ActivitySummary,
-  ActivitySummaryQuery,
+  ScreenObservationFailedError,
+  ScreenRecordingPermissionRequiredError,
+  ScreenObservationAuthorizationRequiredError,
+  ScreenObservationHistoryUnavailableError,
   CapturePreference,
   ScreenObservationAuthorization,
-  ScreenObservationAuthorizationRequiredError,
-  ScreenObservationFailedError,
-  ScreenObservationHistoryUnavailableError,
   ScreenObservationStatus,
-  ScreenRecordingPermissionRequiredError,
+  ActivitySummaryQuery,
+  ActivitySummary,
 } from "./screen-observation.ts";
 
-export type {
-  ScreenObservationAdapter,
-  ScreenObservationHost,
-} from "./screen-observation.ts";
+export type { ScreenObservation } from "./screen-observation.ts";

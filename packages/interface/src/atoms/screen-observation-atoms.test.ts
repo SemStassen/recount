@@ -14,7 +14,7 @@ import {
   ScreenRecordingPermissionRequiredError,
 } from "../platform/screen-observation.ts";
 import type {
-  ScreenObservationAdapter,
+  ScreenObservation,
   ScreenObservationStatus,
 } from "../platform/screen-observation.ts";
 import { screenObservationAtoms } from "./screen-observation-atoms.ts";
@@ -32,7 +32,7 @@ const status = (capturePreference: "enabled" | "paused") => ({
       : ("unavailableWhilePaused" as const),
 });
 
-const adapter: ScreenObservationAdapter = {
+const adapter: ScreenObservation = {
   getActivitySummary: () => Effect.die("not used"),
   getStatus: () => Effect.succeed(status("paused")),
   retryCapture: () => Effect.succeed(status("enabled")),
@@ -52,7 +52,7 @@ describe("screen observation atoms", () => {
 
   it("loads status on subscription and changes state only on an explicit write", () => {
     const setCapturePreference = vi.fn<
-      ScreenObservationAdapter["setCapturePreference"]
+      ScreenObservation["setCapturePreference"]
     >(adapter.setCapturePreference);
 
     const atoms = screenObservationAtoms({ ...adapter, setCapturePreference });
@@ -73,7 +73,7 @@ describe("screen observation atoms", () => {
     vi.useFakeTimers();
     let preference: "enabled" | "paused" = "paused";
 
-    const getStatus = vi.fn<ScreenObservationAdapter["getStatus"]>(() =>
+    const getStatus = vi.fn<ScreenObservation["getStatus"]>(() =>
       Effect.succeed(status(preference))
     );
 
@@ -141,12 +141,12 @@ describe("screen observation atoms", () => {
     });
   });
 
-  it("keeps a failed toggle separate from refreshed status, without repeating it", () => {
+  it("refreshes status after a failed toggle without losing its error or repeating it", () => {
     let preference: "enabled" | "paused" = "paused";
     const error = new ScreenObservationFailedError({});
 
     const setCapturePreference = vi.fn<
-      ScreenObservationAdapter["setCapturePreference"]
+      ScreenObservation["setCapturePreference"]
     >(() =>
       Effect.sync(() => {
         preference = "enabled";
@@ -165,7 +165,6 @@ describe("screen observation atoms", () => {
     expect(
       AsyncResult.error(registry.get(atoms.setCapturePreference))
     ).toStrictEqual(Option.some(error));
-    registry.refresh(atoms.status);
     expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
       Option.some(status("enabled"))
     );
@@ -238,7 +237,7 @@ describe("screen observation atoms", () => {
 
   it("does not replay a mutation when the settings are reopened", async () => {
     const setCapturePreference = vi.fn<
-      ScreenObservationAdapter["setCapturePreference"]
+      ScreenObservation["setCapturePreference"]
     >(adapter.setCapturePreference);
 
     const atoms = screenObservationAtoms({ ...adapter, setCapturePreference });

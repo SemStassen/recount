@@ -1,14 +1,14 @@
 import { App } from "@recount/interface";
-import type { InterfaceHost } from "@recount/interface/platform";
+import type { AppPlatform } from "@recount/interface/platform";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
 import { screenObservationDesktop } from "./screen-observation/desktop-adapter.ts";
 
-const host: InterfaceHost = {
+const platform: AppPlatform = {
   screenObservation: {
     kind: "supported",
-    adapter: screenObservationDesktop,
+    operations: screenObservationDesktop,
   },
 };
 
@@ -17,7 +17,7 @@ const rootElement = document.querySelector("#root");
 if (rootElement && !rootElement.innerHTML) {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
-      <App host={host} />
+      <App platform={platform} />
     </StrictMode>
   );
 }

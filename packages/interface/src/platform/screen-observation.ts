@@ -1,6 +1,28 @@
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
+export class ScreenObservationFailedError extends Schema.TaggedError<ScreenObservationFailedError>()(
+  "platform/ScreenObservationFailedError",
+  {}
+) {}
+
+export class ScreenRecordingPermissionRequiredError extends Schema.TaggedError<ScreenRecordingPermissionRequiredError>()(
+  "platform/ScreenRecordingPermissionRequiredError",
+  {}
+) {}
+
+export class ScreenObservationAuthorizationRequiredError extends Schema.TaggedError<ScreenObservationAuthorizationRequiredError>()(
+  "platform/ScreenObservationAuthorizationRequiredError",
+  {}
+) {}
+
+export class ScreenObservationHistoryUnavailableError extends Schema.TaggedError<ScreenObservationHistoryUnavailableError>()(
+  "platform/ScreenObservationHistoryUnavailableError",
+  {
+    reason: Schema.Literals(["paused", "collectorFailed"]),
+  }
+) {}
+
 export const CapturePreference = Schema.Literals(["enabled", "paused"]);
 
 export type CapturePreference = typeof CapturePreference.Type;
@@ -39,38 +61,12 @@ export const ActivitySummaryQuery = Schema.Struct({
 export type ActivitySummaryQuery = typeof ActivitySummaryQuery.Type;
 
 export const ActivitySummary = Schema.Struct({
-  apps: Schema.Array(
-    Schema.Struct({
-      name: Schema.String,
-    })
-  ),
+  apps: Schema.Array(Schema.Struct({ name: Schema.String })),
 });
 
 export type ActivitySummary = typeof ActivitySummary.Type;
 
-export class ScreenObservationFailedError extends Schema.TaggedError<ScreenObservationFailedError>()(
-  "platform/ScreenObservationFailedError",
-  {}
-) {}
-
-export class ScreenRecordingPermissionRequiredError extends Schema.TaggedError<ScreenRecordingPermissionRequiredError>()(
-  "platform/ScreenRecordingPermissionRequiredError",
-  {}
-) {}
-
-export class ScreenObservationAuthorizationRequiredError extends Schema.TaggedError<ScreenObservationAuthorizationRequiredError>()(
-  "platform/ScreenObservationAuthorizationRequiredError",
-  {}
-) {}
-
-export class ScreenObservationHistoryUnavailableError extends Schema.TaggedError<ScreenObservationHistoryUnavailableError>()(
-  "platform/ScreenObservationHistoryUnavailableError",
-  {
-    reason: Schema.Literals(["paused", "collectorFailed"]),
-  }
-) {}
-
-export interface ScreenObservationAdapter {
+export interface ScreenObservation {
   readonly getStatus: () => Effect.Effect<
     ScreenObservationStatus,
     ScreenObservationFailedError
@@ -97,10 +93,3 @@ export interface ScreenObservationAdapter {
     | ScreenObservationHistoryUnavailableError
   >;
 }
-
-export type ScreenObservationHost =
-  | { readonly kind: "unsupported" }
-  | {
-      readonly kind: "supported";
-      readonly adapter: ScreenObservationAdapter;
-    };

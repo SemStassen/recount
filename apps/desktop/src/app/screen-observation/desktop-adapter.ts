@@ -1,5 +1,5 @@
 import { ScreenObservationFailedError } from "@recount/interface/platform";
-import type { ScreenObservationAdapter } from "@recount/interface/platform";
+import type { ScreenObservation } from "@recount/interface/platform";
 import type { Schema } from "effect";
 import { Effect } from "effect";
 
@@ -60,4 +60,4 @@ export const screenObservationDesktop = {
       async (bridge) => await bridge.syncSession(authorization),
       screenObservationIpc.syncSession
     ),
-} satisfies ScreenObservationAdapter;
+} satisfies ScreenObservation;

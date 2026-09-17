@@ -13,7 +13,7 @@ import { Cause, Predicate } from "effect";
 import { AsyncResult, Atom } from "effect/unstable/reactivity";
 
 import { useScreenObservationAtoms } from "#/atoms/screen-observation-atoms.ts";
-import { useInterfaceHost } from "#/platform/host.tsx";
+import { useAppPlatform } from "#/platform/app-platform.tsx";
 import type {
   ScreenObservationAuthorizationRequiredError,
   ScreenObservationFailedError,
@@ -273,7 +273,7 @@ function ObservationError({
 }
 
 function RouteComponent() {
-  const { screenObservation } = useInterfaceHost();
+  const { screenObservation } = useAppPlatform();
 
   return (
     <main {...stylex.props(styles.page)}>
