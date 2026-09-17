@@ -1,41 +1,36 @@
 import { ScreenObservationFailedError } from "@recount/interface/platform";
 import type { ScreenObservationAdapter } from "@recount/interface/platform";
-import { Effect, Schema } from "effect";
+import type { Schema } from "effect";
+import { Effect } from "effect";
 
-import {
-  ScreenObservationAuthorizationReply,
-  ScreenObservationGetActivitySummaryReply,
-  ScreenObservationGetStatusReply,
-  ScreenObservationMutationReply,
-} from "./ipc-contract.ts";
-import type { ScreenObservationPreloadApi } from "./ipc-contract.ts";
+import type { DesktopPreloadApi } from "../ipc-contract.ts";
+import { screenObservationIpc } from "./ipc-contract.ts";
 
-const invoke = <A, E = never>(
-  operation: (bridge: ScreenObservationPreloadApi) => Promise<unknown>,
-  replySchema: Schema.Decoder<
-    | { readonly ok: true; readonly value: A }
-    | { readonly ok: false; readonly error: E }
-  >
+const invoke = <A, E, Encoded extends Schema.Json>(
+  operation: (
+    bridge: DesktopPreloadApi["screenObservation"]
+  ) => Promise<Encoded>,
+  operationContract: {
+    readonly decode: (raw: Schema.Json) => Effect.Effect<A, E>;
+  }
 ) =>
   Effect.gen(function* () {
     const bridge = globalThis.window?.recount;
+
     if (!bridge) {
       return yield* Effect.die(
         new Error("The desktop preload bridge is missing.")
       );
     }
+
     const raw = yield* Effect.tryPromise(
       async () => await operation(bridge.screenObservation)
     ).pipe(
       Effect.tapError(Effect.logError),
       Effect.mapError(() => new ScreenObservationFailedError({}))
     );
-    const reply = yield* Schema.decodeUnknownEffect(replySchema)(raw).pipe(
-      Effect.orDie
-    );
-    return yield* reply.ok
-      ? Effect.succeed(reply.value)
-      : Effect.fail(reply.error);
+
+    return yield* operationContract.decode(raw);
   });
 
 /** Adapts the desktop preload bridge to the shared capability contract. */
@@ -43,26 +38,26 @@ export const screenObservationDesktop = {
   getActivitySummary: (query = {}) =>
     invoke(
       async (bridge) => await bridge.getActivitySummary(query),
-      ScreenObservationGetActivitySummaryReply
+      screenObservationIpc.getActivitySummary
     ),
   getStatus: () =>
     invoke(
       async (bridge) => await bridge.getStatus(),
-      ScreenObservationGetStatusReply
+      screenObservationIpc.getStatus
     ),
-  retryCollector: () =>
+  retryCapture: () =>
     invoke(
-      async (bridge) => await bridge.retryCollector(),
-      ScreenObservationMutationReply
+      async (bridge) => await bridge.retryCapture(),
+      screenObservationIpc.retryCapture
     ),
   setCapturePreference: (preference) =>
     invoke(
       async (bridge) => await bridge.setCapturePreference(preference),
-      ScreenObservationMutationReply
+      screenObservationIpc.setCapturePreference
     ),
-  updateAuthorization: (authorization) =>
+  syncSession: (authorization) =>
     invoke(
-      async (bridge) => await bridge.updateAuthorization(authorization),
-      ScreenObservationAuthorizationReply
+      async (bridge) => await bridge.syncSession(authorization),
+      screenObservationIpc.syncSession
     ),
 } satisfies ScreenObservationAdapter;

@@ -1,6 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { ScreenObservationAuthorizationRequiredError } from "@recount/interface/platform";
+import type { Schema } from "effect";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 import {
   FetchHttpClient,
@@ -28,21 +29,24 @@ const status = {
 const setup = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
   const directory = yield* fs.makeTempDirectoryScoped({
     prefix: "recount-rpc-",
   });
 
   let mutations = 0;
+
   const coordinator = TrackerCoordinator.of({
     handlePowerEvent: () => Effect.void,
     getStatus: Effect.succeed(status),
     setCapturePreference: () =>
       Effect.sync(() => {
         mutations += 1;
+
         return status;
       }),
-    updateAuthorization: () => Effect.succeed(status),
-    retryCollector: Effect.succeed(status),
+    syncSession: () => Effect.succeed(status),
+    retryCapture: Effect.succeed(status),
     getActivitySummary: () =>
       Effect.fail(new TrackerError({ reason: "authorizationRequired" })),
     shutdown: Effect.void,
@@ -62,11 +66,17 @@ const setup = Effect.gen(function* () {
   );
 
   const http = yield* HttpClient.HttpClient;
-  const request = (token: string, tag = "getStatus", payload: unknown = null) =>
+
+  const request = (
+    token: string,
+    tag = "getStatus",
+    payload: Schema.Json = null
+  ) =>
     http.execute(
       HttpClientRequest.post(`http://127.0.0.1:${descriptor.port}/rpc`).pipe(
         HttpClientRequest.bearerToken(token),
         HttpClientRequest.bodyJsonUnsafe([
+          // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-construction -- This test intentionally constructs a raw malformed RPC wire request.
           { _tag: "Request", id: "1", tag, payload, headers: [] },
         ])
       )
@@ -101,9 +111,11 @@ describe("tracker Effect RPC", () => {
   it.effect("rejects malformed payloads without invoking the capture", () =>
     Effect.gen(function* () {
       const { request, token, mutations } = yield* setup;
+
       const response = yield* request(token, "setCapturePreference", {
         preference: "sometimes",
       });
+
       const body = yield* response.text;
       assert.include(body, '"Failure"');
       assert.strictEqual(mutations(), 0);
@@ -117,10 +129,12 @@ describe("tracker Effect RPC", () => {
         const { http, url, request, token, mutations } = yield* setup;
         assert.strictEqual((yield* http.get(`${url}/rpc`)).status, 404);
         assert.strictEqual((yield* http.post(`${url}/missing`)).status, 404);
+
         const oversized = {
           preference: "enabled",
           extra: "x".repeat(1024 * 1024),
         };
+
         assert.strictEqual(
           (yield* request(token, "setCapturePreference", oversized)).status,
           413
@@ -138,9 +152,11 @@ describe("tracker Effect RPC", () => {
     Effect.gen(function* () {
       const { client } = yield* setup;
       assert.deepStrictEqual(yield* client.getStatus(), status);
+
       const error = yield* client
         .getActivitySummary({ query: {} })
         .pipe(Effect.flip);
+
       assert.instanceOf(error, ScreenObservationAuthorizationRequiredError);
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );

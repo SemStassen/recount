@@ -110,7 +110,7 @@ describe("tracker capability", () => {
       });
 
       const status = await Effect.runPromise(
-        harness.capture.updateAuthorization(
+        harness.capture.syncSession(
           {
             state: "authorized",
             userId: "user-1",
@@ -129,7 +129,7 @@ describe("tracker capability", () => {
       assert.strictEqual(harness.starts(), 1);
 
       await Effect.runPromise(
-        harness.capture.updateAuthorization({ state: "signedOut" })
+        harness.capture.syncSession({ state: "signedOut" })
       );
       assert.strictEqual(harness.stops(), 1);
       assert.deepStrictEqual(harness.stored(), {
@@ -184,9 +184,7 @@ describe("tracker capability", () => {
     try {
       const query = Effect.runFork(capture.getActivitySummary({}));
       await Effect.runPromise(Deferred.await(queryStarted));
-      await Effect.runPromise(
-        capture.updateAuthorization({ state: "signedOut" })
-      );
+      await Effect.runPromise(capture.syncSession({ state: "signedOut" }));
       await vi.waitFor(() => {
         assert.strictEqual(queryCancelled.mock.calls.length, 1);
       });
@@ -259,7 +257,7 @@ describe("tracker capability", () => {
       });
       assert.strictEqual(stored?.capturePreference, "enabled");
 
-      const retried = await Effect.runPromise(capture.retryCollector);
+      const retried = await Effect.runPromise(capture.retryCapture);
       assert.strictEqual(retried.collector, "running");
       assert.strictEqual(starts, 2);
     } finally {
@@ -370,7 +368,7 @@ describe("tracker shutdown invariants", () => {
         assert.strictEqual((yield* capture.getStatus).collector, "running");
 
         const exit = yield* Effect.exit(
-          capture.updateAuthorization({ state: "signedOut" })
+          capture.syncSession({ state: "signedOut" })
         );
 
         assert.strictEqual(exit._tag, "Failure");
@@ -452,7 +450,7 @@ describe("tracker shutdown invariants", () => {
       await Effect.runPromise(harness.capture.shutdown);
 
       const exit = await Effect.runPromiseExit(
-        harness.capture.updateAuthorization({
+        harness.capture.syncSession({
           state: "authorized",
           userId: "user-1",
           expiresAt: "2099-01-01T00:00:00Z",
@@ -557,7 +555,7 @@ describe("authorization-aware power events", () => {
 
     try {
       const pending = Effect.runFork(
-        harness.capture.updateAuthorization(authorization, "test-credential")
+        harness.capture.syncSession(authorization, "test-credential")
       );
 
       await Effect.runPromise(Deferred.await(oldStarted));
@@ -669,7 +667,7 @@ describe("authorization-aware power events", () => {
       await Effect.runPromise(Deferred.await(started));
 
       const status = await Effect.runPromise(
-        harness.capture.updateAuthorization({ state: "signedOut" })
+        harness.capture.syncSession({ state: "signedOut" })
       );
 
       assert.strictEqual(status.authorization, "signedOut");

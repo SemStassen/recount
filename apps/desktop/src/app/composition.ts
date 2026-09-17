@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
-import { app } from "electron";
+import { app, ipcMain } from "electron";
 
 import { TrackerConnection } from "../connection/client.ts";
 import { trackerDataDirectory } from "../connection/paths.ts";
@@ -21,6 +21,6 @@ const desktopCapabilities = Layer.unwrap(
   })
 ).pipe(Layer.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer)));
 
-export const DesktopLayer = DesktopIpc.layer.pipe(
+export const DesktopLayer = DesktopIpc.layer(ipcMain).pipe(
   Layer.provideMerge(desktopCapabilities)
 );

@@ -82,7 +82,7 @@ describe("tracker process lifecycle", () => {
           );
         });
 
-        yield* firstDashboard.updateAuthorization({
+        yield* firstDashboard.syncSession({
           credential: "test-credential",
           authorization: {
             state: "authorized",

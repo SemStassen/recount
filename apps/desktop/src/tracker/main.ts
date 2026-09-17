@@ -1,12 +1,13 @@
 import nodePath from "node:path";
 
-import { Deferred, Effect } from "effect";
+import { Deferred, Effect, Exit } from "effect";
 import { app } from "electron";
 
 import { TrackerLayer } from "./composition.ts";
 import { TrackerServer } from "./rpc/server.ts";
 
 app.setName("Recount Tracker");
+
 // Separate Electron profiles give tracker and dashboard independent singleton locks.
 app.setPath(
   "userData",
@@ -16,8 +17,10 @@ app.setPath(
 );
 
 const singleton = app.requestSingleInstanceLock();
+
 if (singleton) {
   const stopping = Deferred.makeUnsafe<boolean>();
+
   const quit = (event: Electron.Event) => {
     event.preventDefault();
     Effect.runSync(Deferred.succeed(stopping, true));
@@ -26,6 +29,7 @@ if (singleton) {
   const terminate = () => {
     Effect.runSync(Deferred.succeed(stopping, true));
   };
+
   app.on("before-quit", quit);
   app.on("window-all-closed", () => {
     /* The tracker intentionally has no window. */
@@ -52,11 +56,14 @@ if (singleton) {
       Effect.exit,
       Effect.flatMap((exit) =>
         Effect.sync(() => {
-          if (exit._tag === "Failure") {
+          const failed = Exit.isFailure(exit);
+
+          if (failed) {
             console.error("[tracker] terminated unexpectedly", exit.cause);
           }
+
           app.removeListener("before-quit", quit);
-          app.exit(exit._tag === "Success" ? 0 : 1);
+          app.exit(failed ? 1 : 0);
         })
       )
     )

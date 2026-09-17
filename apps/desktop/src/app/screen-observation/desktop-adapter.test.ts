@@ -1,32 +1,27 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ScreenRecordingPermissionRequiredError } from "@recount/interface/platform";
-import { Cause, Effect, Exit, Schema } from "effect";
+import { Cause, Effect, Exit, Result, Schema } from "effect";
 import { afterEach, vi } from "vite-plus/test";
 
 import { screenObservationDesktop } from "./desktop-adapter.ts";
-import { ScreenObservationMutationReply } from "./ipc-contract.ts";
+import { screenObservationIpc } from "./ipc-contract.ts";
 
 const installBridge = (reply: Schema.Json) => {
   vi.stubGlobal("window", {
     recount: {
       screenObservation: {
         getStatus: async () => await Promise.resolve(reply),
-        retryCollector: async () => await Promise.resolve(reply),
+        retryCapture: async () => await Promise.resolve(reply),
         setCapturePreference: async () => await Promise.resolve(reply),
-        updateAuthorization: async () => await Promise.resolve(reply),
+        syncSession: async () => await Promise.resolve(reply),
       },
     },
   });
 };
 
 const permissionRequiredReply = Schema.encodeSync(
-  ScreenObservationMutationReply
-)(
-  ScreenObservationMutationReply.make({
-    ok: false,
-    error: new ScreenRecordingPermissionRequiredError(),
-  })
-);
+  screenObservationIpc.retryCapture.reply
+)(Result.fail(new ScreenRecordingPermissionRequiredError()));
 
 describe("desktop screen-observation adapter", () => {
   afterEach(() => {
@@ -48,7 +43,11 @@ describe("desktop screen-observation adapter", () => {
   });
 
   it("treats malformed replies as defects", async () => {
-    installBridge({ ok: true, value: { capturePreference: "sometimes" } });
+    installBridge({
+      // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-construction -- Deliberately malformed wire payload tests runtime validation.
+      _tag: "Success",
+      success: { capturePreference: "sometimes" },
+    });
 
     const exit = await Effect.runPromiseExit(
       screenObservationDesktop.getStatus()

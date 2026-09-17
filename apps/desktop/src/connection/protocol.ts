@@ -27,7 +27,7 @@ export class TrackerRpcs extends RpcGroup.make(
     success: ScreenObservationStatus,
     error: mutationError,
   }),
-  Rpc.make("updateAuthorization", {
+  Rpc.make("syncSession", {
     payload: {
       authorization: ScreenObservationAuthorization,
       credential: Schema.optionalKey(Schema.String),
@@ -35,7 +35,7 @@ export class TrackerRpcs extends RpcGroup.make(
     success: ScreenObservationStatus,
     error: ScreenObservationFailedError,
   }),
-  Rpc.make("retryCollector", {
+  Rpc.make("retryCapture", {
     success: ScreenObservationStatus,
     error: mutationError,
   }),

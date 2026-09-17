@@ -16,13 +16,11 @@ const configureNavigationSecurity = (
   window: BrowserWindow,
   launchExternal: (url: string) => void
 ): void => {
-  /* oxlint-disable promise/prefer-await-to-callbacks -- Electron's permission API is callback-based. */
   window.webContents.session.setPermissionRequestHandler(
     (_webContents, _permission, callback) => {
       callback(false);
     }
   );
-  /* oxlint-enable promise/prefer-await-to-callbacks */
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     const externalUrl = safeExternalUrl(url);

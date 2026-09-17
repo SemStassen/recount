@@ -52,15 +52,6 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
     const port = yield* findAvailablePort(screenpipeLoopbackAddress);
 
     const apiKey = generateUUID();
-    const childEnvironment: Record<string, string> = {
-      SCREENPIPE_API_KEY: apiKey,
-    };
-    if (process.env.PATH !== undefined) {
-      childEnvironment.PATH = process.env.PATH;
-    }
-    if (process.env.SystemRoot !== undefined) {
-      childEnvironment.SystemRoot = process.env.SystemRoot;
-    }
 
     // The endpoint and token belong to this capture session, as does the client layer.
     const clientContext = yield* Layer.build(
@@ -69,13 +60,18 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
         apiKey,
       })
     );
+
     const client = Context.get(clientContext, ScreenpipeClient);
 
     const child = yield* ChildProcess.make(
       executablePath,
       screenpipeArguments(port, options.dataDirectory),
       {
-        env: childEnvironment,
+        env: {
+          SCREENPIPE_API_KEY: apiKey,
+          PATH: process.env.PATH,
+          SystemRoot: process.env.SystemRoot,
+        },
         stderr: "ignore",
         stdout: "ignore",
         windowsHide: true,

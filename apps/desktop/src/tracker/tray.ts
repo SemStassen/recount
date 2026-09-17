@@ -108,7 +108,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
             label: "Retry Capture",
             enabled: status.collector === "failed",
             click: () => {
-              run(coordinator.retryCollector);
+              run(coordinator.retryCapture);
             },
           },
           ...(process.platform === "darwin" || process.platform === "win32"

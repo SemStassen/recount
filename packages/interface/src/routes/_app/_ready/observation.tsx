@@ -91,13 +91,13 @@ function ScreenObservationSettings() {
   const atoms = useScreenObservationAtoms();
   const status = useAtomValue(atoms.status);
   const [mutation, setCapturePreference] = useAtom(atoms.setCapturePreference);
-  const [retry, retryCollector] = useAtom(atoms.retryCollector);
+  const [retry, retryCapture] = useAtom(atoms.retryCapture);
   const refreshStatus = useAtomRefresh(atoms.status);
 
   const checkStatus = () => {
     refreshStatus();
     setCapturePreference(Atom.Reset);
-    retryCollector(Atom.Reset);
+    retryCapture(Atom.Reset);
   };
 
   return (
@@ -146,7 +146,7 @@ function ScreenObservationSettings() {
                 variant="secondary"
                 disabled={retry.waiting}
                 onClick={() => {
-                  retryCollector("retry");
+                  retryCapture("retry");
                 }}
               >
                 {retry.waiting ? "Retrying..." : "Retry collector"}

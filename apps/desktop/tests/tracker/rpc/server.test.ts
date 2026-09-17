@@ -20,8 +20,8 @@ const coordinator = TrackerCoordinator.of({
   handlePowerEvent: () => Effect.void,
   getStatus: Effect.succeed(status),
   setCapturePreference: () => Effect.succeed(status),
-  updateAuthorization: () => Effect.succeed(status),
-  retryCollector: Effect.succeed(status),
+  syncSession: () => Effect.succeed(status),
+  retryCapture: Effect.succeed(status),
   getActivitySummary: () => Effect.succeed({ apps: [] }),
   shutdown: Effect.void,
 });

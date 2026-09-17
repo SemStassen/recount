@@ -35,9 +35,9 @@ const status = (capturePreference: "enabled" | "paused") => ({
 const adapter: ScreenObservationAdapter = {
   getActivitySummary: () => Effect.die("not used"),
   getStatus: () => Effect.succeed(status("paused")),
-  retryCollector: () => Effect.succeed(status("enabled")),
+  retryCapture: () => Effect.succeed(status("enabled")),
   setCapturePreference: (preference) => Effect.succeed(status(preference)),
-  updateAuthorization: () => Effect.succeed(status("paused")),
+  syncSession: () => Effect.succeed(status("paused")),
 };
 
 describe("screen observation atoms", () => {

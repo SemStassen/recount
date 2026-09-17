@@ -17,7 +17,7 @@ import {
   Semaphore,
 } from "effect";
 
-import { makeCollector } from "./collector.ts";
+import { Collector } from "./collector.ts";
 import { TrackerCredentials } from "./credentials.ts";
 import { TrackerPreferenceStore } from "./preference-store.ts";
 import type { ScreenpipeSession } from "./screenpipe/session.ts";
@@ -43,16 +43,21 @@ interface TrackerCoordinatorOptions<E> {
   readonly recoveryDelay?: number;
 }
 
+interface TrackerCoordinatorState {
+  readonly capturePreference: CapturePreference;
+  readonly authorization: ScreenObservationAuthorization;
+}
+
 interface TrackerCoordinatorShape {
   readonly getStatus: Effect.Effect<ScreenObservationStatus, unknown>;
   readonly setCapturePreference: (
     preference: CapturePreference
   ) => Effect.Effect<ScreenObservationStatus, unknown>;
-  readonly updateAuthorization: (
+  readonly syncSession: (
     authorization: ScreenObservationAuthorization,
     credential?: string
   ) => Effect.Effect<ScreenObservationStatus, unknown>;
-  readonly retryCollector: Effect.Effect<ScreenObservationStatus, unknown>;
+  readonly retryCapture: Effect.Effect<ScreenObservationStatus, unknown>;
   readonly getActivitySummary: (
     query?: ActivitySummaryQuery
   ) => Effect.Effect<ActivitySummary, TrackerError>;
@@ -71,15 +76,14 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
     const now = options.now ?? Date.now;
 
     // Preference survives restarts. Authority only comes from backend verification.
-    let state: {
-      capturePreference: CapturePreference;
-      authorization: ScreenObservationAuthorization;
-    } = {
+    let state: TrackerCoordinatorState = {
       capturePreference: (yield* storage.load)?.capturePreference ?? "paused",
       authorization: { state: "signedOut" },
     };
+
     let credential = (yield* credentials.load) ?? undefined;
     let credentialVersion = 0;
+
     // Results are valid only for the credential and wake cycle that requested them.
     let verification:
       | {
@@ -88,6 +92,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
           readonly suspensionVersion: number;
         }
       | undefined;
+
     let collector: ScreenObservationStatus["collector"] = "stopped";
     let expiryFiber: Fiber.Fiber<void> | undefined;
     let disposed = false;
@@ -98,21 +103,29 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
       resuming: false,
       suspensionVersion: 0,
     };
+
     const isSuspended = () => power.sleeping || power.locked || power.resuming;
 
     let recoveryAttempts = 0;
     let recoveryFiber: Fiber.Fiber<void> | undefined;
-    const sessions = yield* makeCollector(
-      options.acquireSession,
-      (operation) => lock.withPermit(operation),
-      Effect.suspend(() => {
-        if (disposed) {
-          return Effect.void;
-        }
-        collector = "failed";
-        return scheduleRecovery;
+
+    const collectorContext = yield* Layer.build(
+      Collector.layer({
+        acquireSession: options.acquireSession,
+        serialize: (operation) => lock.withPermit(operation),
+        onExit: Effect.suspend(() => {
+          if (disposed) {
+            return Effect.void;
+          }
+
+          collector = "failed";
+
+          return scheduleRecovery;
+        }),
       })
     );
+
+    const sessions = Context.get(collectorContext, Collector);
 
     const ensureOpen = Effect.suspend(() =>
       disposed
@@ -124,6 +137,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
       if (state.authorization.state === "signedOut") {
         return false;
       }
+
       return Date.parse(state.authorization.expiresAt) > now();
     };
 
@@ -133,8 +147,10 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
           if (state.capturePreference === "paused") {
             return "unavailableWhilePaused";
           }
+
           return collector === "running" ? "available" : "collectorFailed";
         }
+
         return "unauthorized";
       };
 
@@ -150,6 +166,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
         yield* Fiber.interrupt(recoveryFiber);
         recoveryFiber = undefined;
       }
+
       collector = "stopped";
       yield* sessions.stop;
     }).pipe(Effect.uninterruptible);
@@ -168,6 +185,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
       ) {
         return Effect.void;
       }
+
       recoveryAttempts += 1;
 
       return Effect.sleep(
@@ -177,6 +195,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
           lock.withPermit(
             Effect.gen(function* () {
               recoveryFiber = undefined;
+
               if (
                 disposed ||
                 isSuspended() ||
@@ -186,6 +205,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
               ) {
                 return;
               }
+
               collector = "stopped";
               yield* reconcile;
             })
@@ -207,6 +227,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
         !isSuspended() &&
         state.capturePreference === "enabled" &&
         hasAuthorization();
+
       if (!eligible) {
         yield* stopCollector;
       } else if (collector === "stopped") {
@@ -230,6 +251,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
         yield* Fiber.interrupt(expiryFiber);
         expiryFiber = undefined;
       }
+
       if (state.authorization.state === "signedOut") {
         return;
       }
@@ -249,6 +271,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
               ) {
                 return;
               }
+
               state = { ...state, authorization: { state: "signedOut" } };
 
               yield* stopCollector;
@@ -272,9 +295,11 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
     const applyAuthorization = (value: ScreenObservationAuthorization) =>
       Effect.gen(function* () {
         state = { ...state, authorization: value };
+
         if (!hasAuthorization()) {
           state = { ...state, authorization: { state: "signedOut" } };
         }
+
         yield* reconcile;
         yield* scheduleAuthorizationExpiry;
       });
@@ -295,6 +320,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
         if (disposed || version !== credentialVersion) {
           return;
         }
+
         yield* value.state === "signedOut" ||
         !(Date.parse(value.expiresAt) > now())
           ? signOut
@@ -306,18 +332,22 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
       const sharedVerification = yield* lock.withPermit(
         Effect.gen(function* () {
           yield* ensureOpen;
+
           if (credential === undefined) {
             return null;
           }
+
           if (
             verification !== undefined &&
             verification.credentialVersion === credentialVersion
           ) {
             return verification.fiber;
           }
+
           const version = credentialVersion;
           const suppliedCredential = credential;
           const { suspensionVersion } = power;
+
           const fiber = yield* credentials.verify(suppliedCredential).pipe(
             Effect.flatMap((value) =>
               lock.withPermit(applyVerification(version, value))
@@ -333,14 +363,17 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
             ),
             Effect.forkIn(owner)
           );
+
           verification = {
             fiber,
             credentialVersion: version,
             suspensionVersion,
           };
+
           return fiber;
         })
       );
+
       if (sharedVerification !== null) {
         yield* Fiber.join(sharedVerification);
       }
@@ -364,6 +397,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
           state = { ...state, authorization: { state: "signedOut" } };
           yield* stopCollector;
         }
+
         return status();
       })
     );
@@ -373,20 +407,23 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
         Effect.gen(function* () {
           yield* ensureOpen;
           const next = { ...state, capturePreference: preference };
+
           // Pause takes effect even if saving fails. Enable must be saved first.
           if (preference === "paused") {
             state = next;
             yield* stopCollector;
           }
+
           yield* storage.save({ capturePreference: preference });
           state = next;
           recoveryAttempts = 0;
           yield* reconcile;
+
           return status();
         })
       );
 
-    const updateAuthorization = (
+    const syncSession = (
       value: ScreenObservationAuthorization,
       suppliedCredential?: string
     ) =>
@@ -394,6 +431,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
         yield* lock.withPermit(
           Effect.gen(function* () {
             yield* ensureOpen;
+
             if (value.state === "signedOut") {
               yield* signOut;
             } else {
@@ -404,8 +442,10 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
                 yield* Effect.fail(
                   new Error("A session credential is required")
                 );
+
                 return;
               }
+
               if (credential !== suppliedCredential) {
                 credentialVersion += 1;
                 credential = undefined;
@@ -416,16 +456,19 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
             }
           })
         );
+
         if (value.state === "authorized") {
           yield* refresh;
         }
+
         return yield* getStatus;
       });
 
-    const retryCollector = lock.withPermit(
+    const retryCapture = lock.withPermit(
       Effect.gen(function* () {
         yield* ensureOpen;
         recoveryAttempts = 0;
+
         if (
           state.capturePreference === "enabled" &&
           hasAuthorization() &&
@@ -434,6 +477,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
           collector = "stopped";
           yield* reconcile;
         }
+
         return status();
       })
     );
@@ -447,11 +491,13 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
             if (disposed) {
               return Effect.fail(new TrackerError({ reason: "shuttingDown" }));
             }
+
             if (!hasAuthorization()) {
               return Effect.fail(
                 new TrackerError({ reason: "authorizationRequired" })
               );
             }
+
             if (state.capturePreference === "paused") {
               return Effect.fail(
                 new TrackerError({
@@ -459,11 +505,13 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
                 })
               );
             }
+
             if (collector !== "running") {
               return Effect.fail(
                 new TrackerError({ reason: "collectorUnavailable" })
               );
             }
+
             return sessions
               .forkQuery(query)
               .pipe(
@@ -492,13 +540,16 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
       Effect.gen(function* () {
         disposed = true;
         credentialVersion += 1;
+
         if (verification !== undefined) {
           yield* Fiber.interrupt(verification.fiber);
         }
+
         if (expiryFiber !== undefined) {
           yield* Fiber.interrupt(expiryFiber);
           expiryFiber = undefined;
         }
+
         yield* lock.withPermit(stopCollector);
       }).pipe(Effect.uninterruptible)
     );
@@ -514,6 +565,7 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
           ) {
             return;
           }
+
           power.resuming = false;
           yield* reconcile;
         })
@@ -526,42 +578,55 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
         const resumeVersion = yield* lock.withPermit(
           Effect.gen(function* () {
             yield* ensureOpen;
+
             if (event === "suspend") {
               power.sleeping = true;
             }
+
             if (event === "lock-screen") {
               power.locked = true;
             }
+
             if (event === "resume") {
               power.sleeping = false;
             }
+
             if (event === "unlock-screen") {
               power.locked = false;
             }
+
             if (event === "suspend" || event === "lock-screen") {
               power.suspensionVersion += 1;
               power.resuming = false;
               yield* reconcile;
+
               return null;
             }
+
             if (power.sleeping || power.locked) {
               return null;
             }
+
             power.resuming = true;
+
             return power.suspensionVersion;
           })
         );
+
         if (resumeVersion === null) {
           return;
         }
+
         // A pre-suspension verification may renew authorization, but a new wake
         // needs a fresh attempt. Serialize behind the existing shared request.
         const stale =
           verification !== undefined &&
           verification.suspensionVersion < resumeVersion;
+
         if (stale) {
           yield* refreshSafely;
         }
+
         yield* refreshSafely;
         yield* completeWake(resumeVersion);
       });
@@ -579,8 +644,8 @@ const makeCoordinator = <E>(options: TrackerCoordinatorOptions<E>) =>
       handlePowerEvent,
       getStatus,
       setCapturePreference,
-      updateAuthorization,
-      retryCollector,
+      syncSession,
+      retryCapture,
       getActivitySummary,
       shutdown,
     } satisfies TrackerCoordinatorShape;

@@ -88,7 +88,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             );
           });
 
-          yield* connection.updateAuthorization({
+          yield* connection.syncSession({
             authorization: {
               state: "authorized",
               userId: "smoke-test-user",

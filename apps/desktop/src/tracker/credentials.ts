@@ -26,6 +26,7 @@ export class TrackerCredentials extends Context.Service<
         const { safeStorage } = yield* Effect.promise(
           async () => await import("electron")
         );
+
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
 
@@ -36,6 +37,7 @@ export class TrackerCredentials extends Context.Service<
             }
 
             const encrypted = yield* fs.readFile(credentialPath);
+
             return safeStorage.decryptString(Buffer.from(encrypted));
           }).pipe(
             Effect.catchCause(() =>
@@ -48,8 +50,10 @@ export class TrackerCredentials extends Context.Service<
             Effect.gen(function* () {
               if (credential === null) {
                 yield* fs.remove(credentialPath, { force: true });
+
                 return;
               }
+
               if (
                 !safeStorage.isEncryptionAvailable() ||
                 (process.platform === "linux" &&
@@ -58,6 +62,7 @@ export class TrackerCredentials extends Context.Service<
                 yield* Effect.fail(
                   new Error("Secure credential storage is unavailable")
                 );
+
                 return;
               }
 
@@ -90,9 +95,11 @@ export class TrackerCredentials extends Context.Service<
                     redirect: "error",
                   })
               );
+
               if (response.status === 401 || response.status === 403) {
                 return { state: "signedOut" as const };
               }
+
               if (!response.ok) {
                 return yield* Effect.fail(
                   new Error("Session validation unavailable")
@@ -100,10 +107,13 @@ export class TrackerCredentials extends Context.Service<
               }
 
               const raw = yield* Effect.tryPromise(
-                async (): Promise<unknown> => await response.json()
+                async () => await response.text()
               );
-              const session =
-                yield* Schema.decodeUnknownEffect(SessionReply)(raw);
+
+              const session = yield* Schema.decodeUnknownEffect(
+                Schema.fromJsonString(SessionReply)
+              )(raw);
+
               return session === null
                 ? { state: "signedOut" as const }
                 : {

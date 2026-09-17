@@ -48,6 +48,21 @@ export class ScreenpipeClient extends Context.Service<
 
           getActivitySummary: (query) =>
             Effect.gen(function* () {
+              let urlParams: ScreenpipeActivitySummaryQuery = {
+                include_guidance: false,
+                include_memories: false,
+                include_recording: false,
+                include_snippets: false,
+              };
+
+              if (query?.start !== undefined) {
+                urlParams = { ...urlParams, start_time: query.start };
+              }
+
+              if (query?.end !== undefined) {
+                urlParams = { ...urlParams, end_time: query.end };
+              }
+
               const response = yield* httpClient
                 .get(
                   new URL(
@@ -55,18 +70,7 @@ export class ScreenpipeClient extends Context.Service<
                     clientOptions.baseUrl
                   ),
                   {
-                    urlParams: {
-                      ...(query?.start === undefined
-                        ? {}
-                        : { start_time: query.start }),
-                      ...(query?.end === undefined
-                        ? {}
-                        : { end_time: query.end }),
-                      include_guidance: false,
-                      include_memories: false,
-                      include_recording: false,
-                      include_snippets: false,
-                    } satisfies ScreenpipeActivitySummaryQuery,
+                    urlParams,
                     headers: {
                       Authorization: `Bearer ${clientOptions.apiKey}`,
                     },
@@ -74,9 +78,7 @@ export class ScreenpipeClient extends Context.Service<
                 )
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-              // @ts-expect-error Effect's JSON type does not like being narrowed here
-              const result: paths["/activity-summary"]["get"]["responses"]["200"]["content"]["application/json"] =
-                yield* response.json;
+              const result = yield* response.json;
 
               const summary = yield* Schema.decodeUnknownEffect(
                 ScreenpipeActivitySummary
