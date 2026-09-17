@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Effect } from "effect";
 import * as AtomRegistry from "effect/unstable/reactivity/AtomRegistry";
 
 import { appAtomRegistry } from "#/atoms/registry.ts";
 import { listWorkspacesQuery } from "#/atoms/workspace-atoms.ts";
+import { appRuntime } from "#/lib/services/runtime.ts";
 
 export const Route = createFileRoute("/_app/_ready")({
   beforeLoad: async ({ context: { auth } }) => {
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_app/_ready")({
       });
     }
 
-    const workspaces = await Effect.runPromise(
+    const workspaces = await appRuntime.runPromise(
       AtomRegistry.getResult(appAtomRegistry, listWorkspacesQuery)
     );
 
