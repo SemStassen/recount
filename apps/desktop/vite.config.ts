@@ -4,6 +4,7 @@ import { defineConfig, mergeConfig } from "vite-plus";
 
 export default defineConfig(
   mergeConfig(interfaceViteConfig, {
+    root: import.meta.dirname,
     base: "./",
     plugins: [
       electron({
