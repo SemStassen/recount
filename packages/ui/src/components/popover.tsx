@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import * as stylex from "@stylexjs/stylex";
 
+import type { BaseProps } from "#/base-props.ts";
 import { zIndexVars } from "#/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -10,11 +11,24 @@ const styles = stylex.create({
   },
 });
 
-export const Popover = PopoverPrimitive.Root;
+interface PopoverProps extends BaseProps<PopoverPrimitive.Root.Props> {
+  children?: React.ReactNode;
+}
 
-export const PopoverTrigger = PopoverPrimitive.Trigger;
+export function Popover(props: PopoverProps) {
+  return <PopoverPrimitive.Root {...props} />;
+}
 
-export interface PopoverContentProps extends React.PropsWithChildren {
+interface PopoverTriggerProps extends BaseProps<PopoverPrimitive.Trigger.Props> {
+  children?: React.ReactNode;
+}
+
+export function PopoverTrigger(props: PopoverTriggerProps) {
+  return <PopoverPrimitive.Trigger {...props} />;
+}
+
+export interface PopoverContentProps {
+  children?: React.ReactNode;
   side?: PopoverPrimitive.Positioner.Props["side"];
   align?: PopoverPrimitive.Positioner.Props["align"];
   sideOffset?: PopoverPrimitive.Positioner.Props["sideOffset"];
@@ -43,11 +57,19 @@ export function PopoverContent({
   );
 }
 
-export function PopoverTitle(props: PopoverPrimitive.Title.Props) {
+interface PopoverTitleProps extends BaseProps<PopoverPrimitive.Title.Props> {
+  children?: React.ReactNode;
+}
+
+export function PopoverTitle(props: PopoverTitleProps) {
   return <PopoverPrimitive.Title {...props} />;
 }
 
-export function PopoverDescription(props: PopoverPrimitive.Description.Props) {
+interface PopoverDescriptionProps extends BaseProps<PopoverPrimitive.Description.Props> {
+  children?: React.ReactNode;
+}
+
+export function PopoverDescription(props: PopoverDescriptionProps) {
   return <PopoverPrimitive.Description {...props} />;
 }
 

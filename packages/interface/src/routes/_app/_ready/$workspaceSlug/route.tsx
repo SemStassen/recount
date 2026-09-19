@@ -1,3 +1,4 @@
+import { colorVars, radiusVars, spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 
@@ -33,7 +34,9 @@ function RouteComponent() {
     <>
       <div {...stylex.props(styles.root)}>
         <Sidebar workspaceId={workspace.id} />
-        <Outlet />
+        <main {...stylex.props(styles.main)}>
+          <Outlet />
+        </main>
       </div>
       <CreateProjectDialog workspaceId={workspace.id} />
       <DeleteProjectDialog workspaceId={workspace.id} />
@@ -44,7 +47,18 @@ function RouteComponent() {
 
 const styles = stylex.create({
   root: {
+    flex: 1,
     display: "flex",
     flexDirection: "row",
+  },
+  main: {
+    flex: 1,
+    borderWidth: "0.5px",
+    borderStyle: "solid",
+    borderRadius: radiusVars.lg,
+    borderColor: colorVars.border,
+    marginTop: spacingVars[2],
+    marginRight: spacingVars[2],
+    marginBottom: spacingVars[2],
   },
 });

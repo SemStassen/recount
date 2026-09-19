@@ -1,31 +1,107 @@
 import type { WorkspaceId } from "@recount/kernel";
-import { spacingVars } from "@recount/ui/tokens.stylex";
+import { Button } from "@recount/ui/button";
+import {
+  colorVars,
+  fontFamilyVars,
+  fontSizeVars,
+  fontWeightVars,
+  spacingVars,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
+import type { LinkOptions } from "@tanstack/react-router";
 
 import { Timer } from "./timer.tsx";
+
+interface SidebarGroupProps extends React.ComponentProps<"div"> {
+  label: string;
+}
+
+function SidebarGroup({ children, label, ...props }: SidebarGroupProps) {
+  return (
+    <div {...props} {...stylex.props(styles.group)}>
+      <div {...stylex.props(styles.groupLabel)}>{label}</div>
+      <SidebarMenu>{children}</SidebarMenu>
+    </div>
+  );
+}
+
+function SidebarMenu(props: React.ComponentProps<"ul">) {
+  return <ul {...props} {...stylex.props(styles.menu)} />;
+}
+
+function SidebarMenuItem(props: React.ComponentProps<"li">) {
+  return <li {...props} />;
+}
+
+const NAV_ITEM_GROUPS: Array<{
+  label: string;
+  items: Array<LinkOptions & { label: string }>;
+}> = [
+  {
+    label: "Monitor",
+    items: [
+      {
+        label: "Time entries",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug",
+      },
+      {
+        label: "Projects",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/projects",
+      },
+      {
+        label: "Integrations",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/integrations",
+      },
+    ],
+  },
+  {
+    label: "Platform",
+    items: [
+      {
+        label: "Observe",
+        from: "/$workspaceSlug",
+        to: "/observation",
+      },
+      {
+        label: "Settings",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/settings",
+      },
+    ],
+  },
+];
 
 export function Sidebar({ workspaceId }: { workspaceId: WorkspaceId }) {
   return (
     <aside {...stylex.props(styles.root)}>
-      <ul {...stylex.props(styles.navigation)}>
-        <li>
-          <Link from="/$workspaceSlug" to="/$workspaceSlug">
-            Time entries
-          </Link>
-        </li>
-        <li>
-          <Link from="/$workspaceSlug" to="/$workspaceSlug/projects">
-            Projects
-          </Link>
-        </li>
-        <li>
-          <Link from="/$workspaceSlug" to="/$workspaceSlug/integrations">
-            integrations
-          </Link>
-        </li>
-      </ul>
-      <Timer workspaceId={workspaceId} />
+      <div {...stylex.props(styles.header)}>
+        <div {...stylex.props(styles.headerTitle)}>Recount</div>
+        <div {...stylex.props(styles.headerVersion)}>v0.1</div>
+      </div>
+      <div {...stylex.props(styles.main)}>
+        <nav>
+          {NAV_ITEM_GROUPS.map((group) => (
+            <SidebarGroup key={group.label} label={group.label}>
+              {group.items.map(({ label, ...linkProps }) => (
+                <SidebarMenuItem key={label}>
+                  <Button
+                    nativeButton={false}
+                    variant="ghost"
+                    render={<Link {...linkProps}>{label}</Link>}
+                  />
+                </SidebarMenuItem>
+              ))}
+            </SidebarGroup>
+          ))}
+        </nav>
+      </div>
+      <div>
+        <Timer workspaceId={workspaceId} />
+      </div>
     </aside>
   );
 }
@@ -36,9 +112,39 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: spacingVars[3],
     padding: spacingVars[2],
+    width: "244px",
   },
-  navigation: {
+  header: {
+    display: "flex",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: fontSizeVars.lg,
+    fontFamily: fontFamilyVars.monospace,
+    fontWeight: fontWeightVars.medium,
+  },
+  headerVersion: {
+    color: colorVars.mutedForeground,
+    fontSize: fontSizeVars.sm,
+  },
+  main: {
+    flexGrow: 1,
+  },
+  group: {
     display: "flex",
     flexDirection: "column",
+  },
+  groupLabel: {
+    color: colorVars.mutedForeground,
+    fontSize: fontSizeVars.sm,
+  },
+  menu: {
+    display: "flex",
+    flexDirection: "column",
+  },
+  footer: {
+    display: "flex",
   },
 });

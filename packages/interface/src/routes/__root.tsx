@@ -1,3 +1,5 @@
+import { colorVars, darkTheme } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import {
@@ -33,16 +35,16 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootLayout() {
+  const isDark = false;
+
   return (
     <>
       <HeadContent />
       <PostHogProvider>
-        <div
-          style={{
-            display: "contents",
-          }}
-        >
-          <Outlet />
+        <div {...stylex.props(styles.root, isDark && darkTheme)}>
+          <div {...stylex.props(styles.main)}>
+            <Outlet />
+          </div>
         </div>
       </PostHogProvider>
       <TanStackDevtools
@@ -63,3 +65,16 @@ function RootLayout() {
     </>
   );
 }
+
+const styles = stylex.create({
+  root: {
+    display: "contents",
+  },
+  main: {
+    width: "100%",
+    height: "100%",
+    display: "flex",
+    backgroundColor: colorVars.background,
+    color: colorVars.foreground,
+  },
+});
