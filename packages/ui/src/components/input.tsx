@@ -1,12 +1,14 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import * as stylex from "@stylexjs/stylex";
 
+import type { StyleXProps } from "#/base-props.ts";
+
 import {
   colorVars,
+  controlHeightVars,
   fontSizeVars,
   fontWeightVars,
   radiusVars,
-  sizeVars,
   spacingVars,
 } from "../tokens.stylex.ts";
 
@@ -45,20 +47,21 @@ export const inputStyles = stylex.create({
 
 export const inputSizeStyles = stylex.create({
   md: {
-    height: sizeVars.controlMd,
+    height: controlHeightVars.md,
     gap: spacingVars[1.5],
     paddingInline: spacingVars[2],
   },
   xl: {
-    height: sizeVars.controlXl,
+    height: controlHeightVars.xl,
     padding: spacingVars[3],
   },
 });
 
-export type InputProps = Omit<InputPrimitive.Props, "size"> & {
+export interface InputProps extends StyleXProps<
+  Omit<InputPrimitive.Props, "size">
+> {
   size?: keyof typeof inputSizeStyles;
-  xstyle?: stylex.StyleXStyles;
-};
+}
 
 export function Input({ size = "md", xstyle, ...props }: InputProps) {
   return (

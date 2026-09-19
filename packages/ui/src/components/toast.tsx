@@ -1,11 +1,27 @@
 import type { ToastObject } from "@base-ui/react/toast";
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 
-export const ToastProvider = ToastPrimitive.Provider;
+import type { BaseProps } from "#/base-props.ts";
 
-export const ToastPortal = ToastPrimitive.Portal;
+interface ToastProviderProps extends BaseProps<ToastPrimitive.Provider.Props> {
+  children?: React.ReactNode;
+}
 
-export const ToastViewport = ToastPrimitive.Viewport;
+export function ToastProvider(props: ToastProviderProps) {
+  return <ToastPrimitive.Provider {...props} />;
+}
+
+interface ToastPortalProps extends BaseProps<ToastPrimitive.Portal.Props> {
+  children?: React.ReactNode;
+}
+
+export function ToastPortal(props: ToastPortalProps) {
+  return <ToastPrimitive.Portal {...props} />;
+}
+
+export function ToastViewport(props: BaseProps<ToastPrimitive.Viewport.Props>) {
+  return <ToastPrimitive.Viewport {...props} />;
+}
 
 export interface ToastProps {
   toast: ToastObject<object>;

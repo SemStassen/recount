@@ -1,12 +1,14 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 
+import type { BaseProps } from "#/base-props.ts";
+
 import {
   colorVars,
+  controlHeightVars,
   fontSizeVars,
   fontWeightVars,
   radiusVars,
-  sizeVars,
   spacingVars,
 } from "../tokens.stylex.ts";
 
@@ -64,25 +66,26 @@ const variantStyles = stylex.create({
 
 const sizeStyles = stylex.create({
   "icon-sm": {
-    height: sizeVars.controlSm,
-    minWidth: sizeVars.controlSm,
+    height: controlHeightVars.sm,
+    minWidth: controlHeightVars.sm,
     paddingInline: spacingVars[0.5],
   },
   md: {
-    height: sizeVars.controlMd,
+    height: controlHeightVars.md,
     gap: spacingVars[1.5],
     paddingInline: spacingVars[2.5],
   },
   xl: {
-    height: sizeVars.controlXl,
+    height: controlHeightVars.xl,
     paddingInline: spacingVars[4],
   },
 });
 
-type ButtonProps = ButtonPrimitive.Props & {
+interface ButtonProps extends BaseProps<ButtonPrimitive.Props> {
+  children?: React.ReactNode;
   variant?: keyof typeof variantStyles;
   size?: keyof typeof sizeStyles;
-};
+}
 
 export function Button({
   variant = "primary",

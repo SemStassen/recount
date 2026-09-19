@@ -1,4 +1,5 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import * as stylex from "@stylexjs/stylex";
+import { createFileRoute, redirect, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: ({ context: { auth }, location }) => {

@@ -1,6 +1,8 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import * as stylex from "@stylexjs/stylex";
 
+import type { BaseProps } from "#/base-props.ts";
+
 import {
   boxShadowVars,
   colorVars,
@@ -37,15 +39,28 @@ const styles = stylex.create({
   },
 });
 
-export const Combobox = ComboboxPrimitive.Root;
+type ComboboxProps<Value> = BaseProps<ComboboxPrimitive.Root.Props<Value>> & {
+  children?: React.ReactNode;
+};
 
-export const ComboboxTrigger = ComboboxPrimitive.Trigger;
+export function Combobox<Value>(props: ComboboxProps<Value>) {
+  return <ComboboxPrimitive.Root {...props} />;
+}
 
-export function ComboboxInput(props: ComboboxPrimitive.Input.Props) {
+interface ComboboxTriggerProps extends BaseProps<ComboboxPrimitive.Trigger.Props> {
+  children?: React.ReactNode;
+}
+
+export function ComboboxTrigger(props: ComboboxTriggerProps) {
+  return <ComboboxPrimitive.Trigger {...props} />;
+}
+
+export function ComboboxInput(props: BaseProps<ComboboxPrimitive.Input.Props>) {
   return <ComboboxPrimitive.Input render={<Input />} {...props} />;
 }
 
-export interface ComboboxContentProps extends React.PropsWithChildren {
+export interface ComboboxContentProps {
+  children?: React.ReactNode;
   side?: ComboboxPrimitive.Positioner.Props["side"];
   align?: ComboboxPrimitive.Positioner.Props["align"];
   sideOffset?: ComboboxPrimitive.Positioner.Props["sideOffset"];
@@ -76,18 +91,27 @@ export function ComboboxContent({
   );
 }
 
-export function ComboboxEmpty(props: ComboboxPrimitive.Empty.Props) {
+interface ComboboxEmptyProps extends BaseProps<ComboboxPrimitive.Empty.Props> {
+  children?: React.ReactNode;
+}
+
+export function ComboboxEmpty(props: ComboboxEmptyProps) {
   return <ComboboxPrimitive.Empty {...props} />;
 }
 
-export function ComboboxList(props: ComboboxPrimitive.List.Props) {
+interface ComboboxListProps extends BaseProps<ComboboxPrimitive.List.Props> {
+  children?: React.ReactNode;
+}
+
+export function ComboboxList(props: ComboboxListProps) {
   return <ComboboxPrimitive.List {...props} />;
 }
 
-export function ComboboxItem({
-  children,
-  ...props
-}: ComboboxPrimitive.Item.Props) {
+interface ComboboxItemProps extends BaseProps<ComboboxPrimitive.Item.Props> {
+  children?: React.ReactNode;
+}
+
+export function ComboboxItem({ children, ...props }: ComboboxItemProps) {
   return (
     <ComboboxPrimitive.Item {...props} {...stylex.props(styles.item)}>
       <span {...stylex.props(styles.itemChildren)}>{children}</span>

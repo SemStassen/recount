@@ -1,6 +1,12 @@
 import { Form as FormPrimitive } from "@base-ui/react/form";
 
-export function Form(props: FormPrimitive.Props) {
+import type { BaseProps } from "#/base-props.ts";
+
+interface FormProps extends BaseProps<FormPrimitive.Props> {
+  children?: React.ReactNode;
+}
+
+export function Form(props: FormProps) {
   return <FormPrimitive {...props} />;
 }
 

@@ -1,6 +1,7 @@
 import { Field as FieldPrimitive } from "@base-ui/react/field";
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
+
+import type { BaseProps, StyleXProps } from "#/base-props.ts";
 
 import { colorVars, fontSizeVars } from "../tokens.stylex.ts";
 
@@ -19,15 +20,17 @@ const styles = stylex.create({
   },
 });
 
-export type FieldProps = FieldPrimitive.Root.Props;
+export interface FieldProps extends BaseProps<FieldPrimitive.Root.Props> {
+  children?: React.ReactNode;
+}
 
 export function Field(props: FieldProps) {
   return <FieldPrimitive.Root {...props} {...stylex.props(styles.root)} />;
 }
 
-export type FieldLabelProps = FieldPrimitive.Label.Props & {
-  xstyle?: StyleXStyles;
-};
+export interface FieldLabelProps extends StyleXProps<FieldPrimitive.Label.Props> {
+  children?: React.ReactNode;
+}
 
 export function FieldLabel({ xstyle, ...props }: FieldLabelProps) {
   return (
@@ -35,9 +38,17 @@ export function FieldLabel({ xstyle, ...props }: FieldLabelProps) {
   );
 }
 
-export const FieldControl = FieldPrimitive.Control;
+interface FieldControlProps extends BaseProps<FieldPrimitive.Control.Props> {
+  children?: React.ReactNode;
+}
 
-export type FieldDescriptionProps = FieldPrimitive.Description.Props;
+export function FieldControl(props: FieldControlProps) {
+  return <FieldPrimitive.Control {...props} />;
+}
+
+export interface FieldDescriptionProps extends BaseProps<FieldPrimitive.Description.Props> {
+  children?: React.ReactNode;
+}
 
 export function FieldDescription(props: FieldDescriptionProps) {
   return (
@@ -48,14 +59,28 @@ export function FieldDescription(props: FieldDescriptionProps) {
   );
 }
 
-export const FieldItem = FieldPrimitive.Item;
+interface FieldItemProps extends BaseProps<FieldPrimitive.Item.Props> {
+  children?: React.ReactNode;
+}
 
-export type FieldErrorProps = FieldPrimitive.Error.Props;
+export function FieldItem(props: FieldItemProps) {
+  return <FieldPrimitive.Item {...props} />;
+}
+
+export interface FieldErrorProps extends BaseProps<FieldPrimitive.Error.Props> {
+  children?: React.ReactNode;
+}
 
 export function FieldError(props: FieldErrorProps) {
   return <FieldPrimitive.Error {...props} {...stylex.props(styles.error)} />;
 }
 
-export const FieldValidity = FieldPrimitive.Validity;
+interface FieldValidityProps extends BaseProps<FieldPrimitive.Validity.Props> {
+  children: FieldPrimitive.Validity.Props["children"];
+}
+
+export function FieldValidity(props: FieldValidityProps) {
+  return <FieldPrimitive.Validity {...props} />;
+}
 
 export { Field as FieldPrimitive } from "@base-ui/react/field";

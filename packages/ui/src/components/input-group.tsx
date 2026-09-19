@@ -1,6 +1,8 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role */
 import * as stylex from "@stylexjs/stylex";
 
+import type { BaseProps } from "#/base-props.ts";
+
 import { colorVars } from "../tokens.stylex.ts";
 import { InputPrimitive, inputSizeStyles, inputStyles } from "./input.tsx";
 
@@ -44,12 +46,14 @@ const addonAlignStyles = stylex.create({
   },
 });
 
-export interface InputGroupProps extends React.ComponentProps<"div"> {
+export interface InputGroupProps extends BaseProps<
+  React.ComponentProps<"div">
+> {
+  children?: React.ReactNode;
   size?: keyof typeof inputSizeStyles;
-  xstyle?: stylex.StyleXStyles;
 }
 
-export function InputGroup({ size = "md", xstyle, ...props }: InputGroupProps) {
+export function InputGroup({ size = "md", ...props }: InputGroupProps) {
   return (
     <div
       role="group"
@@ -58,14 +62,14 @@ export function InputGroup({ size = "md", xstyle, ...props }: InputGroupProps) {
         styles.root,
         inputStyles.base,
         styles.focusRing,
-        inputSizeStyles[size],
-        xstyle
+        inputSizeStyles[size]
       )}
     />
   );
 }
 
-interface InputGroupAddonProps extends React.ComponentProps<"div"> {
+interface InputGroupAddonProps extends BaseProps<React.ComponentProps<"div">> {
+  children?: React.ReactNode;
   align?: keyof typeof addonAlignStyles;
 }
 
@@ -90,11 +94,17 @@ export function InputGroupAddon({
   );
 }
 
-export function InputGroupText({ ...props }: React.ComponentProps<"span">) {
+interface InputGroupTextProps extends BaseProps<React.ComponentProps<"span">> {
+  children?: React.ReactNode;
+}
+
+export function InputGroupText(props: InputGroupTextProps) {
   return <span {...props} {...stylex.props(styles.text)} />;
 }
 
-export function InputGroupInput(props: React.ComponentProps<"input">) {
+export function InputGroupInput(
+  props: BaseProps<React.ComponentProps<"input">>
+) {
   return (
     <InputPrimitive
       {...props}

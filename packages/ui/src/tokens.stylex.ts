@@ -24,7 +24,33 @@ export const colorVars = stylex.defineVars({
   border: "oklch(0.922 0 0)",
   input: "oklch(0.922 0 0)",
   ring: "oklch(0.555 0.163 48.998)",
-} as const);
+});
+
+export const darkTheme = stylex.createTheme(colorVars, {
+  background: "oklch(0.145 0 0)",
+  foreground: "oklch(0.985 0 0)",
+  card: "oklch(0.205 0 0)",
+  cardForeground: "oklch(0.985 0 0)",
+  popover: "oklch(0.205 0 0)",
+  popoverForeground: "oklch(0.985 0 0)",
+
+  primary: "oklch(0.646 0.222 41.116)",
+  primaryHover: "oklch(0.646 0.222 41.116 / 0.8)",
+  primaryForeground: "oklch(0.205 0 0)",
+
+  secondary: "oklch(0.269 0 0)",
+  secondaryHover: "oklch(0.269 0 0 / 0.8)",
+  secondaryForeground: "oklch(0.985 0 0)",
+
+  muted: "oklch(0.269 0 0)",
+  mutedForeground: "oklch(0.708 0 0)",
+  accent: "oklch(0.269 0 0)",
+  accentForeground: "oklch(0.985 0 0)",
+  destructive: "oklch(0.704 0.191 22.216)",
+  border: "oklch(1 0 0 / 0.1)",
+  input: "oklch(1 0 0 / 0.15)",
+  ring: "oklch(0.646 0.222 41.116)",
+});
 
 export const radiusVars = stylex.defineConsts({
   none: "0px",
@@ -53,10 +79,10 @@ export const fontFamilyVars = stylex.defineConsts({
   monospace: "var(--font-monospace)",
 });
 
-export const sizeVars = stylex.defineConsts({
-  controlSm: "28px",
-  controlMd: "32px",
-  controlXl: "44px",
+export const controlHeightVars = stylex.defineConsts({
+  sm: "28px",
+  md: "32px",
+  xl: "44px",
 } as const);
 
 export const spacingVars = stylex.defineConsts({
@@ -69,6 +95,9 @@ export const spacingVars = stylex.defineConsts({
   "3": "12px",
   "4": "16px",
   "6": "24px",
+  "7": "28px",
+  "8": "32px",
+  "10": "40px",
   "12": "48px",
 } as const);
 
