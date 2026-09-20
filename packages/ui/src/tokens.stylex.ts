@@ -18,10 +18,15 @@ export const colorVars = stylex.defineVars({
 
   muted: "oklch(0.97 0 0)",
   mutedForeground: "oklch(0.556 0 0)",
-  accent: "oklch(0.97 0 0)",
+  accent: "oklch(0.945 0 0)",
   accentForeground: "oklch(0.205 0 0)",
   destructive: "oklch(0.577 0.245 27.325)",
+  destructiveHover: "oklch(0.52 0.245 27.325)",
+  destructiveForeground: "oklch(1 0 0)",
+  success: "oklch(0.55 0.14 155)",
+  warning: "oklch(0.68 0.15 75)",
   border: "oklch(0.922 0 0)",
+  borderStrong: "oklch(0.86 0 0)",
   input: "oklch(0.922 0 0)",
   ring: "oklch(0.555 0.163 48.998)",
 });
@@ -44,19 +49,25 @@ export const darkTheme = stylex.createTheme(colorVars, {
 
   muted: "oklch(0.269 0 0)",
   mutedForeground: "oklch(0.708 0 0)",
-  accent: "oklch(0.269 0 0)",
+  accent: "oklch(0.32 0 0)",
   accentForeground: "oklch(0.985 0 0)",
   destructive: "oklch(0.704 0.191 22.216)",
+  destructiveHover: "oklch(0.76 0.191 22.216)",
+  destructiveForeground: "oklch(0.205 0 0)",
+  success: "oklch(0.7 0.14 155)",
+  warning: "oklch(0.78 0.14 75)",
   border: "oklch(1 0 0 / 0.1)",
+  borderStrong: "oklch(1 0 0 / 0.18)",
   input: "oklch(1 0 0 / 0.15)",
   ring: "oklch(0.646 0.222 41.116)",
 });
 
 export const radiusVars = stylex.defineConsts({
   none: "0px",
+  sm: "4px",
   md: "6px",
   lg: "8px",
-  xl: "22px",
+  xl: "12px",
   full: "9999px",
 } as const);
 
@@ -99,6 +110,7 @@ export const spacingVars = stylex.defineConsts({
   "8": "32px",
   "10": "40px",
   "12": "48px",
+  "16": "64px",
 } as const);
 
 export const zIndexVars = stylex.defineConsts({
@@ -108,10 +120,8 @@ export const zIndexVars = stylex.defineConsts({
 } as const);
 
 export const boxShadowVars = stylex.defineConsts({
-  // sm: "0px 3px 6px -2px lch(0% 0 0 / 0.02), 0px 1px 1px lch(0% 0 0 / 0.04)",
-  md: "0 6px 18px lch(0% 0 0 / 0.02), 0 3px 9px lch(0% 0 0 / 0.04), 0 1px 1px lch(0% 0 0 / 0.04)",
-  lg: "0 9px 48px lch(0% 0 0 / 0.08), 0 6px 24px lch(0% 0 0 / 0.1), 0 1px 1px lch(0% 0 0 / 0.04)",
-  // outline: "0 0 0 0.5px lch(90.55% 0 282 / 1)",
-  // inset:
-  // "0 1px 1px inset lch(0% 0 0 / 0.07), 0 1px 3px inset lch(0% 0 0 / 0.07), 0 2px 5px inset lch(0% 0 0 / 0.1)",
+  xs: "0 1px 1px lch(0% 0 0 / 0.05)",
+  sm: "0 1px 3px lch(0% 0 0 / 0.12)",
+  md: "0 8px 24px lch(0% 0 0 / 0.08), 0 2px 8px lch(0% 0 0 / 0.06), 0 0 0 1px lch(0% 0 0 / 0.04)",
+  lg: "0 24px 64px lch(0% 0 0 / 0.16), 0 8px 24px lch(0% 0 0 / 0.1)",
 } as const);

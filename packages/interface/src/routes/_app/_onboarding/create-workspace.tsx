@@ -138,16 +138,16 @@ function RouteComponent() {
 
 const styles = stylex.create({
   root: {
-    height: "100%",
     paddingBlock: spacingVars[12],
     display: "flex",
     justifyContent: "center",
+    height: "100%",
   },
   content: {
+    gap: spacingVars[3],
+    alignItems: "center",
     display: "flex",
     flexDirection: "column",
-    alignItems: "center",
-    gap: spacingVars[3],
     marginTop: "max(0px, 50svh - 240px)",
   },
   title: {
@@ -156,8 +156,8 @@ const styles = stylex.create({
     textAlign: "center",
   },
   form: {
+    gap: spacingVars[3],
     display: "flex",
     flexDirection: "column",
-    gap: spacingVars[3],
   },
 });

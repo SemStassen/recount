@@ -11,58 +11,67 @@ import {
   radiusVars,
   spacingVars,
   zIndexVars,
-} from "./../tokens.stylex.ts";
+} from "../tokens.stylex.ts";
 import { Button } from "./button.tsx";
 import { Icons } from "./icons.tsx";
 
 const styles = stylex.create({
   backdrop: {
-    position: "fixed",
     inset: "0px",
+    backdropFilter: "blur(1px)",
+    backgroundColor: "rgb(7 11 18 / 0.4)",
     isolation: "isolate",
+    position: "fixed",
     zIndex: zIndexVars.popover,
-    backgroundColor: `color-mix(in srgb, black 10%, transparent)`,
   },
   popup: {
+    borderColor: colorVars.border,
+    borderRadius: radiusVars.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
+    backgroundColor: colorVars.popover,
+    boxShadow: boxShadowVars.lg,
+    color: colorVars.popoverForeground,
     position: "fixed",
-    top: "50%",
-    left: "50%",
     translate: "-50% -50%",
     zIndex: zIndexVars.popover,
-    backgroundColor: colorVars.background,
-    borderRadius: radiusVars.xl,
-    boxShadow: boxShadowVars.lg,
-    borderStyle: "solid",
-    borderWidth: "0.5px",
-    borderColor: colorVars.border,
+    left: "50%",
+    maxHeight: "calc(100vh - 32px)",
+    maxWidth: "min(520px, calc(100vw - 32px))",
+    minWidth: 320,
+    top: "50%",
   },
   title: {
     fontSize: fontSizeVars.md,
     fontWeight: fontWeightVars.medium,
   },
+  description: {
+    color: colorVars.mutedForeground,
+    fontSize: fontSizeVars.sm,
+  },
   header: {
+    padding: spacingVars[3],
     display: "flex",
     flexShrink: 0,
-    padding: spacingVars[3],
   },
   headerContainer: {
-    display: "flex",
     alignItems: "center",
+    display: "flex",
     flexGrow: 1,
   },
   body: {
+    paddingBlock: spacingVars[1],
+    paddingInline: spacingVars[3],
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
-    paddingBlock: spacingVars[1],
-    paddingInline: spacingVars[3],
     overflowY: "auto",
   },
   footer: {
-    display: "flex",
-    flexShrink: 0,
     padding: spacingVars[3],
     gap: spacingVars[3],
+    display: "flex",
+    flexShrink: 0,
   },
 });
 
@@ -105,7 +114,12 @@ interface DialogDescriptionProps extends BaseProps<DialogPrimitive.Description.P
 }
 
 export function DialogDescription(props: DialogDescriptionProps) {
-  return <DialogPrimitive.Description {...props} />;
+  return (
+    <DialogPrimitive.Description
+      {...props}
+      {...stylex.props(styles.description)}
+    />
+  );
 }
 
 interface DialogContentProps {
@@ -158,4 +172,4 @@ export function DialogFooter(props: DialogFooterProps) {
   return <div {...props} {...stylex.props(styles.footer)} />;
 }
 
-export { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
+export { Dialog as DialogPrimitive } from "@base-ui/react/dialog";

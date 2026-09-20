@@ -6,36 +6,82 @@ import type { BaseProps } from "#/base-props.ts";
 import {
   boxShadowVars,
   colorVars,
+  controlHeightVars,
+  fontSizeVars,
+  fontWeightVars,
   radiusVars,
   spacingVars,
   zIndexVars,
-} from "./../tokens.stylex.ts";
+} from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
 import { Input } from "./input.tsx";
 
 const styles = stylex.create({
   positioner: {
-    zIndex: zIndexVars.popover,
     isolation: "isolate",
+    zIndex: zIndexVars.popover,
   },
   popup: {
-    backgroundColor: colorVars.popover,
-    borderStyle: "solid",
-    borderWidth: "0.5px",
+    padding: spacingVars[1],
     borderColor: colorVars.border,
     borderRadius: radiusVars.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
+    outline: "none",
+    backgroundColor: colorVars.popover,
     boxShadow: boxShadowVars.md,
+    color: colorVars.popoverForeground,
+    maxHeight: 280,
+    minWidth: 220,
+    overflowY: "auto",
+  },
+  trigger: {
+    borderColor: colorVars.input,
+    borderRadius: radiusVars.md,
+    borderStyle: "solid",
+    borderWidth: 1,
+    gap: spacingVars[2],
+    paddingInline: spacingVars[2],
+    alignItems: "center",
+    backgroundColor: colorVars.background,
+    color: colorVars.foreground,
+    display: "inline-flex",
+    fontSize: fontSizeVars.sm,
+    fontWeight: fontWeightVars.medium,
+    justifyContent: "space-between",
+    outlineColor: {
+      default: "transparent",
+      ":focus-visible": colorVars.ring,
+    },
+    outlineOffset: -1,
+    outlineStyle: "solid",
+    outlineWidth: 2,
+    height: controlHeightVars.md,
   },
   item: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
+    borderRadius: radiusVars.md,
     gap: spacingVars[2],
     overflow: "hidden",
-    paddingInline: spacingVars[1.5],
+    paddingInline: spacingVars[2],
+    alignItems: "center",
+    backgroundColor: {
+      "[data-highlighted]": colorVars.accent,
+      default: "transparent",
+      ":hover": colorVars.muted,
+    },
+    color: colorVars.popoverForeground,
+    cursor: "default",
+    display: "flex",
+    fontSize: fontSizeVars.sm,
+    justifyContent: "space-between",
+    minHeight: controlHeightVars.md,
   },
   itemChildren: {
     flex: "1",
+  },
+  itemIndicator: {
+    color: colorVars.primary,
+    display: "flex",
   },
 });
 
@@ -52,7 +98,9 @@ interface ComboboxTriggerProps extends BaseProps<ComboboxPrimitive.Trigger.Props
 }
 
 export function ComboboxTrigger(props: ComboboxTriggerProps) {
-  return <ComboboxPrimitive.Trigger {...props} />;
+  return (
+    <ComboboxPrimitive.Trigger {...props} {...stylex.props(styles.trigger)} />
+  );
 }
 
 export function ComboboxInput(props: BaseProps<ComboboxPrimitive.Input.Props>) {
@@ -96,7 +144,7 @@ interface ComboboxEmptyProps extends BaseProps<ComboboxPrimitive.Empty.Props> {
 }
 
 export function ComboboxEmpty(props: ComboboxEmptyProps) {
-  return <ComboboxPrimitive.Empty {...props} />;
+  return <ComboboxPrimitive.Empty {...props} {...stylex.props(styles.item)} />;
 }
 
 interface ComboboxListProps extends BaseProps<ComboboxPrimitive.List.Props> {
@@ -115,7 +163,10 @@ export function ComboboxItem({ children, ...props }: ComboboxItemProps) {
   return (
     <ComboboxPrimitive.Item {...props} {...stylex.props(styles.item)}>
       <span {...stylex.props(styles.itemChildren)}>{children}</span>
-      <ComboboxPrimitive.ItemIndicator render={<Icons.Check />} />
+      <ComboboxPrimitive.ItemIndicator
+        {...stylex.props(styles.itemIndicator)}
+        render={<Icons.Check />}
+      />
     </ComboboxPrimitive.Item>
   );
 }

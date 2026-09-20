@@ -260,9 +260,9 @@ function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
 
 const styles = stylex.create({
   root: {
+    gap: spacingVars[3],
     display: "flex",
     flexDirection: "column",
-    gap: spacingVars[3],
   },
   title: {
     fontSize: fontSizeVars.lg,
@@ -270,9 +270,9 @@ const styles = stylex.create({
     textAlign: "center",
   },
   form: {
+    gap: spacingVars[3],
     display: "flex",
     flexDirection: "column",
-    gap: spacingVars[3],
   },
   otp: {
     fontFamily: fontFamilyVars.monospace,

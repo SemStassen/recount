@@ -108,21 +108,21 @@ export function Sidebar({ workspaceId }: { workspaceId: WorkspaceId }) {
 
 const styles = stylex.create({
   root: {
+    padding: spacingVars[2],
+    gap: spacingVars[3],
     display: "flex",
     flexDirection: "column",
-    gap: spacingVars[3],
-    padding: spacingVars[2],
     width: "244px",
   },
   header: {
+    alignItems: "center",
     display: "flex",
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
   },
   headerTitle: {
-    fontSize: fontSizeVars.lg,
     fontFamily: fontFamilyVars.monospace,
+    fontSize: fontSizeVars.lg,
     fontWeight: fontWeightVars.medium,
   },
   headerVersion: {

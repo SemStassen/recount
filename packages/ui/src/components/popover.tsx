@@ -2,12 +2,31 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#/base-props.ts";
-import { zIndexVars } from "#/tokens.stylex.ts";
+
+import {
+  boxShadowVars,
+  colorVars,
+  radiusVars,
+  spacingVars,
+  zIndexVars,
+} from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   positioner: {
-    zIndex: zIndexVars.popover,
     isolation: "isolate",
+    zIndex: zIndexVars.popover,
+  },
+  popup: {
+    padding: spacingVars[3],
+    borderColor: colorVars.border,
+    borderRadius: radiusVars.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
+    outline: "none",
+    backgroundColor: colorVars.popover,
+    boxShadow: boxShadowVars.md,
+    color: colorVars.popoverForeground,
+    minWidth: 220,
   },
 });
 
@@ -51,7 +70,9 @@ export function PopoverContent({
         alignOffset={alignOffset}
         {...stylex.props(styles.positioner)}
       >
-        <PopoverPrimitive.Popup>{children}</PopoverPrimitive.Popup>
+        <PopoverPrimitive.Popup {...stylex.props(styles.popup)}>
+          {children}
+        </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
   );

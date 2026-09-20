@@ -45,15 +45,15 @@ function RouteComponent() {
 
 const styles = stylex.create({
   card: {
-    display: "flex",
-    flexDirection: "column",
-    gap: spacingVars[3],
     padding: spacingVars[4],
-    borderWidth: 1,
-    borderStyle: "solid",
     borderColor: colorVars.border,
     borderRadius: radiusVars.xl,
+    borderStyle: "solid",
+    borderWidth: 1,
+    gap: spacingVars[3],
     backgroundColor: colorVars.card,
+    display: "flex",
+    flexDirection: "column",
   },
   cardTitle: {
     marginBlock: 0,
@@ -66,13 +66,13 @@ const styles = stylex.create({
     fontSize: fontSizeVars.sm,
   },
   page: {
-    minHeight: "100svh",
     padding: spacingVars[6],
+    minHeight: "100svh",
   },
   content: {
-    width: "100%",
-    maxWidth: "640px",
     marginInline: "auto",
+    maxWidth: "640px",
+    width: "100%",
   },
   eyebrow: {
     marginBlock: 0,
@@ -82,14 +82,14 @@ const styles = stylex.create({
     textTransform: "uppercase",
   },
   title: {
-    marginBlockStart: spacingVars[2],
-    marginBlockEnd: 0,
     fontSize: fontSizeVars.lg,
     fontWeight: fontWeightVars.semibold,
+    marginBlockEnd: 0,
+    marginBlockStart: spacingVars[2],
   },
   description: {
-    marginBlockStart: spacingVars[2],
-    marginBlockEnd: spacingVars[6],
     color: colorVars.mutedForeground,
+    marginBlockEnd: spacingVars[6],
+    marginBlockStart: spacingVars[2],
   },
 });

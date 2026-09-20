@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps } from "#/base-props.ts";
 
 import {
+  boxShadowVars,
   colorVars,
   controlHeightVars,
   fontSizeVars,
@@ -14,26 +15,40 @@ import {
 
 const styles = stylex.create({
   base: {
-    position: "relative",
+    borderColor: "transparent",
+    borderRadius: radiusVars.md,
+    borderStyle: "solid",
+    borderWidth: 1,
+    textDecoration: "none",
+    alignItems: "center",
+    backgroundClip: "padding-box",
+    cursor: {
+      default: "pointer",
+      ":disabled": "not-allowed",
+    },
     display: "inline-flex",
     flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radiusVars.lg,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: "transparent",
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.medium,
-    backgroundClip: "padding-box",
-    whiteSpace: "nowrap",
-    userSelect: "none",
-    outline: {
+    justifyContent: "center",
+    opacity: {
+      ":disabled": 0.5,
+    },
+    outlineColor: {
+      default: "transparent",
       ":focus-visible": colorVars.ring,
     },
-    opacity: {
-      ":disabled": 0.6,
+    outlineOffset: 2,
+    outlineStyle: "solid",
+    outlineWidth: {
+      default: 0,
+      ":focus-visible": 2,
     },
+    position: "relative",
+    transitionDuration: "120ms",
+    transitionProperty: "background-color, border-color, color, box-shadow",
+    userSelect: "none",
+    whiteSpace: "nowrap",
   },
 });
 
@@ -46,10 +61,12 @@ const variantStyles = stylex.create({
     color: colorVars.primaryForeground,
   },
   secondary: {
+    borderColor: colorVars.border,
     backgroundColor: {
       default: colorVars.secondary,
       ":hover": colorVars.secondaryHover,
     },
+    boxShadow: boxShadowVars.xs,
     color: colorVars.secondaryForeground,
   },
   ghost: {
@@ -62,22 +79,43 @@ const variantStyles = stylex.create({
       ":hover": colorVars.foreground,
     },
   },
+  destructive: {
+    backgroundColor: {
+      default: colorVars.destructive,
+      ":hover": colorVars.destructiveHover,
+    },
+    color: colorVars.destructiveForeground,
+  },
+  outline: {
+    borderColor: colorVars.borderStrong,
+    backgroundColor: {
+      default: "transparent",
+      ":hover": colorVars.secondary,
+    },
+    color: colorVars.foreground,
+  },
 });
 
 const sizeStyles = stylex.create({
   "icon-sm": {
+    paddingInline: spacingVars[0.5],
     height: controlHeightVars.sm,
     minWidth: controlHeightVars.sm,
-    paddingInline: spacingVars[0.5],
   },
   md: {
-    height: controlHeightVars.md,
     gap: spacingVars[1.5],
     paddingInline: spacingVars[2.5],
+    height: controlHeightVars.md,
   },
   xl: {
-    height: controlHeightVars.xl,
     paddingInline: spacingVars[4],
+    height: controlHeightVars.xl,
+  },
+  sm: {
+    gap: spacingVars[1],
+    paddingInline: spacingVars[2],
+    fontSize: fontSizeVars.xs,
+    height: controlHeightVars.sm,
   },
 });
 

@@ -14,22 +14,24 @@ import {
 
 export const inputStyles = stylex.create({
   base: {
-    backgroundColor: "transparent",
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.lg,
+    borderColor: colorVars.input,
+    borderRadius: radiusVars.md,
     borderStyle: "solid",
     borderWidth: 1,
+    backgroundColor: colorVars.background,
     color: colorVars.foreground,
     fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
+    fontWeight: fontWeightVars.regular,
+    transitionDuration: "120ms",
+    transitionProperty: "border-color, box-shadow",
     width: "100%",
   },
   content: {
-    "::placeholder": {
-      color: colorVars.mutedForeground,
-    },
     opacity: {
       ":disabled": 0.6,
+    },
+    "::placeholder": {
+      color: colorVars.mutedForeground,
     },
   },
   focusRing: {
@@ -37,23 +39,21 @@ export const inputStyles = stylex.create({
       default: "transparent",
       ":focus-visible": colorVars.ring,
     },
+    outlineOffset: -1,
     outlineStyle: "solid",
-    outlineWidth: {
-      default: 0,
-      ":focus-visible": 1,
-    },
+    outlineWidth: 2,
   },
 });
 
 export const inputSizeStyles = stylex.create({
   md: {
-    height: controlHeightVars.md,
     gap: spacingVars[1.5],
     paddingInline: spacingVars[2],
+    height: controlHeightVars.md,
   },
   xl: {
-    height: controlHeightVars.xl,
     padding: spacingVars[3],
+    height: controlHeightVars.xl,
   },
 });
 

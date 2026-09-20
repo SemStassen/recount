@@ -111,10 +111,10 @@ export function Timer({ workspaceId }: { workspaceId: WorkspaceId }) {
 
 const styles = stylex.create({
   root: {
+    gap: spacingVars[3],
+    alignItems: "center",
     display: "flex",
     flexDirection: "row",
-    alignItems: "center",
-    gap: spacingVars[3],
   },
   duration: {
     fontFamily: fontFamilyVars.monospace,
