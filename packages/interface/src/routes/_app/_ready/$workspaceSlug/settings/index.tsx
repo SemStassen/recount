@@ -1,3 +1,4 @@
+import { Card, CardContent } from "@recount/ui/card";
 import { spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
@@ -20,5 +21,6 @@ function RouteComponent() {
 const styles = stylex.create({
   root: {
     marginInline: spacingVars[10],
+    marginTop: spacingVars[16],
   },
 });

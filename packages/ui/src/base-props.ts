@@ -1,8 +1,9 @@
 import type { StyleXStyles } from "@stylexjs/stylex";
 
 type OmittedBaseProps =
-  // Components declare their own content and styling contracts.
+  // Composition is opt-in so each component owns its children contract.
   | "children"
+  // Components declare their own styling contracts.
   | "className"
   | "style"
   // Use the Tooltip component rather than browser-native tooltips.
@@ -63,6 +64,10 @@ type OmittedBaseProps =
  * Components opt into omitted attributes when they own the associated behavior.
  */
 export type BaseProps<Props extends object> = Omit<Props, OmittedBaseProps>;
+
+/** Base props for components that deliberately accept composed content. */
+export type BasePropsWithChildren<Props extends object> = BaseProps<Props> &
+  Pick<Props, Extract<keyof Props, "children">>;
 
 /**
  * Native props for a component that deliberately exposes root StyleX

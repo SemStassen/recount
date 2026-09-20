@@ -64,6 +64,7 @@ export default defineConfig({
     rules: {
       // Callback-name heuristics misclassify Effect combinators such as tapError.
       "promise/prefer-await-to-callbacks": "off",
+      "@stylexjs/sort-keys": "error",
       "anti-slop-effect/no-manual-effect-error-tag": "error",
       "anti-slop-effect/no-manual-tag-comparison": "error",
       "anti-slop-effect/no-manual-tagged-construction": "error",

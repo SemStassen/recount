@@ -112,15 +112,15 @@ export function TrackerControls() {
 
 const styles = stylex.create({
   card: {
-    display: "flex",
-    flexDirection: "column",
-    gap: spacingVars[3],
     padding: spacingVars[4],
-    borderWidth: 1,
-    borderStyle: "solid",
     borderColor: colorVars.border,
     borderRadius: radiusVars.xl,
+    borderStyle: "solid",
+    borderWidth: 1,
+    gap: spacingVars[3],
     backgroundColor: colorVars.card,
+    display: "flex",
+    flexDirection: "column",
   },
   cardTitle: {
     marginBlock: 0,
@@ -133,9 +133,9 @@ const styles = stylex.create({
     fontSize: fontSizeVars.sm,
   },
   setting: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
     gap: spacingVars[4],
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
   },
 });

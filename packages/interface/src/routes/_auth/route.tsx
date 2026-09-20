@@ -20,16 +20,16 @@ function RouteComponent() {
 
 const styles = stylex.create({
   root: {
-    height: "100%",
     paddingBlock: spacingVars[12],
     display: "flex",
     justifyContent: "center",
+    height: "100%",
   },
   content: {
+    gap: spacingVars[6],
+    alignItems: "center",
     display: "flex",
     flexDirection: "column",
-    alignItems: "center",
-    gap: spacingVars[6],
     marginTop: "max(0px, 50svh - 240px)",
   },
 });

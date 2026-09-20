@@ -3,11 +3,12 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#/base-props.ts";
 
-import { colorVars } from "../tokens.stylex.ts";
+import { colorVars, spacingVars } from "../tokens.stylex.ts";
 import { InputPrimitive, inputSizeStyles, inputStyles } from "./input.tsx";
 
 const styles = stylex.create({
   root: {
+    alignItems: "center",
     display: "flex",
     flexDirection: "row",
   },
@@ -24,13 +25,15 @@ const styles = stylex.create({
   },
   input: {
     borderWidth: 0,
+    paddingInline: spacingVars[1],
     outlineColor: "transparent",
     outlineStyle: "solid",
     outlineWidth: 0,
   },
   addon: {
-    display: "flex",
+    paddingInline: spacingVars[2],
     alignItems: "center",
+    display: "flex",
   },
   text: {
     color: colorVars.mutedForeground,

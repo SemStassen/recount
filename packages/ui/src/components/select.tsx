@@ -4,50 +4,79 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps } from "#/base-props.ts";
 
 import {
+  boxShadowVars,
   colorVars,
   controlHeightVars,
   fontSizeVars,
   fontWeightVars,
   radiusVars,
   spacingVars,
+  zIndexVars,
 } from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
 
 const styles = stylex.create({
   trigger: {
-    backgroundColor: "transparent",
+    borderColor: colorVars.input,
+    borderRadius: radiusVars.md,
+    borderStyle: "solid",
+    borderWidth: 1,
+    gap: spacingVars[2],
+    overflow: "hidden",
+    paddingBlock: spacingVars[1],
+    paddingInline: spacingVars[2],
+    alignItems: "center",
+    backgroundColor: colorVars.background,
+    color: colorVars.foreground,
+    display: "flex",
+    fontSize: fontSizeVars.sm,
+    fontWeight: fontWeightVars.medium,
+    justifyContent: "space-between",
+    outlineColor: {
+      default: "transparent",
+      ":focus-visible": colorVars.ring,
+    },
+    outlineOffset: -1,
+    outlineStyle: "solid",
+    outlineWidth: 2,
+    minHeight: controlHeightVars.md,
+  },
+  positioner: {
+    zIndex: zIndexVars.popover,
+  },
+  popup: {
+    padding: spacingVars[1],
     borderColor: colorVars.border,
     borderRadius: radiusVars.lg,
     borderStyle: "solid",
     borderWidth: 1,
-    color: colorVars.foreground,
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
-    display: "flex",
-    alignItems: "center",
-    overflow: "hidden",
-    minHeight: controlHeightVars.md,
-    paddingInline: spacingVars[2],
-    paddingBlock: spacingVars[1],
-  },
-  popup: {
-    backgroundColor: colorVars.background,
-    borderColor: colorVars.border,
-    borderStyle: "solid",
-    borderWidth: "0.5px",
-    borderRadius: radiusVars.lg,
+    outline: "none",
+    backgroundColor: colorVars.popover,
+    boxShadow: boxShadowVars.md,
+    color: colorVars.popoverForeground,
+    minWidth: 180,
   },
   item: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: radiusVars.md,
     gap: spacingVars[2],
     paddingInline: spacingVars[3],
-    height: spacingVars[8],
-    borderRadius: radiusVars.md,
+    alignItems: "center",
     backgroundColor: {
-      ":focus": colorVars.accent,
+      "[data-highlighted]": colorVars.accent,
+      default: "transparent",
+      ":hover": colorVars.muted,
     },
+    color: colorVars.popoverForeground,
+    cursor: "default",
+    display: "flex",
+    flexDirection: "row",
+    fontSize: fontSizeVars.sm,
+    height: spacingVars[8],
+  },
+  itemIndicator: {
+    color: colorVars.primary,
+    display: "flex",
+    marginLeft: "auto",
   },
 });
 
@@ -95,9 +124,7 @@ export function SelectIcon(props: SelectIconProps) {
   return <SelectPrimitive.Icon {...props} />;
 }
 
-export interface SelectBackdropProps extends BaseProps<SelectPrimitive.Backdrop.Props> {
-  children?: React.ReactNode;
-}
+export type SelectBackdropProps = BaseProps<SelectPrimitive.Backdrop.Props>;
 
 export function SelectBackdrop(props: SelectBackdropProps) {
   return <SelectPrimitive.Backdrop {...props} />;
@@ -116,7 +143,12 @@ export interface SelectPositionerProps extends BaseProps<SelectPrimitive.Positio
 }
 
 export function SelectPositioner(props: SelectPositionerProps) {
-  return <SelectPrimitive.Positioner {...props} />;
+  return (
+    <SelectPrimitive.Positioner
+      {...props}
+      {...stylex.props(styles.positioner)}
+    />
+  );
 }
 
 export interface SelectPopupProps extends BaseProps<SelectPrimitive.Popup.Props> {
@@ -159,13 +191,15 @@ export function SelectItemText(props: SelectItemTextProps) {
   return <SelectPrimitive.ItemText {...props} />;
 }
 
-export interface SelectItemIndicatorProps extends BaseProps<SelectPrimitive.ItemIndicator.Props> {
-  children?: React.ReactNode;
-}
+export type SelectItemIndicatorProps =
+  BaseProps<SelectPrimitive.ItemIndicator.Props>;
 
 export function SelectItemIndicator(props: SelectItemIndicatorProps) {
   return (
-    <SelectPrimitive.ItemIndicator {...props}>
+    <SelectPrimitive.ItemIndicator
+      {...props}
+      {...stylex.props(styles.itemIndicator)}
+    >
       <Icons.Check />
     </SelectPrimitive.ItemIndicator>
   );
@@ -203,9 +237,7 @@ export function SelectScrollDownArrow(props: SelectScrollDownArrowProps) {
   return <SelectPrimitive.ScrollDownArrow {...props} />;
 }
 
-export interface SelectSeparatorProps extends BaseProps<SelectPrimitive.Separator.Props> {
-  children?: React.ReactNode;
-}
+export type SelectSeparatorProps = BaseProps<SelectPrimitive.Separator.Props>;
 
 export function SelectSeparator(props: SelectSeparatorProps) {
   return <SelectPrimitive.Separator {...props} />;
@@ -213,10 +245,10 @@ export function SelectSeparator(props: SelectSeparatorProps) {
 
 export interface SelectContentProps {
   children: React.ReactNode;
-  align: SelectPrimitive.Positioner.Props["align"];
-  alignOffset: SelectPrimitive.Positioner.Props["alignOffset"];
-  side: SelectPrimitive.Positioner.Props["side"];
-  sideOffset: SelectPrimitive.Positioner.Props["sideOffset"];
+  align?: SelectPrimitive.Positioner.Props["align"];
+  alignOffset?: SelectPrimitive.Positioner.Props["alignOffset"];
+  side?: SelectPrimitive.Positioner.Props["side"];
+  sideOffset?: SelectPrimitive.Positioner.Props["sideOffset"];
 }
 
 export function SelectContent({

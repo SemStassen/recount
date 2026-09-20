@@ -71,10 +71,10 @@ const styles = stylex.create({
     display: "contents",
   },
   main: {
-    width: "100%",
-    height: "100%",
-    display: "flex",
     backgroundColor: colorVars.background,
     color: colorVars.foreground,
+    display: "flex",
+    height: "100%",
+    width: "100%",
   },
 });

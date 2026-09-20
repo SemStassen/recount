@@ -71,15 +71,15 @@ export function ObservationError({
 
 const styles = stylex.create({
   card: {
-    display: "flex",
-    flexDirection: "column",
-    gap: spacingVars[3],
     padding: spacingVars[4],
-    borderWidth: 1,
-    borderStyle: "solid",
     borderColor: colorVars.border,
     borderRadius: radiusVars.xl,
+    borderStyle: "solid",
+    borderWidth: 1,
+    gap: spacingVars[3],
     backgroundColor: colorVars.card,
+    display: "flex",
+    flexDirection: "column",
   },
   cardTitle: {
     marginBlock: 0,
