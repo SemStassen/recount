@@ -1,5 +1,3 @@
-import { useAtomSet } from "@effect/atom-react";
-import type { WorkspaceId } from "@recount/kernel";
 import { ProjectName } from "@recount/modules/project";
 import { Button } from "@recount/ui/button";
 import {
@@ -16,10 +14,10 @@ import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { createProjectMutation } from "#/atoms/project-atoms.ts";
+import { createProjectMutation } from "#/atoms/projects.ts";
+import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
 import { useAppForm } from "#/forms/app-form.tsx";
 import { appRuntime } from "#/lib/services/runtime.ts";
-import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
 const createProjectSchema = Schema.Struct({
   name: ProjectName,
@@ -27,14 +25,8 @@ const createProjectSchema = Schema.Struct({
 
 export const createProjectDialogHandle = DialogCreateHandle();
 
-interface CreateProjectDialogProps {
-  workspaceId: WorkspaceId;
-}
-
-export function CreateProjectDialog({ workspaceId }: CreateProjectDialogProps) {
-  const rpc = workspaceRpc(workspaceId);
-
-  const createProject = useAtomSet(createProjectMutation, {
+export function CreateProjectDialog() {
+  const createProject = useWorkspaceAtomSet(createProjectMutation, {
     mode: "promiseExit",
   });
 
@@ -56,8 +48,6 @@ export function CreateProjectDialog({ workspaceId }: CreateProjectDialogProps) {
         payload: {
           name: input.name,
         },
-        headers: rpc.headers,
-        reactivityKeys: rpc.reactivityKeys([]),
       });
 
       Exit.match(exit, {

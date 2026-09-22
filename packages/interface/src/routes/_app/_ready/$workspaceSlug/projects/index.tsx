@@ -1,11 +1,11 @@
-import { useAtomValue } from "@effect/atom-react";
 import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { createFileRoute } from "@tanstack/react-router";
 import { AsyncResult } from "effect/unstable/reactivity";
 
-import { listProjectsQuery } from "#/atoms/project-atoms.ts";
+import { listProjectsQuery } from "#/atoms/projects.ts";
+import { useWorkspaceAtomValue } from "#/atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import { AppPage } from "#/components/app-page.tsx";
 import { createProjectDialogHandle } from "#/features/project/create-project-dialog.tsx";
@@ -53,9 +53,7 @@ const columns = columnHelper.columns([
 ]);
 
 function RouteComponent() {
-  const { workspace } = Route.useRouteContext();
-
-  const projects = useAtomValue(listProjectsQuery(workspace.id)).pipe(
+  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
     AsyncResult.getOrElse(() => [])
   );
 

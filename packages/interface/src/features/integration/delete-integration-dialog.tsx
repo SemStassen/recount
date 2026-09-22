@@ -1,5 +1,4 @@
-import { useAtomSet } from "@effect/atom-react";
-import type { IntegrationId, WorkspaceId } from "@recount/kernel";
+import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -13,22 +12,14 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { deleteIntegrationMutation } from "#/atoms/integration-atoms.ts";
-import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
+import { deleteIntegrationMutation } from "#/atoms/integrations.ts";
+import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
 
 export const deleteIntegrationDialogHandle =
   DialogCreateHandle<IntegrationId>();
 
-interface DeleteIntegrationDialogProps {
-  workspaceId: WorkspaceId;
-}
-
-export function DeleteIntegrationDialog({
-  workspaceId,
-}: DeleteIntegrationDialogProps) {
-  const rpc = workspaceRpc(workspaceId);
-
-  const deleteIntegration = useAtomSet(deleteIntegrationMutation, {
+export function DeleteIntegrationDialog() {
+  const deleteIntegration = useWorkspaceAtomSet(deleteIntegrationMutation, {
     mode: "promiseExit",
   });
 
@@ -37,8 +28,6 @@ export function DeleteIntegrationDialog({
       payload: {
         id,
       },
-      headers: rpc.headers,
-      reactivityKeys: rpc.reactivityKeys([]),
     });
 
     Exit.match(exit, {

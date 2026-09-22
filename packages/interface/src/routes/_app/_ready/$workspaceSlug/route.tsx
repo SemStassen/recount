@@ -2,6 +2,7 @@ import { colorVars, radiusVars, spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 
+import { WorkspaceProvider } from "#/atoms/workspace-scope.tsx";
 import { DeleteIntegrationDialog } from "#/features/integration/delete-integration-dialog.tsx";
 import { CreateProjectDialog } from "#/features/project/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#/features/project/delete-project-dialog.tsx";
@@ -31,17 +32,17 @@ function RouteComponent() {
   const { workspace } = Route.useRouteContext();
 
   return (
-    <>
+    <WorkspaceProvider key={workspace.id} workspaceId={workspace.id}>
       <div {...stylex.props(styles.root)}>
-        <Sidebar workspaceId={workspace.id} />
+        <Sidebar />
         <main {...stylex.props(styles.main)}>
           <Outlet />
         </main>
       </div>
-      <CreateProjectDialog workspaceId={workspace.id} />
-      <DeleteProjectDialog workspaceId={workspace.id} />
-      <DeleteIntegrationDialog workspaceId={workspace.id} />
-    </>
+      <CreateProjectDialog />
+      <DeleteProjectDialog />
+      <DeleteIntegrationDialog />
+    </WorkspaceProvider>
   );
 }
 

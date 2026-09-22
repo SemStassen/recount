@@ -1,5 +1,4 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import type { WorkspaceId } from "@recount/kernel";
+import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import {
   Combobox,
@@ -20,14 +19,16 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
+import { nowSecondsAtom } from "#/atoms/clock.ts";
 import {
-  activeTimerReactivityKeys,
   activeTimerQuery,
   startTimerMutation,
   stopTimerMutation,
-} from "#/atoms/time-entry-atoms.ts";
-import { nowSecondsAtom } from "#/atoms/time.ts";
-import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
+} from "#/atoms/time-tracking.ts";
+import {
+  useWorkspaceAtomValue,
+  useWorkspaceAtomSet,
+} from "#/atoms/workspace-scope.tsx";
 
 const formatDuration = (seconds: number) => {
   const hours = Math.floor(seconds / 3600);
@@ -39,17 +40,15 @@ const formatDuration = (seconds: number) => {
   ).padStart(2, "0")}`;
 };
 
-export function Timer({ workspaceId }: { workspaceId: WorkspaceId }) {
-  const rpc = workspaceRpc(workspaceId);
-
+export function Timer() {
   const nowSeconds = useAtomValue(nowSecondsAtom);
 
-  const timer = useAtomValue(activeTimerQuery(workspaceId)).pipe(
+  const timer = useWorkspaceAtomValue(activeTimerQuery).pipe(
     AsyncResult.getOrElse(() => null)
   );
 
-  const startTimer = useAtomSet(startTimerMutation);
-  const stopTimer = useAtomSet(stopTimerMutation);
+  const startTimer = useWorkspaceAtomSet(startTimerMutation);
+  const stopTimer = useWorkspaceAtomSet(stopTimerMutation);
 
   const durationSeconds = timer
     ? Math.max(
@@ -65,8 +64,6 @@ export function Timer({ workspaceId }: { workspaceId: WorkspaceId }) {
           id: timer.id,
           stoppedAt: DateTime.nowUnsafe(),
         },
-        headers: rpc.headers,
-        reactivityKeys: rpc.reactivityKeys(activeTimerReactivityKeys),
       });
 
       return;
@@ -76,8 +73,6 @@ export function Timer({ workspaceId }: { workspaceId: WorkspaceId }) {
       payload: {
         startedAt: DateTime.nowUnsafe(),
       },
-      headers: rpc.headers,
-      reactivityKeys: rpc.reactivityKeys(activeTimerReactivityKeys),
     });
   };
 
