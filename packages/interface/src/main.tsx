@@ -1,5 +1,8 @@
 import "./index.css";
 import { RegistryContext } from "@effect/atom-react";
+import { Spinner } from "@recount/ui/spinner";
+import { a11yStyles } from "@recount/ui/styles.stylex";
+import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
@@ -28,7 +31,14 @@ export function App({ platform }: { readonly platform: AppPlatform }) {
   const auth = authClient.useSession();
 
   if (auth.isPending) {
-    return <div>Loading...</div>;
+    return (
+      <div aria-busy="true" {...stylex.props(styles.loading)}>
+        <Spinner />
+        <span {...stylex.props(a11yStyles.visuallyHidden)}>
+          Loading Recount
+        </span>
+      </div>
+    );
   }
 
   return (
@@ -47,3 +57,13 @@ export function App({ platform }: { readonly platform: AppPlatform }) {
     </AppPlatformProvider>
   );
 }
+
+const styles = stylex.create({
+  loading: {
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "center",
+    height: "100%",
+    width: "100%",
+  },
+});

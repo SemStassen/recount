@@ -6,6 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AsyncResult } from "effect/unstable/reactivity";
 
 import { listProjectsQuery } from "#/atoms/project-atoms.ts";
+import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import { createProjectDialogHandle } from "#/features/project/create-project-dialog.tsx";
 import { deleteProjectDialogHandle } from "#/features/project/delete-project-dialog.tsx";
 
@@ -36,7 +37,10 @@ function RouteComponent() {
       </Button>
       <div>
         {projects.length === 0 ? (
-          <div>No projects</div>
+          <AppEmptyState
+            title="No projects yet"
+            description="Create a project to organize tracked time."
+          />
         ) : (
           <ul>
             {projects.map((project) => (

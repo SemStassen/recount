@@ -1,8 +1,9 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps } from "#/base-props.ts";
+import type { StyleXProps } from "#/base-props.ts";
 
+import { motionStyles } from "../styles.stylex.ts";
 import {
   boxShadowVars,
   colorVars,
@@ -28,9 +29,11 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     flexShrink: 0,
+    fontFamily: "inherit",
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.medium,
     justifyContent: "center",
+    lineHeight: 1,
     opacity: {
       ":disabled": 0.5,
     },
@@ -119,7 +122,7 @@ const sizeStyles = stylex.create({
   },
 });
 
-interface ButtonProps extends BaseProps<ButtonPrimitive.Props> {
+interface ButtonProps extends StyleXProps<ButtonPrimitive.Props> {
   children?: React.ReactNode;
   variant?: keyof typeof variantStyles;
   size?: keyof typeof sizeStyles;
@@ -128,12 +131,19 @@ interface ButtonProps extends BaseProps<ButtonPrimitive.Props> {
 export function Button({
   variant = "primary",
   size = "md",
+  xstyle,
   ...props
 }: ButtonProps) {
   return (
     <ButtonPrimitive
       {...props}
-      {...stylex.props(styles.base, variantStyles[variant], sizeStyles[size])}
+      {...stylex.props(
+        styles.base,
+        variantStyles[variant],
+        sizeStyles[size],
+        motionStyles.reducedMotion,
+        xstyle
+      )}
     />
   );
 }

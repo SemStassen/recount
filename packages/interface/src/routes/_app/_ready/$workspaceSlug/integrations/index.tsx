@@ -12,6 +12,7 @@ import {
   createIntegrationMutation,
   listIntegrationsQuery,
 } from "#/atoms/integration-atoms.ts";
+import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import { deleteIntegrationDialogHandle } from "#/features/integration/delete-integration-dialog.tsx";
 import { useAppForm } from "#/forms/app-form.tsx";
 import { appRuntime } from "#/lib/services/runtime.ts";
@@ -117,7 +118,10 @@ function RouteComponent() {
         <CreateLinearIntegration workspaceId={workspace.id} />
       </ul>
       {integrations.length === 0 ? (
-        <div>No integrations</div>
+        <AppEmptyState
+          title="No integrations connected"
+          description="Connect Linear above to associate tracked work with issues."
+        />
       ) : (
         <ul>
           {integrations.map((integration) => (

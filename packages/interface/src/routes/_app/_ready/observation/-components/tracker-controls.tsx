@@ -1,5 +1,8 @@
 import { useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
+import { Spinner } from "@recount/ui/spinner";
+import { StatusDot } from "@recount/ui/status-dot";
+import type { StatusDotProps } from "@recount/ui/status-dot";
 import {
   colorVars,
   fontSizeVars,
@@ -40,6 +43,24 @@ const statusMessage = (status: ScreenObservationStatus): string => {
   return "Screen Capture is starting.";
 };
 
+const statusState = (
+  status: ScreenObservationStatus
+): NonNullable<StatusDotProps["state"]> => {
+  if (status.capturePreference === "paused") {
+    return "neutral";
+  }
+
+  if (status.collector === "running") {
+    return "success";
+  }
+
+  if (status.collector === "failed") {
+    return "destructive";
+  }
+
+  return "warning";
+};
+
 export function TrackerControls() {
   const atoms = useScreenObservationAtoms();
   const status = useAtomValue(atoms.status);
@@ -66,7 +87,12 @@ export function TrackerControls() {
       <ObservationError result={status} checkStatus={checkStatus} />
       {AsyncResult.isInitial(status) && (
         <section {...stylex.props(styles.card)} aria-busy="true">
-          <p {...stylex.props(styles.muted)}>Checking screen observation...</p>
+          <div {...stylex.props(styles.statusLine)}>
+            <Spinner size="sm" />
+            <p {...stylex.props(styles.muted)}>
+              Checking screen observation...
+            </p>
+          </div>
         </section>
       )}
       {AsyncResult.isSuccess(status) && (
@@ -75,9 +101,12 @@ export function TrackerControls() {
             <div {...stylex.props(styles.setting)}>
               <div>
                 <h2 {...stylex.props(styles.cardTitle)}>Observe my screen</h2>
-                <p {...stylex.props(styles.muted)}>
-                  {statusMessage(status.value)}
-                </p>
+                <div {...stylex.props(styles.statusLine)}>
+                  <StatusDot state={statusState(status.value)} />
+                  <p {...stylex.props(styles.muted)}>
+                    {statusMessage(status.value)}
+                  </p>
+                </div>
               </div>
               <Button
                 variant={enabled ? "secondary" : "primary"}
@@ -137,5 +166,10 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
+  },
+  statusLine: {
+    gap: spacingVars[2],
+    alignItems: "center",
+    display: "flex",
   },
 });

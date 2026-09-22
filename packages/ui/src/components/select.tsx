@@ -17,7 +17,10 @@ import { Icons } from "./icons.tsx";
 
 const styles = stylex.create({
   trigger: {
-    borderColor: colorVars.input,
+    borderColor: {
+      default: colorVars.input,
+      ":hover": colorVars.borderStrong,
+    },
     borderRadius: radiusVars.md,
     borderStyle: "solid",
     borderWidth: 1,
@@ -29,6 +32,7 @@ const styles = stylex.create({
     backgroundColor: colorVars.background,
     color: colorVars.foreground,
     display: "flex",
+    fontFamily: "inherit",
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.medium,
     justifyContent: "space-between",
@@ -74,7 +78,7 @@ const styles = stylex.create({
     height: spacingVars[8],
   },
   itemIndicator: {
-    color: colorVars.primary,
+    color: colorVars.foreground,
     display: "flex",
     marginLeft: "auto",
   },
@@ -253,8 +257,8 @@ export interface SelectContentProps {
 
 export function SelectContent({
   children,
-  align = "center",
-  alignOffset = 4,
+  align = "start",
+  alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
 }: SelectContentProps) {

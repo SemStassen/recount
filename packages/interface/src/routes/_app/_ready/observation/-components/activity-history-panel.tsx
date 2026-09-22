@@ -1,5 +1,6 @@
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
+import { Spinner } from "@recount/ui/spinner";
 import {
   colorVars,
   fontSizeVars,
@@ -12,6 +13,7 @@ import { Predicate } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
 import { useScreenObservationAtoms } from "#/atoms/screen-observation-atoms.ts";
+import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import type {
   ScreenObservationFailedError,
   ScreenObservationHistoryUnavailableError,
@@ -40,14 +42,20 @@ export function ActivityHistoryPanel() {
   return AsyncResult.matchWithError(activity, {
     onInitial: () => (
       <section {...stylex.props(styles.card)} aria-busy="true">
-        <p {...stylex.props(styles.muted)}>Loading Recorded Activity...</p>
+        <div {...stylex.props(styles.loading)}>
+          <Spinner size="sm" />
+          <p {...stylex.props(styles.muted)}>Loading recorded activity...</p>
+        </div>
       </section>
     ),
     onSuccess: (success) => (
       <section {...stylex.props(styles.card)}>
         <h2 {...stylex.props(styles.cardTitle)}>Recorded Activity</h2>
         {success.value.apps.length === 0 ? (
-          <p {...stylex.props(styles.muted)}>No activity found yet.</p>
+          <AppEmptyState
+            title="No recorded activity yet"
+            description="Activity will appear here after screen observation has been running."
+          />
         ) : (
           <ul {...stylex.props(styles.activityList)}>
             {success.value.apps.map((app, index) => (
@@ -102,6 +110,11 @@ const styles = stylex.create({
     marginBlock: 0,
     color: colorVars.mutedForeground,
     fontSize: fontSizeVars.sm,
+  },
+  loading: {
+    gap: spacingVars[2],
+    alignItems: "center",
+    display: "flex",
   },
   activityList: { marginBlock: 0, paddingInlineStart: spacingVars[6] },
 });

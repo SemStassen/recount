@@ -1,8 +1,6 @@
 import type { StyleXStyles } from "@stylexjs/stylex";
 
 type OmittedBaseProps =
-  // Composition is opt-in so each component owns its children contract.
-  | "children"
   // Components declare their own styling contracts.
   | "className"
   | "style"
@@ -62,12 +60,19 @@ type OmittedBaseProps =
  * Native props shared by UI components.
  *
  * Components opt into omitted attributes when they own the associated behavior.
+ * Composition is opt-in so each component owns its children contract.
+ *
  */
-export type BaseProps<Props extends object> = Omit<Props, OmittedBaseProps>;
+export type BaseProps<Props extends object> = Omit<
+  Props,
+  OmittedBaseProps & "children"
+>;
 
 /** Base props for components that deliberately accept composed content. */
-export type BasePropsWithChildren<Props extends object> = BaseProps<Props> &
-  Pick<Props, Extract<keyof Props, "children">>;
+export type BasePropsWithChildren<Props extends object> = Omit<
+  Props,
+  OmittedBaseProps
+>;
 
 /**
  * Native props for a component that deliberately exposes root StyleX
