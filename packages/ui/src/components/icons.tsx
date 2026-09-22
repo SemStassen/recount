@@ -1,4 +1,6 @@
 import {
+  ArrowDown02Icon,
+  ArrowUp02Icon,
   CheckIcon,
   PauseIcon,
   Moon01Icon,
@@ -35,6 +37,8 @@ export function Icon({ icon, size = 14, xstyle, ...props }: IconProps) {
 type NamedIconProps = Omit<IconProps, "icon">;
 
 export const Icons = {
+  ArrowDown: (props) => <Icon {...props} icon={ArrowDown02Icon} />,
+  ArrowUp: (props) => <Icon {...props} icon={ArrowUp02Icon} />,
   Check: (props) => <Icon {...props} icon={CheckIcon} />,
   Close: (props) => <Icon {...props} icon={XIcon} />,
   Computer: (props) => <Icon {...props} icon={ComputerIcon} />,

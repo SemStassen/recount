@@ -1,6 +1,6 @@
-import { spacingVars } from "@recount/ui/tokens.stylex";
-import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
+
+import { AppPage } from "#/components/app-page.tsx";
 
 import { ThemeSelect } from "./-components/theme-select.tsx";
 
@@ -10,16 +10,11 @@ export const Route = createFileRoute("/_app/_ready/$workspaceSlug/settings/")({
 
 function RouteComponent() {
   return (
-    <div {...stylex.props(styles.root)}>
-      <h1>Preferences</h1>
+    <AppPage
+      title="Preferences"
+      description="Choose how Recount looks on this device."
+    >
       <ThemeSelect />
-    </div>
+    </AppPage>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    marginInline: spacingVars[10],
-    marginTop: spacingVars[16],
-  },
-});

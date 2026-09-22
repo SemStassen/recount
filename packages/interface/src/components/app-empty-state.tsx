@@ -26,18 +26,14 @@ export function AppEmptyState({
 }: AppEmptyStateProps) {
   return (
     <Empty {...props}>
-      {icon !== undefined && icon !== null && (
-        <EmptyMedia aria-hidden="true">{icon}</EmptyMedia>
-      )}
+      {icon != null && <EmptyMedia aria-hidden="true">{icon}</EmptyMedia>}
       <EmptyHeader>
         <EmptyTitle>{title}</EmptyTitle>
-        {description !== undefined && description !== null && (
+        {description != null && (
           <EmptyDescription>{description}</EmptyDescription>
         )}
       </EmptyHeader>
-      {actions !== undefined && actions !== null && (
-        <EmptyContent>{actions}</EmptyContent>
-      )}
+      {actions != null && <EmptyContent>{actions}</EmptyContent>}
     </Empty>
   );
 }

@@ -13,6 +13,7 @@ import {
   listIntegrationsQuery,
 } from "#/atoms/integration-atoms.ts";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
+import { AppPage } from "#/components/app-page.tsx";
 import { deleteIntegrationDialogHandle } from "#/features/integration/delete-integration-dialog.tsx";
 import { useAppForm } from "#/forms/app-form.tsx";
 import { appRuntime } from "#/lib/services/runtime.ts";
@@ -113,7 +114,10 @@ function RouteComponent() {
   );
 
   return (
-    <div>
+    <AppPage
+      title="Integrations"
+      description="Connect services that help Recount associate tracked work with issues."
+    >
       <ul>
         <CreateLinearIntegration workspaceId={workspace.id} />
       </ul>
@@ -138,6 +142,6 @@ function RouteComponent() {
           ))}
         </ul>
       )}
-    </div>
+    </AppPage>
   );
 }

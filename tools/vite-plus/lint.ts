@@ -17,6 +17,8 @@ export const reactLint = {
   plugins: ultraciteOxlintReact.plugins ?? [],
   rules: {
     ...ultraciteOxlintReact.rules,
+    "eslint/no-eq-null": "off",
+    "eslint/eqeqeq": ["error", "always", { null: "ignore" }],
     "react/function-component-definition": [
       "error",
       {
