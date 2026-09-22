@@ -53,6 +53,7 @@ export default defineConfig({
     ],
     options: { typeAware: true, typeCheck: true },
     jsPlugins: [
+      { name: "recount", specifier: "./tools/oxlint/recount/index.ts" },
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
       { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
       {
@@ -64,6 +65,7 @@ export default defineConfig({
     rules: {
       // Callback-name heuristics misclassify Effect combinators such as tapError.
       "promise/prefer-await-to-callbacks": "off",
+      "recount/prefer-nullish-jsx-guard": "error",
       "@stylexjs/sort-keys": "error",
       "anti-slop-effect/no-manual-effect-error-tag": "error",
       "anti-slop-effect/no-manual-tag-comparison": "error",

@@ -19,6 +19,7 @@ import {
   listTimeEntriesQuery,
 } from "#/atoms/time-entry-atoms.ts";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
+import { AppPage } from "#/components/app-page.tsx";
 import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/")({
@@ -53,48 +54,49 @@ function RouteComponent() {
   };
 
   return (
-    <div>
-      <div>
-        {timeEntries.length === 0 ? (
-          <AppEmptyState
-            title="No time entries yet"
-            description="Start the timer to record your first work session."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Time</TableHead>
-                <TableHead>Project</TableHead>
-                <TableHead aria-label="Actions" />
+    <AppPage
+      title="Time entries"
+      description="Review recorded work across this workspace."
+    >
+      {timeEntries.length === 0 ? (
+        <AppEmptyState
+          title="No time entries yet"
+          description="Start the timer to record your first work session."
+        />
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Time</TableHead>
+              <TableHead>Project</TableHead>
+              <TableHead aria-label="Actions" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {timeEntries.map((entry) => (
+              <TableRow key={entry.id}>
+                <TableCell>
+                  {DateTime.formatLocal(entry.startedAt)} –{" "}
+                  {DateTime.formatLocal(entry.stoppedAt)}
+                </TableCell>
+                <TableCell>{entry.projectId}</TableCell>
+                <TableCell>
+                  <Button
+                    aria-label="Delete time entry"
+                    size="icon-sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      await handleDeleteTimeEntry(entry.id);
+                    }}
+                  >
+                    <Icons.Close />
+                  </Button>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {timeEntries.map((timeEntry) => (
-                <TableRow key={timeEntry.id}>
-                  <TableCell>
-                    {DateTime.formatLocal(timeEntry.startedAt)} -{" "}
-                    {DateTime.formatLocal(timeEntry.stoppedAt)}
-                  </TableCell>
-                  <TableCell>{timeEntry.projectId}</TableCell>
-                  <TableCell>
-                    <Button
-                      aria-label="Delete time entry"
-                      size="icon-sm"
-                      variant="ghost"
-                      onClick={async () => {
-                        await handleDeleteTimeEntry(timeEntry.id);
-                      }}
-                    >
-                      <Icons.Close />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </div>
-    </div>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </AppPage>
   );
 }

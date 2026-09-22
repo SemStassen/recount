@@ -1,0 +1,13 @@
+{
+  "name": "@tools/oxlint",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vp test run recount/tests"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.77.0",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -7,8 +7,10 @@ import { AsyncResult } from "effect/unstable/reactivity";
 
 import { listProjectsQuery } from "#/atoms/project-atoms.ts";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
+import { AppPage } from "#/components/app-page.tsx";
 import { createProjectDialogHandle } from "#/features/project/create-project-dialog.tsx";
 import { deleteProjectDialogHandle } from "#/features/project/delete-project-dialog.tsx";
+import { createAppColumnHelper, useAppTable } from "#/tables/app-table.tsx";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/projects/")({
   component: RouteComponent,
@@ -22,6 +24,34 @@ const handleOpenDeleteProjectDialog = (id: ProjectId) => {
   deleteProjectDialogHandle.openWithPayload(id);
 };
 
+const columnHelper = createAppColumnHelper<{
+  id: ProjectId;
+  name: string;
+}>();
+
+const columns = columnHelper.columns([
+  columnHelper.accessor("name", {
+    header: "Project",
+    sortFn: "text",
+  }),
+  columnHelper.display({
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={`Delete ${row.original.name}`}
+        onClick={() => {
+          handleOpenDeleteProjectDialog(row.original.id);
+        }}
+      >
+        <Icons.Close />
+      </Button>
+    ),
+  }),
+]);
+
 function RouteComponent() {
   const { workspace } = Route.useRouteContext();
 
@@ -29,12 +59,26 @@ function RouteComponent() {
     AsyncResult.getOrElse(() => [])
   );
 
+  const table = useAppTable(
+    {
+      columns,
+      data: projects,
+      getRowId: (project) => project.id,
+    },
+    () => null
+  );
+
   return (
-    <div>
-      <Button variant="ghost" onClick={handleOpenCreateProjectDialog}>
-        <Icons.Plus />
-        new project
-      </Button>
+    <AppPage
+      title="Projects"
+      description="Organize tracked time by project."
+      actions={
+        <Button onClick={handleOpenCreateProjectDialog}>
+          <Icons.Plus />
+          New project
+        </Button>
+      }
+    >
       <div>
         {projects.length === 0 ? (
           <AppEmptyState
@@ -42,22 +86,11 @@ function RouteComponent() {
             description="Create a project to organize tracked time."
           />
         ) : (
-          <ul>
-            {projects.map((project) => (
-              <li key={project.id}>
-                {project.name}
-                <Button
-                  onClick={() => {
-                    handleOpenDeleteProjectDialog(project.id);
-                  }}
-                >
-                  <Icons.Close />
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <table.AppTable>
+            <table.Content label="Projects" />
+          </table.AppTable>
         )}
       </div>
-    </div>
+    </AppPage>
   );
 }

@@ -26,10 +26,9 @@
   "devDependencies": {
     "@ast-grep/cli": "^0.45.1",
     "@effect/language-service": "^0.87.2",
-    "@oxlint/plugins": "1.77.0",
     "@recount/config": "workspace:*",
     "@stylexjs/eslint-plugin": "catalog:react",
-    "@types/node": "^26.4.0",
+    "@types/node": "catalog:",
     "knip": "^6.34.0",
     "lefthook": "^2.1.9",
     "typescript": "^7.0.2",
@@ -48,6 +47,7 @@
     "node": ">=22.18.0"
   },
   "catalog": {
+    "@types/node": "^26.4.0",
     "better-auth": "^1.6.23",
     "drizzle-orm": "v1.0.0-rc.5-ab785fc",
     "drizzle-kit": "v1.0.0-rc.5-ab785fc",
