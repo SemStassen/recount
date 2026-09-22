@@ -1,12 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 
-export const iconStyles = stylex.create({
-  small: {
-    height: 14,
-    width: 14,
-  },
-});
-
 export const a11yStyles = stylex.create({
   visuallyHidden: {
     margin: -1,
@@ -18,5 +11,22 @@ export const a11yStyles = stylex.create({
     whiteSpace: "nowrap",
     height: 1,
     width: 1,
+  },
+});
+
+export const motionStyles = stylex.create({
+  reducedMotion: {
+    animationDuration: {
+      default: null,
+      "@media (prefers-reduced-motion: reduce)": "0.01ms",
+    },
+    animationIterationCount: {
+      default: null,
+      "@media (prefers-reduced-motion: reduce)": 1,
+    },
+    transitionDuration: {
+      default: null,
+      "@media (prefers-reduced-motion: reduce)": "0.01ms",
+    },
   },
 });

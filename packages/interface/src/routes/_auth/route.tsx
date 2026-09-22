@@ -11,7 +11,7 @@ function RouteComponent() {
   return (
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.content)}>
-        <Icons.Logo size={40} />
+        <Icons.Logo size={80} />
         <Outlet />
       </div>
     </div>
@@ -24,6 +24,7 @@ const styles = stylex.create({
     display: "flex",
     justifyContent: "center",
     height: "100%",
+    width: "100%",
   },
   content: {
     gap: spacingVars[6],

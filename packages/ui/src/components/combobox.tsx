@@ -36,7 +36,10 @@ const styles = stylex.create({
     overflowY: "auto",
   },
   trigger: {
-    borderColor: colorVars.input,
+    borderColor: {
+      default: colorVars.input,
+      ":hover": colorVars.borderStrong,
+    },
     borderRadius: radiusVars.md,
     borderStyle: "solid",
     borderWidth: 1,
@@ -46,6 +49,7 @@ const styles = stylex.create({
     backgroundColor: colorVars.background,
     color: colorVars.foreground,
     display: "inline-flex",
+    fontFamily: "inherit",
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.medium,
     justifyContent: "space-between",
@@ -80,7 +84,7 @@ const styles = stylex.create({
     flex: "1",
   },
   itemIndicator: {
-    color: colorVars.primary,
+    color: colorVars.foreground,
     display: "flex",
   },
 });
@@ -118,7 +122,7 @@ export interface ComboboxContentProps {
 export function ComboboxContent({
   children,
   side = "bottom",
-  align = "center",
+  align = "start",
   sideOffset = 4,
   alignOffset = 0,
 }: ComboboxContentProps) {

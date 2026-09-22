@@ -32,25 +32,31 @@ const styles = stylex.create({
     backgroundColor: colorVars.popover,
     boxShadow: boxShadowVars.lg,
     color: colorVars.popoverForeground,
+    display: "flex",
+    flexDirection: "column",
     position: "fixed",
     translate: "-50% -50%",
     zIndex: zIndexVars.popover,
     left: "50%",
     maxHeight: "calc(100vh - 32px)",
-    maxWidth: "min(520px, calc(100vw - 32px))",
+    maxWidth: "min(480px, calc(100vw - 32px))",
     minWidth: 320,
     top: "50%",
   },
   title: {
+    margin: 0,
     fontSize: fontSizeVars.md,
-    fontWeight: fontWeightVars.medium,
+    fontWeight: fontWeightVars.semibold,
+    lineHeight: 1.4,
   },
   description: {
     color: colorVars.mutedForeground,
     fontSize: fontSizeVars.sm,
   },
   header: {
-    padding: spacingVars[3],
+    paddingBlock: spacingVars[3],
+    paddingInline: spacingVars[4],
+    alignItems: "center",
     display: "flex",
     flexShrink: 0,
   },
@@ -60,18 +66,21 @@ const styles = stylex.create({
     flexGrow: 1,
   },
   body: {
-    paddingBlock: spacingVars[1],
-    paddingInline: spacingVars[3],
+    paddingBlock: spacingVars[2],
+    paddingInline: spacingVars[4],
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
     overflowY: "auto",
   },
   footer: {
-    padding: spacingVars[3],
-    gap: spacingVars[3],
+    gap: spacingVars[2],
+    paddingBlock: spacingVars[3],
+    paddingInline: spacingVars[4],
+    alignItems: "center",
     display: "flex",
     flexShrink: 0,
+    justifyContent: "flex-end",
   },
 });
 
@@ -146,6 +155,7 @@ export function DialogHeader({ children, ...props }: DialogHeaderProps) {
     <div {...props} {...stylex.props(styles.header)}>
       <div {...stylex.props(styles.headerContainer)}>{children}</div>
       <DialogClose
+        aria-label="Close dialog"
         render={
           <Button variant="ghost" size="icon-sm">
             <Icons.Close />

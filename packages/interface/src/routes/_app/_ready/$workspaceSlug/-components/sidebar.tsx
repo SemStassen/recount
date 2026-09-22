@@ -91,6 +91,7 @@ export function Sidebar({ workspaceId }: { workspaceId: WorkspaceId }) {
                   <Button
                     nativeButton={false}
                     variant="ghost"
+                    xstyle={styles.menuItemLink}
                     render={<Link {...linkProps}>{label}</Link>}
                   />
                 </SidebarMenuItem>
@@ -99,7 +100,7 @@ export function Sidebar({ workspaceId }: { workspaceId: WorkspaceId }) {
           ))}
         </nav>
       </div>
-      <div>
+      <div {...stylex.props(styles.footer)}>
         <Timer workspaceId={workspaceId} />
       </div>
     </aside>
@@ -143,6 +144,10 @@ const styles = stylex.create({
   menu: {
     display: "flex",
     flexDirection: "column",
+  },
+  menuItemLink: {
+    justifyContent: "start",
+    width: "100%",
   },
   footer: {
     display: "flex",

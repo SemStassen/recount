@@ -13,74 +13,35 @@ import type { HugeiconsIconProps } from "@hugeicons/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps } from "#/base-props.ts";
+import type { StyleXProps } from "#/base-props.ts";
 
-import { iconStyles } from "../styles.stylex.ts";
+export interface IconProps extends StyleXProps<
+  Omit<HugeiconsIconProps, "icon">
+> {
+  icon: HugeiconsIconProps["icon"];
+}
 
-type IconProps = BaseProps<Omit<HugeiconsIconProps, "icon">>;
+export function Icon({ icon, size = 14, xstyle, ...props }: IconProps) {
+  return (
+    <HugeiconsIcon
+      {...props}
+      icon={icon}
+      size={size}
+      {...stylex.props(xstyle)}
+    />
+  );
+}
+
+type NamedIconProps = Omit<IconProps, "icon">;
 
 export const Icons = {
-  Check: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={CheckIcon}
-    />
-  ),
-  Close: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={XIcon}
-    />
-  ),
-  Computer: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={ComputerIcon}
-    />
-  ),
-  Logo: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={ToyBrickIcon}
-    />
-  ),
-  Moon: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={Moon01Icon}
-    />
-  ),
-  Pause: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={PauseIcon}
-    />
-  ),
-  Play: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={PlayIcon}
-    />
-  ),
-  Plus: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={PlusIcon}
-    />
-  ),
-  Sun: (props) => (
-    <HugeiconsIcon
-      {...props}
-      {...stylex.props(iconStyles.small)}
-      icon={Sun01Icon}
-    />
-  ),
-} satisfies Record<string, (props: IconProps) => React.ReactNode>;
+  Check: (props) => <Icon {...props} icon={CheckIcon} />,
+  Close: (props) => <Icon {...props} icon={XIcon} />,
+  Computer: (props) => <Icon {...props} icon={ComputerIcon} />,
+  Logo: (props) => <Icon {...props} icon={ToyBrickIcon} />,
+  Moon: (props) => <Icon {...props} icon={Moon01Icon} />,
+  Pause: (props) => <Icon {...props} icon={PauseIcon} />,
+  Play: (props) => <Icon {...props} icon={PlayIcon} />,
+  Plus: (props) => <Icon {...props} icon={PlusIcon} />,
+  Sun: (props) => <Icon {...props} icon={Sun01Icon} />,
+} satisfies Record<string, (props: NamedIconProps) => React.ReactNode>;

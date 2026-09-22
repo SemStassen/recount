@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { StyleXProps } from "#/base-props.ts";
 
+import { motionStyles } from "../styles.stylex.ts";
 import {
   colorVars,
   controlHeightVars,
@@ -14,12 +15,16 @@ import {
 
 export const inputStyles = stylex.create({
   base: {
-    borderColor: colorVars.input,
+    borderColor: {
+      default: colorVars.input,
+      ":hover": colorVars.borderStrong,
+    },
     borderRadius: radiusVars.md,
     borderStyle: "solid",
     borderWidth: 1,
     backgroundColor: colorVars.background,
     color: colorVars.foreground,
+    fontFamily: "inherit",
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.regular,
     transitionDuration: "120ms",
@@ -72,6 +77,7 @@ export function Input({ size = "md", xstyle, ...props }: InputProps) {
         inputStyles.content,
         inputStyles.focusRing,
         inputSizeStyles[size],
+        motionStyles.reducedMotion,
         xstyle
       )}
     />
