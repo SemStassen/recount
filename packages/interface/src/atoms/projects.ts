@@ -3,11 +3,19 @@ import type { WorkspaceId } from "@recount/kernel";
 import { AppRpcClient, voidPayload } from "#/lib/services/rpc-client.ts";
 import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
-export const createProjectMutation = AppRpcClient.mutation("v1/project/create");
+import { workspaceRpcMutation } from "./workspace-rpc-mutation.ts";
 
-export const updateProjectMutation = AppRpcClient.mutation("v1/project/update");
+export const createProjectMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/project/create")
+);
 
-export const deleteProjectMutation = AppRpcClient.mutation("v1/project/delete");
+export const updateProjectMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/project/update")
+);
+
+export const deleteProjectMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/project/delete")
+);
 
 export const listProjectsQuery = (workspaceId: WorkspaceId) => {
   const rpc = workspaceRpc(workspaceId);

@@ -17,7 +17,7 @@ import type {
   ScreenObservation,
   ScreenObservationStatus,
 } from "../platform/screen-observation.ts";
-import { screenObservationAtoms } from "./screen-observation-atoms.ts";
+import { screenObservationAtoms } from "./screen-observation.ts";
 
 const status = (capturePreference: "enabled" | "paused") => ({
   capturePreference,

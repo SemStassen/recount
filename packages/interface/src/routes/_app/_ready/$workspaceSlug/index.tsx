@@ -1,4 +1,3 @@
-import { useAtomValue, useAtomSet } from "@effect/atom-react";
 import type { TimeEntryId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -17,25 +16,24 @@ import { AsyncResult } from "effect/unstable/reactivity";
 import {
   deleteTimeEntryMutation,
   listTimeEntriesQuery,
-} from "#/atoms/time-entry-atoms.ts";
+} from "#/atoms/time-tracking.ts";
+import {
+  useWorkspaceAtomValue,
+  useWorkspaceAtomSet,
+} from "#/atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import { AppPage } from "#/components/app-page.tsx";
-import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/")({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const { workspace } = Route.useRouteContext();
-
-  const rpc = workspaceRpc(workspace.id);
-
-  const timeEntries = useAtomValue(listTimeEntriesQuery(workspace.id)).pipe(
+  const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
     AsyncResult.getOrElse(() => [])
   );
 
-  const deleteTimeEntry = useAtomSet(deleteTimeEntryMutation, {
+  const deleteTimeEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
     mode: "promiseExit",
   });
 
@@ -44,8 +42,6 @@ function RouteComponent() {
       payload: {
         id,
       },
-      headers: rpc.headers,
-      reactivityKeys: rpc.reactivityKeys([]),
     });
 
     if (Exit.isFailure(exit)) {

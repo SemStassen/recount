@@ -12,7 +12,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Predicate } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
-import { useScreenObservationAtoms } from "#/atoms/screen-observation-atoms.ts";
+import { useScreenObservationAtoms } from "#/atoms/screen-observation.ts";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import type {
   ScreenObservationFailedError,

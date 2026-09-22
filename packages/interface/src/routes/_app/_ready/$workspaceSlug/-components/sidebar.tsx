@@ -1,4 +1,3 @@
-import type { WorkspaceId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
   colorVars,
@@ -75,7 +74,7 @@ const NAV_ITEM_GROUPS: Array<{
   },
 ];
 
-export function Sidebar({ workspaceId }: { workspaceId: WorkspaceId }) {
+export function Sidebar() {
   return (
     <aside {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.header)}>
@@ -101,7 +100,7 @@ export function Sidebar({ workspaceId }: { workspaceId: WorkspaceId }) {
         </nav>
       </div>
       <div {...stylex.props(styles.footer)}>
-        <Timer workspaceId={workspaceId} />
+        <Timer />
       </div>
     </aside>
   );

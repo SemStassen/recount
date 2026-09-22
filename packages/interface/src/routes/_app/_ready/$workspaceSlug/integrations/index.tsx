@@ -1,5 +1,4 @@
-import { useAtomValue, useAtomSet } from "@effect/atom-react";
-import type { IntegrationId, WorkspaceId } from "@recount/kernel";
+import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -11,13 +10,16 @@ import { AsyncResult } from "effect/unstable/reactivity";
 import {
   createIntegrationMutation,
   listIntegrationsQuery,
-} from "#/atoms/integration-atoms.ts";
+} from "#/atoms/integrations.ts";
+import {
+  useWorkspaceAtomValue,
+  useWorkspaceAtomSet,
+} from "#/atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import { AppPage } from "#/components/app-page.tsx";
 import { deleteIntegrationDialogHandle } from "#/features/integration/delete-integration-dialog.tsx";
 import { useAppForm } from "#/forms/app-form.tsx";
 import { appRuntime } from "#/lib/services/runtime.ts";
-import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
 export const Route = createFileRoute(
   "/_app/_ready/$workspaceSlug/integrations/"
@@ -29,14 +31,8 @@ const CreateLinearIntegrationSchema = Schema.Struct({
   apiKey: Schema.NonEmptyString,
 });
 
-function CreateLinearIntegration({
-  workspaceId,
-}: {
-  workspaceId: WorkspaceId;
-}) {
-  const rpc = workspaceRpc(workspaceId);
-
-  const createIntegration = useAtomSet(createIntegrationMutation, {
+function CreateLinearIntegration() {
+  const createIntegration = useWorkspaceAtomSet(createIntegrationMutation, {
     mode: "promiseExit",
   });
 
@@ -61,8 +57,6 @@ function CreateLinearIntegration({
             apiKey: input.apiKey,
           },
         },
-        headers: rpc.headers,
-        reactivityKeys: rpc.reactivityKeys([]),
       });
 
       Exit.match(exit, {
@@ -107,9 +101,7 @@ const handleOpenDeleteIntegrationDialog = (id: IntegrationId) => {
 };
 
 function RouteComponent() {
-  const { workspace } = Route.useRouteContext();
-
-  const integrations = useAtomValue(listIntegrationsQuery(workspace.id)).pipe(
+  const integrations = useWorkspaceAtomValue(listIntegrationsQuery).pipe(
     AsyncResult.getOrElse(() => [])
   );
 
@@ -119,7 +111,7 @@ function RouteComponent() {
       description="Connect services that help Recount associate tracked work with issues."
     >
       <ul>
-        <CreateLinearIntegration workspaceId={workspace.id} />
+        <CreateLinearIntegration />
       </ul>
       {integrations.length === 0 ? (
         <AppEmptyState

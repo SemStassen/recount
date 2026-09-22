@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import * as AtomRegistry from "effect/unstable/reactivity/AtomRegistry";
 
 import { appAtomRegistry } from "#/atoms/registry.ts";
-import { listWorkspacesQuery } from "#/atoms/workspace-atoms.ts";
+import { listWorkspacesQuery } from "#/atoms/workspaces.ts";
 import { appRuntime } from "#/lib/services/runtime.ts";
 
 export const Route = createFileRoute("/_app/_ready")({

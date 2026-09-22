@@ -3,7 +3,9 @@ import type { WorkspaceId } from "@recount/kernel";
 import { AppRpcClient, voidPayload } from "#/lib/services/rpc-client.ts";
 import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
 
-export const activeTimerReactivityKeys = ["activeTimer"];
+import { workspaceRpcMutation } from "./workspace-rpc-mutation.ts";
+
+const activeTimerReactivityKeys = ["activeTimer"];
 
 export const activeTimerQuery = (workspaceId: WorkspaceId) => {
   const rpc = workspaceRpc(workspaceId);
@@ -14,12 +16,14 @@ export const activeTimerQuery = (workspaceId: WorkspaceId) => {
   });
 };
 
-export const startTimerMutation = AppRpcClient.mutation(
-  "v1/time-tracking/start-timer"
+export const startTimerMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/time-tracking/start-timer"),
+  activeTimerReactivityKeys
 );
 
-export const stopTimerMutation = AppRpcClient.mutation(
-  "v1/time-tracking/stop-timer"
+export const stopTimerMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/time-tracking/stop-timer"),
+  activeTimerReactivityKeys
 );
 
 export const listTimeEntriesQuery = (workspaceId: WorkspaceId) => {
@@ -31,6 +35,6 @@ export const listTimeEntriesQuery = (workspaceId: WorkspaceId) => {
   });
 };
 
-export const deleteTimeEntryMutation = AppRpcClient.mutation(
-  "v1/time-tracking/delete-time-entry"
+export const deleteTimeEntryMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/time-tracking/delete-time-entry")
 );
