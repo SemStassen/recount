@@ -14,6 +14,7 @@ import {
   createTableHookContexts,
   rowSortingFeature,
   sortFn_text,
+  sortFn_basic,
   tableFeatures,
 } from "@tanstack/react-table";
 
@@ -21,7 +22,7 @@ import {
 export const appTableFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns: { text: sortFn_text },
+  sortFns: { text: sortFn_text, boolean: sortFn_basic },
 });
 
 const { tableContext, useTableContext } =

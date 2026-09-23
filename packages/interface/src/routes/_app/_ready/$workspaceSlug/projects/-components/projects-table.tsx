@@ -10,6 +10,7 @@ import { createAppColumnHelper, useAppTable } from "#/tables/app-table.tsx";
 interface Project {
   id: ProjectId;
   name: string;
+  isBillable: boolean;
 }
 
 const handleOpenDeleteProjectDialog = (id: ProjectId) => {
@@ -22,6 +23,10 @@ const columns = columnHelper.columns([
   columnHelper.accessor("name", {
     header: "Project",
     sortFn: "text",
+  }),
+  columnHelper.accessor("isBillable", {
+    header: "billable",
+    sortFn: "boolean",
   }),
   columnHelper.display({
     id: "actions",

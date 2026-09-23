@@ -20,6 +20,7 @@ Use the deletion test when unsure. If deleting a module would make portal struct
 | `DialogContent`, `DialogHeader`, `DialogBody`, `DialogFooter` | `@recount/ui` | They hide generic dialog mechanics and establish the standard dialog anatomy; they do not know the feature, copy, or action. |
 | `ComboboxContent`, `SelectContent` | `@recount/ui` | They hide the generic portal, positioning, popup, and list structure. |
 | `Field`, `InputGroup`, `Form` | `@recount/ui` | They provide generic form semantics and control composition. |
+| `Switch` | `@recount/ui` | It includes the standard thumb as generic control anatomy. |
 | `Empty` parts | `@recount/ui` | They provide flexible, product-neutral empty-state anatomy. |
 | `AppEmptyState` | `@recount/interface` | It is the repeated Recount shorthand for a complete empty-state presentation. |
 | Create/delete project and integration dialogs | feature modules | They encode a concrete workflow, domain copy, mutation state, and outcome. |
@@ -38,6 +39,7 @@ Use the deletion test when unsure. If deleting a module would make portal struct
 | Select | `Select` |
 | Spinner | `Spinner` |
 | Status Dot | `StatusDot` |
+| Switch | `Switch` with an internal thumb |
 | Table | `Table` |
 
 ## Add when a feature requires it
@@ -47,7 +49,7 @@ Use the deletion test when unsure. If deleting a module would make portal struct
 | Avatar | People or workspace identity appears in product UI. |
 | Badge / Pill | A repeated compact label or state needs one. |
 | Calendar | A date-range editing or filtering flow needs one. |
-| Checkbox / Radio / Switch / Toggle | A form requires that exact control. |
+| Checkbox / Radio / Toggle | A form requires that exact control. |
 | Choicebox | A settings flow needs descriptive, large choices. |
 | Collapse | A screen needs progressive disclosure. |
 | Command Menu / Keyboard Input | Recount has enough actions to justify a keyboard workflow. |

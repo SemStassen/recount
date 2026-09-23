@@ -12,6 +12,8 @@ import {
 } from "@recount/ui/field";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
+import type { SwitchProps } from "@recount/ui/switch";
+import { Switch } from "@recount/ui/switch";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import type { PropsWithChildren } from "react";
@@ -66,7 +68,7 @@ export function FormField({
 }
 
 interface FormInputProps extends FormFieldProps {
-  input: Omit<InputProps, "name" | "onBlur" | "onChange" | "value">;
+  input: Omit<InputProps, "name" | "value" | "onChange" | "onBlur">;
 }
 
 function FormInput({ input, ...props }: FormInputProps) {
@@ -78,10 +80,32 @@ function FormInput({ input, ...props }: FormInputProps) {
         {...input}
         name={field.name}
         value={field.state.value}
-        onBlur={field.handleBlur}
         onChange={(event) => {
           field.handleChange(event.target.value);
         }}
+        onBlur={field.handleBlur}
+      />
+    </FormField>
+  );
+}
+
+interface FormSwitchProps extends FormFieldProps {
+  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
+}
+
+function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
+  const field = useFieldContext<boolean>();
+
+  return (
+    <FormField {...props}>
+      <Switch
+        {...switchProps}
+        name={field.name}
+        checked={field.state.value}
+        onCheckedChange={(checked) => {
+          field.handleChange(checked);
+        }}
+        onBlur={field.handleBlur}
       />
     </FormField>
   );
@@ -90,6 +114,7 @@ function FormInput({ input, ...props }: FormInputProps) {
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
+    Switch: FormSwitch,
   },
   formComponents: {},
   fieldContext,
