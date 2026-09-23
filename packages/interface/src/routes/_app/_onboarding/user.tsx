@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 import { NonEmptyString } from "effect/Schema";
 
-import { useAppForm } from "#/forms/app-form.tsx";
+import { useAppForm } from "#/components/app-form.tsx";
 import { BetterAuthClient } from "#/lib/services/better-auth.ts";
 import { appRuntime } from "#/lib/services/runtime.ts";
 

@@ -15,10 +15,9 @@ import { Effect, Schema } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
+import { useAppForm } from "#/components/app-form.tsx";
 import { BetterAuthClient } from "#/lib/services/better-auth.ts";
 import { appRuntime } from "#/lib/services/runtime.ts";
-
-import { useAppForm } from "../../forms/app-form.tsx";
 
 export const Route = createFileRoute("/_auth/login")({
   component: RouteComponent,

@@ -4,6 +4,7 @@
   "type": "module",
   "imports": {
     "#shared/*": "./src/shared/*",
+    "#modules/client": "./src/modules/client/index.ts",
     "#modules/identity": "./src/modules/identity/index.ts",
     "#modules/integrations": "./src/modules/integrations/index.ts",
     "#modules/project": "./src/modules/project/index.ts",
@@ -16,6 +17,7 @@
     "./auth": "./src/auth/workspace-actor-resolver.ts",
     "./encryption": "./src/shared/encryption.ts",
     "./operations": "./src/operations/index.ts",
+    "./modules/client": "./src/modules/client/index.ts",
     "./modules/identity": "./src/modules/identity/index.ts",
     "./modules/integrations": "./src/modules/integrations/index.ts",
     "./modules/project": "./src/modules/project/index.ts",

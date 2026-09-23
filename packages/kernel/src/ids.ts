@@ -23,6 +23,10 @@ export const WorkspaceInvitationId = UUIDV7("WorkspaceInvitationId");
 
 export type WorkspaceInvitationId = typeof WorkspaceInvitationId.Type;
 
+export const ClientId = UUIDV7("ClientId");
+
+export type ClientId = typeof ClientId.Type;
+
 export const ProjectId = UUIDV7("ProjectId");
 
 export type ProjectId = typeof ProjectId.Type;

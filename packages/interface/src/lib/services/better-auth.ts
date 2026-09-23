@@ -1,7 +1,7 @@
 import type { BetterFetchResponse } from "better-auth/react";
 import { Effect, Context, Schema, Layer } from "effect";
 
-import { authClient } from "#/auth/client.ts";
+import { authClient } from "#/lib/auth/client.ts";
 
 export class BetterAuthClientError extends Schema.TaggedError<BetterAuthClientError>()(
   "BetterAuthClientError",

@@ -15,15 +15,9 @@ import {
 
 export const inputStyles = stylex.create({
   base: {
-    borderColor: {
-      default: colorVars.input,
-      ":hover": colorVars.borderStrong,
-    },
     borderRadius: radiusVars.md,
     borderStyle: "solid",
     borderWidth: 1,
-    backgroundColor: colorVars.background,
-    color: colorVars.foreground,
     fontFamily: "inherit",
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.regular,
@@ -50,6 +44,30 @@ export const inputStyles = stylex.create({
   },
 });
 
+const inputVariantStyles = stylex.create({
+  default: {
+    borderColor: {
+      default: colorVars.input,
+      ":hover": colorVars.borderStrong,
+    },
+    backgroundColor: colorVars.background,
+    color: colorVars.foreground,
+  },
+  ghost: {
+    borderColor: {
+      default: "transparent",
+      ":focus-visible": "transparent",
+      ":hover": "transparent",
+    },
+    backgroundColor: {
+      default: "transparent",
+      ":hover": colorVars.muted,
+    },
+    boxShadow: "none",
+    color: colorVars.foreground,
+  },
+});
+
 export const inputSizeStyles = stylex.create({
   md: {
     gap: spacingVars[1.5],
@@ -58,6 +76,7 @@ export const inputSizeStyles = stylex.create({
   },
   xl: {
     padding: spacingVars[3],
+    fontSize: fontSizeVars.xl,
     height: controlHeightVars.xl,
   },
 });
@@ -67,9 +86,15 @@ export interface InputProps
     BaseProps<Omit<InputPrimitive.Props, "children" | "size">>,
     StyleXProps {
   size?: keyof typeof inputSizeStyles;
+  variant?: keyof typeof inputVariantStyles;
 }
 
-export function Input({ size = "md", xstyle, ...props }: InputProps) {
+export function Input({
+  size = "md",
+  variant = "default",
+  xstyle,
+  ...props
+}: InputProps) {
   return (
     <InputPrimitive
       {...props}
@@ -77,6 +102,7 @@ export function Input({ size = "md", xstyle, ...props }: InputProps) {
         inputStyles.base,
         inputStyles.content,
         inputStyles.focusRing,
+        inputVariantStyles[variant],
         inputSizeStyles[size],
         motionStyles.reducedMotion,
         xstyle
