@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
-import { authClient } from "./auth/client.ts";
+import { authClient } from "./lib/auth/client.ts";
 import { AppPlatformProvider } from "./platform/app-platform.tsx";
 import type { AppPlatform } from "./platform/app-platform.tsx";
 import { routeTree } from "./routeTree.gen.ts";

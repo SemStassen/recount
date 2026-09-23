@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AppPage } from "#/components/app-page.tsx";
+import {
+  AppPageBreadcrumbs,
+  AppPage,
+  AppPageContent,
+  AppPageHeader,
+} from "#/components/app-page.tsx";
 
 import { ThemeSelect } from "./-components/theme-select.tsx";
 
@@ -10,11 +15,16 @@ export const Route = createFileRoute("/_app/_ready/$workspaceSlug/settings/")({
 
 function RouteComponent() {
   return (
-    <AppPage
-      title="Preferences"
-      description="Choose how Recount looks on this device."
-    >
-      <ThemeSelect />
+    <AppPage>
+      <AppPageHeader>
+        <AppPageBreadcrumbs>
+          <span aria-current="page">Preferences</span>
+        </AppPageBreadcrumbs>
+      </AppPageHeader>
+      <AppPageContent size="container">
+        <p>Choose how Recount looks on this device.</p>
+        <ThemeSelect />
+      </AppPageContent>
     </AppPage>
   );
 }

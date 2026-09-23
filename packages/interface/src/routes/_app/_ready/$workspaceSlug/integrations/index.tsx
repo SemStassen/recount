@@ -16,9 +16,14 @@ import {
   useWorkspaceAtomSet,
 } from "#/atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
-import { AppPage } from "#/components/app-page.tsx";
+import { useAppForm } from "#/components/app-form.tsx";
+import {
+  AppPageBreadcrumbs,
+  AppPage,
+  AppPageContent,
+  AppPageHeader,
+} from "#/components/app-page.tsx";
 import { deleteIntegrationDialogHandle } from "#/features/integration/delete-integration-dialog.tsx";
-import { useAppForm } from "#/forms/app-form.tsx";
 import { appRuntime } from "#/lib/services/runtime.ts";
 
 export const Route = createFileRoute(
@@ -106,34 +111,38 @@ function RouteComponent() {
   );
 
   return (
-    <AppPage
-      title="Integrations"
-      description="Connect services that help Recount associate tracked work with issues."
-    >
-      <ul>
-        <CreateLinearIntegration />
-      </ul>
-      {integrations.length === 0 ? (
-        <AppEmptyState
-          title="No integrations connected"
-          description="Connect Linear above to associate tracked work with issues."
-        />
-      ) : (
+    <AppPage>
+      <AppPageHeader>
+        <AppPageBreadcrumbs>
+          <span aria-current="page">Integrations</span>
+        </AppPageBreadcrumbs>
+      </AppPageHeader>
+      <AppPageContent size="container">
         <ul>
-          {integrations.map((integration) => (
-            <li key={integration.id}>
-              {integration.provider}
-              <Button
-                onClick={() => {
-                  handleOpenDeleteIntegrationDialog(integration.id);
-                }}
-              >
-                <Icons.Close />
-              </Button>
-            </li>
-          ))}
+          <CreateLinearIntegration />
         </ul>
-      )}
+        {integrations.length === 0 ? (
+          <AppEmptyState
+            title="No integrations connected"
+            description="Connect Linear above to associate tracked work with issues."
+          />
+        ) : (
+          <ul>
+            {integrations.map((integration) => (
+              <li key={integration.id}>
+                {integration.provider}
+                <Button
+                  onClick={() => {
+                    handleOpenDeleteIntegrationDialog(integration.id);
+                  }}
+                >
+                  <Icons.Close />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </AppPageContent>
     </AppPage>
   );
 }

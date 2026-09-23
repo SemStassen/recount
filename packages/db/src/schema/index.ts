@@ -1,4 +1,6 @@
 /* oxlint-disable oxc/no-barrel-file */
+export * from "./client.ts";
+
 export * from "./identity.ts";
 
 export * from "./integrations.ts";

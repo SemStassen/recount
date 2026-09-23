@@ -12,12 +12,15 @@ import {
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { createProjectMutation } from "#/atoms/projects.ts";
 import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
-import { useAppForm } from "#/forms/app-form.tsx";
+import { useAppForm } from "#/components/app-form.tsx";
 import { appRuntime } from "#/lib/services/runtime.ts";
+
+const workspaceRoute = getRouteApi("/_app/_ready/$workspaceSlug");
 
 const createProjectSchema = Schema.Struct({
   name: ProjectName,
@@ -27,6 +30,8 @@ const createProjectSchema = Schema.Struct({
 export const createProjectDialogHandle = DialogCreateHandle();
 
 export function CreateProjectDialog() {
+  const navigate = workspaceRoute.useNavigate();
+
   const createProject = useWorkspaceAtomSet(createProjectMutation, {
     mode: "promiseExit",
   });
@@ -54,8 +59,14 @@ export function CreateProjectDialog() {
       });
 
       Exit.match(exit, {
-        onSuccess: () => {
+        onSuccess: (project) => {
           createProjectDialogHandle.close();
+          void navigate({
+            to: "/$workspaceSlug/projects/$projectId",
+            params: {
+              projectId: project.id,
+            },
+          });
         },
         onFailure: () => {
           console.error("Create project failure");

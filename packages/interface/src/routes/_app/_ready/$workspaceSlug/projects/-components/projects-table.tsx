@@ -4,8 +4,8 @@ import { Icons } from "@recount/ui/icons";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
+import { createAppColumnHelper, useAppTable } from "#/components/app-table.tsx";
 import { deleteProjectDialogHandle } from "#/features/project/delete-project-dialog.tsx";
-import { createAppColumnHelper, useAppTable } from "#/tables/app-table.tsx";
 
 interface Project {
   id: ProjectId;
@@ -27,6 +27,7 @@ const columns = columnHelper.columns([
   columnHelper.accessor("isBillable", {
     header: "billable",
     sortFn: "boolean",
+    cell: ({ row }) => (row.original.isBillable ? "Yes" : "No"),
   }),
   columnHelper.display({
     id: "actions",
@@ -71,6 +72,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             table.getRowModel().rows.map((row) => (
               <table.Row
                 key={row.id}
+                row={row}
                 render={
                   <Link
                     from="/$workspaceSlug"
@@ -80,13 +82,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                     }}
                   />
                 }
-              >
-                {row.getAllCells().map((cell) => (
-                  <table.Cell key={cell.id}>
-                    <table.FlexRender cell={cell} />
-                  </table.Cell>
-                ))}
-              </table.Row>
+              />
             ))
           }
         </table.Body>

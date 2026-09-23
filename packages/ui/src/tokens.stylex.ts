@@ -76,6 +76,7 @@ export const fontSizeVars = stylex.defineConsts({
   sm: "0.875rem",
   md: "1rem",
   lg: "1.125rem",
+  xl: "1.25rem",
 } as const);
 
 export const fontWeightVars = stylex.defineConsts({

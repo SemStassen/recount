@@ -12,11 +12,13 @@ import {
   createSortedRowModel,
   createTableHook,
   createTableHookContexts,
+  FlexRender,
   rowSortingFeature,
   sortFn_text,
   sortFn_basic,
   tableFeatures,
 } from "@tanstack/react-table";
+import type { Row, RowData } from "@tanstack/react-table";
 
 // Keep the feature graph stable and limited to the app's current table needs.
 export const appTableFeatures = tableFeatures({
@@ -129,7 +131,29 @@ function TableBody({ children, ...props }: TableBodyProps) {
   );
 }
 
-// Headers assemble from column definitions; consumers compose body rows and cells.
+type TableRowProps<TData extends RowData> = Omit<
+  React.ComponentProps<typeof ListRow>,
+  "children" | "variant"
+> & {
+  row: Row<typeof appTableFeatures, TData>;
+};
+
+function TableRow<TData extends RowData>({
+  row,
+  ...props
+}: TableRowProps<TData>) {
+  return (
+    <ListRow {...props}>
+      {row.getAllCells().map((cell) => (
+        <ListCell key={cell.id}>
+          <FlexRender cell={cell} />
+        </ListCell>
+      ))}
+    </ListRow>
+  );
+}
+
+// Headers assemble from column definitions; rows render their cells.
 // Sorting stays in TanStack Store; remote data remains owned by query atoms.
 export const { useAppTable, createAppColumnHelper } = createTableHook({
   features: appTableFeatures,
@@ -139,7 +163,6 @@ export const { useAppTable, createAppColumnHelper } = createTableHook({
     Content: TableContent,
     Header: TableHeader,
     Body: TableBody,
-    Row: ListRow,
-    Cell: ListCell,
+    Row: TableRow,
   },
 });
