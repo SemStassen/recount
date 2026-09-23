@@ -49,6 +49,15 @@ export class ProjectRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/project/get", {
+    payload: Schema.Struct({ id: ProjectId }),
+    success: Project,
+    error: Schema.Union([
+      ProjectNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/project/list", {
     payload: Schema.Void,
     success: Schema.Array(Project),

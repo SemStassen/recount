@@ -90,6 +90,22 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
         })
       )
     ),
+    "v1/project/get": withWorkspaceExecution(
+      Effect.fn("Rpc.Project.get")(
+        (payload) =>
+          Effect.gen(function* () {
+            const queries = yield* ProjectQueries;
+
+            return yield* queries.get(payload.id);
+          }),
+        Effect.catchTags({
+          "project/ProjectNotFoundError": () =>
+            Effect.fail(new ProjectNotFoundError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+        })
+      )
+    ),
     "v1/project/list": withWorkspaceExecution(
       Effect.fn("Rpc.Project.list")(
         () =>
