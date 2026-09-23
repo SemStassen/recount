@@ -3,6 +3,8 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 
 import { WorkspaceProvider } from "#/atoms/workspace-scope.tsx";
+import { CreateClientDialog } from "#/features/client/create-client-dialog.tsx";
+import { DeleteClientDialog } from "#/features/client/delete-client-dialog.tsx";
 import { DeleteIntegrationDialog } from "#/features/integration/delete-integration-dialog.tsx";
 import { CreateProjectDialog } from "#/features/project/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#/features/project/delete-project-dialog.tsx";
@@ -41,6 +43,8 @@ function RouteComponent() {
       </div>
       <CreateProjectDialog />
       <DeleteProjectDialog />
+      <CreateClientDialog />
+      <DeleteClientDialog />
       <DeleteIntegrationDialog />
     </WorkspaceProvider>
   );
