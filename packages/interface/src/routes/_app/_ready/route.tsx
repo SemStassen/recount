@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Array } from "effect";
 import * as AtomRegistry from "effect/unstable/reactivity/AtomRegistry";
 
 import { appAtomRegistry } from "#/atoms/registry.ts";
@@ -18,15 +19,15 @@ export const Route = createFileRoute("/_app/_ready")({
       AtomRegistry.getResult(appAtomRegistry, listWorkspacesQuery)
     );
 
-    if (workspaces.length === 0) {
-      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
-      throw redirect({
-        to: "/create-workspace",
-      });
+    if (Array.isReadonlyArrayNonEmpty(workspaces)) {
+      return {
+        workspaces,
+      };
     }
 
-    return {
-      workspaces,
-    };
+    /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
+    throw redirect({
+      to: "/create-workspace",
+    });
   },
 });

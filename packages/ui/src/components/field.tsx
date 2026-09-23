@@ -30,17 +30,14 @@ const styles = stylex.create({
   },
 });
 
-export interface FieldProps extends BaseProps<FieldPrimitive.Root.Props> {
-  children?: React.ReactNode;
-}
+export type FieldProps = BaseProps<FieldPrimitive.Root.Props>;
 
 export function Field(props: FieldProps) {
   return <FieldPrimitive.Root {...props} {...stylex.props(styles.root)} />;
 }
 
-export interface FieldLabelProps extends StyleXProps<FieldPrimitive.Label.Props> {
-  children?: React.ReactNode;
-}
+export type FieldLabelProps = BaseProps<FieldPrimitive.Label.Props> &
+  StyleXProps;
 
 export function FieldLabel({ xstyle, ...props }: FieldLabelProps) {
   return (
@@ -48,17 +45,13 @@ export function FieldLabel({ xstyle, ...props }: FieldLabelProps) {
   );
 }
 
-interface FieldControlProps extends BaseProps<FieldPrimitive.Control.Props> {
-  children?: React.ReactNode;
-}
+type FieldControlProps = BaseProps<FieldPrimitive.Control.Props>;
 
 export function FieldControl(props: FieldControlProps) {
   return <FieldPrimitive.Control {...props} />;
 }
 
-export interface FieldDescriptionProps extends BaseProps<FieldPrimitive.Description.Props> {
-  children?: React.ReactNode;
-}
+export type FieldDescriptionProps = BaseProps<FieldPrimitive.Description.Props>;
 
 export function FieldDescription(props: FieldDescriptionProps) {
   return (
@@ -69,25 +62,19 @@ export function FieldDescription(props: FieldDescriptionProps) {
   );
 }
 
-interface FieldItemProps extends BaseProps<FieldPrimitive.Item.Props> {
-  children?: React.ReactNode;
-}
+type FieldItemProps = BaseProps<FieldPrimitive.Item.Props>;
 
 export function FieldItem(props: FieldItemProps) {
   return <FieldPrimitive.Item {...props} />;
 }
 
-export interface FieldErrorProps extends BaseProps<FieldPrimitive.Error.Props> {
-  children?: React.ReactNode;
-}
+export type FieldErrorProps = BaseProps<FieldPrimitive.Error.Props>;
 
 export function FieldError(props: FieldErrorProps) {
   return <FieldPrimitive.Error {...props} {...stylex.props(styles.error)} />;
 }
 
-interface FieldValidityProps extends BaseProps<FieldPrimitive.Validity.Props> {
-  children: FieldPrimitive.Validity.Props["children"];
-}
+type FieldValidityProps = BaseProps<FieldPrimitive.Validity.Props>;
 
 export function FieldValidity(props: FieldValidityProps) {
   return <FieldPrimitive.Validity {...props} />;

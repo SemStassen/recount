@@ -52,7 +52,6 @@ const addonAlignStyles = stylex.create({
 export interface InputGroupProps extends BaseProps<
   React.ComponentProps<"div">
 > {
-  children?: React.ReactNode;
   size?: keyof typeof inputSizeStyles;
 }
 
@@ -72,7 +71,6 @@ export function InputGroup({ size = "md", ...props }: InputGroupProps) {
 }
 
 interface InputGroupAddonProps extends BaseProps<React.ComponentProps<"div">> {
-  children?: React.ReactNode;
   align?: keyof typeof addonAlignStyles;
 }
 
@@ -97,17 +95,17 @@ export function InputGroupAddon({
   );
 }
 
-interface InputGroupTextProps extends BaseProps<React.ComponentProps<"span">> {
-  children?: React.ReactNode;
-}
+type InputGroupTextProps = BaseProps<React.ComponentProps<"span">>;
 
 export function InputGroupText(props: InputGroupTextProps) {
   return <span {...props} {...stylex.props(styles.text)} />;
 }
 
-export function InputGroupInput(
-  props: BaseProps<React.ComponentProps<"input">>
-) {
+type InputGroupInputProps = BaseProps<
+  Omit<React.ComponentProps<"input">, "children">
+>;
+
+export function InputGroupInput(props: InputGroupInputProps) {
   return (
     <InputPrimitive
       {...props}
