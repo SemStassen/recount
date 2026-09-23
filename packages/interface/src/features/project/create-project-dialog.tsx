@@ -21,6 +21,7 @@ import { appRuntime } from "#/lib/services/runtime.ts";
 
 const createProjectSchema = Schema.Struct({
   name: ProjectName,
+  isBillable: Schema.Boolean,
 });
 
 export const createProjectDialogHandle = DialogCreateHandle();
@@ -34,6 +35,7 @@ export function CreateProjectDialog() {
     formId: "create-project",
     defaultValues: {
       name: "",
+      isBillable: true,
     },
     validationLogic: revalidateLogic(),
     validators: {
@@ -47,6 +49,7 @@ export function CreateProjectDialog() {
       const exit = await createProject({
         payload: {
           name: input.name,
+          isBillable: input.isBillable,
         },
       });
 
@@ -81,6 +84,12 @@ export function CreateProjectDialog() {
                   label={{ children: "Name" }}
                   input={{ type: "text" }}
                 />
+              )}
+            />
+            <form.AppField
+              name="isBillable"
+              children={(field) => (
+                <field.Switch label={{ children: "Billable" }} />
               )}
             />
           </DialogBody>
