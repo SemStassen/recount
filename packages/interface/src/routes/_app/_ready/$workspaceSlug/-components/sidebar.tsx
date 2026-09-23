@@ -51,6 +51,11 @@ const NAV_ITEM_GROUPS: Array<{
         to: "/$workspaceSlug/projects",
       },
       {
+        label: "Clients",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/clients",
+      },
+      {
         label: "Integrations",
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/integrations",

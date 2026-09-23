@@ -1,0 +1,170 @@
+import { ClientId } from "@recount/kernel";
+import { ClientName } from "@recount/modules/client";
+import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
+import { Icons } from "@recount/ui/icons";
+import { a11yStyles } from "@recount/ui/styles.stylex";
+import { spacingVars } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  useRouter,
+} from "@tanstack/react-router";
+import { Effect, Exit, Option, Schema } from "effect";
+import { AtomRegistry } from "effect/unstable/reactivity";
+
+import { getClientQuery, updateClientMutation } from "#/atoms/clients.ts";
+import { appAtomRegistry } from "#/atoms/registry.ts";
+import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
+import { useAppForm } from "#/components/app-form.tsx";
+import {
+  AppPage,
+  AppPageContent,
+  AppPageBreadcrumbs,
+  AppPageHeader,
+  AppPageActions,
+} from "#/components/app-page.tsx";
+import { deleteClientDialogHandle } from "#/features/client/delete-client-dialog.tsx";
+import { appRuntime } from "#/lib/services/runtime.ts";
+import { changedValues } from "#/lib/utils/changed-values.ts";
+
+const updateClientSchema = Schema.Struct({
+  name: ClientName,
+});
+
+export const Route = createFileRoute(
+  "/_app/_ready/$workspaceSlug/clients/$clientId/"
+)({
+  params: {
+    parse: (params) =>
+      Schema.decodeOption(Schema.Struct({ clientId: ClientId }))(params).pipe(
+        Option.getOrThrowWith(() => notFound())
+      ),
+  },
+  loader: async ({ context: { workspace }, params }) => {
+    const client = await appRuntime.runPromise(
+      AtomRegistry.getResult(
+        appAtomRegistry,
+        getClientQuery(workspace.id, params.clientId)
+      ).pipe(
+        Effect.catchTag("rpc/v1/ClientNotFoundError", () =>
+          Effect.succeed(null)
+        )
+      )
+    );
+
+    if (client === null) {
+      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router notFound is intentionally thrown. */
+      throw notFound();
+    }
+
+    return { client };
+  },
+  component: RouteComponent,
+});
+
+function RouteComponent() {
+  const router = useRouter();
+  const { workspaceSlug } = Route.useParams();
+  const { client } = Route.useLoaderData();
+
+  const updateClient = useWorkspaceAtomSet(updateClientMutation, {
+    mode: "promiseExit",
+  });
+
+  const form = useAppForm({
+    formId: "update-client",
+    defaultValues: {
+      name: client.name,
+    },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(updateClientSchema),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(updateClientSchema)(value)
+      );
+
+      const patch = changedValues({ name: client.name }, input);
+
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const exit = await updateClient({
+        payload: {
+          id: client.id,
+          patch,
+        },
+      });
+
+      Exit.match(exit, {
+        onSuccess: () => {
+          void router.invalidate({ sync: true });
+        },
+        onFailure: () => {
+          console.error("Update client failure");
+        },
+      });
+    },
+  });
+
+  return (
+    <AppPage>
+      <AppPageHeader>
+        <AppPageBreadcrumbs>
+          <Link to="/$workspaceSlug/clients" params={{ workspaceSlug }}>
+            Clients
+          </Link>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{client.name}</span>
+        </AppPageBreadcrumbs>
+        <AppPageActions>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              deleteClientDialogHandle.openWithPayload(client.id);
+            }}
+          >
+            <Icons.Delete />
+            Delete
+          </Button>
+        </AppPageActions>
+      </AppPageHeader>
+      <AppPageContent size="container">
+        <Form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+          {...stylex.props(styles.form)}
+        >
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Name", xstyle: a11yStyles.visuallyHidden }}
+                input={{ type: "text", size: "xl", variant: "ghost" }}
+              />
+            )}
+          />
+          <Button type="submit" variant="primary">
+            Update client
+          </Button>
+        </Form>
+      </AppPageContent>
+    </AppPage>
+  );
+}
+
+const styles = stylex.create({
+  form: {
+    gap: spacingVars[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+});
