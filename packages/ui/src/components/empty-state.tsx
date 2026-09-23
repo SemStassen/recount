@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { BasePropsWithChildren } from "#/base-props.ts";
+import type { BaseProps } from "#/base-props.ts";
 
 import {
   colorVars,
@@ -51,27 +51,19 @@ const styles = stylex.create({
   },
 });
 
-export function Empty(
-  props: BasePropsWithChildren<React.ComponentProps<"div">>
-) {
+export function Empty(props: BaseProps<React.ComponentProps<"div">>) {
   return <div {...props} {...stylex.props(styles.root)} />;
 }
 
-export function EmptyHeader(
-  props: BasePropsWithChildren<React.ComponentProps<"div">>
-) {
+export function EmptyHeader(props: BaseProps<React.ComponentProps<"div">>) {
   return <div {...props} {...stylex.props(styles.header)} />;
 }
 
-export function EmptyMedia(
-  props: BasePropsWithChildren<React.ComponentProps<"div">>
-) {
+export function EmptyMedia(props: BaseProps<React.ComponentProps<"div">>) {
   return <div {...props} {...stylex.props(styles.media)} />;
 }
 
-export function EmptyTitle(
-  props: BasePropsWithChildren<React.ComponentProps<"h3">>
-) {
+export function EmptyTitle(props: BaseProps<React.ComponentProps<"h3">>) {
   const { children, ...rest } = props;
 
   return (
@@ -81,14 +73,10 @@ export function EmptyTitle(
   );
 }
 
-export function EmptyDescription(
-  props: BasePropsWithChildren<React.ComponentProps<"p">>
-) {
+export function EmptyDescription(props: BaseProps<React.ComponentProps<"p">>) {
   return <p {...props} {...stylex.props(styles.description)} />;
 }
 
-export function EmptyContent(
-  props: BasePropsWithChildren<React.ComponentProps<"div">>
-) {
+export function EmptyContent(props: BaseProps<React.ComponentProps<"div">>) {
   return <div {...props} {...stylex.props(styles.content)} />;
 }

@@ -86,41 +86,31 @@ const styles = stylex.create({
 
 export const DialogCreateHandle = DialogPrimitive.createHandle;
 
-type DialogProps<Payload> = BaseProps<DialogPrimitive.Root.Props<Payload>> & {
-  children?: DialogPrimitive.Root.Props<Payload>["children"];
-};
+type DialogProps<Payload> = BaseProps<DialogPrimitive.Root.Props<Payload>>;
 
 export function Dialog<Payload>(props: DialogProps<Payload>) {
   return <DialogPrimitive.Root {...props} />;
 }
 
-interface DialogTriggerProps extends BaseProps<DialogPrimitive.Trigger.Props> {
-  children?: React.ReactNode;
-}
+type DialogTriggerProps = BaseProps<DialogPrimitive.Trigger.Props>;
 
 export function DialogTrigger(props: DialogTriggerProps) {
   return <DialogPrimitive.Trigger {...props} />;
 }
 
-interface DialogCloseProps extends BaseProps<DialogPrimitive.Close.Props> {
-  children?: React.ReactNode;
-}
+type DialogCloseProps = BaseProps<DialogPrimitive.Close.Props>;
 
 export function DialogClose(props: DialogCloseProps) {
   return <DialogPrimitive.Close {...props} />;
 }
 
-interface DialogTitleProps extends BaseProps<DialogPrimitive.Title.Props> {
-  children?: React.ReactNode;
-}
+type DialogTitleProps = BaseProps<DialogPrimitive.Title.Props>;
 
 export function DialogTitle(props: DialogTitleProps) {
   return <DialogPrimitive.Title {...props} {...stylex.props(styles.title)} />;
 }
 
-interface DialogDescriptionProps extends BaseProps<DialogPrimitive.Description.Props> {
-  children?: React.ReactNode;
-}
+type DialogDescriptionProps = BaseProps<DialogPrimitive.Description.Props>;
 
 export function DialogDescription(props: DialogDescriptionProps) {
   return (
@@ -146,9 +136,7 @@ export function DialogContent({ children }: DialogContentProps) {
   );
 }
 
-interface DialogHeaderProps extends BaseProps<React.ComponentProps<"div">> {
-  children?: React.ReactNode;
-}
+type DialogHeaderProps = BaseProps<React.ComponentProps<"div">>;
 
 export function DialogHeader({ children, ...props }: DialogHeaderProps) {
   return (
@@ -166,17 +154,13 @@ export function DialogHeader({ children, ...props }: DialogHeaderProps) {
   );
 }
 
-interface DialogBodyProps extends BaseProps<React.ComponentProps<"div">> {
-  children?: React.ReactNode;
-}
+type DialogBodyProps = BaseProps<React.ComponentProps<"div">>;
 
 export function DialogBody(props: DialogBodyProps) {
   return <div {...props} {...stylex.props(styles.body)} />;
 }
 
-interface DialogFooterProps extends BaseProps<React.ComponentProps<"div">> {
-  children?: React.ReactNode;
-}
+type DialogFooterProps = BaseProps<React.ComponentProps<"div">>;
 
 export function DialogFooter(props: DialogFooterProps) {
   return <div {...props} {...stylex.props(styles.footer)} />;

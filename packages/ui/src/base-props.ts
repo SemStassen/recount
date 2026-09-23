@@ -57,27 +57,12 @@ type OmittedBaseProps =
   | "exportparts";
 
 /**
- * Native props shared by UI components.
- *
- * Components opt into omitted attributes when they own the associated behavior.
- * Composition is opt-in so each component owns its children contract.
- *
+ * Shared native-prop restrictions. Preserve the wrapped component's children
+ * contract; components override it only when their behavior differs.
  */
-export type BaseProps<Props extends object> = Omit<
-  Props,
-  OmittedBaseProps & "children"
->;
+export type BaseProps<Props extends object> = Omit<Props, OmittedBaseProps>;
 
-/** Base props for components that deliberately accept composed content. */
-export type BasePropsWithChildren<Props extends object> = Omit<
-  Props,
-  OmittedBaseProps
->;
-
-/**
- * Native props for a component that deliberately exposes root StyleX
- * composition. `xstyle` must be merged after local component styles.
- */
-export type StyleXProps<Props extends object> = BaseProps<Props> & {
+/** Optional root styling, merged after the component's local styles. */
+export interface StyleXProps {
   xstyle?: StyleXStyles;
-};
+}

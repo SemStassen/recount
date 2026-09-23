@@ -1,7 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 
-import type { StyleXProps } from "#/base-props.ts";
+import type { BaseProps, StyleXProps } from "#/base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
 import {
@@ -122,8 +122,7 @@ const sizeStyles = stylex.create({
   },
 });
 
-interface ButtonProps extends StyleXProps<ButtonPrimitive.Props> {
-  children?: React.ReactNode;
+interface ButtonProps extends BaseProps<ButtonPrimitive.Props>, StyleXProps {
   variant?: keyof typeof variantStyles;
   size?: keyof typeof sizeStyles;
 }

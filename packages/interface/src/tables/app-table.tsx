@@ -1,13 +1,13 @@
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@recount/ui/table";
+  List,
+  ListBody,
+  ListCell,
+  ListHead,
+  ListHeader,
+  ListRow,
+} from "@recount/ui/list";
 import {
   createSortedRowModel,
   createTableHook,
@@ -27,82 +27,118 @@ export const appTableFeatures = tableFeatures({
 const { tableContext, useTableContext } =
   createTableHookContexts<typeof appTableFeatures>();
 
-interface TableContentProps {
+type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
+};
+
+/** Layout container for explicitly composed table parts. */
+function TableContent({
+  label,
+  columns,
+  children,
+  ...props
+}: TableContentProps) {
+  const table = useTableContext();
+
+  return (
+    <List
+      aria-label={label}
+      columns={
+        columns ??
+        `repeat(${table.getAllLeafColumns().length}, minmax(max-content, 1fr))`
+      }
+      {...props}
+    >
+      {children}
+    </List>
+  );
 }
 
-function TableContent({ label }: TableContentProps) {
+type TableHeaderProps = Omit<
+  React.ComponentProps<typeof ListHeader>,
+  "children"
+>;
+
+function TableHeader(props: TableHeaderProps) {
   const table = useTableContext();
 
   return (
     <table.Subscribe source={table.atoms.sorting}>
       {(sorting) => (
-        <Table aria-label={label}>
-          <TableHeader>
-            {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id}>
-                {group.headers.map((header) => {
-                  const sort = sorting.find(
-                    (entry) => entry.id === header.column.id
-                  );
+        <ListHeader {...props}>
+          {table.getHeaderGroups().map((group) => (
+            <ListRow key={group.id} variant="header">
+              {group.headers.map((header) => {
+                const sort = sorting.find(
+                  (entry) => entry.id === header.column.id
+                );
 
-                  const direction =
-                    sort?.desc === true ? "descending" : "ascending";
+                const direction =
+                  sort?.desc === true ? "descending" : "ascending";
 
-                  const SortIcon =
-                    direction === "descending"
-                      ? Icons.ArrowDown
-                      : Icons.ArrowUp;
+                const SortIcon =
+                  direction === "descending" ? Icons.ArrowDown : Icons.ArrowUp;
 
-                  return (
-                    <TableHead
-                      key={header.id}
-                      colSpan={header.colSpan}
-                      scope={header.subHeaders.length > 0 ? "colgroup" : "col"}
-                      aria-sort={sort ? direction : undefined}
-                    >
-                      {!header.isPlaceholder &&
-                        (header.column.getCanSort() ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={header.column.getToggleSortingHandler()}
-                          >
-                            <table.FlexRender header={header} />
-                            {sort != null && <SortIcon aria-hidden="true" />}
-                          </Button>
-                        ) : (
+                return (
+                  <ListHead
+                    key={header.id}
+                    colSpan={header.colSpan}
+                    aria-sort={sort ? direction : undefined}
+                  >
+                    {!header.isPlaceholder &&
+                      (header.column.getCanSort() ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
                           <table.FlexRender header={header} />
-                        ))}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                          {sort != null && <SortIcon aria-hidden="true" />}
+                        </Button>
+                      ) : (
+                        <table.FlexRender header={header} />
+                      ))}
+                  </ListHead>
+                );
+              })}
+            </ListRow>
+          ))}
+        </ListHeader>
       )}
     </table.Subscribe>
   );
 }
 
-// Consumers can use Content or compose their own markup from the headless API.
+type TableBodyProps = Omit<
+  React.ComponentProps<typeof ListBody>,
+  "children"
+> & {
+  /** Called again when sorting changes; read the current row model here. */
+  children: () => React.ReactNode;
+};
+
+function TableBody({ children, ...props }: TableBodyProps) {
+  const table = useTableContext();
+
+  return (
+    <table.Subscribe source={table.atoms.sorting}>
+      {() => <ListBody {...props}>{children()}</ListBody>}
+    </table.Subscribe>
+  );
+}
+
+// Headers assemble from column definitions; consumers compose body rows and cells.
 // Sorting stays in TanStack Store; remote data remains owned by query atoms.
 export const { useAppTable, createAppColumnHelper } = createTableHook({
   features: appTableFeatures,
   tableContext,
   enableMultiSort: false,
-  tableComponents: { Content: TableContent },
+  tableComponents: {
+    Content: TableContent,
+    Header: TableHeader,
+    Body: TableBody,
+    Row: ListRow,
+    Cell: ListCell,
+  },
 });

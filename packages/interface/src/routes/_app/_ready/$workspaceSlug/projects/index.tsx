@@ -1,7 +1,7 @@
-import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { createFileRoute } from "@tanstack/react-router";
+import { Array } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
 import { listProjectsQuery } from "#/atoms/projects.ts";
@@ -9,8 +9,8 @@ import { useWorkspaceAtomValue } from "#/atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#/components/app-empty-state.tsx";
 import { AppPage } from "#/components/app-page.tsx";
 import { createProjectDialogHandle } from "#/features/project/create-project-dialog.tsx";
-import { deleteProjectDialogHandle } from "#/features/project/delete-project-dialog.tsx";
-import { createAppColumnHelper, useAppTable } from "#/tables/app-table.tsx";
+
+import { ProjectsTable } from "./-components/projects-table.tsx";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/projects/")({
   component: RouteComponent,
@@ -20,50 +20,9 @@ const handleOpenCreateProjectDialog = () => {
   createProjectDialogHandle.open(null);
 };
 
-const handleOpenDeleteProjectDialog = (id: ProjectId) => {
-  deleteProjectDialogHandle.openWithPayload(id);
-};
-
-const columnHelper = createAppColumnHelper<{
-  id: ProjectId;
-  name: string;
-}>();
-
-const columns = columnHelper.columns([
-  columnHelper.accessor("name", {
-    header: "Project",
-    sortFn: "text",
-  }),
-  columnHelper.display({
-    id: "actions",
-    header: "Actions",
-    cell: ({ row }) => (
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Delete ${row.original.name}`}
-        onClick={() => {
-          handleOpenDeleteProjectDialog(row.original.id);
-        }}
-      >
-        <Icons.Close />
-      </Button>
-    ),
-  }),
-]);
-
 function RouteComponent() {
   const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
     AsyncResult.getOrElse(() => [])
-  );
-
-  const table = useAppTable(
-    {
-      columns,
-      data: projects,
-      getRowId: (project) => project.id,
-    },
-    () => null
   );
 
   return (
@@ -78,15 +37,13 @@ function RouteComponent() {
       }
     >
       <div>
-        {projects.length === 0 ? (
+        {Array.isReadonlyArrayNonEmpty(projects) ? (
+          <ProjectsTable projects={projects} />
+        ) : (
           <AppEmptyState
             title="No projects yet"
             description="Create a project to organize tracked time."
           />
-        ) : (
-          <table.AppTable>
-            <table.Content label="Projects" />
-          </table.AppTable>
         )}
       </div>
     </AppPage>

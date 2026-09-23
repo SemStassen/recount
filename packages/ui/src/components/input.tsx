@@ -1,7 +1,7 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import * as stylex from "@stylexjs/stylex";
 
-import type { StyleXProps } from "#/base-props.ts";
+import type { BaseProps, StyleXProps } from "#/base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
 import {
@@ -62,9 +62,10 @@ export const inputSizeStyles = stylex.create({
   },
 });
 
-export interface InputProps extends StyleXProps<
-  Omit<InputPrimitive.Props, "size">
-> {
+export interface InputProps
+  extends
+    BaseProps<Omit<InputPrimitive.Props, "children" | "size">>,
+    StyleXProps {
   size?: keyof typeof inputSizeStyles;
 }
 

@@ -89,17 +89,13 @@ const styles = stylex.create({
   },
 });
 
-type ComboboxProps<Value> = BaseProps<ComboboxPrimitive.Root.Props<Value>> & {
-  children?: React.ReactNode;
-};
+type ComboboxProps<Value> = BaseProps<ComboboxPrimitive.Root.Props<Value>>;
 
 export function Combobox<Value>(props: ComboboxProps<Value>) {
   return <ComboboxPrimitive.Root {...props} />;
 }
 
-interface ComboboxTriggerProps extends BaseProps<ComboboxPrimitive.Trigger.Props> {
-  children?: React.ReactNode;
-}
+type ComboboxTriggerProps = BaseProps<ComboboxPrimitive.Trigger.Props>;
 
 export function ComboboxTrigger(props: ComboboxTriggerProps) {
   return (
@@ -107,7 +103,11 @@ export function ComboboxTrigger(props: ComboboxTriggerProps) {
   );
 }
 
-export function ComboboxInput(props: BaseProps<ComboboxPrimitive.Input.Props>) {
+type ComboboxInputProps = BaseProps<
+  Omit<ComboboxPrimitive.Input.Props, "children">
+>;
+
+export function ComboboxInput(props: ComboboxInputProps) {
   return <ComboboxPrimitive.Input render={<Input />} {...props} />;
 }
 
@@ -143,25 +143,19 @@ export function ComboboxContent({
   );
 }
 
-interface ComboboxEmptyProps extends BaseProps<ComboboxPrimitive.Empty.Props> {
-  children?: React.ReactNode;
-}
+type ComboboxEmptyProps = BaseProps<ComboboxPrimitive.Empty.Props>;
 
 export function ComboboxEmpty(props: ComboboxEmptyProps) {
   return <ComboboxPrimitive.Empty {...props} {...stylex.props(styles.item)} />;
 }
 
-interface ComboboxListProps extends BaseProps<ComboboxPrimitive.List.Props> {
-  children?: React.ReactNode;
-}
+type ComboboxListProps = BaseProps<ComboboxPrimitive.List.Props>;
 
 export function ComboboxList(props: ComboboxListProps) {
   return <ComboboxPrimitive.List {...props} />;
 }
 
-interface ComboboxItemProps extends BaseProps<ComboboxPrimitive.Item.Props> {
-  children?: React.ReactNode;
-}
+type ComboboxItemProps = BaseProps<ComboboxPrimitive.Item.Props>;
 
 export function ComboboxItem({ children, ...props }: ComboboxItemProps) {
   return (

@@ -24,6 +24,7 @@ import { Route as AppReadyWorkspaceSlugDemoIndexRouteImport } from './routes/_ap
 import { Route as AppReadyWorkspaceSlugIntegrationsIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/integrations/index.tsx'
 import { Route as AppReadyWorkspaceSlugProjectsIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/projects/index.tsx'
 import { Route as AppReadyWorkspaceSlugSettingsIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/index.tsx'
+import { Route as AppReadyWorkspaceSlugProjectsProjectIdIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/projects/$projectId/index.tsx'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -105,6 +106,12 @@ const AppReadyWorkspaceSlugSettingsIndexRoute =
     path: '/settings/',
     getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
   } as any)
+const AppReadyWorkspaceSlugProjectsProjectIdIndexRoute =
+  AppReadyWorkspaceSlugProjectsProjectIdIndexRouteImport.update({
+    id: '/projects/$projectId/',
+    path: '/projects/$projectId/',
+    getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppReadyIndexRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/integrations/': typeof AppReadyWorkspaceSlugIntegrationsIndexRoute
   '/$workspaceSlug/projects/': typeof AppReadyWorkspaceSlugProjectsIndexRoute
   '/$workspaceSlug/settings/': typeof AppReadyWorkspaceSlugSettingsIndexRoute
+  '/$workspaceSlug/projects/$projectId/': typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppReadyIndexRoute
@@ -132,6 +140,7 @@ export interface FileRoutesByTo {
   '/$workspaceSlug/integrations': typeof AppReadyWorkspaceSlugIntegrationsIndexRoute
   '/$workspaceSlug/projects': typeof AppReadyWorkspaceSlugProjectsIndexRoute
   '/$workspaceSlug/settings': typeof AppReadyWorkspaceSlugSettingsIndexRoute
+  '/$workspaceSlug/projects/$projectId': typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -150,6 +159,7 @@ export interface FileRoutesById {
   '/_app/_ready/$workspaceSlug/integrations/': typeof AppReadyWorkspaceSlugIntegrationsIndexRoute
   '/_app/_ready/$workspaceSlug/projects/': typeof AppReadyWorkspaceSlugProjectsIndexRoute
   '/_app/_ready/$workspaceSlug/settings/': typeof AppReadyWorkspaceSlugSettingsIndexRoute
+  '/_app/_ready/$workspaceSlug/projects/$projectId/': typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/integrations/'
     | '/$workspaceSlug/projects/'
     | '/$workspaceSlug/settings/'
+    | '/$workspaceSlug/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/integrations'
     | '/$workspaceSlug/projects'
     | '/$workspaceSlug/settings'
+    | '/$workspaceSlug/projects/$projectId'
   id:
     | '__root__'
     | '/_app'
@@ -196,6 +208,7 @@ export interface FileRouteTypes {
     | '/_app/_ready/$workspaceSlug/integrations/'
     | '/_app/_ready/$workspaceSlug/projects/'
     | '/_app/_ready/$workspaceSlug/settings/'
+    | '/_app/_ready/$workspaceSlug/projects/$projectId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -310,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReadyWorkspaceSlugSettingsIndexRouteImport
       parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
     }
+    '/_app/_ready/$workspaceSlug/projects/$projectId/': {
+      id: '/_app/_ready/$workspaceSlug/projects/$projectId/'
+      path: '/projects/$projectId'
+      fullPath: '/$workspaceSlug/projects/$projectId/'
+      preLoaderRoute: typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRouteImport
+      parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
+    }
   }
 }
 
@@ -319,6 +339,7 @@ interface AppReadyWorkspaceSlugRouteRouteChildren {
   AppReadyWorkspaceSlugIntegrationsIndexRoute: typeof AppReadyWorkspaceSlugIntegrationsIndexRoute
   AppReadyWorkspaceSlugProjectsIndexRoute: typeof AppReadyWorkspaceSlugProjectsIndexRoute
   AppReadyWorkspaceSlugSettingsIndexRoute: typeof AppReadyWorkspaceSlugSettingsIndexRoute
+  AppReadyWorkspaceSlugProjectsProjectIdIndexRoute: typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
 }
 
 const AppReadyWorkspaceSlugRouteRouteChildren: AppReadyWorkspaceSlugRouteRouteChildren =
@@ -331,6 +352,8 @@ const AppReadyWorkspaceSlugRouteRouteChildren: AppReadyWorkspaceSlugRouteRouteCh
       AppReadyWorkspaceSlugProjectsIndexRoute,
     AppReadyWorkspaceSlugSettingsIndexRoute:
       AppReadyWorkspaceSlugSettingsIndexRoute,
+    AppReadyWorkspaceSlugProjectsProjectIdIndexRoute:
+      AppReadyWorkspaceSlugProjectsProjectIdIndexRoute,
   }
 
 const AppReadyWorkspaceSlugRouteRouteWithChildren =

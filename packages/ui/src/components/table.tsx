@@ -58,9 +58,7 @@ const styles = stylex.create({
   },
 });
 
-type TableProps = BaseProps<React.ComponentProps<"table">> & {
-  children?: React.ReactNode;
-};
+type TableProps = BaseProps<React.ComponentProps<"table">>;
 
 export function Table({ children, ...props }: TableProps) {
   return (
@@ -72,36 +70,22 @@ export function Table({ children, ...props }: TableProps) {
   );
 }
 
-export function TableHeader(
-  props: BaseProps<React.ComponentProps<"thead">> & {
-    children?: React.ReactNode;
-  }
-) {
+export function TableHeader(props: BaseProps<React.ComponentProps<"thead">>) {
   return <thead {...props} />;
 }
 
-export function TableBody(
-  props: BaseProps<React.ComponentProps<"tbody">> & {
-    children?: React.ReactNode;
-  }
-) {
+export function TableBody(props: BaseProps<React.ComponentProps<"tbody">>) {
   return <tbody {...props} />;
 }
 
-export function TableRow(
-  props: BaseProps<React.ComponentProps<"tr">> & { children?: React.ReactNode }
-) {
+export function TableRow(props: BaseProps<React.ComponentProps<"tr">>) {
   return <tr {...props} {...stylex.props(styles.row)} />;
 }
 
-export function TableHead(
-  props: BaseProps<React.ComponentProps<"th">> & { children?: React.ReactNode }
-) {
+export function TableHead(props: BaseProps<React.ComponentProps<"th">>) {
   return <th {...props} {...stylex.props(styles.head)} />;
 }
 
-export function TableCell(
-  props: BaseProps<React.ComponentProps<"td">> & { children?: React.ReactNode }
-) {
+export function TableCell(props: BaseProps<React.ComponentProps<"td">>) {
   return <td {...props} {...stylex.props(styles.cell)} />;
 }
