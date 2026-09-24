@@ -7,12 +7,7 @@ import { a11yStyles } from "@recount/ui/styles.stylex";
 import { spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import {
-  createFileRoute,
-  Link,
-  notFound,
-  useRouter,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/unstable/reactivity";
 
@@ -23,7 +18,10 @@ import {
   updateClientMutation,
 } from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomSuspense,
+} from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
@@ -72,8 +70,11 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const router = useRouter();
-  const { client } = Route.useLoaderData();
+  const { clientId } = Route.useParams();
+
+  const client = useWorkspaceAtomSuspense((workspaceId) =>
+    getClientQuery(workspaceId, clientId)
+  );
 
   const updateClient = useWorkspaceAtomSet(updateClientMutation, {
     mode: "promiseExit",
@@ -96,7 +97,7 @@ function RouteComponent() {
 
     Exit.match(exit, {
       onSuccess: () => {
-        void router.invalidate({ sync: true });
+        console.log("Archive client success");
       },
       onFailure: () => {
         console.error("Archive client failure");
@@ -113,7 +114,7 @@ function RouteComponent() {
 
     Exit.match(exit, {
       onSuccess: () => {
-        void router.invalidate({ sync: true });
+        console.log("Unarchive client success");
       },
       onFailure: () => {
         console.error("Unarchive client failure");
@@ -152,7 +153,7 @@ function RouteComponent() {
 
       Exit.match(exit, {
         onSuccess: () => {
-          void router.invalidate({ sync: true });
+          console.log("Update client success");
         },
         onFailure: () => {
           console.error("Update client failure");
