@@ -41,11 +41,13 @@ function CreateLinearIntegration() {
     mode: "promiseExit",
   });
 
+  const defaultValues: typeof CreateLinearIntegrationSchema.Encoded = {
+    apiKey: "",
+  };
+
   const form = useAppForm({
     formId: "create-linear-integration",
-    defaultValues: {
-      apiKey: "",
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(CreateLinearIntegrationSchema),

@@ -1,4 +1,6 @@
 import {
+  ArchiveArrowUpIcon,
+  ArchiveArrowDownIcon,
   ArrowDown02Icon,
   ArrowUp02Icon,
   CheckIcon,
@@ -37,6 +39,7 @@ export function Icon({ icon, size = 14, xstyle, ...props }: IconProps) {
 type NamedIconProps = Omit<IconProps, "icon">;
 
 export const Icons = {
+  Archive: (props) => <Icon {...props} icon={ArchiveArrowDownIcon} />,
   ArrowDown: (props) => <Icon {...props} icon={ArrowDown02Icon} />,
   ArrowUp: (props) => <Icon {...props} icon={ArrowUp02Icon} />,
   Check: (props) => <Icon {...props} icon={CheckIcon} />,
@@ -49,4 +52,5 @@ export const Icons = {
   Play: (props) => <Icon {...props} icon={PlayIcon} />,
   Plus: (props) => <Icon {...props} icon={PlusIcon} />,
   Sun: (props) => <Icon {...props} icon={Sun01Icon} />,
+  Unarchive: (props) => <Icon {...props} icon={ArchiveArrowUpIcon} />,
 } satisfies Record<string, (props: NamedIconProps) => React.ReactNode>;

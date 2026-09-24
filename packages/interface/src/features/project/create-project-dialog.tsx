@@ -1,4 +1,4 @@
-import { ProjectName } from "@recount/modules/project";
+import { Project } from "@recount/modules/project";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -23,8 +23,8 @@ import { appRuntime } from "#lib/services/runtime.ts";
 const workspaceRoute = getRouteApi("/_app/_ready/$workspaceSlug");
 
 const createProjectSchema = Schema.Struct({
-  name: ProjectName,
-  isBillable: Schema.Boolean,
+  name: Project.fields.name,
+  isBillable: Project.fields.isBillable,
 });
 
 export const createProjectDialogHandle = DialogCreateHandle();
@@ -36,12 +36,14 @@ export function CreateProjectDialog() {
     mode: "promiseExit",
   });
 
+  const defaultValues: typeof createProjectSchema.Encoded = {
+    name: "",
+    isBillable: true,
+  };
+
   const form = useAppForm({
     formId: "create-project",
-    defaultValues: {
-      name: "",
-      isBillable: true,
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(createProjectSchema),

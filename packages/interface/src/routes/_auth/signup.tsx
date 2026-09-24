@@ -112,10 +112,12 @@ interface EnterEmailStepProps {
 }
 
 function EnterEmailStep({ onEnterEmail, onBack }: EnterEmailStepProps) {
+  const defaultValues: typeof sendVerificationOtpSchema.Encoded = {
+    email: "",
+  };
+
   const form = useAppForm({
-    defaultValues: {
-      email: "",
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(sendVerificationOtpSchema),
@@ -194,10 +196,12 @@ interface ConfirmEmailStepProps {
 }
 
 function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
+  const defaultValues: typeof checkVerificationOtpSchema.Encoded = {
+    otp: "",
+  };
+
   const form = useAppForm({
-    defaultValues: {
-      otp: "",
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(checkVerificationOtpSchema),

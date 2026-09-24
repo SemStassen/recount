@@ -1,4 +1,4 @@
-import { ClientName } from "@recount/modules/client";
+import { Client } from "@recount/modules/client";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -23,7 +23,7 @@ import { appRuntime } from "#lib/services/runtime.ts";
 const workspaceRoute = getRouteApi("/_app/_ready/$workspaceSlug");
 
 const createClientSchema = Schema.Struct({
-  name: ClientName,
+  name: Client.fields.name,
 });
 
 export const createClientDialogHandle = DialogCreateHandle();
@@ -35,11 +35,13 @@ export function CreateClientDialog() {
     mode: "promiseExit",
   });
 
+  const defaultValues: typeof createClientSchema.Encoded = {
+    name: "",
+  };
+
   const form = useAppForm({
     formId: "create-client",
-    defaultValues: {
-      name: "",
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(createClientSchema),

@@ -12,6 +12,20 @@ import {
 } from "@recount/ui/field";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
+import type {
+  SelectItemProps,
+  SelectProps,
+  SelectValueProps,
+} from "@recount/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue,
+} from "@recount/ui/select";
 import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
@@ -89,6 +103,60 @@ function FormInput({ input, ...props }: FormInputProps) {
   );
 }
 
+interface FormSelectProps<
+  Value extends string | number | null,
+  Multiple extends boolean | undefined = false,
+> extends FormFieldProps {
+  select: Omit<
+    SelectProps<Value, Multiple>,
+    "name" | "value" | "onValueChange" | "items"
+  > & {
+    items: ReadonlyArray<
+      Omit<SelectItemProps, "value" | "children"> & {
+        value: Value;
+        label: React.ReactNode;
+      }
+    >;
+    placeholder?: SelectValueProps["placeholder"];
+  };
+}
+
+function FormSelect<
+  Value extends string | number | null,
+  Multiple extends boolean | undefined = false,
+>({
+  select: { items, placeholder, ...select },
+  ...props
+}: FormSelectProps<Value, Multiple>) {
+  const field = useFieldContext<SelectProps<Value, Multiple>["value"]>();
+
+  return (
+    <FormField {...props}>
+      <Select
+        {...select}
+        items={items}
+        name={field.name}
+        value={field.state.value}
+        onValueChange={(nextValue) => {
+          field.handleChange(nextValue);
+        }}
+      >
+        <SelectTrigger onBlur={field.handleBlur}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map(({ label, ...item }) => (
+            <SelectItem key={JSON.stringify(item.value)} {...item}>
+              <SelectItemText>{label}</SelectItemText>
+              <SelectItemIndicator />
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FormField>
+  );
+}
+
 interface FormSwitchProps extends FormFieldProps {
   switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
 }
@@ -114,6 +182,7 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
+    Select: FormSelect,
     Switch: FormSwitch,
   },
   formComponents: {},
