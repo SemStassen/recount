@@ -1,14 +1,6 @@
-import { Email, generateUUID, UserId } from "@recount/kernel";
+import { generateUUID, UserId } from "@recount/kernel";
+import { User } from "@recount/modules/identity";
 import { Schema } from "effect";
-
-export const User = Schema.Struct({
-  id: UserId,
-  fullName: Schema.NonEmptyString,
-  email: Email,
-  emailVerified: Schema.Boolean,
-});
-
-export type User = typeof User.Type;
 
 export const UserCreate = Schema.Struct({
   fullName: User.fields.fullName,

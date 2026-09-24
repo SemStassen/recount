@@ -4,12 +4,12 @@ import {
   Transaction,
   WorkspaceMemberId,
 } from "@recount/kernel";
+import { Workspace } from "@recount/modules/workspace";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionRepository } from "#modules/identity";
 import type { CreateWorkspaceCommand } from "#modules/workspace";
 import {
-  Workspace,
   WorkspaceRepository,
   WorkspaceSlugReservedError,
 } from "#modules/workspace";

@@ -1,4 +1,5 @@
-import { Email } from "@recount/kernel";
+import type { Email } from "@recount/kernel";
+import { User } from "@recount/modules/identity";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { a11yStyles } from "@recount/ui/styles.stylex";
@@ -103,7 +104,7 @@ function ChooseLoginMethodStep({ onChooseEmail }: ChooseLoginMethodStepProps) {
 }
 
 const sendVerificationOtpSchema = Schema.Struct({
-  email: Email,
+  email: User.fields.email,
 });
 
 interface EnterEmailStepProps {

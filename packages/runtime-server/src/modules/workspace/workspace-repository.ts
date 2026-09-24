@@ -1,5 +1,6 @@
 import { Database, workspacesTable } from "@recount/db";
 import { RepositoryError } from "@recount/kernel";
+import { Workspace } from "@recount/modules/workspace";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
@@ -7,7 +8,6 @@ import { SqlSchema } from "effect/unstable/sql";
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 import type { WorkspaceNotFoundError } from "./workspace-errors.ts";
-import { Workspace } from "./workspace.ts";
 
 interface WorkspaceRepositoryShape {
   readonly insert: (

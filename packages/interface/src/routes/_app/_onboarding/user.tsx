@@ -1,3 +1,4 @@
+import { User } from "@recount/modules/identity";
 import { Button } from "@recount/ui/button";
 import {
   fontSizeVars,
@@ -8,7 +9,6 @@ import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
-import { NonEmptyString } from "effect/Schema";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { BetterAuthClient } from "#lib/services/better-auth.ts";
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_app/_onboarding/user")({
 });
 
 const updateUserSchema = Schema.Struct({
-  fullName: NonEmptyString,
+  fullName: User.fields.fullName,
 });
 
 function RouteComponent() {
