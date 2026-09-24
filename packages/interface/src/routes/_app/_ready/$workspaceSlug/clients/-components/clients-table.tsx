@@ -2,7 +2,7 @@ import type { ClientId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Link } from "@tanstack/react-router";
-import type { Array } from "effect";
+import type { Array, DateTime } from "effect";
 
 import { createAppColumnHelper, useAppTable } from "#/components/app-table.tsx";
 import { deleteClientDialogHandle } from "#/features/client/delete-client-dialog.tsx";
@@ -10,6 +10,7 @@ import { deleteClientDialogHandle } from "#/features/client/delete-client-dialog
 interface Client {
   id: ClientId;
   name: string;
+  archivedAt: DateTime.Utc | null;
 }
 
 const handleOpenDeleteClientDialog = (id: ClientId) => {
@@ -22,6 +23,12 @@ const columns = columnHelper.columns([
   columnHelper.accessor("name", {
     header: "Client",
     sortFn: "text",
+  }),
+  columnHelper.display({
+    id: "status",
+    header: "Status",
+    cell: ({ row }) =>
+      row.original.archivedAt === null ? "Active" : "Archived",
   }),
   columnHelper.display({
     id: "actions",

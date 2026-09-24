@@ -7,7 +7,11 @@ import {
   ProjectPatch,
 } from "@recount/modules/project";
 import { ProjectRpcs } from "@recount/protocol/rpc/v1";
-import { ProjectNotFoundError } from "@recount/protocol/rpc/v1/errors";
+import {
+  ClientNotAssignableError,
+  ClientNotFoundError,
+  ProjectNotFoundError,
+} from "@recount/protocol/rpc/v1/errors";
 import { ProjectQueries } from "@recount/runtime-server/modules/project";
 import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
@@ -34,6 +38,10 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
         ),
         Effect.catchTags({
           SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
+          "client/ClientNotFoundError": () =>
+            Effect.fail(new ClientNotFoundError()),
+          "project/ClientNotAssignableError": () =>
+            Effect.fail(new ClientNotAssignableError()),
           "transaction/TransactionError": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
           "repository/Unexpected": () =>
@@ -59,6 +67,10 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer(
         ),
         Effect.catchTags({
           SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
+          "client/ClientNotFoundError": () =>
+            Effect.fail(new ClientNotFoundError()),
+          "project/ClientNotAssignableError": () =>
+            Effect.fail(new ClientNotAssignableError()),
           "project/ProjectNotFoundError": () =>
             Effect.fail(new ProjectNotFoundError()),
           "transaction/TransactionError": () =>

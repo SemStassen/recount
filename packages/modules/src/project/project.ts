@@ -1,4 +1,4 @@
-import { ProjectId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export const ProjectName = Schema.Trimmed.check(Schema.isMinLength(1)).pipe(
@@ -9,6 +9,7 @@ export type ProjectName = typeof ProjectName;
 
 export const Project = Schema.Struct({
   id: ProjectId,
+  clientId: Schema.NullOr(ClientId),
   name: ProjectName,
   isBillable: Schema.Boolean,
 });
@@ -16,6 +17,7 @@ export const Project = Schema.Struct({
 export type Project = typeof Project.Type;
 
 export const ProjectPatch = Schema.Struct({
+  clientId: Schema.optionalKey(Project.fields.clientId),
   name: Schema.optionalKey(Project.fields.name),
   isBillable: Schema.optionalKey(Project.fields.isBillable),
 });
@@ -23,9 +25,5 @@ export const ProjectPatch = Schema.Struct({
 export type ProjectPatch = typeof ProjectPatch.Type;
 
 export function updateProject(project: Project, patch: ProjectPatch): Project {
-  return Project.make({
-    id: project.id,
-    name: patch.name ?? project.name,
-    isBillable: patch.isBillable ?? project.isBillable,
-  });
+  return Project.make({ ...project, ...patch });
 }

@@ -13,6 +13,14 @@ export const updateClientMutation = workspaceRpcMutation(
   AppRpcClient.mutation("v1/client/update")
 );
 
+export const archiveClientMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/client/archive")
+);
+
+export const unarchiveClientMutation = workspaceRpcMutation(
+  AppRpcClient.mutation("v1/client/unarchive")
+);
+
 export const deleteClientMutation = workspaceRpcMutation(
   AppRpcClient.mutation("v1/client/delete")
 );

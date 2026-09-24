@@ -1,15 +1,13 @@
-import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { CompletedTimeEntry } from "./completed-time-entry.ts";
+import { TimeEntryFields } from "./shared.ts";
 import type { TimeEntry } from "./time-entry.ts";
 import { isTimer } from "./time-entry.ts";
 import { Timer } from "./timer.ts";
 
 export const TimeEntryRow = Schema.Struct({
-  id: TimeEntryId,
-  workspaceMemberId: WorkspaceMemberId,
-  projectId: Schema.NullOr(ProjectId),
+  ...TimeEntryFields.fields,
   startedAt: Schema.DateTimeUtcFromDate,
   stoppedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
 });

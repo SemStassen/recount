@@ -68,3 +68,9 @@ export class InvalidTimeEntryIntervalError extends Schema.TaggedError<InvalidTim
   {},
   { httpApiStatus: 422 }
 ) {}
+
+export class ClientNotAssignableError extends Schema.TaggedError<ClientNotAssignableError>()(
+  "rpc/v1/ClientNotAssignableError",
+  {},
+  { httpApiStatus: 409 }
+) {}

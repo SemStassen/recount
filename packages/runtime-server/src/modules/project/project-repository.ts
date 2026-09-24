@@ -54,6 +54,7 @@ export const ProjectRepositoryLayer = Layer.effect(
       Request: Schema.Struct({
         projectId: ProjectId,
         values: Schema.Struct({
+          clientId: Project.fields.clientId,
           name: Project.fields.name,
           isBillable: Project.fields.isBillable,
         }),
@@ -106,6 +107,7 @@ export const ProjectRepositoryLayer = Layer.effect(
         return yield* updateProject({
           projectId: project.id,
           values: {
+            clientId: project.clientId,
             name: project.name,
             isBillable: project.isBillable,
           },

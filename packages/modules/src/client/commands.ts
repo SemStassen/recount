@@ -26,3 +26,11 @@ export const DeleteClientCommand = Schema.Struct({
 });
 
 export type DeleteClientCommand = typeof DeleteClientCommand.Type;
+
+export const ArchiveClientCommand = Schema.Struct({ id: ClientId });
+
+export type ArchiveClientCommand = typeof ArchiveClientCommand.Type;
+
+export const UnarchiveClientCommand = Schema.Struct({ id: ClientId });
+
+export type UnarchiveClientCommand = typeof UnarchiveClientCommand.Type;

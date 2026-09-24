@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#/*": "./src/*"
+    "#/*": "./src/*",
+    "#/client": "./src/client/index.ts",
+    "#/project": "./src/project/index.ts",
+    "#/time-tracking": "./src/time-tracking/index.ts"
   },
   "exports": {
     "./client": "./src/client/index.ts",
