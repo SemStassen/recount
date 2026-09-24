@@ -138,7 +138,7 @@ function RouteComponent() {
         Schema.decodeEffect(updateClientSchema)(value)
       );
 
-      const patch = changedValues({ name: client.name }, input);
+      const patch = changedValues(client, input);
 
       if (Object.keys(patch).length === 0) {
         return;

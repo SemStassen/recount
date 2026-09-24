@@ -21,10 +21,7 @@ export function timeEntryFromRow(row: TimeEntryRow): TimeEntry {
 
   const { stoppedAt } = row;
 
-  return CompletedTimeEntry.make({
-    ...row,
-    stoppedAt,
-  });
+  return CompletedTimeEntry.make({ ...row, stoppedAt });
 }
 
 export function timeEntryToRow(timeEntry: TimeEntry): TimeEntryRow {

@@ -54,10 +54,7 @@ export function CreateProjectDialog() {
       );
 
       const exit = await createProject({
-        payload: {
-          name: input.name,
-          isBillable: input.isBillable,
-        },
+        payload: input,
       });
 
       Exit.match(exit, {

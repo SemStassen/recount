@@ -101,14 +101,7 @@ function RouteComponent() {
         Schema.decodeEffect(updateProjectSchema)(value)
       );
 
-      const patch = changedValues(
-        {
-          clientId: project.clientId,
-          name: project.name,
-          isBillable: project.isBillable,
-        },
-        input
-      );
+      const patch = changedValues(project, input);
 
       if (Object.keys(patch).length === 0) {
         return;

@@ -52,9 +52,7 @@ export function CreateClientDialog() {
       );
 
       const exit = await createClient({
-        payload: {
-          name: input.name,
-        },
+        payload: input,
       });
 
       Exit.match(exit, {
