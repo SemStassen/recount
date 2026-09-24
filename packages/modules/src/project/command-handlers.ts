@@ -2,7 +2,7 @@ import { Transaction } from "@recount/kernel";
 import type { RepositoryError, TransactionError } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
-import { ClientNotFoundError, ClientRepository } from "#/client/index.ts";
+import { ClientNotFoundError, ClientRepository } from "#client";
 
 import { validateClientAssignment } from "./client-assignment.ts";
 import type {

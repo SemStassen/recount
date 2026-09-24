@@ -1,7 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps, StyleXProps } from "#/base-props.ts";
+import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import {
   colorVars,

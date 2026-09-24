@@ -5,7 +5,7 @@ import {
   AppPage,
   AppPageContent,
   AppPageHeader,
-} from "#/components/app-page.tsx";
+} from "#components/app-page.tsx";
 
 import { ThemeSelect } from "./-components/theme-select.tsx";
 

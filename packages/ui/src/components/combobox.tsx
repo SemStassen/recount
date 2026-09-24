@@ -1,7 +1,7 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps } from "#/base-props.ts";
+import type { BaseProps } from "#base-props.ts";
 
 import {
   boxShadowVars,

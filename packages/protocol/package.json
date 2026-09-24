@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#/*": "./src/*"
+    "#*": "./src/*"
   },
   "exports": {
     "./rpc/v1": "./src/rpc/v1/index.ts",

@@ -8,7 +8,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { useAppPlatform } from "#/platform/app-platform.tsx";
+import { useAppPlatform } from "#platform/app-platform.tsx";
 
 import { TrackerControls } from "./-components/tracker-controls.tsx";
 

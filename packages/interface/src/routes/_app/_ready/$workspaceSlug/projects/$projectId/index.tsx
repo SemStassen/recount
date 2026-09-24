@@ -16,20 +16,20 @@ import {
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/unstable/reactivity";
 
-import { getProjectQuery, updateProjectMutation } from "#/atoms/projects.ts";
-import { appAtomRegistry } from "#/atoms/registry.ts";
-import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
-import { useAppForm } from "#/components/app-form.tsx";
+import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
+import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
   AppPageBreadcrumbs,
   AppPageHeader,
   AppPageActions,
-} from "#/components/app-page.tsx";
-import { deleteProjectDialogHandle } from "#/features/project/delete-project-dialog.tsx";
-import { appRuntime } from "#/lib/services/runtime.ts";
-import { changedValues } from "#/lib/utils/changed-values.ts";
+} from "#components/app-page.tsx";
+import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
+import { appRuntime } from "#lib/services/runtime.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
 
 const updateProjectSchema = Schema.Struct({
   name: ProjectName,

@@ -1,6 +1,6 @@
 import { Form as FormPrimitive } from "@base-ui/react/form";
 
-import type { BaseProps } from "#/base-props.ts";
+import type { BaseProps } from "#base-props.ts";
 
 type FormProps = BaseProps<FormPrimitive.Props>;
 

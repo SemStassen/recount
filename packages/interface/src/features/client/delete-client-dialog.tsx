@@ -12,8 +12,8 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { deleteClientMutation } from "#/atoms/clients.ts";
-import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
+import { deleteClientMutation } from "#atoms/clients.ts";
+import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
 
 export const deleteClientDialogHandle = DialogCreateHandle<ClientId>();
 

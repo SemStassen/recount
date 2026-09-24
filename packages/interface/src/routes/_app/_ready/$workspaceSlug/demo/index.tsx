@@ -5,7 +5,7 @@ import {
   AppPage,
   AppPageContent,
   AppPageHeader,
-} from "#/components/app-page.tsx";
+} from "#components/app-page.tsx";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/demo/")({
   component: RouteComponent,

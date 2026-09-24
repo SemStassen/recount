@@ -4,8 +4,8 @@ import { Icons } from "@recount/ui/icons";
 import { Link } from "@tanstack/react-router";
 import type { Array, DateTime } from "effect";
 
-import { createAppColumnHelper, useAppTable } from "#/components/app-table.tsx";
-import { deleteClientDialogHandle } from "#/features/client/delete-client-dialog.tsx";
+import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 
 interface Client {
   id: ClientId;

@@ -19,16 +19,16 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
-import { nowSecondsAtom } from "#/atoms/clock.ts";
+import { nowSecondsAtom } from "#atoms/clock.ts";
 import {
   activeTimerQuery,
   startTimerMutation,
   stopTimerMutation,
-} from "#/atoms/time-tracking.ts";
+} from "#atoms/time-tracking.ts";
 import {
   useWorkspaceAtomValue,
   useWorkspaceAtomSet,
-} from "#/atoms/workspace-scope.tsx";
+} from "#atoms/workspace-scope.tsx";
 
 const formatDuration = (seconds: number) => {
   const hours = Math.floor(seconds / 3600);

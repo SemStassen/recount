@@ -1,4 +1,4 @@
-import { AppRpcClient, voidPayload } from "#/lib/services/rpc-client.ts";
+import { AppRpcClient, voidPayload } from "#lib/services/rpc-client.ts";
 
 export const listWorkspacesQuery = AppRpcClient.query(
   "v1/workspace/list",

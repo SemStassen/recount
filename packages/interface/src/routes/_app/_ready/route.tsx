@@ -2,9 +2,9 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Array } from "effect";
 import { AtomRegistry } from "effect/unstable/reactivity";
 
-import { appAtomRegistry } from "#/atoms/registry.ts";
-import { listWorkspacesQuery } from "#/atoms/workspaces.ts";
-import { appRuntime } from "#/lib/services/runtime.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
+import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { appRuntime } from "#lib/services/runtime.ts";
 
 export const Route = createFileRoute("/_app/_ready")({
   beforeLoad: async ({ context: { auth } }) => {

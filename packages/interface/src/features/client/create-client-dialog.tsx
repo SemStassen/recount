@@ -15,10 +15,10 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { createClientMutation } from "#/atoms/clients.ts";
-import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
-import { useAppForm } from "#/components/app-form.tsx";
-import { appRuntime } from "#/lib/services/runtime.ts";
+import { createClientMutation } from "#atoms/clients.ts";
+import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import { useAppForm } from "#components/app-form.tsx";
+import { appRuntime } from "#lib/services/runtime.ts";
 
 const workspaceRoute = getRouteApi("/_app/_ready/$workspaceSlug");
 

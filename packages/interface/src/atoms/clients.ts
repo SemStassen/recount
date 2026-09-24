@@ -1,7 +1,7 @@
 import type { ClientId, WorkspaceId } from "@recount/kernel";
 
-import { AppRpcClient, voidPayload } from "#/lib/services/rpc-client.ts";
-import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
+import { AppRpcClient, voidPayload } from "#lib/services/rpc-client.ts";
+import { workspaceRpc } from "#lib/services/workspace-rpc.ts";
 
 import { workspaceRpcMutation } from "./workspace-rpc-mutation.ts";
 

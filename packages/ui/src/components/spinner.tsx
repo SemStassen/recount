@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps } from "#/base-props.ts";
+import type { BaseProps } from "#base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
 import { colorVars } from "../tokens.stylex.ts";
