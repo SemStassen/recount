@@ -1,10 +1,10 @@
 import { Database, clientsTable } from "@recount/db";
 import { RepositoryError, WorkspaceActor } from "@recount/kernel";
+import { ClientNotFoundError } from "@recount/modules/client";
 import {
-  ClientNotFoundError,
   ClientRepository,
   ClientRow,
-} from "@recount/modules/client";
+} from "@recount/modules/client/composition";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";

@@ -4,8 +4,6 @@ export { Project, ProjectName, ProjectPatch } from "./project.ts";
 
 export * from "./project-errors.ts";
 
-export { ProjectRepository } from "./project-repository.ts";
-
 export {
   CreateProjectCommand,
   UpdateProjectCommand,

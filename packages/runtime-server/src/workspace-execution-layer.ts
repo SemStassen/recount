@@ -1,20 +1,20 @@
-import { ClientCommandHandlers } from "@recount/modules/client";
-import { ProjectCommandHandlers } from "@recount/modules/project";
-import { TimeTrackingCommandHandlers } from "@recount/modules/time-tracking";
+import { ClientCommandHandlers } from "@recount/modules/client/composition";
+import { ProjectCommandHandlers } from "@recount/modules/project/composition";
+import { TimeTrackingCommandHandlers } from "@recount/modules/time-tracking/composition";
 import { Layer } from "effect";
 
-import { ClientQueries, ClientRepositoryLayer } from "#modules/client";
-import { ProjectQueries, ProjectRepositoryLayer } from "#modules/project";
-import {
-  TimeTrackingQueries,
-  TimeEntryRepositoryLayer,
-} from "#modules/time-tracking";
+import { ClientQueries } from "#modules/client";
+import { ProjectQueries } from "#modules/project";
+import { TimeTrackingQueries } from "#modules/time-tracking";
 
+import { ClientRepositoryLayer } from "./modules/client/client-repository.ts";
 import { IntegrationOperations } from "./modules/integrations/integration-operations.ts";
 import { IntegrationQueries } from "./modules/integrations/integration-queries.ts";
 import { IntegrationRepository } from "./modules/integrations/integration-repository.ts";
 import { LinearApiClient } from "./modules/integrations/providers/linear/linear-api-client.ts";
 import { LinearProvider } from "./modules/integrations/providers/linear/linear-provider.ts";
+import { ProjectRepositoryLayer } from "./modules/project/project-repository.ts";
+import { TimeEntryRepositoryLayer } from "./modules/time-tracking/time-entry-repository.ts";
 
 const repositoriesLayer = Layer.mergeAll(
   ClientRepositoryLayer,
