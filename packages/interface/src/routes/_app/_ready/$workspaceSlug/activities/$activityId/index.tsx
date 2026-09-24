@@ -138,7 +138,7 @@ function RouteComponent() {
         Schema.decodeEffect(updateActivitySchema)(value)
       );
 
-      const patch = changedValues({ name: activity.name }, input);
+      const patch = changedValues(activity, input);
 
       if (Object.keys(patch).length === 0) {
         return;

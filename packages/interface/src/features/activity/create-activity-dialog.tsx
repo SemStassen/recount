@@ -52,9 +52,7 @@ export function CreateActivityDialog() {
       );
 
       const exit = await createActivity({
-        payload: {
-          name: input.name,
-        },
+        payload: input,
       });
 
       Exit.match(exit, {

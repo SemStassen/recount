@@ -17,9 +17,8 @@ export type UserUpdate = typeof UserUpdate.Type;
 
 export function createUser(data: UserCreate): User {
   return User.make({
+    ...data,
     id: UserId.make(generateUUID()),
-    fullName: data.fullName,
-    email: data.email,
     emailVerified: false,
   });
 }
