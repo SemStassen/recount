@@ -24,7 +24,7 @@ export const projectsTable = pgTable(
       .notNull(),
     clientId: uuid("client_id").references(() => clientsTable.id, {
       name: "projects_client_id_fkey",
-      onDelete: "set null",
+      onDelete: "restrict",
     }),
     // Columns
     name: text("name").notNull(),

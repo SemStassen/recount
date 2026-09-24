@@ -37,6 +37,7 @@ export const createCompletedTimeEntry = (
 
 export const CompletedTimeEntryPatch = Schema.Struct({
   projectId: Schema.optionalKey(CompletedTimeEntry.fields.projectId),
+  activityId: Schema.optionalKey(CompletedTimeEntry.fields.activityId),
   startedAt: Schema.optionalKey(CompletedTimeEntry.fields.startedAt),
   stoppedAt: Schema.optionalKey(CompletedTimeEntry.fields.stoppedAt),
 });

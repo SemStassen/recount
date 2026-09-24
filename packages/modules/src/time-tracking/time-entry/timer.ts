@@ -21,6 +21,7 @@ export function stopTimer(
     id: timer.id,
     workspaceMemberId: timer.workspaceMemberId,
     projectId: timer.projectId,
+    activityId: timer.activityId,
     startedAt: timer.startedAt,
     stoppedAt,
   });

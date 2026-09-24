@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import { activitiesTable } from "./activity.ts";
 import { projectsTable } from "./project.ts";
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
@@ -26,6 +27,7 @@ export const timeEntriesTable = pgTable(
       .notNull(),
     workspaceMemberId: uuid("workspace_member_id").notNull(),
     projectId: uuid("project_id"),
+    activityId: uuid("activity_id"),
     // Columns
     startedAt: timestamp("started_at", {
       withTimezone: true,
@@ -43,6 +45,11 @@ export const timeEntriesTable = pgTable(
       name: "time_entries_project_id_workspace_id_fkey",
       columns: [table.projectId, table.workspaceId],
       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
+    }).onDelete("no action"),
+    foreignKey({
+      name: "time_entries_activity_id_workspace_id_fkey",
+      columns: [table.activityId, table.workspaceId],
+      foreignColumns: [activitiesTable.id, activitiesTable.workspaceId],
     }).onDelete("no action"),
     // Cross-tenant workspace member reference.
     foreignKey({

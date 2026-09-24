@@ -1,0 +1,3 @@
+ALTER TABLE "time_entries" ADD COLUMN "activity_id" uuid;--> statement-breakpoint
+ALTER TABLE "time_entries" ADD CONSTRAINT "time_entries_activity_id_workspace_id_fkey" FOREIGN KEY ("activity_id","workspace_id") REFERENCES "activities"("id","workspace_id");--> statement-breakpoint
+ALTER TABLE "projects" DROP CONSTRAINT "projects_client_id_fkey", ADD CONSTRAINT "projects_client_id_fkey" FOREIGN KEY ("client_id") REFERENCES "clients"("id") ON DELETE RESTRICT;

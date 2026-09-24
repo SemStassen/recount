@@ -81,6 +81,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
           .update(timeEntriesTable)
           .set({
             projectId: timeEntry.projectId,
+            activityId: timeEntry.activityId,
             startedAt: timeEntry.startedAt,
             stoppedAt: timeEntry.stoppedAt,
           })
