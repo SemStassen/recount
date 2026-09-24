@@ -18,8 +18,8 @@ import {
   listTimeEntriesQuery,
 } from "#atoms/time-tracking.ts";
 import {
-  useWorkspaceAtomValue,
   useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
 } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {

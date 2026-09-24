@@ -7,21 +7,17 @@ import { a11yStyles } from "@recount/ui/styles.stylex";
 import { spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import {
-  createFileRoute,
-  Link,
-  notFound,
-  useRouter,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
-import { AtomRegistry, AsyncResult } from "effect/unstable/reactivity";
+import { AsyncResult, AtomRegistry } from "effect/unstable/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import {
-  useWorkspaceAtomValue,
   useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
+  useWorkspaceAtomSuspense,
 } from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -73,8 +69,11 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const router = useRouter();
-  const { project } = Route.useLoaderData();
+  const { projectId } = Route.useParams();
+
+  const project = useWorkspaceAtomSuspense((workspaceId) =>
+    getProjectQuery(workspaceId, projectId)
+  );
 
   const clients = useWorkspaceAtomValue(listClientsQuery).pipe(
     AsyncResult.getOrElse(() => [])
@@ -124,7 +123,7 @@ function RouteComponent() {
 
       Exit.match(exit, {
         onSuccess: () => {
-          void router.invalidate({ sync: true });
+          console.log("Update project success");
         },
         onFailure: () => {
           console.error("Update project failure");
@@ -178,7 +177,10 @@ function RouteComponent() {
               <field.Select
                 label={{ children: "Client" }}
                 select={{
-                  items: clients.map((c) => ({ label: c.name, value: c.id })),
+                  items: [
+                    { label: "No client", value: null },
+                    ...clients.map((c) => ({ label: c.name, value: c.id })),
+                  ],
                 }}
               />
             )}

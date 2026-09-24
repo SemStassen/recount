@@ -48,6 +48,7 @@ export function Timer() {
   );
 
   const startTimer = useWorkspaceAtomSet(startTimerMutation);
+
   const stopTimer = useWorkspaceAtomSet(stopTimerMutation);
 
   const durationSeconds = timer
