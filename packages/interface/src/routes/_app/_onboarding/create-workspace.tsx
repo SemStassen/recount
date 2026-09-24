@@ -38,11 +38,13 @@ function RouteComponent() {
     mode: "promiseExit",
   });
 
+  const defaultValues: typeof createWorkspaceSchema.Encoded = {
+    name: "",
+    slug: "",
+  };
+
   const form = useAppForm({
-    defaultValues: {
-      name: "",
-      slug: "",
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(createWorkspaceSchema),

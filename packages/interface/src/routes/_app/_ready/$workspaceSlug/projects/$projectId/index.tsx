@@ -1,5 +1,5 @@
 import { ProjectId } from "@recount/kernel";
-import { ProjectName } from "@recount/modules/project";
+import { Project } from "@recount/modules/project";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -14,11 +14,15 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
-import { AtomRegistry } from "effect/unstable/reactivity";
+import { AtomRegistry, AsyncResult } from "effect/unstable/reactivity";
 
+import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import {
+  useWorkspaceAtomValue,
+  useWorkspaceAtomSet,
+} from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
@@ -32,8 +36,9 @@ import { appRuntime } from "#lib/services/runtime.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 
 const updateProjectSchema = Schema.Struct({
-  name: ProjectName,
-  isBillable: Schema.Boolean,
+  clientId: Project.fields.clientId,
+  name: Project.fields.name,
+  isBillable: Project.fields.isBillable,
 });
 
 export const Route = createFileRoute(
@@ -69,19 +74,25 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const router = useRouter();
-  const { workspaceSlug } = Route.useParams();
   const { project } = Route.useLoaderData();
+
+  const clients = useWorkspaceAtomValue(listClientsQuery).pipe(
+    AsyncResult.getOrElse(() => [])
+  );
 
   const updateProject = useWorkspaceAtomSet(updateProjectMutation, {
     mode: "promiseExit",
   });
 
+  const defaultValues: typeof updateProjectSchema.Encoded = {
+    clientId: project.clientId,
+    name: project.name,
+    isBillable: project.isBillable,
+  };
+
   const form = useAppForm({
     formId: "update-project",
-    defaultValues: {
-      name: project.name,
-      isBillable: project.isBillable,
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(updateProjectSchema),
@@ -92,7 +103,11 @@ function RouteComponent() {
       );
 
       const patch = changedValues(
-        { name: project.name, isBillable: project.isBillable },
+        {
+          clientId: project.clientId,
+          name: project.name,
+          isBillable: project.isBillable,
+        },
         input
       );
 
@@ -122,7 +137,7 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageBreadcrumbs>
-          <Link to="/$workspaceSlug/projects" params={{ workspaceSlug }}>
+          <Link from="/$workspaceSlug" to="/$workspaceSlug/projects">
             Projects
           </Link>
           <span aria-hidden="true">›</span>
@@ -154,6 +169,17 @@ function RouteComponent() {
               <field.Input
                 label={{ children: "Name", xstyle: a11yStyles.visuallyHidden }}
                 input={{ type: "text", size: "xl", variant: "ghost" }}
+              />
+            )}
+          />
+          <form.AppField
+            name="clientId"
+            children={(field) => (
+              <field.Select
+                label={{ children: "Client" }}
+                select={{
+                  items: clients.map((c) => ({ label: c.name, value: c.id })),
+                }}
               />
             )}
           />

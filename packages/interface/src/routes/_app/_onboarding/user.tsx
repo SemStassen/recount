@@ -23,10 +23,12 @@ const updateUserSchema = Schema.Struct({
 });
 
 function RouteComponent() {
+  const defaultValues: typeof updateUserSchema.Encoded = {
+    fullName: "",
+  };
+
   const form = useAppForm({
-    defaultValues: {
-      fullName: "",
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(updateUserSchema),

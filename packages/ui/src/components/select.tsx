@@ -84,9 +84,14 @@ const styles = stylex.create({
   },
 });
 
-export type SelectProps<Value> = BaseProps<SelectPrimitive.Root.Props<Value>>;
+export type SelectProps<
+  Value,
+  Multiple extends boolean | undefined = false,
+> = BaseProps<SelectPrimitive.Root.Props<Value, Multiple>>;
 
-export function Select<Value>(props: SelectProps<Value>) {
+export function Select<Value, Multiple extends boolean | undefined = false>(
+  props: SelectProps<Value, Multiple>
+) {
   return <SelectPrimitive.Root {...props} />;
 }
 

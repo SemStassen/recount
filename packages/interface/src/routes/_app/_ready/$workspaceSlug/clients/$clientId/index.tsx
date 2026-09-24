@@ -1,5 +1,5 @@
 import { ClientId } from "@recount/kernel";
-import { ClientName } from "@recount/modules/client";
+import { Client } from "@recount/modules/client";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -16,7 +16,12 @@ import {
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/unstable/reactivity";
 
-import { getClientQuery, updateClientMutation } from "#atoms/clients.ts";
+import {
+  archiveClientMutation,
+  getClientQuery,
+  unarchiveClientMutation,
+  updateClientMutation,
+} from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -32,7 +37,7 @@ import { appRuntime } from "#lib/services/runtime.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 
 const updateClientSchema = Schema.Struct({
-  name: ClientName,
+  name: Client.fields.name,
 });
 
 export const Route = createFileRoute(
@@ -68,18 +73,61 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const router = useRouter();
-  const { workspaceSlug } = Route.useParams();
   const { client } = Route.useLoaderData();
 
   const updateClient = useWorkspaceAtomSet(updateClientMutation, {
     mode: "promiseExit",
   });
 
+  const archiveClient = useWorkspaceAtomSet(archiveClientMutation, {
+    mode: "promiseExit",
+  });
+
+  const unarchiveClient = useWorkspaceAtomSet(unarchiveClientMutation, {
+    mode: "promiseExit",
+  });
+
+  const handleArchiveClient = async () => {
+    const exit = await archiveClient({
+      payload: {
+        id: client.id,
+      },
+    });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        void router.invalidate({ sync: true });
+      },
+      onFailure: () => {
+        console.error("Archive client failure");
+      },
+    });
+  };
+
+  const handleUnarchiveClient = async () => {
+    const exit = await unarchiveClient({
+      payload: {
+        id: client.id,
+      },
+    });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        void router.invalidate({ sync: true });
+      },
+      onFailure: () => {
+        console.error("Unarchive client failure");
+      },
+    });
+  };
+
+  const defaultValues: typeof updateClientSchema.Encoded = {
+    name: client.name,
+  };
+
   const form = useAppForm({
     formId: "update-client",
-    defaultValues: {
-      name: client.name,
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(updateClientSchema),
@@ -117,13 +165,24 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageBreadcrumbs>
-          <Link to="/$workspaceSlug/clients" params={{ workspaceSlug }}>
+          <Link from="/$workspaceSlug" to="/$workspaceSlug/clients">
             Clients
           </Link>
           <span aria-hidden="true">›</span>
           <span aria-current="page">{client.name}</span>
         </AppPageBreadcrumbs>
         <AppPageActions>
+          {client.archivedAt ? (
+            <Button variant="ghost" onClick={handleUnarchiveClient}>
+              <Icons.Unarchive />
+              Unarchive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleArchiveClient}>
+              <Icons.Archive />
+              Archive
+            </Button>
+          )}
           <Button
             variant="ghost"
             onClick={() => {
