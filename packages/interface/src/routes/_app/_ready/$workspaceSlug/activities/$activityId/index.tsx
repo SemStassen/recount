@@ -1,0 +1,230 @@
+import { ActivityId } from "@recount/kernel";
+import { Activity } from "@recount/modules/activity";
+import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
+import { Icons } from "@recount/ui/icons";
+import { a11yStyles } from "@recount/ui/styles.stylex";
+import { spacingVars } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { Effect, Exit, Option, Schema } from "effect";
+import { AtomRegistry } from "effect/unstable/reactivity";
+
+import {
+  archiveActivityMutation,
+  getActivityQuery,
+  unarchiveActivityMutation,
+  updateActivityMutation,
+} from "#atoms/activities.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomSuspense,
+} from "#atoms/workspace-scope.tsx";
+import { useAppForm } from "#components/app-form.tsx";
+import {
+  AppPage,
+  AppPageContent,
+  AppPageBreadcrumbs,
+  AppPageHeader,
+  AppPageActions,
+} from "#components/app-page.tsx";
+import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
+import { appRuntime } from "#lib/services/runtime.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
+
+const updateActivitySchema = Schema.Struct({
+  name: Activity.fields.name,
+});
+
+export const Route = createFileRoute(
+  "/_app/_ready/$workspaceSlug/activities/$activityId/"
+)({
+  params: {
+    parse: (params) =>
+      Schema.decodeOption(Schema.Struct({ activityId: ActivityId }))(
+        params
+      ).pipe(Option.getOrThrowWith(() => notFound())),
+  },
+  loader: async ({ context: { workspace }, params }) => {
+    const activity = await appRuntime.runPromise(
+      AtomRegistry.getResult(
+        appAtomRegistry,
+        getActivityQuery(workspace.id, { id: params.activityId })
+      ).pipe(
+        Effect.catchTag("rpc/v1/ActivityNotFoundError", () =>
+          Effect.succeed(null)
+        )
+      )
+    );
+
+    if (activity === null) {
+      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router notFound is intentionally thrown. */
+      throw notFound();
+    }
+
+    return { activity };
+  },
+  component: RouteComponent,
+});
+
+function RouteComponent() {
+  const { activityId } = Route.useParams();
+
+  const activity = useWorkspaceAtomSuspense((workspaceId) =>
+    getActivityQuery(workspaceId, { id: activityId })
+  );
+
+  const updateActivity = useWorkspaceAtomSet(updateActivityMutation, {
+    mode: "promiseExit",
+  });
+
+  const archiveActivity = useWorkspaceAtomSet(archiveActivityMutation, {
+    mode: "promiseExit",
+  });
+
+  const unarchiveActivity = useWorkspaceAtomSet(unarchiveActivityMutation, {
+    mode: "promiseExit",
+  });
+
+  const handleArchiveActivity = async () => {
+    const exit = await archiveActivity({
+      payload: {
+        id: activity.id,
+      },
+    });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        console.log("Archive activity success");
+      },
+      onFailure: () => {
+        console.error("Archive activity failure");
+      },
+    });
+  };
+
+  const handleUnarchiveActivity = async () => {
+    const exit = await unarchiveActivity({
+      payload: {
+        id: activity.id,
+      },
+    });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        console.log("Unarchive activity success");
+      },
+      onFailure: () => {
+        console.error("Unarchive activity failure");
+      },
+    });
+  };
+
+  const defaultValues: typeof updateActivitySchema.Encoded = {
+    name: activity.name,
+  };
+
+  const form = useAppForm({
+    formId: "update-activity",
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(updateActivitySchema),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(updateActivitySchema)(value)
+      );
+
+      const patch = changedValues({ name: activity.name }, input);
+
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const exit = await updateActivity({
+        payload: {
+          id: activity.id,
+          patch,
+        },
+      });
+
+      Exit.match(exit, {
+        onSuccess: () => {
+          console.log("Update activity success");
+        },
+        onFailure: () => {
+          console.error("Update activity failure");
+        },
+      });
+    },
+  });
+
+  return (
+    <AppPage>
+      <AppPageHeader>
+        <AppPageBreadcrumbs>
+          <Link from="/$workspaceSlug" to="/$workspaceSlug/activities">
+            Activities
+          </Link>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{activity.name}</span>
+        </AppPageBreadcrumbs>
+        <AppPageActions>
+          {activity.archivedAt ? (
+            <Button variant="ghost" onClick={handleUnarchiveActivity}>
+              <Icons.Unarchive />
+              Unarchive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleArchiveActivity}>
+              <Icons.Archive />
+              Archive
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            onClick={() => {
+              deleteActivityDialogHandle.openWithPayload(activity.id);
+            }}
+          >
+            <Icons.Delete />
+            Delete
+          </Button>
+        </AppPageActions>
+      </AppPageHeader>
+      <AppPageContent size="container">
+        <Form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+          {...stylex.props(styles.form)}
+        >
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Name", xstyle: a11yStyles.visuallyHidden }}
+                input={{ type: "text", size: "xl", variant: "ghost" }}
+              />
+            )}
+          />
+          <Button type="submit" variant="primary">
+            Update activity
+          </Button>
+        </Form>
+      </AppPageContent>
+    </AppPage>
+  );
+}
+
+const styles = stylex.create({
+  form: {
+    gap: spacingVars[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+});

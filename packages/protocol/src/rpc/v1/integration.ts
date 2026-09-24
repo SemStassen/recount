@@ -6,7 +6,7 @@ import { Rpc, RpcGroup } from "effect/unstable/rpc";
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const IntegrationSummary = Schema.Struct({
+export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
   provider: Schema.Literal("linear"),
 }).annotate({ identifier: "RpcV1IntegrationSummary" });

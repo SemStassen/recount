@@ -1,19 +1,13 @@
-import type { ClientId } from "@recount/kernel";
+import type { Client } from "@recount/modules/client";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Link } from "@tanstack/react-router";
-import type { Array, DateTime } from "effect";
+import type { Array } from "effect";
 
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 
-interface Client {
-  id: ClientId;
-  name: string;
-  archivedAt: DateTime.Utc | null;
-}
-
-const handleOpenDeleteClientDialog = (id: ClientId) => {
+const handleOpenDeleteClientDialog = (id: Client["id"]) => {
   deleteClientDialogHandle.openWithPayload(id);
 };
 

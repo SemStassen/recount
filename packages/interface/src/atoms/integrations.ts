@@ -1,23 +1,20 @@
-import type { WorkspaceId } from "@recount/kernel";
+import { IntegrationSummary } from "@recount/protocol/rpc/v1";
+import { Schema } from "effect";
 
-import { AppRpcClient, voidPayload } from "#lib/services/rpc-client.ts";
-import { workspaceRpc } from "#lib/services/workspace-rpc.ts";
+import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
-import { workspaceRpcMutation } from "./workspace-rpc-mutation.ts";
+import { workspaceQuery, workspaceMutation } from "./workspace-rpc.ts";
 
-export const createIntegrationMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/integration/create")
+export const createIntegrationMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/integration/create"),
+  { schema: IntegrationSummary }
 );
 
-export const deleteIntegrationMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/integration/delete")
+export const deleteIntegrationMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/integration/delete"),
+  { schema: Schema.Void }
 );
 
-export const listIntegrationsQuery = (workspaceId: WorkspaceId) => {
-  const rpc = workspaceRpc(workspaceId);
-
-  return AppRpcClient.query("v1/integration/list", voidPayload, {
-    headers: rpc.headers,
-    reactivityKeys: rpc.reactivityKeys([]),
-  });
-};
+export const listIntegrationsQuery = workspaceQuery("v1/integration/list", {
+  schema: Schema.Array(IntegrationSummary),
+});

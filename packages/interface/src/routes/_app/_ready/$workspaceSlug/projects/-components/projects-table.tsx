@@ -1,4 +1,4 @@
-import type { ProjectId } from "@recount/kernel";
+import type { Project } from "@recount/modules/project";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Link } from "@tanstack/react-router";
@@ -7,13 +7,7 @@ import type { Array } from "effect";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 
-interface Project {
-  id: ProjectId;
-  name: string;
-  isBillable: boolean;
-}
-
-const handleOpenDeleteProjectDialog = (id: ProjectId) => {
+const handleOpenDeleteProjectDialog = (id: Project["id"]) => {
   deleteProjectDialogHandle.openWithPayload(id);
 };
 
