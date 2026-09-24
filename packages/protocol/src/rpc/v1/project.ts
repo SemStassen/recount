@@ -1,13 +1,18 @@
-import { ProjectId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
 
-import { ProjectNotFoundError } from "./errors.ts";
+import {
+  ClientNotAssignableError,
+  ClientNotFoundError,
+  ProjectNotFoundError,
+} from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Project = Schema.Struct({
   id: ProjectId,
+  clientId: Schema.NullOr(ClientId),
   name: Schema.String,
   isBillable: Schema.Boolean,
 }).annotate({ identifier: "RpcV1Project" });
@@ -16,11 +21,14 @@ export class ProjectRpcs extends RpcGroup.make(
   Rpc.make("v1/project/create", {
     payload: Schema.Struct({
       id: Schema.optionalKey(ProjectId),
+      clientId: Schema.optionalKey(Schema.NullOr(ClientId)),
       name: Schema.String,
       isBillable: Schema.optionalKey(Schema.Boolean),
     }),
     success: Project,
     error: Schema.Union([
+      ClientNotFoundError,
+      ClientNotAssignableError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
@@ -29,12 +37,15 @@ export class ProjectRpcs extends RpcGroup.make(
     payload: Schema.Struct({
       id: ProjectId,
       patch: Schema.Struct({
+        clientId: Schema.optionalKey(Schema.NullOr(ClientId)),
         name: Schema.optionalKey(Schema.String),
         isBillable: Schema.optionalKey(Schema.Boolean),
       }),
     }),
     success: Project,
     error: Schema.Union([
+      ClientNotFoundError,
+      ClientNotAssignableError,
       ProjectNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

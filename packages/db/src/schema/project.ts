@@ -8,6 +8,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import { clientsTable } from "./client.ts";
 import { workspacesTable } from "./workspace.ts";
 
 export const projectsTable = pgTable(
@@ -21,6 +22,10 @@ export const projectsTable = pgTable(
         onDelete: "cascade",
       })
       .notNull(),
+    clientId: uuid("client_id").references(() => clientsTable.id, {
+      name: "projects_client_id_fkey",
+      onDelete: "set null",
+    }),
     // Columns
     name: text("name").notNull(),
     isBillable: boolean("is_billable").default(false).notNull(),

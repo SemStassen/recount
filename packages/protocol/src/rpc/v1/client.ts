@@ -9,6 +9,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 const Client = Schema.Struct({
   id: ClientId,
   name: Schema.String,
+  archivedAt: Schema.NullOr(Schema.DateTimeUtc),
 }).annotate({ identifier: "RpcV1Client" });
 
 export class ClientRpcs extends RpcGroup.make(
@@ -30,6 +31,24 @@ export class ClientRpcs extends RpcGroup.make(
         name: Schema.optionalKey(Schema.String),
       }),
     }),
+    success: Client,
+    error: Schema.Union([
+      ClientNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/client/archive", {
+    payload: Schema.Struct({ id: ClientId }),
+    success: Client,
+    error: Schema.Union([
+      ClientNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/client/unarchive", {
+    payload: Schema.Struct({ id: ClientId }),
     success: Client,
     error: Schema.Union([
       ClientNotFoundError,

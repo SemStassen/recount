@@ -9,6 +9,9 @@ export const CreateProjectCommand = Schema.Struct({
       Effect.sync(() => ProjectId.make(generateUUID()))
     )
   ),
+  clientId: Project.fields.clientId.pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
   name: Project.fields.name,
   isBillable: Project.fields.isBillable.pipe(
     Schema.withConstructorDefault(Effect.succeed(false))

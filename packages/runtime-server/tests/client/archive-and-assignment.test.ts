@@ -1,0 +1,264 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Database, clientsTable, workspacesTable } from "@recount/db";
+import { pgliteDatabaseLayer } from "@recount/db/testing/pglite";
+import {
+  ClientId,
+  WorkspaceActor,
+  WorkspaceId,
+  WorkspaceMemberId,
+  generateUUID,
+} from "@recount/kernel";
+import {
+  ArchiveClientCommand,
+  ClientCommandHandlers,
+  ClientName,
+  ClientNotFoundError,
+  CreateClientCommand,
+  UnarchiveClientCommand,
+} from "@recount/modules/client";
+import {
+  ClientNotAssignableError,
+  CreateProjectCommand,
+  ProjectCommandHandlers,
+  ProjectName,
+  UpdateProjectCommand,
+} from "@recount/modules/project";
+import { DateTime, Effect, Layer } from "effect";
+import { TestClock } from "effect/testing";
+
+import { ClientQueries } from "../../src/modules/client/client-queries.ts";
+import { ClientRepositoryLayer } from "../../src/modules/client/client-repository.ts";
+import { ProjectQueries } from "../../src/modules/project/project-queries.ts";
+import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.ts";
+
+const workspaceId = WorkspaceId.make(generateUUID());
+
+const otherWorkspaceId = WorkspaceId.make(generateUUID());
+
+const workspaceLayer = Layer.succeed(
+  WorkspaceActor,
+  WorkspaceActor.of({
+    workspaceId,
+    workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
+    role: "owner",
+  })
+);
+
+const testLayer = Layer.mergeAll(
+  ClientCommandHandlers.layer,
+  ProjectCommandHandlers.layer,
+  ClientQueries.layer,
+  ProjectQueries.layer
+).pipe(
+  Layer.provide(Layer.mergeAll(ClientRepositoryLayer, ProjectRepositoryLayer)),
+  Layer.provide(workspaceLayer),
+  Layer.provideMerge(pgliteDatabaseLayer())
+);
+
+const setup = Effect.gen(function* () {
+  const database = yield* Database;
+  yield* database.drizzle
+    .insert(workspacesTable)
+    .values([
+      { id: workspaceId, name: "Our workspace", slug: "ours" },
+      { id: otherWorkspaceId, name: "Other workspace", slug: "theirs" },
+    ])
+    .execute();
+  const clients = yield* ClientCommandHandlers;
+  const projects = yield* ProjectCommandHandlers;
+
+  const client = yield* clients.create(
+    yield* CreateClientCommand.makeEffect({ name: ClientName.make("Acme") })
+  );
+
+  return { database, clients, projects, client };
+});
+
+describe("client archival and project assignment", () => {
+  it.effect(
+    "persists archive/unarchive, preserves the first archive time, and exposes archived clients in reads",
+    () =>
+      Effect.gen(function* () {
+        const { clients, client } = yield* setup;
+        const queries = yield* ClientQueries;
+        assert.isNull(client.archivedAt);
+
+        const archived = yield* clients.archive(
+          yield* ArchiveClientCommand.makeEffect({ id: client.id })
+        );
+
+        assert.isNotNull(archived.archivedAt);
+
+        yield* TestClock.adjust("1 minute");
+
+        const repeated = yield* clients.archive(
+          yield* ArchiveClientCommand.makeEffect({ id: client.id })
+        );
+
+        assert.deepStrictEqual(repeated.archivedAt, archived.archivedAt);
+        assert.deepStrictEqual(
+          (yield* queries.get(client.id)).archivedAt,
+          archived.archivedAt
+        );
+        assert.deepStrictEqual(
+          (yield* queries.list()).map((entry) => entry.id),
+          [client.id]
+        );
+
+        const unarchived = yield* clients.unarchive(
+          yield* UnarchiveClientCommand.makeEffect({ id: client.id })
+        );
+
+        assert.isNull(unarchived.archivedAt);
+        assert.isNull((yield* queries.get(client.id)).archivedAt);
+        assert.isNull(
+          (yield* clients.unarchive(
+            yield* UnarchiveClientCommand.makeEffect({ id: client.id })
+          )).archivedAt
+        );
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "rejects new archived-client assignments, preserves existing links, and permits reassignment after unarchive",
+    () =>
+      Effect.gen(function* () {
+        const { clients, projects, client } = yield* setup;
+        const queries = yield* ProjectQueries;
+
+        const linked = yield* projects.create(
+          yield* CreateProjectCommand.makeEffect({
+            name: ProjectName.make("Linked"),
+            clientId: client.id,
+          })
+        );
+
+        const unlinked = yield* projects.create(
+          yield* CreateProjectCommand.makeEffect({
+            name: ProjectName.make("Unlinked"),
+          })
+        );
+
+        yield* clients.archive(
+          yield* ArchiveClientCommand.makeEffect({ id: client.id })
+        );
+
+        const rejectedCreate = yield* projects
+          .create(
+            yield* CreateProjectCommand.makeEffect({
+              name: ProjectName.make("Rejected"),
+              clientId: client.id,
+            })
+          )
+          .pipe(Effect.flip);
+
+        assert.deepStrictEqual(
+          rejectedCreate,
+          new ClientNotAssignableError({ clientId: client.id })
+        );
+
+        const rejectedUpdate = yield* projects
+          .update(
+            yield* UpdateProjectCommand.makeEffect({
+              id: unlinked.id,
+              patch: {
+                clientId: client.id,
+                name: ProjectName.make("Should not persist"),
+              },
+            })
+          )
+          .pipe(Effect.flip);
+
+        assert.deepStrictEqual(
+          rejectedUpdate,
+          new ClientNotAssignableError({ clientId: client.id })
+        );
+        assert.lengthOf(yield* queries.list(), 2);
+        assert.isNull((yield* queries.get(unlinked.id)).clientId);
+        assert.strictEqual((yield* queries.get(unlinked.id)).name, "Unlinked");
+
+        const renamed = yield* projects.update(
+          yield* UpdateProjectCommand.makeEffect({
+            id: linked.id,
+            patch: { name: ProjectName.make("Renamed") },
+          })
+        );
+
+        assert.strictEqual(renamed.clientId, client.id);
+
+        const unchanged = yield* projects.update(
+          yield* UpdateProjectCommand.makeEffect({
+            id: linked.id,
+            patch: { clientId: client.id },
+          })
+        );
+
+        assert.strictEqual(unchanged.clientId, client.id);
+        yield* projects.update(
+          yield* UpdateProjectCommand.makeEffect({
+            id: linked.id,
+            patch: { clientId: null },
+          })
+        );
+        assert.isNull((yield* queries.get(linked.id)).clientId);
+        yield* clients.unarchive(
+          yield* UnarchiveClientCommand.makeEffect({ id: client.id })
+        );
+        yield* projects.update(
+          yield* UpdateProjectCommand.makeEffect({
+            id: unlinked.id,
+            patch: { clientId: client.id },
+          })
+        );
+        assert.strictEqual(
+          (yield* queries.get(unlinked.id)).clientId,
+          client.id
+        );
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "treats foreign-workspace and missing clients as unavailable for assignment, archive, and unarchive",
+    () =>
+      Effect.gen(function* () {
+        const { database, clients, projects } = yield* setup;
+        const foreignId = ClientId.make(generateUUID());
+        const missingId = ClientId.make(generateUUID());
+        yield* database.drizzle
+          .insert(clientsTable)
+          .values({
+            id: foreignId,
+            workspaceId: otherWorkspaceId,
+            name: "Foreign",
+            archivedAt: DateTime.toDateUtc(yield* DateTime.now),
+          })
+          .execute();
+
+        for (const id of [foreignId, missingId]) {
+          assert.deepStrictEqual(
+            yield* clients
+              .archive(yield* ArchiveClientCommand.makeEffect({ id }))
+              .pipe(Effect.flip),
+            new ClientNotFoundError({ clientId: id })
+          );
+          assert.deepStrictEqual(
+            yield* clients
+              .unarchive(yield* UnarchiveClientCommand.makeEffect({ id }))
+              .pipe(Effect.flip),
+            new ClientNotFoundError({ clientId: id })
+          );
+          assert.deepStrictEqual(
+            yield* projects
+              .create(
+                yield* CreateProjectCommand.makeEffect({
+                  name: ProjectName.make("Invalid"),
+                  clientId: id,
+                })
+              )
+              .pipe(Effect.flip),
+            new ClientNotFoundError({ clientId: id })
+          );
+        }
+      }).pipe(Effect.provide(testLayer))
+  );
+});

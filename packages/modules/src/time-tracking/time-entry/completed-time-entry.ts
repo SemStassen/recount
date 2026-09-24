@@ -47,12 +47,5 @@ export function updateCompletedTimeEntry(
   timeEntry: CompletedTimeEntry,
   patch: CompletedTimeEntryPatch
 ): Effect.Effect<CompletedTimeEntry, InvalidTimeEntryIntervalError> {
-  return createCompletedTimeEntry({
-    id: timeEntry.id,
-    workspaceMemberId: timeEntry.workspaceMemberId,
-    projectId:
-      patch.projectId === undefined ? timeEntry.projectId : patch.projectId,
-    startedAt: patch.startedAt ?? timeEntry.startedAt,
-    stoppedAt: patch.stoppedAt ?? timeEntry.stoppedAt,
-  });
+  return createCompletedTimeEntry({ ...timeEntry, ...patch });
 }

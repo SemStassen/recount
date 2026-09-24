@@ -1,9 +1,9 @@
 import { Database, clientsTable } from "@recount/db";
-import { ClientId, RepositoryError, WorkspaceActor } from "@recount/kernel";
+import { RepositoryError, WorkspaceActor } from "@recount/kernel";
 import {
-  Client,
   ClientNotFoundError,
   ClientRepository,
+  ClientRow,
 } from "@recount/modules/client";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -18,8 +18,8 @@ export const ClientRepositoryLayer = Layer.effect(
     const workspaceActor = yield* WorkspaceActor;
 
     const findClientById = SqlSchema.findOneOption({
-      Request: ClientId,
-      Result: Client,
+      Request: ClientRow.fields.id,
+      Result: ClientRow,
       execute: (clientId) =>
         database.drizzle
           .select()
@@ -36,8 +36,8 @@ export const ClientRepositoryLayer = Layer.effect(
     });
 
     const insertClient = SqlSchema.findOne({
-      Request: Client,
-      Result: Client,
+      Request: ClientRow,
+      Result: ClientRow,
       execute: (client) =>
         database.drizzle
           .insert(clientsTable)
@@ -52,12 +52,13 @@ export const ClientRepositoryLayer = Layer.effect(
 
     const updateClient = SqlSchema.findOne({
       Request: Schema.Struct({
-        clientId: ClientId,
+        clientId: ClientRow.fields.id,
         values: Schema.Struct({
-          name: Client.fields.name,
+          name: ClientRow.fields.name,
+          archivedAt: ClientRow.fields.archivedAt,
         }),
       }),
-      Result: Client,
+      Result: ClientRow,
       execute: ({ clientId, values }) =>
         database.drizzle
           .update(clientsTable)
@@ -73,7 +74,7 @@ export const ClientRepositoryLayer = Layer.effect(
     });
 
     const deleteClient = SqlSchema.void({
-      Request: ClientId,
+      Request: ClientRow.fields.id,
       execute: (clientId) =>
         database.drizzle
           .delete(clientsTable)
@@ -106,6 +107,7 @@ export const ClientRepositoryLayer = Layer.effect(
           clientId: client.id,
           values: {
             name: client.name,
+            archivedAt: client.archivedAt,
           },
         }).pipe(
           mapFindOneErrors({

@@ -1,7 +1,8 @@
 import { Database, clientsTable } from "@recount/db";
-import { ClientId, WorkspaceActor } from "@recount/kernel";
-import type { RepositoryError } from "@recount/kernel";
-import { Client, ClientNotFoundError } from "@recount/modules/client";
+import { WorkspaceActor } from "@recount/kernel";
+import type { ClientId, RepositoryError } from "@recount/kernel";
+import type { Client } from "@recount/modules/client";
+import { ClientNotFoundError, ClientRow } from "@recount/modules/client";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
@@ -30,8 +31,8 @@ export class ClientQueries extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const getClient = SqlSchema.findOne({
-        Request: ClientId,
-        Result: Client,
+        Request: ClientRow.fields.id,
+        Result: ClientRow,
         execute: (id) =>
           database.drizzle
             .select()
@@ -48,7 +49,7 @@ export class ClientQueries extends Context.Service<
 
       const listClients = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: Client,
+        Result: ClientRow,
         execute: () =>
           database.drizzle
             .select()

@@ -1,4 +1,6 @@
 import {
+  ArchiveClientCommand,
+  UnarchiveClientCommand,
   CreateClientCommand,
   DeleteClientCommand,
   UpdateClientCommand,
@@ -59,6 +61,50 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer(
         ),
         Effect.catchTags({
           SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
+          "client/ClientNotFoundError": () =>
+            Effect.fail(new ClientNotFoundError()),
+          "transaction/TransactionError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+        })
+      )
+    ),
+    "v1/client/archive": withWorkspaceExecution(
+      Effect.fn("Rpc.Client.archive")(
+        (payload) =>
+          Effect.gen(function* () {
+            const commandHandlers = yield* ClientCommandHandlers;
+            const command = yield* ArchiveClientCommand.makeEffect(payload);
+
+            return yield* commandHandlers.archive(command);
+          }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
+        Effect.catchTags({
+          "client/ClientNotFoundError": () =>
+            Effect.fail(new ClientNotFoundError()),
+          "transaction/TransactionError": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+          "repository/Unexpected": () =>
+            Effect.fail(new HttpApiError.InternalServerError()),
+        })
+      )
+    ),
+    "v1/client/unarchive": withWorkspaceExecution(
+      Effect.fn("Rpc.Client.unarchive")(
+        (payload) =>
+          Effect.gen(function* () {
+            const commandHandlers = yield* ClientCommandHandlers;
+            const command = yield* UnarchiveClientCommand.makeEffect(payload);
+
+            return yield* commandHandlers.unarchive(command);
+          }),
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
+        Effect.catchTags({
           "client/ClientNotFoundError": () =>
             Effect.fail(new ClientNotFoundError()),
           "transaction/TransactionError": () =>

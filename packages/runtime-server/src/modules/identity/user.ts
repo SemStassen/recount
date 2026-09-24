@@ -33,10 +33,5 @@ export function createUser(data: UserCreate): User {
 }
 
 export function updateUser(user: User, patch: UserUpdate): User {
-  return User.make({
-    id: user.id,
-    fullName: patch.fullName ?? user.fullName,
-    email: user.email,
-    emailVerified: user.emailVerified,
-  });
+  return User.make({ ...user, ...patch });
 }
