@@ -1,13 +1,12 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import type { RepositoryError } from "@recount/kernel";
 import { UserId } from "@recount/kernel";
+import { Workspace } from "@recount/modules/workspace";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
 import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
-
-import { Workspace } from "./workspace.ts";
 
 interface WorkspaceQueriesShape {
   readonly listForUser: (

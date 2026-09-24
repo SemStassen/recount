@@ -1,5 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
-import { Slug } from "@recount/kernel";
+import { Workspace } from "@recount/modules/workspace";
 import { Button } from "@recount/ui/button";
 import { Input } from "@recount/ui/input";
 import {
@@ -17,7 +17,6 @@ import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
-import { NonEmptyString } from "effect/Schema";
 
 import { createWorkspaceMutation } from "#atoms/workspaces.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
@@ -29,8 +28,8 @@ export const Route = createFileRoute("/_app/_onboarding/create-workspace")({
 });
 
 const createWorkspaceSchema = Schema.Struct({
-  name: NonEmptyString,
-  slug: Slug,
+  name: Workspace.fields.name,
+  slug: Workspace.fields.slug,
 });
 
 function RouteComponent() {

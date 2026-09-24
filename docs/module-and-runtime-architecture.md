@@ -16,6 +16,10 @@ Recount has a functional core and an authoritative server shell. There is no opt
 
 Dependencies point inward. Modules do not depend on database, server, or transport code.
 
+Pure schemas needed by both forms and server execution live in capability modules. The shared `Workspace`, `User`, and `LinearCredentialsValue` schemas define field validation; interface forms select their fields and type editable defaults with the form schema's `Encoded` type. Forms decode submitted values before invoking their transport. OTP rules remain local to the authentication UI. Protocol schemas remain independently owned, versioned wire contracts.
+
+Sharing a schema does not move execution to the client. Workspace commands and operations, identity creation and updates, and integration provider calls remain in runtime-server. Credential redaction, encryption, persistence, authorization, and transactions remain server-owned. Server-only schemas stay with that runtime until another caller needs them.
+
 ## Commands
 
 A Command represents caller intent that crosses a transport boundary or must later run in another runtime. A Command is server-only when the authoritative server is its only executor; place that Command with its server runtime. Protocol handlers materialize payloads with `Command.makeEffect`; command modules receive only materialized Commands. System-derived work constructs entities directly with `Entity.make`.

@@ -1,4 +1,5 @@
 import type { IntegrationId } from "@recount/kernel";
+import { LinearCredentialsValue } from "@recount/modules/integrations";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -33,7 +34,7 @@ export const Route = createFileRoute(
 });
 
 const CreateLinearIntegrationSchema = Schema.Struct({
-  apiKey: Schema.NonEmptyString,
+  apiKey: LinearCredentialsValue.fields.apiKey,
 });
 
 function CreateLinearIntegration() {
