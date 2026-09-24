@@ -1,12 +1,15 @@
+import { ActivityCommandHandlers } from "@recount/modules/activity/composition";
 import { ClientCommandHandlers } from "@recount/modules/client/composition";
 import { ProjectCommandHandlers } from "@recount/modules/project/composition";
 import { TimeTrackingCommandHandlers } from "@recount/modules/time-tracking/composition";
 import { Layer } from "effect";
 
+import { ActivityQueries } from "#modules/activity";
 import { ClientQueries } from "#modules/client";
 import { ProjectQueries } from "#modules/project";
 import { TimeTrackingQueries } from "#modules/time-tracking";
 
+import { ActivityRepositoryLayer } from "./modules/activity/activity-repository.ts";
 import { ClientRepositoryLayer } from "./modules/client/client-repository.ts";
 import { IntegrationOperations } from "./modules/integrations/integration-operations.ts";
 import { IntegrationQueries } from "./modules/integrations/integration-queries.ts";
@@ -17,12 +20,14 @@ import { ProjectRepositoryLayer } from "./modules/project/project-repository.ts"
 import { TimeEntryRepositoryLayer } from "./modules/time-tracking/time-entry-repository.ts";
 
 const repositoriesLayer = Layer.mergeAll(
+  ActivityRepositoryLayer,
   ClientRepositoryLayer,
   ProjectRepositoryLayer,
   TimeEntryRepositoryLayer
 );
 
 const commandsLayer = Layer.mergeAll(
+  ActivityCommandHandlers.layer,
   ClientCommandHandlers.layer,
   ProjectCommandHandlers.layer,
   TimeTrackingCommandHandlers.layer
@@ -40,6 +45,7 @@ const integrationOperationsLayer = IntegrationOperations.layer.pipe(
 export const WorkspaceExecutionLayer = Layer.mergeAll(
   integrationOperationsLayer,
   IntegrationQueries.layer,
+  ActivityQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
   TimeTrackingQueries.layer

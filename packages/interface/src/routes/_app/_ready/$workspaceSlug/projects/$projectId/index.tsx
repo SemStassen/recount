@@ -171,26 +171,28 @@ function RouteComponent() {
               />
             )}
           />
-          <form.AppField
-            name="clientId"
-            children={(field) => (
-              <field.Select
-                label={{ children: "Client" }}
-                select={{
-                  items: [
-                    { label: "No client", value: null },
-                    ...clients.map((c) => ({ label: c.name, value: c.id })),
-                  ],
-                }}
-              />
-            )}
-          />
-          <form.AppField
-            name="isBillable"
-            children={(field) => (
-              <field.Switch label={{ children: "Billable" }} />
-            )}
-          />
+          <div {...stylex.props(styles.properties)}>
+            <form.AppField
+              name="clientId"
+              children={(field) => (
+                <field.Select
+                  label={{ children: "Client" }}
+                  select={{
+                    items: [
+                      { label: "No client", value: null },
+                      ...clients.map((c) => ({ label: c.name, value: c.id })),
+                    ],
+                  }}
+                />
+              )}
+            />
+            <form.AppField
+              name="isBillable"
+              children={(field) => (
+                <field.Switch label={{ children: "Billable" }} />
+              )}
+            />
+          </div>
           <Button type="submit" variant="primary">
             Update project
           </Button>
@@ -205,5 +207,10 @@ const styles = stylex.create({
     gap: spacingVars[3],
     display: "flex",
     flexDirection: "column",
+  },
+  properties: {
+    gap: spacingVars[6],
+    display: "flex",
+    flexDirection: "row",
   },
 });

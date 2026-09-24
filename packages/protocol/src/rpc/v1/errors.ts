@@ -13,6 +13,12 @@ export class WorkspaceSlugReservedError extends Schema.TaggedError<WorkspaceSlug
   { httpApiStatus: 409 }
 ) {}
 
+export class ActivityNotFoundError extends Schema.TaggedError<ActivityNotFoundError>()(
+  "rpc/v1/ActivityNotFoundError",
+  {},
+  { httpApiStatus: 404 }
+) {}
+
 export class ClientNotFoundError extends Schema.TaggedError<ClientNotFoundError>()(
   "rpc/v1/ClientNotFoundError",
   {},
