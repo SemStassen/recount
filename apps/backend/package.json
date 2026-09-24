@@ -6,6 +6,7 @@
     "#/*": "./src/*"
   },
   "scripts": {
+    "test": "vp test run",
     "dev": "bun --env-file=../../.env.local --env-file=.env.local --watch src/serve.ts"
   },
   "dependencies": {

@@ -26,7 +26,7 @@ const commandsLayer = Layer.mergeAll(
   ClientCommandHandlers.layer,
   ProjectCommandHandlers.layer,
   TimeTrackingCommandHandlers.layer
-).pipe(Layer.provideMerge(repositoriesLayer));
+).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(
   Layer.provide(IntegrationRepository.layer),
