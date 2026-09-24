@@ -24,7 +24,9 @@ A capability command module holds a shared load-decide-write workflow only when 
 
 ## Server execution
 
-Backend middleware authenticates the Session and resolves a trusted `WorkspaceActor`. Each Workspace request receives a fresh Layer with Workspace-bound repositories, command Facades, and operations. Repositories retain the verified Workspace predicate; commands never receive caller-controlled authority or Workspace scope.
+Backend middleware authenticates the Session and resolves a trusted `WorkspaceActor`. Workspace RPC handlers use `withWorkspaceExecution` to provide a fresh, centrally composed `WorkspaceExecutionLayer` per invocation. The Layer exposes command handlers, operations, and queries; Workspace-bound repositories remain private dependencies. The wrapper preserves any additional handler dependencies for the caller to supply. Repositories retain the verified Workspace predicate; commands never receive caller-controlled authority or Workspace scope.
+
+Execution scope follows authority, not capability names. Session-authorized operations such as creating a Workspace use application-composed operations and the current `SessionActor`; they do not require membership in an existing Workspace. Their cross-capability dependencies are wired in application composition. Database pools and encryption remain application-scoped.
 
 Command Facades own the atomic scope of their workflows through the environment-agnostic `Transaction` port. Runtime adapters implement its transaction and rollback guarantees. Operations remain server-only when they orchestrate server-specific concerns. Protocol handlers decode payloads and map errors. Database adapters map database failures. Entities and transitions remain pure.
 
