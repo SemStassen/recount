@@ -1,41 +1,33 @@
-import type { WorkspaceId } from "@recount/kernel";
+import { CompletedTimeEntry, Timer } from "@recount/modules/time-tracking";
+import { Schema } from "effect";
 
-import { AppRpcClient, voidPayload } from "#lib/services/rpc-client.ts";
-import { workspaceRpc } from "#lib/services/workspace-rpc.ts";
+import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
-import { workspaceRpcMutation } from "./workspace-rpc-mutation.ts";
+import { workspaceQuery, workspaceMutation } from "./workspace-rpc.ts";
 
-const timeTrackingReactivityKeys = ["timeTracking"];
+const timeTrackingOptions = { reactivityKeys: ["timeTracking"] };
 
-export const activeTimerQuery = (workspaceId: WorkspaceId) => {
-  const rpc = workspaceRpc(workspaceId);
+export const activeTimerQuery = workspaceQuery(
+  "v1/time-tracking/get-active-timer",
+  { ...timeTrackingOptions, schema: Schema.NullOr(Timer) }
+);
 
-  return AppRpcClient.query("v1/time-tracking/get-active-timer", voidPayload, {
-    headers: rpc.headers,
-    reactivityKeys: rpc.reactivityKeys(timeTrackingReactivityKeys),
-  });
-};
+export const listTimeEntriesQuery = workspaceQuery(
+  "v1/time-tracking/list-time-entries",
+  { ...timeTrackingOptions, schema: Schema.Array(CompletedTimeEntry) }
+);
 
-export const startTimerMutation = workspaceRpcMutation(
+export const startTimerMutation = workspaceMutation(
   AppRpcClient.mutation("v1/time-tracking/start-timer"),
-  timeTrackingReactivityKeys
+  { ...timeTrackingOptions, schema: Timer }
 );
 
-export const stopTimerMutation = workspaceRpcMutation(
+export const stopTimerMutation = workspaceMutation(
   AppRpcClient.mutation("v1/time-tracking/stop-timer"),
-  timeTrackingReactivityKeys
+  { ...timeTrackingOptions, schema: CompletedTimeEntry }
 );
 
-export const listTimeEntriesQuery = (workspaceId: WorkspaceId) => {
-  const rpc = workspaceRpc(workspaceId);
-
-  return AppRpcClient.query("v1/time-tracking/list-time-entries", voidPayload, {
-    headers: rpc.headers,
-    reactivityKeys: rpc.reactivityKeys(timeTrackingReactivityKeys),
-  });
-};
-
-export const deleteTimeEntryMutation = workspaceRpcMutation(
+export const deleteTimeEntryMutation = workspaceMutation(
   AppRpcClient.mutation("v1/time-tracking/delete-time-entry"),
-  timeTrackingReactivityKeys
+  { ...timeTrackingOptions, schema: Schema.Void }
 );

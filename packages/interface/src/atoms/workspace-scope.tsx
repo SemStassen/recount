@@ -1,6 +1,5 @@
 import { useAtomSet, useAtomSuspense, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
-import { identity } from "effect/Function";
 import type { AsyncResult, Atom } from "effect/unstable/reactivity";
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
@@ -38,16 +37,8 @@ export function useWorkspaceAtom<A extends Atom.Atom<unknown>>(
   return atom(useWorkspaceId());
 }
 
-export function useWorkspaceAtomValue<A>(atom: WorkspaceAtom<Atom.Atom<A>>): A;
-export function useWorkspaceAtomValue<A, B>(
-  atom: WorkspaceAtom<Atom.Atom<A>>,
-  select: (value: A) => B
-): B;
-export function useWorkspaceAtomValue<A, B>(
-  atom: WorkspaceAtom<Atom.Atom<A>>,
-  select?: (value: A) => B
-) {
-  return useAtomValue<A, A | B>(useWorkspaceAtom(atom), select ?? identity<A>);
+export function useWorkspaceAtomValue<A>(atom: WorkspaceAtom<Atom.Atom<A>>): A {
+  return useAtomValue(useWorkspaceAtom(atom));
 }
 
 /** Reads a query with Suspense, keeping successful values visible during refresh. */

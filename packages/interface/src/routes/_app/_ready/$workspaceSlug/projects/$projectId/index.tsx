@@ -50,7 +50,7 @@ export const Route = createFileRoute(
     const project = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getProjectQuery(workspace.id, params.projectId)
+        getProjectQuery(workspace.id, { id: params.projectId })
       ).pipe(
         Effect.catchTag("rpc/v1/ProjectNotFoundError", () =>
           Effect.succeed(null)
@@ -72,7 +72,7 @@ function RouteComponent() {
   const { projectId } = Route.useParams();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
-    getProjectQuery(workspaceId, projectId)
+    getProjectQuery(workspaceId, { id: projectId })
   );
 
   const clients = useWorkspaceAtomValue(listClientsQuery).pipe(

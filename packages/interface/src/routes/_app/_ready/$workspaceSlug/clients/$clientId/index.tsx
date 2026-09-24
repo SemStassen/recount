@@ -51,7 +51,7 @@ export const Route = createFileRoute(
     const client = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getClientQuery(workspace.id, params.clientId)
+        getClientQuery(workspace.id, { id: params.clientId })
       ).pipe(
         Effect.catchTag("rpc/v1/ClientNotFoundError", () =>
           Effect.succeed(null)
@@ -73,7 +73,7 @@ function RouteComponent() {
   const { clientId } = Route.useParams();
 
   const client = useWorkspaceAtomSuspense((workspaceId) =>
-    getClientQuery(workspaceId, clientId)
+    getClientQuery(workspaceId, { id: clientId })
   );
 
   const updateClient = useWorkspaceAtomSet(updateClientMutation, {

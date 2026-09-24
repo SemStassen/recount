@@ -1,10 +1,17 @@
-import { AppRpcClient, voidPayload } from "#lib/services/rpc-client.ts";
+import { Workspace } from "@recount/modules/workspace";
+import { Schema } from "effect";
 
-export const listWorkspacesQuery = AppRpcClient.query(
-  "v1/workspace/list",
-  voidPayload
-);
+import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
-export const createWorkspaceMutation = AppRpcClient.mutation(
-  "v1/workspace/create"
+import { rpcMutation, rpcQuery } from "./rpc.ts";
+
+export const listWorkspacesQuery = rpcQuery("v1/workspace/list", {
+  schema: Schema.Array(Workspace),
+})();
+
+export const createWorkspaceMutation = rpcMutation(
+  AppRpcClient.mutation("v1/workspace/create"),
+  {
+    schema: Workspace,
+  }
 );

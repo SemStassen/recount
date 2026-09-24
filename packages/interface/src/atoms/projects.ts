@@ -1,40 +1,35 @@
-import type { ProjectId, WorkspaceId } from "@recount/kernel";
+import { Project } from "@recount/modules/project";
+import { Schema } from "effect";
 
-import { AppRpcClient, voidPayload } from "#lib/services/rpc-client.ts";
-import { workspaceRpc } from "#lib/services/workspace-rpc.ts";
+import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
-import { workspaceRpcMutation } from "./workspace-rpc-mutation.ts";
+import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
-export const createProjectMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/project/create")
+export const createProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/create"),
+  {
+    schema: Project,
+  }
 );
 
-export const updateProjectMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/project/update")
+export const updateProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/update"),
+  {
+    schema: Project,
+  }
 );
 
-export const deleteProjectMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/project/delete")
+export const deleteProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/delete"),
+  {
+    schema: Schema.Void,
+  }
 );
 
-export const listProjectsQuery = (workspaceId: WorkspaceId) => {
-  const rpc = workspaceRpc(workspaceId);
+export const listProjectsQuery = workspaceQuery("v1/project/list", {
+  schema: Schema.Array(Project),
+});
 
-  return AppRpcClient.query("v1/project/list", voidPayload, {
-    headers: rpc.headers,
-    reactivityKeys: rpc.reactivityKeys([]),
-  });
-};
-
-export const getProjectQuery = (workspaceId: WorkspaceId, id: ProjectId) => {
-  const rpc = workspaceRpc(workspaceId);
-
-  return AppRpcClient.query(
-    "v1/project/get",
-    { id },
-    {
-      headers: rpc.headers,
-      reactivityKeys: rpc.reactivityKeys([]),
-    }
-  );
-};
+export const getProjectQuery = workspaceQuery("v1/project/get", {
+  schema: Project,
+});

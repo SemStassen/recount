@@ -1,48 +1,47 @@
-import type { ClientId, WorkspaceId } from "@recount/kernel";
+import { Client } from "@recount/modules/client";
+import { Schema } from "effect";
 
-import { AppRpcClient, voidPayload } from "#lib/services/rpc-client.ts";
-import { workspaceRpc } from "#lib/services/workspace-rpc.ts";
+import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
-import { workspaceRpcMutation } from "./workspace-rpc-mutation.ts";
+import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
-export const createClientMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/client/create")
+export const createClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/create"),
+  {
+    schema: Client,
+  }
 );
 
-export const updateClientMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/client/update")
+export const updateClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/update"),
+  {
+    schema: Client,
+  }
 );
 
-export const archiveClientMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/client/archive")
+export const archiveClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/archive"),
+  {
+    schema: Client,
+  }
 );
 
-export const unarchiveClientMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/client/unarchive")
+export const unarchiveClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/unarchive"),
+  { schema: Client }
 );
 
-export const deleteClientMutation = workspaceRpcMutation(
-  AppRpcClient.mutation("v1/client/delete")
+export const deleteClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/delete"),
+  {
+    schema: Schema.Void,
+  }
 );
 
-export const listClientsQuery = (workspaceId: WorkspaceId) => {
-  const rpc = workspaceRpc(workspaceId);
+export const listClientsQuery = workspaceQuery("v1/client/list", {
+  schema: Schema.Array(Client),
+});
 
-  return AppRpcClient.query("v1/client/list", voidPayload, {
-    headers: rpc.headers,
-    reactivityKeys: rpc.reactivityKeys([]),
-  });
-};
-
-export const getClientQuery = (workspaceId: WorkspaceId, id: ClientId) => {
-  const rpc = workspaceRpc(workspaceId);
-
-  return AppRpcClient.query(
-    "v1/client/get",
-    { id },
-    {
-      headers: rpc.headers,
-      reactivityKeys: rpc.reactivityKeys([]),
-    }
-  );
-};
+export const getClientQuery = workspaceQuery("v1/client/get", {
+  schema: Client,
+});
