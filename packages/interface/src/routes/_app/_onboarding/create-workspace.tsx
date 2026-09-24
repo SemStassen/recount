@@ -19,10 +19,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 import { NonEmptyString } from "effect/Schema";
 
-import { createWorkspaceMutation } from "#/atoms/workspaces.ts";
-import { useAppForm, FormField } from "#/components/app-form.tsx";
-import { appRuntime } from "#/lib/services/runtime.ts";
-import { slugify } from "#/lib/utils/slugify.ts";
+import { createWorkspaceMutation } from "#atoms/workspaces.ts";
+import { useAppForm, FormField } from "#components/app-form.tsx";
+import { appRuntime } from "#lib/services/runtime.ts";
+import { slugify } from "#lib/utils/slugify.ts";
 
 export const Route = createFileRoute("/_app/_onboarding/create-workspace")({
   component: RouteComponent,

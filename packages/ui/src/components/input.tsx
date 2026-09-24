@@ -1,7 +1,7 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps, StyleXProps } from "#/base-props.ts";
+import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
 import {

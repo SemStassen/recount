@@ -13,8 +13,8 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { AsyncResult, Atom } from "effect/unstable/reactivity";
 
-import { useScreenObservationAtoms } from "#/atoms/screen-observation.ts";
-import type { ScreenObservationStatus } from "#/platform/screen-observation.ts";
+import { useScreenObservationAtoms } from "#atoms/screen-observation.ts";
+import type { ScreenObservationStatus } from "#platform/screen-observation.ts";
 
 import { ActivityHistoryPanel } from "./activity-history-panel.tsx";
 import { ObservationError } from "./observation-error.tsx";

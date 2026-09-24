@@ -12,8 +12,8 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { deleteProjectMutation } from "#/atoms/projects.ts";
-import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
+import { deleteProjectMutation } from "#atoms/projects.ts";
+import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
 
 export const deleteProjectDialogHandle = DialogCreateHandle<ProjectId>();
 

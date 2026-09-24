@@ -1,11 +1,11 @@
 import { Effect } from "effect";
 import { Atom } from "effect/unstable/reactivity";
 
-import { useAppPlatform } from "#/platform/app-platform.tsx";
+import { useAppPlatform } from "#platform/app-platform.tsx";
 import type {
   CapturePreference,
   ScreenObservation,
-} from "#/platform/screen-observation.ts";
+} from "#platform/screen-observation.ts";
 
 /** Each host gets its own status and mutation state, owned by atom subscribers. */
 export const screenObservationAtoms = Atom.family(

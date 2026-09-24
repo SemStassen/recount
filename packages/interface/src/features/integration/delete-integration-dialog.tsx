@@ -12,8 +12,8 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { deleteIntegrationMutation } from "#/atoms/integrations.ts";
-import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
+import { deleteIntegrationMutation } from "#atoms/integrations.ts";
+import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
 
 export const deleteIntegrationDialogHandle =
   DialogCreateHandle<IntegrationId>();

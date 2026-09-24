@@ -16,20 +16,20 @@ import {
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/unstable/reactivity";
 
-import { getClientQuery, updateClientMutation } from "#/atoms/clients.ts";
-import { appAtomRegistry } from "#/atoms/registry.ts";
-import { useWorkspaceAtomSet } from "#/atoms/workspace-scope.tsx";
-import { useAppForm } from "#/components/app-form.tsx";
+import { getClientQuery, updateClientMutation } from "#atoms/clients.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
+import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
   AppPageBreadcrumbs,
   AppPageHeader,
   AppPageActions,
-} from "#/components/app-page.tsx";
-import { deleteClientDialogHandle } from "#/features/client/delete-client-dialog.tsx";
-import { appRuntime } from "#/lib/services/runtime.ts";
-import { changedValues } from "#/lib/utils/changed-values.ts";
+} from "#components/app-page.tsx";
+import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
+import { appRuntime } from "#lib/services/runtime.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
 
 const updateClientSchema = Schema.Struct({
   name: ClientName,

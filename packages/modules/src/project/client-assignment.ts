@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 
-import type { Client } from "#/client/index.ts";
+import type { Client } from "#client/index.ts";
 
 import { ClientNotAssignableError } from "./project-errors.ts";
 

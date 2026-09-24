@@ -16,18 +16,18 @@ import { AsyncResult } from "effect/unstable/reactivity";
 import {
   deleteTimeEntryMutation,
   listTimeEntriesQuery,
-} from "#/atoms/time-tracking.ts";
+} from "#atoms/time-tracking.ts";
 import {
   useWorkspaceAtomValue,
   useWorkspaceAtomSet,
-} from "#/atoms/workspace-scope.tsx";
-import { AppEmptyState } from "#/components/app-empty-state.tsx";
+} from "#atoms/workspace-scope.tsx";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
-} from "#/components/app-page.tsx";
+} from "#components/app-page.tsx";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/")({
   component: RouteComponent,

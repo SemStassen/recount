@@ -4,17 +4,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Array } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
-import { listClientsQuery } from "#/atoms/clients.ts";
-import { useWorkspaceAtomValue } from "#/atoms/workspace-scope.tsx";
-import { AppEmptyState } from "#/components/app-empty-state.tsx";
+import { listClientsQuery } from "#atoms/clients.ts";
+import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageActions,
   AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
-} from "#/components/app-page.tsx";
-import { createClientDialogHandle } from "#/features/client/create-client-dialog.tsx";
+} from "#components/app-page.tsx";
+import { createClientDialogHandle } from "#features/client/create-client-dialog.tsx";
 
 import { ClientsTable } from "./-components/clients-table.tsx";
 

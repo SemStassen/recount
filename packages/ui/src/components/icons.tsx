@@ -16,7 +16,7 @@ import type { HugeiconsIconProps } from "@hugeicons/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps, StyleXProps } from "#/base-props.ts";
+import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 export interface IconProps
   extends BaseProps<Omit<HugeiconsIconProps, "icon">>, StyleXProps {

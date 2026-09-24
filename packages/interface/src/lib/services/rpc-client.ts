@@ -4,7 +4,7 @@ import { FetchHttpClient } from "effect/unstable/http";
 import { AtomRpc } from "effect/unstable/reactivity";
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
 
-import { env } from "#/env.ts";
+import { env } from "#env.ts";
 
 /** AtomRpc requires an explicit cache-key payload for a Schema.Void RPC. */
 export const voidPayload = undefined;

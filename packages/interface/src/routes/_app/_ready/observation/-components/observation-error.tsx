@@ -13,7 +13,7 @@ import { AsyncResult } from "effect/unstable/reactivity";
 import type {
   ScreenObservationFailedError,
   ScreenRecordingPermissionRequiredError,
-} from "#/platform/screen-observation.ts";
+} from "#platform/screen-observation.ts";
 
 const errorMessage = (
   error: ScreenObservationFailedError | ScreenRecordingPermissionRequiredError

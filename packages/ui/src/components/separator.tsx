@@ -1,7 +1,7 @@
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps, StyleXProps } from "#/base-props.ts";
+import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { colorVars } from "../tokens.stylex.ts";
 

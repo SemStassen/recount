@@ -2,7 +2,7 @@ import type { WorkspaceId } from "@recount/kernel";
 import type { Headers } from "effect/unstable/http";
 import { Atom } from "effect/unstable/reactivity";
 
-import { workspaceRpc } from "#/lib/services/workspace-rpc.ts";
+import { workspaceRpc } from "#lib/services/workspace-rpc.ts";
 
 interface RpcMutationInput<Payload> {
   readonly payload: Payload;

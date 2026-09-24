@@ -10,21 +10,21 @@ import { AsyncResult } from "effect/unstable/reactivity";
 import {
   createIntegrationMutation,
   listIntegrationsQuery,
-} from "#/atoms/integrations.ts";
+} from "#atoms/integrations.ts";
 import {
   useWorkspaceAtomValue,
   useWorkspaceAtomSet,
-} from "#/atoms/workspace-scope.tsx";
-import { AppEmptyState } from "#/components/app-empty-state.tsx";
-import { useAppForm } from "#/components/app-form.tsx";
+} from "#atoms/workspace-scope.tsx";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
-} from "#/components/app-page.tsx";
-import { deleteIntegrationDialogHandle } from "#/features/integration/delete-integration-dialog.tsx";
-import { appRuntime } from "#/lib/services/runtime.ts";
+} from "#components/app-page.tsx";
+import { deleteIntegrationDialogHandle } from "#features/integration/delete-integration-dialog.tsx";
+import { appRuntime } from "#lib/services/runtime.ts";
 
 export const Route = createFileRoute(
   "/_app/_ready/$workspaceSlug/integrations/"

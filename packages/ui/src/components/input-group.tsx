@@ -1,7 +1,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role */
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps } from "#/base-props.ts";
+import type { BaseProps } from "#base-props.ts";
 
 import { colorVars, spacingVars } from "../tokens.stylex.ts";
 import { InputPrimitive, inputSizeStyles, inputStyles } from "./input.tsx";
