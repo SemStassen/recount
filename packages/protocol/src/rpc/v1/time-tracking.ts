@@ -1,4 +1,9 @@
-import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
+import {
+  ActivityId,
+  ProjectId,
+  TimeEntryId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
@@ -17,6 +22,7 @@ const Timer = Schema.TaggedStruct("Timer", {
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
+  activityId: Schema.NullOr(ActivityId),
   startedAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1Timer" });
 
@@ -24,6 +30,7 @@ const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
+  activityId: Schema.NullOr(ActivityId),
   startedAt: Schema.DateTimeUtc,
   stoppedAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1CompletedTimeEntry" });
@@ -33,6 +40,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     payload: Schema.Struct({
       id: Schema.optionalKey(TimeEntryId),
       projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+      activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
       startedAt: Schema.DateTimeUtc,
     }),
     success: Timer,
@@ -62,6 +70,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     payload: Schema.Struct({
       id: Schema.optionalKey(TimeEntryId),
       projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+      activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
       startedAt: Schema.DateTimeUtc,
       stoppedAt: Schema.DateTimeUtc,
     }),
@@ -77,6 +86,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       id: TimeEntryId,
       patch: Schema.Struct({
         projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+        activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
         startedAt: Schema.optionalKey(Schema.DateTimeUtc),
         stoppedAt: Schema.optionalKey(Schema.DateTimeUtc),
       }),

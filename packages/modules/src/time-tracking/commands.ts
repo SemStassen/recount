@@ -18,6 +18,9 @@ export const StartTimerCommand = Schema.Struct({
   projectId: Timer.fields.projectId.pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
+  activityId: Timer.fields.activityId.pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
   startedAt: Timer.fields.startedAt.pipe(
     Schema.withConstructorDefault(DateTime.now)
   ),
@@ -37,6 +40,9 @@ export type StopTimerCommand = typeof StopTimerCommand.Type;
 export const CreateCompletedTimeEntryCommand = Schema.Struct({
   id: GeneratedTimeEntryId,
   projectId: CompletedTimeEntry.fields.projectId.pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
+  activityId: CompletedTimeEntry.fields.activityId.pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
   startedAt: CompletedTimeEntry.fields.startedAt,

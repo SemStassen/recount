@@ -43,6 +43,7 @@ export class TimeTrackingQueries extends Context.Service<
               id: timeEntriesTable.id,
               workspaceMemberId: timeEntriesTable.workspaceMemberId,
               projectId: timeEntriesTable.projectId,
+              activityId: timeEntriesTable.activityId,
               startedAt: timeEntriesTable.startedAt,
               stoppedAt: timeEntriesTable.stoppedAt,
             })
@@ -70,6 +71,7 @@ export class TimeTrackingQueries extends Context.Service<
               id: timeEntriesTable.id,
               workspaceMemberId: timeEntriesTable.workspaceMemberId,
               projectId: timeEntriesTable.projectId,
+              activityId: timeEntriesTable.activityId,
               startedAt: timeEntriesTable.startedAt,
               stoppedAt: timeEntriesTable.stoppedAt,
             })
