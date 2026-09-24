@@ -15,6 +15,7 @@ import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
 import type { RpcGroup } from "effect/unstable/rpc";
 
 import { BetterAuthRouterLayer } from "./routes/better-auth.ts";
+import { ActivitiesRpcHandlersLayer } from "./rpc/activity.ts";
 import { ClientsRpcHandlersLayer } from "./rpc/client.ts";
 import { IntegrationsRpcHandlersLayer } from "./rpc/integration.ts";
 import { ErrorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
@@ -29,6 +30,7 @@ const HealthRouter = HttpRouter.use((router) =>
 );
 
 const RpcImplementationsLayer = Layer.mergeAll(
+  ActivitiesRpcHandlersLayer,
   ClientsRpcHandlersLayer,
   IntegrationsRpcHandlersLayer,
   ProjectsRpcHandlersLayer,

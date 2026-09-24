@@ -26,6 +26,8 @@ Recount records work performed by people within shared workspaces.
 
 **Project Assignment**: The relationship assigning a Time Record to one Project in the same Workspace.
 
+**Activity**: A reusable classification of the kind of work performed, such as Design, Development, or Project Management, belonging to one Workspace and available across its Projects. A Time Entry may have one Activity; this classification is distinct from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task
+
 **Integration Provider**: An external system that Recount can connect to, such as Linear. A Provider defines API behavior but is not Workspace data.
 
 **Connected Integration**: One Workspace's authenticated connection to an account in an Integration Provider. It owns the secret credentials needed to access that provider account.

@@ -4,11 +4,14 @@
   "type": "module",
   "imports": {
     "#*": "./src/*",
+    "#activity": "./src/activity/index.ts",
     "#client": "./src/client/index.ts",
     "#project": "./src/project/index.ts",
     "#time-tracking": "./src/time-tracking/index.ts"
   },
   "exports": {
+    "./activity": "./src/activity/index.ts",
+    "./activity/composition": "./src/activity/composition.ts",
     "./client": "./src/client/index.ts",
     "./client/composition": "./src/client/composition.ts",
     "./identity": "./src/identity/index.ts",
