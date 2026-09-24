@@ -5,11 +5,11 @@ import {
   WorkspaceActor,
   WorkspaceMemberId,
 } from "@recount/kernel";
+import { TimeEntryNotFoundError } from "@recount/modules/time-tracking";
 import {
-  TimeEntryNotFoundError,
   TimeEntryRepository,
   TimeEntryRow,
-} from "@recount/modules/time-tracking";
+} from "@recount/modules/time-tracking/composition";
 import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/unstable/sql";

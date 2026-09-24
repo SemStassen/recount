@@ -10,8 +10,11 @@
   },
   "exports": {
     "./client": "./src/client/index.ts",
+    "./client/composition": "./src/client/composition.ts",
     "./project": "./src/project/index.ts",
-    "./time-tracking": "./src/time-tracking/index.ts"
+    "./project/composition": "./src/project/composition.ts",
+    "./time-tracking": "./src/time-tracking/index.ts",
+    "./time-tracking/composition": "./src/time-tracking/composition.ts"
   },
   "dependencies": {
     "@recount/kernel": "workspace:*",

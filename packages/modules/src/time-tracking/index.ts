@@ -17,11 +17,3 @@ export { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
 export { Timer } from "./time-entry/timer.ts";
 
 export * from "./time-tracking-errors.ts";
-
-export { TimeEntryRepository } from "./time-entry-repository.ts";
-
-export {
-  TimeEntryRow,
-  timeEntryFromRow,
-  timeEntryToRow,
-} from "./time-entry/time-entry-row.ts";

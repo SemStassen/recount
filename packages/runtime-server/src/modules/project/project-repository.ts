@@ -1,10 +1,7 @@
 import { Database, projectsTable } from "@recount/db";
 import { ProjectId, RepositoryError, WorkspaceActor } from "@recount/kernel";
-import {
-  Project,
-  ProjectNotFoundError,
-  ProjectRepository,
-} from "@recount/modules/project";
+import { Project, ProjectNotFoundError } from "@recount/modules/project";
+import { ProjectRepository } from "@recount/modules/project/composition";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";

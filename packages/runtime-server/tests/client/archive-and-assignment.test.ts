@@ -10,19 +10,19 @@ import {
 } from "@recount/kernel";
 import {
   ArchiveClientCommand,
-  ClientCommandHandlers,
   ClientName,
   ClientNotFoundError,
   CreateClientCommand,
   UnarchiveClientCommand,
 } from "@recount/modules/client";
+import { ClientCommandHandlers } from "@recount/modules/client/composition";
 import {
   ClientNotAssignableError,
   CreateProjectCommand,
-  ProjectCommandHandlers,
   ProjectName,
   UpdateProjectCommand,
 } from "@recount/modules/project";
+import { ProjectCommandHandlers } from "@recount/modules/project/composition";
 import { DateTime, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 

@@ -1,12 +1,11 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import { RepositoryError, WorkspaceActor } from "@recount/kernel";
+import { isCompletedTimeEntry, isTimer } from "@recount/modules/time-tracking";
+import type { CompletedTimeEntry, Timer } from "@recount/modules/time-tracking";
 import {
-  isCompletedTimeEntry,
-  isTimer,
   timeEntryFromRow,
   TimeEntryRow,
-} from "@recount/modules/time-tracking";
-import type { CompletedTimeEntry, Timer } from "@recount/modules/time-tracking";
+} from "@recount/modules/time-tracking/composition";
 import { and, eq, isNull, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
