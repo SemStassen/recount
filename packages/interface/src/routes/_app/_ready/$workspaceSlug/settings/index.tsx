@@ -5,6 +5,7 @@ import {
   AppPage,
   AppPageContent,
   AppPageHeader,
+  AppPageHeaderStart,
 } from "#components/app-page.tsx";
 
 import { ThemeSelect } from "./-components/theme-select.tsx";
@@ -17,9 +18,11 @@ function RouteComponent() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <span aria-current="page">Preferences</span>
-        </AppPageBreadcrumbs>
+        <AppPageHeaderStart>
+          <AppPageBreadcrumbs>
+            <span aria-current="page">Preferences</span>
+          </AppPageBreadcrumbs>
+        </AppPageHeaderStart>
       </AppPageHeader>
       <AppPageContent size="container">
         <p>Choose how Recount looks on this device.</p>

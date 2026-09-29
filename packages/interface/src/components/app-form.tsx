@@ -1,3 +1,14 @@
+import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxValue,
+} from "@recount/ui/combobox";
 import type {
   FieldDescriptionProps,
   FieldErrorProps,
@@ -30,6 +41,7 @@ import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
+import { useMemo } from "react";
 import type { PropsWithChildren } from "react";
 
 const { fieldContext, formContext, useFieldContext } = createFormHookContexts();
@@ -52,7 +64,7 @@ export function FormField({
 }: FormFieldProps) {
   const field = useFieldContext<unknown>();
 
-  const { errors, isDirty, isTouched } = field.state.meta;
+  const { errors } = field.state.meta;
 
   const validationError = Schema.decodeUnknownOption(ValidationError)(
     errors.at(0)
@@ -66,10 +78,10 @@ export function FormField({
   return (
     <Field
       {...fieldProps}
-      dirty={isDirty}
+      dirty={field.state.meta.isDirty}
       invalid={errors.length > 0}
       name={field.name}
-      touched={isTouched}
+      touched={field.state.meta.isTouched}
     >
       <FieldLabel {...label} />
       {description && <FieldDescription {...description} />}
@@ -161,6 +173,72 @@ interface FormSwitchProps extends FormFieldProps {
   switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
 }
 
+type FormComboboxValue = string | number | bigint | null;
+
+interface FormComboboxItem<Value extends FormComboboxValue> {
+  value: Value;
+  label: React.ReactNode;
+}
+
+interface FormComboboxProps<
+  Value extends FormComboboxValue,
+> extends FormFieldProps {
+  combobox: Omit<
+    ComboboxProps<FormComboboxItem<Value>, false, FormComboboxItem<Value>>,
+    "value" | "onValueChange" | "children" | "items"
+  > & {
+    items: ReadonlyArray<FormComboboxItem<Value>>;
+  };
+  trigger?: ComboboxTriggerProps;
+}
+
+function FormCombobox<Value extends FormComboboxValue>({
+  combobox: { items, ...combobox },
+  trigger,
+  ...props
+}: FormComboboxProps<Value>) {
+  const field = useFieldContext<Value | null>();
+
+  const itemsByValue = useMemo(() => {
+    const index = new Map<Value | null, FormComboboxItem<Value>>();
+
+    for (const item of items) {
+      index.set(item.value, item);
+    }
+
+    return index;
+  }, [items]);
+
+  return (
+    <FormField {...props}>
+      <Combobox
+        {...combobox}
+        items={items}
+        value={itemsByValue.get(field.state.value) ?? null}
+        onValueChange={(item) => {
+          // Selecting the item object lets a null-valued row behave like every other option.
+          field.handleChange(item?.value ?? null);
+        }}
+      >
+        <ComboboxTrigger {...trigger}>
+          <ComboboxValue />
+        </ComboboxTrigger>
+        <ComboboxContent>
+          <ComboboxInput onBlur={field.handleBlur} />
+          <ComboboxEmpty>No results found</ComboboxEmpty>
+          <ComboboxList>
+            {(item: FormComboboxItem<Value>) => (
+              <ComboboxItem key={String(item.value)} value={item}>
+                {item.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    </FormField>
+  );
+}
+
 function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   const field = useFieldContext<boolean>();
 
@@ -183,6 +261,7 @@ export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
     Select: FormSelect,
+    Combobox: FormCombobox,
     Switch: FormSwitch,
   },
   formComponents: {},

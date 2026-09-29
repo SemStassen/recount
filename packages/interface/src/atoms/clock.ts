@@ -1,9 +1,15 @@
+import { DateTime } from "effect";
 import { Atom } from "effect/unstable/reactivity";
 
-export const nowSecondsAtom = Atom.make(() =>
-  Math.floor(Date.now() / 1000)
-).pipe(Atom.withRefresh("1 second"));
+export const nowUtcSecondAtom = Atom.make(() => DateTime.nowUnsafe()).pipe(
+  Atom.withRefresh("1 second")
+);
 
-export const nowMinutesAtom = Atom.make((get) =>
-  Math.floor(get(nowSecondsAtom) / 60)
+export const nowEpochSecondsAtom = nowUtcSecondAtom.pipe(
+  Atom.map((nowUtc) => Math.floor(DateTime.toEpochMillis(nowUtc) / 1000))
+);
+
+export const nowUtcMinuteAtom = nowUtcSecondAtom.pipe(
+  Atom.map(DateTime.startOf("minute")),
+  Atom.withEquality<DateTime.Utc>(DateTime.Equivalence)
 );

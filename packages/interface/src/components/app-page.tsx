@@ -17,16 +17,20 @@ export function AppPageHeader({ children }: AppPageProps) {
   return <header {...stylex.props(styles.header)}>{children}</header>;
 }
 
+export function AppPageHeaderStart({ children }: AppPageProps) {
+  return <div {...stylex.props(styles.headerStart)}>{children}</div>;
+}
+
+export function AppPageHeaderEnd({ children }: AppPageProps) {
+  return <div {...stylex.props(styles.headerEnd)}>{children}</div>;
+}
+
 export function AppPageBreadcrumbs({ children }: AppPageProps) {
   return (
     <nav aria-label="Breadcrumbs" {...stylex.props(styles.breadcrumbs)}>
       {children}
     </nav>
   );
-}
-
-export function AppPageActions({ children }: AppPageProps) {
-  return <div {...stylex.props(styles.actions)}>{children}</div>;
 }
 
 interface AppPageContentProps {
@@ -49,8 +53,10 @@ export function AppPageContent({ children, size }: AppPageContentProps) {
 
 const styles = stylex.create({
   root: {
+    flex: "auto",
     display: "flex",
     flexDirection: "column",
+    minHeight: 0,
   },
   header: {
     borderColor: colorVars.border,
@@ -64,6 +70,19 @@ const styles = stylex.create({
     borderBottomWidth: 1,
     minHeight: spacingVars[12],
   },
+  headerStart: {
+    flex: 1,
+    gap: spacingVars[3],
+    alignItems: "center",
+    display: "flex",
+    minWidth: 0,
+  },
+  headerEnd: {
+    gap: spacingVars[2],
+    alignItems: "center",
+    display: "flex",
+    flexShrink: 0,
+  },
   breadcrumbs: {
     gap: spacingVars[2],
     alignItems: "center",
@@ -71,12 +90,6 @@ const styles = stylex.create({
     display: "flex",
     fontSize: fontSizeVars.sm,
     minWidth: 0,
-  },
-  actions: {
-    gap: spacingVars[2],
-    alignItems: "center",
-    display: "flex",
-    flexShrink: 0,
   },
   content: {
     paddingInline: spacingVars[4],

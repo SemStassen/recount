@@ -1,6 +1,10 @@
 import { Database, timeEntriesTable } from "@recount/db";
-import { RepositoryError, WorkspaceActor } from "@recount/kernel";
-import { isCompletedTimeEntry, isTimer } from "@recount/modules/time-tracking";
+import { RepositoryError, TimeEntryId, WorkspaceActor } from "@recount/kernel";
+import {
+  isCompletedTimeEntry,
+  isTimer,
+  TimeEntryNotFoundError,
+} from "@recount/modules/time-tracking";
 import type { CompletedTimeEntry, Timer } from "@recount/modules/time-tracking";
 import {
   timeEntryFromRow,
@@ -10,12 +14,18 @@ import { and, eq, isNull, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapSqlSchemaErrors, mapFindOneErrors } from "#shared/sql-errors.ts";
 
 interface TimeTrackingQueriesShape {
   readonly getActiveTimer: () => Effect.Effect<
     Option.Option<Timer>,
     RepositoryError.Unexpected
+  >;
+  readonly getTimeEntry: (
+    id: TimeEntryId
+  ) => Effect.Effect<
+    CompletedTimeEntry,
+    TimeEntryNotFoundError | RepositoryError.Unexpected
   >;
   readonly listTimeEntries: () => Effect.Effect<
     Array<CompletedTimeEntry>,
@@ -56,6 +66,24 @@ export class TimeTrackingQueries extends Context.Service<
                   workspaceActor.workspaceMemberId
                 ),
                 isNull(timeEntriesTable.stoppedAt)
+              )
+            )
+            .limit(1)
+            .execute(),
+      });
+
+      const getCompletedTimeEntry = SqlSchema.findOne({
+        Request: TimeEntryId,
+        Result: TimeEntryRow,
+        execute: (id) =>
+          database.drizzle
+            .select()
+            .from(timeEntriesTable)
+            .where(
+              and(
+                eq(timeEntriesTable.id, id),
+                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                isNotNull(timeEntriesTable.stoppedAt)
               )
             )
             .limit(1)
@@ -107,6 +135,26 @@ export class TimeTrackingQueries extends Context.Service<
             }
 
             return Option.some(timeEntry);
+          }
+        ),
+        getTimeEntry: Effect.fn("TimeTrackingQueries.getTimeEntry")(
+          function* (id) {
+            const timeEntryRow = yield* getCompletedTimeEntry(id).pipe(
+              mapFindOneErrors({
+                onEmptyResult: () =>
+                  new TimeEntryNotFoundError({ timeEntryId: id }),
+              })
+            );
+
+            const timeEntry = timeEntryFromRow(timeEntryRow);
+
+            if (!isCompletedTimeEntry(timeEntry)) {
+              return yield* new RepositoryError.Unexpected({
+                cause: "getTimeEntry returned an active timer",
+              });
+            }
+
+            return timeEntry;
           }
         ),
         listTimeEntries: Effect.fn("TimeTrackingQueries.listTimeEntries")(

@@ -8,11 +8,12 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
-  AppPageActions,
+  AppPageHeaderEnd,
   AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
+  AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createActivityDialogHandle } from "#features/activity/create-activity-dialog.tsx";
 
@@ -36,15 +37,17 @@ function RouteComponent() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <span aria-current="page">Activities</span>
-        </AppPageBreadcrumbs>
-        <AppPageActions>
+        <AppPageHeaderStart>
+          <AppPageBreadcrumbs>
+            <span aria-current="page">Activities</span>
+          </AppPageBreadcrumbs>
+        </AppPageHeaderStart>
+        <AppPageHeaderEnd>
           <Button onClick={handleOpenCreateActivityDialog}>
             <Icons.Plus />
             New activity
           </Button>
-        </AppPageActions>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent size="full">
         <div>

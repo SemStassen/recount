@@ -60,15 +60,10 @@ const NAV_ITEM_GROUPS: Array<{
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/activities",
       },
-      {
-        label: "Integrations",
-        from: "/$workspaceSlug",
-        to: "/$workspaceSlug/integrations",
-      },
     ],
   },
   {
-    label: "Platform",
+    label: "Settings",
     items: [
       {
         label: "Observe",
@@ -76,9 +71,14 @@ const NAV_ITEM_GROUPS: Array<{
         to: "/observation",
       },
       {
-        label: "Settings",
+        label: "Preferences",
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/settings",
+      },
+      {
+        label: "Integrations",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/settings/integrations",
       },
     ],
   },

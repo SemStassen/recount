@@ -1,7 +1,7 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import * as stylex from "@stylexjs/stylex";
 
-import type { BaseProps } from "#base-props.ts";
+import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import {
   boxShadowVars,
@@ -28,12 +28,14 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderWidth: 1,
     outline: "none",
+    overflow: "hidden",
     backgroundColor: colorVars.popover,
     boxShadow: boxShadowVars.md,
     color: colorVars.popoverForeground,
+    display: "flex",
+    flexDirection: "column",
     maxHeight: 280,
     minWidth: 220,
-    overflowY: "auto",
   },
   trigger: {
     borderColor: {
@@ -80,6 +82,14 @@ const styles = stylex.create({
     justifyContent: "space-between",
     minHeight: controlHeightVars.md,
   },
+  list: {
+    flex: "1",
+    minHeight: 0,
+    overflowY: "auto",
+  },
+  input: {
+    flexShrink: 0,
+  },
   itemChildren: {
     flex: "1",
   },
@@ -89,18 +99,40 @@ const styles = stylex.create({
   },
 });
 
-type ComboboxProps<Value> = BaseProps<ComboboxPrimitive.Root.Props<Value>>;
+export type { ComboboxItemCollection } from "@base-ui/react/combobox";
 
-export function Combobox<Value>(props: ComboboxProps<Value>) {
+export const { createItems } = ComboboxPrimitive;
+
+export type ComboboxProps<
+  Value,
+  Multiple extends boolean | undefined = false,
+  Item = Value,
+> = BaseProps<ComboboxPrimitive.Root.Props<Value, Multiple, Item>>;
+
+export function Combobox<
+  Value,
+  Multiple extends boolean | undefined = false,
+  Item = Value,
+>(props: ComboboxProps<Value, Multiple, Item>) {
   return <ComboboxPrimitive.Root {...props} />;
 }
 
-type ComboboxTriggerProps = BaseProps<ComboboxPrimitive.Trigger.Props>;
+export type ComboboxTriggerProps = BaseProps<ComboboxPrimitive.Trigger.Props> &
+  StyleXProps;
 
-export function ComboboxTrigger(props: ComboboxTriggerProps) {
+export function ComboboxTrigger({ xstyle, ...props }: ComboboxTriggerProps) {
   return (
-    <ComboboxPrimitive.Trigger {...props} {...stylex.props(styles.trigger)} />
+    <ComboboxPrimitive.Trigger
+      {...props}
+      {...stylex.props(styles.trigger, xstyle)}
+    />
   );
+}
+
+export type ComboboxValueProps = BaseProps<ComboboxPrimitive.Value.Props>;
+
+export function ComboboxValue(props: ComboboxValueProps) {
+  return <ComboboxPrimitive.Value {...props} />;
 }
 
 type ComboboxInputProps = BaseProps<
@@ -108,7 +140,12 @@ type ComboboxInputProps = BaseProps<
 >;
 
 export function ComboboxInput(props: ComboboxInputProps) {
-  return <ComboboxPrimitive.Input render={<Input />} {...props} />;
+  return (
+    <ComboboxPrimitive.Input
+      render={<Input xstyle={styles.input} />}
+      {...props}
+    />
+  );
 }
 
 export interface ComboboxContentProps {
@@ -145,17 +182,21 @@ export function ComboboxContent({
 
 type ComboboxEmptyProps = BaseProps<ComboboxPrimitive.Empty.Props>;
 
-export function ComboboxEmpty(props: ComboboxEmptyProps) {
-  return <ComboboxPrimitive.Empty {...props} {...stylex.props(styles.item)} />;
+export function ComboboxEmpty({ children, ...props }: ComboboxEmptyProps) {
+  return (
+    <ComboboxPrimitive.Empty {...props}>
+      <div {...stylex.props(styles.item)}>{children}</div>
+    </ComboboxPrimitive.Empty>
+  );
 }
 
 type ComboboxListProps = BaseProps<ComboboxPrimitive.List.Props>;
 
 export function ComboboxList(props: ComboboxListProps) {
-  return <ComboboxPrimitive.List {...props} />;
+  return <ComboboxPrimitive.List {...props} {...stylex.props(styles.list)} />;
 }
 
-type ComboboxItemProps = BaseProps<ComboboxPrimitive.Item.Props>;
+export type ComboboxItemProps = BaseProps<ComboboxPrimitive.Item.Props>;
 
 export function ComboboxItem({ children, ...props }: ComboboxItemProps) {
   return (

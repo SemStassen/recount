@@ -120,6 +120,18 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/time-tracking/get-time-entry", {
+    payload: Schema.Struct({
+      id: TimeEntryId,
+    }),
+    success: CompletedTimeEntry,
+    error: Schema.Union([
+      TimeEntryNotFoundError,
+      HttpApiError.Forbidden,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/time-tracking/list-time-entries", {
     payload: Schema.Void,
     success: Schema.Array(CompletedTimeEntry),
