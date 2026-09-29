@@ -1,4 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
+import { HexColor } from "@recount/kernel";
 import type { CompletedTimeEntry } from "@recount/modules/time-tracking";
 import {
   colorVars,
@@ -21,6 +22,7 @@ interface CalendarEntryCardProps {
   layout: DayViewEntryLayout;
   project: {
     name: string;
+    color: HexColor;
   } | null;
   calendarZone: DateTime.TimeZone;
 }
@@ -41,45 +43,70 @@ export function CalendarEntryCard({
     <button
       type="button"
       onClick={handleOpen}
-      style={{
-        top: layout.top,
-        height: layout.height,
-        left: layout.left,
-        width: layout.width,
-      }}
-      {...stylex.props(styles.root)}
+      {...stylex.props(
+        styles.root({
+          top: layout.top,
+          height: layout.height,
+          left: layout.left,
+          width: layout.width,
+        })
+      )}
     >
-      <div {...stylex.props(styles.title)}>
-        {project ? project.name : "Unassigned"}
-      </div>
-      <div {...stylex.props(styles.time)}>
-        <span>
-          {formatTime(DateTime.setZone(layout.startUtc, calendarZone))}
-        </span>
-        -
-        <span>{formatTime(DateTime.setZone(layout.endUtc, calendarZone))}</span>
+      <div
+        {...stylex.props(
+          styles.handle(project ? project.color : HexColor.make("#ff0000"))
+        )}
+      />
+      <div {...stylex.props(styles.content)}>
+        <div {...stylex.props(styles.title)}>
+          {project ? project.name : "Unassigned"}
+        </div>
+        <div {...stylex.props(styles.time)}>
+          <span>
+            {formatTime(DateTime.setZone(layout.startUtc, calendarZone))}
+          </span>
+          -
+          <span>
+            {formatTime(DateTime.setZone(layout.endUtc, calendarZone))}
+          </span>
+        </div>
       </div>
     </button>
   );
 }
 
 const styles = stylex.create({
-  root: {
-    padding: spacingVars[1],
+  root: (props: {
+    top: string;
+    left: string;
+    width: string;
+    height: string;
+  }) => ({
     borderColor: colorVars.border,
     borderRadius: radiusVars.md,
     borderStyle: "solid",
     borderWidth: 1,
-    gap: spacingVars[0.5],
     overflow: "hidden",
     backgroundColor: colorVars.card,
     display: "flex",
+    flexDirection: "row",
+    position: "absolute",
+    height: props.height,
+    left: props.left,
+    minHeight: 20,
+    top: props.top,
+    width: props.width,
+  }),
+  handle: (color: HexColor) => ({
+    backgroundColor: color,
+    width: 4,
+  }),
+  content: {
+    padding: spacingVars[1],
+    gap: spacingVars[0.5],
+    display: "flex",
     flexDirection: "column",
     justifyContent: "start",
-    position: "absolute",
-    borderLeftColor: colorVars.primary,
-    borderLeftWidth: 4,
-    minHeight: 20,
   },
   title: {
     color: colorVars.foreground,
