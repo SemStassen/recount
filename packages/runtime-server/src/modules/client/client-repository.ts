@@ -105,10 +105,7 @@ export const ClientRepositoryLayer = Layer.effect(
       update: Effect.fn("ClientRepository.update")(function* (client) {
         return yield* updateClient({
           clientId: client.id,
-          values: {
-            name: client.name,
-            archivedAt: client.archivedAt,
-          },
+          values: client,
         }).pipe(
           mapFindOneErrors({
             onEmptyResult: () =>

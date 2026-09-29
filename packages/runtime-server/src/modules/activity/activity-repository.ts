@@ -107,10 +107,7 @@ export const ActivityRepositoryLayer = Layer.effect(
       update: Effect.fn("ActivityRepository.update")(function* (activity) {
         return yield* updateActivity({
           activityId: activity.id,
-          values: {
-            name: activity.name,
-            archivedAt: activity.archivedAt,
-          },
+          values: activity,
         }).pipe(
           mapFindOneErrors({
             onEmptyResult: () =>

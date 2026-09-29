@@ -104,12 +104,7 @@ export const ProjectRepositoryLayer = Layer.effect(
       update: Effect.fn("ProjectRepository.update")(function* (project) {
         return yield* updateProject({
           projectId: project.id,
-          values: {
-            clientId: project.clientId,
-            name: project.name,
-            isBillable: project.isBillable,
-            color: project.color,
-          },
+          values: project,
         }).pipe(
           mapFindOneErrors({
             onEmptyResult: () =>

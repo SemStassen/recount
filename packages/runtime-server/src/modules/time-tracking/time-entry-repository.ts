@@ -11,7 +11,7 @@ import {
   TimeEntryRow,
 } from "@recount/modules/time-tracking/composition";
 import { and, eq, isNull } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
@@ -74,25 +74,26 @@ export const TimeEntryRepositoryLayer = Layer.effect(
     });
 
     const updateTimeEntry = SqlSchema.findOne({
-      Request: TimeEntryRow,
+      Request: Schema.Struct({
+        id: TimeEntryRow.fields.id,
+        workspaceMemberId: TimeEntryRow.fields.workspaceMemberId,
+        values: Schema.Struct({
+          projectId: TimeEntryRow.fields.projectId,
+          activityId: TimeEntryRow.fields.activityId,
+          startedAt: TimeEntryRow.fields.startedAt,
+          stoppedAt: TimeEntryRow.fields.stoppedAt,
+        }),
+      }),
       Result: TimeEntryRow,
-      execute: (timeEntry) =>
+      execute: ({ id, workspaceMemberId, values }) =>
         database.drizzle
           .update(timeEntriesTable)
-          .set({
-            projectId: timeEntry.projectId,
-            activityId: timeEntry.activityId,
-            startedAt: timeEntry.startedAt,
-            stoppedAt: timeEntry.stoppedAt,
-          })
+          .set(values)
           .where(
             and(
-              eq(timeEntriesTable.id, timeEntry.id),
+              eq(timeEntriesTable.id, id),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-              eq(
-                timeEntriesTable.workspaceMemberId,
-                timeEntry.workspaceMemberId
-              )
+              eq(timeEntriesTable.workspaceMemberId, workspaceMemberId)
             )
           )
           .returning()
@@ -128,7 +129,11 @@ export const TimeEntryRepositoryLayer = Layer.effect(
         );
       }),
       update: Effect.fn("TimeEntryRepository.update")(function* (timeEntry) {
-        return yield* updateTimeEntry(timeEntry).pipe(
+        return yield* updateTimeEntry({
+          id: timeEntry.id,
+          workspaceMemberId: timeEntry.workspaceMemberId,
+          values: timeEntry,
+        }).pipe(
           mapFindOneErrors({
             onEmptyResult: () =>
               new TimeEntryNotFoundError({ timeEntryId: timeEntry.id }),
