@@ -1,4 +1,4 @@
-import { ClientId, ProjectId } from "@recount/kernel";
+import { ClientId, HexColor, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
@@ -15,6 +15,7 @@ const Project = Schema.Struct({
   clientId: Schema.NullOr(ClientId),
   name: Schema.String,
   isBillable: Schema.Boolean,
+  color: HexColor,
 }).annotate({ identifier: "RpcV1Project" });
 
 export class ProjectRpcs extends RpcGroup.make(
@@ -24,6 +25,7 @@ export class ProjectRpcs extends RpcGroup.make(
       clientId: Schema.optionalKey(Schema.NullOr(ClientId)),
       name: Schema.String,
       isBillable: Schema.optionalKey(Schema.Boolean),
+      color: Schema.optionalKey(HexColor),
     }),
     success: Project,
     error: Schema.Union([
@@ -40,6 +42,7 @@ export class ProjectRpcs extends RpcGroup.make(
         clientId: Schema.optionalKey(Schema.NullOr(ClientId)),
         name: Schema.optionalKey(Schema.String),
         isBillable: Schema.optionalKey(Schema.Boolean),
+        color: Schema.optionalKey(HexColor),
       }),
     }),
     success: Project,

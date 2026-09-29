@@ -54,6 +54,7 @@ export const ProjectRepositoryLayer = Layer.effect(
           clientId: Project.fields.clientId,
           name: Project.fields.name,
           isBillable: Project.fields.isBillable,
+          color: Project.fields.color,
         }),
       }),
       Result: Project,
@@ -107,6 +108,7 @@ export const ProjectRepositoryLayer = Layer.effect(
             clientId: project.clientId,
             name: project.name,
             isBillable: project.isBillable,
+            color: project.color,
           },
         }).pipe(
           mapFindOneErrors({

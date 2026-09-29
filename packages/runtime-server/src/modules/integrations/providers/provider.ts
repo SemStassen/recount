@@ -24,4 +24,5 @@ export interface ProviderShape<Credentials> {
 export interface ExternalProject {
   readonly id: string;
   readonly name: string;
+  readonly color: string;
 }
