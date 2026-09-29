@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Schema } from "effect";
 
-import { Slug } from "./primitives.ts";
+import { HexColor, Slug } from "./primitives.ts";
 
 const decodeSlug = Schema.decodeUnknownSync(Slug);
 
@@ -15,6 +15,26 @@ describe("Slug schema", () => {
     (value) => {
       assert.throws(() => {
         decodeSlug(value);
+      });
+    }
+  );
+});
+
+const decodeHexColor = Schema.decodeUnknownSync(HexColor);
+
+describe("HexColor schema", () => {
+  it.each(["#abc", "#abcd", "#a1b2c3", "#a1b2c3d4", "#A1B2C3D4"])(
+    "accepts %s",
+    (value) => {
+      assert.strictEqual(decodeHexColor(value), value);
+    }
+  );
+
+  it.each(["abc", "#12", "#12345", "#1234567", "#123456789", "#ggg"])(
+    "rejects %s",
+    (value) => {
+      assert.throws(() => {
+        decodeHexColor(value);
       });
     }
   );

@@ -65,6 +65,12 @@ export class IntegrationOperations extends Context.Service<
         )(function* (command) {
           yield* linearProvider.validateCredentials(command.credentials);
 
+          const projects = yield* linearProvider.listProjects(
+            command.credentials
+          );
+
+          yield* Effect.logInfo(projects);
+
           return yield* transaction.run(
             Effect.gen(function* () {
               const integration = yield* integrationRepo.insertIntegration(

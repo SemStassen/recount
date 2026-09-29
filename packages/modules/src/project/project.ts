@@ -1,4 +1,4 @@
-import { ClientId, ProjectId } from "@recount/kernel";
+import { ClientId, HexColor, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export const ProjectName = Schema.Trimmed.check(Schema.isMinLength(1)).pipe(
@@ -12,6 +12,7 @@ export const Project = Schema.Struct({
   clientId: Schema.NullOr(ClientId),
   name: ProjectName,
   isBillable: Schema.Boolean,
+  color: HexColor,
 });
 
 export type Project = typeof Project.Type;
@@ -20,6 +21,7 @@ export const ProjectPatch = Schema.Struct({
   clientId: Schema.optionalKey(Project.fields.clientId),
   name: Schema.optionalKey(Project.fields.name),
   isBillable: Schema.optionalKey(Project.fields.isBillable),
+  color: Schema.optionalKey(Project.fields.color),
 });
 
 export type ProjectPatch = typeof ProjectPatch.Type;

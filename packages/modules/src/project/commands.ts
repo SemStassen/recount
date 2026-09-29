@@ -1,4 +1,4 @@
-import { generateUUID, ProjectId } from "@recount/kernel";
+import { generateUUID, HexColor, ProjectId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { Project, ProjectPatch } from "./project.ts";
@@ -15,6 +15,9 @@ export const CreateProjectCommand = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable.pipe(
     Schema.withConstructorDefault(Effect.succeed(false))
+  ),
+  color: Project.fields.color.pipe(
+    Schema.withConstructorDefault(Effect.succeed(HexColor.make("ffffff")))
   ),
 });
 

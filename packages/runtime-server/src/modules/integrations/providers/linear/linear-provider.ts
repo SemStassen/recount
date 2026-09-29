@@ -28,9 +28,10 @@ export class LinearProvider extends Context.Service<
               async (client) => {
                 const projectConnection = await client.projects();
 
-                return projectConnection.nodes.map(({ id, name }) => ({
+                return projectConnection.nodes.map(({ id, name, color }) => ({
                   id,
                   name,
+                  color,
                 }));
               }
             );
