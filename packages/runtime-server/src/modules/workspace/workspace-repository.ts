@@ -2,7 +2,7 @@ import { Database, workspacesTable } from "@recount/db";
 import { RepositoryError } from "@recount/kernel";
 import { Workspace } from "@recount/modules/workspace";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
@@ -43,13 +43,19 @@ export class WorkspaceRepository extends Context.Service<
       });
 
       const updateWorkspace = SqlSchema.findOne({
-        Request: Workspace,
+        Request: Schema.Struct({
+          id: Workspace.fields.id,
+          values: Schema.Struct({
+            name: Workspace.fields.name,
+            slug: Workspace.fields.slug,
+          }),
+        }),
         Result: Workspace,
-        execute: (workspace) =>
+        execute: ({ id, values }) =>
           database.drizzle
             .update(workspacesTable)
-            .set(workspace)
-            .where(eq(workspacesTable.id, workspace.id))
+            .set(values)
+            .where(eq(workspacesTable.id, id))
             .returning()
             .execute(),
       });
@@ -64,7 +70,10 @@ export class WorkspaceRepository extends Context.Service<
           );
         }),
         update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
-          return yield* updateWorkspace(workspace).pipe(
+          return yield* updateWorkspace({
+            id: workspace.id,
+            values: workspace,
+          }).pipe(
             mapFindOneErrors({
               onEmptyResult: (e) =>
                 new RepositoryError.Unexpected({ cause: e }),
