@@ -17,7 +17,7 @@ export const CreateProjectCommand = Schema.Struct({
     Schema.withConstructorDefault(Effect.succeed(false))
   ),
   color: Project.fields.color.pipe(
-    Schema.withConstructorDefault(Effect.succeed(HexColor.make("ffffff")))
+    Schema.withConstructorDefault(Effect.succeed(HexColor.make("#ffffff")))
   ),
 });
 
