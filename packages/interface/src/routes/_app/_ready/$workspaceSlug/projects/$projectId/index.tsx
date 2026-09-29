@@ -25,7 +25,8 @@ import {
   AppPageContent,
   AppPageBreadcrumbs,
   AppPageHeader,
-  AppPageActions,
+  AppPageHeaderStart,
+  AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import { appRuntime } from "#lib/services/runtime.ts";
@@ -128,14 +129,16 @@ function RouteComponent() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <Link from="/$workspaceSlug" to="/$workspaceSlug/projects">
-            Projects
-          </Link>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">{project.name}</span>
-        </AppPageBreadcrumbs>
-        <AppPageActions>
+        <AppPageHeaderStart>
+          <AppPageBreadcrumbs>
+            <Link from="/$workspaceSlug" to="/$workspaceSlug/projects">
+              Projects
+            </Link>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">{project.name}</span>
+          </AppPageBreadcrumbs>
+        </AppPageHeaderStart>
+        <AppPageHeaderEnd>
           <Button
             variant="ghost"
             onClick={() => {
@@ -145,7 +148,7 @@ function RouteComponent() {
             <Icons.Delete />
             Delete
           </Button>
-        </AppPageActions>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent size="container">
         <Form

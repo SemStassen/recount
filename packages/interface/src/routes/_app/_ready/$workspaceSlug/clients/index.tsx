@@ -8,11 +8,12 @@ import { listClientsQuery } from "#atoms/clients.ts";
 import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
-  AppPageActions,
+  AppPageHeaderEnd,
   AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
+  AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createClientDialogHandle } from "#features/client/create-client-dialog.tsx";
 
@@ -34,15 +35,17 @@ function RouteComponent() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <span aria-current="page">Clients</span>
-        </AppPageBreadcrumbs>
-        <AppPageActions>
+        <AppPageHeaderStart>
+          <AppPageBreadcrumbs>
+            <span aria-current="page">Clients</span>
+          </AppPageBreadcrumbs>
+        </AppPageHeaderStart>
+        <AppPageHeaderEnd>
           <Button onClick={handleOpenCreateClientDialog}>
             <Icons.Plus />
             New client
           </Button>
-        </AppPageActions>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent size="full">
         <div>

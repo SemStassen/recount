@@ -28,7 +28,8 @@ import {
   AppPageContent,
   AppPageBreadcrumbs,
   AppPageHeader,
-  AppPageActions,
+  AppPageHeaderStart,
+  AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
 import { appRuntime } from "#lib/services/runtime.ts";
@@ -165,14 +166,16 @@ function RouteComponent() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <Link from="/$workspaceSlug" to="/$workspaceSlug/activities">
-            Activities
-          </Link>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">{activity.name}</span>
-        </AppPageBreadcrumbs>
-        <AppPageActions>
+        <AppPageHeaderStart>
+          <AppPageBreadcrumbs>
+            <Link from="/$workspaceSlug" to="/$workspaceSlug/activities">
+              Activities
+            </Link>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">{activity.name}</span>
+          </AppPageBreadcrumbs>
+        </AppPageHeaderStart>
+        <AppPageHeaderEnd>
           {activity.archivedAt ? (
             <Button variant="ghost" onClick={handleUnarchiveActivity}>
               <Icons.Unarchive />
@@ -193,7 +196,7 @@ function RouteComponent() {
             <Icons.Delete />
             Delete
           </Button>
-        </AppPageActions>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent size="container">
         <Form

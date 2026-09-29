@@ -1,5 +1,7 @@
+import { Equal } from "effect";
+
 /**
- * Returns changed own fields using shallow equality.
+ * Returns changed own fields using Effect equality.
  *
  * `values` may contain only the fields being edited, so a full entity can be
  * passed as `baseline`. Fields omitted from `values` are ignored, not deleted.
@@ -21,7 +23,7 @@ export function changedValues<T extends object, U extends Partial<T>>(
     if (
       hasOwnKey(values, key) &&
       hasOwnKey(baseline, key) &&
-      !Object.is(baseline[key], values[key])
+      !Equal.equals(baseline[key], values[key])
     ) {
       changes[key] = values[key];
     }

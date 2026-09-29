@@ -1,3 +1,4 @@
+import { DateTime, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { changedValues } from "./changed-values.ts";
@@ -30,5 +31,17 @@ describe(changedValues, () => {
       isBillable: false,
     });
     expect(changedValues(saved, saved)).toStrictEqual({});
+  });
+
+  it("omits Effect values that are equal but not the same object", () => {
+    const decodeDate = Schema.decodeUnknownSync(Schema.DateTimeUtcFromMillis);
+    const baseline = { at: decodeDate(0), projectId: "project-1" };
+    const values = { at: decodeDate(0), projectId: "project-1" };
+
+    expect(baseline.at).not.toBe(values.at);
+    expect(DateTime.toEpochMillis(baseline.at)).toBe(
+      DateTime.toEpochMillis(values.at)
+    );
+    expect(changedValues(baseline, values)).toStrictEqual({});
   });
 });

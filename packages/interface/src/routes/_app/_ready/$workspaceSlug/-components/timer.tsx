@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import type { Timer as ITimer } from "@recount/modules/time-tracking";
 import { Button } from "@recount/ui/button";
 import {
   Combobox,
@@ -16,12 +17,12 @@ import {
   spacingVars,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
+import { DateTime, Duration } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 
-import { nowSecondsAtom } from "#atoms/clock.ts";
+import { nowEpochSecondsAtom } from "#atoms/clock.ts";
 import {
-  activeTimerQuery,
+  getActiveTimerQuery,
   startTimerMutation,
   stopTimerMutation,
 } from "#atoms/time-tracking.ts";
@@ -31,32 +32,44 @@ import {
 } from "#atoms/workspace-scope.tsx";
 
 const formatDuration = (seconds: number) => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainingSeconds = seconds % 60;
+  const parts = Duration.parts(Duration.seconds(seconds));
+  const hours = parts.days * 24 + parts.hours;
 
-  return `${hours}:${String(minutes).padStart(2, "0")}:${String(
-    remainingSeconds
+  return `${hours}:${String(parts.minutes).padStart(2, "0")}:${String(
+    parts.seconds
   ).padStart(2, "0")}`;
 };
 
-export function Timer() {
-  const nowSeconds = useAtomValue(nowSecondsAtom);
+interface TimerDurationProps {
+  timer: ITimer | null;
+}
 
-  const timer = useWorkspaceAtomValue(activeTimerQuery).pipe(
+function TimerDuration({ timer }: TimerDurationProps) {
+  const nowEpochSeconds = useAtomValue(nowEpochSecondsAtom);
+
+  return (
+    <div {...stylex.props(styles.duration)}>
+      {timer
+        ? formatDuration(
+            Math.max(
+              0,
+              nowEpochSeconds -
+                Math.floor(timer.startedAt.epochMilliseconds / 1000)
+            )
+          )
+        : formatDuration(0)}
+    </div>
+  );
+}
+
+export function Timer() {
+  const timer = useWorkspaceAtomValue(getActiveTimerQuery).pipe(
     AsyncResult.getOrElse(() => null)
   );
 
   const startTimer = useWorkspaceAtomSet(startTimerMutation);
 
   const stopTimer = useWorkspaceAtomSet(stopTimerMutation);
-
-  const durationSeconds = timer
-    ? Math.max(
-        0,
-        nowSeconds - Math.floor(timer.startedAt.epochMilliseconds / 1000)
-      )
-    : 0;
 
   const handleClick = () => {
     if (timer) {
@@ -80,9 +93,7 @@ export function Timer() {
   return (
     <div>
       <div {...stylex.props(styles.root)}>
-        <div {...stylex.props(styles.duration)}>
-          {formatDuration(durationSeconds)}
-        </div>
+        <TimerDuration timer={timer} />
         <Button size="xl" onClick={handleClick}>
           {timer ? <Icons.Pause /> : <Icons.Play />}
         </Button>

@@ -23,12 +23,13 @@ import {
   AppPage,
   AppPageContent,
   AppPageHeader,
+  AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { deleteIntegrationDialogHandle } from "#features/integration/delete-integration-dialog.tsx";
 import { appRuntime } from "#lib/services/runtime.ts";
 
 export const Route = createFileRoute(
-  "/_app/_ready/$workspaceSlug/integrations/"
+  "/_app/_ready/$workspaceSlug/settings/integrations/"
 )({
   component: RouteComponent,
 });
@@ -116,9 +117,11 @@ function RouteComponent() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <span aria-current="page">Integrations</span>
-        </AppPageBreadcrumbs>
+        <AppPageHeaderStart>
+          <AppPageBreadcrumbs>
+            <span aria-current="page">Integrations</span>
+          </AppPageBreadcrumbs>
+        </AppPageHeaderStart>
       </AppPageHeader>
       <AppPageContent size="container">
         <ul>

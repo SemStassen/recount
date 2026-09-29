@@ -8,11 +8,12 @@ import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
-  AppPageActions,
+  AppPageHeaderEnd,
   AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
+  AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createProjectDialogHandle } from "#features/project/create-project-dialog.tsx";
 
@@ -34,15 +35,17 @@ function RouteComponent() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <span aria-current="page">Projects</span>
-        </AppPageBreadcrumbs>
-        <AppPageActions>
+        <AppPageHeaderStart>
+          <AppPageBreadcrumbs>
+            <span aria-current="page">Projects</span>
+          </AppPageBreadcrumbs>
+        </AppPageHeaderStart>
+        <AppPageHeaderEnd>
           <Button onClick={handleOpenCreateProjectDialog}>
             <Icons.Plus />
             New project
           </Button>
-        </AppPageActions>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent size="full">
         <div>

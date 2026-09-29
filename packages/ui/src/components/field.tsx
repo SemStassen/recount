@@ -30,10 +30,12 @@ const styles = stylex.create({
   },
 });
 
-export type FieldProps = BaseProps<FieldPrimitive.Root.Props>;
+export type FieldProps = BaseProps<FieldPrimitive.Root.Props> & StyleXProps;
 
-export function Field(props: FieldProps) {
-  return <FieldPrimitive.Root {...props} {...stylex.props(styles.root)} />;
+export function Field({ xstyle, ...props }: FieldProps) {
+  return (
+    <FieldPrimitive.Root {...props} {...stylex.props(styles.root, xstyle)} />
+  );
 }
 
 export type FieldLabelProps = BaseProps<FieldPrimitive.Label.Props> &

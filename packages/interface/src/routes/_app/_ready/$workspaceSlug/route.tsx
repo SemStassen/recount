@@ -66,6 +66,8 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderWidth: "0.5px",
     flex: 1,
+    display: "flex",
+    flexDirection: "column",
     marginBottom: spacingVars[2],
     marginRight: spacingVars[2],
     marginTop: spacingVars[2],

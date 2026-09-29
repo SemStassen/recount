@@ -1,107 +1,81 @@
-import type { TimeEntryId } from "@recount/kernel";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@recount/ui/table";
+  colorVars,
+  fontSizeVars,
+  fontWeightVars,
+} from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
-import { DateTime, Exit } from "effect";
-import { AsyncResult } from "effect/unstable/reactivity";
+import { DateTime } from "effect";
 
 import {
-  deleteTimeEntryMutation,
-  listTimeEntriesQuery,
-} from "#atoms/time-tracking.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#atoms/workspace-scope.tsx";
-import { AppEmptyState } from "#components/app-empty-state.tsx";
-import {
-  AppPageBreadcrumbs,
   AppPage,
-  AppPageContent,
   AppPageHeader,
+  AppPageHeaderEnd,
+  AppPageHeaderStart,
 } from "#components/app-page.tsx";
+import { CalendarNavigation } from "#features/calendar/calendar-navigation.tsx";
+import { selectedCalendarDayZonedAtom } from "#features/calendar/calendar-state.ts";
+import { DayView } from "#features/calendar/day-view.tsx";
+
+import {
+  TimeEntryPanel,
+  timeEntryPanelAtom,
+} from "./-components/time-entry-panel.tsx";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/")({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const setTimeEntryPanel = useAtomSet(timeEntryPanelAtom);
+  const selectedDayZoned = useAtomValue(selectedCalendarDayZonedAtom);
 
-  const deleteTimeEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  const handleDeleteTimeEntry = async (id: TimeEntryId) => {
-    const exit = await deleteTimeEntry({
-      payload: {
-        id,
-      },
-    });
-
-    if (Exit.isFailure(exit)) {
-      console.error("Failed to delete time entry");
-    }
+  const handleTimeEntryPanelOpen = () => {
+    setTimeEntryPanel({ mode: "create" });
   };
 
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageBreadcrumbs>
-          <span aria-current="page">Time entries</span>
-        </AppPageBreadcrumbs>
+        <AppPageHeaderStart>
+          <h1 {...stylex.props(styles.title)}>
+            {DateTime.format(selectedDayZoned, {
+              month: "short",
+              year: "2-digit",
+            })}
+          </h1>
+          <CalendarNavigation />
+        </AppPageHeaderStart>
+        <AppPageHeaderEnd>
+          <Button onClick={handleTimeEntryPanelOpen}>
+            <Icons.Plus />
+            New time entry
+          </Button>
+        </AppPageHeaderEnd>
       </AppPageHeader>
-      <AppPageContent size="full">
-        {timeEntries.length === 0 ? (
-          <AppEmptyState
-            title="No time entries yet"
-            description="Start the timer to record your first work session."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Time</TableHead>
-                <TableHead>Project</TableHead>
-                <TableHead aria-label="Actions" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {timeEntries.map((entry) => (
-                <TableRow key={entry.id}>
-                  <TableCell>
-                    {DateTime.formatLocal(entry.startedAt)} –{" "}
-                    {DateTime.formatLocal(entry.stoppedAt)}
-                  </TableCell>
-                  <TableCell>{entry.projectId}</TableCell>
-                  <TableCell>
-                    <Button
-                      aria-label="Delete time entry"
-                      size="icon-sm"
-                      variant="ghost"
-                      onClick={async () => {
-                        await handleDeleteTimeEntry(entry.id);
-                      }}
-                    >
-                      <Icons.Close />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </AppPageContent>
+      <div {...stylex.props(styles.content)}>
+        <DayView />
+        <TimeEntryPanel />
+      </div>
     </AppPage>
   );
 }
+
+const styles = stylex.create({
+  title: {
+    marginBlock: 0,
+    color: colorVars.foreground,
+    fontSize: fontSizeVars.sm,
+    fontWeight: fontWeightVars.medium,
+  },
+  content: {
+    flex: 1,
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "row",
+    minHeight: 0,
+  },
+});

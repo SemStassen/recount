@@ -18,6 +18,14 @@ export const Route = createRootRouteWithContext<{
     error: ReturnType<typeof authClient.useSession>["error"];
   } | null;
 }>()({
+  head: () => ({
+    scripts: [
+      {
+        crossOrigin: "anonymous",
+        src: "//unpkg.com/react-scan/dist/auto.global.js",
+      },
+    ],
+  }),
   beforeLoad: ({ context: { auth } }) => {
     if (!auth) {
       throw new Error("Auth context cannot be null");
@@ -42,7 +50,7 @@ function RootLayout() {
       <HeadContent />
       <PostHogProvider>
         <div {...stylex.props(styles.root, isDark && darkTheme)}>
-          <div {...stylex.props(styles.main)}>
+          <div {...stylex.props(styles.content)}>
             <Outlet />
           </div>
         </div>
@@ -70,10 +78,12 @@ const styles = stylex.create({
   root: {
     display: "contents",
   },
-  main: {
+  content: {
     backgroundColor: colorVars.background,
     color: colorVars.foreground,
     display: "flex",
+    scrollbarColor: `${colorVars.borderStrong} transparent`,
+    scrollbarWidth: "thin",
     height: "100%",
     width: "100%",
   },

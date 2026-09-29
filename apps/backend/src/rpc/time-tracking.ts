@@ -166,6 +166,21 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       })
     )
   ),
+  "v1/time-tracking/get-time-entry": withWorkspaceExecution(
+    Effect.fn("Rpc.TimeTracking.getTimeEntry")(
+      function* (payload) {
+        const queries = yield* TimeTrackingQueries;
+
+        return yield* queries.getTimeEntry(payload.id);
+      },
+      Effect.catchTags({
+        "time-tracking/TimeEntryNotFoundError": () =>
+          Effect.fail(new TimeEntryNotFoundError()),
+        "repository/Unexpected": () =>
+          Effect.fail(new HttpApiError.InternalServerError()),
+      })
+    )
+  ),
   "v1/time-tracking/list-time-entries": withWorkspaceExecution(
     Effect.fn("Rpc.TimeTracking.listTimeEntries")(
       function* () {
