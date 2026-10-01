@@ -32,6 +32,7 @@ export function UpdateTimeEntryForm({ timeEntry }: UpdateTimeEntryFormProps) {
     startedAt: DateTime.toEpochMillis(timeEntry.startedAt),
     stoppedAt: DateTime.toEpochMillis(timeEntry.stoppedAt),
     projectId: timeEntry.projectId,
+    activityId: timeEntry.activityId,
   };
 
   const form = useAppForm({

@@ -7,6 +7,7 @@ import { DateTime, Duration, Schema } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
 import { useRef } from "react";
 
+import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { withForm } from "#components/app-form.tsx";
@@ -21,17 +22,19 @@ const TIME_STEP = Duration.minutes(15);
 
 const STOP_CHOICES_WINDOW = Duration.hours(24);
 
-const defaultValues: typeof timeEntryFieldsSchema.Encoded = {
-  startedAt: 0,
-  stoppedAt: 0,
-  projectId: null,
-};
-
 export const timeEntryFieldsSchema = Schema.Struct({
   startedAt: Schema.DateTimeUtcFromMillis,
   stoppedAt: Schema.DateTimeUtcFromMillis,
   projectId: CompletedTimeEntry.fields.projectId,
+  activityId: CompletedTimeEntry.fields.activityId,
 });
+
+const defaultValues: typeof timeEntryFieldsSchema.Encoded = {
+  startedAt: 0,
+  stoppedAt: 0,
+  projectId: null,
+  activityId: null,
+};
 
 export const TimeEntryFormFields = withForm({
   defaultValues,
@@ -44,6 +47,10 @@ export const TimeEntryFormFields = withForm({
   // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form, selectedDayZoned }) {
     const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
+      AsyncResult.getOrElse(() => [])
+    );
+
+    const activities = useWorkspaceAtomValue(listActivitiesQuery).pipe(
       AsyncResult.getOrElse(() => [])
     );
 
@@ -182,7 +189,27 @@ export const TimeEntryFormFields = withForm({
                   { label: "No project", value: null },
                   ...projects.map((project) => ({
                     label: project.name,
-                    value: String(project.id),
+                    value: project.id,
+                  })),
+                ],
+              }}
+            />
+          )}
+        />
+        <form.AppField
+          name="activityId"
+          children={(field) => (
+            <field.Combobox
+              label={{
+                children: "Activity",
+                xstyle: a11yStyles.visuallyHidden,
+              }}
+              combobox={{
+                items: [
+                  { label: "No activity", value: null },
+                  ...activities.map((activity) => ({
+                    label: activity.name,
+                    value: activity.id,
                   })),
                 ],
               }}
