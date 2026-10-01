@@ -16,7 +16,7 @@ import { ClientQueries } from "@recount/runtime-server/modules/client";
 import { Context, Effect, Layer } from "effect";
 import { assert, describe, expectTypeOf, it } from "vite-plus/test";
 
-import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";
+import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "test/RequestLabel"

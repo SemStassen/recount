@@ -1,17 +1,22 @@
 import { Transaction } from "@recount/kernel";
-import type { RepositoryError, TransactionError } from "@recount/kernel";
+import type {
+  ClientId,
+  RepositoryError,
+  TransactionError,
+} from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { ClientNotFoundError, ClientRepository } from "#client";
 
-import { validateClientAssignment } from "./client-assignment.ts";
 import type {
   CreateProjectCommand,
   DeleteProjectCommand,
   UpdateProjectCommand,
 } from "./commands.ts";
-import type { ClientNotAssignableError } from "./project-errors.ts";
-import { ProjectNotFoundError } from "./project-errors.ts";
+import {
+  ClientNotAssignableError,
+  ProjectNotFoundError,
+} from "./project-errors.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import { Project, updateProject } from "./project.ts";
 
@@ -54,9 +59,7 @@ export class ProjectCommandHandlers extends Context.Service<
       const clientRepo = yield* ClientRepository;
       const transaction = yield* Transaction;
 
-      const checkClientAssignment = (
-        clientId: NonNullable<Project["clientId"]>
-      ) =>
+      const checkClientAssignment = (clientId: ClientId) =>
         Effect.gen(function* () {
           const client = yield* Option.match(
             yield* clientRepo.findById(clientId),
@@ -66,7 +69,11 @@ export class ProjectCommandHandlers extends Context.Service<
             }
           );
 
-          yield* validateClientAssignment(client);
+          if (client.archivedAt !== null) {
+            return yield* new ClientNotAssignableError({ clientId: client.id });
+          }
+
+          return yield* Effect.void;
         });
 
       return ProjectCommandHandlers.of({

@@ -80,3 +80,9 @@ export class ClientNotAssignableError extends Schema.TaggedError<ClientNotAssign
   {},
   { httpApiStatus: 409 }
 ) {}
+
+export class ActivityNotAssignableError extends Schema.TaggedError<ActivityNotAssignableError>()(
+  "rpc/v1/ActivityNotAssignableError",
+  {},
+  { httpApiStatus: 409 }
+) {}
