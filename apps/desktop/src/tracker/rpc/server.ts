@@ -71,12 +71,13 @@ export class TrackerServer extends Context.Service<
           }
 
           // Read once under the limit. Parse failures retain their HttpServerError type.
-          return request.text.pipe(
-            Effect.andThen(handle),
-            Effect.tap(() => shutdown.markResponseBuffered),
-            Effect.provideService(
-              HttpIncomingMessage.MaxBodySize,
-              FileSystem.Size(1024 * 1024)
+          return shutdown.withResponse(
+            request.text.pipe(
+              Effect.andThen(handle),
+              Effect.provideService(
+                HttpIncomingMessage.MaxBodySize,
+                FileSystem.Size(1024 * 1024)
+              )
             )
           );
         });

@@ -56,7 +56,7 @@ Start with [tracker.ts](src/tracker/tracker.ts). Its state distinguishes what th
 - **Enable:** persist preference, then start when awake, unlocked, and open for work. Pause stops the session before saving, so a disk failure cannot leave capture running.
 - **Wake:** clear the relevant sleep/lock flag and reconcile. Capture waits until both sleeping and locked flags are cleared.
 - **Collector exit:** `collector.ts` checks session identity under the tracker's serialization and reports unexpected exit. The tracker owns the retry budget and rechecks eligibility before retrying through `reconcileCapture`.
-- **Shutdown:** reject mutations, cancel recovery, and stop the session. RPC shutdown additionally waits for a buffered response before the host exits; `RpcShutdown` owns this response gate, while `Tracker.shutdown` stops capture.
+- **Shutdown:** reject mutations, cancel recovery, and stop the session. RPC shutdown additionally waits for its own buffered response before the host exits; `RpcShutdown` owns this response gate, while `Tracker.shutdown` stops capture. Its `withResponse` workflow supplies a private response-local marker to the RPC handlers. Unrelated responses cannot release the gate; a batch containing shutdown waits until the entire response is buffered. This is not an acknowledgement that the client received the reply.
 
 Each collector session has a scope that owns the child and its queries; closing it terminates the child and cancels outstanding queries. Query results are awaited outside the tracker lock so slow history requests cannot block pause or shutdown.
 
