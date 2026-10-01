@@ -1,4 +1,8 @@
-import type { TimeEntryId, TransactionError } from "@recount/kernel";
+import type {
+  ActivityId,
+  TimeEntryId,
+  TransactionError,
+} from "@recount/kernel";
 import {
   AuthorizationError,
   RepositoryError,
@@ -6,6 +10,8 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
+
+import { ActivityNotFoundError, ActivityRepository } from "#activity/index.ts";
 
 import type {
   CreateCompletedTimeEntryCommand,
@@ -30,6 +36,7 @@ import type { TimeEntry } from "./time-entry/time-entry.ts";
 import { stopTimer, Timer } from "./time-entry/timer.ts";
 import type { InvalidTimeEntryIntervalError } from "./time-tracking-errors.ts";
 import {
+  ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
   NoActiveTimerError,
   TimeEntryNotFoundError,
@@ -58,7 +65,11 @@ interface TimeTrackingCommandHandlersShape {
     command: StartTimerCommand
   ) => Effect.Effect<
     Timer,
-    TimerAlreadyRunningError | RepositoryError.Unexpected | TransactionError
+    | TimerAlreadyRunningError
+    | ActivityNotFoundError
+    | ActivityNotAssignableError
+    | RepositoryError.Unexpected
+    | TransactionError
   >;
   readonly stopTimer: (
     command: StopTimerCommand
@@ -77,6 +88,8 @@ interface TimeTrackingCommandHandlersShape {
   ) => Effect.Effect<
     CompletedTimeEntry,
     | InvalidTimeEntryIntervalError
+    | ActivityNotFoundError
+    | ActivityNotAssignableError
     | RepositoryError.Unexpected
     | TransactionError
   >;
@@ -87,6 +100,8 @@ interface TimeTrackingCommandHandlersShape {
     | TimeEntryNotFoundError
     | CompletedTimeEntryExpectedError
     | InvalidTimeEntryIntervalError
+    | ActivityNotFoundError
+    | ActivityNotAssignableError
     | AuthorizationError
     | RepositoryError.Unexpected
     | TransactionError
@@ -112,7 +127,28 @@ export class TimeTrackingCommandHandlers extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const timeEntryRepo = yield* TimeEntryRepository;
+      const activityRepo = yield* ActivityRepository;
       const transaction = yield* Transaction;
+
+      const checkActivityAssignment = (activityId: ActivityId) =>
+        Effect.gen(function* () {
+          const activity = yield* Option.match(
+            yield* activityRepo.findById(activityId),
+            {
+              onNone: () =>
+                Effect.fail(new ActivityNotFoundError({ activityId })),
+              onSome: Effect.succeed,
+            }
+          );
+
+          if (activity.archivedAt !== null) {
+            return yield* new ActivityNotAssignableError({
+              activityId: activity.id,
+            });
+          }
+
+          return yield* Effect.void;
+        });
 
       const requireTimeEntry = (timeEntryId: TimeEntryId) =>
         Effect.gen(function* () {
@@ -177,6 +213,10 @@ export class TimeTrackingCommandHandlers extends Context.Service<
                       timerId: maybeRow.value.id,
                     })
                   );
+                }
+
+                if (command.activityId !== null) {
+                  yield* checkActivityAssignment(command.activityId);
                 }
 
                 const timer = Timer.make({
@@ -247,6 +287,10 @@ export class TimeTrackingCommandHandlers extends Context.Service<
                 workspaceMemberId: workspaceActor.workspaceMemberId,
               });
 
+              if (completedTimeEntry.activityId !== null) {
+                yield* checkActivityAssignment(completedTimeEntry.activityId);
+              }
+
               return yield* timeEntryRepo
                 .insert(timeEntryToRow(completedTimeEntry))
                 .pipe(
@@ -278,6 +322,14 @@ export class TimeTrackingCommandHandlers extends Context.Service<
                 completedTimeEntry,
                 command.patch
               );
+
+              // Existing links remain valid after an activity is archived.
+              if (
+                updated.activityId !== null &&
+                updated.activityId !== completedTimeEntry.activityId
+              ) {
+                yield* checkActivityAssignment(updated.activityId);
+              }
 
               return yield* timeEntryRepo
                 .update(timeEntryToRow(updated))

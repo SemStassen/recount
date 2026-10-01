@@ -8,6 +8,8 @@ import {
 } from "@recount/modules/time-tracking";
 import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import {
+  ActivityNotFoundError,
+  ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
   NoActiveTimerError,
@@ -41,6 +43,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
               runningTimerId: e.timerId,
             })
           ),
+        "activity/ActivityNotFoundError": () =>
+          Effect.fail(new ActivityNotFoundError()),
+        "time-tracking/ActivityNotAssignableError": () =>
+          Effect.fail(new ActivityNotAssignableError()),
         "transaction/TransactionError": () =>
           Effect.fail(new HttpApiError.InternalServerError()),
         "repository/Unexpected": () =>
@@ -93,6 +99,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       Effect.catchTags({
         "time-tracking/InvalidTimeEntryIntervalError": () =>
           Effect.fail(new InvalidTimeEntryIntervalError()),
+        "activity/ActivityNotFoundError": () =>
+          Effect.fail(new ActivityNotFoundError()),
+        "time-tracking/ActivityNotAssignableError": () =>
+          Effect.fail(new ActivityNotAssignableError()),
         "transaction/TransactionError": () =>
           Effect.fail(new HttpApiError.InternalServerError()),
         "repository/Unexpected": () =>
@@ -120,6 +130,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new CompletedTimeEntryExpectedError()),
         "time-tracking/InvalidTimeEntryIntervalError": () =>
           Effect.fail(new InvalidTimeEntryIntervalError()),
+        "activity/ActivityNotFoundError": () =>
+          Effect.fail(new ActivityNotFoundError()),
+        "time-tracking/ActivityNotAssignableError": () =>
+          Effect.fail(new ActivityNotAssignableError()),
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
         "transaction/TransactionError": () =>

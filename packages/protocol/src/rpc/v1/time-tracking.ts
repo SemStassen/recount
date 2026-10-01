@@ -9,6 +9,8 @@ import { HttpApiError } from "effect/unstable/httpapi";
 import { Rpc, RpcGroup } from "effect/unstable/rpc";
 
 import {
+  ActivityNotFoundError,
+  ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
   NoActiveTimerError,
@@ -46,6 +48,8 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     success: Timer,
     error: Schema.Union([
       TimerAlreadyRunningError,
+      ActivityNotFoundError,
+      ActivityNotAssignableError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
@@ -77,6 +81,8 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     success: CompletedTimeEntry,
     error: Schema.Union([
       InvalidTimeEntryIntervalError,
+      ActivityNotFoundError,
+      ActivityNotAssignableError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
@@ -96,6 +102,8 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       TimeEntryNotFoundError,
       CompletedTimeEntryExpectedError,
       InvalidTimeEntryIntervalError,
+      ActivityNotFoundError,
+      ActivityNotAssignableError,
       HttpApiError.Forbidden,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

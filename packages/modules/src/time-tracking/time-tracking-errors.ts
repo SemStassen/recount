@@ -1,4 +1,4 @@
-import { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
+import { ActivityId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFoundError>()(
@@ -34,4 +34,9 @@ export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRun
 export class InvalidTimeEntryIntervalError extends Schema.TaggedError<InvalidTimeEntryIntervalError>()(
   "time-tracking/InvalidTimeEntryIntervalError",
   {}
+) {}
+
+export class ActivityNotAssignableError extends Schema.TaggedError<ActivityNotAssignableError>()(
+  "time-tracking/ActivityNotAssignableError",
+  { activityId: ActivityId }
 ) {}
