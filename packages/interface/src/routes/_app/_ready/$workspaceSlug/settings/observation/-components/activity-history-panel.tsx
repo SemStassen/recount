@@ -50,7 +50,6 @@ export function ActivityHistoryPanel() {
     ),
     onSuccess: (success) => (
       <section {...stylex.props(styles.card)}>
-        <h2 {...stylex.props(styles.cardTitle)}>Recorded Activity</h2>
         {success.value.apps.length === 0 ? (
           <AppEmptyState
             title="No recorded activity yet"

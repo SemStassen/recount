@@ -18,15 +18,16 @@ import {
 } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
-import {
-  AppPageBreadcrumbs,
-  AppPage,
-  AppPageContent,
-  AppPageHeader,
-  AppPageHeaderStart,
-} from "#components/app-page.tsx";
+import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { deleteIntegrationDialogHandle } from "#features/integration/delete-integration-dialog.tsx";
 import { appRuntime } from "#lib/services/runtime.ts";
+
+import { SettingsContent } from "../-components/settings-content.tsx";
+import {
+  SettingsGroup,
+  SettingsGroupRow,
+} from "../-components/settings-group.tsx";
+import { SettingsSection } from "../-components/settings-section.tsx";
 
 export const Route = createFileRoute(
   "/_app/_ready/$workspaceSlug/settings/integrations/"
@@ -38,7 +39,7 @@ const CreateLinearIntegrationSchema = Schema.Struct({
   apiKey: LinearCredentialsValue.fields.apiKey,
 });
 
-function CreateLinearIntegration() {
+function CreateLinearIntegrationForm() {
   const createIntegration = useWorkspaceAtomSet(createIntegrationMutation, {
     mode: "promiseExit",
   });
@@ -80,28 +81,25 @@ function CreateLinearIntegration() {
   });
 
   return (
-    <li>
-      <span>Linear</span>
-      <Form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <form.AppField
-          name="apiKey"
-          children={(field) => (
-            <field.Input
-              label={{ children: "Api Key" }}
-              input={{
-                type: "text",
-              }}
-            />
-          )}
-        />
-        <Button type="submit">Create</Button>
-      </Form>
-    </li>
+    <Form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppField
+        name="apiKey"
+        children={(field) => (
+          <field.Input
+            label={{ children: "Api Key" }}
+            input={{
+              type: "text",
+            }}
+          />
+        )}
+      />
+      <Button type="submit">Create</Button>
+    </Form>
   );
 }
 
@@ -116,38 +114,51 @@ function RouteComponent() {
 
   return (
     <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <span aria-current="page">Integrations</span>
-          </AppPageBreadcrumbs>
-        </AppPageHeaderStart>
-      </AppPageHeader>
       <AppPageContent size="container">
-        <ul>
-          <CreateLinearIntegration />
-        </ul>
-        {integrations.length === 0 ? (
-          <AppEmptyState
-            title="No integrations connected"
-            description="Connect Linear above to associate tracked work with issues."
-          />
-        ) : (
-          <ul>
-            {integrations.map((integration) => (
-              <li key={integration.id}>
-                {integration.provider}
-                <Button
-                  onClick={() => {
-                    handleOpenDeleteIntegrationDialog(integration.id);
-                  }}
-                >
-                  <Icons.Close />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <SettingsContent title="Integrations">
+          <SettingsSection title="Connect an integration">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Linear"
+                description="Connect Linear to associate tracked work with issues."
+              >
+                <CreateLinearIntegrationForm />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+          <SettingsSection title="Connected integrations">
+            {integrations.length === 0 ? (
+              <AppEmptyState
+                title="No integrations connected"
+                description="Connect Linear above to associate tracked work with issues."
+              />
+            ) : (
+              <>
+                {integrations.map((integration) => (
+                  <SettingsGroup key={integration.id}>
+                    <SettingsGroupRow
+                      label={
+                        integration.provider === "linear"
+                          ? "Linear"
+                          : integration.provider
+                      }
+                      description="Connected"
+                    >
+                      <Button
+                        aria-label={`Disconnect ${integration.provider}`}
+                        onClick={() => {
+                          handleOpenDeleteIntegrationDialog(integration.id);
+                        }}
+                      >
+                        <Icons.Close />
+                      </Button>
+                    </SettingsGroupRow>
+                  </SettingsGroup>
+                ))}
+              </>
+            )}
+          </SettingsSection>
+        </SettingsContent>
       </AppPageContent>
     </AppPage>
   );

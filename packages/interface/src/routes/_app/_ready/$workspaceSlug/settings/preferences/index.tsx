@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import {
-  AppPageBreadcrumbs,
-  AppPage,
-  AppPageContent,
-  AppPageHeader,
-  AppPageHeaderStart,
-} from "#components/app-page.tsx";
+import { AppPage, AppPageContent } from "#components/app-page.tsx";
 
+import { SettingsContent } from "../-components/settings-content.tsx";
+import {
+  SettingsGroup,
+  SettingsGroupRow,
+} from "../-components/settings-group.tsx";
+import { SettingsSection } from "../-components/settings-section.tsx";
 import { ThemeSelect } from "./-components/theme-select.tsx";
 
 export const Route = createFileRoute(
@@ -19,16 +19,19 @@ export const Route = createFileRoute(
 function RouteComponent() {
   return (
     <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <span aria-current="page">Preferences</span>
-          </AppPageBreadcrumbs>
-        </AppPageHeaderStart>
-      </AppPageHeader>
       <AppPageContent size="container">
-        <p>Choose how Recount looks on this device.</p>
-        <ThemeSelect />
+        <SettingsContent title="Preferences">
+          <SettingsSection title="Appearance">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Theme"
+                description="Choose how Recount looks on this device."
+              >
+                <ThemeSelect />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+        </SettingsContent>
       </AppPageContent>
     </AppPage>
   );

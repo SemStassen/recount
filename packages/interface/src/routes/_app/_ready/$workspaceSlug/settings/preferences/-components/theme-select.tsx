@@ -26,7 +26,7 @@ const ITEMS = [
 export function ThemeSelect() {
   return (
     <Select defaultValue="light">
-      <SelectTrigger>
+      <SelectTrigger aria-label="Theme">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
