@@ -68,7 +68,7 @@ const NAV_ITEM_GROUPS: Array<{
       {
         label: "Observe",
         from: "/$workspaceSlug",
-        to: "/observation",
+        to: "/$workspaceSlug/settings/observation",
       },
       {
         label: "Preferences",
