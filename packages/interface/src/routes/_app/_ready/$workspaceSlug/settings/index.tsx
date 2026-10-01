@@ -1,33 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-import {
-  AppPageBreadcrumbs,
-  AppPage,
-  AppPageContent,
-  AppPageHeader,
-  AppPageHeaderStart,
-} from "#components/app-page.tsx";
-
-import { ThemeSelect } from "./-components/theme-select.tsx";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/_ready/$workspaceSlug/settings/")({
-  component: RouteComponent,
+  beforeLoad: ({ params }) => {
+    /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
+    throw redirect({
+      to: "/$workspaceSlug/settings/preferences",
+      params,
+      replace: true,
+    });
+  },
 });
-
-function RouteComponent() {
-  return (
-    <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <span aria-current="page">Preferences</span>
-          </AppPageBreadcrumbs>
-        </AppPageHeaderStart>
-      </AppPageHeader>
-      <AppPageContent size="container">
-        <p>Choose how Recount looks on this device.</p>
-        <ThemeSelect />
-      </AppPageContent>
-    </AppPage>
-  );
-}

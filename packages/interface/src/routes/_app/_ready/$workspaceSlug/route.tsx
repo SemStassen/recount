@@ -28,7 +28,6 @@ export const Route = createFileRoute("/_app/_ready/$workspaceSlug")({
       workspace: activeWorkspace,
     };
   },
-
   component: RouteComponent,
 });
 

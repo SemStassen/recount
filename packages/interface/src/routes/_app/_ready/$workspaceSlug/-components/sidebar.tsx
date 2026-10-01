@@ -66,14 +66,14 @@ const NAV_ITEM_GROUPS: Array<{
     label: "Settings",
     items: [
       {
+        label: "Preferences",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/settings/preferences",
+      },
+      {
         label: "Observe",
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/settings/observation",
-      },
-      {
-        label: "Preferences",
-        from: "/$workspaceSlug",
-        to: "/$workspaceSlug/settings",
       },
       {
         label: "Integrations",
