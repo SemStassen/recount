@@ -9,7 +9,16 @@ export default defineConfig(
     plugins: [
       electron({
         main: { entry: "src/main.ts" },
-        preload: { input: "src/app/preload.ts" },
+        preload: {
+          input: "src/desktop/preload/main.ts",
+          vite: {
+            build: {
+              rollupOptions: {
+                output: { entryFileNames: "preload.mjs" },
+              },
+            },
+          },
+        },
       }),
     ],
   })

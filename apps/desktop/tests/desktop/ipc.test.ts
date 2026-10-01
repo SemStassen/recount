@@ -1,0 +1,193 @@
+import { assert, describe, it } from "@effect/vitest";
+import {
+  ScreenObservationFailedError,
+  ScreenObservationHistoryUnavailableError,
+} from "@recount/interface/platform";
+import { Effect, Exit, Layer, Scope } from "effect";
+import { expect, vi } from "vite-plus/test";
+
+import { screenObservationIpc } from "../../src/desktop/bridge/screen-observation-ipc.ts";
+import { MainWindow } from "../../src/desktop/main/main-window.ts";
+import { DesktopIpcLayer } from "../../src/desktop/main/register-ipc.ts";
+import type { IpcRegistration } from "../../src/desktop/main/register-ipc.ts";
+import { TrackerConnection } from "../../src/shared/tracker-connection/client.ts";
+import type { TrackerConnectionShape } from "../../src/shared/tracker-connection/client.ts";
+import { TrackerTransportError } from "../../src/shared/tracker-connection/errors.ts";
+
+const pausedStatus = {
+  capturePreference: "paused",
+  collector: "stopped",
+  historyAvailability: "unavailableWhilePaused",
+} as const;
+
+const makeRegistration = () => ({
+  handle: vi.fn<IpcRegistration["handle"]>(),
+  removeHandler: vi.fn<IpcRegistration["removeHandler"]>(),
+});
+
+const makeTracker = () =>
+  ({
+    getStatus: vi.fn<TrackerConnectionShape["getStatus"]>(
+      (): Effect.Effect<typeof pausedStatus, TrackerTransportError> =>
+        Effect.succeed(pausedStatus)
+    ),
+    setCapturePreference: vi.fn<TrackerConnectionShape["setCapturePreference"]>(
+      (_payload: { preference: "enabled" | "paused" }) =>
+        Effect.succeed(pausedStatus)
+    ),
+
+    retryCapture: () => Effect.succeed(pausedStatus),
+    getActivitySummary: vi.fn<TrackerConnectionShape["getActivitySummary"]>(
+      (_payload: { query: { start?: string; end?: string } }) =>
+        Effect.succeed({ apps: [] })
+    ),
+    shutdown: () => Effect.void,
+  }) satisfies TrackerConnectionShape;
+
+const dependencies = (tracker: TrackerConnectionShape) =>
+  Layer.merge(
+    Layer.succeed(TrackerConnection, tracker),
+    Layer.succeed(MainWindow, {
+      openOrFocus: Effect.void,
+      isTrustedSender: (id) => id === 1,
+    })
+  );
+
+describe("desktop IPC", () => {
+  it.effect("unregisters acquired handlers if layer construction fails", () =>
+    Effect.gen(function* () {
+      const failure = new Error("registration failed");
+      const registration = makeRegistration();
+
+      registration.handle
+        .mockImplementationOnce(() => {})
+        .mockImplementationOnce(() => {
+          throw failure;
+        });
+
+      const result = yield* Effect.scoped(
+        Layer.build(
+          DesktopIpcLayer(registration).pipe(
+            Layer.provide(dependencies(makeTracker()))
+          )
+        )
+      ).pipe(Effect.exit);
+
+      assert.strictEqual(result._tag, "Failure");
+      assert.deepStrictEqual(registration.removeHandler.mock.calls, [
+        ["screenObservation:getActivitySummary"],
+      ]);
+    })
+  );
+
+  it("validates callers and payloads, proxies requests, and unregisters handlers", async () => {
+    const tracker = makeTracker();
+    const registration = makeRegistration();
+    const scope = Scope.makeUnsafe();
+
+    await Effect.runPromise(
+      Layer.buildWithScope(
+        DesktopIpcLayer(registration).pipe(
+          Layer.provide(dependencies(tracker))
+        ),
+        scope
+      )
+    );
+
+    const { calls } = registration.handle.mock;
+
+    const status = calls.find(
+      ([channel]) => channel === "screenObservation:getStatus"
+    )?.[1];
+
+    const setPreference = calls.find(
+      ([channel]) => channel === "screenObservation:setCapturePreference"
+    )?.[1];
+
+    const getActivitySummary = calls.find(
+      ([channel]) => channel === "screenObservation:getActivitySummary"
+    )?.[1];
+
+    assert.ok(status);
+    assert.ok(setPreference);
+    assert.ok(getActivitySummary);
+
+    const trusted = { sender: { id: 1 } };
+    const untrusted = { sender: { id: 2 } };
+
+    try {
+      await expect(status(untrusted)).rejects.toThrow("main window");
+      await expect(
+        setPreference(untrusted, { preference: "enabled" })
+      ).rejects.toThrow("main window");
+      await expect(
+        setPreference(trusted, { preference: "sometimes" })
+      ).rejects.toThrow('Expected "enabled" | "paused"');
+      await expect(
+        getActivitySummary(trusted, { query: { start: 3 } })
+      ).rejects.toThrow("string");
+      assert.deepStrictEqual(
+        await Effect.runPromise(
+          screenObservationIpc.getStatus.decode(await status(trusted))
+        ),
+        pausedStatus
+      );
+      await setPreference(trusted, { preference: "enabled" });
+      assert.deepStrictEqual(tracker.setCapturePreference.mock.calls.at(-1), [
+        {
+          preference: "enabled",
+        },
+      ]);
+      await getActivitySummary(trusted, {
+        query: { start: "2026-06-09T12:00:00Z" },
+      });
+      assert.deepStrictEqual(tracker.getActivitySummary.mock.calls.at(-1), [
+        {
+          query: { start: "2026-06-09T12:00:00Z" },
+        },
+      ]);
+      tracker.getActivitySummary.mockReturnValueOnce(
+        Effect.fail(
+          new ScreenObservationHistoryUnavailableError({
+            reason: "collectorFailed",
+          })
+        )
+      );
+
+      const historyFailure = await Effect.runPromise(
+        screenObservationIpc.getActivitySummary
+          .decode(await getActivitySummary(trusted, { query: {} }))
+          .pipe(Effect.flip)
+      );
+
+      assert.ok(
+        historyFailure instanceof ScreenObservationHistoryUnavailableError
+      );
+      assert.strictEqual(historyFailure.reason, "collectorFailed");
+      tracker.getStatus.mockReturnValueOnce(
+        Effect.fail(new TrackerTransportError({ cause: "disconnected" }))
+      );
+
+      const statusFailure = await Effect.runPromise(
+        screenObservationIpc.getStatus
+          .decode(await status(trusted))
+          .pipe(Effect.flip)
+      );
+
+      assert.ok(statusFailure instanceof ScreenObservationFailedError);
+    } finally {
+      await Effect.runPromise(Scope.close(scope, Exit.void));
+      assert.deepStrictEqual(
+        new Set(
+          registration.removeHandler.mock.calls.map(([channel]) => channel)
+        ),
+        new Set([
+          "screenObservation:getActivitySummary",
+          "screenObservation:getStatus",
+          "screenObservation:retryCapture",
+          "screenObservation:setCapturePreference",
+        ])
+      );
+    }
+  });
+});

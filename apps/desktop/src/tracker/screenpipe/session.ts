@@ -2,9 +2,9 @@ import { generateUUID } from "@recount/kernel";
 import { Context, Effect, FileSystem, Layer, Schedule } from "effect";
 import { ChildProcess } from "effect/unstable/process";
 
-import { findAvailablePort } from "../utils/find-available-port.ts";
 import { ScreenpipeClient } from "./client.ts";
 import { ScreenpipeError } from "./errors.ts";
+import { findAvailablePort } from "./find-available-port.ts";
 
 const screenpipeLoopbackAddress = "127.0.0.1";
 

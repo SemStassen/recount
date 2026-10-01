@@ -10,10 +10,10 @@ import {
 } from "effect/unstable/http";
 import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
 
-import { TrackerTransportError } from "../../connection/client.ts";
-import type { TrackerDescriptor } from "../../connection/discovery.ts";
-import { TrackerRpcs } from "../../connection/protocol.ts";
-import { TrackerShutdown } from "./shutdown.ts";
+import type { TrackerDescriptor } from "../../shared/tracker-connection/discovery.ts";
+import { TrackerTransportError } from "../../shared/tracker-connection/errors.ts";
+import { TrackerRpc } from "../../shared/tracker-connection/rpc-contract.ts";
+import { RpcShutdown } from "./shutdown.ts";
 
 const trackerHost = "127.0.0.1";
 
@@ -42,9 +42,9 @@ export class TrackerServer extends Context.Service<
             Effect.mapError((cause) => new TrackerTransportError({ cause }))
           );
 
-        const shutdown = yield* TrackerShutdown;
+        const shutdown = yield* RpcShutdown;
 
-        const handle = yield* RpcServer.toHttpEffect(TrackerRpcs).pipe(
+        const handle = yield* RpcServer.toHttpEffect(TrackerRpc).pipe(
           Effect.provide(RpcSerialization.layerJson)
         );
 
@@ -73,7 +73,7 @@ export class TrackerServer extends Context.Service<
           // Read once under the limit. Parse failures retain their HttpServerError type.
           return request.text.pipe(
             Effect.andThen(handle),
-            Effect.tap(() => shutdown.completeResponse),
+            Effect.tap(() => shutdown.markResponseBuffered),
             Effect.provideService(
               HttpIncomingMessage.MaxBodySize,
               FileSystem.Size(1024 * 1024)

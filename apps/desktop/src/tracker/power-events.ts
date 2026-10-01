@@ -1,12 +1,12 @@
 import { Effect, Layer } from "effect";
 import { powerMonitor } from "electron";
 
-import { TrackerCoordinator } from "./coordinator.ts";
+import { Tracker } from "./tracker.ts";
 
 /** Applies sleep and screen-lock events to capture eligibility for the tracker lifetime. */
 export const TrackerPowerEventsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
-    const coordinator = yield* TrackerCoordinator;
+    const tracker = yield* Tracker;
     const scope = yield* Effect.scope;
 
     const run = (effect: Effect.Effect<unknown, unknown>) => {
@@ -21,19 +21,19 @@ export const TrackerPowerEventsLayer = Layer.effectDiscard(
     };
 
     const suspend = () => {
-      run(coordinator.handlePowerEvent("suspend"));
+      run(tracker.handlePowerEvent("suspend"));
     };
 
     const lock = () => {
-      run(coordinator.handlePowerEvent("lock-screen"));
+      run(tracker.handlePowerEvent("lock-screen"));
     };
 
     const resume = () => {
-      run(coordinator.handlePowerEvent("resume"));
+      run(tracker.handlePowerEvent("resume"));
     };
 
     const unlock = () => {
-      run(coordinator.handlePowerEvent("unlock-screen"));
+      run(tracker.handlePowerEvent("unlock-screen"));
     };
 
     yield* Effect.acquireRelease(

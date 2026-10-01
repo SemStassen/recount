@@ -7,7 +7,7 @@ import { createAuthClient } from "better-auth/react";
 import { env } from "#env.ts";
 
 export const authClient = createAuthClient({
-  baseURL: env.VITE_SERVER_URL,
+  baseURL: env.VITE_BACKEND_URL,
   sessionOptions: {
     refetchInterval: 0,
     refetchOnWindowFocus: true,

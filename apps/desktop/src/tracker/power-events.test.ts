@@ -3,8 +3,8 @@ import { Effect, Layer } from "effect";
 import { powerMonitor } from "electron";
 import { vi } from "vite-plus/test";
 
-import { TrackerCoordinator } from "./coordinator.ts";
 import { TrackerPowerEventsLayer } from "./power-events.ts";
+import { Tracker } from "./tracker.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
@@ -32,7 +32,7 @@ it.live("forwards power events and releases listeners", () =>
       Effect.gen(function* () {
         yield* TrackerPowerEventsLayer.pipe(
           Layer.provide(
-            Layer.succeed(TrackerCoordinator, {
+            Layer.succeed(Tracker, {
               handlePowerEvent: (event) =>
                 Effect.sync(() => {
                   events.push(event);

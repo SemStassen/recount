@@ -3,12 +3,12 @@ import { NodeServices } from "@effect/platform-node";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
-import { TrackerCoordinator } from "../../../src/tracker/coordinator.ts";
 import { TrackerPreferenceStore } from "../../../src/tracker/preference-store.ts";
 import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
-import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
+import { RpcShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 import { acquireScreenpipeSession } from "../../../src/tracker/screenpipe/session.ts";
+import { Tracker } from "../../../src/tracker/tracker.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
@@ -24,7 +24,7 @@ await Effect.runPromise(
 
     const path = yield* Path.Path;
 
-    const coordinatorLayer = TrackerCoordinator.layer({
+    const trackerLayer = Tracker.layer({
       acquireSession: acquireScreenpipeSession({
         executablePath,
         dataDirectory: path.join(dataDirectory, "screenpipe"),
@@ -33,8 +33,8 @@ await Effect.runPromise(
 
     const server = yield* TrackerServer.layer(dataDirectory).pipe(
       Layer.provide(TrackerRpcHandlersLayer),
-      Layer.provide(TrackerShutdown.layer),
-      Layer.provide(coordinatorLayer),
+      Layer.provide(RpcShutdown.layer),
+      Layer.provide(trackerLayer),
       Layer.build,
       Effect.map((context) => Context.get(context, TrackerServer))
     );

@@ -17,7 +17,7 @@ import { AppRpcClient } from "../lib/services/rpc-client.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 vi.mock(import("../env.ts"), () => ({
-  env: { VITE_SERVER_URL: "http://localhost:3001" },
+  env: { VITE_BACKEND_URL: "http://localhost:3001" },
 }));
 
 const first = WorkspaceId.make(generateUUID());

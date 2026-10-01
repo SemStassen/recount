@@ -1,27 +1,27 @@
 import { Context, Deferred, Effect, Layer } from "effect";
 
-export interface TrackerShutdownShape {
+export interface RpcShutdownShape {
   readonly request: Effect.Effect<void>;
-  readonly completeResponse: Effect.Effect<void>;
+  readonly markResponseBuffered: Effect.Effect<void>;
   readonly awaitRequested: Effect.Effect<void>;
 }
 
 /** Delays process shutdown until the RPC response has been buffered. */
-export class TrackerShutdown extends Context.Service<
-  TrackerShutdown,
-  TrackerShutdownShape
+export class RpcShutdown extends Context.Service<
+  RpcShutdown,
+  RpcShutdownShape
 >()("@recount/desktop/TrackerShutdown") {
   static readonly layer = Layer.effect(
-    TrackerShutdown,
+    RpcShutdown,
     Effect.gen(function* () {
       const ready = yield* Deferred.make<boolean>();
       let requested = false;
 
-      return TrackerShutdown.of({
+      return RpcShutdown.of({
         request: Effect.sync(() => {
           requested = true;
         }),
-        completeResponse: Effect.suspend(() =>
+        markResponseBuffered: Effect.suspend(() =>
           requested
             ? Deferred.succeed(ready, true).pipe(Effect.asVoid)
             : Effect.void

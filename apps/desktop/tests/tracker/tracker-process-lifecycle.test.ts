@@ -5,7 +5,7 @@ import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
-import { TrackerConnection } from "../../src/connection/client.ts";
+import { TrackerConnection } from "../../src/shared/tracker-connection/client.ts";
 
 const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string
@@ -17,7 +17,7 @@ const makeConnection = Effect.fn("makeConnection")(function* (
 
 describe("tracker process lifecycle", () => {
   it.live(
-    "outlives dashboard clients and releases capture on complete stop",
+    "outlives desktop clients and releases capture on complete stop",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -59,12 +59,15 @@ describe("tracker process lifecycle", () => {
         });
 
         const first = yield* spawner.spawn(command);
-        const firstDashboard = yield* makeConnection(dataDirectory);
+        const firstDesktopClient = yield* makeConnection(dataDirectory);
 
         yield* Effect.tryPromise(async () => {
           await vi.waitFor(
             async () => {
-              const reply = await Effect.runPromise(firstDashboard.getStatus());
+              const reply = await Effect.runPromise(
+                firstDesktopClient.getStatus()
+              );
+
               assert.deepStrictEqual(reply, {
                 capturePreference: "enabled",
                 collector: "running",
@@ -76,8 +79,8 @@ describe("tracker process lifecycle", () => {
           );
         });
 
-        const secondDashboard = yield* makeConnection(dataDirectory);
-        assert.deepStrictEqual(yield* secondDashboard.getStatus(), {
+        const secondDesktopClient = yield* makeConnection(dataDirectory);
+        assert.deepStrictEqual(yield* secondDesktopClient.getStatus(), {
           capturePreference: "enabled",
           collector: "running",
           historyAvailability: "available",
@@ -86,7 +89,7 @@ describe("tracker process lifecycle", () => {
         const starts = yield* fileSystem.readFileString(startsPath);
         assert.strictEqual(starts.trim().split("\n").length, 1);
 
-        yield* secondDashboard.shutdown();
+        yield* secondDesktopClient.shutdown();
         assert.strictEqual(yield* first.exitCode, 0);
       }).pipe(
         Effect.scoped,

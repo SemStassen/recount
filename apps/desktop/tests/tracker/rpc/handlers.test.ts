@@ -9,15 +9,12 @@ import {
   HttpClientRequest,
 } from "effect/unstable/http";
 
-import { TrackerConnection } from "../../../src/connection/client.ts";
-import { readDescriptor } from "../../../src/connection/discovery.ts";
-import {
-  TrackerError,
-  TrackerCoordinator,
-} from "../../../src/tracker/coordinator.ts";
+import { TrackerConnection } from "../../../src/shared/tracker-connection/client.ts";
+import { readDescriptor } from "../../../src/shared/tracker-connection/discovery.ts";
 import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
-import { TrackerShutdown } from "../../../src/tracker/rpc/shutdown.ts";
+import { RpcShutdown } from "../../../src/tracker/rpc/shutdown.ts";
+import { TrackerError, Tracker } from "../../../src/tracker/tracker.ts";
 
 const status = {
   capturePreference: "paused",
@@ -35,7 +32,7 @@ const setup = Effect.gen(function* () {
 
   let mutations = 0;
 
-  const coordinator = TrackerCoordinator.of({
+  const tracker = Tracker.of({
     handlePowerEvent: () => Effect.void,
     getStatus: Effect.succeed(status),
     setCapturePreference: () =>
@@ -55,8 +52,8 @@ const setup = Effect.gen(function* () {
 
   yield* TrackerServer.layer(directory).pipe(
     Layer.provide(TrackerRpcHandlersLayer),
-    Layer.provide(TrackerShutdown.layer),
-    Layer.provide(Layer.succeed(TrackerCoordinator, coordinator)),
+    Layer.provide(RpcShutdown.layer),
+    Layer.provide(Layer.succeed(Tracker, tracker)),
     Layer.build,
     Effect.map((context) => Context.get(context, TrackerServer))
   );
