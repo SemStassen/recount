@@ -2,11 +2,14 @@
 
 Recount records work performed by people in shared workspaces.
 
-## Architecture
+## Start here
 
-See [Module and Runtime Architecture](docs/module-and-runtime-architecture.md).
+- [Documentation and task map](docs/index.md): find the code, tests, and guide for a change.
+- [Domain vocabulary](CONTEXT.md): product terms and ownership.
+- [Module and runtime architecture](docs/module-and-runtime-architecture.md): current execution and the intended future client/server seam.
+- [Agent instructions](AGENTS.md): repository constraints and tooling.
 
-Shared interface code must not depend directly on Electron or host APIs. Host-specific capabilities are modeled as narrow browser-safe interfaces and supplied by the web and desktop composition roots. Capability operations may return environment-free Effects with recovery-relevant tagged errors.
+The server is authoritative today. Capability modules stay runtime-agnostic so a future client runtime can supply its own adapters and execute shared command workflows. Prediction, delivery queues, retries, and reconciliation are deferred; [ADR-0003](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) records the decisions required before implementation.
 
 ## Development
 
@@ -14,3 +17,5 @@ Shared interface code must not depend directly on Electron or host APIs. Host-sp
 vp run ready       # check, test, and build
 vp run dev         # backend and web app
 ```
+
+Use Bun for packages and `vp` for development and verification. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](apps/desktop/README.md).

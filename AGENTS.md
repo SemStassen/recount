@@ -19,7 +19,9 @@ Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or cop
 
 ## Architecture
 
-Read [the architecture guide](docs/module-and-runtime-architecture.md) and relevant ADRs before changing domain or execution boundaries.
+Use the [task map](docs/index.md) to find implementation, tests, and guides. Read [CONTEXT.md](CONTEXT.md) when working with domain terms. Before changing module ownership, Commands, repositories, transport, or execution scope, read [the architecture guide](docs/module-and-runtime-architecture.md) and its relevant ADRs.
+
+**Preserve the future client/server seam.** Capability modules stay runtime-agnostic: shared command workflows depend on narrow ports supplied by a runtime. The server is the only executor today. Keep this design ready for a future client runtime; implement prediction, queues, retries, and reconciliation only after [ADR-0003's re-entry decisions](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) are made.
 
 - Dependency direction is `@recount/kernel <- {modules, protocol} <- runtime-server <- backend/web`.
 - `kernel` owns IDs, primitives, actors, and generic repository errors. Capability modules own domain behavior and command-side ports. Runtime-server owns database adapters and operations. Protocol owns browser-safe RPC contracts.
@@ -27,13 +29,14 @@ Read [the architecture guide](docs/module-and-runtime-architecture.md) and relev
 - Decode unknown values at edges. Use `.make` for trusted canonical values and `.makeEffect` to materialize Commands.
 - Create Commands only for caller intent crossing transport or a shared future-runtime workflow. Construct system-derived entities directly.
 - Repositories are command-side only. Runtime query services own caller-facing reads.
-- An optimistic client runtime is deferred. Do not add one until ADR-0003's re-entry decisions are made.
 - Shared interface code must not depend directly on Electron or host APIs. Model host-specific capabilities as narrow browser-safe interfaces supplied by the web or desktop composition root. Capability operations may return environment-free Effects with recovery-relevant tagged errors.
 
 ## Conventions
 
 - Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
-- `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` names the persisted record and table.
+- `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` is the persisted-record naming direction. Current entity and file names still use `TimeEntry` / `time-entry`; use those to navigate existing code and keep any naming migration explicit.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
 - Do not hand-edit generated code.
 - For StyleX authoring, read [docs/stylex.md](docs/stylex.md).
+- For forms, query state, route loading, or UI composition, read [the frontend guide](docs/frontend.md).
+- When changing documented ownership, entry points, or workflows, update the affected guide and [task map](docs/index.md). Research records evidence and proposals; it is not implementation policy. Follow [documentation maintenance](docs/documentation.md) when adding or retiring docs.

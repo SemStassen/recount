@@ -1,5 +1,7 @@
 # Recount Desktop
 
+Read [ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md) for the accepted lifetime and local-ownership decision. This guide maps its current implementation and outstanding distribution work. Shared domain execution follows [the architecture guide](../../docs/module-and-runtime-architecture.md); the desktop tracker is separate from the deferred client command runtime.
+
 One workspace package contains two independently running Electron runtimes:
 
 - `src/main.ts` selects the process role: dashboard by default, tracker with `--tracker` or a macOS login launch.

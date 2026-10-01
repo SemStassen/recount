@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "clean": "bun clean.ts"
+    "clean": "bun clean.ts",
+    "check-docs": "bun check-docs.ts"
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:effect",
