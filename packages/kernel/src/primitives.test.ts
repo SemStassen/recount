@@ -23,19 +23,24 @@ describe("Slug schema", () => {
 const decodeHexColor = Schema.decodeUnknownSync(HexColor);
 
 describe("HexColor schema", () => {
-  it.each(["#abc", "#abcd", "#a1b2c3", "#a1b2c3d4", "#A1B2C3D4"])(
-    "accepts %s",
-    (value) => {
-      assert.strictEqual(decodeHexColor(value), value);
-    }
-  );
+  it.each(["#abc", "#ABC", "#a1b2c3", "#A1B2C3"])("accepts %s", (value) => {
+    assert.strictEqual(decodeHexColor(value), value);
+  });
 
-  it.each(["abc", "#12", "#12345", "#1234567", "#123456789", "#ggg"])(
-    "rejects %s",
-    (value) => {
-      assert.throws(() => {
-        decodeHexColor(value);
-      });
-    }
-  );
+  it.each([
+    "abc",
+    "#12",
+    "#abcd",
+    "#ABCD",
+    "#12345",
+    "#1234567",
+    "#a1b2c3d4",
+    "#A1B2C3D4",
+    "#123456789",
+    "#ggg",
+  ])("rejects %s", (value) => {
+    assert.throws(() => {
+      decodeHexColor(value);
+    });
+  });
 });

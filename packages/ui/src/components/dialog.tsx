@@ -47,7 +47,6 @@ const styles = stylex.create({
     margin: 0,
     fontSize: fontSizeVars.md,
     fontWeight: fontWeightVars.semibold,
-    lineHeight: 1.4,
   },
   description: {
     color: colorVars.mutedForeground,

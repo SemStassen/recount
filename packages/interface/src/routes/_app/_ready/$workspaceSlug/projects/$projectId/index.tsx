@@ -36,6 +36,7 @@ const updateProjectSchema = Schema.Struct({
   clientId: Project.fields.clientId,
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
+  color: Project.fields.color,
 });
 
 export const Route = createFileRoute(
@@ -88,6 +89,7 @@ function RouteComponent() {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
+    color: project.color,
   };
 
   const form = useAppForm({
@@ -158,15 +160,34 @@ function RouteComponent() {
           }}
           {...stylex.props(styles.form)}
         >
-          <form.AppField
-            name="name"
-            children={(field) => (
-              <field.Input
-                label={{ children: "Name", xstyle: a11yStyles.visuallyHidden }}
-                input={{ type: "text", size: "xl", variant: "ghost" }}
-              />
-            )}
-          />
+          <div {...stylex.props(styles.projectHeading)}>
+            <form.AppField
+              name="color"
+              children={(field) => (
+                <field.ColorPicker
+                  label={{
+                    children: "Color",
+                    xstyle: a11yStyles.visuallyHidden,
+                  }}
+                />
+              )}
+            />
+            <form.AppField
+              name="name"
+              children={(field) => (
+                <field.Input
+                  field={{
+                    xstyle: styles.nameField,
+                  }}
+                  label={{
+                    children: "Name",
+                    xstyle: a11yStyles.visuallyHidden,
+                  }}
+                  input={{ type: "text", size: "xl", variant: "ghost" }}
+                />
+              )}
+            />
+          </div>
           <div {...stylex.props(styles.properties)}>
             <form.AppField
               name="clientId"
@@ -204,9 +225,19 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
   },
+  projectHeading: {
+    gap: spacingVars[2],
+    display: "flex",
+    flexDirection: "row",
+  },
+  nameField: {
+    flex: 1,
+    minWidth: 0,
+  },
   properties: {
     gap: spacingVars[6],
     display: "flex",
     flexDirection: "row",
+    flexWrap: "wrap",
   },
 });
