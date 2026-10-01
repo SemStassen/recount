@@ -9,7 +9,9 @@ Use [the task map](index.md) as the entry point. Give each fact one authoritativ
 - Root and nested `AGENTS.md` files carry instructions. Add a nested file only for distinct local rules.
 - Research preserves dated external evidence and unresolved proposals. Accepted behavior belongs in current guides and code.
 
-When changing an interface, ownership, workflow, or generator, update its guide and the affected task-map row in the same change. Describe what exists separately from what is deferred. In particular, preserve ADR-0003's intended client/server seam without describing a client runtime as implemented.
+Update documentation when explicitly requested or when a meaningful change to architecture, public behavior, setup, or development workflows makes existing guidance misleading. Small UI changes, styling, local components, tests, and routine refactors do not require documentation updates. Adding a component or file alone is not a reason to expand a guide or the task map. When an update is warranted, change only the affected guidance; update the task map only when its navigation is materially outdated.
+
+Describe what exists separately from what is deferred. In particular, preserve ADR-0003's intended client/server seam without describing a client runtime as implemented.
 
 Prefer a few stable entry points over a file-by-file inventory. Link local files relative to the document so links work in other checkouts. `vp run docs:check` verifies local Markdown link destinations in the maintained docs and repository READMEs/instructions; it does not verify remote sources, anchors, or semantic accuracy. `vp run ready` includes this check.
 

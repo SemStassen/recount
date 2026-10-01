@@ -1,15 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import {
-  AppPage,
-  AppPageBreadcrumbs,
-  AppPageContent,
-  AppPageHeader,
-  AppPageHeaderStart,
-} from "#components/app-page.tsx";
+import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useAppPlatform } from "#platform/app-platform.tsx";
 
+import { SettingsContent } from "../-components/settings-content.tsx";
 import { TrackerControls } from "./-components/tracker-controls.tsx";
 
 export const Route = createFileRoute(
@@ -23,22 +18,17 @@ function RouteComponent() {
 
   return (
     <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <span aria-current="page">Observation</span>
-          </AppPageBreadcrumbs>
-        </AppPageHeaderStart>
-      </AppPageHeader>
       <AppPageContent size="container">
-        {screenObservation.kind === "supported" ? (
-          <TrackerControls />
-        ) : (
-          <AppEmptyState
-            title="Screen observation not available"
-            description="Download our desktop app"
-          />
-        )}
+        <SettingsContent title="Observation">
+          {screenObservation.kind === "supported" ? (
+            <TrackerControls />
+          ) : (
+            <AppEmptyState
+              title="Screen observation not available"
+              description="Download our desktop app"
+            />
+          )}
+        </SettingsContent>
       </AppPageContent>
     </AppPage>
   );

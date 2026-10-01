@@ -39,4 +39,4 @@ Use the [task map](docs/index.md) to find implementation, tests, and guides. Rea
 - Do not hand-edit generated code.
 - For StyleX authoring, read [docs/stylex.md](docs/stylex.md).
 - For forms, query state, route loading, or UI composition, read [the frontend guide](docs/frontend.md).
-- When changing documented ownership, entry points, or workflows, update the affected guide and [task map](docs/index.md). Research records evidence and proposals; it is not implementation policy. Follow [documentation maintenance](docs/documentation.md) when adding or retiring docs.
+- Update docs only when requested or when a meaningful change to architecture, behavior, setup, or workflows makes existing documentation misleading. Small UI changes, styling, local components, and routine refactors do not need guide or task-map updates. Follow [documentation maintenance](docs/documentation.md) when documentation work is warranted. Research records evidence and proposals; it is not implementation policy.

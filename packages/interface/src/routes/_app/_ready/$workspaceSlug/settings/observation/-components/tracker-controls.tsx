@@ -3,19 +3,18 @@ import { Button } from "@recount/ui/button";
 import { Spinner } from "@recount/ui/spinner";
 import { StatusDot } from "@recount/ui/status-dot";
 import type { StatusDotProps } from "@recount/ui/status-dot";
-import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
-} from "@recount/ui/tokens.stylex";
+import { spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AsyncResult, Atom } from "effect/unstable/reactivity";
 
 import { useScreenObservationAtoms } from "#atoms/screen-observation.ts";
 import type { ScreenObservationStatus } from "#platform/screen-observation.ts";
 
+import {
+  SettingsGroup,
+  SettingsGroupRow,
+} from "../../-components/settings-group.tsx";
+import { SettingsSection } from "../../-components/settings-section.tsx";
 import { ActivityHistoryPanel } from "./activity-history-panel.tsx";
 import { ObservationError } from "./observation-error.tsx";
 
@@ -63,6 +62,7 @@ const statusState = (
 
 export function TrackerControls() {
   const atoms = useScreenObservationAtoms();
+
   const status = useAtomValue(atoms.status);
   const [mutation, setCapturePreference] = useAtom(atoms.setCapturePreference);
   const [retry, retryCapture] = useAtom(atoms.retryCapture);
@@ -85,88 +85,69 @@ export function TrackerControls() {
       <ObservationError result={mutation} checkStatus={checkStatus} />
       <ObservationError result={retry} checkStatus={checkStatus} />
       <ObservationError result={status} checkStatus={checkStatus} />
-      {AsyncResult.isInitial(status) && (
-        <section {...stylex.props(styles.card)} aria-busy="true">
-          <div {...stylex.props(styles.statusLine)}>
-            <Spinner size="sm" />
-            <p {...stylex.props(styles.muted)}>
-              Checking screen observation...
-            </p>
-          </div>
-        </section>
-      )}
-      {AsyncResult.isSuccess(status) && (
-        <>
-          <section {...stylex.props(styles.card)} aria-busy={waiting}>
-            <div {...stylex.props(styles.setting)}>
-              <div>
-                <h2 {...stylex.props(styles.cardTitle)}>Observe my screen</h2>
-                <div {...stylex.props(styles.statusLine)}>
-                  <StatusDot state={statusState(status.value)} />
-                  <p {...stylex.props(styles.muted)}>
-                    {statusMessage(status.value)}
-                  </p>
-                </div>
-              </div>
-              <Button
-                variant={enabled ? "secondary" : "primary"}
-                disabled={waiting}
-                onClick={() => {
-                  setCapturePreference(enabled ? "paused" : "enabled");
-                }}
+      {(AsyncResult.isInitial(status) || AsyncResult.isSuccess(status)) && (
+        <SettingsSection title="Screen capture">
+          <SettingsGroup aria-busy={AsyncResult.isInitial(status) || waiting}>
+            {AsyncResult.isInitial(status) && (
+              <SettingsGroupRow
+                label="Observe my screen"
+                description="Checking screen observation..."
               >
-                {actionLabel(enabled, mutation.waiting)}
-              </Button>
-            </div>
-            {status.value.collector === "failed" && (
-              <Button
-                variant="secondary"
-                disabled={waiting}
-                onClick={() => {
-                  retryCapture("retry");
-                }}
-              >
-                {retry.waiting ? "Retrying..." : "Retry collector"}
-              </Button>
+                <Spinner size="sm" />
+              </SettingsGroupRow>
             )}
-          </section>
-          {status.value.historyAvailability === "available" && (
-            <ActivityHistoryPanel />
-          )}
-        </>
+            {AsyncResult.isSuccess(status) && (
+              <SettingsGroupRow
+                label="Observe my screen"
+                description={
+                  <span {...stylex.props(styles.statusLine)}>
+                    <StatusDot state={statusState(status.value)} />
+                    {statusMessage(status.value)}
+                  </span>
+                }
+              >
+                <Button
+                  variant={enabled ? "secondary" : "primary"}
+                  disabled={waiting}
+                  onClick={() => {
+                    setCapturePreference(enabled ? "paused" : "enabled");
+                  }}
+                >
+                  {actionLabel(enabled, mutation.waiting)}
+                </Button>
+              </SettingsGroupRow>
+            )}
+            {AsyncResult.isSuccess(status) &&
+              status.value.collector === "failed" && (
+                <SettingsGroupRow
+                  label="Collector"
+                  description="Try starting screen capture again."
+                >
+                  <Button
+                    variant="secondary"
+                    disabled={waiting}
+                    onClick={() => {
+                      retryCapture("retry");
+                    }}
+                  >
+                    {retry.waiting ? "Retrying..." : "Retry collector"}
+                  </Button>
+                </SettingsGroupRow>
+              )}
+          </SettingsGroup>
+        </SettingsSection>
       )}
+      {AsyncResult.isSuccess(status) &&
+        status.value.historyAvailability === "available" && (
+          <SettingsSection title="Recorded Activity">
+            <ActivityHistoryPanel />
+          </SettingsSection>
+        )}
     </>
   );
 }
 
 const styles = stylex.create({
-  card: {
-    padding: spacingVars[4],
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    gap: spacingVars[3],
-    backgroundColor: colorVars.card,
-    display: "flex",
-    flexDirection: "column",
-  },
-  cardTitle: {
-    marginBlock: 0,
-    fontSize: fontSizeVars.md,
-    fontWeight: fontWeightVars.medium,
-  },
-  muted: {
-    marginBlock: 0,
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
-  },
-  setting: {
-    gap: spacingVars[4],
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
-  },
   statusLine: {
     gap: spacingVars[2],
     alignItems: "center",
