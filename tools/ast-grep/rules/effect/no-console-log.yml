@@ -40,6 +40,9 @@ note: |
   ```
 
 ignores:
+  # UI code may use console logging.
+  - "packages/interface/**"
+  - "packages/ui/**"
   - "**/*.test.ts"
   - "**/*.spec.ts"
   - "**/node_modules/**"

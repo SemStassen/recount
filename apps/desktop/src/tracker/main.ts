@@ -55,11 +55,14 @@ if (singleton) {
     program.pipe(
       Effect.exit,
       Effect.flatMap((exit) =>
-        Effect.sync(() => {
+        Effect.gen(function* () {
           const failed = Exit.isFailure(exit);
 
           if (failed) {
-            console.error("[tracker] terminated unexpectedly", exit.cause);
+            yield* Effect.logError(
+              "[tracker] terminated unexpectedly",
+              exit.cause
+            );
           }
 
           app.removeListener("before-quit", quit);

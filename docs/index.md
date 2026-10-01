@@ -20,6 +20,7 @@ Start with the row matching the change. Package READMEs explain ownership and en
 | Experimental synchronization | [Electric Sync instructions](../apps/electric-sync/AGENTS.md) | Publication changes and a client command runtime remain deferred |
 | Product discovery or external evidence | [Research index](research/README.md) | Dated proposals and evidence, not accepted implementation policy |
 | Documentation itself | [Maintenance rules](documentation.md) | Check local links with `vp run docs:check` |
+| AST lint rules | [Configuration](../sgconfig.yml), [rules](../tools/ast-grep/rules), [rule tests](../tools/ast-grep/rule-tests) | `vp run lint:ast-grep` tests and scans all configured rules; included in `vp run ready` |
 
 ## Trace a capability across runtimes
 

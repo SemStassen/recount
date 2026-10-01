@@ -10,7 +10,7 @@
   ],
   "type": "module",
   "scripts": {
-    "lint:ast-grep": "bunx ast-grep test --filter '^effect-all-requires-concurrency$' && bunx ast-grep scan --filter '^effect-all-requires-concurrency$'",
+    "lint:ast-grep": "bunx ast-grep test && bunx ast-grep scan",
     "ready": "vp run docs:check && bun run lint:ast-grep && vp check && vp run -r test && vp run -r build",
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",

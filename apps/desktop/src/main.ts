@@ -14,6 +14,8 @@ if (process.argv.includes("--tracker") || openedAtLogin) {
     nodePath.join(app.getAppPath(), "dist-tracker/main.js")
   );
 
+  // Load only the selected runtime so tracker startup cannot acquire dashboard resources.
+  // ast-grep-ignore: no-dynamic-import
   await import(/* @vite-ignore */ entry.href);
 } else {
   startDashboard();

@@ -15,6 +15,7 @@ The server is authoritative today. Capability modules stay runtime-agnostic so a
 
 ```sh
 vp run ready       # check, test, and build
+vp run lint:ast-grep # test and scan all configured AST lint rules
 vp run dev         # backend and web app
 ```
 
