@@ -19,7 +19,7 @@ const launchDashboard = (quit = false) => {
   });
 
   child.on("error", (error) => {
-    console.error("Could not launch dashboard", error);
+    Effect.runSync(Effect.logError("Could not launch dashboard", error));
   });
   child.unref();
 };

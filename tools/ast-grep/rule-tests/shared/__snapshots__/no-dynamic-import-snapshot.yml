@@ -1,0 +1,16 @@
+id: no-dynamic-import
+snapshots:
+  ? |
+    await import(/* @vite-ignore */ entry.href);
+  : labels:
+      - source: import(/* @vite-ignore */ entry.href)
+        style: primary
+        start: 6
+        end: 43
+  ? |
+    const module = await import("./module");
+  : labels:
+      - source: import("./module")
+        style: primary
+        start: 21
+        end: 39
