@@ -15,6 +15,7 @@
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
     "dev": "vp run --parallel --filter @recount/backend --filter @recount/web dev",
+    "dev:all": "vp run --parallel --filter @recount/backend --filter @recount/web --filter @recount/desktop dev",
     "prepare": "lefthook install",
     "knip": "knip"
   },

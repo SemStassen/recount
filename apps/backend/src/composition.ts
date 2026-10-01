@@ -59,7 +59,7 @@ const HttpRoutesLayer = Layer.mergeAll(
 ).pipe(
   Layer.provide(
     HttpRouter.cors({
-      allowedOrigins: ["http://localhost:3000"],
+      allowedOrigins: ["http://localhost:3000", "http://localhost:3001"],
       allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
     })

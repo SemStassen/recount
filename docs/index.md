@@ -6,6 +6,7 @@ Start with the row matching the change. Package READMEs explain ownership and en
 
 | Task | Start here | Related guidance and verification |
 | --- | --- | --- |
+| Start local development across backend, web, and desktop | [Root development commands](../README.md#development), [root manifest](../package.json), [desktop prerequisites](../apps/desktop/README.md#development-and-builds) | `vp run dev` starts backend and web; `vp run dev:all` also starts desktop and its tracker |
 | Domain entities, policy, Commands, or command ports | [Capability modules](../packages/modules/README.md) | [Architecture](module-and-runtime-architecture.md), [active decisions](adr/README.md); behavioral integration tests in [runtime-server/tests](../packages/runtime-server/tests) |
 | Database adapters, runtime queries, or provider execution | [Server runtime](../packages/runtime-server/README.md) | [Workspace execution](../packages/runtime-server/src/workspace-execution-layer.ts), [runtime tests](../packages/runtime-server/tests) |
 | Wire payloads, errors, or authentication/Workspace execution | [Protocol](../packages/protocol/README.md), [backend](../apps/backend/README.md) | [RPC tests](../apps/backend/tests/rpc), ADR-0004 and ADR-0005 |

@@ -197,6 +197,8 @@ interface ConfirmEmailStepProps {
 }
 
 function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
+  const navigate = Route.useNavigate();
+
   const defaultValues: typeof checkVerificationOtpSchema.Encoded = {
     otp: "",
   };
@@ -216,13 +218,20 @@ function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
 
           const auth = yield* BetterAuthClient;
 
-          yield* auth.use(
+          const result = yield* auth.use(
             async (client) =>
               await client.signIn.emailOtp({
                 otp: input.otp,
                 email,
               })
           );
+
+          // We interpret result.data existing as a successful sign-up
+          if (result.data) {
+            void navigate({
+              to: "/",
+            });
+          }
         })
       );
     },
