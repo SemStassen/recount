@@ -1,20 +1,32 @@
 # Module and Runtime Architecture
 
-Recount has a functional core and an authoritative server shell. There is no optimistic client runtime.
+Recount has runtime-agnostic capability modules and an authoritative server runtime. The intended client/server seam is a deliberate architectural constraint: a future client runtime should execute shared command workflows by providing its own adapters. That runtime is deferred, not abandoned or implemented.
 
 ```text
-@recount/kernel
-  ├─ @recount/modules/*     domain entities, commands, and command ports
-  └─ @recount/protocol      browser-safe RPC contracts
-             │
-  @recount/runtime-server   database adapters and operations
-             │
-      @recount/backend      HTTP and RPC handlers
-             │
-        @recount/web        web application
+kernel                  IDs, primitives, actors, generic ports/errors
+modules → kernel        entities, policy, Commands, shared workflows/ports
+protocol → kernel       independently versioned browser-safe RPC contracts
+runtime-server          server adapters, queries, operations, composition
+backend                 authentication and HTTP/RPC execution
+interface               shared browser-safe UI, query/mutation state, host interfaces
+web / desktop           host composition; desktop also owns its local tracker
 ```
 
-Dependencies point inward. Modules do not depend on database, server, or transport code.
+Arrows above mean imports. Runtime-server imports modules/kernel and supplies database/provider adapters; backend composes runtime-server with protocol and infrastructure. Interface imports browser-safe module schemas, protocol, kernel, and UI. Web and desktop compose interface. Modules import neither database/server/transport code nor browser state, Electron, or provider SDKs. Protocol currently imports kernel rather than modules. Package manifests define the actual export surfaces; [the task map](index.md) connects these layers by capability.
+
+## The shared command seam
+
+A materialized Command expresses intent. A capability command Facade (currently named `*CommandHandlers`) loads through narrow repository ports, applies domain policy, and writes through those ports. Its workflow declares atomic scope through the kernel's `Transaction` interface. Effect Layers supply implementations; the workflow knows their contracts rather than their runtime technology.
+
+Today, runtime-server provides SQL adapters and the backend invokes those workflows. Later, a client runtime may provide local adapters and execute the same decision logic for prediction. Keep those workflows and ports agnostic now so that future work can cross this seam without extracting domain behavior from database or transport code. The intended future executor is sufficient reason to retain this seam; a second shipping adapter is not required.
+
+The seam is not a promise of interchangeable persistence guarantees. Each runtime must define lookup, ownership, transaction, and rollback behavior that satisfies the workflows it executes. Client prediction cannot establish server authority. Caller-facing reads remain runtime-owned and do not enlarge command repositories into a shared UI read model.
+
+### Entry points
+
+Capability `index.ts` files expose the interface for consumers. Where present, `composition.ts` exposes ports, row codecs, and handler Layers needed by runtime assembly. A service token may be reachable from both when another capability requires the same contract that a runtime implements; duplicate exports do not require duplicate services.
+
+Within a capability, use relative imports. Across capabilities, use the other capability's public entry point. Runtime adapters and composition roots may use `/composition`. Package exports restrict package-specifier subpaths; they do not mechanically prevent every internal relative/alias import. This is an authoring rule, not a claim that the entire dependency graph is currently enforced by a dedicated linter.
 
 Pure schemas needed by both forms and server execution live in capability modules. The shared `Workspace`, `User`, and `LinearCredentialsValue` schemas define field validation; interface forms select their fields and type editable defaults with the form schema's `Encoded` type. Forms decode submitted values before invoking their transport. OTP rules remain local to the authentication UI. Protocol schemas remain independently owned, versioned wire contracts.
 
@@ -22,9 +34,9 @@ Sharing a schema does not move execution to the client. Workspace commands and o
 
 ## Commands
 
-A Command represents caller intent that crosses a transport boundary or must later run in another runtime. A Command is server-only when the authoritative server is its only executor; place that Command with its server runtime. Protocol handlers materialize payloads with `Command.makeEffect`; command modules receive only materialized Commands. System-derived work constructs entities directly with `Entity.make`.
+A Command represents caller intent that crosses a transport boundary or must later run in another runtime. Keep a Command server-only when its workflow is server-specific and has no intended shared executor; place it with its server runtime. Current server-only execution does not make a workflow server-specific when it belongs at the deferred client/server seam. Protocol handlers materialize payloads with `Command.makeEffect`; command modules receive only materialized Commands. System-derived work constructs entities directly with `Entity.make`.
 
-A capability command module holds a shared load-decide-write workflow only when another runtime needs to execute it. Its repository port contains only the reads and writes that workflow needs. UI reads belong to runtime query services. Do not create a Facade that only forwards to a repository.
+A capability command module holds load-decide-write behavior intended for shared execution, including the deferred client runtime. Its repository port contains only the reads and writes that workflow needs. UI reads belong to runtime query services. A Facade should own a decision or atomic workflow rather than merely forwarding to a repository. Server-only operations remain in runtime-server.
 
 ## Server execution
 
@@ -36,13 +48,21 @@ Command Facades own the atomic scope of their workflows through the environment-
 
 ## Future client runtime
 
-The existing Command and repository seams preserve an option for prediction. Do not add a client runtime until its authoritative read source, delivery and retry rules, reconciliation behavior, and queue durability choice are designed. See ADR-0003.
+The existing Command, repository, and Transaction interfaces preserve future client execution. There is no browser command executor, delivery queue, retry protocol, or reconciliation flow today. Query atoms and the experimental Electric proxy do not fill that role.
+
+Before implementation, decide the authoritative read/synchronization source, ordered delivery and ambiguous-failure retries, reconciliation of accepted/rejected/stale Commands, and whether a queue exists with defined persistence/recovery. Establish stable IDs and defaults, client adapter semantics, and authoritative authorization/transaction outcomes as part of those decisions. [ADR-0003](adr/0003-defer-optimistic-runtime-preserve-command-seam.md) is the re-entry gate.
+
+## Host capabilities
+
+Shared interface code depends on narrow browser-safe host interfaces in `packages/interface/src/platform`. Web and desktop supply their implementations. Operations may return environment-free Effects with recovery-relevant tagged errors. Electron IPC, OS integrations, and tracker discovery stay in desktop; desktop-local contracts do not belong in the backend protocol package. [Desktop guide](../apps/desktop/README.md), [ADR-0007](adr/0007-separate-capture-intent-from-history-availability.md).
 
 ## Decisions
 
-- [ADR-0001: Materialize commands at the transport boundary](adr/0001-materialize-commands-at-the-transport-boundary.md)
 - [ADR-0002: Command-side repositories and runtime-owned reads](adr/0002-command-side-repositories-and-runtime-owned-reads.md)
 - [ADR-0003: Defer the optimistic runtime](adr/0003-defer-optimistic-runtime-preserve-command-seam.md)
 - [ADR-0004: Commands only at intent seams](adr/0004-command-applicability-and-schema-construction-vocabulary.md)
 - [ADR-0005: Bind Workspace execution per request](adr/0005-request-scoped-workspace-execution.md)
 - [ADR-0006: Command Facades own atomic workflow scope](adr/0006-command-facades-own-atomic-workflow-scope.md)
+- [ADR-0007: Capture ownership and history availability](adr/0007-separate-capture-intent-from-history-availability.md)
+
+ADR-0004 incorporates the earlier ADR-0001. See [the decision index](adr/README.md) for change triggers.

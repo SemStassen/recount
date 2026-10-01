@@ -18,6 +18,7 @@ const styles = stylex.create({
     zIndex: zIndexVars.popover,
   },
   popup: {
+    padding: spacingVars[2.5],
     borderColor: colorVars.border,
     borderRadius: radiusVars.lg,
     borderStyle: "solid",
@@ -25,10 +26,9 @@ const styles = stylex.create({
     backgroundColor: colorVars.popover,
     boxShadow: boxShadowVars.md,
     color: colorVars.popoverForeground,
-    minWidth: 240,
     display: "flex",
     flexDirection: "column",
-    padding: spacingVars[2.5],
+    minWidth: 240,
   },
   header: {
     gap: spacingVars[1],

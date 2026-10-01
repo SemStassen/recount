@@ -2,7 +2,7 @@
 
 Researched 23 September 2026; revised 24 September 2026 to include current Rize, Memtime, and EARLY behavior and explicit relationship cardinalities. Scope: product documentation, firsthand user feedback, Linear's API documentation, and Recount's current source. This is a product recommendation, not an implementation specification or an accepted architecture decision.
 
-**Parallel-AI follow-up:** [An opinionated time tracker for parallel human and AI work](/Users/semstassen/projects/personal/recount/docs/research/parallel-ai-work-and-time-accounting.md) revisits naming, multiplicity, and overlap. It proposes separate human-time and agent-run histories, replacing the sum-of-overlapping-entry-durations headline below with overlap-aware personal totals. Workspace-level scope remains the agreed v1 direction; Activity versus Label and multiplicity are under renewed discussion, not final merely because this report previously described them as agreed.
+**Parallel-AI follow-up:** [An opinionated time tracker for parallel human and AI work](../../docs/research/parallel-ai-work-and-time-accounting.md) revisits naming, multiplicity, and overlap. It proposes separate human-time and agent-run histories, replacing the sum-of-overlapping-entry-durations headline below with overlap-aware personal totals. Workspace-level scope remains the agreed v1 direction; Activity versus Label and multiplicity are under renewed discussion, not final merely because this report previously described them as agreed.
 
 ## Agreed naming and v1 scope — 24 September 2026
 
@@ -70,7 +70,7 @@ There is no native Recount Task entity in the proposed first release. A local Li
 
 ### 1.2 Capture and review relationships
 
-Recorded Activity is already defined in Recount as local OS-user data, independent of a workspace. Do not assign each raw observation to a project or workspace merely because an algorithm suggested one. A time entry is the member-owned assertion of work that results from review or manual input. See the existing [glossary](/Users/semstassen/projects/personal/recount/CONTEXT.md) and [ADR-0007](/Users/semstassen/projects/personal/recount/docs/adr/0007-separate-capture-intent-from-history-availability.md).
+Recorded Activity is already defined in Recount as local OS-user data, independent of a workspace. Do not assign each raw observation to a project or workspace merely because an algorithm suggested one. A time entry is the member-owned assertion of work that results from review or manual input. See the existing [glossary](../../CONTEXT.md) and [ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md).
 
 | Relationship | Recommended cardinality | Meaning |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Recorded Activity is already defined in Recount as local OS-user data, independe
 
 These relationships do not require uploading raw observations or building provenance tables immediately. For the first increment, local review can simply create explicit server-owned entries. Deleting local activity must not delete accepted time. If automated drafts are introduced, exclude them from actual-time reports until accepted; manual saved entries are already explicit user intent.
 
-Recount's glossary currently permits overlapping completed entries. Automated suggestions should flag overlap with existing entries to avoid accidental duplication. The original proposal here summed included durations and displayed elapsed coverage separately. The [parallel-AI follow-up](/Users/semstassen/projects/personal/recount/docs/research/parallel-ai-work-and-time-accounting.md) now recommends the union of human intervals as the personal-time headline, with unresolved allocation conflicts shown explicitly and agent durations kept separate. This is a proposed reporting change, not a prohibition on retaining overlapping source entries. A split must preserve the original duration, and an ambiguous overlapping merge needs review.
+Recount's glossary currently permits overlapping completed entries. Automated suggestions should flag overlap with existing entries to avoid accidental duplication. The original proposal here summed included durations and displayed elapsed coverage separately. The [parallel-AI follow-up](../../docs/research/parallel-ai-work-and-time-accounting.md) now recommends the union of human intervals as the personal-time headline, with unresolved allocation conflicts shown explicitly and agent durations kept separate. This is a proposed reporting change, not a prohibition on retaining overlapping source entries. A split must preserve the original duration, and an ambiguous overlapping merge needs review.
 
 ## 2. What similar apps teach us
 
@@ -111,7 +111,7 @@ Rize advertises importing Linear issues and writing completed time back. That ma
 
 Its integration documentation is more specific about the incoming side: assigned issues appear as Rize tasks, source titles/statuses stay updated, and Linear issue names cannot be edited in Rize. Recount should similarly preserve Linear's authority while supporting a broader authorized search for work such as reviewing somebody else's issue. [Rize Linear documentation](https://docs.rize.io/integrations/linear).
 
-Do not copy Rize's deployment assumptions wholesale: its AI documentation describes server-side processing of activity metadata. Recount's current Recorded Activity boundary is local. Any cloud inference or sharing of source context needs a separate policy decision; start with local review and explicit entry submission. [Rize AI processing](https://docs.rize.io/automatic-tracking/ai-features), [Recount ADR-0007](/Users/semstassen/projects/personal/recount/docs/adr/0007-separate-capture-intent-from-history-availability.md).
+Do not copy Rize's deployment assumptions wholesale: its AI documentation describes server-side processing of activity metadata. Recount's current Recorded Activity boundary is local. Any cloud inference or sharing of source context needs a separate policy decision; start with local review and explicit entry submission. [Rize AI processing](https://docs.rize.io/automatic-tracking/ai-features), [Recount ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md).
 
 **Changed decisions:** work types available globally by default; capture-to-review as the main desktop path; assisted matching earlier; 1:many source-project mapping immediately. **Retained decisions:** optional single primary issue per entry, separate work type, preserved historical allocations, no duplicate task manager, and staged write-back. These are design judgments informed by the products, not measured proof that one workflow wins.
 
@@ -230,14 +230,14 @@ Define which users' time is included and which notes are shareable before enabli
 
 Source inspection found a useful starting point, but issue linking is new work:
 
-- [Time storage](/Users/semstassen/projects/personal/recount/packages/db/src/schema/time-tracking.ts) currently stores member, optional project, and start/stop timestamps. It has no work-type or issue relationship.
-- [Projects](/Users/semstassen/projects/personal/recount/packages/db/src/schema/project.ts) currently hold name, billing flag, and notes; the proposed catalog is additional functionality.
-- [The Linear provider](/Users/semstassen/projects/personal/recount/packages/runtime-server/src/modules/integrations/providers/linear/linear-provider.ts) validates credentials and reads project IDs/names. Its project listing consumes a single connection's nodes without a pagination loop.
-- [Integration storage](/Users/semstassen/projects/personal/recount/packages/db/src/schema/integrations.ts) contains connections and encrypted credentials. A project-mapping table is commented out, so it is not an implemented relationship.
+- [Time storage](../../packages/db/src/schema/time-tracking.ts) currently stores member, optional project, and start/stop timestamps. It has no work-type or issue relationship.
+- [Projects](../../packages/db/src/schema/project.ts) currently hold name, billing flag, and notes; the proposed catalog is additional functionality.
+- [The Linear provider](../../packages/runtime-server/src/modules/integrations/providers/linear/linear-provider.ts) validates credentials and reads project IDs/names. Its project listing consumes a single connection's nodes without a pagination loop.
+- [Integration storage](../../packages/db/src/schema/integrations.ts) contains connections and encrypted credentials. A project-mapping table is commented out, so it is not an implemented relationship.
 
 A plausible implementation needs a workspace activity catalog, durable external issue references, 1:many project mappings, and optional classification/reference fields on persisted time records. Project-specific activity scope and inheritance are deferred. This report uses the user-facing term “time entry”; the repo instructions name the persisted concept TimeRecord, while the current glossary and source still include Time Entry terminology. This research does not settle that existing vocabulary mismatch or rename code.
 
-Follow the existing [architecture guide](/Users/semstassen/projects/personal/recount/docs/module-and-runtime-architecture.md): domain classification behavior belongs in capability modules; Linear API calls, synchronization, and query services belong in runtime-server; browser-safe payloads belong in protocol. Preserve workspace-bound access checks. [ADR-0002](/Users/semstassen/projects/personal/recount/docs/adr/0002-command-side-repositories-and-runtime-owned-reads.md) and [ADR-0003](/Users/semstassen/projects/personal/recount/docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) support this separation and defer an optimistic client runtime.
+Follow the existing [architecture guide](../../docs/module-and-runtime-architecture.md): domain classification behavior belongs in capability modules; Linear API calls, synchronization, and query services belong in runtime-server; browser-safe payloads belong in protocol. Preserve workspace-bound access checks. [ADR-0002](../../docs/adr/0002-command-side-repositories-and-runtime-owned-reads.md) and [ADR-0003](../../docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) support this separation and defer an optimistic client runtime.
 
 ## 7. Validate before expanding
 
