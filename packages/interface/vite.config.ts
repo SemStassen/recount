@@ -27,7 +27,9 @@ const makePlugins = (): Array<PluginOption> => {
       generatedRouteTree: `${import.meta.dirname}/src/routeTree.gen.ts`,
     }),
     viteReact(),
-    babel({ presets: [reactCompilerPreset()] }),
+    babel({
+      presets: [reactCompilerPreset()],
+    }),
   ];
 };
 

@@ -2,6 +2,7 @@ import "./index.css";
 import { RegistryContext } from "@effect/atom-react";
 import { Spinner } from "@recount/ui/spinner";
 import { a11yStyles } from "@recount/ui/styles.stylex";
+import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 
@@ -44,15 +45,17 @@ export function App({ platform }: { readonly platform: AppPlatform }) {
   return (
     <AppPlatformProvider platform={platform}>
       <RegistryContext.Provider value={appAtomRegistry}>
-        <RouterProvider
-          router={router}
-          context={{
-            auth: {
-              data: auth.data,
-              error: auth.error,
-            },
-          }}
-        />
+        <TooltipProvider delay={800}>
+          <RouterProvider
+            router={router}
+            context={{
+              auth: {
+                data: auth.data,
+                error: auth.error,
+              },
+            }}
+          />
+        </TooltipProvider>
       </RegistryContext.Provider>
     </AppPlatformProvider>
   );

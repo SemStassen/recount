@@ -1,3 +1,4 @@
+import { HexColor } from "@recount/kernel";
 import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
 import {
   Combobox,
@@ -43,6 +44,8 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { useMemo } from "react";
 import type { PropsWithChildren } from "react";
+
+import { ColorPickerPopover } from "./color-picker-popover.tsx";
 
 const { fieldContext, formContext, useFieldContext } = createFormHookContexts();
 
@@ -257,12 +260,26 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   );
 }
 
+function FormColorPicker(props: FormFieldProps) {
+  const field = useFieldContext<string>();
+
+  return (
+    <FormField {...props}>
+      <ColorPickerPopover
+        value={HexColor.make(field.state.value)}
+        onValueChange={field.handleChange}
+      />
+    </FormField>
+  );
+}
+
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
     Select: FormSelect,
     Combobox: FormCombobox,
     Switch: FormSwitch,
+    ColorPicker: FormColorPicker,
   },
   formComponents: {},
   fieldContext,
