@@ -34,6 +34,7 @@ export function CreateTimeEntryForm() {
       DateTime.addDuration(startOfDayZoned, TIME_STEP)
     ),
     projectId: null,
+    activityId: null,
   };
 
   const form = useAppForm({
