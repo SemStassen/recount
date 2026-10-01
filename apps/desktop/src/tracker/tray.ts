@@ -1,33 +1,122 @@
-import { spawn } from "node:child_process";
-
+import type { ScreenObservationStatus } from "@recount/interface/platform";
+import type { Context } from "effect";
 import { Effect, Layer } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
-import { TrackerCoordinator } from "./coordinator.ts";
+import { launchDesktop, quitDesktop } from "../shared/desktop-process.ts";
+import { Tracker } from "./tracker.ts";
 
-/** Launch another process from the same desktop package. */
-const launchDashboard = (quit = false) => {
-  const args = quit ? ["--quit-dashboard"] : [];
+const createTrayIcon = () => {
+  // A template icon with a transparent margin, without a renderer or asset dependency.
+  const pixels = Buffer.alloc(16 * 16 * 4);
 
-  if (!app.isPackaged) {
-    args.unshift(app.getAppPath());
+  for (let y = 3; y < 13; y += 1) {
+    for (let x = 3; x < 13; x += 1) {
+      if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 25) {
+        pixels[(y * 16 + x) * 4 + 3] = 255;
+      }
+    }
   }
 
-  const child = spawn(process.execPath, args, {
-    detached: true,
-    stdio: "ignore",
+  const icon = nativeImage.createFromBitmap(pixels, {
+    width: 16,
+    height: 16,
   });
 
-  child.on("error", (error) => {
-    Effect.runSync(Effect.logError("Could not launch dashboard", error));
-  });
-  child.unref();
+  icon.setTemplateImage(true);
+
+  return icon;
+};
+
+const captureStatusLabel = (status: ScreenObservationStatus) => {
+  let label = `Tracker ${status.collector}`;
+
+  if (status.collector === "running") {
+    label = "Tracking";
+  }
+
+  if (status.capturePreference === "paused") {
+    label = "Tracking paused";
+  }
+
+  return label;
+};
+
+const createTrayMenu = (
+  status: ScreenObservationStatus,
+  tracker: Context.Service.Shape<typeof Tracker>,
+  run: (effect: Effect.Effect<unknown, unknown>) => void
+) => {
+  const label = captureStatusLabel(status);
+
+  return Menu.buildFromTemplate([
+    { label, enabled: false },
+    {
+      label: "Open Dashboard",
+      click: () => {
+        launchDesktop();
+      },
+    },
+    {
+      label:
+        status.capturePreference === "enabled"
+          ? "Pause Tracking"
+          : "Resume Tracking",
+      click: () => {
+        run(
+          tracker.setCapturePreference(
+            status.capturePreference === "enabled" ? "paused" : "enabled"
+          )
+        );
+      },
+    },
+    {
+      label: "Retry Capture",
+      enabled: status.collector === "failed",
+      click: () => {
+        run(tracker.retryCapture);
+      },
+    },
+    ...(process.platform === "darwin" || process.platform === "win32"
+      ? [
+          {
+            label: "Start at Login",
+            type: "checkbox" as const,
+            checked: app.getLoginItemSettings({ args: ["--tracker"] })
+              .openAtLogin,
+            enabled: app.isPackaged,
+            click: (item: Electron.MenuItem) => {
+              app.setLoginItemSettings({
+                openAtLogin: item.checked,
+                args: ["--tracker"],
+              });
+            },
+          },
+        ]
+      : []),
+    { type: "separator" },
+    {
+      label: "Quit Recount Completely",
+      click: () => {
+        run(
+          tracker.shutdown.pipe(
+            Effect.andThen(
+              Effect.sync(() => {
+                quitDesktop();
+                app.quit();
+              })
+            )
+          )
+        );
+      },
+    },
+  ]);
 };
 
 /** Acquires tray controls for the tracker lifetime. */
 export const TrackerTrayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
-    const coordinator = yield* TrackerCoordinator;
+    const tracker = yield* Tracker;
     const scope = yield* Effect.scope;
 
     const run = (effect: Effect.Effect<unknown, unknown>) => {
@@ -41,24 +130,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
       );
     };
 
-    // A template icon with a transparent margin, without a renderer or asset dependency.
-    const pixels = Buffer.alloc(16 * 16 * 4);
-
-    for (let y = 3; y < 13; y += 1) {
-      for (let x = 3; x < 13; x += 1) {
-        if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 25) {
-          pixels[(y * 16 + x) * 4 + 3] = 255;
-        }
-      }
-    }
-
-    const icon = nativeImage.createFromBitmap(pixels, {
-      width: 16,
-      height: 16,
-    });
-
-    icon.setTemplateImage(true);
-    const tray = new Tray(icon);
+    const tray = new Tray(createTrayIcon());
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
         tray.destroy();
@@ -66,82 +138,11 @@ export const TrackerTrayLayer = Layer.effectDiscard(
     );
 
     const refresh = Effect.gen(function* () {
-      const status = yield* coordinator.getStatus;
-      let label = `Tracker ${status.collector}`;
-
-      if (status.collector === "running") {
-        label = "Tracking";
-      }
-
-      if (status.capturePreference === "paused") {
-        label = "Tracking paused";
-      }
+      const status = yield* tracker.getStatus;
+      const label = captureStatusLabel(status);
 
       tray.setToolTip(`Recount — ${label}`);
-      tray.setContextMenu(
-        Menu.buildFromTemplate([
-          { label, enabled: false },
-          {
-            label: "Open Dashboard",
-            click: () => {
-              launchDashboard();
-            },
-          },
-          {
-            label:
-              status.capturePreference === "enabled"
-                ? "Pause Tracking"
-                : "Resume Tracking",
-            click: () => {
-              run(
-                coordinator.setCapturePreference(
-                  status.capturePreference === "enabled" ? "paused" : "enabled"
-                )
-              );
-            },
-          },
-          {
-            label: "Retry Capture",
-            enabled: status.collector === "failed",
-            click: () => {
-              run(coordinator.retryCapture);
-            },
-          },
-          ...(process.platform === "darwin" || process.platform === "win32"
-            ? [
-                {
-                  label: "Start at Login",
-                  type: "checkbox" as const,
-                  checked: app.getLoginItemSettings({ args: ["--tracker"] })
-                    .openAtLogin,
-                  enabled: app.isPackaged,
-                  click: (item: Electron.MenuItem) => {
-                    app.setLoginItemSettings({
-                      openAtLogin: item.checked,
-                      args: ["--tracker"],
-                    });
-                  },
-                },
-              ]
-            : []),
-          { type: "separator" },
-          {
-            label: "Quit Recount Completely",
-            click: () => {
-              run(
-                coordinator.shutdown.pipe(
-                  Effect.andThen(
-                    Effect.sync(() => {
-                      launchDashboard(true);
-                      app.quit();
-                    })
-                  )
-                )
-              );
-            },
-          },
-        ])
-      );
+      tray.setContextMenu(createTrayMenu(status, tracker, run));
     });
 
     yield* refresh.pipe(

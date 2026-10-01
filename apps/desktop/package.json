@@ -11,7 +11,7 @@
     "dev:app": "vp dev --port 3001 --strictPort",
     "dev:tracker": "vp run build && vp run start:tracker",
     "start:tracker": "electron . --tracker",
-    "stop-tracker": "bun src/tracker/stop.ts",
+    "stop-tracker": "bun scripts/stop-tracker.ts",
     "build-screenpipe": "bun scripts/screenpipe/build.ts",
     "test": "vp test run --no-file-parallelism",
     "refresh-screenpipe-api": "vp run build-screenpipe && bun scripts/screenpipe/capture-openapi.ts && vp run generate-screenpipe-types",

@@ -4,26 +4,39 @@ Read [ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availab
 
 One workspace package contains two independently running Electron runtimes:
 
-- `src/main.ts` selects the process role: dashboard by default, tracker with `--tracker` or a macOS login launch.
-- `src/app` owns the dashboard, renderer, preload, and renderer IPC.
+- `src/main.ts` selects the process role: desktop main process by default, tracker process with `--tracker` or a macOS login launch.
+- The role launcher calls `startDesktop()` from `src/desktop/start.ts` or `startTracker()` from `src/tracker/start.ts`. The tracker wrapper loads its separately built runtime and calls that runtime's `startTracker()`; importing `src/tracker/main.ts` alone does not start it.
+- `src/desktop` owns the desktop app. Its `main/`, `preload/`, and `renderer/` directories make execution context explicit; `bridge/` holds the Electron-free IPC contracts and codecs.
 - `src/tracker` owns capture, local recorded history, and the tray. Its files are organized by responsibility (see below).
-- `src/connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after tracker restarts, and descriptor version 3 rejects older trackers with session-bound capture.
+- `src/shared` contains cross-runtime desktop infrastructure and contracts. Runtime-specific code stays in `desktop` or `tracker`; shared modules do not import either runtime. Shared desktop code may depend on Electron or Node and is distinct from the browser-safe UI interfaces.
+- `src/shared/tracker-connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after tracker restarts, and descriptor version 3 rejects older trackers with session-bound capture.
 - `packages/interface/src/platform/screen-observation.ts` owns the browser-safe operations, results, and errors required by the UI, exported through `@recount/interface/platform`. Desktop supplies the implementation; its local protocol reuses these schemas directly.
 
-The processes retain separate Electron profiles and singleton locks. Closing, quitting, or crashing the dashboard leaves tracking running. The tracker tray offers **Quit Recount Completely**. Launching the dashboard from the tray starts another process from this same package.
+The processes retain separate Electron profiles and singleton locks. Closing, quitting, or crashing the desktop app leaves tracking running. The tracker tray offers **Quit Recount Completely**. Opening the desktop app from the tray starts another process from this same package.
+
+## Process terminology
+
+| Name | Meaning |
+| --- | --- |
+| **Desktop main process** | Creates windows and owns native integrations |
+| **Renderer** | Runs the UI from `packages/interface` |
+| **Preload** | Exposes the desktop bridge to the renderer; runs in the renderer process in an isolated context |
+| **Tracker process** | Independently owns capture and history |
+
+Use these names for runtime responsibilities. “Dashboard” refers to the product UI, including **Open Dashboard** and **Quit Dashboard** menu labels. Existing Electron app and profile names and the private `--quit-dashboard` flag retain “Dashboard” for compatibility. The desktop main process and renderer are separate processes within the same desktop app; preload is not a separate process.
 
 ## Tracker structure
 
 ```text
 src/tracker/
+  start.ts            Load the separately built tracker and start its runtime
   main.ts             Electron startup, singleton ownership, and process exit
   composition.ts      Configuration and layer wiring
-  coordinator.ts      Capture preference, power state, recovery decisions, and history access
+  tracker.ts          Capture preference, power state, recovery decisions, and history access
   collector.ts        Private owner of the session, exit monitor, and query lifetime
   preference-store.ts Atomic preference persistence and legacy-file restoration
-  tray.ts             Status menu, login toggle, and dashboard launch
+  tray.ts             Status presentation, login toggle, and scoped tray controls
   power-events.ts     Suspend, lock, resume, and unlock handling
-  stop.ts             Command-line client for requesting a complete stop
   rpc/
     server.ts         Authenticated loopback server and discovery file
     handlers.ts       Request dispatch and caller-facing error translation
@@ -33,51 +46,80 @@ src/tracker/
     client.ts         Screenpipe health and activity queries
 ```
 
-Tray controls and RPC handlers call `TrackerCoordinator`; power events suspend capture and re-evaluate local eligibility before resuming. `TrackerPreferenceStore` restores capture preference. Legacy `tracker-state.json` files remain readable; obsolete fields are ignored, and subsequent preference writes omit them. `composition.ts` configures and connects the runtime.
+Tray controls and RPC handlers call `Tracker`; power events suspend capture and re-evaluate local eligibility before resuming. `TrackerPreferenceStore` restores capture preference. Legacy `tracker-state.json` files remain readable; obsolete fields are ignored, and subsequent preference writes omit them. `composition.ts` configures and connects the runtime.
 
 ### Reading the tracker
 
-Start with `coordinator.ts`. Its state distinguishes what the user wants (capture preference) from what the machine is doing (power and collector state). Its workflows share one lock so pause, wake-up, and recovery cannot independently decide to restart capture.
+Start with [tracker.ts](src/tracker/tracker.ts). Its state distinguishes what the user wants (capture preference) from what the machine is doing (power and collector state). Its workflows share one lock so pause, wake-up, and recovery cannot independently decide to restart capture.
 
-- **Startup:** restore preference, defaulting to paused. Enabled capture starts without a dashboard session or backend request.
+- **Startup:** restore preference, defaulting to paused. Enabled capture starts without a UI session or backend request.
 - **Enable:** persist preference, then start when awake, unlocked, and open for work. Pause stops the session before saving, so a disk failure cannot leave capture running.
 - **Wake:** clear the relevant sleep/lock flag and reconcile. Capture waits until both sleeping and locked flags are cleared.
-- **Collector exit:** `collector.ts` checks session identity under the coordinator's serialization and reports unexpected exit. The coordinator owns the retry budget and rechecks eligibility before retrying.
-- **Shutdown:** reject mutations, cancel recovery, and stop the session. RPC shutdown additionally waits for a buffered response before the host exits.
+- **Collector exit:** `collector.ts` checks session identity under the tracker's serialization and reports unexpected exit. The tracker owns the retry budget and rechecks eligibility before retrying through `reconcileCapture`.
+- **Shutdown:** reject mutations, cancel recovery, and stop the session. RPC shutdown additionally waits for a buffered response before the host exits; `RpcShutdown` owns this response gate, while `Tracker.shutdown` stops capture.
 
-Each collector session has a scope that owns the child and its queries; closing it terminates the child and cancels outstanding queries. Query results are awaited outside the coordinator lock so slow history requests cannot block pause or shutdown.
+Each collector session has a scope that owns the child and its queries; closing it terminates the child and cancels outstanding queries. Query results are awaited outside the tracker lock so slow history requests cannot block pause or shutdown.
 
-## Dashboard and connection structure
-
-- `app/main.ts` establishes the profile and singleton before readiness, installs menu and second-instance handling, and launches the scoped runtime.
-- `app/lifecycle.ts` tells the ready-to-quit story: open the window, handle activation, wait for quit, and stop IPC before scoped cleanup finishes.
-- `app/composition.ts` supplies the native window, tracker connection, and IPC registration.
-- `app/main-window.ts` owns the window, navigation policy, and trusted sender identity.
-- `app/ipc.ts` owns registration, sender validation, and cleanup. `app/screen-observation/ipc.ts` owns feature payloads and reply translation.
-- `connection/protocol.ts` defines operations; `discovery.ts` defines the shared descriptor; `client.ts` rereads discovery and authenticates each call.
-
-A UI operation follows this path:
+## Reading the desktop app
 
 ```text
-shared UI capability → screen-observation/desktop-adapter.ts
-  → preload.ts → screen-observation/ipc.ts (via app/ipc.ts registration)
-  → connection/client.ts → tracker/rpc/handlers.ts
-  → tracker/coordinator.ts → tracker/collector.ts → Screenpipe session
+src/desktop/
+  start.ts                         Electron startup and singleton ownership
+  main/
+    composition.ts                 Native window, tracker connection, and IPC wiring
+    lifecycle.ts                   Ready, open, activate, and quit workflow
+    main-window.ts                 Window creation, focus, navigation, and sender identity
+    register-ipc.ts                Scoped registration and trusted-sender validation
+    screen-observation-handlers.ts Tracker forwarding and transport-error translation
+  preload/
+    main.ts                        Expose the narrow window.recount bridge
+    invoke-ipc.ts                  Typed Electron invocation
+  renderer/
+    main.tsx                       Compose the host capability and mount shared UI
+    screen-observation.ts          Implement the browser-safe UI capability
+    window.d.ts                    Declare window.recount
+  bridge/
+    desktop-bridge.ts              Bridge and channel types inferred from operations
+    screen-observation-ipc.ts      Electron channels, argument tuples, and reply codecs
+    define-ipc-operation.ts        Shared IPC validation and encoding implementation
 ```
 
-Preload exposes a narrow Electron bridge; the renderer adapter decodes its replies into browser-safe Effects. Request validation and error translation stay at transport seams.
+Start with [main/lifecycle.ts](src/desktop/main/lifecycle.ts) for window lifetime, or [renderer/screen-observation.ts](src/desktop/renderer/screen-observation.ts) for a UI operation. [start.ts](src/desktop/start.ts) establishes the profile and singleton before readiness. Scope cleanup unregisters IPC handlers and destroys the window before process exit. `MainWindow.openOrFocus` creates one window or restores, shows, and focuses the existing window; callers do not check window existence.
 
-Cross-file tracker tests and shared fixtures live in `tests/tracker`. The process lifecycle test uses `tests/tracker/test-fixtures/tracker-host.ts`, a headless host; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
+[desktop/start.ts](src/desktop/start.ts) and [tracker/start.ts](src/tracker/start.ts) start the selected runtime in the current process. Desktop startup is already bundled; tracker startup loads its separately built runtime. `launchDesktop()` spawns another process. [shared/desktop-process.ts](src/shared/desktop-process.ts) owns desktop launch and quit requests, including the private singleton-message flag. [shared/paths.ts](src/shared/paths.ts) owns data-directory configuration and separate Electron profile paths. The command-line stop client lives in [scripts/stop-tracker.ts](scripts/stop-tracker.ts).
+
+### Follow a screen-observation request
+
+```text
+Shared UI
+  → desktop/renderer/screen-observation.ts
+  → desktop/preload/main.ts
+  │ Electron IPC: desktop/bridge/screen-observation-ipc.ts
+  → desktop/main/register-ipc.ts
+  → desktop/main/screen-observation-handlers.ts
+  → shared/tracker-connection/client.ts
+  │ Effect RPC over loopback HTTP: shared/tracker-connection/rpc-contract.ts
+  → tracker/rpc/handlers.ts
+  → tracker/tracker.ts → tracker/collector.ts → Screenpipe
+```
+
+For example, `getStatus` calls `window.recount.screenObservation.getStatus()` through the renderer adapter. Preload invokes the channel, the desktop main process validates the sender and forwards the request, and the tracker produces its status. The desktop main process owns discovery, authentication, and transport-error translation; the renderer does not connect directly to the tracker.
+
+[shared/contracts.ts](src/shared/contracts.ts) defines each operation's payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/interface/platform`. The IPC and RPC declarations bind them explicitly to their transports. Both use the same request objects (`{ query }` and `{ preference }`); operations without input take no arguments. IPC wraps requests in argument tuples and encodes replies for structured clone. Effect RPC supplies its own transport encoding and additionally exposes `shutdown` only to native clients. Each transport validates incoming data; the contracts themselves do not execute requests.
+
+In this codebase, `ipc` names Electron's renderer-to-main transport; `rpc` names Effect RPC over authenticated loopback HTTP to the independent tracker. RPC means invoking an operation across a communication seam, so the renderer's request/reply calls are also RPC in the general sense.
+
+Focused behavior tests stay beside their source, including tracker and desktop main process lifecycle tests with substituted dependencies. Tests of collaboration between real implementations live under `tests/`; shared tracker fixtures live in `tests/tracker/test-fixtures`. The process lifecycle test uses `tests/tracker/test-fixtures/tracker-host.ts`, a headless host; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
 
 ## Development and builds
 
-- `vp run @recount/desktop#dev` builds both runtimes, then starts the dashboard dev server and the independent tracker.
-- `vp run @recount/desktop#dev:app` starts only the dashboard dev server.
+- `vp run @recount/desktop#dev` builds both runtimes, then starts the renderer dev server and the independent tracker.
+- `vp run @recount/desktop#dev:app` starts only the renderer dev server.
 - `vp run @recount/desktop#dev:tracker` builds and starts only the tracker.
 - `vp run @recount/desktop#start:tracker` starts an already built tracker with `electron . --tracker`.
 - `vp run @recount/desktop#stop-tracker` asks the tracker to stop.
 - `vp run @recount/desktop#build-screenpipe` builds the approved native snapshot separately.
-- `vp run @recount/desktop#build` builds the renderer/dashboard in `dist` and `dist-electron`, and the tracker in `dist-tracker`.
+- `vp run @recount/desktop#build` builds the renderer and desktop main process in `dist` and `dist-electron`, and the tracker in `dist-tracker`.
 - `vp run @recount/desktop#test` runs both runtimes' tests; actual capture requires explicit `RUN_SCREENPIPE_SMOKE=1` opt-in.
 
 ## Ownership
@@ -88,11 +130,11 @@ The Electron singleton lock is held until cleanup finishes. Capture preference i
 
 Recorded Activity is queried through the running Screenpipe HTTP API. Pausing capture stops Screenpipe and temporarily makes history unavailable. Recount does not read the Screenpipe database directly. Keeping queries available while capture is paused is deferred to a future change in the pinned Screenpipe fork.
 
-Data lives under Electron's app-data directory in `Recount` (macOS retains the existing Application Support location). `RECOUNT_DESKTOP_DATA_DIR` isolates data and the tracker Electron profile for tests. Windows/Linux installations using the earlier experimental paths must migrate their data explicitly. The tracker and dashboard never share a Chromium profile.
+Data lives under Electron's app-data directory in `Recount` (macOS retains the existing Application Support location). `RECOUNT_DESKTOP_DATA_DIR` isolates data and the tracker Electron profile for tests. Windows/Linux installations using the earlier experimental paths must migrate their data explicitly. The tracker and desktop main process never share a Chromium profile.
 
 ## Distribution work still required
 
-Package the renderer, launcher, and tracker as one versioned product. Both process roles use the same executable; Windows login registration passes `--tracker`, and macOS login launches select tracker mode. A separate dashboard executable configuration is unnecessary. The native collector belongs at `screenpipe/<platform>/screenpipe[.exe]` under Electron's resources path.
+Package the renderer, launcher, and tracker as one versioned product. Both process roles use the same executable; Windows login registration passes `--tracker`, and macOS login launches select tracker mode. A separate desktop main process executable configuration is unnecessary. The native collector belongs at `screenpipe/<platform>/screenpipe[.exe]` under Electron's resources path.
 
 The login toggle is enabled only in packaged macOS/Windows builds. Linux login registration, signed helper identities, OS-disabled background execution, coordinated updates/uninstall, and crash-safe native process-tree supervision remain distribution requirements. Graceful scope cleanup does not cover SIGKILL.
 

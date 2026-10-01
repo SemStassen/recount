@@ -1,18 +1,18 @@
 import nodePath from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
-import { Effect, Layer, Path } from "effect";
+import { Config, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { app, powerMonitor } from "electron";
 
-import { trackerDataDirectory } from "../connection/paths.ts";
-import { TrackerCoordinator } from "./coordinator.ts";
+import { trackerDataDirectory } from "../shared/paths.ts";
 import { TrackerPowerEventsLayer } from "./power-events.ts";
 import { TrackerPreferenceStore } from "./preference-store.ts";
 import { TrackerRpcHandlersLayer } from "./rpc/handlers.ts";
 import { TrackerServer } from "./rpc/server.ts";
-import { TrackerShutdown } from "./rpc/shutdown.ts";
+import { RpcShutdown } from "./rpc/shutdown.ts";
 import { acquireScreenpipeSession } from "./screenpipe/session.ts";
+import { Tracker } from "./tracker.ts";
 import { TrackerTrayLayer } from "./tray.ts";
 
 const platform = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
@@ -22,20 +22,22 @@ export const TrackerLayer = Layer.unwrap(
     const path = yield* Path.Path;
     const dataDirectory = trackerDataDirectory(path, app.getPath("appData"));
 
-    const executablePath =
-      process.env.SCREENPIPE_EXECUTABLE ??
-      nodePath.join(
-        app.isPackaged
-          ? process.resourcesPath
-          : nodePath.join(app.getAppPath(), "resources"),
-        "screenpipe",
-        process.platform,
-        process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
-      );
+    const executablePath = yield* Config.string("SCREENPIPE_EXECUTABLE").pipe(
+      Config.withDefault(
+        nodePath.join(
+          app.isPackaged
+            ? process.resourcesPath
+            : nodePath.join(app.getAppPath(), "resources"),
+          "screenpipe",
+          process.platform,
+          process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
+        )
+      )
+    );
 
     const storage = TrackerPreferenceStore.layer(dataDirectory);
 
-    const coordinator = TrackerCoordinator.layer({
+    const tracker = Tracker.layer({
       initiallyLocked: powerMonitor.getSystemIdleState(1) === "locked",
       acquireSession: acquireScreenpipeSession({
         executablePath,
@@ -51,6 +53,6 @@ export const TrackerLayer = Layer.unwrap(
       server,
       TrackerTrayLayer,
       TrackerPowerEventsLayer
-    ).pipe(Layer.provide(TrackerShutdown.layer), Layer.provide(coordinator));
+    ).pipe(Layer.provide(RpcShutdown.layer), Layer.provide(tracker));
   })
 ).pipe(Layer.provide(platform));

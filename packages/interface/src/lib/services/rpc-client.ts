@@ -7,7 +7,7 @@ import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
 import { env } from "#env.ts";
 
 const ProtocolHttpLayer = RpcClient.layerProtocolHttp({
-  url: `${env.VITE_SERVER_URL}/rpc`,
+  url: `${env.VITE_BACKEND_URL}/rpc`,
 }).pipe(
   Layer.provide(
     FetchHttpClient.layer.pipe(

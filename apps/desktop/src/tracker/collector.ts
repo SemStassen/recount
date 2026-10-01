@@ -16,7 +16,7 @@ interface CollectorOptions<E> {
 }
 
 /**
- * Private resource owner. The coordinator serializes start, stop, and query acquisition.
+ * Private resource owner. The tracker serializes start, stop, and query acquisition.
  * Exit handling crosses that same serialization point before checking session identity.
  */
 export class Collector extends Context.Service<
@@ -111,7 +111,7 @@ export class Collector extends Context.Service<
           })
         );
 
-        // Acquire under the coordinator lock, then await outside it. Stopping closes
+        // Acquire under the tracker lock, then await outside it. Stopping closes
         // the session scope and cancels its queries without waiting for their callers.
         const forkQuery = (query?: ActivitySummaryQuery) =>
           Effect.suspend(() =>

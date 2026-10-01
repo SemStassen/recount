@@ -1,24 +1,27 @@
-import nodePath from "node:path";
-
 import { Deferred, Effect, Exit } from "effect";
 import { app } from "electron";
 
+import { desktopProfileDirectory } from "../shared/paths.ts";
 import { TrackerLayer } from "./composition.ts";
 import { TrackerServer } from "./rpc/server.ts";
 
-app.setName("Recount Tracker");
+export const startTracker = () => {
+  app.setName("Recount Tracker");
 
-// Separate Electron profiles give tracker and dashboard independent singleton locks.
-app.setPath(
-  "userData",
-  process.env.RECOUNT_DESKTOP_DATA_DIR === undefined
-    ? nodePath.join(app.getPath("appData"), "Recount Tracker")
-    : nodePath.join(process.env.RECOUNT_DESKTOP_DATA_DIR, "electron-profile")
-);
+  // Separate Electron profiles give the tracker and desktop main process independent singleton locks.
+  app.setPath(
+    "userData",
+    desktopProfileDirectory(app.getPath("appData"), "tracker")
+  );
 
-const singleton = app.requestSingleInstanceLock();
+  const isPrimaryInstance = app.requestSingleInstanceLock();
 
-if (singleton) {
+  if (!isPrimaryInstance) {
+    app.exit(0);
+
+    return;
+  }
+
   const stopping = Deferred.makeUnsafe<boolean>();
 
   const quit = (event: Electron.Event) => {
@@ -43,6 +46,7 @@ if (singleton) {
     });
 
     app.dock?.hide();
+
     yield* Effect.gen(function* () {
       const server = yield* TrackerServer;
       yield* server.shutdownRequested.pipe(
@@ -71,6 +75,4 @@ if (singleton) {
       )
     )
   );
-} else {
-  app.exit(0);
-}
+};

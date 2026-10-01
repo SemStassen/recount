@@ -6,7 +6,7 @@ import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
 
-import { TrackerConnection } from "../../src/connection/client.ts";
+import { TrackerConnection } from "../../src/shared/tracker-connection/client.ts";
 
 const makeConnection = Effect.fn("makeConnection")(function* (
   dataDirectory: string

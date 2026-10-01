@@ -10,7 +10,7 @@ const urlString = Schema.String.check(
 export const env = createEnv({
   clientPrefix: "VITE_",
   client: {
-    VITE_SERVER_URL: Schema.toStandardSchemaV1(urlString),
+    VITE_BACKEND_URL: Schema.toStandardSchemaV1(urlString),
   },
   runtimeEnv: import.meta.env,
   emptyStringAsUndefined: true,

@@ -15,7 +15,7 @@ import { AppRpcClient } from "../lib/services/rpc-client.ts";
 import { rpcQuery, rpcMutation } from "./rpc.ts";
 
 vi.mock(import("../env.ts"), () => ({
-  env: { VITE_SERVER_URL: "http://localhost:3001" },
+  env: { VITE_BACKEND_URL: "http://localhost:3001" },
 }));
 
 const response = {

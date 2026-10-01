@@ -1,0 +1,43 @@
+import { ScreenObservationFailedError } from "@recount/interface/platform";
+import { Effect } from "effect";
+
+import type { TrackerConnectionShape } from "../../shared/tracker-connection/client.ts";
+import type { TrackerTransportError } from "../../shared/tracker-connection/errors.ts";
+import {
+  screenObservationChannels,
+  screenObservationIpc,
+} from "../bridge/screen-observation-ipc.ts";
+
+const recoverTransport = <A, E extends { readonly _tag: string }, R>(
+  operation: Effect.Effect<A, E | TrackerTransportError, R>
+) =>
+  operation.pipe(
+    Effect.catchTag("desktop/TrackerTransportError", (cause) =>
+      Effect.fail(new ScreenObservationFailedError()).pipe(
+        Effect.tapError(() =>
+          Effect.logError("[desktop] tracker request failed.", cause)
+        )
+      )
+    )
+  );
+
+/** Capability handlers return Effects; operation contracts own IPC encoding. */
+export const createScreenObservationIpcHandlers = (
+  tracker: TrackerConnectionShape
+) => ({
+  [screenObservationChannels.getActivitySummary]:
+    screenObservationIpc.getActivitySummary.handle((payload) =>
+      recoverTransport(tracker.getActivitySummary(payload))
+    ),
+  [screenObservationChannels.getStatus]: screenObservationIpc.getStatus.handle(
+    () => recoverTransport(tracker.getStatus())
+  ),
+  [screenObservationChannels.retryCapture]:
+    screenObservationIpc.retryCapture.handle(() =>
+      recoverTransport(tracker.retryCapture())
+    ),
+  [screenObservationChannels.setCapturePreference]:
+    screenObservationIpc.setCapturePreference.handle((payload) =>
+      recoverTransport(tracker.setCapturePreference(payload))
+    ),
+});
