@@ -25,7 +25,7 @@ export class Collector extends Context.Service<
     readonly start: Effect.Effect<void, ScreenpipeError>;
     readonly stop: Effect.Effect<void>;
     readonly forkQuery: (
-      query?: ActivitySummaryQuery
+      query: ActivitySummaryQuery
     ) => Effect.Effect<
       Fiber.Fiber<ActivitySummary, ScreenpipeError>,
       ScreenpipeError
@@ -113,7 +113,7 @@ export class Collector extends Context.Service<
 
         // Acquire under the tracker lock, then await outside it. Stopping closes
         // the session scope and cancels its queries without waiting for their callers.
-        const forkQuery = (query?: ActivitySummaryQuery) =>
+        const forkQuery = (query: ActivitySummaryQuery) =>
           Effect.suspend(() =>
             active === undefined
               ? Effect.fail(

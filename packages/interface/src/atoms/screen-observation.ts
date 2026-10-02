@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { DateTime, Duration, Effect } from "effect";
 import { Atom } from "effect/unstable/reactivity";
 
 import { useAppPlatform } from "#platform/app-platform.tsx";
@@ -10,47 +10,50 @@ import type {
 /** Each host gets its own status and mutation state, owned by atom subscribers. */
 export const screenObservationAtoms = Atom.family(
   (operations: ScreenObservation) => {
-    const status = Atom.make(
-      Effect.suspend(operations.getStatus).pipe(
+    const captureStatus = Atom.make(
+      Effect.suspend(operations.getCaptureStatus).pipe(
         Effect.tapDefect(Effect.logError)
       )
     ).pipe(Atom.withRefresh("5 seconds"));
 
     const activitySummary = Atom.make(
-      Effect.suspend(() => operations.getActivitySummary()).pipe(
+      Effect.gen(function* () {
+        const now = yield* DateTime.now;
+
+        return yield* operations.getActivitySummary({
+          start: DateTime.subtractDuration(now, Duration.hours(24)),
+          end: now,
+        });
+      }).pipe(Effect.tapDefect(Effect.logError))
+    );
+
+    const setCapturePreference = Atom.fn((preference: CapturePreference, get) =>
+      Effect.suspend(() => operations.setCapturePreference(preference)).pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            get.refresh(captureStatus);
+          })
+        ),
         Effect.tapDefect(Effect.logError)
       )
     );
 
-    const setCapturePreference = Atom.fn((preference: CapturePreference, get) =>
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          Effect.suspend(() => operations.setCapturePreference(preference))
-        );
-
-        get.refresh(status);
-
-        return yield* exit;
-      }).pipe(Effect.tapDefect(Effect.logError))
-    );
-
-    const retryCapture = Atom.fn((_input: "retry", get) =>
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          Effect.suspend(operations.retryCapture)
-        );
-
-        get.refresh(status);
-
-        return yield* exit;
-      }).pipe(Effect.tapDefect(Effect.logError))
+    const retryScreenpipeStartup = Atom.fn((_input: "retry", get) =>
+      Effect.suspend(operations.retryScreenpipeStartup).pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            get.refresh(captureStatus);
+          })
+        ),
+        Effect.tapDefect(Effect.logError)
+      )
     );
 
     return {
-      status,
+      captureStatus,
       activitySummary,
       setCapturePreference,
-      retryCapture,
+      retryScreenpipeStartup,
     };
   }
 );

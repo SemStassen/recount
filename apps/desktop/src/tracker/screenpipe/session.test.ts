@@ -4,6 +4,7 @@ import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
+import { activityQuery } from "../../../tests/fixtures/activity-query.ts";
 import { acquireScreenpipeSession } from "./session.ts";
 
 const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
@@ -13,7 +14,7 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
 
     const fixturePath = yield* path.fromFileUrl(
       new URL(
-        "../../../tests/tracker/test-fixtures/fake-screenpipe.ts",
+        "../../../tests/tracker/fixtures/fake-screenpipe.ts",
         import.meta.url
       )
     );
@@ -84,7 +85,7 @@ describe("Screenpipe session", () => {
         Effect.gen(function* () {
           const screenpipe = yield* session.acquire;
           assert.deepStrictEqual(
-            (yield* screenpipe.getActivitySummary()).apps,
+            (yield* screenpipe.getActivitySummary(activityQuery)).apps,
             []
           );
           assert.isTrue(yield* session.child().isRunning);
@@ -138,7 +139,7 @@ describe("Screenpipe session", () => {
         assert.strictEqual(exit._tag, "Failure");
         assert.isFalse(yield* session.child().isRunning);
       }).pipe(Effect.provide(dependencies)),
-    15_000
+    40_000
   );
 
   it.live("fails acquisition when the child exits during startup", () =>

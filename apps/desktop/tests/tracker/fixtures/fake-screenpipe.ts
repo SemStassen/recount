@@ -14,6 +14,8 @@ import {
   HttpServerResponse,
 } from "effect/unstable/http";
 
+import { encodedActivityQuery } from "../../fixtures/activity-query.ts";
+
 const args = process.argv.slice(2);
 
 const port = Number(args[args.indexOf("--port") + 1]);
@@ -53,10 +55,7 @@ const activitySummary = {
   edited_files: [],
   key_texts: [],
   query_status: "complete",
-  time_range: {
-    start: "2026-06-09T12:00:00Z",
-    end: "2026-06-09T13:00:00Z",
-  },
+  time_range: encodedActivityQuery,
   total_active_minutes: 0,
   total_frames: 0,
   windows: [],

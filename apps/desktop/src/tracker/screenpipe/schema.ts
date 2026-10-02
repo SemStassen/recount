@@ -2,8 +2,8 @@ import { Schema } from "effect";
 
 /** Complete wire query accepted by Screenpipe's activity-summary endpoint. */
 export const ScreenpipeActivitySummaryQuery = Schema.Struct({
-  start_time: Schema.optionalKey(Schema.String),
-  end_time: Schema.optionalKey(Schema.String),
+  start_time: Schema.String,
+  end_time: Schema.String,
   app_name: Schema.optionalKey(Schema.NullOr(Schema.String)),
   q: Schema.optionalKey(Schema.NullOr(Schema.String)),
   include_recording: Schema.optionalKey(Schema.Boolean),

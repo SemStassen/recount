@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import type { ActivitySummaryQuery } from "@recount/interface/platform";
 import {
   ScreenObservationFailedError,
   ScreenObservationHistoryUnavailableError,
@@ -13,10 +14,14 @@ import type { IpcRegistration } from "../../src/desktop/main/register-ipc.ts";
 import { TrackerConnection } from "../../src/shared/tracker-connection/client.ts";
 import type { TrackerConnectionShape } from "../../src/shared/tracker-connection/client.ts";
 import { TrackerTransportError } from "../../src/shared/tracker-connection/errors.ts";
+import {
+  activityQuery,
+  encodedActivityQuery,
+} from "../fixtures/activity-query.ts";
 
 const pausedStatus = {
   capturePreference: "paused",
-  collector: "stopped",
+  screenpipeState: "stopped",
   historyAvailability: "unavailableWhilePaused",
 } as const;
 
@@ -27,7 +32,7 @@ const makeRegistration = () => ({
 
 const makeTracker = () =>
   ({
-    getStatus: vi.fn<TrackerConnectionShape["getStatus"]>(
+    getCaptureStatus: vi.fn<TrackerConnectionShape["getCaptureStatus"]>(
       (): Effect.Effect<typeof pausedStatus, TrackerTransportError> =>
         Effect.succeed(pausedStatus)
     ),
@@ -36,9 +41,9 @@ const makeTracker = () =>
         Effect.succeed(pausedStatus)
     ),
 
-    retryCapture: () => Effect.succeed(pausedStatus),
+    retryScreenpipeStartup: () => Effect.succeed(pausedStatus),
     getActivitySummary: vi.fn<TrackerConnectionShape["getActivitySummary"]>(
-      (_payload: { query: { start?: string; end?: string } }) =>
+      (_payload: { query: ActivitySummaryQuery }) =>
         Effect.succeed({ apps: [] })
     ),
     shutdown: () => Effect.void,
@@ -97,7 +102,7 @@ describe("desktop IPC", () => {
     const { calls } = registration.handle.mock;
 
     const status = calls.find(
-      ([channel]) => channel === "screenObservation:getStatus"
+      ([channel]) => channel === "screenObservation:getCaptureStatus"
     )?.[1];
 
     const setPreference = calls.find(
@@ -126,9 +131,35 @@ describe("desktop IPC", () => {
       await expect(
         getActivitySummary(trusted, { query: { start: 3 } })
       ).rejects.toThrow("string");
+
+      await Promise.all(
+        [
+          {},
+          { start: encodedActivityQuery.start },
+          { end: encodedActivityQuery.end },
+        ].map(async (query) => {
+          await expect(getActivitySummary(trusted, { query })).rejects.toThrow(
+            /start|end/u
+          );
+        })
+      );
+
+      await Promise.all(
+        ["", "not-a-date", "2026-99-99T00:00:00Z"].flatMap((value) =>
+          ["start", "end"].map(async (bound) => {
+            await expect(
+              getActivitySummary(trusted, {
+                query: { ...encodedActivityQuery, [bound]: value },
+              })
+            ).rejects.toThrow("a valid UTC DateTime string");
+          })
+        )
+      );
+
+      assert.strictEqual(tracker.getActivitySummary.mock.calls.length, 0);
       assert.deepStrictEqual(
         await Effect.runPromise(
-          screenObservationIpc.getStatus.decode(await status(trusted))
+          screenObservationIpc.getCaptureStatus.decode(await status(trusted))
         ),
         pausedStatus
       );
@@ -139,37 +170,41 @@ describe("desktop IPC", () => {
         },
       ]);
       await getActivitySummary(trusted, {
-        query: { start: "2026-06-09T12:00:00Z" },
+        query: encodedActivityQuery,
       });
       assert.deepStrictEqual(tracker.getActivitySummary.mock.calls.at(-1), [
         {
-          query: { start: "2026-06-09T12:00:00Z" },
+          query: activityQuery,
         },
       ]);
       tracker.getActivitySummary.mockReturnValueOnce(
         Effect.fail(
           new ScreenObservationHistoryUnavailableError({
-            reason: "collectorFailed",
+            reason: "screenpipeFailed",
           })
         )
       );
 
       const historyFailure = await Effect.runPromise(
         screenObservationIpc.getActivitySummary
-          .decode(await getActivitySummary(trusted, { query: {} }))
+          .decode(
+            await getActivitySummary(trusted, {
+              query: encodedActivityQuery,
+            })
+          )
           .pipe(Effect.flip)
       );
 
       assert.ok(
         historyFailure instanceof ScreenObservationHistoryUnavailableError
       );
-      assert.strictEqual(historyFailure.reason, "collectorFailed");
-      tracker.getStatus.mockReturnValueOnce(
+      assert.strictEqual(historyFailure.reason, "screenpipeFailed");
+      tracker.getCaptureStatus.mockReturnValueOnce(
         Effect.fail(new TrackerTransportError({ cause: "disconnected" }))
       );
 
       const statusFailure = await Effect.runPromise(
-        screenObservationIpc.getStatus
+        screenObservationIpc.getCaptureStatus
           .decode(await status(trusted))
           .pipe(Effect.flip)
       );
@@ -183,8 +218,8 @@ describe("desktop IPC", () => {
         ),
         new Set([
           "screenObservation:getActivitySummary",
-          "screenObservation:getStatus",
-          "screenObservation:retryCapture",
+          "screenObservation:getCaptureStatus",
+          "screenObservation:retryScreenpipeStartup",
           "screenObservation:setCapturePreference",
         ])
       );

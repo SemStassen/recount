@@ -29,14 +29,14 @@ const createTrayIcon = () => {
 };
 
 const captureStatusLabel = (status: ScreenObservationStatus) => {
-  let label = `Tracker ${status.collector}`;
+  let label = `Screenpipe ${status.screenpipeState}`;
 
-  if (status.collector === "running") {
-    label = "Tracking";
+  if (status.screenpipeState === "running") {
+    label = "Screenpipe running";
   }
 
   if (status.capturePreference === "paused") {
-    label = "Tracking paused";
+    label = "Screen capture disabled";
   }
 
   return label;
@@ -60,8 +60,8 @@ const createTrayMenu = (
     {
       label:
         status.capturePreference === "enabled"
-          ? "Pause Tracking"
-          : "Resume Tracking",
+          ? "Disable Screen Capture"
+          : "Enable Screen Capture",
       click: () => {
         run(
           tracker.setCapturePreference(
@@ -71,10 +71,10 @@ const createTrayMenu = (
       },
     },
     {
-      label: "Retry Capture",
-      enabled: status.collector === "failed",
+      label: "Retry startup",
+      enabled: status.screenpipeState === "failed",
       click: () => {
-        run(tracker.retryCapture);
+        run(tracker.retryScreenpipeStartup);
       },
     },
     ...(process.platform === "darwin" || process.platform === "win32"
@@ -138,7 +138,7 @@ export const TrackerTrayLayer = Layer.effectDiscard(
     );
 
     const refresh = Effect.gen(function* () {
-      const status = yield* tracker.getStatus;
+      const status = yield* tracker.getCaptureStatus;
       const label = captureStatusLabel(status);
 
       tray.setToolTip(`Recount — ${label}`);

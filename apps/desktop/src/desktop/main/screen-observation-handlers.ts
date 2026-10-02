@@ -29,12 +29,13 @@ export const createScreenObservationIpcHandlers = (
     screenObservationIpc.getActivitySummary.handle((payload) =>
       recoverTransport(tracker.getActivitySummary(payload))
     ),
-  [screenObservationChannels.getStatus]: screenObservationIpc.getStatus.handle(
-    () => recoverTransport(tracker.getStatus())
-  ),
-  [screenObservationChannels.retryCapture]:
-    screenObservationIpc.retryCapture.handle(() =>
-      recoverTransport(tracker.retryCapture())
+  [screenObservationChannels.getCaptureStatus]:
+    screenObservationIpc.getCaptureStatus.handle(() =>
+      recoverTransport(tracker.getCaptureStatus())
+    ),
+  [screenObservationChannels.retryScreenpipeStartup]:
+    screenObservationIpc.retryScreenpipeStartup.handle(() =>
+      recoverTransport(tracker.retryScreenpipeStartup())
     ),
   [screenObservationChannels.setCapturePreference]:
     screenObservationIpc.setCapturePreference.handle((payload) =>

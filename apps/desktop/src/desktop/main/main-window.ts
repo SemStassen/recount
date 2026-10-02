@@ -120,7 +120,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
               }
 
               await window.loadFile(
-                path.join(import.meta.dirname, "../dist/index.html")
+                path.join(import.meta.dirname, "../renderer/index.html")
               );
             }).pipe(
               Effect.onError(() =>

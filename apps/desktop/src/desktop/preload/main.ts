@@ -8,9 +8,10 @@ const bridge: DesktopBridge = {
   screenObservation: {
     getActivitySummary: async (payload) =>
       await invokeIpc(screenObservationChannels.getActivitySummary, payload),
-    getStatus: async () => await invokeIpc(screenObservationChannels.getStatus),
-    retryCapture: async () =>
-      await invokeIpc(screenObservationChannels.retryCapture),
+    getCaptureStatus: async () =>
+      await invokeIpc(screenObservationChannels.getCaptureStatus),
+    retryScreenpipeStartup: async () =>
+      await invokeIpc(screenObservationChannels.retryScreenpipeStartup),
     setCapturePreference: async (payload) =>
       await invokeIpc(screenObservationChannels.setCapturePreference, payload),
   },

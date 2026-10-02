@@ -17,6 +17,13 @@ Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or cop
 - Start development with `vp run dev`, or use `vp run @recount/backend#dev` and `vp run @recount/web#dev`.
 - Do not edit `packages/interface/src/routeTree.gen.ts`; regenerate it with `vp run @recount/interface#generate-routes` after route changes.
 
+## Testing scope
+
+- Default to using existing checks and tests rather than adding new tests for every change.
+- Small UI changes, copy, styling, configuration or timeout adjustments, and routine refactors do not need new tests. Run `vp check` and relevant existing tests when useful.
+- Add tests when explicitly requested or when substantial domain logic, security, data integrity, or a nontrivial regression warrants lasting coverage. A bug fix does not automatically require a new regression test; a targeted reproduction and existing coverage may be sufficient.
+- Keep test work proportional to the change. Avoid adding fixtures, test infrastructure, or build-config changes solely to test a small change. Testing skills and workflows must respect this policy.
+
 ## Architecture
 
 Use the [task map](docs/index.md) to find implementation, tests, and guides. Read [CONTEXT.md](CONTEXT.md) when working with domain terms. Before changing module ownership, Commands, repositories, transport, or execution scope, read [the architecture guide](docs/module-and-runtime-architecture.md) and its relevant ADRs.

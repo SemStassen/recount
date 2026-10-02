@@ -11,12 +11,12 @@ export const screenObservationIpc = {
       screenObservationContracts.getActivitySummary.payload,
     ]),
   }),
-  getStatus: defineIpcOperation({
-    ...screenObservationContracts.getStatus,
+  getCaptureStatus: defineIpcOperation({
+    ...screenObservationContracts.getCaptureStatus,
     payload: Schema.Tuple([]),
   }),
-  retryCapture: defineIpcOperation({
-    ...screenObservationContracts.retryCapture,
+  retryScreenpipeStartup: defineIpcOperation({
+    ...screenObservationContracts.retryScreenpipeStartup,
     payload: Schema.Tuple([]),
   }),
   setCapturePreference: defineIpcOperation({
@@ -30,8 +30,8 @@ export const screenObservationIpc = {
 /** Preload and main-process handlers share these wire names. */
 export const screenObservationChannels = {
   getActivitySummary: "screenObservation:getActivitySummary",
-  getStatus: "screenObservation:getStatus",
-  retryCapture: "screenObservation:retryCapture",
+  getCaptureStatus: "screenObservation:getCaptureStatus",
+  retryScreenpipeStartup: "screenObservation:retryScreenpipeStartup",
   setCapturePreference: "screenObservation:setCapturePreference",
 } as const satisfies {
   readonly [Name in keyof typeof screenObservationIpc]: `screenObservation:${Name}`;

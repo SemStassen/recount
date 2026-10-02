@@ -25,7 +25,7 @@ export class TrackerError extends Schema.TaggedError<TrackerError>()(
   {
     reason: Schema.Literals([
       "historyUnavailableWhilePaused",
-      "collectorUnavailable",
+      "screenpipeUnavailable",
       "queryCancelled",
       "shuttingDown",
     ]),
@@ -41,7 +41,7 @@ interface TrackerOptions<E> {
 
 interface TrackerState {
   capturePreference: CapturePreference;
-  collector: ScreenObservationStatus["collector"];
+  screenpipeState: ScreenObservationStatus["screenpipeState"];
   shuttingDown: boolean;
   sleeping: boolean;
   locked: boolean;
@@ -49,13 +49,16 @@ interface TrackerState {
 }
 
 interface TrackerShape {
-  readonly getStatus: Effect.Effect<ScreenObservationStatus, unknown>;
+  readonly getCaptureStatus: Effect.Effect<ScreenObservationStatus, unknown>;
   readonly setCapturePreference: (
     preference: CapturePreference
   ) => Effect.Effect<ScreenObservationStatus, unknown>;
-  readonly retryCapture: Effect.Effect<ScreenObservationStatus, unknown>;
+  readonly retryScreenpipeStartup: Effect.Effect<
+    ScreenObservationStatus,
+    unknown
+  >;
   readonly getActivitySummary: (
-    query?: ActivitySummaryQuery
+    query: ActivitySummaryQuery
   ) => Effect.Effect<ActivitySummary, TrackerError>;
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
@@ -72,7 +75,7 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
     // Capture belongs to this OS user and is independent of UI authentication.
     const state: TrackerState = {
       capturePreference: (yield* storage.load)?.capturePreference ?? "paused",
-      collector: "stopped",
+      screenpipeState: "stopped",
       shuttingDown: false,
       sleeping: false,
       locked: options.initiallyLocked ?? false,
@@ -91,12 +94,14 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
           return "unavailableWhilePaused";
         }
 
-        return state.collector === "running" ? "available" : "collectorFailed";
+        return state.screenpipeState === "running"
+          ? "available"
+          : "screenpipeFailed";
       };
 
     const status = (): ScreenObservationStatus => ({
       capturePreference: state.capturePreference,
-      collector: state.collector,
+      screenpipeState: state.screenpipeState,
       historyAvailability: historyAvailability(),
     });
 
@@ -106,7 +111,7 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
       !state.locked &&
       state.capturePreference === "enabled";
 
-    const canRecover = () => canCapture() && state.collector === "failed";
+    const canRecover = () => canCapture() && state.screenpipeState === "failed";
 
     let recoveryFiber: Fiber.Fiber<void> | undefined;
 
@@ -119,7 +124,7 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
             return Effect.void;
           }
 
-          state.collector = "failed";
+          state.screenpipeState = "failed";
 
           return scheduleRecovery;
         }),
@@ -134,14 +139,14 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
         recoveryFiber = undefined;
       }
 
-      state.collector = "stopped";
+      state.screenpipeState = "stopped";
       yield* collector.stop;
     }).pipe(Effect.uninterruptible);
 
     const startCollector = Effect.gen(function* () {
-      state.collector = "starting";
+      state.screenpipeState = "starting";
       yield* collector.start;
-      state.collector = "running";
+      state.screenpipeState = "running";
     });
 
     // An unexpected exit marks capture failed. Recovery waits, rechecks eligibility,
@@ -168,7 +173,7 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
                 return;
               }
 
-              state.collector = "stopped";
+              state.screenpipeState = "stopped";
               yield* reconcileCapture;
             })
           )
@@ -186,11 +191,11 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
     const reconcileCapture = Effect.gen(function* () {
       if (!canCapture()) {
         yield* stopCollector;
-      } else if (state.collector === "stopped") {
+      } else if (state.screenpipeState === "stopped") {
         yield* startCollector.pipe(
           Effect.catchCause((cause) =>
             Effect.sync(() => {
-              state.collector = "failed";
+              state.screenpipeState = "failed";
             }).pipe(
               Effect.andThen(
                 Effect.logError("[tracker] failed to start Screenpipe.", cause)
@@ -202,7 +207,7 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
       }
     });
 
-    const getStatus = lock.withPermit(Effect.sync(status));
+    const getCaptureStatus = lock.withPermit(Effect.sync(status));
 
     const setCapturePreference = (preference: CapturePreference) =>
       lock.withPermit(
@@ -224,16 +229,16 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
         })
       );
 
-    const retryCapture = lock.withPermit(
+    const retryScreenpipeStartup = lock.withPermit(
       Effect.gen(function* () {
         yield* ensureOpen;
         state.recoveryAttempts = 0;
 
         if (
           state.capturePreference === "enabled" &&
-          state.collector === "failed"
+          state.screenpipeState === "failed"
         ) {
-          state.collector = "stopped";
+          state.screenpipeState = "stopped";
           yield* reconcileCapture;
         }
 
@@ -242,7 +247,7 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
     );
 
     const getActivitySummary = (
-      query?: ActivitySummaryQuery
+      query: ActivitySummaryQuery
     ): Effect.Effect<ActivitySummary, TrackerError> =>
       Effect.acquireUseRelease(
         lock.withPermit(
@@ -259,9 +264,9 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
               );
             }
 
-            if (state.collector !== "running") {
+            if (state.screenpipeState !== "running") {
               return Effect.fail(
-                new TrackerError({ reason: "collectorUnavailable" })
+                new TrackerError({ reason: "screenpipeUnavailable" })
               );
             }
 
@@ -269,7 +274,7 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
               .forkQuery(query)
               .pipe(
                 Effect.mapError(
-                  () => new TrackerError({ reason: "collectorUnavailable" })
+                  () => new TrackerError({ reason: "screenpipeUnavailable" })
                 )
               );
           })
@@ -281,7 +286,8 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
                 ? Effect.fail(new TrackerError({ reason: "queryCancelled" }))
                 : exit.pipe(
                     Effect.mapError(
-                      () => new TrackerError({ reason: "collectorUnavailable" })
+                      () =>
+                        new TrackerError({ reason: "screenpipeUnavailable" })
                     )
                   )
             )
@@ -326,9 +332,9 @@ const makeTracker = <E>(options: TrackerOptions<E>) =>
 
     return {
       handlePowerEvent,
-      getStatus,
+      getCaptureStatus,
       setCapturePreference,
-      retryCapture,
+      retryScreenpipeStartup,
       getActivitySummary,
       shutdown,
     } satisfies TrackerShape;

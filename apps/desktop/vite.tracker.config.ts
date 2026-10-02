@@ -3,7 +3,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   build: {
     ssr: true,
-    outDir: "dist-tracker",
+    outDir: "dist/tracker",
     target: "node22",
     rollupOptions: {
       external: ["electron"],
