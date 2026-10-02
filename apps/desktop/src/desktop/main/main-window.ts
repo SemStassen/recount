@@ -1,6 +1,6 @@
 import { Config, Context, Effect, Layer, Path, Semaphore } from "effect";
 import type { UnknownError } from "effect/Cause";
-import { BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, shell } from "electron";
 
 import { safeExternalUrl } from "./window-security.ts";
 
@@ -12,36 +12,6 @@ const openExternal = (url: string) =>
       Effect.logError("[desktop] failed to open external URL.", cause)
     )
   );
-
-const configureNavigationSecurity = (
-  window: BrowserWindow,
-  launchExternal: (url: string) => void
-): void => {
-  window.webContents.session.setPermissionRequestHandler(
-    (_webContents, _permission, callback) => {
-      callback(false);
-    }
-  );
-
-  window.webContents.setWindowOpenHandler(({ url }) => {
-    const externalUrl = safeExternalUrl(url);
-
-    if (externalUrl !== undefined) {
-      launchExternal(externalUrl);
-    }
-
-    return { action: "deny" };
-  });
-
-  window.webContents.on("will-navigate", (event, url) => {
-    event.preventDefault();
-    const externalUrl = safeExternalUrl(url);
-
-    if (externalUrl !== undefined) {
-      launchExternal(externalUrl);
-    }
-  });
-};
 
 interface MainWindowShape {
   readonly openOrFocus: Effect.Effect<void, UnknownError>;
@@ -57,12 +27,27 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
     Effect.gen(function* () {
       const path = yield* Path.Path;
 
-      const developmentUrl = yield* Config.string("VITE_DEV_SERVER_URL").pipe(
-        Config.withDefault(null)
-      );
+      const developmentUrl = yield* app.isPackaged
+        ? Effect.succeed(null)
+        : Config.string("VITE_DEV_SERVER_URL").pipe(Config.withDefault(null));
+
+      const devServer = URL.parse(developmentUrl ?? "");
+
+      const developmentOrigin =
+        devServer?.protocol === "http:" || devServer?.protocol === "https:"
+          ? devServer.origin
+          : undefined;
 
       const scope = yield* Effect.scope;
       const windowLock = yield* Semaphore.make(1);
+
+      const launchExternal = (target: string) => {
+        const url = safeExternalUrl(target);
+
+        if (url !== undefined) {
+          Effect.runFork(openExternal(url).pipe(Effect.forkIn(scope)));
+        }
+      };
 
       let mainWindow: BrowserWindow | undefined;
 
@@ -107,8 +92,32 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
               }
             });
 
-            configureNavigationSecurity(window, (url) => {
-              Effect.runFork(openExternal(url).pipe(Effect.forkIn(scope)));
+            const { webContents } = window;
+
+            webContents.session.setPermissionRequestHandler(
+              (_contents, _permission, callback) => {
+                callback(false);
+              }
+            );
+            webContents.session.setPermissionCheckHandler(() => false);
+
+            webContents.setWindowOpenHandler(({ url }) => {
+              launchExternal(url);
+
+              return { action: "deny" };
+            });
+
+            webContents.on("will-navigate", (event, url) => {
+              // Keep Vite reloads inside the desktop window.
+              if (
+                developmentOrigin !== undefined &&
+                URL.parse(url)?.origin === developmentOrigin
+              ) {
+                return;
+              }
+
+              event.preventDefault();
+              launchExternal(url);
             });
 
             yield* Effect.tryPromise(async () => {

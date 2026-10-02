@@ -1,3 +1,5 @@
+import type { Schema } from "effect";
+
 import type {
   screenObservationChannels,
   screenObservationIpc,
@@ -5,9 +7,14 @@ import type {
 
 type Operations = typeof screenObservationIpc;
 
+type Payload<Name extends keyof Operations> =
+  Operations[Name]["payload"]["Encoded"];
+
 type ScreenObservationBridge = {
   readonly [Name in keyof Operations]: (
-    ...args: Operations[Name]["payload"]["Encoded"]
+    ...args: [Payload<Name>] extends [Schema.Void["Encoded"]]
+      ? []
+      : [payload: Payload<Name>]
   ) => Promise<Operations[Name]["reply"]["Encoded"]>;
 };
 

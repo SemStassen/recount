@@ -31,7 +31,7 @@ const activityErrorMessage = (
     return "Recorded Activity is unavailable while capture is paused.";
   }
 
-  return "The collector could not provide Recorded Activity.";
+  return "Screenpipe could not provide Recorded Activity.";
 };
 
 export function ActivityHistoryPanel() {

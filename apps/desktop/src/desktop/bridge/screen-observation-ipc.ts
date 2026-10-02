@@ -1,30 +1,20 @@
-import { Schema } from "effect";
-
 import { screenObservationContracts } from "../../shared/contracts.ts";
 import { defineIpcOperation } from "./define-ipc-operation.ts";
 
-/** Electron IPC adds argument tuples and reply codecs to the shared contracts. */
+/** Electron IPC uses the shared request contracts and adds reply codecs. */
 export const screenObservationIpc = {
-  getActivitySummary: defineIpcOperation({
-    ...screenObservationContracts.getActivitySummary,
-    payload: Schema.Tuple([
-      screenObservationContracts.getActivitySummary.payload,
-    ]),
-  }),
-  getCaptureStatus: defineIpcOperation({
-    ...screenObservationContracts.getCaptureStatus,
-    payload: Schema.Tuple([]),
-  }),
-  retryScreenpipeStartup: defineIpcOperation({
-    ...screenObservationContracts.retryScreenpipeStartup,
-    payload: Schema.Tuple([]),
-  }),
-  setCapturePreference: defineIpcOperation({
-    ...screenObservationContracts.setCapturePreference,
-    payload: Schema.Tuple([
-      screenObservationContracts.setCapturePreference.payload,
-    ]),
-  }),
+  getActivitySummary: defineIpcOperation(
+    screenObservationContracts.getActivitySummary
+  ),
+  getCaptureStatus: defineIpcOperation(
+    screenObservationContracts.getCaptureStatus
+  ),
+  retryScreenpipeStartup: defineIpcOperation(
+    screenObservationContracts.retryScreenpipeStartup
+  ),
+  setCapturePreference: defineIpcOperation(
+    screenObservationContracts.setCapturePreference
+  ),
 };
 
 /** Preload and main-process handlers share these wire names. */

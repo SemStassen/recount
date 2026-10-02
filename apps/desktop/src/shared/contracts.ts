@@ -25,10 +25,12 @@ export const screenObservationContracts = {
     ]),
   },
   getCaptureStatus: {
+    payload: Schema.Void,
     success: ScreenObservationStatus,
     error: ScreenObservationFailedError,
   },
   retryScreenpipeStartup: {
+    payload: Schema.Void,
     success: ScreenObservationStatus,
     error: mutationError,
   },

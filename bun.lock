@@ -145,6 +145,7 @@
         "@recount/ui": "workspace:*",
         "@stylexjs/stylex": "catalog:react",
         "@t3-oss/env-core": "^0.13.10",
+        "@tanstack/devtools-client": "^0.0.8",
         "@tanstack/match-sorter-utils": "^9.1.2",
         "@tanstack/react-devtools": "^0.10.10",
         "@tanstack/react-form": "^1.33.5",

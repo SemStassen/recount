@@ -80,7 +80,7 @@ src/desktop/
     window.d.ts                    Declare window.recount
   bridge/
     desktop-bridge.ts              Bridge and channel types inferred from operations
-    screen-observation-ipc.ts      Electron channels, argument tuples, and reply codecs
+    screen-observation-ipc.ts      Electron channels and request/reply contracts
     define-ipc-operation.ts        Shared IPC validation and encoding implementation
 ```
 
@@ -105,7 +105,7 @@ Shared UI
 
 For example, `getCaptureStatus` calls `window.recount.screenObservation.getCaptureStatus()` through the renderer adapter. Preload invokes the channel, the desktop main process validates the sender and forwards the request, and the tracker produces its status. `capturePreference` is saved intent; `screenpipeState` describes the sidecar's lifecycle, not verified recording health. `retryScreenpipeStartup` retries starting the sidecar without changing that preference. The desktop main process owns discovery, authentication, and transport-error translation; the renderer does not connect directly to the tracker.
 
-[shared/contracts.ts](src/shared/contracts.ts) defines each operation's payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/interface/platform`. The IPC and RPC declarations bind them explicitly to their transports. Both use the same request objects (`{ query }` and `{ preference }`); operations without input take no arguments. IPC wraps requests in argument tuples and encodes replies for structured clone. Effect RPC supplies its own transport encoding and additionally exposes `shutdown` only to native clients. Each transport validates incoming data; the contracts themselves do not execute requests.
+[shared/contracts.ts](src/shared/contracts.ts) defines each operation's payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/interface/platform`. The IPC and RPC declarations bind them explicitly to their transports. Both use the same request objects (`{ query }` and `{ preference }`); operations without input declare `payload: Schema.Void` and take no arguments. The IPC helper handles Electron's argument tuples internally and encodes replies for structured clone. Effect RPC supplies its own transport encoding and additionally exposes `shutdown` only to native clients. Each transport validates incoming data; the contracts themselves do not execute requests.
 
 In this codebase, `ipc` names Electron's renderer-to-main transport; `rpc` names Effect RPC over authenticated loopback HTTP to the independent tracker. RPC means invoking an operation across a communication seam, so the renderer's request/reply calls are also RPC in the general sense.
 

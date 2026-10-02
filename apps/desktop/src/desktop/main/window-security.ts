@@ -8,13 +8,9 @@ const permittedExternalSchemes = new Set(["http:", "https:", "mailto:"]);
  * executables.
  */
 export const safeExternalUrl = (target: string): string | undefined => {
-  try {
-    const url = new URL(target);
+  const url = URL.parse(target);
 
-    return permittedExternalSchemes.has(url.protocol)
-      ? url.toString()
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  return url !== null && permittedExternalSchemes.has(url.protocol)
+    ? url.href
+    : undefined;
 };

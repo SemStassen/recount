@@ -4,6 +4,7 @@ These notes preserve dated evidence and unresolved proposals. [CONTEXT.md](../..
 
 | Note | Why retained | Status |
 | --- | --- | --- |
+| [Electron window security](electron-window-security.md) | Official guidance and real desktop-app examples for navigation, dev origins, external links, and permissions | Dated comparison; recommendations are not a full security audit |
 | [Tauri app code organization](tauri-app-code-organization-2026-10.md) | Source examples for desktop window ownership, platform interfaces, IPC grouping, and module size | Dated comparative research; suggestions are not adopted policy |
 | [Parallel human and AI work](parallel-ai-work-and-time-accounting.md) | Human elapsed time, overlapping contexts, agent execution, and result review have different semantics | Product proposal; reporting, agent connectors, and allocation rules remain undecided/unimplemented |
 | [Activities and Linear issue links](project-work-types-and-linear-issues.md) | Integration cardinalities, source identity, and historical assignment rationale | Dated proposal; the glossary defines current Activity vocabulary. The parallel-AI follow-up revisits overlap totals and multiplicity |
