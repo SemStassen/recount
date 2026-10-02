@@ -3,6 +3,10 @@ import type { Schema } from "effect";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 
+import {
+  activityQuery,
+  encodedActivityQuery,
+} from "../../../tests/fixtures/activity-query.ts";
 import { ScreenpipeClient } from "./client.ts";
 import type { paths } from "./generated/api.gen.ts";
 
@@ -64,7 +68,7 @@ describe(ScreenpipeClient, () => {
 
 const querySummary = (response: Schema.Json) =>
   ScreenpipeClient.pipe(
-    Effect.flatMap((client) => client.getActivitySummary({})),
+    Effect.flatMap((client) => client.getActivitySummary(activityQuery)),
     Effect.provide(
       clientLayer(async () => await Promise.resolve(Response.json(response)))
     )
@@ -135,10 +139,7 @@ describe("activity summary responses", () => {
         window_name: "Planning",
       },
     ],
-    time_range: {
-      start: "2026-06-09T12:00:00Z",
-      end: "2026-06-09T13:00:00Z",
-    },
+    time_range: encodedActivityQuery,
     total_active_minutes: 42,
     total_frames: 120,
     windows: [
@@ -201,12 +202,7 @@ describe("activity summary responses", () => {
 
     const summary = await Effect.runPromise(
       ScreenpipeClient.pipe(
-        Effect.flatMap((client) =>
-          client.getActivitySummary({
-            start: "2026-06-09T12:00:00Z",
-            end: "2026-06-09T13:00:00Z",
-          })
-        )
+        Effect.flatMap((client) => client.getActivitySummary(activityQuery))
       ).pipe(Effect.provide(layer))
     );
 
@@ -215,8 +211,8 @@ describe("activity summary responses", () => {
     const url = new URL(requestedUrl);
     assert.strictEqual(url.pathname, "/activity-summary");
     assert.deepStrictEqual(Object.fromEntries(url.searchParams), {
-      start_time: "2026-06-09T12:00:00Z",
-      end_time: "2026-06-09T13:00:00Z",
+      start_time: encodedActivityQuery.start,
+      end_time: encodedActivityQuery.end,
       include_guidance: "false",
       include_memories: "false",
       include_recording: "false",

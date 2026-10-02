@@ -2,7 +2,7 @@
   "name": "@recount/desktop",
   "private": true,
   "type": "module",
-  "main": "dist-electron/main.js",
+  "main": "dist/electron/main.js",
   "scripts": {
     "build": "vp run build:app && vp run build:tracker",
     "build:app": "vp build",

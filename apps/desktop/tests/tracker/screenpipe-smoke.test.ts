@@ -1,7 +1,16 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { ActivitySummary } from "@recount/interface/platform";
-import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
+import {
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Schema,
+} from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { vi } from "vite-plus/test";
@@ -35,7 +44,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             desktopDirectory,
             "tests",
             "tracker",
-            "test-fixtures",
+            "fixtures",
             "tracker-host.ts"
           );
 
@@ -76,14 +85,24 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           yield* Effect.tryPromise(async () => {
             await vi.waitFor(
               async () => {
-                const reply = await Effect.runPromise(connection.getStatus());
-                assert.deepNestedInclude(reply, { collector: "running" });
+                const reply = await Effect.runPromise(
+                  connection.getCaptureStatus()
+                );
+
+                assert.deepNestedInclude(reply, { screenpipeState: "running" });
               },
-              { timeout: 15_000, interval: 250 }
+              { timeout: 45_000, interval: 250 }
             );
           });
           yield* Effect.sleep("5 seconds");
-          const activity = yield* connection.getActivitySummary({ query: {} });
+          const now = yield* DateTime.now;
+
+          const activity = yield* connection.getActivitySummary({
+            query: {
+              start: DateTime.subtractDuration(now, Duration.minutes(1)),
+              end: now,
+            },
+          });
 
           const decodedActivity =
             yield* Schema.decodeUnknownEffect(ActivitySummary)(activity);
@@ -100,22 +119,25 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
 
           assert.deepNestedInclude(paused, {
             capturePreference: "paused",
-            collector: "stopped",
+            screenpipeState: "stopped",
             historyAvailability: "unavailableWhilePaused",
           });
 
           yield* Effect.sleep("1 second");
-          const pausedIntervalStart = new Date().toISOString();
+          const pausedIntervalStart = yield* DateTime.now;
           yield* Effect.sleep("2 seconds");
-          const pausedIntervalEnd = new Date().toISOString();
+          const pausedIntervalEnd = yield* DateTime.now;
           yield* connection.setCapturePreference({ preference: "enabled" });
           yield* Effect.tryPromise(async () => {
             await vi.waitFor(
               async () => {
-                const reply = await Effect.runPromise(connection.getStatus());
-                assert.deepNestedInclude(reply, { collector: "running" });
+                const reply = await Effect.runPromise(
+                  connection.getCaptureStatus()
+                );
+
+                assert.deepNestedInclude(reply, { screenpipeState: "running" });
               },
-              { timeout: 15_000, interval: 250 }
+              { timeout: 45_000, interval: 250 }
             );
           });
 
@@ -137,7 +159,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           Effect.scoped,
           Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
         ),
-      60_000
+      120_000
     );
   }
 );

@@ -6,13 +6,19 @@ export default defineConfig(
   mergeConfig(interfaceViteConfig, {
     root: import.meta.dirname,
     base: "./",
+    build: { outDir: "dist/renderer" },
     plugins: [
       electron({
-        main: { entry: "src/main.ts" },
+        main: {
+          entry: "src/main.ts",
+          vite: { build: { outDir: "dist/electron", emptyOutDir: false } },
+        },
         preload: {
           input: "src/desktop/preload/main.ts",
           vite: {
             build: {
+              outDir: "dist/electron",
+              emptyOutDir: false,
               rollupOptions: {
                 output: { entryFileNames: "preload.mjs" },
               },

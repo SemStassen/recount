@@ -21,3 +21,5 @@ vp run dev:all     # backend, web app, desktop app, and tracker
 ```
 
 Use Bun for packages and `vp` for development and verification. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](apps/desktop/README.md).
+
+For proportionate validation and when to add tests, follow [testing scope](AGENTS.md#testing-scope).

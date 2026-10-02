@@ -15,9 +15,9 @@ const historyError = (error: TrackerError) => {
       return new ScreenObservationHistoryUnavailableError({ reason: "paused" });
     }
 
-    case "collectorUnavailable": {
+    case "screenpipeUnavailable": {
       return new ScreenObservationHistoryUnavailableError({
-        reason: "collectorFailed",
+        reason: "screenpipeFailed",
       });
     }
 
@@ -47,10 +47,10 @@ export const TrackerRpcHandlersLayer = TrackerRpc.toLayer(
     const shutdown = yield* RpcShutdown;
 
     return {
-      getStatus: () => recover(tracker.getStatus),
+      getCaptureStatus: () => recover(tracker.getCaptureStatus),
       setCapturePreference: ({ preference }) =>
         recover(tracker.setCapturePreference(preference)),
-      retryCapture: () => recover(tracker.retryCapture),
+      retryScreenpipeStartup: () => recover(tracker.retryScreenpipeStartup),
       getActivitySummary: ({ query }) =>
         tracker.getActivitySummary(query).pipe(Effect.mapError(historyError)),
       shutdown: () =>

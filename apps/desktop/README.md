@@ -9,7 +9,7 @@ One workspace package contains two independently running Electron runtimes:
 - `src/desktop` owns the desktop app. Its `main/`, `preload/`, and `renderer/` directories make execution context explicit; `bridge/` holds the Electron-free IPC contracts and codecs.
 - `src/tracker` owns capture, local recorded history, and the tray. Its files are organized by responsibility (see below).
 - `src/shared` contains cross-runtime desktop infrastructure and contracts. Runtime-specific code stays in `desktop` or `tracker`; shared modules do not import either runtime. Shared desktop code may depend on Electron or Node and is distinct from the browser-safe UI interfaces.
-- `src/shared/tracker-connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after tracker restarts, and descriptor version 3 rejects older trackers with session-bound capture.
+- `src/shared/tracker-connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after tracker restarts. The descriptor stays at version 1 during pre-release development; restart the tracker after contract changes.
 - `packages/interface/src/platform/screen-observation.ts` owns the browser-safe operations, results, and errors required by the UI, exported through `@recount/interface/platform`. Desktop supplies the implementation; its local protocol reuses these schemas directly.
 
 The processes retain separate Electron profiles and singleton locks. Closing, quitting, or crashing the desktop app leaves tracking running. The tracker tray offers **Quit Recount Completely**. Opening the desktop app from the tray starts another process from this same package.
@@ -103,13 +103,13 @@ Shared UI
   → tracker/tracker.ts → tracker/collector.ts → Screenpipe
 ```
 
-For example, `getStatus` calls `window.recount.screenObservation.getStatus()` through the renderer adapter. Preload invokes the channel, the desktop main process validates the sender and forwards the request, and the tracker produces its status. The desktop main process owns discovery, authentication, and transport-error translation; the renderer does not connect directly to the tracker.
+For example, `getCaptureStatus` calls `window.recount.screenObservation.getCaptureStatus()` through the renderer adapter. Preload invokes the channel, the desktop main process validates the sender and forwards the request, and the tracker produces its status. `capturePreference` is saved intent; `screenpipeState` describes the sidecar's lifecycle, not verified recording health. `retryScreenpipeStartup` retries starting the sidecar without changing that preference. The desktop main process owns discovery, authentication, and transport-error translation; the renderer does not connect directly to the tracker.
 
 [shared/contracts.ts](src/shared/contracts.ts) defines each operation's payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/interface/platform`. The IPC and RPC declarations bind them explicitly to their transports. Both use the same request objects (`{ query }` and `{ preference }`); operations without input take no arguments. IPC wraps requests in argument tuples and encodes replies for structured clone. Effect RPC supplies its own transport encoding and additionally exposes `shutdown` only to native clients. Each transport validates incoming data; the contracts themselves do not execute requests.
 
 In this codebase, `ipc` names Electron's renderer-to-main transport; `rpc` names Effect RPC over authenticated loopback HTTP to the independent tracker. RPC means invoking an operation across a communication seam, so the renderer's request/reply calls are also RPC in the general sense.
 
-Focused behavior tests stay beside their source, including tracker and desktop main process lifecycle tests with substituted dependencies. Tests of collaboration between real implementations live under `tests/`; shared tracker fixtures live in `tests/tracker/test-fixtures`. The process lifecycle test uses `tests/tracker/test-fixtures/tracker-host.ts`, a headless host; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
+Focused behavior tests stay beside their source, including tracker and desktop main process lifecycle tests with substituted dependencies. Tests of collaboration between real implementations live under `tests/`; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
 
 ## Development and builds
 
@@ -119,7 +119,7 @@ Focused behavior tests stay beside their source, including tracker and desktop m
 - `vp run @recount/desktop#start:tracker` starts an already built tracker with `electron . --tracker`.
 - `vp run @recount/desktop#stop-tracker` asks the tracker to stop.
 - `vp run @recount/desktop#build-screenpipe` builds the approved native snapshot separately.
-- `vp run @recount/desktop#build` builds the renderer and desktop main process in `dist` and `dist-electron`, and the tracker in `dist-tracker`.
+- `vp run @recount/desktop#build` builds the renderer in `dist/renderer`, desktop main process and preload in `dist/electron`, and tracker in `dist/tracker`.
 - `vp run @recount/desktop#test` runs both runtimes' tests; actual capture requires explicit `RUN_SCREENPIPE_SMOKE=1` opt-in.
 
 ## Ownership
@@ -129,6 +129,8 @@ Recorded Activity and capture preference belong to the local OS user on this dev
 The Electron singleton lock is held until cleanup finishes. Capture preference is persisted independently of process state. Pause stops capture even if saving fails; shutdown rejects subsequent mutations. Collector failures receive at most three automatic attempts, spaced one, two, and three seconds apart, until a user preference change or explicit retry resets the budget. Suspend and lock stop capture without changing preference. Resume/unlock re-evaluate local eligibility.
 
 Recorded Activity is queried through the running Screenpipe HTTP API. Pausing capture stops Screenpipe and temporarily makes history unavailable. Recount does not read the Screenpipe database directly. Keeping queries available while capture is paused is deferred to a future change in the pinned Screenpipe fork.
+
+Activity-summary queries require explicit start and end dates throughout the host contract, IPC, and tracker RPC. The UI requests the last 24 hours; the Screenpipe client forwards those bounds without defaults.
 
 Data lives under Electron's app-data directory in `Recount` (macOS retains the existing Application Support location). `RECOUNT_DESKTOP_DATA_DIR` isolates data and the tracker Electron profile for tests. Windows/Linux installations using the earlier experimental paths must migrate their data explicitly. The tracker and desktop main process never share a Chromium profile.
 

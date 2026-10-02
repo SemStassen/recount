@@ -10,8 +10,8 @@ const installBridge = (reply: Schema.Json) => {
   vi.stubGlobal("window", {
     recount: {
       screenObservation: {
-        getStatus: async () => await Promise.resolve(reply),
-        retryCapture: async () => await Promise.resolve(reply),
+        getCaptureStatus: async () => await Promise.resolve(reply),
+        retryScreenpipeStartup: async () => await Promise.resolve(reply),
         setCapturePreference: async () => await Promise.resolve(reply),
       },
     },
@@ -19,7 +19,7 @@ const installBridge = (reply: Schema.Json) => {
 };
 
 const permissionRequiredReply = Schema.encodeSync(
-  screenObservationIpc.retryCapture.reply
+  screenObservationIpc.retryScreenpipeStartup.reply
 )(Result.fail(new ScreenRecordingPermissionRequiredError()));
 
 describe("desktop screen-observation adapter", () => {
@@ -31,7 +31,7 @@ describe("desktop screen-observation adapter", () => {
     vi.stubGlobal("window", {});
 
     const exit = await Effect.runPromiseExit(
-      desktopScreenObservation.getStatus()
+      desktopScreenObservation.getCaptureStatus()
     );
 
     assert.strictEqual(exit._tag, "Failure");
@@ -49,7 +49,7 @@ describe("desktop screen-observation adapter", () => {
     });
 
     const exit = await Effect.runPromiseExit(
-      desktopScreenObservation.getStatus()
+      desktopScreenObservation.getCaptureStatus()
     );
 
     assert.strictEqual(exit._tag, "Failure");
@@ -63,7 +63,7 @@ describe("desktop screen-observation adapter", () => {
     installBridge(permissionRequiredReply);
 
     const exit = await Effect.runPromiseExit(
-      desktopScreenObservation.getStatus()
+      desktopScreenObservation.getCaptureStatus()
     );
 
     assert.strictEqual(exit._tag, "Failure");
@@ -90,7 +90,7 @@ describe("desktop screen-observation adapter", () => {
     vi.stubGlobal("window", {
       recount: {
         screenObservation: {
-          getStatus: vi
+          getCaptureStatus: vi
             .fn<() => Promise<never>>()
             .mockRejectedValue(new Error("IPC disconnected")),
         },
@@ -98,7 +98,7 @@ describe("desktop screen-observation adapter", () => {
     });
 
     const error = await Effect.runPromise(
-      desktopScreenObservation.getStatus().pipe(Effect.flip)
+      desktopScreenObservation.getCaptureStatus().pipe(Effect.flip)
     );
 
     assert.strictEqual(error._tag, "platform/ScreenObservationFailedError");

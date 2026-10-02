@@ -15,10 +15,11 @@ import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
 import { RpcShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 import { TrackerError, Tracker } from "../../../src/tracker/tracker.ts";
+import { activityQuery } from "../../fixtures/activity-query.ts";
 
 const status = {
   capturePreference: "paused",
-  collector: "stopped",
+  screenpipeState: "stopped",
   historyAvailability: "unavailableWhilePaused",
 } as const;
 
@@ -34,7 +35,7 @@ const setup = Effect.gen(function* () {
 
   const tracker = Tracker.of({
     handlePowerEvent: () => Effect.void,
-    getStatus: Effect.succeed(status),
+    getCaptureStatus: Effect.succeed(status),
     setCapturePreference: () =>
       Effect.sync(() => {
         mutations += 1;
@@ -42,7 +43,7 @@ const setup = Effect.gen(function* () {
         return status;
       }),
 
-    retryCapture: Effect.succeed(status),
+    retryScreenpipeStartup: Effect.succeed(status),
     getActivitySummary: () =>
       Effect.fail(
         new TrackerError({ reason: "historyUnavailableWhilePaused" })
@@ -67,7 +68,7 @@ const setup = Effect.gen(function* () {
 
   const request = (
     token: string,
-    tag = "getStatus",
+    tag = "getCaptureStatus",
     payload: Schema.Json = null
   ) =>
     http.execute(
@@ -102,7 +103,7 @@ describe("tracker Effect RPC", () => {
       assert.strictEqual((yield* request("user-session-token")).status, 401);
       const valid = yield* request(token);
       assert.strictEqual(valid.status, 200);
-      assert.include(yield* valid.text, '"collector":"stopped"');
+      assert.include(yield* valid.text, '"screenpipeState":"stopped"');
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 
@@ -149,10 +150,12 @@ describe("tracker Effect RPC", () => {
   it.effect("decodes typed successes and domain errors in the client", () =>
     Effect.gen(function* () {
       const { client } = yield* setup;
-      assert.deepStrictEqual(yield* client.getStatus(), status);
+      assert.deepStrictEqual(yield* client.getCaptureStatus(), status);
 
       const error = yield* client
-        .getActivitySummary({ query: {} })
+        .getActivitySummary({
+          query: activityQuery,
+        })
         .pipe(Effect.flip);
 
       assert.instanceOf(error, ScreenObservationHistoryUnavailableError);

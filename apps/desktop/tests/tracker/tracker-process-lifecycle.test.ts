@@ -25,11 +25,11 @@ describe("tracker process lifecycle", () => {
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
         const fixturePath = yield* path.fromFileUrl(
-          new URL("test-fixtures/fake-screenpipe.ts", import.meta.url)
+          new URL("fixtures/fake-screenpipe.ts", import.meta.url)
         );
 
         const trackerEntry = yield* path.fromFileUrl(
-          new URL("test-fixtures/tracker-host.ts", import.meta.url)
+          new URL("fixtures/tracker-host.ts", import.meta.url)
         );
 
         yield* fileSystem.chmod(fixturePath, 0o755);
@@ -65,12 +65,12 @@ describe("tracker process lifecycle", () => {
           await vi.waitFor(
             async () => {
               const reply = await Effect.runPromise(
-                firstDesktopClient.getStatus()
+                firstDesktopClient.getCaptureStatus()
               );
 
               assert.deepStrictEqual(reply, {
                 capturePreference: "enabled",
-                collector: "running",
+                screenpipeState: "running",
                 historyAvailability: "available",
               });
             },
@@ -80,9 +80,9 @@ describe("tracker process lifecycle", () => {
         });
 
         const secondDesktopClient = yield* makeConnection(dataDirectory);
-        assert.deepStrictEqual(yield* secondDesktopClient.getStatus(), {
+        assert.deepStrictEqual(yield* secondDesktopClient.getCaptureStatus(), {
           capturePreference: "enabled",
-          collector: "running",
+          screenpipeState: "running",
           historyAvailability: "available",
         });
         assert.isTrue(yield* first.isRunning);

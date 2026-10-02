@@ -16,7 +16,7 @@ const trackerModuleSchema = Schema.Struct({
 /** Load the separately built tracker only when this process selects tracker mode. */
 export const startTracker = async () => {
   const entry = pathToFileURL(
-    nodePath.join(app.getAppPath(), "dist-tracker/main.js")
+    nodePath.join(app.getAppPath(), "dist/tracker/main.js")
   );
 
   // Keep the separate tracker build out of the desktop main process bundle.

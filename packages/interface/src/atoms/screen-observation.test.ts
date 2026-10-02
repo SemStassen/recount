@@ -1,4 +1,4 @@
-import { Cause, Deferred, Effect, Option } from "effect";
+import { Cause, DateTime, Deferred, Duration, Effect, Option } from "effect";
 import { AsyncResult, Atom, AtomRegistry } from "effect/unstable/reactivity";
 import {
   afterEach,
@@ -22,7 +22,7 @@ import { screenObservationAtoms } from "./screen-observation.ts";
 const status = (capturePreference: "enabled" | "paused") => ({
   capturePreference,
 
-  collector:
+  screenpipeState:
     capturePreference === "enabled"
       ? ("running" as const)
       : ("stopped" as const),
@@ -34,8 +34,8 @@ const status = (capturePreference: "enabled" | "paused") => ({
 
 const adapter: ScreenObservation = {
   getActivitySummary: () => Effect.die("not used"),
-  getStatus: () => Effect.succeed(status("paused")),
-  retryCapture: () => Effect.succeed(status("enabled")),
+  getCaptureStatus: () => Effect.succeed(status("paused")),
+  retryScreenpipeStartup: () => Effect.succeed(status("enabled")),
   setCapturePreference: (preference) => Effect.succeed(status(preference)),
 };
 
@@ -55,9 +55,9 @@ describe("screen observation atoms", () => {
     >(adapter.setCapturePreference);
 
     const atoms = screenObservationAtoms({ ...adapter, setCapturePreference });
-    registry.mount(atoms.status);
+    registry.mount(atoms.captureStatus);
     registry.mount(atoms.setCapturePreference);
-    expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
+    expect(AsyncResult.value(registry.get(atoms.captureStatus))).toStrictEqual(
       Option.some(status("paused"))
     );
     expect(setCapturePreference).not.toHaveBeenCalled();
@@ -68,17 +68,48 @@ describe("screen observation atoms", () => {
     expect(setCapturePreference).toHaveBeenCalledExactlyOnceWith("enabled");
   });
 
+  it("requests an explicit 24-hour activity range and recomputes it on refresh", () => {
+    vi.useFakeTimers();
+
+    const getActivitySummary = vi.fn<ScreenObservation["getActivitySummary"]>(
+      () => Effect.succeed({ apps: [] })
+    );
+
+    try {
+      const now = DateTime.makeUnsafe("2026-06-09T13:00:00Z");
+      vi.setSystemTime(DateTime.toEpochMillis(now));
+      const atoms = screenObservationAtoms({ ...adapter, getActivitySummary });
+      registry.mount(atoms.activitySummary);
+      expect(getActivitySummary).toHaveBeenLastCalledWith({
+        start: DateTime.subtractDuration(now, Duration.hours(24)),
+        end: now,
+      });
+
+      vi.setSystemTime(
+        DateTime.toEpochMillis(DateTime.addDuration(now, Duration.hours(1)))
+      );
+      registry.refresh(atoms.activitySummary);
+      expect(getActivitySummary).toHaveBeenLastCalledWith({
+        start: DateTime.subtractDuration(now, Duration.hours(23)),
+        end: DateTime.addDuration(now, Duration.hours(1)),
+      });
+    } finally {
+      registry.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it("refreshes after a sidecar exit and stops polling when settings close", async () => {
     vi.useFakeTimers();
     let preference: "enabled" | "paused" = "paused";
 
-    const getStatus = vi.fn<ScreenObservation["getStatus"]>(() =>
+    const getCaptureStatus = vi.fn<ScreenObservation["getCaptureStatus"]>(() =>
       Effect.succeed(status(preference))
     );
 
     const atoms = screenObservationAtoms({
       ...adapter,
-      getStatus,
+      getCaptureStatus,
       setCapturePreference: (next) =>
         Effect.sync(() => {
           preference = next;
@@ -88,27 +119,27 @@ describe("screen observation atoms", () => {
     });
 
     try {
-      const unmountResult = registry.mount(atoms.status);
+      const unmountResult = registry.mount(atoms.captureStatus);
       const unmountMutation = registry.mount(atoms.setCapturePreference);
       registry.set(atoms.setCapturePreference, "enabled");
-      expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
-        Option.some(status("enabled"))
-      );
+      expect(
+        AsyncResult.value(registry.get(atoms.captureStatus))
+      ).toStrictEqual(Option.some(status("enabled")));
       await vi.advanceTimersByTimeAsync(5000);
-      expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
-        Option.some(status("enabled"))
-      );
+      expect(
+        AsyncResult.value(registry.get(atoms.captureStatus))
+      ).toStrictEqual(Option.some(status("enabled")));
       preference = "paused";
       await vi.advanceTimersByTimeAsync(5000);
-      expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
-        Option.some(status("paused"))
-      );
+      expect(
+        AsyncResult.value(registry.get(atoms.captureStatus))
+      ).toStrictEqual(Option.some(status("paused")));
       unmountResult();
       unmountMutation();
       await vi.advanceTimersByTimeAsync(1);
-      const reads = getStatus.mock.calls.length;
+      const reads = getCaptureStatus.mock.calls.length;
       await vi.advanceTimersByTimeAsync(15_000);
-      expect(getStatus).toHaveBeenCalledTimes(reads);
+      expect(getCaptureStatus).toHaveBeenCalledTimes(reads);
     } finally {
       registry.dispose();
       vi.useRealTimers();
@@ -123,11 +154,11 @@ describe("screen observation atoms", () => {
       setCapturePreference: () => Deferred.await(completed),
     });
 
-    registry.mount(atoms.status);
+    registry.mount(atoms.captureStatus);
     registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
     expect(registry.get(atoms.setCapturePreference).waiting).toBeTruthy();
-    expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
+    expect(AsyncResult.value(registry.get(atoms.captureStatus))).toStrictEqual(
       Option.some(status("paused"))
     );
     await Effect.runPromise(Deferred.succeed(completed, status("enabled")));
@@ -154,24 +185,24 @@ describe("screen observation atoms", () => {
 
     const atoms = screenObservationAtoms({
       ...adapter,
-      getStatus: () => Effect.sync(() => status(preference)),
+      getCaptureStatus: () => Effect.sync(() => status(preference)),
       setCapturePreference,
     });
 
-    registry.mount(atoms.status);
+    registry.mount(atoms.captureStatus);
     registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
     expect(
       AsyncResult.error(registry.get(atoms.setCapturePreference))
     ).toStrictEqual(Option.some(error));
-    expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
+    expect(AsyncResult.value(registry.get(atoms.captureStatus))).toStrictEqual(
       Option.some(status("enabled"))
     );
     expect(
       AsyncResult.error(registry.get(atoms.setCapturePreference))
     ).toStrictEqual(Option.some(error));
     registry.set(atoms.setCapturePreference, Atom.Reset);
-    expect(AsyncResult.value(registry.get(atoms.status))).toStrictEqual(
+    expect(AsyncResult.value(registry.get(atoms.captureStatus))).toStrictEqual(
       Option.some(status("enabled"))
     );
     expect(setCapturePreference).toHaveBeenCalledOnce();
@@ -182,7 +213,7 @@ describe("screen observation atoms", () => {
 
     const atoms = screenObservationAtoms({
       ...adapter,
-      getStatus: () =>
+      getCaptureStatus: () =>
         changed
           ? Effect.fail(new ScreenObservationFailedError({}))
           : Effect.succeed(status("paused")),
@@ -194,13 +225,15 @@ describe("screen observation atoms", () => {
         }),
     });
 
-    registry.mount(atoms.status);
+    registry.mount(atoms.captureStatus);
     registry.mount(atoms.setCapturePreference);
     registry.set(atoms.setCapturePreference, "enabled");
     expect(
       AsyncResult.value(registry.get(atoms.setCapturePreference))
     ).toStrictEqual(Option.some(status("enabled")));
-    expect(AsyncResult.isFailure(registry.get(atoms.status))).toBeTruthy();
+    expect(
+      AsyncResult.isFailure(registry.get(atoms.captureStatus))
+    ).toBeTruthy();
   });
 
   it("retains permission errors for recovery-specific rendering", () => {
@@ -221,13 +254,13 @@ describe("screen observation atoms", () => {
   it("contains synchronous adapter defects as failure state", () => {
     const atoms = screenObservationAtoms({
       ...adapter,
-      getStatus: () => {
+      getCaptureStatus: () => {
         throw new Error("broken bridge");
       },
     });
 
-    registry.mount(atoms.status);
-    const result = registry.get(atoms.status);
+    registry.mount(atoms.captureStatus);
+    const result = registry.get(atoms.captureStatus);
     expect(result._tag).toBe("Failure");
     const cause = Option.getOrThrow(AsyncResult.cause(result));
     expect(Cause.hasDies(cause)).toBeTruthy();
@@ -256,11 +289,12 @@ describe("screen observation atoms", () => {
 
     const atoms = screenObservationAtoms({
       ...adapter,
-      getStatus: () => Effect.never.pipe(Effect.ensuring(Effect.sync(cleanup))),
+      getCaptureStatus: () =>
+        Effect.never.pipe(Effect.ensuring(Effect.sync(cleanup))),
     });
 
-    const unmount = registry.mount(atoms.status);
-    expect(registry.get(atoms.status).waiting).toBeTruthy();
+    const unmount = registry.mount(atoms.captureStatus);
+    expect(registry.get(atoms.captureStatus).waiting).toBeTruthy();
     unmount();
     await vi.waitFor(() => {
       expect(cleanup).toHaveBeenCalledOnce();

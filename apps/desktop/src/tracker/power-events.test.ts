@@ -37,10 +37,10 @@ it.live("forwards power events and releases listeners", () =>
                 Effect.sync(() => {
                   events.push(event);
                 }),
-              getStatus: Effect.die("unused"),
+              getCaptureStatus: Effect.die("unused"),
               setCapturePreference: () => Effect.die("unused"),
 
-              retryCapture: Effect.die("unused"),
+              retryScreenpipeStartup: Effect.die("unused"),
               getActivitySummary: () => Effect.die("unused"),
               shutdown: Effect.void,
             })

@@ -98,6 +98,7 @@ const styles = stylex.create({
   container: {
     marginInline: "auto",
     maxWidth: "72rem",
+    overflowY: "scroll",
     width: "100%",
   },
 });

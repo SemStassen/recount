@@ -14,7 +14,7 @@ export class ScreenRecordingPermissionRequiredError extends Schema.TaggedError<S
 export class ScreenObservationHistoryUnavailableError extends Schema.TaggedError<ScreenObservationHistoryUnavailableError>()(
   "platform/ScreenObservationHistoryUnavailableError",
   {
-    reason: Schema.Literals(["paused", "collectorFailed"]),
+    reason: Schema.Literals(["paused", "screenpipeFailed"]),
   }
 ) {}
 
@@ -24,19 +24,24 @@ export type CapturePreference = typeof CapturePreference.Type;
 
 export const ScreenObservationStatus = Schema.Struct({
   capturePreference: CapturePreference,
-  collector: Schema.Literals(["stopped", "starting", "running", "failed"]),
+  screenpipeState: Schema.Literals([
+    "stopped",
+    "starting",
+    "running",
+    "failed",
+  ]),
   historyAvailability: Schema.Literals([
     "available",
     "unavailableWhilePaused",
-    "collectorFailed",
+    "screenpipeFailed",
   ]),
 });
 
 export type ScreenObservationStatus = typeof ScreenObservationStatus.Type;
 
 export const ActivitySummaryQuery = Schema.Struct({
-  start: Schema.optionalKey(Schema.String),
-  end: Schema.optionalKey(Schema.String),
+  start: Schema.DateTimeUtcFromString,
+  end: Schema.DateTimeUtcFromString,
 });
 
 export type ActivitySummaryQuery = typeof ActivitySummaryQuery.Type;
@@ -48,7 +53,7 @@ export const ActivitySummary = Schema.Struct({
 export type ActivitySummary = typeof ActivitySummary.Type;
 
 export interface ScreenObservation {
-  readonly getStatus: () => Effect.Effect<
+  readonly getCaptureStatus: () => Effect.Effect<
     ScreenObservationStatus,
     ScreenObservationFailedError
   >;
@@ -58,12 +63,12 @@ export interface ScreenObservation {
     ScreenObservationStatus,
     ScreenObservationFailedError | ScreenRecordingPermissionRequiredError
   >;
-  readonly retryCapture: () => Effect.Effect<
+  readonly retryScreenpipeStartup: () => Effect.Effect<
     ScreenObservationStatus,
     ScreenObservationFailedError | ScreenRecordingPermissionRequiredError
   >;
   readonly getActivitySummary: (
-    query?: ActivitySummaryQuery
+    query: ActivitySummaryQuery
   ) => Effect.Effect<
     ActivitySummary,
     ScreenObservationFailedError | ScreenObservationHistoryUnavailableError

@@ -22,18 +22,19 @@ import { TrackerRpcHandlersLayer } from "../../../src/tracker/rpc/handlers.ts";
 import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
 import { RpcShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 import { Tracker } from "../../../src/tracker/tracker.ts";
+import { activityQuery } from "../../fixtures/activity-query.ts";
 
 const status = {
   capturePreference: "enabled",
-  collector: "running",
+  screenpipeState: "running",
   historyAvailability: "available",
 } as const;
 
 const tracker = Tracker.of({
   handlePowerEvent: () => Effect.void,
-  getStatus: Effect.succeed(status),
+  getCaptureStatus: Effect.succeed(status),
   setCapturePreference: () => Effect.succeed(status),
-  retryCapture: Effect.succeed(status),
+  retryScreenpipeStartup: Effect.succeed(status),
   getActivitySummary: () => Effect.succeed({ apps: [] }),
   shutdown: Effect.void,
 });
@@ -70,7 +71,7 @@ describe("tracker local transport", () => {
       const error = yield* client.shutdown().pipe(Effect.flip);
 
       assert.ok(error instanceof ScreenObservationFailedError);
-      assert.deepStrictEqual(yield* client.getStatus(), status);
+      assert.deepStrictEqual(yield* client.getCaptureStatus(), status);
       yield* Effect.yieldNow;
       assert.strictEqual(exit.pollUnsafe(), undefined);
     }).pipe(
@@ -145,7 +146,9 @@ describe("tracker local transport", () => {
                   _tag: "Request",
                   id: "2",
                   tag: "getActivitySummary",
-                  payload: { query: {} },
+                  payload: {
+                    query: activityQuery,
+                  },
                   headers: [],
                 },
               ])
@@ -166,7 +169,7 @@ describe("tracker local transport", () => {
         );
 
         const client = Context.get(clientContext, TrackerConnection);
-        assert.deepStrictEqual(yield* client.getStatus(), status);
+        assert.deepStrictEqual(yield* client.getCaptureStatus(), status);
         yield* Effect.yieldNow;
         assert.strictEqual(exit.pollUnsafe(), undefined);
         assert.strictEqual(batch.pollUnsafe(), undefined);
@@ -213,14 +216,14 @@ describe("tracker local transport", () => {
         );
 
         const first = Context.get(firstContext, TrackerConnection);
-        assert.deepStrictEqual(yield* first.getStatus(), status);
+        assert.deepStrictEqual(yield* first.getCaptureStatus(), status);
 
         const secondContext = yield* Layer.build(
           TrackerConnection.layer(dataDirectory)
         );
 
         const second = Context.get(secondContext, TrackerConnection);
-        assert.deepStrictEqual(yield* second.getStatus(), status);
+        assert.deepStrictEqual(yield* second.getCaptureStatus(), status);
       }).pipe(
         Effect.scoped,
         Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
@@ -251,7 +254,7 @@ describe("tracker local transport", () => {
             Context.get(serverContext, TrackerServer)
           )
         );
-        assert.deepStrictEqual(yield* client.getStatus(), status);
+        assert.deepStrictEqual(yield* client.getCaptureStatus(), status);
       }).pipe(Effect.scoped);
 
       yield* runServer;

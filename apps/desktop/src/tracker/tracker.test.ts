@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
+import { activityQuery } from "../../tests/fixtures/activity-query.ts";
 import {
   TrackerPreferenceStore,
   TrackerPreferenceStoreError,
@@ -96,8 +97,11 @@ describe("tracker capability", () => {
     const harness = await makeHarness();
 
     try {
-      const initialStatus = await Effect.runPromise(harness.capture.getStatus);
-      assert.strictEqual(initialStatus.collector, "stopped");
+      const initialStatus = await Effect.runPromise(
+        harness.capture.getCaptureStatus
+      );
+
+      assert.strictEqual(initialStatus.screenpipeState, "stopped");
 
       const enabled = await Effect.runPromise(
         harness.capture.setCapturePreference("enabled")
@@ -105,11 +109,13 @@ describe("tracker capability", () => {
 
       assert.deepStrictEqual(enabled, {
         capturePreference: "enabled",
-        collector: "running",
+        screenpipeState: "running",
         historyAvailability: "available",
       });
       assert.deepStrictEqual(
-        await Effect.runPromise(harness.capture.getActivitySummary()),
+        await Effect.runPromise(
+          harness.capture.getActivitySummary(activityQuery)
+        ),
         { apps: [{ name: "Calendar" }] }
       );
       assert.strictEqual(harness.starts(), 1);
@@ -142,7 +148,8 @@ describe("tracker capability", () => {
     const { capture } = harness;
 
     try {
-      const query = Effect.runFork(capture.getActivitySummary({}));
+      const query = Effect.runFork(capture.getActivitySummary(activityQuery));
+
       await Effect.runPromise(Deferred.await(queryStarted));
       await Effect.runPromise(capture.setCapturePreference("paused"));
       await vi.waitFor(() => {
@@ -186,13 +193,13 @@ describe("tracker capability", () => {
     try {
       await Effect.runPromise(Deferred.succeed(exited, true));
       await vi.waitFor(async () => {
-        const status = await Effect.runPromise(capture.getStatus);
-        assert.strictEqual(status.collector, "failed");
+        const status = await Effect.runPromise(capture.getCaptureStatus);
+        assert.strictEqual(status.screenpipeState, "failed");
       });
       assert.strictEqual(harness.stored()?.capturePreference, "enabled");
 
-      const retried = await Effect.runPromise(capture.retryCapture);
-      assert.strictEqual(retried.collector, "running");
+      const retried = await Effect.runPromise(capture.retryScreenpipeStartup);
+      assert.strictEqual(retried.screenpipeState, "running");
       assert.strictEqual(harness.starts(), 2);
     } finally {
       await harness.close();
@@ -205,11 +212,11 @@ describe("tracker capability", () => {
     });
 
     try {
-      const status = await Effect.runPromise(harness.capture.getStatus);
+      const status = await Effect.runPromise(harness.capture.getCaptureStatus);
       assert.strictEqual(status.historyAvailability, "unavailableWhilePaused");
 
       const error = await Effect.runPromise(
-        harness.capture.getActivitySummary({}).pipe(Effect.flip)
+        harness.capture.getActivitySummary(activityQuery).pipe(Effect.flip)
       );
 
       assert.instanceOf(error, TrackerError);
@@ -241,8 +248,8 @@ describe("tracker shutdown invariants", () => {
 
       assert.strictEqual(exit._tag, "Failure");
       assert.strictEqual(harness.stops(), 1);
-      const status = await Effect.runPromise(capture.getStatus);
-      assert.strictEqual(status.collector, "stopped");
+      const status = await Effect.runPromise(capture.getCaptureStatus);
+      assert.strictEqual(status.screenpipeState, "stopped");
     } finally {
       await harness.close();
     }
@@ -283,8 +290,8 @@ describe("capture recovery", () => {
       await vi.waitFor(() => {
         assert.strictEqual(harness.starts(), 3);
       });
-      const status = await Effect.runPromise(capture.getStatus);
-      assert.strictEqual(status.collector, "failed");
+      const status = await Effect.runPromise(capture.getCaptureStatus);
+      assert.strictEqual(status.screenpipeState, "failed");
       await Effect.runPromise(capture.shutdown);
       await Effect.runPromise(Effect.sleep("10 millis"));
       assert.strictEqual(harness.starts(), 3);

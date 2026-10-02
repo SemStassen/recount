@@ -6,12 +6,15 @@ import { screenObservationContracts } from "../contracts.ts";
 
 /** Desktop main process and other native clients → tracker contracts carried by local HTTP. */
 export class TrackerRpc extends RpcGroup.make(
-  Rpc.make("getStatus", screenObservationContracts.getStatus),
+  Rpc.make("getCaptureStatus", screenObservationContracts.getCaptureStatus),
   Rpc.make(
     "setCapturePreference",
     screenObservationContracts.setCapturePreference
   ),
-  Rpc.make("retryCapture", screenObservationContracts.retryCapture),
+  Rpc.make(
+    "retryScreenpipeStartup",
+    screenObservationContracts.retryScreenpipeStartup
+  ),
   Rpc.make("getActivitySummary", screenObservationContracts.getActivitySummary),
   Rpc.make("shutdown", {
     success: Schema.Void,

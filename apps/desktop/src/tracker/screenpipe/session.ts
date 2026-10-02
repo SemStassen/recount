@@ -94,7 +94,7 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
           )
         )
       ),
-      Effect.timeout("10 seconds")
+      Effect.timeout("30 seconds")
     );
 
     return {

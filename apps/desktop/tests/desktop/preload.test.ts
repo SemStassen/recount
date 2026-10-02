@@ -1,6 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ScreenObservationFailedError } from "@recount/interface/platform";
-import { Effect, Result, Schema } from "effect";
+import {
+  ActivitySummaryQuery,
+  ScreenObservationFailedError,
+} from "@recount/interface/platform";
+import { Duration, Effect, Result, Schema } from "effect";
 import type { ipcRenderer } from "electron";
 import { afterEach, expect, expectTypeOf, vi } from "vite-plus/test";
 
@@ -8,6 +11,11 @@ import type { DesktopBridge } from "../../src/desktop/bridge/desktop-bridge.ts";
 import { screenObservationIpc } from "../../src/desktop/bridge/screen-observation-ipc.ts";
 import type { invokeIpc } from "../../src/desktop/preload/invoke-ipc.ts";
 import { desktopScreenObservation } from "../../src/desktop/renderer/screen-observation.ts";
+import {
+  activityQuery,
+  encodedActivityQuery,
+  makeActivityQuery,
+} from "../fixtures/activity-query.ts";
 
 const electronMocks = vi.hoisted(() => ({
   exposeInMainWorld: vi.fn<(key: string, api: DesktopBridge) => void>(),
@@ -42,8 +50,8 @@ describe("desktop preload bridge", () => {
       Parameters<typeof invokeIpc>[0]
     >();
     expectTypeOf<
-      typeof invokeIpc<"screenObservation:getStatus">
-    >().parameters.toEqualTypeOf<["screenObservation:getStatus"]>();
+      typeof invokeIpc<"screenObservation:getCaptureStatus">
+    >().parameters.toEqualTypeOf<["screenObservation:getCaptureStatus"]>();
     expectTypeOf<
       typeof invokeIpc<"screenObservation:setCapturePreference">
     >().parameters.toEqualTypeOf<
@@ -53,9 +61,9 @@ describe("desktop preload bridge", () => {
       ]
     >();
     expectTypeOf<
-      typeof invokeIpc<"screenObservation:getStatus">
+      typeof invokeIpc<"screenObservation:getCaptureStatus">
     >().returns.toEqualTypeOf<
-      Promise<typeof screenObservationIpc.getStatus.reply.Encoded>
+      Promise<typeof screenObservationIpc.getCaptureStatus.reply.Encoded>
     >();
     expectTypeOf<
       typeof invokeIpc<"screenObservation:getActivitySummary">
@@ -71,8 +79,8 @@ describe("desktop preload bridge", () => {
     assert.strictEqual(exposure[0], "recount");
     const bridge = exposure[1].screenObservation;
 
-    expectTypeOf(bridge.getStatus).returns.toEqualTypeOf<
-      Promise<typeof screenObservationIpc.getStatus.reply.Encoded>
+    expectTypeOf(bridge.getCaptureStatus).returns.toEqualTypeOf<
+      Promise<typeof screenObservationIpc.getCaptureStatus.reply.Encoded>
     >();
     expectTypeOf(bridge.getActivitySummary).returns.toEqualTypeOf<
       Promise<typeof screenObservationIpc.getActivitySummary.reply.Encoded>
@@ -81,28 +89,35 @@ describe("desktop preload bridge", () => {
       Promise<typeof screenObservationIpc.setCapturePreference.reply.Encoded>
     >();
 
-    const reply = Schema.encodeSync(screenObservationIpc.getStatus.reply)(
-      Result.fail(new ScreenObservationFailedError())
-    );
+    const reply = Schema.encodeSync(
+      screenObservationIpc.getCaptureStatus.reply
+    )(Result.fail(new ScreenObservationFailedError()));
 
     electronMocks.invoke.mockResolvedValue(reply);
 
-    assert.strictEqual(await bridge.getStatus(), reply);
-    assert.strictEqual(await bridge.retryCapture(), reply);
+    assert.strictEqual(await bridge.getCaptureStatus(), reply);
+    assert.strictEqual(await bridge.retryScreenpipeStartup(), reply);
     assert.strictEqual(
       await bridge.setCapturePreference({ preference: "enabled" }),
       reply
     );
 
-    assert.strictEqual(await bridge.getActivitySummary({ query: {} }), reply);
-    const query = { start: "2026-09-16T10:00:00Z" };
+    assert.strictEqual(
+      await bridge.getActivitySummary({ query: encodedActivityQuery }),
+      reply
+    );
+
+    const query = Schema.encodeSync(ActivitySummaryQuery)(
+      makeActivityQuery(activityQuery.end, Duration.minutes(15))
+    );
+
     assert.strictEqual(await bridge.getActivitySummary({ query }), reply);
 
     expect(electronMocks.invoke.mock.calls).toStrictEqual([
-      ["screenObservation:getStatus"],
-      ["screenObservation:retryCapture"],
+      ["screenObservation:getCaptureStatus"],
+      ["screenObservation:retryScreenpipeStartup"],
       ["screenObservation:setCapturePreference", { preference: "enabled" }],
-      ["screenObservation:getActivitySummary", { query: {} }],
+      ["screenObservation:getActivitySummary", { query: encodedActivityQuery }],
       ["screenObservation:getActivitySummary", { query }],
     ]);
   });
@@ -112,9 +127,9 @@ describe("desktop preload bridge", () => {
     assert.ok(exposure);
     electronMocks.invoke.mockResolvedValueOnce(1n);
 
-    await expect(exposure[1].screenObservation.getStatus()).rejects.toThrow(
-      "Expected"
-    );
+    await expect(
+      exposure[1].screenObservation.getCaptureStatus()
+    ).rejects.toThrow("Expected");
   });
 
   it("adapts UI arguments to shared request objects through the preload bridge", async () => {
@@ -124,7 +139,7 @@ describe("desktop preload bridge", () => {
 
     const status = {
       capturePreference: "paused",
-      collector: "stopped",
+      screenpipeState: "stopped",
       historyAvailability: "unavailableWhilePaused",
     } as const;
 
@@ -145,10 +160,14 @@ describe("desktop preload bridge", () => {
       .mockResolvedValueOnce(statusReply);
 
     assert.deepStrictEqual(
-      await Effect.runPromise(desktopScreenObservation.getActivitySummary()),
+      await Effect.runPromise(
+        desktopScreenObservation.getActivitySummary(activityQuery)
+      ),
       summary
     );
-    const query = { start: "2026-09-16T10:00:00Z" };
+
+    const query = makeActivityQuery(activityQuery.end, Duration.minutes(15));
+
     assert.deepStrictEqual(
       await Effect.runPromise(
         desktopScreenObservation.getActivitySummary(query)
@@ -162,8 +181,11 @@ describe("desktop preload bridge", () => {
       status
     );
     expect(electronMocks.invoke.mock.calls).toStrictEqual([
-      ["screenObservation:getActivitySummary", { query: {} }],
-      ["screenObservation:getActivitySummary", { query }],
+      ["screenObservation:getActivitySummary", { query: encodedActivityQuery }],
+      [
+        "screenObservation:getActivitySummary",
+        { query: Schema.encodeSync(ActivitySummaryQuery)(query) },
+      ],
       ["screenObservation:setCapturePreference", { preference: "paused" }],
     ]);
     assert.isFalse("shutdown" in exposure[1].screenObservation);

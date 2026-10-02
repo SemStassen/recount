@@ -86,7 +86,7 @@ export class TrackerServer extends Context.Service<
         yield* server.serve(httpApp);
 
         const descriptor: TrackerDescriptor = {
-          version: 3,
+          version: 1,
           host: trackerHost,
           port: server.address.port,
           token,

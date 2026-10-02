@@ -1,6 +1,6 @@
 import type { ActivitySummaryQuery } from "@recount/interface/platform";
 import { ActivitySummary } from "@recount/interface/platform";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/unstable/http";
 
 import { ScreenpipeError } from "./errors.ts";
@@ -11,7 +11,7 @@ import type { ScreenpipeActivitySummaryQuery } from "./schema.ts";
 interface ScreenpipeClientShape {
   readonly getHealth: () => Effect.Effect<void, ScreenpipeError>;
   readonly getActivitySummary: (
-    query?: ActivitySummaryQuery
+    query: ActivitySummaryQuery
   ) => Effect.Effect<ActivitySummary, ScreenpipeError>;
 }
 
@@ -48,20 +48,14 @@ export class ScreenpipeClient extends Context.Service<
 
           getActivitySummary: (query) =>
             Effect.gen(function* () {
-              let urlParams: ScreenpipeActivitySummaryQuery = {
+              const urlParams: ScreenpipeActivitySummaryQuery = {
+                start_time: DateTime.formatIso(query.start),
+                end_time: DateTime.formatIso(query.end),
                 include_guidance: false,
                 include_memories: false,
                 include_recording: false,
                 include_snippets: false,
               };
-
-              if (query?.start !== undefined) {
-                urlParams = { ...urlParams, start_time: query.start };
-              }
-
-              if (query?.end !== undefined) {
-                urlParams = { ...urlParams, end_time: query.end };
-              }
 
               const response = yield* httpClient
                 .get(

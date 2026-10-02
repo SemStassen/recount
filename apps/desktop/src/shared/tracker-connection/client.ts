@@ -72,17 +72,19 @@ export class TrackerConnection extends Context.Service<
               Effect.scoped
             );
           }).pipe(
-            Effect.timeout("15 seconds"),
+            // Allow Screenpipe's 30-second startup window and child cleanup to finish.
+            Effect.timeout("45 seconds"),
             Effect.catchTag(["RpcClientError", "TimeoutError"], (cause) =>
               Effect.fail(new TrackerTransportError({ cause }))
             )
           );
 
         return TrackerConnection.of({
-          getStatus: () => withClient((rpc) => rpc.getStatus()),
+          getCaptureStatus: () => withClient((rpc) => rpc.getCaptureStatus()),
           setCapturePreference: (payload) =>
             withClient((rpc) => rpc.setCapturePreference(payload)),
-          retryCapture: () => withClient((rpc) => rpc.retryCapture()),
+          retryScreenpipeStartup: () =>
+            withClient((rpc) => rpc.retryScreenpipeStartup()),
           getActivitySummary: (payload) =>
             withClient((rpc) => rpc.getActivitySummary(payload)),
           shutdown: () => withClient((rpc) => rpc.shutdown()),

@@ -24,11 +24,11 @@ export const screenObservationContracts = {
       ScreenObservationHistoryUnavailableError,
     ]),
   },
-  getStatus: {
+  getCaptureStatus: {
     success: ScreenObservationStatus,
     error: ScreenObservationFailedError,
   },
-  retryCapture: {
+  retryScreenpipeStartup: {
     success: ScreenObservationStatus,
     error: mutationError,
   },
