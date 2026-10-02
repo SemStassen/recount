@@ -23,6 +23,7 @@ import { TrackerServer } from "../../../src/tracker/rpc/server.ts";
 import { RpcShutdown } from "../../../src/tracker/rpc/shutdown.ts";
 import { Tracker } from "../../../src/tracker/tracker.ts";
 import { activityQuery } from "../../fixtures/activity-query.ts";
+import { emptyActivitySummary } from "../../fixtures/activity-summary.ts";
 
 const status = {
   capturePreference: "enabled",
@@ -35,7 +36,7 @@ const tracker = Tracker.of({
   getCaptureStatus: Effect.succeed(status),
   setCapturePreference: () => Effect.succeed(status),
   retryScreenpipeStartup: Effect.succeed(status),
-  getActivitySummary: () => Effect.succeed({ apps: [] }),
+  getActivitySummary: () => Effect.succeed(emptyActivitySummary),
   shutdown: Effect.void,
 });
 
@@ -112,7 +113,7 @@ describe("tracker local transport", () => {
               getActivitySummary: () =>
                 Deferred.succeed(historyStarted, true).pipe(
                   Effect.andThen(Deferred.await(releaseHistory)),
-                  Effect.as({ apps: [] })
+                  Effect.as(emptyActivitySummary)
                 ),
             })
           ),

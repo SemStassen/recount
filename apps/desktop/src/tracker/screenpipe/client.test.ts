@@ -1,7 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
+import type { ActivitySummary } from "@recount/interface/platform";
 import type { Schema } from "effect";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
+import { expectTypeOf } from "vite-plus/test";
 
 import {
   activityQuery,
@@ -75,6 +77,17 @@ const querySummary = (response: Schema.Json) =>
   );
 
 describe("activity summary responses", () => {
+  it("matches the generated response contract exactly", () => {
+    // Effect schemas are readonly; JSON wire contracts do not encode mutability.
+    type MutableJson<T> = T extends object
+      ? { -readonly [K in keyof T]: MutableJson<T[K]> }
+      : T;
+
+    expectTypeOf<MutableJson<typeof ActivitySummary.Encoded>>().toEqualTypeOf<
+      paths["/activity-summary"]["get"]["responses"]["200"]["content"]["application/json"]
+    >();
+  });
+
   const validSummary = {
     apps: [
       {
@@ -156,7 +169,7 @@ describe("activity summary responses", () => {
   it("decodes an activity summary", async () => {
     const summary = await Effect.runPromise(querySummary(validSummary));
 
-    assert.deepStrictEqual(summary, { apps: [{ name: "Calendar" }] });
+    assert.deepStrictEqual(summary, validSummary);
   });
 
   it("rejects a response that does not match the generated contract", async () => {
@@ -176,7 +189,11 @@ describe("activity summary responses", () => {
       })
     );
 
-    assert.deepStrictEqual(summary, { apps: [{ name: "Calendar" }] });
+    assert.deepStrictEqual(summary, {
+      ...validSummary,
+      memories: null,
+      snippets: null,
+    });
   });
 
   it("decodes the JSON returned by the activity summary endpoint", async () => {
@@ -206,7 +223,7 @@ describe("activity summary responses", () => {
       ).pipe(Effect.provide(layer))
     );
 
-    assert.deepStrictEqual(summary, { apps: [{ name: "Calendar" }] });
+    assert.deepStrictEqual(summary, validSummary);
     assert.ok(requestedUrl !== undefined);
     const url = new URL(requestedUrl);
     assert.strictEqual(url.pathname, "/activity-summary");

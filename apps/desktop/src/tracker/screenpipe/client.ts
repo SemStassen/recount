@@ -5,8 +5,10 @@ import { HttpClient, HttpClientResponse } from "effect/unstable/http";
 
 import { ScreenpipeError } from "./errors.ts";
 import type { paths } from "./generated/api.gen.ts";
-import { ScreenpipeActivitySummary } from "./schema.ts";
 import type { ScreenpipeActivitySummaryQuery } from "./schema.ts";
+
+type ActivitySummaryResponse =
+  paths["/activity-summary"]["get"]["responses"]["200"]["content"]["application/json"];
 
 interface ScreenpipeClientShape {
   readonly getHealth: () => Effect.Effect<void, ScreenpipeError>;
@@ -74,15 +76,12 @@ export class ScreenpipeClient extends Context.Service<
 
               const result = yield* response.json;
 
-              const summary = yield* Schema.decodeUnknownEffect(
-                ScreenpipeActivitySummary
-              )(result);
-
-              return ActivitySummary.make({
-                apps: summary.apps.map((app) => ({
-                  name: app.name,
-                })),
-              });
+              return yield* Schema.decodeEffect(ActivitySummary)(
+                // SAFETY: This assertion only connects the generated wire type
+                // to the decoder; the decoder validates the JSON before returning it.
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+                result as ActivitySummaryResponse
+              );
             }).pipe(Effect.mapError((e) => new ScreenpipeError({ cause: e }))),
         });
       })

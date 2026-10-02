@@ -3,6 +3,7 @@ import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { expect, vi } from "vite-plus/test";
 
 import { activityQuery } from "../../tests/fixtures/activity-query.ts";
+import { emptyActivitySummary } from "../../tests/fixtures/activity-summary.ts";
 import {
   TrackerPreferenceStore,
   TrackerPreferenceStoreError,
@@ -12,7 +13,7 @@ import type { ScreenpipeSession } from "./screenpipe/session.ts";
 import { Tracker, TrackerError } from "./tracker.ts";
 
 const session = {
-  getActivitySummary: () => Effect.succeed({ apps: [{ name: "Calendar" }] }),
+  getActivitySummary: () => Effect.succeed(emptyActivitySummary),
   waitForExit: Effect.never,
 };
 
@@ -116,7 +117,7 @@ describe("tracker capability", () => {
         await Effect.runPromise(
           harness.capture.getActivitySummary(activityQuery)
         ),
-        { apps: [{ name: "Calendar" }] }
+        emptyActivitySummary
       );
       assert.strictEqual(harness.starts(), 1);
       await Effect.runPromise(harness.capture.setCapturePreference("paused"));
