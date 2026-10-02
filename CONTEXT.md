@@ -40,4 +40,6 @@ Recount records work performed by people within shared workspaces.
 
 **Completed Time Entry**: A bounded Time Entry. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Completed Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Completed Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries. _Avoid_: Stopped Time Entry
 
+**Work Suggestion**: A proposed bounded work interval with inspectable supporting evidence and suggested classifications drawn from existing Projects and Activities, or left unknown when evidence is insufficient. It is not a Time Entry and requires the user's approval before becoming recorded time.
+
 **Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update

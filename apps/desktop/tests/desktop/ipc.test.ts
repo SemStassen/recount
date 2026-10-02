@@ -18,6 +18,7 @@ import {
   activityQuery,
   encodedActivityQuery,
 } from "../fixtures/activity-query.ts";
+import { emptyActivitySummary } from "../fixtures/activity-summary.ts";
 
 const pausedStatus = {
   capturePreference: "paused",
@@ -44,7 +45,7 @@ const makeTracker = () =>
     retryScreenpipeStartup: () => Effect.succeed(pausedStatus),
     getActivitySummary: vi.fn<TrackerConnectionShape["getActivitySummary"]>(
       (_payload: { query: ActivitySummaryQuery }) =>
-        Effect.succeed({ apps: [] })
+        Effect.succeed(emptyActivitySummary)
     ),
     shutdown: () => Effect.void,
   }) satisfies TrackerConnectionShape;

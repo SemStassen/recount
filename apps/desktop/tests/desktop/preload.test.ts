@@ -16,6 +16,7 @@ import {
   encodedActivityQuery,
   makeActivityQuery,
 } from "../fixtures/activity-query.ts";
+import { emptyActivitySummary } from "../fixtures/activity-summary.ts";
 
 const electronMocks = vi.hoisted(() => ({
   exposeInMainWorld: vi.fn<(key: string, api: DesktopBridge) => void>(),
@@ -143,7 +144,7 @@ describe("desktop preload bridge", () => {
       historyAvailability: "unavailableWhilePaused",
     } as const;
 
-    const summary = { apps: [] };
+    const summary = emptyActivitySummary;
 
     const summaryReply = Schema.encodeSync(
       screenObservationIpc.getActivitySummary.reply

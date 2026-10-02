@@ -72,7 +72,26 @@ describe("screen observation atoms", () => {
     vi.useFakeTimers();
 
     const getActivitySummary = vi.fn<ScreenObservation["getActivitySummary"]>(
-      () => Effect.succeed({ apps: [] })
+      () =>
+        Effect.succeed({
+          apps: [],
+          audio_summary: {
+            segment_count: 0,
+            speakers: [],
+            top_transcriptions: [],
+          },
+          data_status: "complete",
+          edited_files: [],
+          key_texts: [],
+          query_status: "complete",
+          time_range: {
+            start: "2026-06-08T13:00:00Z",
+            end: "2026-06-09T13:00:00Z",
+          },
+          total_active_minutes: 0,
+          total_frames: 0,
+          windows: [],
+        })
     );
 
     try {
