@@ -58,6 +58,7 @@ const styles = stylex.create({
     flex: 1,
     display: "flex",
     flexDirection: "row",
+    minHeight: 0,
   },
   main: {
     borderColor: colorVars.border,

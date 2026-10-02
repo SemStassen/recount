@@ -8,12 +8,29 @@ class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
 }) {}
 
 const operation = defineIpcOperation({
-  payload: Schema.Tuple([Schema.NumberFromString]),
+  payload: Schema.NumberFromString,
   success: Schema.NumberFromString,
   error: Rejected,
 });
 
 describe("IPC operation", () => {
+  it.effect("accepts no arguments when the payload is Schema.Void", () =>
+    Effect.gen(function* () {
+      const noPayload = defineIpcOperation({
+        payload: Schema.Void,
+        success: Schema.String,
+        error: Rejected,
+      });
+
+      const handle = noPayload.handle(() => Effect.succeed("ready"));
+      assert.strictEqual(yield* noPayload.decode(yield* handle()), "ready");
+
+      const exit = yield* handle("unexpected").pipe(Effect.exit);
+      assert.ok(Exit.isFailure(exit));
+      assert.ok(Cause.hasDies(exit.cause));
+    })
+  );
+
   it.effect(
     "decodes payloads and round-trips encoded successes through structured clone",
     () =>

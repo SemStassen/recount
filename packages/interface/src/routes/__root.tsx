@@ -1,16 +1,22 @@
 import { colorVars, darkTheme } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { TanStackDevtools } from "@tanstack/react-devtools";
-import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import {
   HeadContent,
   Outlet,
   createRootRouteWithContext,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { Suspense, lazy } from "react";
 
 import type { authClient } from "#lib/auth/client.ts";
 import { PostHogProvider } from "#lib/integrations/posthog.tsx";
+
+const DeveloperTools = import.meta.env.DEV
+  ? lazy(async () => {
+      const module = await import("#components/developer-tools.tsx");
+
+      return { default: module.DeveloperTools };
+    })
+  : null;
 
 export const Route = createRootRouteWithContext<{
   auth: {
@@ -19,12 +25,14 @@ export const Route = createRootRouteWithContext<{
   } | null;
 }>()({
   head: () => ({
-    scripts: [
-      {
-        crossOrigin: "anonymous",
-        src: "//unpkg.com/react-scan/dist/auto.global.js",
-      },
-    ],
+    scripts: import.meta.env.DEV
+      ? [
+          {
+            crossOrigin: "anonymous",
+            src: "//unpkg.com/react-scan/dist/auto.global.js",
+          },
+        ]
+      : [],
   }),
   beforeLoad: ({ context: { auth } }) => {
     if (!auth) {
@@ -52,24 +60,14 @@ function RootLayout() {
         <div {...stylex.props(styles.root, isDark && darkTheme)}>
           <div {...stylex.props(styles.content)}>
             <Outlet />
+            {DeveloperTools && (
+              <Suspense fallback={null}>
+                <DeveloperTools />
+              </Suspense>
+            )}
           </div>
         </div>
       </PostHogProvider>
-      <TanStackDevtools
-        config={{
-          position: "bottom-right",
-        }}
-        plugins={[
-          {
-            name: "Tanstack Router",
-            render: <TanStackRouterDevtoolsPanel />,
-          },
-          {
-            name: "Tanstack Form",
-            render: <FormDevtoolsPanel />,
-          },
-        ]}
-      />
     </>
   );
 }
@@ -82,6 +80,7 @@ const styles = stylex.create({
     backgroundColor: colorVars.background,
     color: colorVars.foreground,
     display: "flex",
+    flexDirection: "column",
     scrollbarColor: `${colorVars.borderStrong} transparent`,
     scrollbarWidth: "thin",
     height: "100%",
