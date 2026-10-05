@@ -5,8 +5,25 @@ import { devtoolsEventClient } from "@tanstack/devtools-client";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { useEffect, useState } from "react";
+import { scan, setOptions } from "react-scan";
 
 export function DeveloperTools() {
+  const [scanEnabled, setScanEnabled] = useState(false);
+
+  useEffect(() => {
+    if (scanEnabled) {
+      scan({ showToolbar: false });
+    }
+
+    // Apply after startup so the toggle takes precedence over saved options.
+    setOptions({ enabled: scanEnabled, showToolbar: false });
+
+    return () => {
+      setOptions({ enabled: false, showToolbar: false });
+    };
+  }, [scanEnabled]);
+
   return (
     <>
       <div {...stylex.props(styles.root)}>
@@ -18,6 +35,16 @@ export function DeveloperTools() {
           }}
         >
           Tanstack
+        </Button>
+        <Button
+          variant={scanEnabled ? "secondary" : "ghost"}
+          size="sm"
+          aria-pressed={scanEnabled}
+          onClick={() => {
+            setScanEnabled((enabled) => !enabled);
+          }}
+        >
+          React Scan
         </Button>
       </div>
       <TanStackDevtools
