@@ -1,3 +1,5 @@
+// React Scan must be imported before React and its renderers.
+import "react-scan";
 import { colorVars, darkTheme } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -24,16 +26,6 @@ export const Route = createRootRouteWithContext<{
     error: ReturnType<typeof authClient.useSession>["error"];
   } | null;
 }>()({
-  head: () => ({
-    scripts: import.meta.env.DEV
-      ? [
-          {
-            crossOrigin: "anonymous",
-            src: "//unpkg.com/react-scan/dist/auto.global.js",
-          },
-        ]
-      : [],
-  }),
   beforeLoad: ({ context: { auth } }) => {
     if (!auth) {
       throw new Error("Auth context cannot be null");
