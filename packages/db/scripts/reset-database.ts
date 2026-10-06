@@ -69,9 +69,9 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     message: `Type 'y' or 'yes' then press Enter to reset '${target.database}'`,
   });
 
-  const confirmed = confirmation === "y" || confirmation === "yes";
+  const isConfirmed = confirmation === "y" || confirmation === "yes";
 
-  if (!confirmed) {
+  if (!isConfirmed) {
     return yield* Console.log("Database reset cancelled.");
   }
 

@@ -3,8 +3,8 @@
 
   "compilerOptions": {
     // JavaScript language features
-    "lib": ["ES2022"],
-    "target": "ES2022",
+    "lib": ["ES2023"],
+    "target": "ES2023",
     "moduleDetection": "force",
 
     // Bundler mode

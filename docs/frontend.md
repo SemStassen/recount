@@ -26,6 +26,10 @@ Examples: [project list](../packages/interface/src/routes/_app/_ready/$workspace
 
 ## Composition and styling
 
+Routes own routing and persistent shells; `features/` owns capability screens and supporting UI. The Time Tracking page, calendar, editor, and suggestions stay together under [features/time-tracking](../packages/interface/src/features/time-tracking). Workspace sidebar and timer controls stay with the Workspace route. Use named owners rather than a generic `internal/` bucket; extract shared UI only when a real caller or repeated pattern warrants it.
+
+Treat form visibility, draft identity, and Workspace/day scope as distinct lifetimes. Effect atom values belong to a registry: remounting a component does not guarantee reset, and idle disposal is not a semantic scope boundary. Suggestion review seeds ordinary creation; it does not need another mutation path. The [calendar guide](../packages/interface/src/features/time-tracking/calendar/README.md) records current behavior and known scope limitations, not a completed reset contract.
+
 Keep generic accessibility, positioning, and control anatomy in `@recount/ui`. Keep feature copy, actions, and outcomes with the feature. Promote a complete repeated product pattern into `App…` composition in interface when repeated use earns it. Generic dialog anatomy belongs in UI; a create-project dialog belongs in its feature.
 
 Preserve the wrapped primitive's props and children contract through `BaseProps`; tighten it only when the wrapper's behavior requires it. `StyleXProps` is a separate styling contract. Use Base UI `render` for element substitution where supported; keep links, selection, and destructive action policy owned by the feature.
@@ -38,6 +42,6 @@ Use neutral hover/selection surfaces and orange for primary actions and meaningf
 
 ## Time and verification
 
-[Time-zone guidance](time-zones.md) owns instant, calendar-day, and wall-clock semantics. [Calendar tests](../packages/interface/tests/calendar) cover cross-file behavior; isolated utility tests live beside their implementation. Keep the test-scope rule in root instructions.
+[Time-zone guidance](time-zones.md) owns instant, calendar-day, and wall-clock semantics. [Date-time utility tests](../packages/interface/src/lib/utils/date-time.test.ts) cover day bounds and time choices; isolated utility tests live beside their implementation. Keep the test-scope rule in root instructions.
 
 After route changes, run `vp run @recount/interface#generate-routes`; the generated route tree is not hand-edited. Relevant tests run with `vp run @recount/interface#test`. Run `vp check` after code changes and `vp run ready` for full verification.

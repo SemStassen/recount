@@ -36,8 +36,10 @@ dist-ssr
 
 # Desktop build output and Screenpipe sidecar (rebuilt from the pinned revision).
 apps/desktop/dist-electron/
-apps/desktop/dist-tracker/
+apps/desktop/dist-recorder/
 apps/desktop/resources/screenpipe/
+apps/desktop/resources/work-suggestions/
+apps/desktop/resources/work-classifier/
 
 # Misc.
 !.env.local

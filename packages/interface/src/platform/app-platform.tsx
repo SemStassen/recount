@@ -1,15 +1,19 @@
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 
-import type { ScreenObservation } from "./screen-observation.ts";
+import type { RecordedActivity } from "./recorded-activity.ts";
+import type { WorkSuggestions } from "./work-suggestions.ts";
 
 /** Browser-safe capabilities supplied by the application host. */
 export interface AppPlatform {
-  readonly screenObservation:
+  readonly workSuggestions:
+    | { readonly kind: "unsupported" }
+    | { readonly kind: "supported"; readonly operations: WorkSuggestions };
+  readonly recordedActivity:
     | { readonly kind: "unsupported" }
     | {
         readonly kind: "supported";
-        readonly operations: ScreenObservation;
+        readonly operations: RecordedActivity;
       };
 }
 

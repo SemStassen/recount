@@ -14,7 +14,7 @@ export default defineConfig(
           vite: { build: { outDir: "dist/electron", emptyOutDir: false } },
         },
         preload: {
-          input: "src/desktop/preload/main.ts",
+          input: "src/application/preload/main.ts",
           vite: {
             build: {
               outDir: "dist/electron",

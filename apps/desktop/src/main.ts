@@ -1,14 +1,49 @@
+import { NodeServices } from "@effect/platform-node";
+import { Cause, ConfigProvider, Effect, Exit } from "effect";
 import { app } from "electron";
 
-import { startDesktop } from "./desktop/start.ts";
-import { startTracker } from "./tracker/start.ts";
+import { startApplication } from "./application/start.ts";
+import { loadRecorder } from "./load-recorder.ts";
+import { prepareDesktop } from "./shared/bootstrap.ts";
+import { recorderArgument } from "./shared/process-arguments.ts";
 
-// Select the process role before either runtime acquires its own singleton lock.
-const openedAtLogin =
-  process.platform === "darwin" && app.getLoginItemSettings().wasOpenedAtLogin;
+const program = Effect.gen(function* () {
+  const wasOpenedAtLogin =
+    process.platform === "darwin" &&
+    app.getLoginItemSettings().wasOpenedAtLogin;
 
-if (process.argv.includes("--tracker") || openedAtLogin) {
-  await startTracker();
-} else {
-  startDesktop();
-}
+  const isRecorderProcess =
+    process.argv.includes(recorderArgument) || wasOpenedAtLogin;
+
+  const shouldStartProcess = yield* prepareDesktop(
+    isRecorderProcess ? "recorder" : "application"
+  );
+
+  if (!shouldStartProcess) {
+    return;
+  }
+
+  yield* isRecorderProcess ? loadRecorder() : startApplication();
+}).pipe(
+  Effect.provide(NodeServices.layer),
+  // Keep explicit empty values distinct from missing configuration for validation.
+  Effect.provide(
+    ConfigProvider.layer(ConfigProvider.fromEnv({ preserveEmptyStrings: true }))
+  ),
+  Effect.onExit((exit) =>
+    Effect.gen(function* () {
+      if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) {
+        yield* Effect.logError("[desktop] runtime failed.", exit.cause);
+        app.exit(1);
+
+        return;
+      }
+
+      app.exit(0);
+    })
+  )
+);
+
+// Start bootstrap synchronously, then let Electron's event loop drive the root
+// fiber. Awaiting the process lifetime here could block the readiness it awaits.
+Effect.runFork(program);

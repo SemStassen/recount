@@ -1,5 +1,5 @@
 import { Database, PgPool, sessionsTable } from "@recount/db";
-import { Email } from "@recount/kernel";
+import { Email, HttpUrlString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, customSession, emailOTP } from "better-auth/plugins";
@@ -19,7 +19,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
     make: Effect.gen(function* () {
       const config = yield* Config.all({
         secret: Config.string("BETTER_AUTH_SECRET"),
-        url: Config.string("BETTER_AUTH_URL"),
+        url: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
       });
 
       const pool = yield* PgPool;

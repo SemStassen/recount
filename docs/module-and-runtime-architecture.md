@@ -9,7 +9,7 @@ protocol → kernel       independently versioned browser-safe RPC contracts
 runtime-server          server adapters, queries, operations, composition
 backend                 authentication and HTTP/RPC execution
 interface               shared browser-safe UI, query/mutation state, host interfaces
-web / desktop           host composition; desktop also owns its local tracker
+web / desktop           host composition; desktop also owns its local recorder
 ```
 
 Arrows above mean imports. Runtime-server imports modules/kernel and supplies database/provider adapters; backend composes runtime-server with protocol and infrastructure. Interface imports browser-safe module schemas, protocol, kernel, and UI. Web and desktop compose interface. Modules import neither database/server/transport code nor browser state, Electron, or provider SDKs. Protocol currently imports kernel rather than modules. Package manifests define the actual export surfaces; [the task map](index.md) connects these layers by capability.
@@ -54,15 +54,35 @@ Before implementation, decide the authoritative read/synchronization source, ord
 
 ## Host capabilities
 
-Shared interface code depends on narrow browser-safe host interfaces in `packages/interface/src/platform`. Web and desktop supply their implementations. Operations may return environment-free Effects with recovery-relevant tagged errors. Desktop app code lives under `apps/desktop/src/desktop/{main,preload,renderer,bridge}`; the first three directories name execution contexts, and `bridge` contains Electron-free IPC declarations and codecs. The desktop main process creates windows and owns native integrations and tracker discovery. The renderer runs the shared UI; preload exposes its desktop bridge through Electron IPC. The independent tracker process owns capture and history. Desktop-local screen-observation operation schemas in `apps/desktop/src/shared/contracts.ts` are shared by renderer IPC and tracker RPC; IPC and RPC declarations explicitly bind those shared schemas to their transports. Adapters own channel names, encoding, and validation; forwarding methods remain explicit, and tracker-only shutdown stays outside the renderer contract. Electron IPC and OS integrations stay in desktop; desktop-local contracts do not belong in the backend protocol package. [Desktop guide](../apps/desktop/README.md), [ADR-0007](adr/0007-separate-capture-intent-from-history-availability.md).
+Keep runtime, evidence, and derived proposals distinct:
+
+| Name | Responsibility |
+| --- | --- |
+| **Desktop product** (`apps/desktop`) | One build and distribution package containing the application and recorder runtimes |
+| **Application runtime** (`apps/desktop/src/application`) | Interactive application: main process, preload, renderer, native integrations, and on-demand classification |
+| **Recorder** (`apps/desktop/src/recorder`) | Independent background runtime owning Screen Capture and local history access |
+| **Recorded Activity** (`packages/interface/src/platform/recorded-activity.ts`) | Browser-safe host capability for capture controls and captured history; distinct from the Workspace's Activity classification |
+| **Work Suggestions** (`apps/desktop/src/application/main/work-suggestions`) | Evidence preparation, bounded interval construction, classification validation, and reviewable proposals |
+| **Work Classifier** (`native/work-classifier.swift`, `apple-work-classifier.ts`) | Private model adapter selecting existing Project/Activity IDs or unknown; not interval construction or approval |
+
+Time Tracking owns accepted Time Entries and timers, not capture or inference. The classifier remains replaceable at the workflow's injected `classify` operation; provider-specific prompts, budgets, and process protocols stay behind that boundary.
+
+Shared interface code depends on narrow browser-safe host interfaces in `packages/interface/src/platform`. Web and desktop supply their implementations. Operations may return environment-free Effects with recovery-relevant tagged errors. The interactive application runtime lives under `apps/desktop/src/application/{main,preload,renderer,bridge}`; the first three directories name execution contexts, and `bridge` contains Electron-free IPC declarations and codecs. The application main process creates windows and owns native integrations and recorder discovery. The renderer runs the shared UI; preload exposes its application bridge through Electron IPC. The independent recorder process owns capture and history. Desktop-local recorded-activity operation schemas in `apps/desktop/src/shared/recorded-activity-contracts.ts` are shared by renderer IPC and recorder RPC; IPC and RPC declarations explicitly bind those shared schemas to their transports. Adapters own channel names, encoding, and validation; forwarding methods remain explicit, and native-only evidence reads and recorder shutdown stay outside the renderer contract. Electron IPC and OS integrations stay in the desktop product; desktop-local contracts do not belong in the backend protocol package. [Desktop guide](../apps/desktop/README.md), [ADR-0007](adr/0007-separate-capture-intent-from-history-availability.md).
+
+The Recorded Activity host interface describes capture readiness and Recorded Activity, not Screenpipe wire responses. The native recorder adapter decodes the pinned collector response and selects only app/window metadata, frame counts, estimated active time, and the range for the UI. `captureEnabled` is the saved on/off choice, distinct from runtime capture state. Retry preserves that choice; it does not enable disabled capture. Collector-specific state and response fields stay in desktop.
+
+## Local Work Suggestions
+
+The application main process owns the experimental local interval-to-suggestions workflow: native-only chronological recorder reads, deterministic candidate preparation, classification validation, and on-demand Swift classifier lifetime. Requests accept any finite, positive-length interval without a range-length cap; the review UI defaults to a selected day. The classifier alone invokes Apple's on-device Foundation Models; it is independent of the renderer and recorder/capture lifecycle. Shared interface owns domain-shaped browser-safe host contracts and ephemeral review/approval UI, not inference algorithms, prompts, process protocols, or model/provider configuration. Web composition reports the capability unsupported.
+
+Generation reads a local evidence snapshot and a selected Workspace catalog snapshot without executing Workspace Commands. Individual approval explicitly transfers only edited Time Entry fields through the existing authoritative server create mutation; raw observations, evidence identities, and model outputs are neither uploaded nor persisted. This is not a client command executor and adds no delivery queue or reconciliation path. [Desktop guide](../apps/desktop/README.md#local-work-suggestions-experimental-mac-mvp).
 
 ## Decisions
 
-- [ADR-0002: Command-side repositories and runtime-owned reads](adr/0002-command-side-repositories-and-runtime-owned-reads.md)
+- [ADR-0002: Command workflows, ports, atomic scope, and reads](adr/0002-command-side-repositories-and-runtime-owned-reads.md)
 - [ADR-0003: Defer the optimistic runtime](adr/0003-defer-optimistic-runtime-preserve-command-seam.md)
 - [ADR-0004: Commands only at intent seams](adr/0004-command-applicability-and-schema-construction-vocabulary.md)
 - [ADR-0005: Bind Workspace execution per request](adr/0005-request-scoped-workspace-execution.md)
-- [ADR-0006: Command Facades own atomic workflow scope](adr/0006-command-facades-own-atomic-workflow-scope.md)
 - [ADR-0007: Capture ownership and history availability](adr/0007-separate-capture-intent-from-history-availability.md)
 
-ADR-0004 incorporates the earlier ADR-0001. See [the decision index](adr/README.md) for change triggers.
+See [the decision index](adr/README.md) for change triggers and consolidated decision history.

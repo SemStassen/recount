@@ -1,85 +1,63 @@
-# Local work suggestions: decision models versus conventional LLMs
+# Local work suggestions: model selection and evaluation
 
-Date: 2026-10-02. Status: design interview in progress; no inference implementation or model choice approved.
+**Date:** October 2, 2026; status corrected October 6. **Question:** Can an on-device decision model or conventional language model use local text evidence to propose useful Project/Activity classifications?
 
-## Question
+**Status:** Apple Foundation Models was selected for the initial Mac MVP, and an experimental implementation now exists. Comparative accuracy, target-hardware performance, and distribution readiness remain unverified. This note retains model-selection evidence and evaluation proposals, not a pending implementation checklist. Current ownership and behavior live in [the architecture guide](../module-and-runtime-architecture.md#local-work-suggestions) and [desktop guide](../../apps/desktop/README.md#local-work-suggestions-experimental-mac-mvp); terms live in [CONTEXT.md](../../CONTEXT.md).
 
-Can a locally running decision model such as Clef produce useful retrospective Project and Activity suggestions, and is it preferable to a conventional local LLM?
+## Selected approach and constraints
 
-## Settled product direction
+- Use Apple's **on-device** Foundation Models language model first. The selection favors OS-managed deployment, not demonstrated superior accuracy. Qwen/llama.cpp and Clef-flash are later comparison candidates, not initial dependencies.
+- Prepare bounded text-evidence candidates independently of classification. Evidence, proposed work intervals, and accepted Time Entries have different semantics; a model's classification does not prove continuous human work.
+- Classify against existing Project/Activity catalogs, allowing either classification to remain unknown. Do not invent categories or force work outside the selected Workspace into its catalog.
+- Generate on demand; the review UI defaults to a selected day. Suggestions remain ephemeral and require individual review/editing before ordinary Time Entry creation. Automatic background inference, bulk acceptance, persistence, and learning from corrections are deferred.
+- Captured evidence stays on-device. Approval sends only edited Time Entry fields through the existing server workflow; evidence references, captured text, and model outputs do not accompany it. Private Cloud Compute and hosted inference are not fallbacks.
+- The initial evaluation target is a 16 GB Apple Silicon Mac, not a demonstrated supported configuration. macOS/model eligibility and readiness must be checked. Recount remains usable without observation features.
 
-- Work Suggestions propose bounded intervals of human work with inspectable evidence. They classify against existing Projects and Activities and can leave classifications unknown when evidence is insufficient.
-- Suggestions require approval before becoming recorded time. They are distinct from Time Entries.
-- A user presses a button to reconstruct a selected whole day, including periods already covered by Time Entries. Automatic background inference is deferred.
-- The proposed UI has separate columns for confirmed entries and AI suggestions.
-- Accepting suggestions must not silently replace overlapping entries; the user makes an explicit choice. Existing Time Entries may overlap.
-- The initial suggested timeline represents primary human work rather than parallel background agent or build execution. Ambiguous or unobserved time need not be assigned.
-- Captured work evidence must not leave the device for inference, preserving the existing local Recorded Activity boundary.
-- A 16 GB Apple Silicon Mac is the initial evaluation target, not a demonstrated supported configuration. Less capable devices can use Recount without observation features.
-- Compare Clef-family models with conventional local LLMs before selecting a model. Open-source availability alone does not establish usable local inference support or hardware fit.
-- The MVP uses text evidence, not screenshots. Evidence preparation, interval construction, and classification should remain separable to permit later model or modality changes without an upfront plugin framework.
-- Each generation run targets one selected Workspace; work outside that scope remains unknown rather than being forced into its Projects.
-- Favor substantial work blocks over preserving every brief switch. Exact segmentation thresholds remain undecided.
-- Favor reliable suggestions over complete coverage. Project and Activity may be independently unknown, allowing partial suggestions when only one classification is supported.
-- Manual Project descriptions/context are deferred; the initial catalog uses existing names.
-- No learning from approvals or corrections in the MVP; runs remain independent.
-- A few minutes of end-to-end day processing is acceptable, but substantially longer is not. Provide progress and cancellation; the exact performance acceptance threshold remains to be fixed.
-- Unaccepted suggestions remain in memory only. Closing the app discards them; suggestion persistence is deferred.
-- Review and acceptance are individual, not bulk. Users can correct proposed intervals and classifications before creating Time Entries.
-- Manual annotation of representative local days is acceptable but deferred; the MVP design must not imply that comparative accuracy has already been established.
+The former phased implementation plan is retired: it described work now implemented and requirements not all fulfilled. In particular, Workspace suggestion isolation, generation-error feedback, post-approval removal, and suggestion draft-switching fixes were explicitly deferred. Progress is exposed by the host capability but not consumed by the UI. Native process lifetime/cancellation, packaging, and inference quality still need real-device verification. These limitations are not resolved by this documentation cleanup.
 
-## Working MVP recommendation — awaiting overall confirmation
+## Model evidence
 
-Start with a conventional quantized local LLM as the deployment baseline, retaining Clef-flash as a classifier alternative. Keep the classification boundary narrow and domain-shaped rather than exposing provider prompts or APIs to shared UI. This recommendation is based on runtime simplicity and memory headroom, not demonstrated superior accuracy.
+### Apple Foundation Models — selected baseline
 
-1. Read chronological local text observations for a selected day. Establish access through the pinned Screenpipe integration; existing aggregate summaries alone do not establish reliable work boundaries.
-2. Prepare bounded candidate blocks using timestamps, capture gaps, and sustained context changes. Keep this preparation independent of the model; do not treat model inference as proof of elapsed human work.
-3. Classify candidate blocks against a snapshot of the selected Workspace's Project and Activity catalogs. Include explicit unknown outcomes. Compare models against identical candidates when evaluation becomes available.
-4. Decode and validate results locally: valid candidate references, catalog IDs, bounded times, and allowed unknowns. Preserve factual evidence references instead of relying on invented model explanations. Any model-assisted regrouping of blocks is a later experiment, not a settled requirement.
-5. Hold suggestions in memory and render them separately from confirmed Time Entries. Accepting one uses the existing authoritative server Time Entry workflow, transferring only explicitly approved work-record fields, not raw observations.
+[Foundation Models](https://developer.apple.com/documentation/foundationmodels) exposes the on-device Apple Intelligence language model through [SystemLanguageModel](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel), available from macOS 26. It is separate from Vision OCR. Device, region, settings, and model readiness constrain availability.
 
-Local model execution should be isolated from the UI's main thread and should not block capture. Exact process ownership and inference transport require a subsequent implementation design; no new client command executor or generic model-plugin framework is implied. Batch processing must expose progress and cancellation and must not silently truncate observations.
+[Guided generation](https://developer.apple.com/documentation/foundationmodels/generating-swift-data-structures-with-guided-generation) supports typed outputs and dynamic allowed values, fitting a Workspace catalog. [Context guidance](https://developer.apple.com/documentation/foundationmodels/managing-the-context-window) documents a 4,096-token on-device session budget. Compact evidence, instructions, output schemas, and results all consume context; do not assume a full-day prompt fits or allow silent truncation.
 
-Default regeneration behavior can replace unaccepted suggestions after successful generation, preserving the current set on failure or cancellation. This is an incidental implementation default, not a consequential domain decision.
+The OS manages model assets and updates, avoiding a separate application weight bundle but limiting application-level model-version pinning. Recount still needs a native Swift integration. Only the on-device path meets the agreed privacy boundary; OS-managed deployment is not evidence of acceptable latency or attribution accuracy.
 
-## External evidence
+### Clef and Clef-flash — decision-model challengers
 
-- [Cloudflare announcement](https://blog.cloudflare.com/clef-decision-models/): Clef uses schema-bound scoring rather than autoregressive text generation; Cloudflare reports an Apache-2.0 license, vision support, and classification benchmarks. These are vendor claims, not evidence of accuracy on Recount work histories.
-- [Clef API documentation](https://developers.cloudflare.com/workers-ai/models/clef/): Clef is a 27B model with a 65,536-token context window. Inputs include state and predefined typed questions; outputs include probabilities over allowed options. The hosted interface allows up to four embedded images. Hosted API limits do not establish the local runtime's capabilities.
-- [TypeSafe Jev announcement](https://typesafe.ai/blog/introducing-system-one-models-and-jev): describes bounded probabilistic decisions without string generation. Its schema-validity guarantee must not be interpreted as a guarantee of correct work attribution.
-- Cloudflare describes Clef-flash as based on a 9B backbone. Actual local memory, quantization compatibility, latency, and battery impact remain unverified.
+- [Cloudflare's announcement](https://blog.cloudflare.com/clef-decision-models/) describes schema-bound scoring rather than autoregressive text generation, an Apache-2.0 license, vision support, and classification benchmarks. These are vendor claims, not Recount-workload results.
+- [Hosted Clef documentation](https://developers.cloudflare.com/workers-ai/models/clef/) describes a 27B model, 65,536-token context, typed questions, probabilities over allowed options, and up to four images. Hosted limits do not establish local-loader capabilities.
+- [TypeSafe's Jev announcement](https://typesafe.ai/blog/introducing-system-one-models-and-jev) describes bounded probabilistic decisions. Schema-valid output does not guarantee correct work attribution.
+- The [official Clef-flash model card](https://huggingface.co/Cloudflare/clef-flash) documents PyTorch inference on an H200, not validated Apple Silicon support. Its 9B backbone's full-precision weights exceed 16 GB before overhead.
+- A [community Clef-flash MLX 4-bit port](https://huggingface.co/mlx-community/clef-flash-4bit) includes the custom decision head and publishes roughly 6.19 GB of weight files. Ordinary chat loaders do not execute that head. This is a plausible experiment, not measured hardware fit or official Mac support.
+- The [community Clef MLX 4-bit port](https://huggingface.co/mlx-community/clef-4bit) publishes roughly 16.31 GB of weights, leaving insufficient practical headroom on the initial target.
+- The inspected local decision loader defaulted to a 16,384-token budget including question schemas and could truncate input. Hosted context must not be assumed locally; loader behavior needs review before any adoption.
 
-### Local-runtime findings
+Artifact sizes are not peak RAM. Quantization can alter accuracy and probability calibration. No candidate was evaluated on representative Recount histories during this research.
 
-- The official [Clef-flash model card](https://huggingface.co/Cloudflare/clef-flash) documents PyTorch inference tested on an H200, not a validated Apple Silicon configuration. Published full-precision Flash weights exceed 16 GB before runtime overhead.
-- A new [community Clef-flash MLX 4-bit port](https://huggingface.co/mlx-community/clef-flash-4bit) includes the custom decision head and publishes approximately 6.19 GB of weight files. This is a plausible 16 GB experiment, not measured memory fit or official Cloudflare Mac support. Ordinary chat-generation loaders do not execute its decision head.
-- The [community Clef MLX 4-bit port](https://huggingface.co/mlx-community/clef-4bit) publishes approximately 16.31 GB of weight files, leaving insufficient practical headroom on the initial 16 GB target.
-- The inspected local decision loader defaults to a 16,384-token budget including question schema and may truncate input. Hosted context limits must not be assumed locally; oversized evidence must be rejected or explicitly partitioned rather than silently losing the day's tail.
-- [Official Qwen3-4B GGUF](https://huggingface.co/Qwen/Qwen3-4B-GGUF) provides a roughly 2.50 GB Q4_K_M baseline. [llama.cpp](https://github.com/ggml-org/llama.cpp) supports Apple Silicon acceleration and [grammar-constrained structured output](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md), subject to JSON Schema subset limitations and application validation.
-- File sizes are published artifact sizes, not peak RAM measurements. Neither candidate has been run on target hardware during this interview. Quantization may alter classification quality and probabilities.
+### Conventional local LLM — independent comparison baseline
 
-Provisional recommendation: compare a conventional 4B quantized LLM baseline with Clef-flash MLX 4-bit on the same prepared work blocks. Do not target Clef 27B initially. A full-day product operation should process bounded evidence batches, not assume one full-day prompt is safe.
+[Official Qwen3-4B GGUF](https://huggingface.co/Qwen/Qwen3-4B-GGUF) offers a roughly 2.50 GB Q4_K_M artifact. [llama.cpp](https://github.com/ggml-org/llama.cpp) supports Apple Silicon acceleration and [grammar-constrained structured output](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md), subject to JSON Schema subset limitations and application validation. This is a packaging/feasibility candidate, not a measured classification winner.
 
-## Repository constraints
+## Evaluation proposal
 
-- Project is the existing domain term; Activity is a reusable kind-of-work classification, distinct from Recorded Activity.
-- The currently inspected observation adapter retrieves aggregate activity summaries, not a complete chronological observation stream. Accurate interval reconstruction needs an evidence-access decision independent of model selection.
-- Current collection uses visual OCR; audio, keyboard capture, and clipboard capture are disabled. Representable upstream fields are not necessarily collected or requested.
-- Raw observations belong to the local OS user, independently of Recount authentication or Workspace ownership. Approval transfers derived work information into Workspace-owned Time Entries; the detailed transfer policy remains to be resolved.
-- [ADR-0007](../adr/0007-separate-capture-intent-from-history-availability.md) preserves local tracker ownership. [ADR-0003](../adr/0003-defer-optimistic-runtime-preserve-command-seam.md) gates future client command execution.
-- Screenpipe's licensing pin remains binding. No later upstream implementation is authorized by this exploration.
+Use identical local evidence snapshots, prepared candidates, and category catalogs for all adapters. Otherwise a model comparison accidentally compares different segmentation pipelines.
 
-## Evaluation proposal — not yet agreed
+| Measure | Question |
+| --- | --- |
+| Project/Activity accuracy | Are supported classifications correct, including independently unknown fields? |
+| Abstention and false attribution | Does the model leave insufficient evidence unknown rather than force complete coverage? |
+| Boundaries and gaps | Do proposed intervals avoid treating observation gaps or background execution as continuous human work? |
+| Review burden | How much correction is needed before an honest day is accepted? |
+| Resource cost | What are cold startup, full-workload latency, peak memory, and battery/capture impact? |
+| Robustness | Are malformed outputs, catalog IDs, candidate references, and token limits handled locally without data loss or egress? |
 
-Use the same evidence and category catalogs for each model. Measure classification accuracy, abstention behavior, interval boundaries, review burden, processing time, peak memory, and battery/resource impact on target hardware. A conventional LLM baseline should use constrained structured output where supported; probabilities from a decision model still require workload-specific calibration checks.
+Manual annotation is acceptable but deferred; without labels, report feasibility rather than comparative accuracy. A few minutes for day reconstruction was considered acceptable, but a numerical acceptance gate remains undecided. An LLM's self-reported confidence is not calibrated probability; decision-model probabilities also need workload-specific calibration.
 
-Separate evidence preparation and segmentation from classification so that model comparisons do not accidentally compare different input pipelines. No implementation boundary is finalized yet.
+If comparing Clef-flash later, audit/pin its custom loader and avoid executing unreviewed remote model code. Use the existing narrow classification boundary, not a generic plugin framework. More evidence modalities, segmentation thresholds, category context, and model-assisted regrouping remain experiments rather than requirements.
 
-## Open decisions
+## Evidence and policy limits
 
-- Evidence modalities, chronological access, and interval granularity.
-- Workspace scope and category context available locally.
-- Treatment of off-screen work, interruptions, idle periods, and insufficient evidence.
-- Acceptance/editing behavior, repeated generation, persistence, and evidence retention.
-- Local inference runtime feasibility and a labeled evaluation set with success criteria.
-- Runtime ownership and transport boundaries for inference and approved Time Entry creation.
+This was documentation/model-card research, not an inference benchmark or privacy audit. Remote model cards and docs can change. [ADR-0007](../adr/0007-separate-capture-intent-from-history-availability.md) owns local recorder lifetime; [ADR-0003](../adr/0003-defer-optimistic-runtime-preserve-command-seam.md) still gates client command execution. The Screenpipe licensing pin remains binding, and paused-history access remains separately deferred. Neither this research nor its consolidation authorizes new dependencies, cloud fallbacks, or reopening deferred UI work.

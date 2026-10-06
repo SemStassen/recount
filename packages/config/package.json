@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./base.tsconfig.json": "./src/base.tsconfig.json",
+    "./browser.tsconfig.json": "./src/browser.tsconfig.json",
     "./react.tsconfig.json": "./src/react.tsconfig.json"
   }
 }

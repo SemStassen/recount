@@ -7,3 +7,5 @@ Start with [client.ts](src/client.ts), [schema](src/schema/index.ts), and [PGlit
 The [manifest](package.json) owns migration commands and their environment-file setup. Generate migrations through `vp run @recount/db#db:generate`; inspect the generated result. Apply migrations deliberately to the intended database. Generated snapshots and migration metadata remain generator-owned.
 
 [Runtime integration tests](../runtime-server/tests) verify repositories and workflows with database adapters. This package has no separate test command. Run the relevant runtime tests and `vp check`; full verification is `vp run ready`.
+
+The PGlite helper creates a fresh scoped database and applies migrations for each provided test layer. Runtime-server runs test files serially to reduce simultaneous engine setup without changing isolation or timeouts. Keep actual database coverage; measure startup/migration cost before adding shared databases, reset machinery, or snapshots. An outer rollback transaction is not automatically equivalent when commands own transactions.
