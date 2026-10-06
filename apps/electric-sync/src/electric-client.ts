@@ -1,5 +1,5 @@
 import { ELECTRIC_PROTOCOL_QUERY_PARAMS } from "@electric-sql/client";
-import { WorkspaceActor } from "@recount/kernel";
+import { HttpUrlString, WorkspaceActor } from "@recount/kernel";
 import { Config, Context, Duration, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/unstable/http";
 
@@ -7,7 +7,7 @@ import { getShape } from "./shapes/registry.ts";
 import type { ShapeName } from "./shapes/registry.ts";
 
 const ElectricConfig = Config.all({
-  electricUrl: Config.string("ELECTRIC_URL"),
+  electricUrl: Config.schema(HttpUrlString, "ELECTRIC_URL"),
 });
 
 const UPSTREAM_SNAPSHOT_TIMEOUT = Duration.seconds(30);

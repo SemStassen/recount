@@ -16,7 +16,7 @@ Recount records work performed by people within shared workspaces.
 
 **Recorded Activity**: Previously collected on-screen activity belonging to the local OS user on this device, independent of a Recount User, Session, or Workspace. It stays local and supports review and reconstruction of work.
 
-**Capture Preference**: The enabled or paused setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses intent rather than whether capture is currently running.
+**Capture Enabled**: The on/off setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses whether capture is wanted rather than whether capture is currently running.
 
 **Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. In the minimum product, only its owning Workspace Member may access or discover that work. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 

@@ -45,5 +45,8 @@
     "zero": {
       "repository": "https://github.com/rocicorp/mono",
     },
+    "plane": {
+      "repository": "https://github.com/makeplane/plane",
+    },
   },
 }

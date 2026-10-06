@@ -1,12 +1,11 @@
-import { NodeServices } from "@effect/platform-node";
+import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem, Path } from "effect";
 import { ChildProcess } from "effect/unstable/process";
 
 import {
   buildStamp,
-  buildStampPath,
   executableName,
-  executablePath,
+  screenpipePaths,
   snapshotRevision,
   upstreamRevision,
 } from "./config.ts";
@@ -71,6 +70,7 @@ const verifyProvenance = (sourceDirectory: string, path: Path.Path) =>
 const build = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const { executablePath, buildStampPath } = yield* screenpipePaths;
 
   if (
     (yield* fileSystem.exists(executablePath)) &&
@@ -121,6 +121,6 @@ const build = Effect.gen(function* () {
   );
 });
 
-await Effect.runPromise(
+NodeRuntime.runMain(
   Effect.scoped(build).pipe(Effect.provide(NodeServices.layer))
 );

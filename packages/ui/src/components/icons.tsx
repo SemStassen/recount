@@ -9,6 +9,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   Clock01Icon,
+  CursorMagicSelection01Icon,
   Delete02Icon,
   PauseIcon,
   Moon01Icon,
@@ -55,6 +56,9 @@ export const Icons = {
   Clock: (props) => <Icon {...props} icon={Clock01Icon} />,
   Close: (props) => <Icon {...props} icon={XIcon} />,
   Computer: (props) => <Icon {...props} icon={ComputerIcon} />,
+  CursorMagicSelect: (props) => (
+    <Icon {...props} icon={CursorMagicSelection01Icon} />
+  ),
   Delete: (props) => <Icon {...props} icon={Delete02Icon} />,
   Logo: (props) => <Icon {...props} icon={ToyBrickIcon} />,
   Moon: (props) => <Icon {...props} icon={Moon01Icon} />,

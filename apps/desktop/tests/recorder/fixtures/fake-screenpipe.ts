@@ -1,0 +1,111 @@
+#!/usr/bin/env bun
+
+import { createServer } from "node:http";
+
+import {
+  NodeHttpServer,
+  NodeRuntime,
+  NodeServices,
+} from "@effect/platform-node";
+import { Effect, FileSystem, Layer, Path } from "effect";
+import {
+  HttpServer,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/unstable/http";
+
+import { encodedRecordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
+
+const args = process.argv.slice(2);
+
+const port = Number(args[args.indexOf("--port") + 1]);
+
+const dataDirectory = args[args.indexOf("--data-dir") + 1];
+
+const mode = process.env.FAKE_SCREENPIPE_MODE ?? "healthy";
+
+const parentPid = process.ppid;
+
+// A timed-out test runner cannot run Effect finalizers. Do not leave its fake
+// sidecar alive indefinitely and exhaust the host's process table.
+const parentWatch = setInterval(() => {
+  try {
+    process.kill(parentPid, 0);
+  } catch {
+    process.exit(1);
+  }
+}, 1000);
+
+parentWatch.unref();
+
+if (mode === "exit") {
+  process.exit(1);
+}
+
+if (mode === "stubborn") {
+  process.on("SIGTERM", () => {
+    // Intentionally ignore graceful termination to exercise forced cleanup.
+  });
+}
+
+const activitySummary = {
+  apps: [],
+  audio_summary: { segment_count: 0, speakers: [], top_transcriptions: [] },
+  data_status: "complete",
+  edited_files: [],
+  key_texts: [],
+  query_status: "complete",
+  time_range: encodedRecordedActivityQuery,
+  total_active_minutes: 0,
+  total_frames: 0,
+  windows: [],
+};
+
+const app = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+
+  if (
+    request.headers.authorization !== `Bearer ${process.env.SCREENPIPE_API_KEY}`
+  ) {
+    return HttpServerResponse.empty({ status: 401 });
+  }
+
+  if (mode === "unhealthy") {
+    return HttpServerResponse.empty({ status: 503 });
+  }
+
+  return HttpServerResponse.jsonUnsafe(
+    request.url.startsWith("/activity-summary") ? activitySummary : {}
+  );
+});
+
+const program = Effect.gen(function* () {
+  const path = yield* Path.Path;
+
+  const startsPath =
+    process.env.FAKE_SCREENPIPE_STARTS_PATH ??
+    (process.env.FAKE_SCREENPIPE_MODE === undefined &&
+    dataDirectory !== undefined
+      ? path.join(dataDirectory, "..", "collector-starts.txt")
+      : undefined);
+
+  if (startsPath !== undefined) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    yield* fileSystem.writeFileString(startsPath, `${process.pid}\n`, {
+      flag: "a",
+    });
+  }
+
+  yield* HttpServer.serveEffect(app);
+  yield* Effect.never;
+}).pipe(
+  Effect.scoped,
+  Effect.provide(
+    Layer.merge(
+      NodeServices.layer,
+      NodeHttpServer.layer(createServer, { host: "127.0.0.1", port })
+    )
+  )
+);
+
+NodeRuntime.runMain(program);

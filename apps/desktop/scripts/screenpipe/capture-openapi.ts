@@ -1,4 +1,8 @@
-import { NodeServices, NodeSocketServer } from "@effect/platform-node";
+import {
+  NodeRuntime,
+  NodeServices,
+  NodeSocketServer,
+} from "@effect/platform-node";
 import { generateUUID } from "@recount/kernel";
 import { Effect, FileSystem, Path, Predicate, Schedule, Schema } from "effect";
 import {
@@ -8,13 +12,7 @@ import {
 } from "effect/unstable/http";
 import { ChildProcess } from "effect/unstable/process";
 
-import {
-  buildStamp,
-  buildStampPath,
-  executablePath,
-  snapshotRevision,
-  specPath,
-} from "./config.ts";
+import { buildStamp, screenpipePaths, snapshotRevision } from "./config.ts";
 
 const reservePort = Effect.scoped(
   Effect.gen(function* () {
@@ -34,6 +32,7 @@ const reservePort = Effect.scoped(
 const captureOpenapi = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const { executablePath, buildStampPath, specPath } = yield* screenpipePaths;
   const stamp = yield* fileSystem.readFileString(buildStampPath);
 
   if (stamp !== buildStamp) {
@@ -114,7 +113,7 @@ const captureOpenapi = Effect.gen(function* () {
   yield* Effect.log(`Captured Screenpipe OpenAPI at ${specPath}.`);
 });
 
-await Effect.runPromise(
+NodeRuntime.runMain(
   Effect.scoped(captureOpenapi).pipe(
     Effect.provide(NodeServices.layer),
     Effect.provide(FetchHttpClient.layer)

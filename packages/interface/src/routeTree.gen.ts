@@ -27,8 +27,8 @@ import { Route as AppReadyWorkspaceSlugActivitiesActivityIdIndexRouteImport } fr
 import { Route as AppReadyWorkspaceSlugClientsClientIdIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/clients/$clientId/index.tsx'
 import { Route as AppReadyWorkspaceSlugProjectsProjectIdIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/projects/$projectId/index.tsx'
 import { Route as AppReadyWorkspaceSlugSettingsIntegrationsIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/integrations/index.tsx'
-import { Route as AppReadyWorkspaceSlugSettingsObservationIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/observation/index.tsx'
 import { Route as AppReadyWorkspaceSlugSettingsPreferencesIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/preferences/index.tsx'
+import { Route as AppReadyWorkspaceSlugSettingsRecorderIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/recorder/index.tsx'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -128,16 +128,16 @@ const AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute =
     path: '/settings/integrations/',
     getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
   } as any)
-const AppReadyWorkspaceSlugSettingsObservationIndexRoute =
-  AppReadyWorkspaceSlugSettingsObservationIndexRouteImport.update({
-    id: '/settings/observation/',
-    path: '/settings/observation/',
-    getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
-  } as any)
 const AppReadyWorkspaceSlugSettingsPreferencesIndexRoute =
   AppReadyWorkspaceSlugSettingsPreferencesIndexRouteImport.update({
     id: '/settings/preferences/',
     path: '/settings/preferences/',
+    getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
+  } as any)
+const AppReadyWorkspaceSlugSettingsRecorderIndexRoute =
+  AppReadyWorkspaceSlugSettingsRecorderIndexRouteImport.update({
+    id: '/settings/recorder/',
+    path: '/settings/recorder/',
     getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
   } as any)
 
@@ -157,8 +157,8 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/clients/$clientId/': typeof AppReadyWorkspaceSlugClientsClientIdIndexRoute
   '/$workspaceSlug/projects/$projectId/': typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
   '/$workspaceSlug/settings/integrations/': typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
-  '/$workspaceSlug/settings/observation/': typeof AppReadyWorkspaceSlugSettingsObservationIndexRoute
   '/$workspaceSlug/settings/preferences/': typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  '/$workspaceSlug/settings/recorder/': typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppReadyIndexRoute
@@ -175,8 +175,8 @@ export interface FileRoutesByTo {
   '/$workspaceSlug/clients/$clientId': typeof AppReadyWorkspaceSlugClientsClientIdIndexRoute
   '/$workspaceSlug/projects/$projectId': typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
   '/$workspaceSlug/settings/integrations': typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
-  '/$workspaceSlug/settings/observation': typeof AppReadyWorkspaceSlugSettingsObservationIndexRoute
   '/$workspaceSlug/settings/preferences': typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  '/$workspaceSlug/settings/recorder': typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -198,8 +198,8 @@ export interface FileRoutesById {
   '/_app/_ready/$workspaceSlug/clients/$clientId/': typeof AppReadyWorkspaceSlugClientsClientIdIndexRoute
   '/_app/_ready/$workspaceSlug/projects/$projectId/': typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
   '/_app/_ready/$workspaceSlug/settings/integrations/': typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
-  '/_app/_ready/$workspaceSlug/settings/observation/': typeof AppReadyWorkspaceSlugSettingsObservationIndexRoute
   '/_app/_ready/$workspaceSlug/settings/preferences/': typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  '/_app/_ready/$workspaceSlug/settings/recorder/': typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -219,8 +219,8 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/clients/$clientId/'
     | '/$workspaceSlug/projects/$projectId/'
     | '/$workspaceSlug/settings/integrations/'
-    | '/$workspaceSlug/settings/observation/'
     | '/$workspaceSlug/settings/preferences/'
+    | '/$workspaceSlug/settings/recorder/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -237,8 +237,8 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/clients/$clientId'
     | '/$workspaceSlug/projects/$projectId'
     | '/$workspaceSlug/settings/integrations'
-    | '/$workspaceSlug/settings/observation'
     | '/$workspaceSlug/settings/preferences'
+    | '/$workspaceSlug/settings/recorder'
   id:
     | '__root__'
     | '/_app'
@@ -259,8 +259,8 @@ export interface FileRouteTypes {
     | '/_app/_ready/$workspaceSlug/clients/$clientId/'
     | '/_app/_ready/$workspaceSlug/projects/$projectId/'
     | '/_app/_ready/$workspaceSlug/settings/integrations/'
-    | '/_app/_ready/$workspaceSlug/settings/observation/'
     | '/_app/_ready/$workspaceSlug/settings/preferences/'
+    | '/_app/_ready/$workspaceSlug/settings/recorder/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -396,18 +396,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRouteImport
       parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
     }
-    '/_app/_ready/$workspaceSlug/settings/observation/': {
-      id: '/_app/_ready/$workspaceSlug/settings/observation/'
-      path: '/settings/observation'
-      fullPath: '/$workspaceSlug/settings/observation/'
-      preLoaderRoute: typeof AppReadyWorkspaceSlugSettingsObservationIndexRouteImport
-      parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
-    }
     '/_app/_ready/$workspaceSlug/settings/preferences/': {
       id: '/_app/_ready/$workspaceSlug/settings/preferences/'
       path: '/settings/preferences'
       fullPath: '/$workspaceSlug/settings/preferences/'
       preLoaderRoute: typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRouteImport
+      parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
+    }
+    '/_app/_ready/$workspaceSlug/settings/recorder/': {
+      id: '/_app/_ready/$workspaceSlug/settings/recorder/'
+      path: '/settings/recorder'
+      fullPath: '/$workspaceSlug/settings/recorder/'
+      preLoaderRoute: typeof AppReadyWorkspaceSlugSettingsRecorderIndexRouteImport
       parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
     }
   }
@@ -423,8 +423,8 @@ interface AppReadyWorkspaceSlugRouteRouteChildren {
   AppReadyWorkspaceSlugClientsClientIdIndexRoute: typeof AppReadyWorkspaceSlugClientsClientIdIndexRoute
   AppReadyWorkspaceSlugProjectsProjectIdIndexRoute: typeof AppReadyWorkspaceSlugProjectsProjectIdIndexRoute
   AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute: typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
-  AppReadyWorkspaceSlugSettingsObservationIndexRoute: typeof AppReadyWorkspaceSlugSettingsObservationIndexRoute
   AppReadyWorkspaceSlugSettingsPreferencesIndexRoute: typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  AppReadyWorkspaceSlugSettingsRecorderIndexRoute: typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
 }
 
 const AppReadyWorkspaceSlugRouteRouteChildren: AppReadyWorkspaceSlugRouteRouteChildren =
@@ -446,10 +446,10 @@ const AppReadyWorkspaceSlugRouteRouteChildren: AppReadyWorkspaceSlugRouteRouteCh
       AppReadyWorkspaceSlugProjectsProjectIdIndexRoute,
     AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute:
       AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute,
-    AppReadyWorkspaceSlugSettingsObservationIndexRoute:
-      AppReadyWorkspaceSlugSettingsObservationIndexRoute,
     AppReadyWorkspaceSlugSettingsPreferencesIndexRoute:
       AppReadyWorkspaceSlugSettingsPreferencesIndexRoute,
+    AppReadyWorkspaceSlugSettingsRecorderIndexRoute:
+      AppReadyWorkspaceSlugSettingsRecorderIndexRoute,
   }
 
 const AppReadyWorkspaceSlugRouteRouteWithChildren =

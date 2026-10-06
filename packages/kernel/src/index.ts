@@ -12,6 +12,13 @@ export { AuthorizationError } from "./policy.ts";
 
 export * from "./ids.ts";
 
-export { Email, Slug, HexColor, WorkspaceRole } from "./primitives.ts";
+export {
+  Email,
+  Slug,
+  HexColor,
+  WorkspaceRole,
+  HttpUrlString,
+  HttpUrlFromString,
+} from "./primitives.ts";
 
 export { generateUUID } from "./utils.ts";

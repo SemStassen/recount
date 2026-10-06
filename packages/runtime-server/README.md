@@ -11,7 +11,7 @@
 
 The backend supplies a trusted actor after authentication and membership resolution. Workspace-bound repositories retain that verified partition in their predicates. Per-request execution Layers reuse application-scoped infrastructure; they do not recreate pools or accept command-provided Workspace authority. [ADR-0005](../../docs/adr/0005-request-scoped-workspace-execution.md).
 
-Shared command workflows own their atomic scope via `Transaction`; the [server adapter](src/shared) supplies concrete guarantees. SQL isolation/locking is not a requirement to put SQL into the module. A future client adapter must define suitable semantics before reuse. [Architecture](../../docs/module-and-runtime-architecture.md), [ADR-0006](../../docs/adr/0006-command-facades-own-atomic-workflow-scope.md).
+Shared command workflows own their atomic scope via `Transaction`; the [server adapter](src/shared) supplies concrete guarantees. SQL isolation/locking is not a requirement to put SQL into the module. A future client adapter must define suitable semantics before reuse. [Architecture](../../docs/module-and-runtime-architecture.md), [ADR-0002](../../docs/adr/0002-command-side-repositories-and-runtime-owned-reads.md).
 
 ## Verification
 

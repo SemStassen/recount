@@ -28,7 +28,7 @@
     "./modules/workspace-member": "./src/modules/workspace-member/index.ts"
   },
   "scripts": {
-    "test": "vp test run"
+    "test": "vp test run --no-file-parallelism"
   },
   "dependencies": {
     "@linear/sdk": "^92.0.0",

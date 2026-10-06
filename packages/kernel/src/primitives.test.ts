@@ -1,7 +1,42 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Schema } from "effect";
 
-import { HexColor, Slug } from "./primitives.ts";
+import {
+  HexColor,
+  HttpUrlFromString,
+  HttpUrlString,
+  Slug,
+} from "./primitives.ts";
+
+describe("HTTP URL schemas", () => {
+  it.each(["http://localhost:3001", "https://example.com/api"])(
+    "preserves the string and decodes a URL for %s",
+    (value) => {
+      assert.strictEqual(Schema.decodeUnknownSync(HttpUrlString)(value), value);
+      assert.deepStrictEqual(
+        Schema.decodeUnknownSync(HttpUrlFromString)(value),
+        new URL(value)
+      );
+    }
+  );
+
+  it.each([
+    "",
+    "localhost:3001",
+    "/api",
+    "https://",
+    "ftp://example.com",
+    "file:///tmp/app",
+    "mailto:user@example.com",
+  ])("rejects %s in both schemas", (value) => {
+    assert.throws(() => {
+      Schema.decodeUnknownSync(HttpUrlString)(value);
+    });
+    assert.throws(() => {
+      Schema.decodeUnknownSync(HttpUrlFromString)(value);
+    });
+  });
+});
 
 const decodeSlug = Schema.decodeUnknownSync(Slug);
 

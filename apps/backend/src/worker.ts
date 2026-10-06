@@ -1,4 +1,5 @@
 import { Database, DatabaseTransactionLayer, PgPool } from "@recount/db";
+import { HttpUrlString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer, Path } from "effect";
@@ -36,7 +37,7 @@ export default BackendWorker.make(
 
     yield* Config.all({
       BETTER_AUTH_SECRET: Config.redacted("BETTER_AUTH_SECRET"),
-      BETTER_AUTH_URL: Config.string("BETTER_AUTH_URL"),
+      BETTER_AUTH_URL: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
     });
 
     const DatabaseLayer = Database.layer.pipe(
