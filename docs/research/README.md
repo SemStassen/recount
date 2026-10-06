@@ -10,7 +10,5 @@ Keep research here only for an unresolved product decision, model evaluation, or
 | [Time-tracking and planning discovery](time-tracking-resource-planning-gripes-2026-09.md) | Customer pain and counterexamples to proposed differentiation | Target segment and product validation, not an accepted roadmap |
 | [Resource-planning evidence register](resource-planning-complaints-2026-09.md) | Source-specific qualifications supporting the discovery report | Historical/adjacent-segment evidence, not prevalence or market-size estimates |
 | [Pinned Screenpipe pause/history findings](screenpipe-pause-and-history.md) | Source-verified limits and alternatives for paused-history access | History separation remains deferred; the licensing pin is binding |
-| [Base UI toast patterns](base-ui-toast-patterns-2026-10.md) | Official API and shipped-source findings for typed toast authoring | Simplify the toast wrapper and use a documented progress integration |
-| [Toast API comparison](toast-api-comparison-2026-10.md) | Sonner, react-hot-toast, Chakra/Ark, and Base UI authoring contracts | Replace speculative metadata generics with a minimal strict Base UI hook |
 
 The October 6 cleanup retired completed engineering comparisons, implementation plans, and duplicate calendar investigations rather than maintaining an archive beside current guides. Lasting guidance belongs in the frontend, architecture, database, and desktop guides. See [maintenance rules](../documentation.md) before adding another note.
