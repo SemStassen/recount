@@ -34,16 +34,17 @@ const searchPage = Schema.Struct({
   }),
 });
 
-export const evidenceLimits = {
-  pageSize: 500,
-  records: 100_000,
-  bytes: 50_000_000,
-};
+const maxPageSize = 10_000;
+
+const maxEvidenceBytes = 250_000_000;
 
 /** Offset pagination has no snapshot token. Two identical complete reads or no result. */
 export const readRecordedActivityEvidence = (
   query: RecordedActivityEvidenceQuery,
-  fetchPage: (offset: number) => Effect.Effect<unknown, ScreenpipeError>
+  fetchPage: (page: {
+    readonly offset: number;
+    readonly limit: number;
+  }) => Effect.Effect<unknown, ScreenpipeError>
 ) =>
   Effect.gen(function* () {
     if (
@@ -61,10 +62,11 @@ export const readRecordedActivityEvidence = (
       let expected: number | undefined;
       let offset = 0;
       let bytes = 0;
+      const encoder = new TextEncoder();
 
       while (true) {
         const page = yield* Schema.decodeUnknownEffect(searchPage)(
-          yield* fetchPage(offset)
+          yield* fetchPage({ offset, limit: maxPageSize })
         ).pipe(
           Effect.mapError(
             () => new RecordedActivityEvidenceError({ reason: "invalidResult" })
@@ -73,7 +75,7 @@ export const readRecordedActivityEvidence = (
 
         if (
           page.pagination.offset !== offset ||
-          page.pagination.limit !== evidenceLimits.pageSize ||
+          page.pagination.limit !== maxPageSize ||
           (expected !== undefined && expected !== page.pagination.total)
         ) {
           return yield* new RecordedActivityEvidenceError({
@@ -83,14 +85,8 @@ export const readRecordedActivityEvidence = (
 
         expected = page.pagination.total;
 
-        if (expected > evidenceLimits.records) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "limitExceeded",
-          });
-        }
-
         if (
-          page.data.length > evidenceLimits.pageSize ||
+          page.data.length > maxPageSize ||
           offset + page.data.length > expected ||
           (page.data.length === 0 && offset < expected)
         ) {
@@ -125,9 +121,10 @@ export const readRecordedActivityEvidence = (
             });
           }
 
-          bytes += new TextEncoder().encode(JSON.stringify(observation)).length;
+          // Serialized evidence is a budget proxy, not a hard peak-memory cap.
+          bytes += encoder.encode(JSON.stringify(observation)).length;
 
-          if (bytes > evidenceLimits.bytes) {
+          if (bytes > maxEvidenceBytes) {
             return yield* new RecordedActivityEvidenceError({
               reason: "limitExceeded",
             });

@@ -1,4 +1,12 @@
-import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
+import {
+  Context,
+  Duration,
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Schema,
+} from "effect";
 import { HttpClient, HttpClientRequest } from "effect/unstable/http";
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
 import type { Rpc, RpcGroup, RpcClientError } from "effect/unstable/rpc";
@@ -56,7 +64,8 @@ export class RecorderConnection extends Context.Service<
               RecorderProcedures,
               RpcClientError.RpcClientError
             >
-          ) => Effect.Effect<A, E | RpcClientError.RpcClientError>
+          ) => Effect.Effect<A, E | RpcClientError.RpcClientError>,
+          timeout: Duration.Input = "45 seconds"
         ) =>
           Effect.gen(function* () {
             const descriptor = yield* readDescriptor(
@@ -93,8 +102,7 @@ export class RecorderConnection extends Context.Service<
               Effect.scoped
             );
           }).pipe(
-            // Allow Screenpipe's 30-second startup window and child cleanup to finish.
-            Effect.timeout("45 seconds"),
+            Effect.timeout(timeout),
             Effect.catchTag(["RpcClientError", "TimeoutError"], (cause) =>
               Effect.fail(new RecorderTransportError({ cause }))
             )
@@ -102,7 +110,12 @@ export class RecorderConnection extends Context.Service<
 
         return RecorderConnection.of({
           getRecordedActivityEvidence: (payload) =>
-            withClient((rpc) => rpc.getRecordedActivityEvidence(payload)),
+            // Complete evidence reads paginate twice to verify a stable snapshot.
+            // Do not impose the short capture-control deadline on bulk history.
+            withClient(
+              (rpc) => rpc.getRecordedActivityEvidence(payload),
+              Duration.infinity
+            ),
           getCaptureStatus: () => withClient((rpc) => rpc.getCaptureStatus()),
           setCaptureEnabled: (payload) =>
             withClient((rpc) => rpc.setCaptureEnabled(payload)),

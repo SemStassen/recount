@@ -63,18 +63,9 @@ export class WorkSuggestionHost extends Context.Service<
                 total: 0,
               };
 
-              const operation = adapter
-                .generate(request, (value) => {
-                  progress = value;
-                })
-                .pipe(
-                  Effect.timeout("5 minutes"),
-                  Effect.mapError((error) =>
-                    error instanceof WorkSuggestionError
-                      ? error
-                      : new WorkSuggestionError({ reason: "failed" })
-                  )
-                );
+              const operation = adapter.generate(request, (value) => {
+                progress = value;
+              });
 
               const fiber = yield* operation.pipe(
                 Effect.interruptible,

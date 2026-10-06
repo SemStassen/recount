@@ -16,10 +16,7 @@ import {
 } from "./activity-summary.ts";
 import { ScreenpipeError } from "./errors.ts";
 import type { paths } from "./generated/api.gen.ts";
-import {
-  readRecordedActivityEvidence,
-  evidenceLimits,
-} from "./recorded-activity-evidence.ts";
+import { readRecordedActivityEvidence } from "./recorded-activity-evidence.ts";
 import type { ScreenpipeActivitySummaryQuery } from "./schema.ts";
 
 interface ScreenpipeClientShape {
@@ -50,7 +47,7 @@ export class ScreenpipeClient extends Context.Service<
 
         return ScreenpipeClient.of({
           getRecordedActivityEvidence: (query) =>
-            readRecordedActivityEvidence(query, (offset) =>
+            readRecordedActivityEvidence(query, ({ offset, limit }) =>
               Effect.gen(function* () {
                 const start = yield* Effect.try(() =>
                   DateTime.makeUnsafe(query.start)
@@ -68,7 +65,7 @@ export class ScreenpipeClient extends Context.Service<
                   end_time: DateTime.formatIso(end),
                   include_cloud: false,
                   include_frames: false,
-                  limit: evidenceLimits.pageSize,
+                  limit,
                   offset,
                 };
 
