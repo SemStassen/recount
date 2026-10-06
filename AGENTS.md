@@ -1,5 +1,7 @@
 # Recount Agent Notes
 
+Recount is pre-release with no installed users. Prefer clean replacements over backward-compatibility aliases or migrations unless explicitly requested.
+
 ## Screenpipe licensing constraint
 
 Recount currently uses Screenpipe code from the final MIT-licensed core revision:

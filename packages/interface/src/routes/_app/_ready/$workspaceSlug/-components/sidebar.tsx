@@ -10,7 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 
-import { Timer } from "./timer.tsx";
+import { TimerControls } from "./timer-controls.tsx";
 
 interface SidebarGroupProps extends React.ComponentProps<"div"> {
   label: string;
@@ -18,7 +18,7 @@ interface SidebarGroupProps extends React.ComponentProps<"div"> {
 
 function SidebarGroup({ children, label, ...props }: SidebarGroupProps) {
   return (
-    <div {...props} {...stylex.props(styles.group)}>
+    <div {...props}>
       <div {...stylex.props(styles.groupLabel)}>{label}</div>
       <SidebarMenu>{children}</SidebarMenu>
     </div>
@@ -26,7 +26,7 @@ function SidebarGroup({ children, label, ...props }: SidebarGroupProps) {
 }
 
 function SidebarMenu(props: React.ComponentProps<"ul">) {
-  return <ul {...props} {...stylex.props(styles.menu)} />;
+  return <ul {...props} />;
 }
 
 function SidebarMenuItem(props: React.ComponentProps<"li">) {
@@ -71,9 +71,9 @@ const NAV_ITEM_GROUPS: Array<{
         to: "/$workspaceSlug/settings/preferences",
       },
       {
-        label: "Observe",
+        label: "Recorder",
         from: "/$workspaceSlug",
-        to: "/$workspaceSlug/settings/observation",
+        to: "/$workspaceSlug/settings/recorder",
       },
       {
         label: "Integrations",
@@ -110,7 +110,7 @@ export function Sidebar() {
         </nav>
       </div>
       <div {...stylex.props(styles.footer)}>
-        <Timer />
+        <TimerControls />
       </div>
     </aside>
   );
@@ -127,7 +127,6 @@ const styles = stylex.create({
   header: {
     alignItems: "center",
     display: "flex",
-    flexDirection: "row",
     justifyContent: "space-between",
   },
   headerTitle: {
@@ -142,17 +141,9 @@ const styles = stylex.create({
   main: {
     flexGrow: 1,
   },
-  group: {
-    display: "flex",
-    flexDirection: "column",
-  },
   groupLabel: {
     color: colorVars.mutedForeground,
     fontSize: fontSizeVars.sm,
-  },
-  menu: {
-    display: "flex",
-    flexDirection: "column",
   },
   menuItemLink: {
     justifyContent: "start",

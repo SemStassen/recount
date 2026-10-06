@@ -1,13 +1,23 @@
 export type { AppPlatform } from "./app-platform.tsx";
 
 export {
-  ScreenObservationFailedError,
+  RecordedActivityFailedError,
   ScreenRecordingPermissionRequiredError,
-  ScreenObservationHistoryUnavailableError,
-  CapturePreference,
-  ScreenObservationStatus,
-  ActivitySummaryQuery,
-  ActivitySummary,
-} from "./screen-observation.ts";
+  RecordedActivityHistoryUnavailableError,
+  RecordedActivityStatus,
+  RecordedActivitySummaryQuery,
+  RecordedActivitySummary,
+} from "./recorded-activity.ts";
 
-export type { ScreenObservation } from "./screen-observation.ts";
+export type { RecordedActivity } from "./recorded-activity.ts";
+
+export {
+  WorkEvidence,
+  WorkSuggestion,
+  WorkSuggestionRequest,
+  WorkSuggestionResult,
+  WorkSuggestionError,
+  WorkSuggestionProgress,
+} from "./work-suggestions.ts";
+
+export type { WorkSuggestions } from "./work-suggestions.ts";

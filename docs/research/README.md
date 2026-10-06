@@ -1,18 +1,14 @@
 # Retained research
 
-These notes preserve dated evidence and unresolved proposals. [CONTEXT.md](../../CONTEXT.md), [the architecture guide](../module-and-runtime-architecture.md), and [active ADRs](../adr/README.md) define current vocabulary and implementation policy. A research recommendation alone does not authorize a dependency upgrade, domain change, or deferred runtime.
+Keep research here only for an unresolved product decision, model evaluation, or integration constraint. Current vocabulary and implementation policy live in [CONTEXT.md](../../CONTEXT.md), [the architecture guide](../module-and-runtime-architecture.md), and [active ADRs](../adr/README.md). Research is not a roadmap or permission to change dependencies, domain rules, or deferred behavior.
 
-| Note | Why retained | Status |
+| Note | Why retained | Still unresolved |
 | --- | --- | --- |
-| [Local work suggestions](local-work-suggestions-2026-10.md) | Product interview and primary-source evidence for local decision models versus conventional LLMs | Interview in progress; no model or implementation approved |
-| [Electron window security](electron-window-security.md) | Official guidance and real desktop-app examples for navigation, dev origins, external links, and permissions | Dated comparison; recommendations are not a full security audit |
-| [Tauri app code organization](tauri-app-code-organization-2026-10.md) | Source examples for desktop window ownership, platform interfaces, IPC grouping, and module size | Dated comparative research; suggestions are not adopted policy |
-| [Parallel human and AI work](parallel-ai-work-and-time-accounting.md) | Human elapsed time, overlapping contexts, agent execution, and result review have different semantics | Product proposal; reporting, agent connectors, and allocation rules remain undecided/unimplemented |
-| [Activities and Linear issue links](project-work-types-and-linear-issues.md) | Integration cardinalities, source identity, and historical assignment rationale | Dated proposal; the glossary defines current Activity vocabulary. The parallel-AI follow-up revisits overlap totals and multiplicity |
-| [Time-tracking and planning gripes](time-tracking-resource-planning-gripes-2026-09.md) | Evidence for product discovery and counterexamples to proposed differentiation | Discovery evidence; not a roadmap or validated market-size claim |
-| [Resource-planning evidence register](resource-planning-complaints-2026-09.md) | Source-specific qualifications behind the broader discovery report | Supporting evidence, including historical/adjacent-segment cases |
-| [API constraint evolution](api-constraint-evolution.md) | Compatibility questions around changing constraints and representing historical entities | Design options, not an adopted migration policy |
-| [Pinned Screenpipe pause/history findings](screenpipe-pause-and-history.md) | Source-verified limitations and candidates for future history access while paused | History separation remains deferred; the licensing pin is binding |
-| [Agent-navigable repository organization](agent-navigable-repository-organization.md) | Primary-source guidance and mixed empirical evidence behind this cleanup | Research retained; current maintenance policy lives in [documentation.md](../documentation.md) |
+| [Local model selection and evaluation](local-work-suggestions-2026-10.md) | Apple, conventional LLM, and decision-model evidence | Comparative accuracy, review burden, and target-hardware performance; experimental Apple implementation exists |
+| [Parallel human and AI work](parallel-ai-work-and-time-accounting.md) | Human elapsed time, overlapping contexts, agent execution, and result review have different semantics | Reporting, agent connectors, and allocation policy |
+| [Activities and Linear issue links](project-work-types-and-linear-issues.md) | External identity, integration cardinalities, and historical assignment rationale | Issue links, mappings, and project-specific classifications; current Activity vocabulary comes from the glossary |
+| [Time-tracking and planning discovery](time-tracking-resource-planning-gripes-2026-09.md) | Customer pain and counterexamples to proposed differentiation | Target segment and product validation, not an accepted roadmap |
+| [Resource-planning evidence register](resource-planning-complaints-2026-09.md) | Source-specific qualifications supporting the discovery report | Historical/adjacent-segment evidence, not prevalence or market-size estimates |
+| [Pinned Screenpipe pause/history findings](screenpipe-pause-and-history.md) | Source-verified limits and alternatives for paused-history access | History separation remains deferred; the licensing pin is binding |
 
-The October 1, 2026 cleanup retired completed implementation audits and obsolete alternatives. Their lasting guidance now lives in the architecture and frontend guides, package READMEs, time-zone guide, and desktop guide. Historical investigations remain recoverable in Git. Follow [maintenance rules](../documentation.md) before adding or retiring another note.
+The October 6 cleanup retired completed engineering comparisons, implementation plans, and duplicate calendar investigations rather than maintaining an archive beside current guides. Lasting guidance belongs in the frontend, architecture, database, and desktop guides. See [maintenance rules](../documentation.md) before adding another note.

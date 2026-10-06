@@ -1,46 +1,52 @@
 import nodePath from "node:path";
 
 import { NodePath } from "@effect/platform-node";
-import { Effect, Path } from "effect";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { ConfigProvider, Effect } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
-import { desktopProfileDirectory, trackerDataDirectory } from "./paths.ts";
+import { desktopProfileDirectory, recorderDataDirectory } from "./paths.ts";
 
-const path = Effect.runSync(Path.Path.pipe(Effect.provide(NodePath.layer)));
+const appData = nodePath.resolve("app-data");
+
+function directories(override?: string) {
+  return Effect.all({
+    data: recorderDataDirectory(appData),
+    application: desktopProfileDirectory(appData, "application"),
+    recorder: desktopProfileDirectory(appData, "recorder"),
+  }).pipe(
+    Effect.provide(NodePath.layer),
+    Effect.provide(
+      ConfigProvider.layer(
+        ConfigProvider.fromUnknown(
+          override === undefined ? {} : { RECOUNT_DESKTOP_DATA_DIR: override },
+          { preserveEmptyStrings: true }
+        )
+      )
+    ),
+    Effect.runSync
+  );
+}
 
 describe("desktop directories", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
+  it("uses separate default data and profile directories", () => {
+    expect(directories()).toStrictEqual({
+      data: nodePath.join(appData, "Recount"),
+      application: nodePath.join(appData, "Recount Application"),
+      recorder: nodePath.join(appData, "Recount Recorder"),
+    });
   });
 
-  it.each([undefined, ""])(
-    "uses separate default profiles when the override is %s",
-    (override) => {
-      vi.stubEnv("RECOUNT_DESKTOP_DATA_DIR", override);
-      const appData = nodePath.resolve("app-data");
-
-      expect(trackerDataDirectory(path, appData)).toBe(
-        nodePath.join(appData, "Recount")
-      );
-      expect(desktopProfileDirectory(appData, "desktop")).toBe(
-        nodePath.join(appData, "Recount Dashboard")
-      );
-      expect(desktopProfileDirectory(appData, "tracker")).toBe(
-        nodePath.join(appData, "Recount Tracker")
-      );
-    }
-  );
-
-  it("keeps existing profile names under a configured data directory", () => {
+  it("places role-specific profiles under the configured data directory", () => {
     const directory = nodePath.resolve("custom-data");
-    vi.stubEnv("RECOUNT_DESKTOP_DATA_DIR", directory);
 
-    expect(trackerDataDirectory(path, "unused")).toBe(directory);
-    expect(desktopProfileDirectory("unused", "desktop")).toBe(
-      nodePath.join(directory, "dashboard-profile")
-    );
-    expect(desktopProfileDirectory("unused", "tracker")).toBe(
-      nodePath.join(directory, "electron-profile")
-    );
+    expect(directories(directory)).toStrictEqual({
+      data: directory,
+      application: nodePath.join(directory, "application-profile"),
+      recorder: nodePath.join(directory, "recorder-profile"),
+    });
+  });
+
+  it("rejects an empty override rather than using the default", () => {
+    expect(() => directories("")).toThrow("RECOUNT_DESKTOP_DATA_DIR");
   });
 });

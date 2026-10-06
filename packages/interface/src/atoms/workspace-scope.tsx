@@ -21,7 +21,7 @@ export function WorkspaceProvider({
   return <WorkspaceContext value={workspaceId}>{children}</WorkspaceContext>;
 }
 
-function useWorkspaceId(): WorkspaceId {
+export function useWorkspaceId(): WorkspaceId {
   const workspaceId = useContext(WorkspaceContext);
 
   if (workspaceId === null) {
@@ -31,7 +31,7 @@ function useWorkspaceId(): WorkspaceId {
   return workspaceId;
 }
 
-export function useWorkspaceAtom<A extends Atom.Atom<unknown>>(
+function useWorkspaceAtom<A extends Atom.Atom<unknown>>(
   atom: WorkspaceAtom<A>
 ): A {
   return atom(useWorkspaceId());
