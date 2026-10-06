@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { motionStyles } from "../styles.stylex.ts";
 import {
   boxShadowVars,
   colorVars,
@@ -21,10 +20,13 @@ import { Spinner } from "./spinner.tsx";
 
 const styles = stylex.create({
   viewport: {
+    gap: spacingVars[2],
+    display: "flex",
+    flexDirection: "column-reverse",
     position: "fixed",
     zIndex: zIndexVars.toast,
-    bottom: "max(16px, env(safe-area-inset-bottom))",
-    right: "max(16px, env(safe-area-inset-right))",
+    bottom: spacingVars[4],
+    right: spacingVars[4],
     width: "min(360px, calc(100vw - 32px))",
   },
   root: {
@@ -34,74 +36,17 @@ const styles = stylex.create({
     borderWidth: 1,
     backgroundColor: colorVars.popover,
     boxShadow: boxShadowVars.md,
-    boxSizing: "border-box",
     color: colorVars.popoverForeground,
-    cursor: "default",
-    opacity: {
-      default: 1,
-      ":is([data-ending-style])": 0,
-      ":is([data-limited])": 0,
-    },
-    outlineColor: colorVars.ring,
-    outlineOffset: 2,
-    outlineStyle: "solid",
-    outlineWidth: {
-      default: 0,
-      ":focus-visible": 2,
-    },
-    position: "absolute",
-    transform: {
-      default:
-        "translateX(var(--toast-swipe-movement-x)) translateY(calc(var(--toast-swipe-movement-y) - var(--toast-index) * 12px - (1 - max(0, 1 - var(--toast-index) * 0.1)) * var(--toast-frontmost-height, var(--toast-height)))) scale(calc(max(0, 1 - var(--toast-index) * 0.1)))",
-      ":is([data-ending-style])": "translateY(calc(100% + 32px))",
-      ":is([data-ending-style][data-swipe-direction='down'])":
-        "translateY(calc(var(--toast-swipe-movement-y) + 100% + 32px))",
-      ":is([data-ending-style][data-swipe-direction='left'])":
-        "translateX(calc(var(--toast-swipe-movement-x) - 100% - 32px)) translateY(calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * 12px))",
-      ":is([data-ending-style][data-swipe-direction='right'])":
-        "translateX(calc(var(--toast-swipe-movement-x) + 100% + 32px)) translateY(calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * 12px))",
-      ":is([data-ending-style][data-swipe-direction='up'])":
-        "translateY(calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * 12px - 100% - 32px))",
-      ":is([data-expanded]:not([data-starting-style]):not([data-ending-style]))":
-        "translateX(var(--toast-swipe-movement-x)) translateY(calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * 12px))",
-      ":is([data-starting-style])": "translateY(calc(100% + 32px))",
-    },
-    transformOrigin: "bottom center",
-    transitionDuration: "250ms",
-    transitionProperty: "transform, opacity, height",
-    transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-    userSelect: "none",
-    zIndex: "calc(1000 - var(--toast-index))",
-    bottom: 0,
-    height: {
-      default: "var(--toast-frontmost-height, var(--toast-height))",
-      ":is([data-expanded])": "var(--toast-height)",
-    },
-    right: 0,
-    width: "100%",
-    // Keep the expanded stack hovered while crossing the gaps between toasts.
-    "::after": {
-      content: "''",
-      position: "absolute",
-      height: 13,
-      left: 0,
-      top: "100%",
-      width: "100%",
+    display: {
+      default: "block",
+      ":is([data-limited], [data-ending-style])": "none",
     },
   },
   content: {
     padding: spacingVars[3],
     gap: spacingVars[2],
-    overflow: "hidden",
     alignItems: "flex-start",
     display: "flex",
-    opacity: {
-      default: 1,
-      ":is([data-behind])": 0,
-      ":is([data-behind][data-expanded])": 1,
-    },
-    transitionDuration: "150ms",
-    transitionProperty: "opacity",
   },
   text: {
     flex: 1,
@@ -112,26 +57,20 @@ const styles = stylex.create({
     minWidth: 0,
   },
   statusIcon: {
-    alignItems: "center",
-    display: "flex",
     flexShrink: 0,
-    height: 21,
   },
   title: {
     margin: 0,
     fontSize: fontSizeVars.sm,
     fontWeight: fontWeightVars.semibold,
-    lineHeight: 1.5,
   },
   description: {
     margin: 0,
     color: colorVars.mutedForeground,
     fontSize: fontSizeVars.sm,
-    lineHeight: 1.5,
   },
   action: {
     alignSelf: "flex-start",
-    marginTop: spacingVars[2],
   },
 });
 
@@ -219,8 +158,9 @@ export type ToastProps = BaseProps<ToastPrimitive.Root.Props> & StyleXProps;
 export function Toast({ xstyle, ...props }: ToastProps) {
   return (
     <ToastPrimitive.Root
+      swipeDirection={[]}
       {...props}
-      {...stylex.props(styles.root, motionStyles.reducedMotion, xstyle)}
+      {...stylex.props(styles.root, xstyle)}
     />
   );
 }
@@ -232,7 +172,7 @@ export function ToastContent({ xstyle, ...props }: ToastContentProps) {
   return (
     <ToastPrimitive.Content
       {...props}
-      {...stylex.props(styles.content, motionStyles.reducedMotion, xstyle)}
+      {...stylex.props(styles.content, xstyle)}
     />
   );
 }
