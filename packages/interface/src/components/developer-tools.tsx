@@ -6,31 +6,24 @@ import { devtoolsEventClient } from "@tanstack/devtools-client";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { scan, setOptions } from "react-scan";
 
 export function DeveloperTools() {
   const [scanEnabled, setScanEnabled] = useState(false);
-  const isScanInitialized = useRef(false);
 
   const handleScanToggle = () => {
     const isScanEnabled = !scanEnabled;
 
-    if (!isScanInitialized.current) {
-      scan({
-        enabled: isScanEnabled,
-        showToolbar: isScanEnabled,
-        // Desktop's CSP disallows blob workers; draw on the main thread instead.
-        useOffscreenCanvasWorker: false,
-      });
-      isScanInitialized.current = true;
-    }
-
-    // Startup restores saved options; apply the requested pause state afterwards.
-    setOptions({
+    scan({
       enabled: isScanEnabled,
       showToolbar: isScanEnabled,
+      // Desktop's CSP disallows blob workers; draw on the main thread instead.
+      useOffscreenCanvasWorker: false,
     });
+
+    // Startup restores saved options; apply the requested pause state afterwards.
+    setOptions({ enabled: isScanEnabled });
     setScanEnabled(isScanEnabled);
   };
 
