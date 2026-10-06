@@ -17,7 +17,7 @@ The server is authoritative today. Capability modules stay runtime-agnostic so a
 vp run ready       # check, test, and build
 vp run lint:ast-grep # test and scan all configured AST lint rules
 vp run dev         # backend and web app
-vp run dev:all     # backend, web app, desktop app, and tracker
+vp run dev:all     # backend, web app, desktop app, and recorder
 ```
 
 Use Bun for packages and `vp` for development and verification. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](apps/desktop/README.md).

@@ -2,7 +2,7 @@
 
 Researched 23 September 2026; revised 24 September 2026 to include current Rize, Memtime, and EARLY behavior and explicit relationship cardinalities. Scope: product documentation, firsthand user feedback, Linear's API documentation, and Recount's current source. This is a product recommendation, not an implementation specification or an accepted architecture decision.
 
-**Parallel-AI follow-up:** [An opinionated time tracker for parallel human and AI work](../../docs/research/parallel-ai-work-and-time-accounting.md) revisits naming, multiplicity, and overlap. It proposes separate human-time and agent-run histories, replacing the sum-of-overlapping-entry-durations headline below with overlap-aware personal totals. Workspace-level scope remains the agreed v1 direction; Activity versus Label and multiplicity are under renewed discussion, not final merely because this report previously described them as agreed.
+**Current vocabulary:** [CONTEXT.md](../../CONTEXT.md) defines Activity and Time Entries. Earlier “work type” wording below describes Activity, not a proposed rename. [The parallel-AI follow-up](parallel-ai-work-and-time-accounting.md) proposes separate human-time and agent-run histories and overlap-aware personal totals; reporting and agent records remain unimplemented proposals, not changes to accepted entity rules. Linear issue links, mappings, and project-specific Activity additions below are also proposals, not current functionality.
 
 ## Agreed naming and v1 scope — 24 September 2026
 
@@ -226,16 +226,11 @@ First release: link and report inside Recount. Later, optionally publish one mai
 
 Define which users' time is included and which notes are shareable before enabling write-back. Entry edits and deletions must update the summary. Recount remains authoritative for durations.
 
-## 6. What this means for the current Recount code
+## 6. Implementation boundary and remaining integration work
 
-Source inspection found a useful starting point, but issue linking is new work:
+The original September source inventory predated the Workspace Activity catalog and optional `activityId` now present in [time storage](../../packages/db/src/schema/time-tracking.ts). That completed inventory is retired. Durable issue references, project mappings, and project-specific Activity scope remain proposals; the [task map](../index.md) owns current implementation entry points and [CONTEXT.md](../../CONTEXT.md) owns vocabulary.
 
-- [Time storage](../../packages/db/src/schema/time-tracking.ts) currently stores member, optional project, and start/stop timestamps. It has no work-type or issue relationship.
-- [Projects](../../packages/db/src/schema/project.ts) currently hold name, billing flag, and notes; the proposed catalog is additional functionality.
-- [The Linear provider](../../packages/runtime-server/src/modules/integrations/providers/linear/linear-provider.ts) validates credentials and reads project IDs/names. Its project listing consumes a single connection's nodes without a pagination loop.
-- [Integration storage](../../packages/db/src/schema/integrations.ts) contains connections and encrypted credentials. A project-mapping table is commented out, so it is not an implemented relationship.
-
-A plausible implementation needs a workspace activity catalog, durable external issue references, 1:many project mappings, and optional classification/reference fields on persisted time records. Project-specific activity scope and inheritance are deferred. This report uses the user-facing term “time entry”; the repo instructions name the persisted concept TimeRecord, while the current glossary and source still include Time Entry terminology. This research does not settle that existing vocabulary mismatch or rename code.
+The [Linear provider](../../packages/runtime-server/src/modules/integrations/providers/linear/linear-provider.ts) currently consumes one project connection's nodes. [Linear's pagination guide](https://linear.app/developers/pagination) documents a default page of 50, and [the SDK guide](https://linear.app/developers/sdk-fetching-and-modifying-data) shows `pageInfo.hasNextPage`/`fetchNext()`. Full catalogs versus explicit pagination is an unresolved provider-contract question, not a live-reproduced bug or an authorized implementation change. Recovery-specific error mapping is another candidate when callers need it; the [SDK error source](https://github.com/linear/linear/blob/master/packages/sdk/src/error.ts) distinguishes failures including rate limits. These mutable first-party references were inspected October 5, 2026; no pinned SDK snapshot was established.
 
 Follow the existing [architecture guide](../../docs/module-and-runtime-architecture.md): domain classification behavior belongs in capability modules; Linear API calls, synchronization, and query services belong in runtime-server; browser-safe payloads belong in protocol. Preserve workspace-bound access checks. [ADR-0002](../../docs/adr/0002-command-side-repositories-and-runtime-owned-reads.md) and [ADR-0003](../../docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) support this separation and defer an optimistic client runtime.
 

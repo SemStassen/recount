@@ -25,14 +25,14 @@ A date-only value is zone-free. Choose a zone when you need to turn that date in
 
 ## Recount's current rule
 
-Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../packages/modules/src/time-tracking/time-entry/shared.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../packages/modules/src/time-tracking/time-entry/time-entry-row.ts). The [time-entry form](../packages/interface/src/features/time-tracking/time-entry-form-fields.tsx) uses epoch milliseconds as stable combobox values and `DateTimeUtcFromMillis` as its form schema. Convert at these edges; do not make every UI control hold a `DateTime` object.
+Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../packages/modules/src/time-tracking/time-entry/shared.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../packages/modules/src/time-tracking/time-entry/time-entry-row.ts). The [time-entry form](../packages/interface/src/features/time-tracking/time-entry-editor/time-entry-form-fields.tsx) uses epoch milliseconds as stable combobox values and `DateTimeUtcFromMillis` as its form schema. Convert at these edges; do not make every UI control hold a `DateTime` object.
 
-The [selected calendar day](../packages/interface/src/features/calendar/calendar-state.ts) is `DateTime.Zoned`. Its zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `selectedDayZoned.zone`, rather than independently asking for the device zone.
+The [selected calendar day](../packages/interface/src/features/time-tracking/calendar/calendar-state.ts) is `DateTime.Zoned`. Its zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `selectedDayZoned.zone`, rather than independently asking for the device zone.
 
 ```ts
 const startedAtUtc = entry.startedAt;
 const startedAtZoned = DateTime.setZone(startedAtUtc, selectedDayZoned.zone);
-const label = formatTime(startedAtZoned);
+const label = formatTimeWithMinutes(startedAtZoned);
 ```
 
 ## Calendar days versus elapsed time
@@ -51,11 +51,11 @@ When you need tomorrow's midnight, use `DateTime.add(dayStartZoned, { days: 1 })
 
 ## Formatting
 
-Call [formatTime](../packages/interface/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone.
+Call [formatTimeWithMinutes](../packages/interface/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone. The fixed hour rail uses `formatHour(hour)` instead: it formats a clock hour as `1 pm` without a date or zone.
 
 Do not use an implicit browser-local formatter for calendar content. It may look correct while the calendar preference is “Browser,” then disagree with the selected day when a named zone is chosen. `DateTime.formatLocal` is appropriate only for UI that explicitly promises the device's current zone, independent of the calendar preference.
 
-On a fall-back day, the [time-entry picker](../packages/interface/src/features/time-tracking/time-entry-form-fields.tsx) keeps both occurrences as distinct instant values, though their displayed clock labels currently match. Disambiguating just those labels is a future UI choice.
+On a fall-back day, the [time-entry picker](../packages/interface/src/features/time-tracking/time-entry-editor/time-entry-form-fields.tsx) keeps both occurrences as distinct instant values, though their displayed clock labels currently match. Disambiguating just those labels is a future UI choice.
 
 ## Wall-clock input is a separate case
 

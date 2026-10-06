@@ -14,8 +14,6 @@ const skippedDirectories = new Set([
   ".vite-plus",
   "node_modules",
   "dist",
-  "dist-electron",
-  "dist-tracker",
   "coverage",
   "anti-slop",
 ]);
@@ -24,7 +22,7 @@ const entryFiles = new Set(["README.md", "AGENTS.md", "CONTEXT.md"]);
 
 async function collectMarkdown(
   directory: string,
-  allMarkdown: boolean
+  shouldIncludeAllMarkdown: boolean
 ): Promise<Array<string>> {
   const entries = await readdir(directory, { withFileTypes: true });
 
@@ -33,12 +31,14 @@ async function collectMarkdown(
       const entryPath = path.join(directory, entry.name);
 
       if (entry.isDirectory() && !skippedDirectories.has(entry.name)) {
-        return await collectMarkdown(entryPath, allMarkdown);
+        return await collectMarkdown(entryPath, shouldIncludeAllMarkdown);
       }
 
       if (
         entry.isFile() &&
-        (allMarkdown ? entry.name.endsWith(".md") : entryFiles.has(entry.name))
+        (shouldIncludeAllMarkdown
+          ? entry.name.endsWith(".md")
+          : entryFiles.has(entry.name))
       ) {
         return [entryPath];
       }

@@ -1,0 +1,59 @@
+// A headless process harness; production singleton and OS integration belong to Electron.
+import { NodeServices } from "@effect/platform-node";
+import { Deferred, Effect, Layer, Path, Schema } from "effect";
+import { FetchHttpClient } from "effect/unstable/http";
+
+import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
+import { Recorder } from "../../../src/recorder/recorder.ts";
+import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
+import { RecorderServerLayer } from "../../../src/recorder/rpc/server.ts";
+import { acquireScreenpipeSession } from "../../../src/recorder/screenpipe/session.ts";
+
+const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
+
+await Effect.runPromise(
+  Effect.gen(function* () {
+    const stopping = yield* Deferred.make<boolean>();
+
+    const terminate = () => {
+      Deferred.doneUnsafe(stopping, Effect.succeed(true));
+    };
+
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        process.on("SIGTERM", terminate);
+        process.on("SIGINT", terminate);
+      }),
+      () =>
+        Effect.sync(() => {
+          process.removeListener("SIGTERM", terminate);
+          process.removeListener("SIGINT", terminate);
+        })
+    );
+
+    const dataDirectory = Schema.decodeUnknownSync(Schema.String)(
+      process.env.RECOUNT_DESKTOP_DATA_DIR
+    );
+
+    const executablePath = Schema.decodeUnknownSync(Schema.String)(
+      process.env.SCREENPIPE_EXECUTABLE
+    );
+
+    const path = yield* Path.Path;
+
+    const recorderLayer = Recorder.layer({
+      acquireSession: acquireScreenpipeSession({
+        executablePath,
+        dataDirectory: path.join(dataDirectory, "screenpipe"),
+      }).pipe(Effect.provide(dependencies)),
+    }).pipe(Layer.provide(RecorderPreferenceStore.layer(dataDirectory)));
+
+    yield* RecorderServerLayer(dataDirectory).pipe(
+      Layer.provide(RecorderRpcHandlersLayer),
+      Layer.provide(recorderLayer),
+      Layer.build
+    );
+
+    yield* Deferred.await(stopping);
+  }).pipe(Effect.scoped, Effect.provide(dependencies))
+);

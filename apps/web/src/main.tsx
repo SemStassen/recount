@@ -4,7 +4,8 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
 const platform: AppPlatform = {
-  screenObservation: { kind: "unsupported" },
+  workSuggestions: { kind: "unsupported" },
+  recordedActivity: { kind: "unsupported" },
 };
 
 const rootElement = document.querySelector("#root");

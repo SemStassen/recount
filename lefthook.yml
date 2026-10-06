@@ -10,3 +10,7 @@ pre-commit:
         - "**/*.jsonc"
         - "**/*.css"
       stage_fixed: true
+    - run: bun x vp run docs:check
+      glob:
+        - "*.md"
+        - "**/*.md"

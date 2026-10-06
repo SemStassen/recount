@@ -1,13 +1,14 @@
-import { NodeServices } from "@effect/platform-node";
+import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem, Path } from "effect";
 import type { OpenAPI3 } from "openapi-typescript";
 import openapiTS, { astToString } from "openapi-typescript";
 
-import { snapshotRevision, specPath } from "./config.ts";
+import { snapshotRevision, screenpipePaths } from "./config.ts";
 
 const generateTypes = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const { specPath } = yield* screenpipePaths;
 
   const contentsJson = yield* fileSystem.readFileString(specPath);
 
@@ -63,10 +64,10 @@ const generateTypes = Effect.gen(function* () {
 
   const outputPath = path.resolve(
     import.meta.dirname,
-    "../../src/tracker/screenpipe/generated/api.gen.ts"
+    "../../src/recorder/screenpipe/generated/api.gen.ts"
   );
 
-  const contents = `/* oxlint-disable unicorn/no-abusive-eslint-disable */\n/* oxlint-disable */\n// oxfmt-ignore-file\n/**\n * Generated from apps/desktop/src/tracker/screenpipe/generated/openapi.json. Do not edit.\n * Run vp run @recount/desktop#generate-screenpipe-types to regenerate.\n */\n${types}`;
+  const contents = `/* oxlint-disable unicorn/no-abusive-eslint-disable */\n/* oxlint-disable */\n// oxfmt-ignore-file\n/**\n * Generated from apps/desktop/src/recorder/screenpipe/generated/openapi.json. Do not edit.\n * Run vp run @recount/desktop#generate-screenpipe-types to regenerate.\n */\n${types}`;
 
   const previous = (yield* fileSystem.exists(outputPath))
     ? yield* fileSystem.readFileString(outputPath)
@@ -79,4 +80,4 @@ const generateTypes = Effect.gen(function* () {
   yield* Effect.log(`Generated Screenpipe API types at ${outputPath}.`);
 });
 
-await Effect.runPromise(generateTypes.pipe(Effect.provide(NodeServices.layer)));
+NodeRuntime.runMain(generateTypes.pipe(Effect.provide(NodeServices.layer)));

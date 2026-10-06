@@ -1,4 +1,4 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "@recount/config/base.tsconfig.json"
+  "extends": "@recount/config/browser.tsconfig.json"
 }
