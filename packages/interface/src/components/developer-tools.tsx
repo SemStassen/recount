@@ -1,12 +1,32 @@
 import { Button } from "@recount/ui/button";
+import { StatusDot } from "@recount/ui/status-dot";
 import { colorVars, spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { devtoolsEventClient } from "@tanstack/devtools-client";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { useState } from "react";
+import { scan, setOptions } from "react-scan";
 
 export function DeveloperTools() {
+  const [scanEnabled, setScanEnabled] = useState(false);
+
+  const handleScanToggle = () => {
+    const isScanEnabled = !scanEnabled;
+
+    scan({
+      enabled: isScanEnabled,
+      showToolbar: isScanEnabled,
+      // Desktop's CSP disallows blob workers; draw on the main thread instead.
+      useOffscreenCanvasWorker: false,
+    });
+
+    // Startup restores saved options; apply the requested pause state afterwards.
+    setOptions({ enabled: isScanEnabled });
+    setScanEnabled(isScanEnabled);
+  };
+
   return (
     <>
       <div {...stylex.props(styles.root)}>
@@ -18,6 +38,15 @@ export function DeveloperTools() {
           }}
         >
           Tanstack
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-pressed={scanEnabled}
+          onClick={handleScanToggle}
+        >
+          <StatusDot state={scanEnabled ? "success" : "destructive"} />
+          React Scan
         </Button>
       </div>
       <TanStackDevtools
