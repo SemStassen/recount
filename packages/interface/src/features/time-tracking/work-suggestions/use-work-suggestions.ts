@@ -1,6 +1,6 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { HexColor } from "@recount/kernel";
-import { DateTime, Effect, Exit, Schedule } from "effect";
+import { DateTime, Effect, Exit } from "effect";
 import { AsyncResult, Atom } from "effect/unstable/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
@@ -9,7 +9,6 @@ import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { useAppPlatform } from "#platform/app-platform.tsx";
 import type {
   WorkSuggestionResult,
-  WorkSuggestionProgress,
   WorkSuggestions,
 } from "#platform/work-suggestions.ts";
 
@@ -47,53 +46,32 @@ export function useWorkSuggestions() {
   const { runId, result } = useAtomValue(stateAtom);
   const setState = useAtomSet(stateAtom);
 
-  const generate = async (
-    onProgress?: (progress: WorkSuggestionProgress) => void
-  ) => {
+  const generate = async () => {
     if (
       !host ||
       runId !== null ||
       !AsyncResult.isSuccess(projects) ||
       !AsyncResult.isSuccess(activities)
     ) {
-      return null;
+      return;
     }
 
     const id = crypto.randomUUID();
     setState((current) => ({ ...current, runId: id }));
 
-    const request = {
-      runId: id,
-      start,
-      end,
-      projects: projects.value.map((project) => ({
-        id: project.id,
-        name: project.name,
-      })),
-      activities: activities.value
-        .filter((activity) => activity.archivedAt === null)
-        .map((activity) => ({ id: activity.id, name: activity.name })),
-    };
-
     const exit = await Effect.runPromiseExit(
-      Effect.gen(function* () {
-        if (onProgress) {
-          yield* host.progress(id).pipe(
-            Effect.tap((progress) =>
-              Effect.sync(() => {
-                if (progress.runId === id) {
-                  onProgress(progress);
-                }
-              })
-            ),
-            Effect.ignore,
-            Effect.repeat(Schedule.spaced("1 second")),
-            Effect.forkScoped
-          );
-        }
-
-        return yield* host.generate(request);
-      }).pipe(Effect.scoped)
+      host.generate({
+        runId: id,
+        start,
+        end,
+        projects: projects.value.map((project) => ({
+          id: project.id,
+          name: project.name,
+        })),
+        activities: activities.value
+          .filter((activity) => activity.archivedAt === null)
+          .map((activity) => ({ id: activity.id, name: activity.name })),
+      })
     );
 
     setState((current) =>
@@ -104,8 +82,6 @@ export function useWorkSuggestions() {
           }
         : current
     );
-
-    return exit;
   };
 
   return {
