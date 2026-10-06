@@ -1,28 +1,38 @@
 import { Button } from "@recount/ui/button";
+import { StatusDot } from "@recount/ui/status-dot";
 import { colorVars, spacingVars } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { devtoolsEventClient } from "@tanstack/devtools-client";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { scan, setOptions } from "react-scan";
 
 export function DeveloperTools() {
   const [scanEnabled, setScanEnabled] = useState(false);
+  const isScanInitialized = useRef(false);
 
-  useEffect(() => {
-    if (scanEnabled) {
-      scan({ showToolbar: false });
+  const handleScanToggle = () => {
+    const isScanEnabled = !scanEnabled;
+
+    if (!isScanInitialized.current) {
+      scan({
+        enabled: isScanEnabled,
+        showToolbar: isScanEnabled,
+        // Desktop's CSP disallows blob workers; draw on the main thread instead.
+        useOffscreenCanvasWorker: false,
+      });
+      isScanInitialized.current = true;
     }
 
-    // Apply after startup so the toggle takes precedence over saved options.
-    setOptions({ enabled: scanEnabled, showToolbar: false });
-
-    return () => {
-      setOptions({ enabled: false, showToolbar: false });
-    };
-  }, [scanEnabled]);
+    // Startup restores saved options; apply the requested pause state afterwards.
+    setOptions({
+      enabled: isScanEnabled,
+      showToolbar: isScanEnabled,
+    });
+    setScanEnabled(isScanEnabled);
+  };
 
   return (
     <>
@@ -37,13 +47,12 @@ export function DeveloperTools() {
           Tanstack
         </Button>
         <Button
-          variant={scanEnabled ? "secondary" : "ghost"}
+          variant="ghost"
           size="sm"
           aria-pressed={scanEnabled}
-          onClick={() => {
-            setScanEnabled((enabled) => !enabled);
-          }}
+          onClick={handleScanToggle}
         >
+          <StatusDot state={scanEnabled ? "success" : "destructive"} />
           React Scan
         </Button>
       </div>
