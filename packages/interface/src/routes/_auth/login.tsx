@@ -4,10 +4,10 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { a11yStyles } from "@recount/ui/styles.stylex";
 import {
-  fontFamilyVars,
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
+  $fontFamily,
+  $fontSize,
+  $fontWeight,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -273,25 +273,25 @@ function ConfirmEmailStep({ email, onBack }: ConfirmEmailStepProps) {
 
 const styles = stylex.create({
   root: {
-    gap: spacingVars[3],
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
   },
   title: {
-    fontSize: fontSizeVars.lg,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.lg,
+    fontWeight: $fontWeight.medium,
     textAlign: "center",
   },
   form: {
-    gap: spacingVars[3],
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
   },
   otp: {
-    fontFamily: fontFamilyVars.monospace,
+    fontFamily: $fontFamily.monospace,
     textAlign: "center",
   },
   prompt: {
-    fontSize: fontSizeVars.sm,
+    fontSize: $fontSize.sm,
   },
 });

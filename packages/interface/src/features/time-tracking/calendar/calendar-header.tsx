@@ -1,4 +1,4 @@
-import { colorVars } from "@recount/ui/tokens.stylex";
+import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
@@ -24,7 +24,7 @@ const styles = stylex.create({
   root: {
     gridColumn: "1 / -1",
     gridRow: 1,
-    backgroundColor: colorVars.background,
+    backgroundColor: $color.background,
     display: "grid",
     gridTemplateColumns: "subgrid",
     position: "sticky",

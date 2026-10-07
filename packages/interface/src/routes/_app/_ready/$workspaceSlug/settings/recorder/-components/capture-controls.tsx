@@ -1,7 +1,7 @@
 import { Button } from "@recount/ui/button";
 import { Spinner } from "@recount/ui/spinner";
 import { StatusDot } from "@recount/ui/status-dot";
-import { colorVars, spacingVars } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Match } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
@@ -196,12 +196,12 @@ function ActionError({
 
 const styles = stylex.create({
   error: {
-    color: colorVars.destructive,
+    color: $color.destructive,
     display: "block",
-    marginBlockStart: spacingVars[2],
+    marginBlockStart: $spacing[2],
   },
   statusLine: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     alignItems: "center",
     display: "flex",
   },

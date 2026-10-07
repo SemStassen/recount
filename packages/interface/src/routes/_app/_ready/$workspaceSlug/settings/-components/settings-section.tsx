@@ -1,9 +1,9 @@
 import type { BaseProps, StyleXProps } from "@recount/ui/base-props";
 import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
@@ -45,25 +45,25 @@ export function SettingsSection({
 
 const styles = stylex.create({
   section: {
-    gap: spacingVars[4],
+    gap: $spacing[4],
     display: "flex",
     flexDirection: "column",
   },
   header: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
   },
   title: {
     margin: 0,
-    fontSize: fontSizeVars.md,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.md,
+    fontWeight: $fontWeight.medium,
     lineHeight: 1.4,
   },
   description: {
     margin: 0,
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
     lineHeight: 1.5,
   },
 });

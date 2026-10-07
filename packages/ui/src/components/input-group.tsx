@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { colorVars, spacingVars } from "../tokens.stylex.ts";
+import { $color, $spacing } from "../tokens.stylex.ts";
 import { InputPrimitive, inputSizeStyles, inputStyles } from "./input.tsx";
 
 const styles = stylex.create({
@@ -15,7 +15,7 @@ const styles = stylex.create({
   focusRing: {
     outlineColor: {
       default: "transparent",
-      ":focus-within": colorVars.ring,
+      ":focus-within": $color.ring,
     },
     outlineStyle: "solid",
     outlineWidth: {
@@ -25,18 +25,18 @@ const styles = stylex.create({
   },
   input: {
     borderWidth: 0,
-    paddingInline: spacingVars[1],
+    paddingInline: $spacing[1],
     outlineColor: "transparent",
     outlineStyle: "solid",
     outlineWidth: 0,
   },
   addon: {
-    paddingInline: spacingVars[2],
+    paddingInline: $spacing[2],
     alignItems: "center",
     display: "flex",
   },
   text: {
-    color: colorVars.mutedForeground,
+    color: $color.mutedForeground,
   },
 });
 

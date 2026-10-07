@@ -1,4 +1,4 @@
-import { colorVars, radiusVars, spacingVars } from "@recount/ui/tokens.stylex";
+import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 
@@ -61,15 +61,15 @@ const styles = stylex.create({
     minHeight: 0,
   },
   main: {
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.lg,
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: "0.5px",
     flex: 1,
     display: "flex",
     flexDirection: "column",
-    marginBottom: spacingVars[2],
-    marginRight: spacingVars[2],
-    marginTop: spacingVars[2],
+    marginBottom: $spacing[2],
+    marginRight: $spacing[2],
+    marginTop: $spacing[2],
   },
 });

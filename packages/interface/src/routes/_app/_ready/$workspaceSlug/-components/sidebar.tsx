@@ -1,10 +1,10 @@
 import { Button } from "@recount/ui/button";
 import {
-  colorVars,
-  fontFamilyVars,
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
+  $color,
+  $fontFamily,
+  $fontSize,
+  $fontWeight,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
@@ -118,8 +118,8 @@ export function Sidebar() {
 
 const styles = stylex.create({
   root: {
-    padding: spacingVars[2],
-    gap: spacingVars[3],
+    padding: $spacing[2],
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
     width: "244px",
@@ -130,20 +130,20 @@ const styles = stylex.create({
     justifyContent: "space-between",
   },
   headerTitle: {
-    fontFamily: fontFamilyVars.monospace,
-    fontSize: fontSizeVars.lg,
-    fontWeight: fontWeightVars.medium,
+    fontFamily: $fontFamily.monospace,
+    fontSize: $fontSize.lg,
+    fontWeight: $fontWeight.medium,
   },
   headerVersion: {
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
   },
   main: {
     flexGrow: 1,
   },
   groupLabel: {
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
   },
   menuItemLink: {
     justifyContent: "start",

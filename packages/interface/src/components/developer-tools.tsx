@@ -1,6 +1,6 @@
 import { Button } from "@recount/ui/button";
 import { StatusDot } from "@recount/ui/status-dot";
-import { colorVars, spacingVars } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { devtoolsEventClient } from "@tanstack/devtools-client";
 import { TanStackDevtools } from "@tanstack/react-devtools";
@@ -70,7 +70,7 @@ export function DeveloperTools() {
 
 const styles = stylex.create({
   root: {
-    paddingInline: spacingVars[4],
-    backgroundColor: colorVars.muted,
+    paddingInline: $spacing[4],
+    backgroundColor: $color.muted,
   },
 });

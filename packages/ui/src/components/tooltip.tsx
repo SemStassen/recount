@@ -4,24 +4,24 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import {
-  colorVars,
-  fontSizeVars,
-  radiusVars,
-  spacingVars,
-  zIndexVars,
+  $color,
+  $fontSize,
+  $radius,
+  $spacing,
+  $zIndex,
 } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   positioner: {
-    zIndex: zIndexVars.popover,
+    zIndex: $zIndex.popover,
   },
   popup: {
-    borderRadius: radiusVars.md,
-    paddingBlock: spacingVars[1],
-    paddingInline: spacingVars[2],
-    backgroundColor: colorVars.foreground,
-    color: colorVars.background,
-    fontSize: fontSizeVars.xs,
+    borderRadius: $radius.md,
+    paddingBlock: $spacing[1],
+    paddingInline: $spacing[2],
+    backgroundColor: $color.foreground,
+    color: $color.background,
+    fontSize: $fontSize.xs,
   },
 });
 

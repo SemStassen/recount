@@ -1,5 +1,5 @@
 import type { BaseProps, StyleXProps } from "@recount/ui/base-props";
-import { fontWeightVars, spacingVars } from "@recount/ui/tokens.stylex";
+import { $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -24,9 +24,9 @@ export function SettingsContent({
 
 const styles = stylex.create({
   content: {
-    gap: spacingVars[8],
+    gap: $spacing[8],
     marginInline: "auto",
-    paddingBlock: spacingVars[6],
+    paddingBlock: $spacing[6],
     display: "flex",
     flexDirection: "column",
     maxWidth: "44rem",
@@ -35,7 +35,7 @@ const styles = stylex.create({
   title: {
     margin: 0,
     fontSize: "1.5rem",
-    fontWeight: fontWeightVars.medium,
+    fontWeight: $fontWeight.medium,
     lineHeight: 1.3,
   },
 });

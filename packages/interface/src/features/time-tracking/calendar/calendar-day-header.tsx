@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
-  colorVars,
-  fontFamilyVars,
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
+  $color,
+  $fontFamily,
+  $fontSize,
+  $fontWeight,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
@@ -48,21 +48,21 @@ const styles = stylex.create({
     minHeight: 36,
   },
   heading: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     alignItems: "center",
-    color: colorVars.mutedForeground,
+    color: $color.mutedForeground,
     display: "flex",
-    fontFamily: fontFamilyVars.monospace,
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
+    fontFamily: $fontFamily.monospace,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
   },
-  weekdayIsToday: { color: colorVars.foreground },
+  weekdayIsToday: { color: $color.foreground },
   dayNumber: {
     borderRadius: "4px",
-    paddingInline: spacingVars[0.5],
+    paddingInline: $spacing[0.5],
   },
   dayNumberIsToday: {
-    backgroundColor: colorVars.primary,
-    color: colorVars.primaryForeground,
+    backgroundColor: $color.primary,
+    color: $color.primaryForeground,
   },
 });

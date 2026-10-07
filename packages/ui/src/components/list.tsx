@@ -4,21 +4,21 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
 } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   list: {
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.lg,
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: 1,
     display: "grid",
-    fontSize: fontSizeVars.sm,
+    fontSize: $fontSize.sm,
     overflowX: "auto",
     width: "100%",
   },
@@ -30,7 +30,7 @@ const styles = stylex.create({
     gridTemplateColumns: "subgrid",
   },
   header: {
-    borderBottomColor: colorVars.border,
+    borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
   },
@@ -38,30 +38,30 @@ const styles = stylex.create({
     textDecoration: "none",
     alignItems: "center",
     color: "inherit",
-    outlineColor: colorVars.ring,
+    outlineColor: $color.ring,
     outlineOffset: -2,
     outlineStyle: "solid",
     outlineWidth: { default: 0, ":focus-visible": 2 },
-    borderBottomColor: colorVars.border,
+    borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: { default: 1, ":last-child": 0 },
   },
   bodyRow: {
     backgroundColor: {
       default: "transparent",
-      ":hover": colorVars.muted,
+      ":hover": $color.muted,
     },
   },
   cell: {
-    paddingBlock: spacingVars[2],
-    paddingInline: spacingVars[3],
-    color: colorVars.foreground,
+    paddingBlock: $spacing[2],
+    paddingInline: $spacing[3],
+    color: $color.foreground,
     minWidth: 0,
   },
   head: {
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.xs,
-    fontWeight: fontWeightVars.medium,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
     textAlign: "start",
     whiteSpace: "nowrap",
   },

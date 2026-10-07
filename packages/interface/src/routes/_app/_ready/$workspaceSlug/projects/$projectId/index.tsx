@@ -4,7 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/styles.stylex";
-import { spacingVars } from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -221,12 +221,12 @@ function RouteComponent() {
 
 const styles = stylex.create({
   form: {
-    gap: spacingVars[3],
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
   },
   projectHeading: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     display: "flex",
     flexDirection: "row",
   },
@@ -235,7 +235,7 @@ const styles = stylex.create({
     minWidth: 0,
   },
   properties: {
-    gap: spacingVars[6],
+    gap: $spacing[6],
     display: "flex",
     flexDirection: "row",
     flexWrap: "wrap",

@@ -1,10 +1,10 @@
 import type { BaseProps, StyleXProps } from "@recount/ui/base-props";
 import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
@@ -44,26 +44,26 @@ export function SettingsGroupRow({
 
 const styles = stylex.create({
   group: {
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.xl,
+    borderColor: $color.border,
+    borderRadius: $radius.xl,
     borderStyle: "solid",
     borderWidth: 1,
-    paddingInline: spacingVars[4],
-    backgroundColor: colorVars.card,
-    color: colorVars.cardForeground,
+    paddingInline: $spacing[4],
+    backgroundColor: $color.card,
+    color: $color.cardForeground,
   },
   row: {
-    gap: spacingVars[4],
-    paddingBlock: spacingVars[4],
+    gap: $spacing[4],
+    paddingBlock: $spacing[4],
     alignItems: "center",
     display: "flex",
     flexWrap: "wrap",
-    borderBottomColor: colorVars.border,
+    borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: { default: 1, ":last-child": 0 },
   },
   content: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     display: "flex",
     flexBasis: 240,
     flexDirection: "column",
@@ -71,13 +71,13 @@ const styles = stylex.create({
     minWidth: 0,
   },
   label: {
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
     lineHeight: 1.4,
   },
   description: {
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
     lineHeight: 1.5,
   },
 });

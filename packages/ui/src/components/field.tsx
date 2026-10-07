@@ -3,30 +3,25 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
-} from "../tokens.stylex.ts";
+import { $color, $fontSize, $fontWeight, $spacing } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    gap: spacingVars[1.5],
+    gap: $spacing[1.5],
     display: "flex",
     flexDirection: "column",
   },
   label: {
-    color: colorVars.foreground,
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
+    color: $color.foreground,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
   },
   description: {
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.xs,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
   },
   error: {
-    color: colorVars.destructive,
+    color: $color.destructive,
   },
 });
 

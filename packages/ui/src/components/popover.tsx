@@ -4,45 +4,45 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import {
-  boxShadowVars,
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
-  zIndexVars,
+  $boxShadow,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
+  $zIndex,
 } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   positioner: {
-    zIndex: zIndexVars.popover,
+    zIndex: $zIndex.popover,
   },
   popup: {
-    padding: spacingVars[2.5],
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.lg,
+    padding: $spacing[2.5],
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: 1,
-    backgroundColor: colorVars.popover,
-    boxShadow: boxShadowVars.md,
-    color: colorVars.popoverForeground,
+    backgroundColor: $color.popover,
+    boxShadow: $boxShadow.md,
+    color: $color.popoverForeground,
     display: "flex",
     flexDirection: "column",
     minWidth: 240,
   },
   header: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
   },
   title: {
     margin: 0,
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.semibold,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.semibold,
   },
   description: {
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
   },
 });
 

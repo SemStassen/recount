@@ -1,11 +1,11 @@
 import { HexColor } from "@recount/kernel";
 import {
-  colorVars,
-  fontFamilyVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
+  $color,
+  $fontFamily,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
@@ -84,23 +84,23 @@ export function CalendarEntryCard({
 
 const styles = stylex.create({
   root: {
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.md,
+    borderColor: $color.border,
+    borderRadius: $radius.md,
     borderStyle: "solid",
     borderWidth: 1,
     overflow: "hidden",
-    backgroundColor: colorVars.card,
-    color: colorVars.foreground,
+    backgroundColor: $color.card,
+    color: $color.foreground,
     cursor: "pointer",
     display: "flex",
     opacity: { default: null, ":disabled": 0.6 },
-    outlineColor: colorVars.ring,
+    outlineColor: $color.ring,
     outlineOffset: 2,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: 2,
     position: "absolute",
     textAlign: "start",
-    marginRight: spacingVars[1.5],
+    marginRight: $spacing[1.5],
   },
   position: (top: string, height: string, left: string, width: string) => ({
     height,
@@ -111,9 +111,9 @@ const styles = stylex.create({
     top,
   }),
   suggested: {
-    borderColor: colorVars.mutedForeground,
+    borderColor: $color.mutedForeground,
     borderStyle: "dashed",
-    backgroundColor: { default: colorVars.muted, ":hover": colorVars.accent },
+    backgroundColor: { default: $color.muted, ":hover": $color.accent },
     flexDirection: "column",
   },
   handle: (color: HexColor) => ({
@@ -122,22 +122,22 @@ const styles = stylex.create({
     width: 4,
   }),
   content: {
-    padding: spacingVars[1],
-    gap: spacingVars[0.5],
-    color: colorVars.mutedForeground,
+    padding: $spacing[1],
+    gap: $spacing[0.5],
+    color: $color.mutedForeground,
     display: "flex",
     flexDirection: "column",
-    fontSize: fontSizeVars.xs,
+    fontSize: $fontSize.xs,
     minWidth: 0,
   },
   suggestedContent: {
-    padding: spacingVars[2],
+    padding: $spacing[2],
   },
   title: {
     overflow: "hidden",
-    color: colorVars.foreground,
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
+    color: $color.foreground,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
@@ -145,8 +145,8 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   recordedTime: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     display: "flex",
-    fontFamily: fontFamilyVars.monospace,
+    fontFamily: $fontFamily.monospace,
   },
 });

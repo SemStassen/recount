@@ -5,11 +5,7 @@ import { Icons } from "@recount/ui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@recount/ui/popover";
 import { TogglePrimitive } from "@recount/ui/toggle";
 import { ToggleGroupPrimitive } from "@recount/ui/toggle-group";
-import {
-  boxShadowVars,
-  radiusVars,
-  spacingVars,
-} from "@recount/ui/tokens.stylex";
+import { $boxShadow, $radius, $spacing } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import * as colorPicker from "@zag-js/color-picker";
@@ -170,24 +166,24 @@ function allowPopoverEscape(
 
 const styles = stylex.create({
   valueSwatch: (color: string) => ({
-    borderRadius: radiusVars.full,
+    borderRadius: $radius.full,
     backgroundColor: color,
     height: 24,
     width: 24,
   }),
   popoverContent: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     display: "flex",
     flexDirection: "column",
   },
   swatchGroup: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     display: "flex",
     flexDirection: "row",
     justifyContent: "space-between",
   },
   swatchTrigger: (color: HexColor) => ({
-    borderRadius: radiusVars.full,
+    borderRadius: $radius.full,
     outline: { default: "none", ":focus-visible": `2px solid ${color}` },
     alignItems: "center",
     backgroundColor: color,
@@ -199,7 +195,7 @@ const styles = stylex.create({
     width: 24,
   }),
   controlsLayout: {
-    gap: spacingVars[4],
+    gap: $spacing[4],
     display: "flex",
     flexDirection: "row",
     height: 100,
@@ -208,7 +204,7 @@ const styles = stylex.create({
     flex: 1,
   },
   areaBackground: {
-    borderRadius: radiusVars.md,
+    borderRadius: $radius.md,
     height: "100%",
     width: "100%",
   },
@@ -216,7 +212,7 @@ const styles = stylex.create({
     width: 8,
   },
   channelSliderTrack: {
-    borderRadius: radiusVars.full,
+    borderRadius: $radius.full,
     height: "100%",
     width: "100%",
   },
@@ -225,16 +221,16 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderWidth: 1,
     outline: { default: "none", ":focus-visible": "2px solid currentColor" },
-    boxShadow: boxShadowVars.md,
+    boxShadow: $boxShadow.md,
     outlineOffset: 1,
   },
   areaThumb: {
-    borderRadius: radiusVars.full,
+    borderRadius: $radius.full,
     height: 14,
     width: 14,
   },
   channelSliderThumb: {
-    borderRadius: radiusVars.sm,
+    borderRadius: $radius.sm,
     transform: "translate(-50%, -50%)",
     height: 10,
     width: 20,

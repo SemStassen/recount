@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps } from "#base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
-import { colorVars } from "../tokens.stylex.ts";
+import { $color } from "../tokens.stylex.ts";
 
 const spin = stylex.keyframes({
   to: { transform: "rotate(360deg)" },
@@ -11,7 +11,7 @@ const spin = stylex.keyframes({
 
 const styles = stylex.create({
   root: {
-    borderColor: colorVars.borderStrong,
+    borderColor: $color.borderStrong,
     borderRadius: "50%",
     borderStyle: "solid",
     borderWidth: 1.5,
@@ -21,7 +21,7 @@ const styles = stylex.create({
     animationTimingFunction: "linear",
     display: "inline-block",
     flexShrink: 0,
-    borderRightColor: colorVars.foreground,
+    borderRightColor: $color.foreground,
   },
 });
 

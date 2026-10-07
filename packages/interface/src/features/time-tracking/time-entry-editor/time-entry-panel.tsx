@@ -3,10 +3,10 @@ import type { CompletedTimeEntry } from "@recount/modules/time-tracking";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
@@ -83,9 +83,9 @@ export function TimeEntryPanel({ day }: { readonly day: DateTime.Zoned }) {
 
 const styles = stylex.create({
   root: {
-    padding: spacingVars[4],
+    padding: $spacing[4],
     flexShrink: 0,
-    borderLeftColor: colorVars.border,
+    borderLeftColor: $color.border,
     borderLeftStyle: "solid",
     borderLeftWidth: 1,
     overflowY: "auto",
@@ -96,7 +96,7 @@ const styles = stylex.create({
     justifyContent: "space-between",
   },
   heading: {
-    fontSize: fontSizeVars.xl,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.xl,
+    fontWeight: $fontWeight.medium,
   },
 });

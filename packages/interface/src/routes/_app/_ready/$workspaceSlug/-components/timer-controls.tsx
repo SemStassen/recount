@@ -2,11 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { Timer } from "@recount/modules/time-tracking";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import {
-  fontFamilyVars,
-  fontSizeVars,
-  spacingVars,
-} from "@recount/ui/tokens.stylex";
+import { $fontFamily, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
@@ -95,12 +91,12 @@ export function TimerControls() {
 
 const styles = stylex.create({
   root: {
-    gap: spacingVars[3],
+    gap: $spacing[3],
     alignItems: "center",
     display: "flex",
   },
   duration: {
-    fontFamily: fontFamilyVars.monospace,
-    fontSize: fontSizeVars.lg,
+    fontFamily: $fontFamily.monospace,
+    fontSize: $fontSize.lg,
   },
 });

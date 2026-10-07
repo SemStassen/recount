@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
-  colorVars,
-  fontFamilyVars,
-  fontSizeVars,
-  radiusVars,
-  spacingVars,
+  $color,
+  $fontFamily,
+  $fontSize,
+  $radius,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
@@ -42,7 +42,7 @@ export function CalendarNowIndicator({ day }: CalendarNowIndicatorProps) {
 const styles = stylex.create({
   root: {
     insetInline: 0,
-    backgroundColor: colorVars.primary,
+    backgroundColor: $color.primary,
     pointerEvents: "none",
     position: "absolute",
     zIndex: 3,
@@ -50,8 +50,8 @@ const styles = stylex.create({
   },
   position: (top: string) => ({ top }),
   dot: {
-    borderRadius: radiusVars.full,
-    backgroundColor: colorVars.primary,
+    borderRadius: $radius.full,
+    backgroundColor: $color.primary,
     position: "absolute",
     transform: "translateY(-50%)",
     height: 8,
@@ -60,13 +60,13 @@ const styles = stylex.create({
     width: 8,
   },
   label: {
-    color: colorVars.primary,
-    fontFamily: fontFamilyVars.monospace,
-    fontSize: fontSizeVars.xs,
+    color: $color.primary,
+    fontFamily: $fontFamily.monospace,
+    fontSize: $fontSize.xs,
     position: "absolute",
     transform: "translateY(-50%)",
     whiteSpace: "nowrap",
-    right: `calc(100% + ${spacingVars[1.5]} + 1px)`,
+    right: `calc(100% + ${$spacing[1.5]} + 1px)`,
     top: "50%",
   },
 });
