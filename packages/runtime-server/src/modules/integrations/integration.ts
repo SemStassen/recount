@@ -1,11 +1,8 @@
 import { IntegrationId, IntegrationCredentialsId } from "@recount/kernel";
+import { IntegrationProvider } from "@recount/modules/integrations";
 import { Schema } from "effect";
 
 import { LinearCredentials } from "./providers/linear/linear-credentials.ts";
-
-export const IntegrationProvider = Schema.Literals(["linear"]);
-
-export type IntegrationProvider = typeof IntegrationProvider.Type;
 
 /** A workspace's authenticated connection to an external provider account. */
 export const Integration = Schema.Struct({

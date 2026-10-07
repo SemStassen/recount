@@ -10,7 +10,11 @@ export { ActivityRpcs } from "./activity.ts";
 
 export { ClientRpcs } from "./client.ts";
 
-export { IntegrationRpcs, IntegrationSummary } from "./integration.ts";
+export {
+  IntegrationRpcs,
+  IntegrationSummary,
+  ImportProjectsResult,
+} from "./integration.ts";
 
 export { ProjectRpcs } from "./project.ts";
 

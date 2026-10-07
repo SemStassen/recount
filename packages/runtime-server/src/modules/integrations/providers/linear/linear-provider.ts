@@ -1,6 +1,7 @@
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ProviderShape } from "../provider.ts";
+import { ExternalProjectCatalog, ProviderError } from "../provider.ts";
 import { LinearApiClient } from "./linear-api-client.ts";
 import type { LinearCredentials } from "./linear-credentials.ts";
 
@@ -24,19 +25,40 @@ export class LinearProvider extends Context.Service<
         ),
         listProjects: Effect.fn("LinearProvider.listProjects")(
           function* (credentials) {
-            const projects = yield* linearApiClient(credentials).use(
+            const response = yield* linearApiClient(credentials).use(
               async (client) => {
-                const projectConnection = await client.projects();
+                const organization = await client.organization;
 
-                return projectConnection.nodes.map(({ id, name, color }) => ({
-                  id,
-                  name,
-                  color,
-                }));
+                const projectConnection = await client.projects({
+                  includeArchived: false,
+                });
+
+                while (projectConnection.pageInfo.hasNextPage) {
+                  // Cursor pagination depends on the preceding response.
+                  // eslint-disable-next-line no-await-in-loop
+                  await projectConnection.fetchNext();
+                }
+
+                return {
+                  externalScopeId: organization.id,
+                  projects: projectConnection.nodes.map(
+                    ({ id, name, color }) => ({
+                      id,
+                      name,
+                      color,
+                    })
+                  ),
+                };
               }
             );
 
-            return projects;
+            return yield* Schema.decodeUnknownEffect(ExternalProjectCatalog)(
+              response
+            ).pipe(
+              Effect.mapError(
+                (cause) => new ProviderError({ provider: "linear", cause })
+              )
+            );
           }
         ),
       });

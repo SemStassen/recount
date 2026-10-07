@@ -20,6 +20,11 @@ const CreateIntegrationInput = Schema.Union([
   }),
 ]);
 
+export const ImportProjectsResult = Schema.Struct({
+  imported: Schema.Number,
+  skipped: Schema.Number,
+});
+
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {
     payload: CreateIntegrationInput,
@@ -32,6 +37,15 @@ export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/delete", {
     payload: Schema.Struct({ id: IntegrationId }),
     success: Schema.Void,
+    error: Schema.Union([
+      IntegrationNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/integration/importProjects", {
+    payload: Schema.Struct({ id: IntegrationId }),
+    success: ImportProjectsResult,
     error: Schema.Union([
       IntegrationNotFoundError,
       HttpApiError.BadRequest,

@@ -8,6 +8,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import { projectsTable } from "./project.ts";
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
@@ -79,33 +80,40 @@ export const integrationCredentialsTable = pgTable(
   ]
 );
 
-// export const projectIntegrationsTable = pgTable(
-//   "project_integrations",
-//   {
-//     ...primaryIdColumn(),
-//     // References
-//     workspaceId: uuid("workspace_id")
-//       .references(() => workspacesTable.id, { onDelete: "cascade" })
-//       .notNull(),
-//     projectId: uuid("project_id").notNull(),
-//     integrationId: uuid("integration_id").notNull(),
-//     // Columns
-//     externalProjectId: text("external_project_id").notNull(),
-//     ...metadataColumns(),
-//   },
-//   (table) => [
-//     foreignKey({
-//       name: "project_integrations_project_id_workspace_id_fkey",
-//       columns: [table.projectId, table.workspaceId],
-//       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
-//     }).onDelete("cascade"),
-//     foreignKey({
-//       name: "project_integrations_integration_id_workspace_id_fkey",
-//       columns: [table.integrationId, table.workspaceId],
-//       foreignColumns: [integrationsTable.id, integrationsTable.workspaceId],
-//     }).onDelete("cascade"),
-//     uniqueIndex(
-//       "project_integrations_integration_id_external_project_id_key"
-//     ).on(table.integrationId, table.externalProjectId),
-//   ]
-// );
+/** Durable source relationships, independent of credentials and connections. */
+export const projectIntegrationsTable = pgTable(
+  "project_integrations",
+  {
+    ...primaryIdColumn(),
+    workspaceId: uuid("workspace_id")
+      .references(() => workspacesTable.id, {
+        name: "project_integrations_workspace_id_fkey",
+        onDelete: "cascade",
+      })
+      .notNull(),
+    projectId: uuid("project_id").notNull(),
+    provider: text("provider").notNull(),
+    externalScopeId: text("external_scope_id").notNull(),
+    externalProjectId: text("external_project_id").notNull(),
+    ...metadataColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: "project_integrations_project_id_workspace_id_fkey",
+      columns: [table.projectId, table.workspaceId],
+      foreignColumns: [projectsTable.id, projectsTable.workspaceId],
+    }).onDelete("cascade"),
+    uniqueIndex("project_integrations_project_id_workspace_id_key").on(
+      table.projectId,
+      table.workspaceId
+    ),
+    uniqueIndex(
+      "project_integrations_workspace_id_provider_external_scope_id_external_project_id_key"
+    ).on(
+      table.workspaceId,
+      table.provider,
+      table.externalScopeId,
+      table.externalProjectId
+    ),
+  ]
+);

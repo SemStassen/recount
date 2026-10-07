@@ -1,6 +1,11 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { Project, ProjectName, ProjectPatch } from "./project.ts";
+export {
+  Project,
+  projectDefaults,
+  ProjectName,
+  ProjectPatch,
+} from "./project.ts";
 
 export * from "./project-errors.ts";
 

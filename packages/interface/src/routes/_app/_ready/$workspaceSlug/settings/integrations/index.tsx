@@ -20,6 +20,7 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { deleteIntegrationDialogHandle } from "#features/integration/delete-integration-dialog.tsx";
+import { ImportProjectsButton } from "#features/integration/import-projects-button.tsx";
 import { appRuntime } from "#lib/services/runtime.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
@@ -120,7 +121,7 @@ function RouteComponent() {
             <SettingsGroup>
               <SettingsGroupRow
                 label="Linear"
-                description="Connect Linear to associate tracked work with issues."
+                description="Connect Linear, then import its projects as editable copies."
               >
                 <CreateLinearIntegrationForm />
               </SettingsGroupRow>
@@ -130,7 +131,7 @@ function RouteComponent() {
             {integrations.length === 0 ? (
               <AppEmptyState
                 title="No integrations connected"
-                description="Connect Linear above to associate tracked work with issues."
+                description="Connect Linear above to import projects."
               />
             ) : (
               <>
@@ -142,8 +143,9 @@ function RouteComponent() {
                           ? "Linear"
                           : integration.provider
                       }
-                      description="Connected"
+                      description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
                     >
+                      <ImportProjectsButton integrationId={integration.id} />
                       <Button
                         aria-label={`Disconnect ${integration.provider}`}
                         onClick={() => {
