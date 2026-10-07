@@ -1,6 +1,6 @@
 # Capability modules
 
-`@recount/modules` owns runtime-agnostic domain schemas, policy, Commands, shared command workflows, and command-side repository ports. Read the [architecture guide](../../docs/module-and-runtime-architecture.md) before changing their placement or dependencies.
+`@recount/modules` owns runtime-agnostic domain schemas, policy, Commands, authoritative capability operations, and command-side repository ports. Read the [architecture guide](../../docs/module-and-runtime-architecture.md) before changing their placement or dependencies.
 
 ## The intended client/server seam
 
@@ -12,7 +12,7 @@ Database, HTTP, Electron, provider SDKs, browser state, and concrete runtime ada
 
 Each capability's `index.ts` is its consumer interface. Where provided, `composition.ts` exposes the ports, row codecs, and Layers a runtime assembles. The [package manifest](package.json) defines the supported subpaths. Sharing a service token across those entry points preserves one service identity. Cross-capability imports use public entry points; internal imports remain relative.
 
-- [Project](src/project/index.ts) demonstrates entity/Patch construction and [shared load-decide-write behavior](src/project/command-handlers.ts), including Client lookup through its public port.
+- [Project](src/project/index.ts) is the first [operation-based capability](src/project/project-operations.ts): one public create/update/delete interface accepts canonical domain arguments from adapted Commands or other capabilities. Client-assignment checks use Client's public lookup port; capability dependencies remain acyclic. Other capabilities retain their existing command handlers until deliberately migrated under [ADR-0008](../../docs/adr/0008-authoritative-capability-operations.md).
 - [Time-tracking](src/time-tracking/index.ts) separates interval entities, policy, Commands, and its repository interface. Existing symbols use `TimeEntry`; the capability is `TimeTracking`.
 - [Project composition](src/project/composition.ts) demonstrates the runtime assembly surface.
 

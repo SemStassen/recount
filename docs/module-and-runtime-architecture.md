@@ -14,9 +14,11 @@ web / desktop           host composition; desktop also owns its local recorder
 
 Arrows above mean imports. Runtime-server imports modules/kernel and supplies database/provider adapters; backend composes runtime-server with protocol and infrastructure. Interface imports browser-safe module schemas, protocol, kernel, and UI. Web and desktop compose interface. Modules import neither database/server/transport code nor browser state, Electron, or provider SDKs. Protocol currently imports kernel rather than modules. Package manifests define the actual export surfaces; [the task map](index.md) connects these layers by capability.
 
-## The shared command seam
+## The shared operation seam
 
-A materialized Command expresses intent. A capability command Facade (currently named `*CommandHandlers`) loads through narrow repository ports, applies domain policy, and writes through those ports. Its workflow declares atomic scope through the kernel's `Transaction` interface. Effect Layers supply implementations; the workflow knows their contracts rather than their runtime technology.
+A materialized Command expresses caller intent. A capability's public operations own its write behavior: load through narrow repository ports, enforce capability policy, and coordinate atomic writes through the kernel's `Transaction` interface. Operations accept canonical domain arguments, independent of whether they came from a Command or another capability's derived action. Effect Layers supply adapters; the operations know their contracts rather than their runtime technology.
+
+Project is the first example: `ProjectOperations` owns create/update/delete. Its RPC entrypoints materialize Commands and adapt their values directly; other capabilities may call the same operations with constructed domain values. There is no separate command-handler or per-action creation interface. Other capabilities retain `*CommandHandlers` during deliberate adoption of [ADR-0008](adr/0008-authoritative-capability-operations.md); do not mechanically add another forwarding layer.
 
 Today, runtime-server provides SQL adapters and the backend invokes those workflows. Later, a client runtime may provide local adapters and execute the same decision logic for prediction. Keep those workflows and ports agnostic now so that future work can cross this seam without extracting domain behavior from database or transport code. The intended future executor is sufficient reason to retain this seam; a second shipping adapter is not required.
 
@@ -24,31 +26,37 @@ The seam is not a promise of interchangeable persistence guarantees. Each runtim
 
 ### Entry points
 
-Capability `index.ts` files expose the interface for consumers. Where present, `composition.ts` exposes ports, row codecs, and handler Layers needed by runtime assembly. A service token may be reachable from both when another capability requires the same contract that a runtime implements; duplicate exports do not require duplicate services.
+Capability `index.ts` files expose the interface for consumers. Where present, `composition.ts` exposes ports, row codecs, and operation or legacy handler Layers needed by runtime assembly. A service token may be reachable from both when another capability requires the same contract that a runtime implements; duplicate exports do not require duplicate services.
 
 Within a capability, use relative imports. Across capabilities, use the other capability's public entry point. Runtime adapters and composition roots may use `/composition`. Package exports restrict package-specifier subpaths; they do not mechanically prevent every internal relative/alias import. This is an authoring rule, not a claim that the entire dependency graph is currently enforced by a dedicated linter.
 
+Capabilities may depend on one another through public operations and needed command-side ports; keep the capability dependency graph acyclic. Cross-capability writes invoke the owning operation rather than bypassing its policy through a repository. Runtime composition supplies adapters and wires the graph; it does not move domain decisions into the caller. For example, an integration import would invoke `ProjectOperations`, which uses Client's public lookup port; Project and Client would not depend back on Integrations. Read-only collaboration through an intentionally exposed command-side port remains valid when the consuming capability owns the decision, as in Project's Client assignment checks and Time Tracking's Activity checks. Coordination requiring both directions belongs above the capabilities, not in mutually dependent operations.
+
+An outer workflow may compose other transactional workflows. Nested `Transaction.run` calls participate in that outer atomic scope: a nested success is not an independent commit, and an escaping failure rolls back the composed work. The server SQL adapters provide this through Effect SQL's transaction context and savepoints; a future runtime adapter must uphold the same outer rollback guarantee without necessarily implementing SQL savepoints.
+
 Pure schemas needed by both forms and server execution live in capability modules. The shared `Workspace`, `User`, and `LinearCredentialsValue` schemas define field validation; interface forms select their fields and type editable defaults with the form schema's `Encoded` type. Forms decode submitted values before invoking their transport. OTP rules remain local to the authentication UI. Protocol schemas remain independently owned, versioned wire contracts.
 
-Sharing a schema does not move execution to the client. Workspace commands and operations, identity creation and updates, and integration provider calls remain in runtime-server. Credential redaction, encryption, persistence, authorization, and transactions remain server-owned. Server-only schemas stay with that runtime until another caller needs them.
+Sharing a schema does not move execution to the client. Workspace commands and operations, identity creation and updates, and integration provider calls remain in runtime-server. Credential redaction, encryption, database adapters, and authoritative execution remain server-owned today. Capability action policies stay in their runtime-agnostic operations; server-only schemas stay with the runtime until another caller needs them.
 
 ## Commands
 
-A Command represents caller intent that crosses a transport boundary or must later run in another runtime. Keep a Command server-only when its workflow is server-specific and has no intended shared executor; place it with its server runtime. Current server-only execution does not make a workflow server-specific when it belongs at the deferred client/server seam. Protocol handlers materialize payloads with `Command.makeEffect`; command modules receive only materialized Commands. System-derived work constructs entities directly with `Entity.make`.
+A Command represents caller intent that crosses a transport boundary or must later run in another runtime. Keep a Command server-only when its operation is server-specific and has no intended shared executor; place it with its server runtime. Current server-only execution does not make an operation server-specific when it belongs at the deferred client/server seam. Protocol handlers materialize payloads with `Command.makeEffect` and adapt the resulting values into operation arguments. Legacy command handlers receive only materialized Commands. System-derived work constructs canonical domain values directly and invokes the same owning operation, without synthetic Commands.
 
-A capability command module holds load-decide-write behavior intended for shared execution, including the deferred client runtime. Its repository port contains only the reads and writes that workflow needs. UI reads belong to runtime query services. A Facade should own a decision or atomic workflow rather than merely forwarding to a repository. Server-only operations remain in runtime-server.
+A capability operation module holds load-decide-write behavior intended for shared execution, including the deferred client runtime. Its repository port contains only the reads and writes those operations need. UI reads belong to runtime query services. The public interface should own policy or atomic behavior rather than merely forwarding to a repository. Operations with server-specific dependencies remain in runtime-server; the word “operation” does not itself determine placement.
 
 ## Server execution
 
 Backend middleware authenticates the Session and resolves a trusted `WorkspaceActor`. Workspace RPC handlers use `withWorkspaceExecution` to provide a fresh, centrally composed `WorkspaceExecutionLayer` per invocation. The Layer exposes command handlers, operations, and queries; Workspace-bound repositories remain private dependencies. The wrapper preserves any additional handler dependencies for the caller to supply. Repositories retain the verified Workspace predicate; commands never receive caller-controlled authority or Workspace scope.
 
+Public operations enforce capability-specific action and target authorization wherever such rules exist, regardless of caller origin. Pure policy functions may express decisions, but operations are responsible for invoking them. Internal callers reuse the trusted actor context; there is no authorization-bypass flag or implicit elevation for derived work. Project currently preserves Workspace-member access and client-assignment checks without introducing new role-specific restrictions. Future background sync must define its authority explicitly.
+
 Execution scope follows authority, not capability names. Session-authorized operations such as creating a Workspace use application-composed operations and the current `SessionActor`; they do not require membership in an existing Workspace. Their cross-capability dependencies are wired in application composition. Database pools and encryption remain application-scoped.
 
-Command Facades own the atomic scope of their workflows through the environment-agnostic `Transaction` port. Runtime adapters implement its transaction and rollback guarantees. Operations remain server-only when they orchestrate server-specific concerns. Protocol handlers decode payloads and map errors. Database adapters map database failures. Entities and transitions remain pure.
+Capability operations and legacy command Facades own atomic scope through the environment-agnostic `Transaction` port. Runtime adapters implement its transaction and rollback guarantees. Operations remain server-only when they orchestrate server-specific concerns. Protocol handlers decode payloads, materialize/adapt Commands, and map errors. Database adapters map database failures. Entities and transitions remain pure.
 
 ## Future client runtime
 
-The existing Command, repository, and Transaction interfaces preserve future client execution. There is no browser command executor, delivery queue, retry protocol, or reconciliation flow today. Query atoms and the experimental Electric proxy do not fill that role.
+The Command, public operation, repository, and Transaction interfaces preserve future client execution: an executor may adapt materialized Commands into the same operations with its own adapters. There is no browser command executor, delivery queue, retry protocol, or reconciliation flow today. Query atoms and the experimental Electric proxy do not fill that role.
 
 Before implementation, decide the authoritative read/synchronization source, ordered delivery and ambiguous-failure retries, reconciliation of accepted/rejected/stale Commands, and whether a queue exists with defined persistence/recovery. Establish stable IDs and defaults, client adapter semantics, and authoritative authorization/transaction outcomes as part of those decisions. [ADR-0003](adr/0003-defer-optimistic-runtime-preserve-command-seam.md) is the re-entry gate.
 
@@ -84,5 +92,6 @@ Generation reads a local evidence snapshot and a selected Workspace catalog snap
 - [ADR-0004: Commands only at intent seams](adr/0004-command-applicability-and-schema-construction-vocabulary.md)
 - [ADR-0005: Bind Workspace execution per request](adr/0005-request-scoped-workspace-execution.md)
 - [ADR-0007: Capture ownership and history availability](adr/0007-separate-capture-intent-from-history-availability.md)
+- [ADR-0008: Authoritative capability operations](adr/0008-authoritative-capability-operations.md)
 
 See [the decision index](adr/README.md) for change triggers and consolidated decision history.

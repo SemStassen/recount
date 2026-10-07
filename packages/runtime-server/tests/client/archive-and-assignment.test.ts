@@ -3,6 +3,8 @@ import { Database, clientsTable, workspacesTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/testing/pglite";
 import {
   ClientId,
+  HexColor,
+  ProjectId,
   WorkspaceActor,
   WorkspaceId,
   WorkspaceMemberId,
@@ -19,10 +21,10 @@ import { ClientCommandHandlers } from "@recount/modules/client/composition";
 import {
   ClientNotAssignableError,
   CreateProjectCommand,
+  Project,
   ProjectName,
-  UpdateProjectCommand,
 } from "@recount/modules/project";
-import { ProjectCommandHandlers } from "@recount/modules/project/composition";
+import { ProjectOperations } from "@recount/modules/project/composition";
 import { DateTime, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -46,7 +48,7 @@ const workspaceLayer = Layer.succeed(
 
 const testLayer = Layer.mergeAll(
   ClientCommandHandlers.layer,
-  ProjectCommandHandlers.layer,
+  ProjectOperations.layer,
   ClientQueries.layer,
   ProjectQueries.layer
 ).pipe(
@@ -65,7 +67,7 @@ const setup = Effect.gen(function* () {
     ])
     .execute();
   const clients = yield* ClientCommandHandlers;
-  const projects = yield* ProjectCommandHandlers;
+  const projects = yield* ProjectOperations;
 
   const client = yield* clients.create(
     yield* CreateClientCommand.makeEffect({ name: ClientName.make("Acme") })
@@ -127,16 +129,20 @@ describe("client archival and project assignment", () => {
         const queries = yield* ProjectQueries;
 
         const linked = yield* projects.create(
-          yield* CreateProjectCommand.makeEffect({
-            name: ProjectName.make("Linked"),
-            clientId: client.id,
-          })
+          Project.make(
+            yield* CreateProjectCommand.makeEffect({
+              name: ProjectName.make("Linked"),
+              clientId: client.id,
+            })
+          )
         );
 
         const unlinked = yield* projects.create(
-          yield* CreateProjectCommand.makeEffect({
-            name: ProjectName.make("Unlinked"),
-          })
+          Project.make(
+            yield* CreateProjectCommand.makeEffect({
+              name: ProjectName.make("Unlinked"),
+            })
+          )
         );
 
         yield* clients.archive(
@@ -145,10 +151,12 @@ describe("client archival and project assignment", () => {
 
         const rejectedCreate = yield* projects
           .create(
-            yield* CreateProjectCommand.makeEffect({
-              name: ProjectName.make("Rejected"),
-              clientId: client.id,
-            })
+            Project.make(
+              yield* CreateProjectCommand.makeEffect({
+                name: ProjectName.make("Rejected"),
+                clientId: client.id,
+              })
+            )
           )
           .pipe(Effect.flip);
 
@@ -157,16 +165,28 @@ describe("client archival and project assignment", () => {
           new ClientNotAssignableError({ clientId: client.id })
         );
 
-        const rejectedUpdate = yield* projects
-          .update(
-            yield* UpdateProjectCommand.makeEffect({
-              id: unlinked.id,
-              patch: {
-                clientId: client.id,
-                name: ProjectName.make("Should not persist"),
-              },
+        const rejectedDerived = yield* projects
+          .create(
+            Project.make({
+              isBillable: false,
+              color: HexColor.make("#ffffff"),
+              id: ProjectId.make(generateUUID()),
+              name: ProjectName.make("Derived"),
+              clientId: client.id,
             })
           )
+          .pipe(Effect.flip);
+
+        assert.deepStrictEqual(
+          rejectedDerived,
+          new ClientNotAssignableError({ clientId: client.id })
+        );
+
+        const rejectedUpdate = yield* projects
+          .update(unlinked.id, {
+            clientId: client.id,
+            name: ProjectName.make("Should not persist"),
+          })
           .pipe(Effect.flip);
 
         assert.deepStrictEqual(
@@ -177,39 +197,23 @@ describe("client archival and project assignment", () => {
         assert.isNull((yield* queries.get(unlinked.id)).clientId);
         assert.strictEqual((yield* queries.get(unlinked.id)).name, "Unlinked");
 
-        const renamed = yield* projects.update(
-          yield* UpdateProjectCommand.makeEffect({
-            id: linked.id,
-            patch: { name: ProjectName.make("Renamed") },
-          })
-        );
+        const renamed = yield* projects.update(linked.id, {
+          name: ProjectName.make("Renamed"),
+        });
 
         assert.strictEqual(renamed.clientId, client.id);
 
-        const unchanged = yield* projects.update(
-          yield* UpdateProjectCommand.makeEffect({
-            id: linked.id,
-            patch: { clientId: client.id },
-          })
-        );
+        const unchanged = yield* projects.update(linked.id, {
+          clientId: client.id,
+        });
 
         assert.strictEqual(unchanged.clientId, client.id);
-        yield* projects.update(
-          yield* UpdateProjectCommand.makeEffect({
-            id: linked.id,
-            patch: { clientId: null },
-          })
-        );
+        yield* projects.update(linked.id, { clientId: null });
         assert.isNull((yield* queries.get(linked.id)).clientId);
         yield* clients.unarchive(
           yield* UnarchiveClientCommand.makeEffect({ id: client.id })
         );
-        yield* projects.update(
-          yield* UpdateProjectCommand.makeEffect({
-            id: unlinked.id,
-            patch: { clientId: client.id },
-          })
-        );
+        yield* projects.update(unlinked.id, { clientId: client.id });
         assert.strictEqual(
           (yield* queries.get(unlinked.id)).clientId,
           client.id
@@ -250,10 +254,12 @@ describe("client archival and project assignment", () => {
           assert.deepStrictEqual(
             yield* projects
               .create(
-                yield* CreateProjectCommand.makeEffect({
-                  name: ProjectName.make("Invalid"),
-                  clientId: id,
-                })
+                Project.make(
+                  yield* CreateProjectCommand.makeEffect({
+                    name: ProjectName.make("Invalid"),
+                    clientId: id,
+                  })
+                )
               )
               .pipe(Effect.flip),
             new ClientNotFoundError({ clientId: id })

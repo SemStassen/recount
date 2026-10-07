@@ -13,7 +13,9 @@ interface TransactionShape {
 }
 
 /**
- * Runs one command workflow atomically.
+ * Runs a workflow atomically, including workflows called by another module.
+ * Nested calls must participate in the outer atomic scope, not commit independently.
+ * A failure escaping the outer call rolls back all participating writes.
  *
  * Implementations define the available atomicity and rollback guarantees.
  */
