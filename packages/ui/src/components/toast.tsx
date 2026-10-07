@@ -6,13 +6,13 @@ import type { ReactNode } from "react";
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import {
-  boxShadowVars,
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
-  zIndexVars,
+  $boxShadow,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
+  $zIndex,
 } from "../tokens.stylex.ts";
 import { Button } from "./button.tsx";
 import { Icons } from "./icons.tsx";
@@ -20,37 +20,37 @@ import { Spinner } from "./spinner.tsx";
 
 const styles = stylex.create({
   viewport: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     display: "flex",
     flexDirection: "column-reverse",
     position: "fixed",
-    zIndex: zIndexVars.toast,
-    bottom: spacingVars[4],
-    right: spacingVars[4],
+    zIndex: $zIndex.toast,
+    bottom: $spacing[4],
+    right: $spacing[4],
     width: "min(360px, calc(100vw - 32px))",
   },
   root: {
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.lg,
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: 1,
-    backgroundColor: colorVars.popover,
-    boxShadow: boxShadowVars.md,
-    color: colorVars.popoverForeground,
+    backgroundColor: $color.popover,
+    boxShadow: $boxShadow.md,
+    color: $color.popoverForeground,
     display: {
       default: "block",
       ":is([data-limited], [data-ending-style])": "none",
     },
   },
   content: {
-    padding: spacingVars[3],
-    gap: spacingVars[2],
+    padding: $spacing[3],
+    gap: $spacing[2],
     alignItems: "flex-start",
     display: "flex",
   },
   text: {
     flex: 1,
-    gap: spacingVars[1],
+    gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
     overflowWrap: "anywhere",
@@ -61,13 +61,13 @@ const styles = stylex.create({
   },
   title: {
     margin: 0,
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.semibold,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.semibold,
   },
   description: {
     margin: 0,
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
   },
   action: {
     alignSelf: "flex-start",

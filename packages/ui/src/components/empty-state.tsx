@@ -2,52 +2,47 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
-} from "../tokens.stylex.ts";
+import { $color, $fontSize, $fontWeight, $spacing } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    paddingBlock: spacingVars[10],
-    paddingInline: spacingVars[6],
+    paddingBlock: $spacing[10],
+    paddingInline: $spacing[6],
     alignItems: "center",
     display: "flex",
     flexDirection: "column",
     textAlign: "center",
   },
   header: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     alignItems: "center",
     display: "flex",
     flexDirection: "column",
   },
   media: {
-    color: colorVars.mutedForeground,
+    color: $color.mutedForeground,
     display: "flex",
-    marginBottom: spacingVars[3],
+    marginBottom: $spacing[3],
   },
   title: {
     margin: 0,
-    color: colorVars.foreground,
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.semibold,
+    color: $color.foreground,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.semibold,
     lineHeight: 1.4,
   },
   description: {
     margin: 0,
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.sm,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
     lineHeight: 1.5,
     maxWidth: 360,
   },
   content: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     alignItems: "center",
     display: "flex",
-    marginTop: spacingVars[4],
+    marginTop: $spacing[4],
   },
 });
 

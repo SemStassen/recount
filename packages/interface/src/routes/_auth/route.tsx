@@ -1,5 +1,5 @@
 import { Icons } from "@recount/ui/icons";
-import { spacingVars } from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
@@ -20,14 +20,14 @@ function RouteComponent() {
 
 const styles = stylex.create({
   root: {
-    paddingBlock: spacingVars[12],
+    paddingBlock: $spacing[12],
     display: "flex",
     justifyContent: "center",
     height: "100%",
     width: "100%",
   },
   content: {
-    gap: spacingVars[6],
+    gap: $spacing[6],
     alignItems: "center",
     display: "flex",
     flexDirection: "column",

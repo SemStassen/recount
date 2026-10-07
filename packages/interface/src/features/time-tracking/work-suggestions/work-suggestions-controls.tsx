@@ -1,6 +1,6 @@
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import { spacingVars } from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import { useWorkSuggestions } from "./use-work-suggestions.ts";
@@ -33,5 +33,5 @@ export function WorkSuggestionsControls() {
 }
 
 const styles = stylex.create({
-  actions: { gap: spacingVars[2], alignItems: "center", display: "flex" },
+  actions: { gap: $spacing[2], alignItems: "center", display: "flex" },
 });

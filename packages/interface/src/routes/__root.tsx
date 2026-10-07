@@ -1,6 +1,6 @@
 // React Scan must be imported before React and its renderers.
 import "react-scan";
-import { colorVars, darkTheme } from "@recount/ui/tokens.stylex";
+import { $color, darkTheme } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
   HeadContent,
@@ -70,11 +70,11 @@ const styles = stylex.create({
     display: "contents",
   },
   content: {
-    backgroundColor: colorVars.background,
-    color: colorVars.foreground,
+    backgroundColor: $color.background,
+    color: $color.foreground,
     display: "flex",
     flexDirection: "column",
-    scrollbarColor: `${colorVars.borderStrong} transparent`,
+    scrollbarColor: `${$color.borderStrong} transparent`,
     scrollbarWidth: "thin",
     height: "100%",
     width: "100%",

@@ -8,11 +8,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@recount/ui/input-group";
-import {
-  fontSizeVars,
-  fontWeightVars,
-  spacingVars,
-} from "@recount/ui/tokens.stylex";
+import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
@@ -139,26 +135,26 @@ function RouteComponent() {
 
 const styles = stylex.create({
   root: {
-    paddingBlock: spacingVars[12],
+    paddingBlock: $spacing[12],
     display: "flex",
     justifyContent: "center",
     height: "100%",
     width: "100%",
   },
   content: {
-    gap: spacingVars[3],
+    gap: $spacing[3],
     alignItems: "center",
     display: "flex",
     flexDirection: "column",
     marginTop: "max(0px, 50svh - 240px)",
   },
   title: {
-    fontSize: fontSizeVars.lg,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.lg,
+    fontWeight: $fontWeight.medium,
     textAlign: "center",
   },
   form: {
-    gap: spacingVars[3],
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
   },

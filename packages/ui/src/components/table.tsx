@@ -3,17 +3,17 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps } from "#base-props.ts";
 
 import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
 } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   container: {
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.lg,
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: 1,
     overflowX: "auto",
@@ -21,29 +21,29 @@ const styles = stylex.create({
   },
   table: {
     borderCollapse: "collapse",
-    fontSize: fontSizeVars.sm,
+    fontSize: $fontSize.sm,
     width: "100%",
   },
   head: {
-    borderColor: colorVars.border,
+    borderColor: $color.border,
     borderStyle: "solid",
     borderWidth: 0,
-    paddingBlock: spacingVars[2],
-    paddingInline: spacingVars[3],
-    color: colorVars.mutedForeground,
-    fontSize: fontSizeVars.xs,
-    fontWeight: fontWeightVars.medium,
+    paddingBlock: $spacing[2],
+    paddingInline: $spacing[3],
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
     textAlign: "start",
     whiteSpace: "nowrap",
     borderBottomWidth: 1,
   },
   row: {
-    borderColor: colorVars.border,
+    borderColor: $color.border,
     borderStyle: "solid",
     borderWidth: 0,
     backgroundColor: {
       default: "transparent",
-      ":hover": colorVars.muted,
+      ":hover": $color.muted,
     },
     borderBottomWidth: {
       default: 1,
@@ -51,9 +51,9 @@ const styles = stylex.create({
     },
   },
   cell: {
-    paddingBlock: spacingVars[2],
-    paddingInline: spacingVars[3],
-    color: colorVars.foreground,
+    paddingBlock: $spacing[2],
+    paddingInline: $spacing[3],
+    color: $color.foreground,
     verticalAlign: "middle",
   },
 });

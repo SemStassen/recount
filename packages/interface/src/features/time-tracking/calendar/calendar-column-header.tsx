@@ -1,4 +1,4 @@
-import { colorVars } from "@recount/ui/tokens.stylex";
+import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
@@ -13,13 +13,13 @@ export function CalendarColumnHeader({ children }: CalendarColumnHeaderProps) {
 const styles = stylex.create({
   root: {
     alignItems: "center",
-    backgroundColor: colorVars.background,
+    backgroundColor: $color.background,
     display: "flex",
     flexWrap: "wrap",
-    borderBottomColor: colorVars.border,
+    borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
-    borderRightColor: colorVars.border,
+    borderRightColor: $color.border,
     borderRightStyle: "solid",
     borderRightWidth: {
       default: 1,

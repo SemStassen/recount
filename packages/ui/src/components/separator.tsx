@@ -3,11 +3,11 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { colorVars } from "../tokens.stylex.ts";
+import { $color } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    backgroundColor: colorVars.border,
+    backgroundColor: $color.border,
     flexShrink: 0,
   },
 });

@@ -5,22 +5,22 @@ import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
 import {
-  colorVars,
-  controlHeightVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
+  $color,
+  $controlHeight,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
 } from "../tokens.stylex.ts";
 
 export const inputStyles = stylex.create({
   base: {
-    borderRadius: radiusVars.md,
+    borderRadius: $radius.md,
     borderStyle: "solid",
     borderWidth: 1,
     fontFamily: "inherit",
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.regular,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.regular,
     transitionDuration: "120ms",
     transitionProperty: "border-color, box-shadow",
     width: "100%",
@@ -30,13 +30,13 @@ export const inputStyles = stylex.create({
       ":disabled": 0.6,
     },
     "::placeholder": {
-      color: colorVars.mutedForeground,
+      color: $color.mutedForeground,
     },
   },
   focusRing: {
     outlineColor: {
       default: "transparent",
-      ":focus-visible": colorVars.ring,
+      ":focus-visible": $color.ring,
     },
     outlineOffset: -1,
     outlineStyle: "solid",
@@ -47,11 +47,11 @@ export const inputStyles = stylex.create({
 const inputVariantStyles = stylex.create({
   default: {
     borderColor: {
-      default: colorVars.input,
-      ":hover": colorVars.borderStrong,
+      default: $color.input,
+      ":hover": $color.borderStrong,
     },
-    backgroundColor: colorVars.background,
-    color: colorVars.foreground,
+    backgroundColor: $color.background,
+    color: $color.foreground,
   },
   ghost: {
     borderColor: {
@@ -61,23 +61,23 @@ const inputVariantStyles = stylex.create({
     },
     backgroundColor: {
       default: "transparent",
-      ":hover": colorVars.muted,
+      ":hover": $color.muted,
     },
     boxShadow: "none",
-    color: colorVars.foreground,
+    color: $color.foreground,
   },
 });
 
 export const inputSizeStyles = stylex.create({
   md: {
-    gap: spacingVars[1.5],
-    paddingInline: spacingVars[2],
-    height: controlHeightVars.md,
+    gap: $spacing[1.5],
+    paddingInline: $spacing[2],
+    height: $controlHeight.md,
   },
   xl: {
-    padding: spacingVars[3],
-    fontSize: fontSizeVars.xl,
-    height: controlHeightVars.xl,
+    padding: $spacing[3],
+    fontSize: $fontSize.xl,
+    height: $controlHeight.xl,
   },
 });
 

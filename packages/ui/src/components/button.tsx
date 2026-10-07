@@ -5,19 +5,19 @@ import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
 import {
-  boxShadowVars,
-  colorVars,
-  controlHeightVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
+  $boxShadow,
+  $color,
+  $controlHeight,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
 } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   base: {
     borderColor: "transparent",
-    borderRadius: radiusVars.md,
+    borderRadius: $radius.md,
     borderStyle: "solid",
     borderWidth: 1,
     textDecoration: "none",
@@ -30,8 +30,8 @@ const styles = stylex.create({
     display: "inline-flex",
     flexShrink: 0,
     fontFamily: "inherit",
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
     justifyContent: "center",
     lineHeight: 1,
     opacity: {
@@ -39,7 +39,7 @@ const styles = stylex.create({
     },
     outlineColor: {
       default: "transparent",
-      ":focus-visible": colorVars.ring,
+      ":focus-visible": $color.ring,
     },
     outlineOffset: 2,
     outlineStyle: "solid",
@@ -58,67 +58,67 @@ const styles = stylex.create({
 const variantStyles = stylex.create({
   primary: {
     backgroundColor: {
-      default: colorVars.primary,
-      ":hover": colorVars.primaryHover,
+      default: $color.primary,
+      ":hover": $color.primaryHover,
     },
-    color: colorVars.primaryForeground,
+    color: $color.primaryForeground,
   },
   secondary: {
-    borderColor: colorVars.border,
+    borderColor: $color.border,
     backgroundColor: {
-      default: colorVars.secondary,
-      ":hover": colorVars.secondaryHover,
+      default: $color.secondary,
+      ":hover": $color.secondaryHover,
     },
-    boxShadow: boxShadowVars.xs,
-    color: colorVars.secondaryForeground,
+    boxShadow: $boxShadow.xs,
+    color: $color.secondaryForeground,
   },
   ghost: {
     backgroundColor: {
       default: "transparent",
-      ":hover": colorVars.muted,
+      ":hover": $color.muted,
     },
     color: {
-      default: colorVars.mutedForeground,
-      ":hover": colorVars.foreground,
+      default: $color.mutedForeground,
+      ":hover": $color.foreground,
     },
   },
   destructive: {
     backgroundColor: {
-      default: colorVars.destructive,
-      ":hover": colorVars.destructiveHover,
+      default: $color.destructive,
+      ":hover": $color.destructiveHover,
     },
-    color: colorVars.destructiveForeground,
+    color: $color.destructiveForeground,
   },
   outline: {
-    borderColor: colorVars.borderStrong,
+    borderColor: $color.borderStrong,
     backgroundColor: {
       default: "transparent",
-      ":hover": colorVars.secondary,
+      ":hover": $color.secondary,
     },
-    color: colorVars.foreground,
+    color: $color.foreground,
   },
 });
 
 const sizeStyles = stylex.create({
   "icon-sm": {
-    paddingInline: spacingVars[0.5],
-    height: controlHeightVars.sm,
-    minWidth: controlHeightVars.sm,
+    paddingInline: $spacing[0.5],
+    height: $controlHeight.sm,
+    minWidth: $controlHeight.sm,
   },
   md: {
-    gap: spacingVars[1.5],
-    paddingInline: spacingVars[2.5],
-    height: controlHeightVars.md,
+    gap: $spacing[1.5],
+    paddingInline: $spacing[2.5],
+    height: $controlHeight.md,
   },
   xl: {
-    paddingInline: spacingVars[4],
-    height: controlHeightVars.xl,
+    paddingInline: $spacing[4],
+    height: $controlHeight.xl,
   },
   sm: {
-    gap: spacingVars[1],
-    paddingInline: spacingVars[2],
-    fontSize: fontSizeVars.xs,
-    height: controlHeightVars.sm,
+    gap: $spacing[1],
+    paddingInline: $spacing[2],
+    fontSize: $fontSize.xs,
+    height: $controlHeight.sm,
   },
 });
 

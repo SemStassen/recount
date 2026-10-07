@@ -4,27 +4,22 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { motionStyles } from "../styles.stylex.ts";
-import {
-  boxShadowVars,
-  colorVars,
-  radiusVars,
-  spacingVars,
-} from "../tokens.stylex.ts";
+import { $boxShadow, $color, $radius, $spacing } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
     margin: 0,
     padding: 0,
     borderColor: {
-      "[data-checked]": colorVars.foreground,
-      default: colorVars.borderStrong,
+      "[data-checked]": $color.foreground,
+      default: $color.borderStrong,
     },
-    borderRadius: radiusVars.full,
+    borderRadius: $radius.full,
     borderStyle: "solid",
     borderWidth: 1,
     backgroundColor: {
-      "[data-checked]": colorVars.foreground,
-      default: colorVars.input,
+      "[data-checked]": $color.foreground,
+      default: $color.input,
     },
     boxSizing: "border-box",
     cursor: {
@@ -40,7 +35,7 @@ const styles = stylex.create({
     },
     outlineColor: {
       default: "transparent",
-      ":focus-visible": colorVars.ring,
+      ":focus-visible": $color.ring,
     },
     outlineOffset: 2,
     outlineStyle: "solid",
@@ -50,13 +45,13 @@ const styles = stylex.create({
     transitionProperty: "background-color, border-color",
     userSelect: "none",
     verticalAlign: "middle",
-    height: spacingVars[6],
-    width: spacingVars[10],
+    height: $spacing[6],
+    width: $spacing[10],
   },
   thumb: {
-    borderRadius: radiusVars.full,
-    backgroundColor: colorVars.background,
-    boxShadow: boxShadowVars.xs,
+    borderRadius: $radius.full,
+    backgroundColor: $color.background,
+    boxShadow: $boxShadow.xs,
     insetBlockStart: 3,
     insetInlineStart: {
       "[data-checked]": "calc(100% - 19px)",
@@ -66,8 +61,8 @@ const styles = stylex.create({
     position: "absolute",
     transitionDuration: "120ms",
     transitionProperty: "inset-inline-start",
-    height: spacingVars[4],
-    width: spacingVars[4],
+    height: $spacing[4],
+    width: $spacing[4],
   },
 });
 

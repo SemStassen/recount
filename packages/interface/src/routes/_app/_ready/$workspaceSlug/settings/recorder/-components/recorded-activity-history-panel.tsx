@@ -1,11 +1,11 @@
 import { Button } from "@recount/ui/button";
 import { Spinner } from "@recount/ui/spinner";
 import {
-  colorVars,
-  fontSizeVars,
-  fontWeightVars,
-  radiusVars,
-  spacingVars,
+  $color,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Match } from "effect";
@@ -171,70 +171,70 @@ export function RecordedActivityHistoryPanel() {
 
 const styles = stylex.create({
   card: {
-    padding: spacingVars[4],
-    borderColor: colorVars.border,
-    borderRadius: radiusVars.xl,
+    padding: $spacing[4],
+    borderColor: $color.border,
+    borderRadius: $radius.xl,
     borderStyle: "solid",
     borderWidth: 1,
-    gap: spacingVars[3],
-    backgroundColor: colorVars.card,
+    gap: $spacing[3],
+    backgroundColor: $color.card,
     display: "flex",
     flexDirection: "column",
-    fontSize: fontSizeVars.sm,
+    fontSize: $fontSize.sm,
   },
   cardTitle: {
-    fontSize: fontSizeVars.md,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.md,
+    fontWeight: $fontWeight.medium,
   },
   muted: {
-    color: colorVars.mutedForeground,
+    color: $color.mutedForeground,
   },
   loading: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     alignItems: "center",
     display: "flex",
   },
   stats: {
-    gap: spacingVars[6],
+    gap: $spacing[6],
     display: "flex",
     flexWrap: "wrap",
   },
   statValue: {
-    fontWeight: fontWeightVars.medium,
-    marginBlockStart: spacingVars[1],
+    fontWeight: $fontWeight.medium,
+    marginBlockStart: $spacing[1],
   },
   group: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     display: "flex",
     flexDirection: "column",
     minWidth: 0,
   },
   detailsSummary: {
-    paddingBlock: spacingVars[2],
+    paddingBlock: $spacing[2],
     cursor: "pointer",
-    fontWeight: fontWeightVars.medium,
+    fontWeight: $fontWeight.medium,
   },
   activityList: {
-    gap: spacingVars[3],
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
     listStyleType: "none",
   },
   item: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
     overflowWrap: "anywhere",
   },
   itemHeading: {
     alignItems: "baseline",
-    columnGap: spacingVars[3],
+    columnGap: $spacing[3],
     display: "flex",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    rowGap: spacingVars[1],
+    rowGap: $spacing[1],
   },
   name: {
-    fontWeight: fontWeightVars.medium,
+    fontWeight: $fontWeight.medium,
   },
 });

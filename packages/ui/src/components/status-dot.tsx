@@ -2,11 +2,11 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { colorVars, radiusVars } from "../tokens.stylex.ts";
+import { $color, $radius } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    borderRadius: radiusVars.full,
+    borderRadius: $radius.full,
     display: "inline-block",
     flexShrink: 0,
     height: 7,
@@ -15,10 +15,10 @@ const styles = stylex.create({
 });
 
 const stateStyles = stylex.create({
-  neutral: { backgroundColor: colorVars.mutedForeground },
-  success: { backgroundColor: colorVars.success },
-  warning: { backgroundColor: colorVars.warning },
-  destructive: { backgroundColor: colorVars.destructive },
+  neutral: { backgroundColor: $color.mutedForeground },
+  success: { backgroundColor: $color.success },
+  warning: { backgroundColor: $color.warning },
+  destructive: { backgroundColor: $color.destructive },
 });
 
 export interface StatusDotProps extends BaseProps<

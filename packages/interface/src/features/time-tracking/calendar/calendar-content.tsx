@@ -1,8 +1,8 @@
 import {
-  colorVars,
-  fontFamilyVars,
-  fontSizeVars,
-  spacingVars,
+  $color,
+  $fontFamily,
+  $fontSize,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
@@ -51,18 +51,18 @@ const styles = stylex.create({
   },
   hourRail: {
     position: "relative",
-    borderRightColor: colorVars.border,
+    borderRightColor: $color.border,
     borderRightStyle: "solid",
     borderRightWidth: 1,
     minWidth: 0,
   },
   hourLabel: {
-    color: colorVars.mutedForeground,
-    fontFamily: fontFamilyVars.monospace,
-    fontSize: fontSizeVars.xs,
+    color: $color.mutedForeground,
+    fontFamily: $fontFamily.monospace,
+    fontSize: $fontSize.xs,
     position: "absolute",
     transform: "translateY(-50%)",
-    right: spacingVars[1.5],
+    right: $spacing[1.5],
   },
   hourPosition: (top: string) => ({ top }),
 });

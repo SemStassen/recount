@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-export const colorVars = stylex.defineVars({
+export const $color = stylex.defineVars({
   background: "oklch(1 0 0)",
   foreground: "oklch(0.145 0 0)",
   card: "oklch(1 0 0)",
@@ -31,7 +31,7 @@ export const colorVars = stylex.defineVars({
   ring: "oklch(0.555 0.163 48.998)",
 });
 
-export const darkTheme = stylex.createTheme(colorVars, {
+export const darkTheme = stylex.createTheme($color, {
   background: "oklch(0.145 0 0)",
   foreground: "oklch(0.985 0 0)",
   card: "oklch(0.18 0 0)",
@@ -62,7 +62,7 @@ export const darkTheme = stylex.createTheme(colorVars, {
   ring: "oklch(0.646 0.222 41.116)",
 });
 
-export const radiusVars = stylex.defineConsts({
+export const $radius = stylex.defineConsts({
   none: "0px",
   sm: "4px",
   md: "6px",
@@ -71,7 +71,7 @@ export const radiusVars = stylex.defineConsts({
   full: "9999px",
 } as const);
 
-export const fontSizeVars = stylex.defineConsts({
+export const $fontSize = stylex.defineConsts({
   xs: "0.75rem",
   sm: "0.875rem",
   md: "1rem",
@@ -79,25 +79,25 @@ export const fontSizeVars = stylex.defineConsts({
   xl: "1.25rem",
 } as const);
 
-export const fontWeightVars = stylex.defineConsts({
+export const $fontWeight = stylex.defineConsts({
   regular: "400",
   medium: "500",
   semibold: "600",
   bold: "700",
 } as const);
 
-export const fontFamilyVars = stylex.defineConsts({
+export const $fontFamily = stylex.defineConsts({
   sans: "var(--font-sans)",
   monospace: "var(--font-monospace)",
 });
 
-export const controlHeightVars = stylex.defineConsts({
+export const $controlHeight = stylex.defineConsts({
   sm: "28px",
   md: "32px",
   xl: "44px",
 } as const);
 
-export const spacingVars = stylex.defineConsts({
+export const $spacing = stylex.defineConsts({
   "0": "0px",
   "0.5": "2px",
   "1": "4px",
@@ -114,13 +114,13 @@ export const spacingVars = stylex.defineConsts({
   "16": "64px",
 } as const);
 
-export const zIndexVars = stylex.defineConsts({
+export const $zIndex = stylex.defineConsts({
   base: 0,
   popover: 30,
   toast: 50,
 } as const);
 
-export const boxShadowVars = stylex.defineConsts({
+export const $boxShadow = stylex.defineConsts({
   xs: "0 1px 2px lch(0% 0 0 / 0.06)",
   sm: "0 2px 6px lch(0% 0 0 / 0.1)",
   md: "0 8px 24px lch(0% 0 0 / 0.1), 0 0 0 1px lch(0% 0 0 / 0.03)",

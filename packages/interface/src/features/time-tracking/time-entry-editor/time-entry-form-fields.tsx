@@ -1,7 +1,7 @@
 import { CompletedTimeEntry } from "@recount/modules/time-tracking";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/styles.stylex";
-import { colorVars, spacingVars } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration, Schema } from "effect";
 import { AsyncResult } from "effect/unstable/reactivity";
@@ -258,12 +258,12 @@ export const TimeEntryFormFields = withForm({
 
 const styles = stylex.create({
   root: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     display: "flex",
     flexDirection: "column",
   },
   timeProperties: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     display: "flex",
   },
   timePropertiesField: {
@@ -273,13 +273,13 @@ const styles = stylex.create({
     justifyContent: "start",
   },
   stoppedAtLabel: {
-    gap: spacingVars[1],
+    gap: $spacing[1],
     display: "flex",
   },
   stoppedAtLabelTime: {
-    color: colorVars.foreground,
+    color: $color.foreground,
   },
   stoppedAtLabelDuration: {
-    color: colorVars.mutedForeground,
+    color: $color.mutedForeground,
   },
 });

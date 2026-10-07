@@ -1,8 +1,4 @@
-import {
-  colorVars,
-  fontSizeVars,
-  spacingVars,
-} from "@recount/ui/tokens.stylex";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 interface AppPageProps {
@@ -59,41 +55,41 @@ const styles = stylex.create({
     minHeight: 0,
   },
   header: {
-    borderColor: colorVars.border,
+    borderColor: $color.border,
     borderStyle: "solid",
     borderWidth: 0,
-    gap: spacingVars[3],
-    paddingInline: spacingVars[3],
+    gap: $spacing[3],
+    paddingInline: $spacing[3],
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    minHeight: spacingVars[12],
+    minHeight: $spacing[12],
   },
   headerStart: {
     flex: 1,
-    gap: spacingVars[3],
+    gap: $spacing[3],
     alignItems: "center",
     display: "flex",
     minWidth: 0,
   },
   headerEnd: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     alignItems: "center",
     display: "flex",
     flexShrink: 0,
   },
   breadcrumbs: {
-    gap: spacingVars[2],
+    gap: $spacing[2],
     alignItems: "center",
-    color: colorVars.mutedForeground,
+    color: $color.mutedForeground,
     display: "flex",
-    fontSize: fontSizeVars.sm,
+    fontSize: $fontSize.sm,
     minWidth: 0,
   },
   content: {
-    paddingInline: spacingVars[4],
-    paddingTop: spacingVars[4],
+    paddingInline: $spacing[4],
+    paddingTop: $spacing[4],
   },
   container: {
     marginInline: "auto",

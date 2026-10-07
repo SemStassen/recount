@@ -1,7 +1,7 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import { fontSizeVars, fontWeightVars } from "@recount/ui/tokens.stylex";
+import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
@@ -98,8 +98,8 @@ export function TimeTrackingPage() {
 
 const styles = stylex.create({
   title: {
-    fontSize: fontSizeVars.sm,
-    fontWeight: fontWeightVars.medium,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
   },
   content: {
     flex: 1,
