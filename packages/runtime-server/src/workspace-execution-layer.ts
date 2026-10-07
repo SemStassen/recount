@@ -14,6 +14,7 @@ import { ClientRepositoryLayer } from "./modules/client/client-repository.ts";
 import { IntegrationOperations } from "./modules/integrations/integration-operations.ts";
 import { IntegrationQueries } from "./modules/integrations/integration-queries.ts";
 import { IntegrationRepository } from "./modules/integrations/integration-repository.ts";
+import { ProjectIntegrationRepository } from "./modules/integrations/project/project-integration-repository.ts";
 import { LinearApiClient } from "./modules/integrations/providers/linear/linear-api-client.ts";
 import { LinearProvider } from "./modules/integrations/providers/linear/linear-provider.ts";
 import { ProjectRepositoryLayer } from "./modules/project/project-repository.ts";
@@ -35,6 +36,7 @@ const operationsLayer = Layer.mergeAll(
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(
   Layer.provide(IntegrationRepository.layer),
+  Layer.provide(ProjectIntegrationRepository.layer),
   Layer.provide(LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer)))
 );
 

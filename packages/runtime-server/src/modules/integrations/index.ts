@@ -1,8 +1,9 @@
-export { Integration, IntegrationProvider } from "./integration.ts";
+export { Integration } from "./integration.ts";
 
 export {
   CreateLinearIntegrationCommand,
   DeleteIntegrationCommand,
+  ImportIntegrationProjectsCommand,
   IntegrationOperations,
 } from "./integration-operations.ts";
 

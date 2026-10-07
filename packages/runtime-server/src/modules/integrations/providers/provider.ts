@@ -1,7 +1,10 @@
+import {
+  IntegrationProvider,
+  ProjectIntegration,
+} from "@recount/modules/integrations";
+import { Project } from "@recount/modules/project";
 import type { Effect } from "effect";
 import { Schema } from "effect";
-
-import { IntegrationProvider } from "./../integration.ts";
 
 export class ProviderError extends Schema.TaggedError<ProviderError>()(
   "integrations/ProviderError",
@@ -18,11 +21,20 @@ export interface ProviderShape<Credentials> {
   ) => Effect.Effect<void, ProviderError>;
   readonly listProjects: (
     credentials: Credentials
-  ) => Effect.Effect<ReadonlyArray<ExternalProject>, ProviderError>;
+  ) => Effect.Effect<ExternalProjectCatalog, ProviderError>;
 }
 
-export interface ExternalProject {
-  readonly id: string;
-  readonly name: string;
-  readonly color: string;
-}
+export const ExternalProject = Schema.Struct({
+  id: ProjectIntegration.fields.externalProjectId,
+  name: Project.fields.name,
+  color: Schema.NullOr(Project.fields.color),
+});
+
+export type ExternalProject = typeof ExternalProject.Type;
+
+export const ExternalProjectCatalog = Schema.Struct({
+  externalScopeId: ProjectIntegration.fields.externalScopeId,
+  projects: Schema.Array(ExternalProject),
+});
+
+export type ExternalProjectCatalog = typeof ExternalProjectCatalog.Type;

@@ -18,6 +18,15 @@ const Project = Schema.Struct({
   color: HexColor,
 }).annotate({ identifier: "RpcV1Project" });
 
+const ProjectView = Schema.Struct({
+  ...Project.fields,
+  externalProject: Schema.NullOr(
+    Schema.Struct({
+      provider: Schema.Literal("linear"),
+    })
+  ),
+}).annotate({ identifier: "RpcV1ProjectView" });
+
 export class ProjectRpcs extends RpcGroup.make(
   Rpc.make("v1/project/create", {
     payload: Schema.Struct({
@@ -65,7 +74,7 @@ export class ProjectRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/project/get", {
     payload: Schema.Struct({ id: ProjectId }),
-    success: Project,
+    success: ProjectView,
     error: Schema.Union([
       ProjectNotFoundError,
       HttpApiError.BadRequest,
@@ -74,7 +83,7 @@ export class ProjectRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/project/list", {
     payload: Schema.Void,
-    success: Schema.Array(Project),
+    success: Schema.Array(ProjectView),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
