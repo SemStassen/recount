@@ -1,6 +1,6 @@
 import { ActivityCommandHandlers } from "@recount/modules/activity/composition";
 import { ClientCommandHandlers } from "@recount/modules/client/composition";
-import { ProjectCommandHandlers } from "@recount/modules/project/composition";
+import { ProjectOperations } from "@recount/modules/project/composition";
 import { TimeTrackingCommandHandlers } from "@recount/modules/time-tracking/composition";
 import { Layer } from "effect";
 
@@ -26,10 +26,10 @@ const repositoriesLayer = Layer.mergeAll(
   TimeEntryRepositoryLayer
 );
 
-const commandsLayer = Layer.mergeAll(
+const operationsLayer = Layer.mergeAll(
   ActivityCommandHandlers.layer,
   ClientCommandHandlers.layer,
-  ProjectCommandHandlers.layer,
+  ProjectOperations.layer,
   TimeTrackingCommandHandlers.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
@@ -49,7 +49,7 @@ export const WorkspaceExecutionLayer = Layer.mergeAll(
   ClientQueries.layer,
   ProjectQueries.layer,
   TimeTrackingQueries.layer
-).pipe(Layer.provideMerge(commandsLayer));
+).pipe(Layer.provideMerge(operationsLayer));
 
 export type WorkspaceExecutionServices = Layer.Success<
   typeof WorkspaceExecutionLayer

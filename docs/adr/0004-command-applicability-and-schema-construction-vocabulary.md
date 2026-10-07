@@ -7,11 +7,11 @@ supersedes: ADR-0001
 
 This decision incorporates ADR-0001's transport materialization rules. The earlier file was removed during documentation consolidation; its history remains in Git.
 
-Create a Command only for caller intent at a transport boundary or for a workflow that another runtime will execute. System-derived consequences construct entities directly. Extract a command Facade for a decision or atomic workflow shared by another caller or intended runtime, including the deferred client executor in [ADR-0003](0003-defer-optimistic-runtime-preserve-command-seam.md).
+Create a Command only for caller intent at a transport boundary or for intent another runtime will execute. System-derived consequences construct canonical domain values directly. Both invoke the owning capability's public operations, as formalized in [ADR-0008](0008-authoritative-capability-operations.md). Preserve runtime-agnostic policy and atomic behavior for the deferred client executor in [ADR-0003](0003-defer-optimistic-runtime-preserve-command-seam.md).
 
 Use `decodeUnknown` at untrusted edges, including payloads and persisted rows. Use `.make` for trusted canonical values; a failure is a defect. Use `.makeEffect` to materialize Commands and apply their defaults.
 
-Protocol handlers decode untrusted payloads, then materialize one capability Command with `Command.makeEffect`. Only that materialized value reaches an operation or command Facade. When a decoded wire value has weaker constraints than the domain, validate the relevant domain field or Patch before materialization.
+Protocol handlers decode untrusted payloads, then materialize one capability Command with `Command.makeEffect`. Execution entrypoints adapt its values into canonical operation arguments; legacy command handlers still receive the materialized Command until migrated. When a decoded wire value has weaker constraints than the domain, validate the relevant domain field or Patch before materialization. Internal callers invoke operations with canonical values rather than creating synthetic Commands.
 
 Command defaults generate or normalize caller intent once. Decoding an already-materialized Command requires every field and must not resample defaults. Commands contain no trusted identity, role, or Workspace scope supplied by the caller.
 

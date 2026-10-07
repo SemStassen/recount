@@ -10,4 +10,4 @@ export {
   DeleteProjectCommand,
 } from "./commands.ts";
 
-export { ProjectCommandHandlers } from "./command-handlers.ts";
+export { ProjectOperations } from "./project-operations.ts";
