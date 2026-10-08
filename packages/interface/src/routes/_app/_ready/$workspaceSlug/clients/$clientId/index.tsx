@@ -4,6 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
+import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -72,6 +73,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { clientId } = Route.useParams();
+  const toastManager = useToastManager();
 
   const client = useWorkspaceAtomSuspense((workspaceId) =>
     getClientQuery(workspaceId, { id: clientId })
@@ -98,10 +100,16 @@ function RouteComponent() {
 
     Exit.match(exit, {
       onSuccess: () => {
-        console.log("Archive client success");
+        toastManager.add({
+          type: "success",
+          title: "Client archived",
+        });
       },
       onFailure: () => {
-        console.error("Archive client failure");
+        toastManager.add({
+          type: "error",
+          title: "Couldn't archive client",
+        });
       },
     });
   };
@@ -115,10 +123,16 @@ function RouteComponent() {
 
     Exit.match(exit, {
       onSuccess: () => {
-        console.log("Unarchive client success");
+        toastManager.add({
+          type: "success",
+          title: "Client unarchived",
+        });
       },
       onFailure: () => {
-        console.error("Unarchive client failure");
+        toastManager.add({
+          type: "error",
+          title: "Couldn't unarchive client",
+        });
       },
     });
   };
@@ -141,10 +155,6 @@ function RouteComponent() {
 
       const patch = changedValues(client, input);
 
-      if (Object.keys(patch).length === 0) {
-        return;
-      }
-
       const exit = await updateClient({
         payload: {
           id: client.id,
@@ -154,10 +164,16 @@ function RouteComponent() {
 
       Exit.match(exit, {
         onSuccess: () => {
-          console.log("Update client success");
+          toastManager.add({
+            type: "success",
+            title: "Client updated",
+          });
         },
         onFailure: () => {
-          console.error("Update client failure");
+          toastManager.add({
+            type: "error",
+            title: "Couldn't update client",
+          });
         },
       });
     },

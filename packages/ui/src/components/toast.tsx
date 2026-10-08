@@ -45,10 +45,10 @@ const styles = stylex.create({
   content: {
     padding: $spacing[3],
     gap: $spacing[2],
-    alignItems: "flex-start",
+    alignItems: "center",
     display: "flex",
   },
-  text: {
+  body: {
     flex: 1,
     gap: $spacing[1],
     display: "flex",
@@ -56,7 +56,7 @@ const styles = stylex.create({
     overflowWrap: "anywhere",
     minWidth: 0,
   },
-  statusIcon: {
+  statusIconContainer: {
     flexShrink: 0,
   },
   title: {
@@ -69,7 +69,7 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },
-  action: {
+  actionContainer: {
     alignSelf: "flex-start",
   },
 });
@@ -91,21 +91,18 @@ interface AppToast extends ToastObject<object> {
   type: ToastOptions["type"];
 }
 
-function isAppToast(toast: ToastObject<object>): toast is AppToast {
-  return (
-    toast.title != null &&
-    (toast.type === "success" ||
-      toast.type === "error" ||
-      toast.type === "loading")
-  );
-}
-
 export function useToastManager() {
   const manager = ToastPrimitive.useToastManager<object>();
 
   return {
     ...manager,
-    toasts: manager.toasts.filter(isAppToast),
+    toasts: manager.toasts.filter(
+      (toast): toast is AppToast =>
+        toast.title != null &&
+        (toast.type === "success" ||
+          toast.type === "error" ||
+          toast.type === "loading")
+    ),
     add(options: ToastOptions) {
       return manager.add(options);
     },
@@ -241,14 +238,14 @@ export function Toaster({ portalProps, ...props }: ToasterProps) {
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast}>
             <ToastContent>
-              <div {...stylex.props(styles.statusIcon)}>
+              <div {...stylex.props(styles.statusIconContainer)}>
                 {toastIcons[toast.type]}
               </div>
-              <div {...stylex.props(styles.text)}>
+              <div {...stylex.props(styles.body)}>
                 <ToastTitle />
                 {toast.description == null ? null : <ToastDescription />}
                 {toast.actionProps ? (
-                  <div {...stylex.props(styles.action)}>
+                  <div {...stylex.props(styles.actionContainer)}>
                     <ToastAction />
                   </div>
                 ) : null}
