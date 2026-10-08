@@ -11,7 +11,8 @@ const migrationsFolder = `${import.meta.dirname}/../migrations`;
  * Provides a migrated `Database` backed by PGlite.
  *
  * The layer owns the PGlite connection. It closes the database when the
- * surrounding Effect scope ends.
+ * surrounding Effect scope ends. Provide it inside each test for fresh state;
+ * a suite-level `layer(...)` block deliberately shares the acquired database.
  */
 export const pgliteDatabaseLayer = (
   options: PgliteClient.PgliteClientConfig.Create = {}

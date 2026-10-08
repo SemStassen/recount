@@ -1,19 +1,16 @@
-import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { RecordedActivityHistoryUnavailableError } from "@recount/interface/platform";
-import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { Effect, Layer } from "effect";
+import type { Schema } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 
 import { RecorderError } from "../../../src/recorder/errors.ts";
-import { Recorder } from "../../../src/recorder/recorder.ts";
-import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
-import { RecorderServerLayer } from "../../../src/recorder/rpc/server.ts";
-import { RecorderConnection } from "../../../src/shared/recorder-connection/client.ts";
-import {
-  RecorderDescriptor,
-  recorderDescriptorFilename,
-} from "../../../src/shared/recorder-connection/protocol.ts";
 import { recordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
+import {
+  makeRecorderRpcHarness,
+  recorderRpcTestLayer,
+} from "../../harness/recorder-rpc.ts";
+import { RecorderTest } from "../../services/recorder.ts";
 
 const status = {
   captureEnabled: false,
@@ -22,50 +19,9 @@ const status = {
 } as const;
 
 const setup = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const directory = yield* fs.makeTempDirectoryScoped({
-    prefix: "recount-rpc-",
-  });
-
-  let mutations = 0;
-
-  const recorder = Recorder.of({
-    getRecordedActivityEvidence: () =>
-      Effect.fail(
-        new RecorderError({ reason: "historyUnavailableWhileDisabled" })
-      ),
-    handlePowerEvent: () => Effect.void,
-    getCaptureStatus: Effect.succeed(status),
-    setCaptureEnabled: () =>
-      Effect.sync(() => {
-        mutations += 1;
-
-        return status;
-      }),
-
-    retryCapture: Effect.succeed(status),
-    getRecordedActivitySummary: () =>
-      Effect.fail(
-        new RecorderError({ reason: "historyUnavailableWhileDisabled" })
-      ),
-    shutdown: Effect.void,
-  });
-
-  yield* RecorderServerLayer(directory).pipe(
-    Layer.provide(RecorderRpcHandlersLayer),
-    Layer.provide(Layer.succeed(Recorder, recorder)),
-    Layer.build
-  );
-
-  const descriptor = yield* fs
-    .readFileString(path.join(directory, recorderDescriptorFilename))
-    .pipe(
-      Effect.flatMap(
-        Schema.decodeUnknownEffect(Schema.fromJsonString(RecorderDescriptor))
-      )
-    );
+  const harness = yield* makeRecorderRpcHarness();
+  const { descriptor, url } = yield* harness.startServer;
+  const recorder = yield* RecorderTest;
 
   const http = yield* HttpClient.HttpClient;
 
@@ -75,7 +31,7 @@ const setup = Effect.gen(function* () {
     payload: Schema.Json = null
   ) =>
     http.execute(
-      HttpClientRequest.post(`http://127.0.0.1:${descriptor.port}/rpc`).pipe(
+      HttpClientRequest.post(`${url}/rpc`).pipe(
         HttpClientRequest.bearerToken(token),
         HttpClientRequest.bodyJsonUnsafe([
           // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-construction -- This test intentionally constructs a raw malformed RPC wire request.
@@ -84,19 +40,32 @@ const setup = Effect.gen(function* () {
       )
     );
 
-  const context = yield* Layer.build(RecorderConnection.layer(directory));
-
   return {
     http,
-    url: `http://127.0.0.1:${descriptor.port}`,
+    url,
     request,
     token: descriptor.token,
-    client: Context.get(context, RecorderConnection),
-    mutations: () => mutations,
+    client: harness.client,
+    mutations: recorder.calls.pipe(
+      Effect.map(
+        (calls) =>
+          calls.filter((call) => call.method === "setCaptureEnabled").length
+      )
+    ),
   };
 });
 
-const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
+const dependencies = Layer.merge(
+  recorderRpcTestLayer,
+  RecorderTest.layer({
+    getCaptureStatus: Effect.succeed(status),
+    setCaptureEnabled: () => Effect.succeed(status),
+    getRecordedActivitySummary: () =>
+      Effect.fail(
+        new RecorderError({ reason: "historyUnavailableWhileDisabled" })
+      ),
+  })
+);
 
 describe("recorder Effect RPC", () => {
   it.effect("authenticates HTTP before accepting RPC messages", () =>
@@ -120,7 +89,7 @@ describe("recorder Effect RPC", () => {
 
       const body = yield* response.text;
       assert.include(body, '"Failure"');
-      assert.strictEqual(mutations(), 0);
+      assert.strictEqual(yield* mutations, 0);
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 
@@ -146,7 +115,7 @@ describe("recorder Effect RPC", () => {
             .status,
           401
         );
-        assert.strictEqual(mutations(), 0);
+        assert.strictEqual(yield* mutations, 0);
       }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 

@@ -1,18 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import {
-  Database,
-  clientsTable,
-  projectsTable,
-  workspacesTable,
-} from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/testing/pglite";
+import { Database, clientsTable, projectsTable } from "@recount/db";
 import {
   ClientId,
   HexColor,
   ProjectId,
-  WorkspaceActor,
-  WorkspaceId,
-  WorkspaceMemberId,
+  Transaction,
   generateUUID,
 } from "@recount/kernel";
 import {
@@ -35,19 +27,12 @@ import { ClientQueries } from "../../src/modules/client/client-queries.ts";
 import { ClientRepositoryLayer } from "../../src/modules/client/client-repository.ts";
 import { ProjectQueries } from "../../src/modules/project/project-queries.ts";
 import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.ts";
+import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
+import { workspaceTestLayer } from "../harness/workspace.ts";
 
-const workspaceId = WorkspaceId.make(generateUUID());
+const workspace = makeWorkspaceFixture();
 
-const otherWorkspaceId = WorkspaceId.make(generateUUID());
-
-const workspaceLayer = Layer.succeed(
-  WorkspaceActor,
-  WorkspaceActor.of({
-    workspaceId,
-    workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
-    role: "owner",
-  })
-);
+const otherWorkspace = makeWorkspaceFixture();
 
 const testLayer = Layer.mergeAll(
   ClientOperations.layer,
@@ -56,19 +41,11 @@ const testLayer = Layer.mergeAll(
   ProjectQueries.layer
 ).pipe(
   Layer.provide(Layer.mergeAll(ClientRepositoryLayer, ProjectRepositoryLayer)),
-  Layer.provide(workspaceLayer),
-  Layer.provideMerge(pgliteDatabaseLayer())
+  Layer.provideMerge(workspaceTestLayer(workspace, otherWorkspace))
 );
 
 const setup = Effect.gen(function* () {
   const database = yield* Database;
-  yield* database.drizzle
-    .insert(workspacesTable)
-    .values([
-      { id: workspaceId, name: "Our workspace", slug: "ours" },
-      { id: otherWorkspaceId, name: "Other workspace", slug: "theirs" },
-    ])
-    .execute();
   const clients = yield* ClientOperations;
   const projects = yield* ProjectOperations;
 
@@ -83,6 +60,43 @@ const setup = Effect.gen(function* () {
 });
 
 describe("client archival and project assignment", () => {
+  it.effect("rolls back nested client and project workflows together", () =>
+    Effect.gen(function* () {
+      const { clients, projects, client } = yield* setup;
+      const transaction = yield* Transaction;
+      const clientQueries = yield* ClientQueries;
+      const projectQueries = yield* ProjectQueries;
+
+      const error = yield* transaction
+        .run(
+          Effect.gen(function* () {
+            const created = yield* clients.create(
+              Client.make({
+                id: ClientId.make(generateUUID()),
+                name: ClientName.make("Rolled back"),
+              })
+            );
+
+            yield* projects.create(
+              Project.make(
+                yield* CreateProjectCommand.makeEffect({
+                  name: ProjectName.make("Rolled back"),
+                  clientId: created.id,
+                })
+              )
+            );
+
+            return yield* Effect.fail("abort outer workflow");
+          })
+        )
+        .pipe(Effect.flip);
+
+      assert.strictEqual(error, "abort outer workflow");
+      assert.deepStrictEqual(yield* clientQueries.list, [client]);
+      assert.deepStrictEqual(yield* projectQueries.list, []);
+    }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("enforces the project's client workspace in the database", () =>
     Effect.gen(function* () {
       const { database, client } = yield* setup;
@@ -90,7 +104,7 @@ describe("client archival and project assignment", () => {
       const rejected = yield* database.drizzle
         .insert(projectsTable)
         .values({
-          workspaceId: otherWorkspaceId,
+          workspaceId: otherWorkspace.actor.workspaceId,
           clientId: client.id,
           name: "Foreign link",
         })
@@ -101,7 +115,11 @@ describe("client archival and project assignment", () => {
 
       const [project] = yield* database.drizzle
         .insert(projectsTable)
-        .values({ workspaceId, clientId: client.id, name: "Local link" })
+        .values({
+          workspaceId: workspace.actor.workspaceId,
+          clientId: client.id,
+          name: "Local link",
+        })
         .returning()
         .execute();
 
@@ -251,7 +269,7 @@ describe("client archival and project assignment", () => {
           .insert(clientsTable)
           .values({
             id: foreignId,
-            workspaceId: otherWorkspaceId,
+            workspaceId: otherWorkspace.actor.workspaceId,
             name: "Foreign",
             archivedAt: DateTime.toDateUtc(yield* DateTime.now),
           })

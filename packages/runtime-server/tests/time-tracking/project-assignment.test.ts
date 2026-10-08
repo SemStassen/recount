@@ -1,21 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import {
-  Database,
-  projectsTable,
-  timeEntriesTable,
-  usersTable,
-  workspaceMembersTable,
-  workspacesTable,
-} from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/testing/pglite";
-import {
-  generateUUID,
-  ProjectId,
-  TimeEntryId,
-  WorkspaceActor,
-  WorkspaceId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { Database, projectsTable, timeEntriesTable } from "@recount/db";
+import { generateUUID, ProjectId, TimeEntryId } from "@recount/kernel";
 import { ProjectNotFoundError } from "@recount/modules/project";
 import { TimeTrackingOperations } from "@recount/modules/time-tracking";
 import { DateTime, Effect, Layer } from "effect";
@@ -23,12 +8,12 @@ import { DateTime, Effect, Layer } from "effect";
 import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.ts";
 import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.ts";
 import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-entry-repository.ts";
+import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
+import { workspaceTestLayer } from "../harness/workspace.ts";
 
-const workspaceId = WorkspaceId.make(generateUUID());
+const workspace = makeWorkspaceFixture({ role: "member" });
 
-const otherWorkspaceId = WorkspaceId.make(generateUUID());
-
-const workspaceMemberId = WorkspaceMemberId.make(generateUUID());
+const otherWorkspace = makeWorkspaceFixture();
 
 const localProjectId = ProjectId.make(generateUUID());
 
@@ -48,52 +33,24 @@ const testLayer = TimeTrackingOperations.layer.pipe(
       TimeEntryRepositoryLayer
     )
   ),
-  Layer.provide(
-    Layer.succeed(
-      WorkspaceActor,
-      WorkspaceActor.of({
-        workspaceId,
-        workspaceMemberId,
-        role: "member",
-      })
-    )
-  ),
-  Layer.provideMerge(pgliteDatabaseLayer())
+  Layer.provideMerge(workspaceTestLayer(workspace, otherWorkspace))
 );
 
 const setup = Effect.gen(function* () {
   const database = yield* Database;
-  const userId = generateUUID();
-
-  yield* database.drizzle
-    .insert(usersTable)
-    .values({
-      id: userId,
-      fullName: "Alice",
-      email: "alice@example.com",
-    })
-    .execute();
-  yield* database.drizzle
-    .insert(workspacesTable)
-    .values([
-      { id: workspaceId, name: "Our workspace", slug: "ours" },
-      { id: otherWorkspaceId, name: "Other workspace", slug: "theirs" },
-    ])
-    .execute();
-  yield* database.drizzle
-    .insert(workspaceMembersTable)
-    .values({
-      id: workspaceMemberId,
-      userId,
-      workspaceId,
-      username: "alice",
-    })
-    .execute();
   yield* database.drizzle
     .insert(projectsTable)
     .values([
-      { id: localProjectId, workspaceId, name: "Local" },
-      { id: foreignProjectId, workspaceId: otherWorkspaceId, name: "Foreign" },
+      {
+        id: localProjectId,
+        workspaceId: workspace.actor.workspaceId,
+        name: "Local",
+      },
+      {
+        id: foreignProjectId,
+        workspaceId: otherWorkspace.actor.workspaceId,
+        name: "Foreign",
+      },
     ])
     .execute();
 

@@ -119,7 +119,7 @@ In this codebase, `ipc` names Electron's renderer-to-main transport; `rpc` names
 
 The [window owner](src/application/main/main-window.ts) enables sandboxing/context isolation, disables Node integration, and denies renderer permission requests and checks. Packaged builds ignore the dev-server setting. Main-frame navigation permits only the configured development origin; other navigation is blocked, and pop-ups are denied. Validated HTTP(S)/mailto targets can open externally through [the URL validator](src/application/main/window-security.ts). This is a small navigation policy, not an all-network firewall or full Electron security audit; redirect/subframe, CSP, packaging, and broader IPC security remain separate review concerns. [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security).
 
-Focused behavior tests stay beside their source, including recorder and application main process lifecycle tests with substituted dependencies. Tests of collaboration between real implementations live under `tests/`; the opt-in smoke test exercises the pinned Screenpipe executable. See the test placement convention in the root `AGENTS.md`.
+Focused behavior tests stay beside their source, including recorder and application main process lifecycle tests with substituted dependencies. Tests of collaboration between real implementations live under `tests/`; the opt-in smoke test exercises the pinned Screenpipe executable. Reusable [test services](tests/services) and the [real recorder RPC harness](tests/harness/recorder-rpc.ts) keep repeated setup scoped and explicit; [test support](../../docs/testing.md) explains their interfaces. See the test placement convention in the root `AGENTS.md`.
 
 ### Verification limits
 

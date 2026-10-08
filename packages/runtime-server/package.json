@@ -14,6 +14,8 @@
     "#modules/workspace-member": "./src/modules/workspace-member/index.ts"
   },
   "exports": {
+    "./tests/fixtures/workspace": "./tests/fixtures/workspace.ts",
+    "./tests/harness/workspace": "./tests/harness/workspace.ts",
     "./workspace-execution-layer": "./src/workspace-execution-layer.ts",
     "./auth": "./src/auth/workspace-actor-resolver.ts",
     "./encryption": "./src/shared/encryption.ts",

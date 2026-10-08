@@ -1,11 +1,4 @@
-import { Database, workspacesTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/testing/pglite";
-import {
-  WorkspaceActor,
-  WorkspaceId,
-  WorkspaceMemberId,
-  generateUUID,
-} from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import {
   Client,
   ClientOperations,
@@ -14,6 +7,8 @@ import {
 } from "@recount/modules/client";
 import { Encryption } from "@recount/runtime-server/encryption";
 import { ClientQueries } from "@recount/runtime-server/modules/client";
+import { makeWorkspaceFixture } from "@recount/runtime-server/tests/fixtures/workspace";
+import { workspaceTestLayer } from "@recount/runtime-server/tests/harness/workspace";
 import { Context, Effect, Layer } from "effect";
 import { assert, describe, expectTypeOf, it } from "vite-plus/test";
 
@@ -55,29 +50,13 @@ const listClients = withWorkspaceExecution(
 
 describe(withWorkspaceExecution, () => {
   it("binds reused handlers to each request's actor and preserves extra dependencies", async () => {
+    const firstWorkspace = makeWorkspaceFixture({ name: "First" });
+    const secondWorkspace = makeWorkspaceFixture({ name: "Second" });
+
     await Effect.runPromise(
       Effect.gen(function* () {
-        const database = yield* Database;
-
-        const first = WorkspaceActor.of({
-          workspaceId: WorkspaceId.make(generateUUID()),
-          workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
-          role: "owner",
-        });
-
-        const second = WorkspaceActor.of({
-          workspaceId: WorkspaceId.make(generateUUID()),
-          workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
-          role: "owner",
-        });
-
-        yield* database.drizzle
-          .insert(workspacesTable)
-          .values([
-            { id: first.workspaceId, name: "First", slug: "first" },
-            { id: second.workspaceId, name: "Second", slug: "second" },
-          ])
-          .execute();
+        const first = firstWorkspace.actor;
+        const second = secondWorkspace.actor;
 
         const firstClient = yield* createClient("First client").pipe(
           Effect.provideService(WorkspaceActor, first)
@@ -123,7 +102,12 @@ describe(withWorkspaceExecution, () => {
 
         assert.deepStrictEqual(concurrentReads, [firstResult, secondResult]);
       }).pipe(
-        Effect.provide(Layer.merge(pgliteDatabaseLayer(), encryptionLayer))
+        Effect.provide(
+          Layer.merge(
+            workspaceTestLayer(firstWorkspace, secondWorkspace),
+            encryptionLayer
+          )
+        )
       )
     );
   });

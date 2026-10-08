@@ -1,5 +1,4 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { RecordedActivitySummaryQuery } from "@recount/interface/platform";
 import {
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
@@ -16,19 +15,17 @@ import {
 import { expect, vi } from "vite-plus/test";
 
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
-import { MainWindow } from "../../src/application/main/main-window.ts";
 import { ApplicationIpcLayer } from "../../src/application/main/register-ipc.ts";
-import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/host.ts";
-import {
-  RecorderConnection,
-  RecorderTransportError,
-} from "../../src/shared/recorder-connection/client.ts";
+import { RecorderTransportError } from "../../src/shared/recorder-connection/client.ts";
 import type { RecorderConnectionShape } from "../../src/shared/recorder-connection/client.ts";
 import {
   recordedActivityQuery,
   encodedRecordedActivityQuery,
 } from "../fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
+import { mainWindowTestLayer } from "../services/main-window.ts";
+import { RecorderConnectionTest } from "../services/recorder-connection.ts";
+import { workSuggestionHostTestLayer } from "../services/work-suggestion-host.ts";
 
 const { recordedActivity: recordedActivityIpc } = applicationIpc;
 
@@ -47,33 +44,23 @@ const makeRegistration = () => ({
 
 const makeRecorder = () =>
   ({
-    getCaptureStatus: vi.fn<RecorderConnectionShape["getCaptureStatus"]>(
-      (): Effect.Effect<typeof disabledStatus, RecorderTransportError> =>
-        Effect.succeed(disabledStatus)
+    getCaptureStatus: vi.fn<RecorderConnectionShape["getCaptureStatus"]>(() =>
+      Effect.succeed(disabledStatus)
     ),
-    setCaptureEnabled: vi.fn<RecorderConnectionShape["setCaptureEnabled"]>(
-      (_payload: { enabled: boolean }) => Effect.succeed(disabledStatus)
+    setCaptureEnabled: vi.fn<RecorderConnectionShape["setCaptureEnabled"]>(() =>
+      Effect.succeed(disabledStatus)
     ),
 
-    retryCapture: () => Effect.succeed(disabledStatus),
     getRecordedActivitySummary: vi.fn<
       RecorderConnectionShape["getRecordedActivitySummary"]
-    >((_payload: { query: RecordedActivitySummaryQuery }) =>
-      Effect.succeed(emptyRecordedActivitySummary)
-    ),
-    getRecordedActivityEvidence: () => Effect.die("unused"),
-  }) satisfies RecorderConnectionShape;
+    >(() => Effect.succeed(emptyRecordedActivitySummary)),
+  }) satisfies Partial<RecorderConnectionShape>;
 
-const dependencies = (recorder: RecorderConnectionShape) =>
+const dependencies = (recorder: Partial<RecorderConnectionShape>) =>
   Layer.mergeAll(
-    Layer.succeed(WorkSuggestionHost, {
-      generate: () => Effect.die("unused"),
-      progress: () => Effect.die("unused"),
-      cancel: () => Effect.void,
-    }),
-    Layer.succeed(RecorderConnection, recorder),
-    Layer.succeed(MainWindow, {
-      openOrFocus: Effect.void,
+    workSuggestionHostTestLayer(),
+    RecorderConnectionTest.layer(recorder),
+    mainWindowTestLayer({
       isTrustedSender: (id) => id === 1,
     })
   );
