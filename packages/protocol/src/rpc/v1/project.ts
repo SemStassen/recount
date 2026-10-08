@@ -16,6 +16,7 @@ const Project = Schema.Struct({
   name: Schema.String,
   isBillable: Schema.Boolean,
   color: HexColor,
+  summary: Schema.String,
 }).annotate({ identifier: "RpcV1Project" });
 
 const ProjectView = Schema.Struct({
@@ -35,6 +36,7 @@ export class ProjectRpcs extends RpcGroup.make(
       name: Schema.String,
       isBillable: Schema.optionalKey(Schema.Boolean),
       color: Schema.optionalKey(HexColor),
+      summary: Schema.optionalKey(Schema.String),
     }),
     success: Project,
     error: Schema.Union([
@@ -52,6 +54,7 @@ export class ProjectRpcs extends RpcGroup.make(
         name: Schema.optionalKey(Schema.String),
         isBillable: Schema.optionalKey(Schema.Boolean),
         color: Schema.optionalKey(HexColor),
+        summary: Schema.optionalKey(Schema.String),
       }),
     }),
     success: Project,

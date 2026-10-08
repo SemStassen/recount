@@ -42,10 +42,11 @@ export class LinearProvider extends Context.Service<
                 return {
                   externalScopeId: organization.id,
                   projects: projectConnection.nodes.map(
-                    ({ id, name, color }) => ({
+                    ({ id, name, color, description }) => ({
                       id,
                       name,
                       color,
+                      summary: description,
                     })
                   ),
                 };

@@ -13,6 +13,7 @@ export const Project = Schema.Struct({
   name: ProjectName,
   isBillable: Schema.Boolean,
   color: HexColor,
+  summary: Schema.String,
 });
 
 export type Project = typeof Project.Type;
@@ -22,13 +23,15 @@ export const projectDefaults = {
   clientId: null,
   isBillable: true,
   color: HexColor.make("#ffffff"),
-} satisfies Pick<Project, "clientId" | "isBillable" | "color">;
+  summary: "",
+} satisfies Pick<Project, "clientId" | "isBillable" | "color" | "summary">;
 
 export const ProjectPatch = Schema.Struct({
   clientId: Schema.optionalKey(Project.fields.clientId),
   name: Schema.optionalKey(Project.fields.name),
   isBillable: Schema.optionalKey(Project.fields.isBillable),
   color: Schema.optionalKey(Project.fields.color),
+  summary: Schema.optionalKey(Project.fields.summary),
 });
 
 export type ProjectPatch = typeof ProjectPatch.Type;
