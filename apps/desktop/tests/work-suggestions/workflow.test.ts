@@ -60,7 +60,7 @@ describe("local interval to suggestions", () => {
       text,
     }));
 
-    const compacted = Schema.decodeUnknownSync(
+    const compacted = Schema.decodeSync(
       Schema.fromJsonString(
         Schema.Struct({ samples: Schema.Array(Schema.Array(Schema.Unknown)) })
       )

@@ -101,11 +101,11 @@ describe("desktop preload bridge", () => {
       status
     );
     assert.deepStrictEqual(
-      await Effect.runPromise(applicationRecordedActivity.getCaptureStatus()),
+      await Effect.runPromise(applicationRecordedActivity.getCaptureStatus),
       status
     );
     assert.deepStrictEqual(
-      await Effect.runPromise(applicationRecordedActivity.retryCapture()),
+      await Effect.runPromise(applicationRecordedActivity.retryCapture),
       status
     );
     expect(electronMocks.invoke.mock.calls).toStrictEqual([

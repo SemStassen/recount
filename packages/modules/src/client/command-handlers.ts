@@ -72,11 +72,7 @@ export class ClientCommandHandlers extends Context.Service<
       return ClientCommandHandlers.of({
         create: Effect.fn("ClientCommandHandlers.create")(function* (command) {
           return yield* transaction.run(
-            Effect.gen(function* () {
-              return yield* clientRepo.insert(
-                Client.make({ ...command, archivedAt: null })
-              );
-            })
+            clientRepo.insert(Client.make({ ...command, archivedAt: null }))
           );
         }),
         update: Effect.fn("ClientCommandHandlers.update")(function* (command) {

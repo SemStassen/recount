@@ -29,7 +29,7 @@ interface ScreenpipeClientShape {
     RecordedActivityEvidence,
     ScreenpipeError | RecordedActivityEvidenceError
   >;
-  readonly getHealth: () => Effect.Effect<void, ScreenpipeError>;
+  readonly getHealth: Effect.Effect<void, ScreenpipeError>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
   ) => Effect.Effect<RecordedActivitySummary, ScreenpipeError>;
@@ -97,22 +97,18 @@ export class ScreenpipeClient extends Context.Service<
                 )
               )
             ),
-          getHealth: () =>
-            Effect.gen(function* () {
-              yield* httpClient
-                .get(
-                  new URL(
-                    "/health" satisfies keyof paths,
-                    clientOptions.baseUrl
-                  ),
-                  {
-                    headers: {
-                      Authorization: `Bearer ${clientOptions.apiKey}`,
-                    },
-                  }
-                )
-                .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
-            }).pipe(Effect.mapError((e) => new ScreenpipeError({ cause: e }))),
+          getHealth: Effect.gen(function* () {
+            yield* httpClient
+              .get(
+                new URL("/health" satisfies keyof paths, clientOptions.baseUrl),
+                {
+                  headers: {
+                    Authorization: `Bearer ${clientOptions.apiKey}`,
+                  },
+                }
+              )
+              .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+          }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause }))),
 
           getRecordedActivitySummary: (query) =>
             Effect.gen(function* () {

@@ -7,6 +7,7 @@ export const env = createEnv({
   client: {
     VITE_BACKEND_URL: Schema.toStandardSchemaV1(HttpUrlString),
   },
+  // oxlint-disable-next-line recount/no-direct-env -- Vite supplies browser configuration at build time; this is its validation boundary.
   runtimeEnv: import.meta.env,
   emptyStringAsUndefined: true,
 });

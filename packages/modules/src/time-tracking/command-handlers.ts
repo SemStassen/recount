@@ -132,13 +132,14 @@ export class TimeTrackingCommandHandlers extends Context.Service<
 
       const checkActivityAssignment = (activityId: ActivityId) =>
         Effect.gen(function* () {
-          const activity = yield* Option.match(
-            yield* activityRepo.findById(activityId),
-            {
-              onNone: () =>
-                Effect.fail(new ActivityNotFoundError({ activityId })),
-              onSome: Effect.succeed,
-            }
+          const activity = yield* activityRepo.findById(activityId).pipe(
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.fail(new ActivityNotFoundError({ activityId })),
+                onSome: Effect.succeed,
+              })
+            )
           );
 
           if (activity.archivedAt !== null) {
@@ -207,12 +208,10 @@ export class TimeTrackingCommandHandlers extends Context.Service<
                 );
 
                 if (Option.isSome(maybeRow)) {
-                  return yield* Effect.fail(
-                    new TimerAlreadyRunningError({
-                      workspaceMemberId: workspaceActor.workspaceMemberId,
-                      timerId: maybeRow.value.id,
-                    })
-                  );
+                  return yield* new TimerAlreadyRunningError({
+                    workspaceMemberId: workspaceActor.workspaceMemberId,
+                    timerId: maybeRow.value.id,
+                  });
                 }
 
                 if (command.activityId !== null) {
@@ -246,11 +245,9 @@ export class TimeTrackingCommandHandlers extends Context.Service<
                       );
 
                       if (Option.isNone(maybeRow)) {
-                        return yield* Effect.fail(
-                          new NoActiveTimerError({
-                            workspaceMemberId: workspaceActor.workspaceMemberId,
-                          })
-                        );
+                        return yield* new NoActiveTimerError({
+                          workspaceMemberId: workspaceActor.workspaceMemberId,
+                        });
                       }
 
                       return yield* expectTimer(

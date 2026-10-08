@@ -40,9 +40,9 @@ export class IntegrationQueries extends Context.Service<
       });
 
       return IntegrationQueries.of({
-        list: Effect.fn("IntegrationQueries.list")(function* () {
-          return yield* listIntegrations().pipe(mapSqlSchemaErrors);
-        }),
+        list: Effect.fn("IntegrationQueries.list")(() =>
+          listIntegrations().pipe(mapSqlSchemaErrors)
+        ),
       });
     })
   );

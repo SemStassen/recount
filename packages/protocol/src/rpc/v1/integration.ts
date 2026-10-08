@@ -21,8 +21,8 @@ const CreateIntegrationInput = Schema.Union([
 ]);
 
 export const ImportProjectsResult = Schema.Struct({
-  imported: Schema.Number,
-  skipped: Schema.Number,
+  imported: Schema.Finite,
+  skipped: Schema.Finite,
 });
 
 export class IntegrationRpcs extends RpcGroup.make(

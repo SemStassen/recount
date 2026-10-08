@@ -1,6 +1,6 @@
 import { NodePath } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import type { WebContents } from "electron";
 import { afterEach, vi } from "vite-plus/test";
 
@@ -51,8 +51,7 @@ const withWindow = async (check: () => Promise<void>) => {
       yield* window.openOrFocus;
       yield* Effect.promise(check);
     }).pipe(
-      Effect.provide(MainWindow.layer),
-      Effect.provide(NodePath.layer),
+      Effect.provide(MainWindow.layer.pipe(Layer.provide(NodePath.layer))),
       Effect.scoped
     )
   );

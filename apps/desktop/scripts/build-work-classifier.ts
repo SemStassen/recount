@@ -4,7 +4,7 @@ import { ChildProcess } from "effect/process";
 
 const program = Effect.gen(function* () {
   if (process.platform !== "darwin") {
-    return yield* Effect.fail(
+    return yield* Effect.die(
       new Error(
         "The Apple work classifier requires macOS and the macOS 26 SDK."
       )
@@ -39,7 +39,7 @@ const program = Effect.gen(function* () {
   const code = yield* child.exitCode;
 
   if (code !== 0) {
-    return yield* Effect.fail(
+    return yield* Effect.die(
       new Error(`Swift compiler exited with status ${code}.`)
     );
   }

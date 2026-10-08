@@ -162,8 +162,9 @@ export class TimeTrackingQueries extends Context.Service<
             const rows =
               yield* listCompletedTimeEntries().pipe(mapSqlSchemaErrors);
 
-            return yield* Effect.all(
-              rows.map((row) => {
+            return yield* Effect.forEach(
+              rows,
+              (row) => {
                 const timeEntry = timeEntryFromRow(row);
 
                 if (!isCompletedTimeEntry(timeEntry)) {
@@ -175,7 +176,7 @@ export class TimeTrackingQueries extends Context.Service<
                 }
 
                 return Effect.succeed(timeEntry);
-              }),
+              },
               { concurrency: "unbounded" }
             );
           }

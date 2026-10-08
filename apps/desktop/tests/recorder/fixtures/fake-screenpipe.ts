@@ -18,6 +18,7 @@ const port = Number(args[args.indexOf("--port") + 1]);
 
 const dataDirectory = args[args.indexOf("--data-dir") + 1];
 
+// oxlint-disable-next-line recount/no-direct-env -- The subprocess fixture selects its behavior through the test runner's environment.
 const mode = process.env.FAKE_SCREENPIPE_MODE ?? "healthy";
 
 const parentPid = process.ppid;
@@ -61,6 +62,7 @@ const app = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
 
   if (
+    // oxlint-disable-next-line recount/no-direct-env -- Match Screenpipe's environment-based API key contract.
     request.headers.authorization !== `Bearer ${process.env.SCREENPIPE_API_KEY}`
   ) {
     return HttpServerResponse.empty({ status: 401 });
@@ -79,7 +81,9 @@ const program = Effect.gen(function* () {
   const path = yield* Path.Path;
 
   const startsPath =
+    // oxlint-disable-next-line recount/no-direct-env -- The test runner supplies the fixture's collector-start log path.
     process.env.FAKE_SCREENPIPE_STARTS_PATH ??
+    // oxlint-disable-next-line recount/no-direct-env -- Preserve the default log path only when no fixture mode was explicitly supplied.
     (process.env.FAKE_SCREENPIPE_MODE === undefined &&
     dataDirectory !== undefined
       ? path.join(dataDirectory, "..", "collector-starts.txt")

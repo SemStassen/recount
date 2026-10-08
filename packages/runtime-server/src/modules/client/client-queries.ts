@@ -67,9 +67,9 @@ export class ClientQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ClientQueries.list")(function* () {
-          return yield* listClients().pipe(mapSqlSchemaErrors);
-        }),
+        list: Effect.fn("ClientQueries.list")(() =>
+          listClients().pipe(mapSqlSchemaErrors)
+        ),
       });
     })
   );

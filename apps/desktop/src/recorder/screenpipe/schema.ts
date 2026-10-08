@@ -10,9 +10,9 @@ export const ScreenpipeActivitySummaryQuery = Schema.Struct({
   include_memories: Schema.optionalKey(Schema.Boolean),
   include_snippets: Schema.optionalKey(Schema.Boolean),
   include_guidance: Schema.optionalKey(Schema.Boolean),
-  max_snippets: Schema.optionalKey(Schema.Number),
-  max_snippet_chars: Schema.optionalKey(Schema.Number),
-  max_memories: Schema.optionalKey(Schema.Number),
+  max_snippets: Schema.optionalKey(Schema.Finite),
+  max_snippet_chars: Schema.optionalKey(Schema.Finite),
+  max_memories: Schema.optionalKey(Schema.Finite),
 });
 
 export type ScreenpipeActivitySummaryQuery =

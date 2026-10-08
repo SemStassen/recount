@@ -71,9 +71,9 @@ export class ActivityQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ActivityQueries.list")(function* () {
-          return yield* listActivities().pipe(mapSqlSchemaErrors);
-        }),
+        list: Effect.fn("ActivityQueries.list")(() =>
+          listActivities().pipe(mapSqlSchemaErrors)
+        ),
       });
     })
   );

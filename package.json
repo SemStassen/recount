@@ -58,8 +58,8 @@
   "catalog": {
     "@types/node": "^26.4.0",
     "better-auth": "^1.6.23",
-    "drizzle-orm": "v1.0.0-rc.5-ab785fc",
-    "drizzle-kit": "v1.0.0-rc.5-ab785fc",
+    "drizzle-orm": "1.0.0-rc.5-5935859",
+    "drizzle-kit": "1.0.0-rc.5-5935859",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.1.0",
     "vite-plus": "1.1.0"
   },
@@ -85,5 +85,8 @@
       "react": "^19.3.0",
       "react-dom": "^19.3.0"
     }
+  },
+  "patchedDependencies": {
+    "drizzle-orm@1.0.0-rc.5-5935859": "patches/drizzle-orm@1.0.0-rc.5-5935859.patch"
   }
 }

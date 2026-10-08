@@ -110,9 +110,9 @@ export class ProjectQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ProjectQueries.list")(function* () {
-          return yield* listProjects().pipe(mapSqlSchemaErrors);
-        }),
+        list: Effect.fn("ProjectQueries.list")(() =>
+          listProjects().pipe(mapSqlSchemaErrors)
+        ),
       });
     })
   );

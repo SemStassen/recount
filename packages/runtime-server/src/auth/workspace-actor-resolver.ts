@@ -79,9 +79,7 @@ export class WorkspaceActorResolver extends Context.Service<
           }).pipe(Effect.mapError(mapUnexpectedError));
 
           if (Option.isNone(resolved)) {
-            return yield* Effect.fail(
-              new WorkspaceAccessDeniedError({ workspaceId })
-            );
+            return yield* new WorkspaceAccessDeniedError({ workspaceId });
           }
 
           return {

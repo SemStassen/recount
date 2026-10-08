@@ -29,7 +29,7 @@ export const createCompletedTimeEntry = (
 ): Effect.Effect<CompletedTimeEntry, InvalidTimeEntryIntervalError> =>
   Effect.gen(function* () {
     if (!hasValidInterval(timeEntry)) {
-      return yield* Effect.fail(new InvalidTimeEntryIntervalError());
+      return yield* new InvalidTimeEntryIntervalError();
     }
 
     return CompletedTimeEntry.make(timeEntry, { disableChecks: true });

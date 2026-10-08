@@ -31,8 +31,9 @@ const launchApplicationProcess = Effect.fn("desktop/launchApplicationProcess")(
   Effect.scoped
 );
 
-export const launchApplication = () => launchApplicationProcess([]);
+export const launchApplication = launchApplicationProcess([]);
 
 /** Ask the application main process to quit; its existing instance handles the singleton message. */
-export const quitApplication = () =>
-  launchApplicationProcess([quitApplicationArgument]);
+export const quitApplication = launchApplicationProcess([
+  quitApplicationArgument,
+]);
