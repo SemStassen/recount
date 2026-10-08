@@ -48,5 +48,8 @@
     "plane": {
       "repository": "https://github.com/makeplane/plane",
     },
+    "openchart": {
+      "repository": "https://github.com/longsurf-ai/openchart",
+    },
   },
 }
