@@ -53,7 +53,7 @@ export class LinearProvider extends Context.Service<
               }
             );
 
-            return yield* Schema.decodeUnknownEffect(ExternalProjectCatalog)(
+            return yield* Schema.decodeEffect(ExternalProjectCatalog)(
               response
             ).pipe(
               Effect.mapError(

@@ -11,16 +11,16 @@ import { Schema } from "effect";
 
 /** Native-only chronological observation access, not a renderer capability. */
 export const RecordedActivityEvidenceQuery = Schema.Struct({
-  start: Schema.Number,
-  end: Schema.Number,
+  start: Schema.Finite,
+  end: Schema.Finite,
 });
 
 export type RecordedActivityEvidenceQuery =
   typeof RecordedActivityEvidenceQuery.Type;
 
 export const RecordedActivityEvidence = Schema.Struct({
-  start: Schema.Number,
-  end: Schema.Number,
+  start: Schema.Finite,
+  end: Schema.Finite,
   observations: Schema.Array(WorkEvidence),
 });
 

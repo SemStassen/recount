@@ -1,6 +1,8 @@
 import { generateUUID } from "@recount/kernel";
 import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
 
+import { RecorderPreferenceStoreError } from "./errors.ts";
+
 const recorderPreferencesFilename = "recorder-preferences.json";
 
 interface RecorderPreferences {
@@ -10,11 +12,6 @@ interface RecorderPreferences {
 const RecorderPreferencesSchema = Schema.Struct({
   captureEnabled: Schema.Boolean,
 });
-
-class RecorderPreferenceStoreError extends Schema.TaggedError<RecorderPreferenceStoreError>()(
-  "desktop/RecorderPreferenceStoreError",
-  { cause: Schema.Unknown }
-) {}
 
 /** Persists capture intent for the local OS user on this device. */
 export class RecorderPreferenceStore extends Context.Service<
@@ -45,7 +42,7 @@ export class RecorderPreferenceStore extends Context.Service<
 
             const contents = yield* fs.readFileString(statePath);
 
-            return yield* Schema.decodeUnknownEffect(
+            return yield* Schema.decodeEffect(
               Schema.fromJsonString(RecorderPreferencesSchema)
             )(contents);
           }).pipe(

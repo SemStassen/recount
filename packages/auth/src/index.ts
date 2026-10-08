@@ -99,15 +99,13 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           }),
           customSession(async ({ user, session }) => {
             const [storedSession] = await runPromise(
-              Effect.gen(function* () {
-                return yield* database.drizzle
-                  .select({
-                    lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
-                  })
-                  .from(sessionsTable)
-                  .where(eq(sessionsTable.id, session.id))
-                  .limit(1);
-              })
+              database.drizzle
+                .select({
+                  lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
+                })
+                .from(sessionsTable)
+                .where(eq(sessionsTable.id, session.id))
+                .limit(1)
             );
 
             return {

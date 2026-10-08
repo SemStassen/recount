@@ -21,7 +21,7 @@ const clientLayer = (fetch: typeof globalThis.fetch) =>
   );
 
 const health = ScreenpipeClient.pipe(
-  Effect.flatMap((client) => client.getHealth())
+  Effect.flatMap((client) => client.getHealth)
 );
 
 describe(ScreenpipeClient, () => {
@@ -365,8 +365,9 @@ describe("activity summary responses", () => {
       ScreenpipeClient.pipe(
         Effect.flatMap((client) =>
           client.getRecordedActivitySummary(recordedActivityQuery)
-        )
-      ).pipe(Effect.provide(layer))
+        ),
+        Effect.provide(layer)
+      )
     );
 
     assert.deepStrictEqual(summary, expectedSummary);

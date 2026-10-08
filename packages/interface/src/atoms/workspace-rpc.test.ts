@@ -92,7 +92,7 @@ describe("workspace entity RPC helpers", () => {
       });
       expect(AsyncResult.value(registry.get(create(first)))).toStrictEqual(
         Option.some(
-          Schema.decodeUnknownSync(Activity)({
+          Schema.decodeSync(Activity)({
             ...response,
             name: "Development",
           })

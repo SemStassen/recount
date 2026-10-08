@@ -21,7 +21,7 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
               header: WORKSPACE_ID_HEADER,
             });
 
-            return yield* Effect.fail(new HttpApiError.BadRequest());
+            return yield* new HttpApiError.BadRequest();
           }
 
           const workspaceId = yield* WorkspaceId.makeEffect(

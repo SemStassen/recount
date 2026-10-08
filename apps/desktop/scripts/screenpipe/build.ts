@@ -24,7 +24,7 @@ const run = (command: string, args: ReadonlyArray<string>, cwd: string) =>
       const exitCode = yield* process.exitCode;
 
       if (exitCode !== 0) {
-        return yield* Effect.fail(
+        return yield* Effect.die(
           new Error(
             `${command} ${args.join(" ")} exited with status ${exitCode}.`
           )
@@ -60,7 +60,7 @@ const verifyProvenance = (sourceDirectory: string, path: Path.Path) =>
     );
 
     if (!provenance.includes(upstreamRevision)) {
-      return yield* Effect.fail(
+      return yield* Effect.die(
         new Error(
           `Screenpipe snapshot does not attest to upstream ${upstreamRevision}.`
         )

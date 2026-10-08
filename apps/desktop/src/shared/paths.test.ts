@@ -1,7 +1,7 @@
 import nodePath from "node:path";
 
 import { NodePath } from "@effect/platform-node";
-import { ConfigProvider, Effect } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { desktopProfileDirectory, recorderDataDirectory } from "./paths.ts";
@@ -14,12 +14,16 @@ function directories(override?: string) {
     application: desktopProfileDirectory(appData, "application"),
     recorder: desktopProfileDirectory(appData, "recorder"),
   }).pipe(
-    Effect.provide(NodePath.layer),
     Effect.provide(
-      ConfigProvider.layer(
-        ConfigProvider.fromUnknown(
-          override === undefined ? {} : { RECOUNT_DESKTOP_DATA_DIR: override },
-          { preserveEmptyStrings: true }
+      Layer.merge(
+        NodePath.layer,
+        ConfigProvider.layer(
+          ConfigProvider.fromUnknown(
+            override === undefined
+              ? {}
+              : { RECOUNT_DESKTOP_DATA_DIR: override },
+            { preserveEmptyStrings: true }
+          )
         )
       )
     ),

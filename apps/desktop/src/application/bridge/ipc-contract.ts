@@ -42,9 +42,7 @@ export const defineIpcContract = <
           )
         ),
     decode: (raw: Schema.Json) =>
-      Schema.decodeUnknownEffect(reply)(raw).pipe(
-        Effect.flatMap(Effect.fromResult)
-      ),
+      Schema.decodeEffect(reply)(raw).pipe(Effect.flatMap(Effect.fromResult)),
   };
 };
 

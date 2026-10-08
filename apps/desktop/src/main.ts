@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { Cause, ConfigProvider, Effect, Exit } from "effect";
+import { Cause, ConfigProvider, Effect, Exit, Layer } from "effect";
 import { app } from "electron";
 
 import { startApplication } from "./application/start.ts";
@@ -25,10 +25,14 @@ const program = Effect.gen(function* () {
 
   yield* isRecorderProcess ? loadRecorder() : startApplication();
 }).pipe(
-  Effect.provide(NodeServices.layer),
   // Keep explicit empty values distinct from missing configuration for validation.
   Effect.provide(
-    ConfigProvider.layer(ConfigProvider.fromEnv({ preserveEmptyStrings: true }))
+    Layer.merge(
+      NodeServices.layer,
+      ConfigProvider.layer(
+        ConfigProvider.fromEnv({ preserveEmptyStrings: true })
+      )
+    )
   ),
   Effect.onExit((exit) =>
     Effect.gen(function* () {

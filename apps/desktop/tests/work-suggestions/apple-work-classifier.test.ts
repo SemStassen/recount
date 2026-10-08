@@ -83,7 +83,7 @@ const makeClassifier = Effect.fn("desktop/makeClassifier")(function* (
       yield* input.pipe(
         Stream.runForEach((chunk) =>
           Effect.gen(function* () {
-            const payload = yield* Schema.decodeUnknownEffect(
+            const payload = yield* Schema.decodeEffect(
               Schema.fromJsonString(nativeRequest)
             )(decoder.decode(chunk));
 

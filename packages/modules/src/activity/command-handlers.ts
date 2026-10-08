@@ -73,11 +73,9 @@ export class ActivityCommandHandlers extends Context.Service<
         create: Effect.fn("ActivityCommandHandlers.create")(
           function* (command) {
             return yield* transaction.run(
-              Effect.gen(function* () {
-                return yield* activityRepo.insert(
-                  Activity.make({ ...command, archivedAt: null })
-                );
-              })
+              activityRepo.insert(
+                Activity.make({ ...command, archivedAt: null })
+              )
             );
           }
         ),

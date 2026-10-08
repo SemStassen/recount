@@ -67,7 +67,7 @@ const createTrayMenu = (
     {
       label: "Open Dashboard",
       click: () => {
-        run(launchApplication());
+        run(launchApplication);
       },
     },
     {
@@ -108,7 +108,7 @@ const createTrayMenu = (
       click: () => {
         run(
           recorder.shutdown.pipe(
-            Effect.andThen(quitApplication()),
+            Effect.andThen(quitApplication),
             Effect.ensuring(
               Effect.sync(() => {
                 app.quit();
@@ -129,12 +129,8 @@ export const RecorderTrayLayer = Layer.effectDiscard(
     const dispatch =
       yield* FiberSet.makeRuntime<ChildProcessSpawner.ChildProcessSpawner>();
 
-    const run = (
-      effect: Effect.Effect<
-        unknown,
-        unknown,
-        ChildProcessSpawner.ChildProcessSpawner
-      >
+    const run = <A, E>(
+      effect: Effect.Effect<A, E, ChildProcessSpawner.ChildProcessSpawner>
     ) => {
       dispatch(
         effect.pipe(

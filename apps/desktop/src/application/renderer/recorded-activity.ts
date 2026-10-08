@@ -58,16 +58,14 @@ export const applicationRecordedActivity = {
         }),
       applicationIpc.recordedActivity.getRecordedActivitySummary
     ),
-  getCaptureStatus: () =>
-    invoke(
-      async (bridge) => await bridge.getCaptureStatus(),
-      applicationIpc.recordedActivity.getCaptureStatus
-    ),
-  retryCapture: () =>
-    invoke(
-      async (bridge) => await bridge.retryCapture(),
-      applicationIpc.recordedActivity.retryCapture
-    ),
+  getCaptureStatus: invoke(
+    async (bridge) => await bridge.getCaptureStatus(),
+    applicationIpc.recordedActivity.getCaptureStatus
+  ),
+  retryCapture: invoke(
+    async (bridge) => await bridge.retryCapture(),
+    applicationIpc.recordedActivity.retryCapture
+  ),
   setCaptureEnabled: (enabled) =>
     invoke(
       async (bridge) => await bridge.setCaptureEnabled({ enabled }),

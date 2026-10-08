@@ -9,11 +9,11 @@ import {
   FileSystem,
   Layer,
   Path,
+  Schedule,
   Schema,
 } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { vi } from "vite-plus/test";
 
 import { RecorderConnection } from "../../src/shared/recorder-connection/client.ts";
 
@@ -25,6 +25,7 @@ const makeConnection = Effect.fn("desktop/makeConnection")(function* (
   return Context.get(context, RecorderConnection);
 });
 
+// oxlint-disable-next-line recount/no-direct-env -- The native smoke test is explicitly opted into through the test runner's environment.
 describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
   "real Screenpipe smoke",
   () => {
@@ -82,17 +83,20 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
 
           const connection = yield* makeConnection(dataDirectory);
 
-          yield* Effect.tryPromise(async () => {
-            await vi.waitFor(
-              async () => {
-                const reply = await Effect.runPromise(
-                  connection.getCaptureStatus()
-                );
+          const waitForCaptureReady = Effect.fn("desktop/waitForCaptureReady")(
+            () =>
+              connection.getCaptureStatus().pipe(
+                Effect.retry(Schedule.spaced("250 millis")),
+                Effect.repeat({
+                  schedule: Schedule.spaced("250 millis"),
+                  until: (status) => status.captureState === "ready",
+                }),
+                Effect.timeout("45 seconds")
+              )
+          );
 
-                assert.deepNestedInclude(reply, { captureState: "ready" });
-              },
-              { timeout: 45_000, interval: 250 }
-            );
+          assert.deepNestedInclude(yield* waitForCaptureReady(), {
+            captureState: "ready",
           });
           yield* Effect.sleep("5 seconds");
           const now = yield* DateTime.now;
@@ -104,7 +108,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             },
           });
 
-          const decodedActivity = yield* Schema.decodeUnknownEffect(
+          const decodedActivity = yield* Schema.decodeEffect(
             RecordedActivitySummary
           )(activity);
 
@@ -129,17 +133,8 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           yield* Effect.sleep("2 seconds");
           const disabledIntervalEnd = yield* DateTime.now;
           yield* connection.setCaptureEnabled({ enabled: true });
-          yield* Effect.tryPromise(async () => {
-            await vi.waitFor(
-              async () => {
-                const reply = await Effect.runPromise(
-                  connection.getCaptureStatus()
-                );
-
-                assert.deepNestedInclude(reply, { captureState: "ready" });
-              },
-              { timeout: 45_000, interval: 250 }
-            );
+          assert.deepNestedInclude(yield* waitForCaptureReady(), {
+            captureState: "ready",
           });
 
           const disabledActivity = yield* connection.getRecordedActivitySummary(
@@ -148,7 +143,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             }
           );
 
-          const decodedDisabledActivity = yield* Schema.decodeUnknownEffect(
+          const decodedDisabledActivity = yield* Schema.decodeEffect(
             RecordedActivitySummary
           )(disabledActivity);
 

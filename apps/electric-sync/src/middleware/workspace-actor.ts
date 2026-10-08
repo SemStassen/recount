@@ -25,7 +25,7 @@ export const WorkspaceActorHttpMiddleware = HttpRouter.middleware<{
         );
 
         if (session === null) {
-          return yield* Effect.fail(new HttpApiError.Unauthorized());
+          return yield* new HttpApiError.Unauthorized();
         }
 
         const rawWorkspaceId = request.headers[WORKSPACE_ID_HEADER];
@@ -35,7 +35,7 @@ export const WorkspaceActorHttpMiddleware = HttpRouter.middleware<{
             header: WORKSPACE_ID_HEADER,
           });
 
-          return yield* Effect.fail(new HttpApiError.BadRequest());
+          return yield* new HttpApiError.BadRequest();
         }
 
         const workspaceId = yield* WorkspaceId.makeEffect(rawWorkspaceId).pipe(

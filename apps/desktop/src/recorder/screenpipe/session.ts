@@ -100,7 +100,7 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
     );
 
     // Wait for readiness, failing if the child exits or startup takes too long.
-    yield* client.getHealth().pipe(
+    yield* client.getHealth.pipe(
       Effect.retry(Schedule.spaced("250 millis")),
       Effect.raceFirst(
         child.exitCode.pipe(

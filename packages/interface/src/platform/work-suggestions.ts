@@ -1,7 +1,7 @@
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
-const instant = Schema.Number.check(Schema.isFinite());
+const instant = Schema.Finite;
 
 const category = Schema.Struct({ id: Schema.String, name: Schema.String });
 
@@ -47,7 +47,7 @@ export const WorkSuggestionResult = Schema.Struct({
   end: instant,
   suggestions: Schema.Array(WorkSuggestion),
   gaps: Schema.Array(Schema.Struct({ start: instant, end: instant })),
-  observationCount: Schema.Number,
+  observationCount: Schema.Finite,
 });
 
 export type WorkSuggestionResult = typeof WorkSuggestionResult.Type;
@@ -72,8 +72,8 @@ export class WorkSuggestionError extends Schema.TaggedError<WorkSuggestionError>
 export const WorkSuggestionProgress = Schema.Struct({
   runId: Schema.String,
   phase: Schema.Literals(["reading", "classifying", "complete"]),
-  completed: Schema.Number,
-  total: Schema.Number,
+  completed: Schema.Finite,
+  total: Schema.Finite,
 });
 
 export type WorkSuggestionProgress = typeof WorkSuggestionProgress.Type;

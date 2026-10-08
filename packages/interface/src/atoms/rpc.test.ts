@@ -52,7 +52,7 @@ describe("RPC domain mapping", () => {
     );
 
     expect(result).toStrictEqual(
-      AsyncResult.success(Schema.decodeUnknownSync(Activity)(response), {
+      AsyncResult.success(Schema.decodeSync(Activity)(response), {
         waiting: true,
         timestamp: 123,
       })
@@ -63,7 +63,7 @@ describe("RPC domain mapping", () => {
     );
 
     expect(AsyncResult.value(list)).toStrictEqual(
-      Option.some([Schema.decodeUnknownSync(Activity)(response)])
+      Option.some([Schema.decodeSync(Activity)(response)])
     );
   });
 
@@ -96,7 +96,7 @@ describe("RPC domain mapping", () => {
       AsyncResult.failure(cause, {
         waiting: true,
         previousSuccess: Option.some(
-          AsyncResult.success(Schema.decodeUnknownSync(Activity)(response), {
+          AsyncResult.success(Schema.decodeSync(Activity)(response), {
             timestamp: 123,
           })
         ),
@@ -122,7 +122,7 @@ describe("RPC domain mapping", () => {
       );
       expect(AsyncResult.value(registry.get(mapped))).toStrictEqual(
         Option.some(
-          Schema.decodeUnknownSync(Activity)({
+          Schema.decodeSync(Activity)({
             ...response,
             name: "Development",
           })
@@ -164,7 +164,7 @@ describe("unscoped RPC wrappers", () => {
 
     try {
       expect(AsyncResult.value(registry.get(query))).toStrictEqual(
-        Option.some([Schema.decodeUnknownSync(Activity)(response)])
+        Option.some([Schema.decodeSync(Activity)(response)])
       );
     } finally {
       registry.dispose();
@@ -199,7 +199,7 @@ describe("unscoped RPC wrappers", () => {
         payload: { name: "Design" },
       });
       expect(AsyncResult.value(registry.get(mutation))).toStrictEqual(
-        Option.some(Schema.decodeUnknownSync(Activity)(response))
+        Option.some(Schema.decodeSync(Activity)(response))
       );
     } finally {
       registry.dispose();

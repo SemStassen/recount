@@ -25,8 +25,8 @@ const searchPage = Schema.Struct({
     })
   ),
   pagination: Schema.Struct({
-    offset: Schema.Number,
-    limit: Schema.Number,
+    offset: Schema.Finite,
+    limit: Schema.Finite,
     total: Schema.Number.check(
       Schema.isInt(),
       Schema.isGreaterThanOrEqualTo(0)

@@ -4,8 +4,10 @@ import { expect, vi } from "vite-plus/test";
 
 import { recordedActivityQuery } from "../../tests/fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../../tests/fixtures/recorded-activity-summary.ts";
+import { RecorderError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
-import { Recorder, RecorderError } from "./recorder.ts";
+import { Recorder } from "./recorder.ts";
+import { ScreenpipeError } from "./screenpipe/errors.ts";
 import type { ScreenpipeSession } from "./screenpipe/session.ts";
 
 const session = {
@@ -23,7 +25,7 @@ type RecorderPreferences = Parameters<PreferenceStore["save"]>[0];
 interface HarnessOptions {
   readonly acquireSession?: Effect.Effect<
     ScreenpipeSession,
-    unknown,
+    ScreenpipeError,
     Scope.Scope
   >;
   readonly recoveryAttempts?: number;
@@ -57,23 +59,20 @@ const makeHarness = async (
 
         return yield* options.acquireSession ?? Effect.succeed(session);
       }),
-    })
-      .pipe(
-        Layer.provide(
-          Layer.succeed(RecorderPreferenceStore, {
-            load: Effect.sync(() => stored ?? null),
-            save: (state) =>
-              Effect.sync(() => {
-                stored = state;
-              }),
-          })
-        )
-      )
-      .pipe(
-        Layer.build,
-        Effect.map((context) => Context.get(context, Recorder))
-      )
-      .pipe(Effect.provideService(Scope.Scope, scope))
+    }).pipe(
+      Layer.provide(
+        Layer.succeed(RecorderPreferenceStore, {
+          load: Effect.sync(() => stored ?? null),
+          save: (state) =>
+            Effect.sync(() => {
+              stored = state;
+            }),
+        })
+      ),
+      Layer.build,
+      Effect.map((context) => Context.get(context, Recorder)),
+      Effect.provideService(Scope.Scope, scope)
+    )
   );
 
   return {
@@ -262,7 +261,9 @@ describe("capture recovery", () => {
       {
         recoveryAttempts: 2,
         recoveryDelay: 1,
-        acquireSession: Effect.fail(new Error("collector failed")),
+        acquireSession: Effect.fail(
+          new ScreenpipeError({ cause: "collector failed" })
+        ),
       }
     );
 

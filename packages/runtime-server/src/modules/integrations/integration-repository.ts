@@ -204,7 +204,7 @@ export class IntegrationRepository extends Context.Service<
               Redacted.value(storedCredentials.credentials)
             );
 
-            return yield* Schema.decodeUnknownEffect(ProviderCredentialsJson)(
+            return yield* Schema.decodeEffect(ProviderCredentialsJson)(
               plaintext
             );
           },
