@@ -56,8 +56,8 @@ export function DeleteIntegrationDialog() {
             {payload && (
               <Button
                 variant="primary"
-                onClick={async () => {
-                  await handleDeleteIntegration(payload);
+                onClick={() => {
+                  void handleDeleteIntegration(payload);
                 }}
               >
                 Disconnect integration

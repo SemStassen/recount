@@ -52,8 +52,8 @@ export function DeleteClientDialog() {
             {payload && (
               <Button
                 variant="primary"
-                onClick={async () => {
-                  await handleDeleteClient(payload);
+                onClick={() => {
+                  void handleDeleteClient(payload);
                 }}
               >
                 Delete client
