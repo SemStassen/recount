@@ -1,11 +1,4 @@
-import {
-  boolean,
-  jsonb,
-  pgTable,
-  text,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { metadataColumns, primaryIdColumn } from "../snippets.ts";
 import { clientsTable } from "./client.ts";
@@ -30,7 +23,7 @@ export const projectsTable = pgTable(
     name: text("name").notNull(),
     isBillable: boolean("is_billable").default(true).notNull(),
     color: text("color").default("#ffffff").notNull(),
-    notes: jsonb("notes"),
+    summary: text("summary").default("").notNull(),
     ...metadataColumns(),
   },
   (table) => [

@@ -44,7 +44,7 @@ export const inputStyles = stylex.create({
   },
 });
 
-const inputVariantStyles = stylex.create({
+export const inputVariantStyles = stylex.create({
   default: {
     borderColor: {
       default: $color.input,

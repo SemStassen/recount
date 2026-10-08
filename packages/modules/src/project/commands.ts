@@ -19,6 +19,9 @@ export const CreateProjectCommand = Schema.Struct({
   color: Project.fields.color.pipe(
     Schema.withConstructorDefault(Effect.succeed(projectDefaults.color))
   ),
+  summary: Project.fields.summary.pipe(
+    Schema.withConstructorDefault(Effect.succeed(projectDefaults.summary))
+  ),
 });
 
 export type CreateProjectCommand = typeof CreateProjectCommand.Type;
