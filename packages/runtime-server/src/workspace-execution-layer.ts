@@ -1,7 +1,7 @@
-import { ActivityCommandHandlers } from "@recount/modules/activity/composition";
-import { ClientCommandHandlers } from "@recount/modules/client/composition";
+import { ActivityOperations } from "@recount/modules/activity/composition";
+import { ClientOperations } from "@recount/modules/client/composition";
 import { ProjectOperations } from "@recount/modules/project/composition";
-import { TimeTrackingCommandHandlers } from "@recount/modules/time-tracking/composition";
+import { TimeTrackingOperations } from "@recount/modules/time-tracking/composition";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#modules/activity";
@@ -28,10 +28,10 @@ const repositoriesLayer = Layer.mergeAll(
 );
 
 const operationsLayer = Layer.mergeAll(
-  ActivityCommandHandlers.layer,
-  ClientCommandHandlers.layer,
+  ActivityOperations.layer,
+  ClientOperations.layer,
   ProjectOperations.layer,
-  TimeTrackingCommandHandlers.layer
+  TimeTrackingOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(

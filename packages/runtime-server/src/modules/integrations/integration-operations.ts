@@ -1,10 +1,9 @@
-import type { RepositoryError, TransactionError } from "@recount/kernel";
-import {
-  generateUUID,
+import type {
   IntegrationId,
-  ProjectId,
-  Transaction,
+  RepositoryError,
+  TransactionError,
 } from "@recount/kernel";
+import { generateUUID, ProjectId, Transaction } from "@recount/kernel";
 import type { ClientNotFoundError } from "@recount/modules/client";
 import { ProjectIntegration } from "@recount/modules/integrations";
 import {
@@ -13,7 +12,7 @@ import {
   projectDefaults,
 } from "@recount/modules/project";
 import type { ClientNotAssignableError } from "@recount/modules/project";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import type { EncryptionError } from "#shared/encryption.ts";
 
@@ -22,39 +21,14 @@ import { IntegrationNotFoundError } from "./integration-errors.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
-import { LinearCredentials } from "./providers/linear/linear-credentials.ts";
+import type { LinearCredentials } from "./providers/linear/linear-credentials.ts";
 import { LinearProvider } from "./providers/linear/linear-provider.ts";
 import type { ProviderError } from "./providers/provider.ts";
 
-export const CreateLinearIntegrationCommand = Schema.Struct({
-  id: IntegrationId.pipe(
-    Schema.withConstructorDefault(
-      Effect.sync(() => IntegrationId.make(generateUUID()))
-    )
-  ),
-  provider: Schema.Literal("linear"),
-  credentials: LinearCredentials,
-});
-
-export type CreateLinearIntegrationCommand =
-  typeof CreateLinearIntegrationCommand.Type;
-
-export const DeleteIntegrationCommand = Schema.Struct({
-  id: IntegrationId,
-});
-
-export type DeleteIntegrationCommand = typeof DeleteIntegrationCommand.Type;
-
-export const ImportIntegrationProjectsCommand = Schema.Struct({
-  id: IntegrationId,
-});
-
-export type ImportIntegrationProjectsCommand =
-  typeof ImportIntegrationProjectsCommand.Type;
-
 interface IntegrationOperationsShape {
   createLinearIntegration: (
-    command: CreateLinearIntegrationCommand
+    integrationId: IntegrationId,
+    credentials: LinearCredentials
   ) => Effect.Effect<
     Integration,
     | EncryptionError
@@ -63,13 +37,13 @@ interface IntegrationOperationsShape {
     | TransactionError
   >;
   deleteIntegration: (
-    command: DeleteIntegrationCommand
+    integrationId: IntegrationId
   ) => Effect.Effect<
     void,
     IntegrationNotFoundError | RepositoryError.Unexpected
   >;
   importProjects: (
-    command: ImportIntegrationProjectsCommand
+    integrationId: IntegrationId
   ) => Effect.Effect<
     { imported: number; skipped: number },
     | IntegrationNotFoundError
@@ -98,21 +72,21 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createLinearIntegration: Effect.fn(
           "IntegrationOperations.createLinearIntegration"
-        )(function* (command) {
-          yield* linearProvider.validateCredentials(command.credentials);
+        )(function* (integrationId, credentials) {
+          yield* linearProvider.validateCredentials(credentials);
 
           return yield* transaction.run(
             Effect.gen(function* () {
               const integration = yield* integrationRepo.insertIntegration(
                 Integration.make({
-                  id: command.id,
-                  provider: command.provider,
+                  id: integrationId,
+                  provider: "linear",
                 })
               );
 
               yield* integrationRepo.insertCredentials({
                 integrationId: integration.id,
-                credentials: command.credentials,
+                credentials,
               });
 
               return integration;
@@ -120,16 +94,16 @@ export class IntegrationOperations extends Context.Service<
           );
         }),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
-          function* (command) {
+          function* (integrationId) {
             const integration = yield* integrationRepo
-              .findById(command.id)
+              .findById(integrationId)
               .pipe(
                 Effect.flatMap(
                   Option.match({
                     onNone: () =>
                       Effect.fail(
                         new IntegrationNotFoundError({
-                          integrationId: command.id,
+                          integrationId,
                         })
                       ),
                     onSome: Effect.succeed,
@@ -143,10 +117,9 @@ export class IntegrationOperations extends Context.Service<
           }
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
-          function* (command) {
-            const credentials = yield* integrationRepo.loadCredentials(
-              command.id
-            );
+          function* (integrationId) {
+            const credentials =
+              yield* integrationRepo.loadCredentials(integrationId);
 
             const { externalScopeId, projects } =
               yield* linearProvider.listProjects(credentials);

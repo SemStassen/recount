@@ -4,7 +4,8 @@ import {
   CreateActivityCommand,
   DeleteActivityCommand,
   UpdateActivityCommand,
-  ActivityCommandHandlers,
+  Activity,
+  ActivityOperations,
   ActivityName,
   ActivityPatch,
 } from "@recount/modules/activity";
@@ -20,14 +21,14 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
   "v1/activity/create": withWorkspaceExecution(
     Effect.fn("Rpc.Activity.create")(
       function* (payload) {
-        const commandHandlers = yield* ActivityCommandHandlers;
+        const operations = yield* ActivityOperations;
 
         const command = yield* CreateActivityCommand.makeEffect({
           ...payload,
           name: yield* Schema.decodeEffect(ActivityName)(payload.name),
         });
 
-        return yield* commandHandlers.create(command);
+        return yield* operations.create(Activity.make(command));
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -44,14 +45,14 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
   "v1/activity/update": withWorkspaceExecution(
     Effect.fn("Rpc.Activity.update")(
       function* (payload) {
-        const commandHandlers = yield* ActivityCommandHandlers;
+        const operations = yield* ActivityOperations;
 
         const command = yield* UpdateActivityCommand.makeEffect({
           ...payload,
           patch: yield* Schema.decodeEffect(ActivityPatch)(payload.patch),
         });
 
-        return yield* commandHandlers.update(command);
+        return yield* operations.update(command.id, command.patch);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -70,10 +71,10 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
   "v1/activity/archive": withWorkspaceExecution(
     Effect.fn("Rpc.Activity.archive")(
       function* (payload) {
-        const commandHandlers = yield* ActivityCommandHandlers;
+        const operations = yield* ActivityOperations;
         const command = yield* ArchiveActivityCommand.makeEffect(payload);
 
-        return yield* commandHandlers.archive(command);
+        return yield* operations.archive(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -91,10 +92,10 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
   "v1/activity/unarchive": withWorkspaceExecution(
     Effect.fn("Rpc.Activity.unarchive")(
       function* (payload) {
-        const commandHandlers = yield* ActivityCommandHandlers;
+        const operations = yield* ActivityOperations;
         const command = yield* UnarchiveActivityCommand.makeEffect(payload);
 
-        return yield* commandHandlers.unarchive(command);
+        return yield* operations.unarchive(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -112,10 +113,10 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
   "v1/activity/delete": withWorkspaceExecution(
     Effect.fn("Rpc.Activity.delete")(
       function* (payload) {
-        const commandHandlers = yield* ActivityCommandHandlers;
+        const operations = yield* ActivityOperations;
         const command = yield* DeleteActivityCommand.makeEffect(payload);
 
-        return yield* commandHandlers.delete(command);
+        return yield* operations.delete(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

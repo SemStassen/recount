@@ -1,59 +1,57 @@
 import { Transaction } from "@recount/kernel";
-import type { RepositoryError, TransactionError } from "@recount/kernel";
+import type {
+  ActivityId,
+  RepositoryError,
+  TransactionError,
+} from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { ActivityNotFoundError } from "./activity-errors.ts";
 import { ActivityRepository } from "./activity-repository.ts";
 import {
-  Activity,
   archiveActivity,
   unarchiveActivity,
   updateActivity,
 } from "./activity.ts";
-import type {
-  ArchiveActivityCommand,
-  UnarchiveActivityCommand,
-  CreateActivityCommand,
-  DeleteActivityCommand,
-  UpdateActivityCommand,
-} from "./commands.ts";
+import type { Activity, ActivityPatch } from "./activity.ts";
 
-interface ActivityCommandHandlersShape {
+interface ActivityOperationsShape {
   readonly create: (
-    command: CreateActivityCommand
+    activity: Activity
   ) => Effect.Effect<Activity, RepositoryError.Unexpected | TransactionError>;
   readonly update: (
-    command: UpdateActivityCommand
+    activityId: ActivityId,
+    patch: ActivityPatch
   ) => Effect.Effect<
     Activity,
     ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
   readonly archive: (
-    command: ArchiveActivityCommand
+    activityId: ActivityId
   ) => Effect.Effect<
     Activity,
     ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
   readonly unarchive: (
-    command: UnarchiveActivityCommand
+    activityId: ActivityId
   ) => Effect.Effect<
     Activity,
     ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
   readonly delete: (
-    command: DeleteActivityCommand
+    activityId: ActivityId
   ) => Effect.Effect<
     void,
     ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
 }
 
-export class ActivityCommandHandlers extends Context.Service<
-  ActivityCommandHandlers,
-  ActivityCommandHandlersShape
->()("@recount/activity/ActivityCommandHandlers") {
+export class ActivityOperations extends Context.Service<
+  ActivityOperations,
+  ActivityOperationsShape
+>()("@recount/activity/ActivityOperations") {
   static readonly layer = Layer.effect(
-    ActivityCommandHandlers,
+    ActivityOperations,
     Effect.gen(function* () {
       const activityRepo = yield* ActivityRepository;
       const transaction = yield* Transaction;
@@ -69,34 +67,28 @@ export class ActivityCommandHandlers extends Context.Service<
           )
         );
 
-      return ActivityCommandHandlers.of({
-        create: Effect.fn("ActivityCommandHandlers.create")(
-          function* (command) {
-            return yield* transaction.run(
-              activityRepo.insert(
-                Activity.make({ ...command, archivedAt: null })
-              )
-            );
-          }
-        ),
-        update: Effect.fn("ActivityCommandHandlers.update")(
-          function* (command) {
+      return ActivityOperations.of({
+        create: Effect.fn("ActivityOperations.create")(function* (activity) {
+          return yield* transaction.run(activityRepo.insert(activity));
+        }),
+        update: Effect.fn("ActivityOperations.update")(
+          function* (activityId, patch) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const activity = yield* requireActivity(command.id);
+                const activity = yield* requireActivity(activityId);
 
-                const updated = updateActivity(activity, command.patch);
+                const updated = updateActivity(activity, patch);
 
                 return yield* activityRepo.update(updated);
               })
             );
           }
         ),
-        archive: Effect.fn("ActivityCommandHandlers.archive")(
-          function* (command) {
+        archive: Effect.fn("ActivityOperations.archive")(
+          function* (activityId) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const activity = yield* requireActivity(command.id);
+                const activity = yield* requireActivity(activityId);
 
                 const archived = archiveActivity(activity, yield* DateTime.now);
 
@@ -105,11 +97,11 @@ export class ActivityCommandHandlers extends Context.Service<
             );
           }
         ),
-        unarchive: Effect.fn("ActivityCommandHandlers.unarchive")(
-          function* (command) {
+        unarchive: Effect.fn("ActivityOperations.unarchive")(
+          function* (activityId) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const activity = yield* requireActivity(command.id);
+                const activity = yield* requireActivity(activityId);
 
                 const unarchived = unarchiveActivity(activity);
 
@@ -118,19 +110,17 @@ export class ActivityCommandHandlers extends Context.Service<
             );
           }
         ),
-        delete: Effect.fn("ActivityCommandHandlers.delete")(
-          function* (command) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const activity = yield* requireActivity(command.id);
+        delete: Effect.fn("ActivityOperations.delete")(function* (activityId) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const activity = yield* requireActivity(activityId);
 
-                yield* activityRepo.delete(activity);
+              yield* activityRepo.delete(activity);
 
-                return yield* Effect.void;
-              })
-            );
-          }
-        ),
+              return yield* Effect.void;
+            })
+          );
+        }),
       });
     })
   );

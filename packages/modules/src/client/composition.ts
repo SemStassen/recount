@@ -1,6 +1,6 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { ClientCommandHandlers } from "./command-handlers.ts";
+export { ClientOperations } from "./client-operations.ts";
 
 export { ClientRepository } from "./client-repository.ts";
 

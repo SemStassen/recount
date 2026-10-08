@@ -1,5 +1,5 @@
 import { ActivityId } from "@recount/kernel";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 export const ActivityName = Schema.Trimmed.check(Schema.isMinLength(1)).pipe(
@@ -11,7 +11,9 @@ export type ActivityName = typeof ActivityName;
 export const Activity = Schema.Struct({
   id: ActivityId,
   name: ActivityName,
-  archivedAt: Schema.NullOr(Schema.DateTimeUtc),
+  archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
 });
 
 export type Activity = typeof Activity.Type;

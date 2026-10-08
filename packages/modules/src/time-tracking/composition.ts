@@ -1,6 +1,6 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { TimeTrackingCommandHandlers } from "./command-handlers.ts";
+export { TimeTrackingOperations } from "./time-tracking-operations.ts";
 
 export { TimeEntryRepository } from "./time-entry-repository.ts";
 
