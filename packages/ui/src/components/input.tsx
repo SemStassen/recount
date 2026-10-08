@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { motionStyles } from "../styles.stylex.ts";
+import { focusStyles, motionStyles } from "../mixins.stylex.ts";
 import {
   $color,
   $controlHeight,
@@ -32,15 +32,6 @@ export const inputStyles = stylex.create({
     "::placeholder": {
       color: $color.mutedForeground,
     },
-  },
-  focusRing: {
-    outlineColor: {
-      default: "transparent",
-      ":focus-visible": $color.ring,
-    },
-    outlineOffset: -1,
-    outlineStyle: "solid",
-    outlineWidth: 2,
   },
 });
 
@@ -101,9 +92,9 @@ export function Input({
       {...stylex.props(
         inputStyles.base,
         inputStyles.content,
-        inputStyles.focusRing,
         inputVariantStyles[variant],
         inputSizeStyles[size],
+        focusStyles.insetRing,
         motionStyles.reducedMotion,
         xstyle
       )}

@@ -1,6 +1,6 @@
 import { CompletedTimeEntry } from "@recount/modules/time-tracking";
 import { Icons } from "@recount/ui/icons";
-import { a11yStyles } from "@recount/ui/styles.stylex";
+import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration, Schema } from "effect";

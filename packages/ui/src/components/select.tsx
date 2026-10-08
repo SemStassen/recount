@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -36,13 +37,6 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
     justifyContent: "space-between",
-    outlineColor: {
-      default: "transparent",
-      ":focus-visible": $color.ring,
-    },
-    outlineOffset: -1,
-    outlineStyle: "solid",
-    outlineWidth: 2,
     minHeight: $controlHeight.md,
   },
   positioner: {
@@ -105,7 +99,10 @@ export type SelectTriggerProps = BaseProps<SelectPrimitive.Trigger.Props>;
 
 export function SelectTrigger(props: SelectTriggerProps) {
   return (
-    <SelectPrimitive.Trigger {...props} {...stylex.props(styles.trigger)} />
+    <SelectPrimitive.Trigger
+      {...props}
+      {...stylex.props(styles.trigger, focusStyles.insetRing)}
+    />
   );
 }
 
