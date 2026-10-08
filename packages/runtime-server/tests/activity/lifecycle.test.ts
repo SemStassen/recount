@@ -93,7 +93,7 @@ describe("activity lifecycle and workspace isolation", () => {
           archived.archivedAt
         );
         assert.deepStrictEqual(
-          (yield* queries.list()).map((entry) => entry.id),
+          (yield* queries.list).map((entry) => entry.id),
           [activity.id]
         );
 
@@ -139,7 +139,7 @@ describe("activity lifecycle and workspace isolation", () => {
         yield* activities.delete(
           yield* DeleteActivityCommand.makeEffect({ id: activity.id })
         );
-        assert.deepStrictEqual(yield* queries.list(), []);
+        assert.deepStrictEqual(yield* queries.list, []);
         assert.deepStrictEqual(
           yield* queries.get(activity.id).pipe(Effect.flip),
           new ActivityNotFoundError({ activityId: activity.id })
@@ -164,7 +164,7 @@ describe("activity lifecycle and workspace isolation", () => {
           })
           .execute();
         assert.deepStrictEqual(
-          (yield* queries.list()).map((entry) => entry.id),
+          (yield* queries.list).map((entry) => entry.id),
           [activity.id]
         );
 

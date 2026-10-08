@@ -27,7 +27,7 @@ interface ProjectQueriesShape {
     ProjectView,
     ProjectNotFoundError | RepositoryError.Unexpected
   >;
-  readonly list: () => Effect.Effect<
+  readonly list: Effect.Effect<
     ReadonlyArray<ProjectView>,
     RepositoryError.Unexpected
   >;
@@ -110,8 +110,9 @@ export class ProjectQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ProjectQueries.list")(() =>
-          listProjects().pipe(mapSqlSchemaErrors)
+        list: listProjects().pipe(
+          mapSqlSchemaErrors,
+          Effect.withSpan("ProjectQueries.list")
         ),
       });
     })

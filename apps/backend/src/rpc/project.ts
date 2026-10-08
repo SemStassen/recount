@@ -119,7 +119,7 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
       function* () {
         const queries = yield* ProjectQueries;
 
-        return yield* queries.list();
+        return yield* queries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

@@ -14,7 +14,7 @@ interface ClientQueriesShape {
   readonly get: (
     id: ClientId
   ) => Effect.Effect<Client, ClientNotFoundError | RepositoryError.Unexpected>;
-  readonly list: () => Effect.Effect<
+  readonly list: Effect.Effect<
     ReadonlyArray<Client>,
     RepositoryError.Unexpected
   >;
@@ -67,8 +67,9 @@ export class ClientQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ClientQueries.list")(() =>
-          listClients().pipe(mapSqlSchemaErrors)
+        list: listClients().pipe(
+          mapSqlSchemaErrors,
+          Effect.withSpan("ClientQueries.list")
         ),
       });
     })

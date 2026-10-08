@@ -10,10 +10,7 @@ import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 import { Integration } from "./integration.ts";
 
 interface IntegrationQueriesShape {
-  readonly list: () => Effect.Effect<
-    Array<Integration>,
-    RepositoryError.Unexpected
-  >;
+  readonly list: Effect.Effect<Array<Integration>, RepositoryError.Unexpected>;
 }
 
 export class IntegrationQueries extends Context.Service<
@@ -40,8 +37,9 @@ export class IntegrationQueries extends Context.Service<
       });
 
       return IntegrationQueries.of({
-        list: Effect.fn("IntegrationQueries.list")(() =>
-          listIntegrations().pipe(mapSqlSchemaErrors)
+        list: listIntegrations().pipe(
+          mapSqlSchemaErrors,
+          Effect.withSpan("IntegrationQueries.list")
         ),
       });
     })
