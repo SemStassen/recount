@@ -12,6 +12,7 @@ import {
   $spacing,
   $zIndex,
 } from "../tokens.stylex.ts";
+import { Icons } from "./icons.tsx";
 
 const styles = stylex.create({
   positioner: {
@@ -47,6 +48,7 @@ const styles = stylex.create({
     cursor: "default",
     display: "flex",
     fontSize: $fontSize.sm,
+    justifyContent: "space-between",
     opacity: {
       "[data-disabled]": 0.5,
       default: 1,
@@ -117,6 +119,40 @@ export function MenuContent({
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );
+}
+
+export type MenuSubmenuProps = BaseProps<MenuPrimitive.SubmenuRoot.Props>;
+
+export function MenuSubmenu(props: MenuSubmenuProps) {
+  return <MenuPrimitive.SubmenuRoot {...props} />;
+}
+
+export interface MenuSubmenuTriggerProps
+  extends BaseProps<MenuPrimitive.SubmenuTrigger.Props>, StyleXProps {}
+
+export function MenuSubmenuTrigger({
+  children,
+  xstyle,
+  ...props
+}: MenuSubmenuTriggerProps) {
+  return (
+    <MenuPrimitive.SubmenuTrigger
+      {...props}
+      {...stylex.props(styles.item, xstyle)}
+    >
+      {children}
+      <Icons.ChevronRight />
+    </MenuPrimitive.SubmenuTrigger>
+  );
+}
+
+export type MenuSubmenuContentProps = MenuContentProps;
+
+export function MenuSubmenuContent({
+  side = "right",
+  ...props
+}: MenuSubmenuContentProps) {
+  return <MenuContent {...props} side={side} />;
 }
 
 export interface MenuItemProps

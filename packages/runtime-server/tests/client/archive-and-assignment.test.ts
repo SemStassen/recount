@@ -1,5 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Database, clientsTable, workspacesTable } from "@recount/db";
+import {
+  Database,
+  clientsTable,
+  projectsTable,
+  workspacesTable,
+} from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/testing/pglite";
 import {
   ClientId,
@@ -78,6 +83,32 @@ const setup = Effect.gen(function* () {
 });
 
 describe("client archival and project assignment", () => {
+  it.effect("enforces the project's client workspace in the database", () =>
+    Effect.gen(function* () {
+      const { database, client } = yield* setup;
+
+      const rejected = yield* database.drizzle
+        .insert(projectsTable)
+        .values({
+          workspaceId: otherWorkspaceId,
+          clientId: client.id,
+          name: "Foreign link",
+        })
+        .execute()
+        .pipe(Effect.exit);
+
+      assert.strictEqual(rejected._tag, "Failure");
+
+      const [project] = yield* database.drizzle
+        .insert(projectsTable)
+        .values({ workspaceId, clientId: client.id, name: "Local link" })
+        .returning()
+        .execute();
+
+      assert.strictEqual(project?.clientId, client.id);
+    }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect(
     "persists archive/unarchive, preserves the first archive time, and exposes archived clients in reads",
     () =>

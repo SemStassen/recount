@@ -29,18 +29,16 @@ interface MailerShape {
 export class Mailer extends Context.Service<Mailer, MailerShape>()(
   "@recount/shared/Mailer"
 ) {
-  static readonly layerDev = Layer.effect(
+  static readonly layerDev = Layer.succeed(
     Mailer,
-    Effect.succeed(
-      Mailer.of({
-        sendSignInOtp: (params) => Effect.logInfo("sendSignInOtp", params),
-        sendEmailVerificationOtp: (params) =>
-          Effect.logInfo("sendEmailVerificationOtp", params),
-        sendPasswordResetOtp: (params) =>
-          Effect.logInfo("sendPasswordResetOtp", params),
-        sendWorkspaceInvitation: (params) =>
-          Effect.logInfo("sendWorkspaceInvitation", params),
-      })
-    )
+    Mailer.of({
+      sendSignInOtp: (params) => Effect.logInfo("sendSignInOtp", params),
+      sendEmailVerificationOtp: (params) =>
+        Effect.logInfo("sendEmailVerificationOtp", params),
+      sendPasswordResetOtp: (params) =>
+        Effect.logInfo("sendPasswordResetOtp", params),
+      sendWorkspaceInvitation: (params) =>
+        Effect.logInfo("sendWorkspaceInvitation", params),
+    })
   );
 }

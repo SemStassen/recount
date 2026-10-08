@@ -1,0 +1,3 @@
+ALTER TABLE "projects" DROP CONSTRAINT "projects_client_id_fkey";--> statement-breakpoint
+ALTER INDEX "project_integrations_workspace_id_provider_external_scope_id_external_project_id_key" RENAME TO "project_integrations_workspace_source_key";--> statement-breakpoint
+ALTER TABLE "projects" ADD CONSTRAINT "projects_client_id_workspace_id_fkey" FOREIGN KEY ("client_id","workspace_id") REFERENCES "clients"("id","workspace_id") ON DELETE RESTRICT;
