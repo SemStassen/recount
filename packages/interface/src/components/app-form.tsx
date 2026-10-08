@@ -40,6 +40,8 @@ import {
 } from "@recount/ui/select";
 import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
+import { Textarea } from "@recount/ui/textarea";
+import type { TextareaProps } from "@recount/ui/textarea";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { useMemo } from "react";
@@ -107,6 +109,28 @@ function FormInput({ input, ...props }: FormInputProps) {
     <FormField {...props}>
       <Input
         {...input}
+        name={field.name}
+        value={field.state.value}
+        onChange={(event) => {
+          field.handleChange(event.target.value);
+        }}
+        onBlur={field.handleBlur}
+      />
+    </FormField>
+  );
+}
+
+interface FormTextareaProps extends FormFieldProps {
+  textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
+}
+
+function FormTextArea({ textarea, ...props }: FormTextareaProps) {
+  const field = useFieldContext<string>();
+
+  return (
+    <FormField {...props}>
+      <Textarea
+        {...textarea}
         name={field.name}
         value={field.state.value}
         onChange={(event) => {
@@ -276,6 +300,7 @@ function FormColorPicker(props: FormFieldProps) {
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
+    Textarea: FormTextArea,
     Select: FormSelect,
     Combobox: FormCombobox,
     Switch: FormSwitch,
