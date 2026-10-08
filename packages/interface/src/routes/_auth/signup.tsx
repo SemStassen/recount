@@ -2,7 +2,7 @@ import type { Email } from "@recount/kernel";
 import { User } from "@recount/modules/identity";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
-import { a11yStyles } from "@recount/ui/styles.stylex";
+import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $fontFamily,
   $fontSize,

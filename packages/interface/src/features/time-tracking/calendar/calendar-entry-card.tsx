@@ -1,4 +1,5 @@
 import { HexColor } from "@recount/kernel";
+import { textStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
   $fontFamily,
@@ -68,7 +69,9 @@ export function CalendarEntryCard({
           isSuggested && styles.suggestedContent
         )}
       >
-        <span {...stylex.props(styles.title)}>{projectName}</span>
+        <span {...stylex.props(styles.title, textStyles.truncate)}>
+          {projectName}
+        </span>
         <span
           {...stylex.props(styles.time, !isSuggested && styles.recordedTime)}
         >
@@ -134,12 +137,9 @@ const styles = stylex.create({
     padding: $spacing[2],
   },
   title: {
-    overflow: "hidden",
     color: $color.foreground,
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
   },
   time: {
     whiteSpace: "nowrap",
