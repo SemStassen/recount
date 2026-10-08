@@ -7,6 +7,7 @@ import { focusStyles, motionStyles } from "../mixins.stylex.ts";
 import {
   $color,
   $controlHeight,
+  $duration,
   $fontSize,
   $fontWeight,
   $radius,
@@ -21,7 +22,7 @@ export const inputStyles = stylex.create({
     fontFamily: "inherit",
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.regular,
-    transitionDuration: "120ms",
+    transitionDuration: $duration.fast,
     transitionProperty: "border-color, box-shadow",
     width: "100%",
   },
@@ -56,6 +57,7 @@ export const inputVariantStyles = stylex.create({
     },
     boxShadow: "none",
     color: $color.foreground,
+    outlineStyle: "none",
   },
 });
 
@@ -94,7 +96,7 @@ export function Input({
         inputStyles.content,
         inputVariantStyles[variant],
         inputSizeStyles[size],
-        focusStyles.insetRing,
+        variant !== "ghost" && focusStyles.insetRing,
         motionStyles.reducedMotion,
         xstyle
       )}
