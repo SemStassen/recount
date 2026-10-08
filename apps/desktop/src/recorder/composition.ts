@@ -7,8 +7,8 @@ import {
   Layer,
   Path,
 } from "effect";
-import { FetchHttpClient, HttpClient } from "effect/unstable/http";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { FetchHttpClient, HttpClient } from "effect/http";
+import { ChildProcessSpawner } from "effect/process";
 import { app, powerMonitor } from "electron";
 
 import { recorderDataDirectory } from "../shared/paths.ts";
@@ -38,7 +38,7 @@ export const RecorderLayer = Layer.unwrap(
       )
     );
 
-    const executablePath = yield* Config.string("SCREENPIPE_EXECUTABLE").pipe(
+    const executablePath = yield* Config.String("SCREENPIPE_EXECUTABLE").pipe(
       Config.withDefault(
         path.join(
           app.isPackaged

@@ -4,7 +4,7 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration, Schema } from "effect";
-import { AsyncResult } from "effect/unstable/reactivity";
+import { AsyncResult } from "effect/reactivity";
 import { useRef } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";

@@ -4,13 +4,17 @@ import {
   NodeSocketServer,
 } from "@effect/platform-node";
 import { generateUUID } from "@recount/kernel";
-import { Effect, FileSystem, Path, Predicate, Schedule, Schema } from "effect";
 import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientResponse,
-} from "effect/unstable/http";
-import { ChildProcess } from "effect/unstable/process";
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Predicate,
+  Schedule,
+  Schema,
+} from "effect";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import { ChildProcess } from "effect/process";
 
 import { buildStamp, screenpipePaths, snapshotRevision } from "./config.ts";
 
@@ -18,8 +22,8 @@ const reservePort = Effect.scoped(
   Effect.gen(function* () {
     const server = yield* NodeSocketServer.make({ host: "127.0.0.1", port: 0 });
 
-    if (!Predicate.isTagged("TcpAddress")(server.address)) {
-      return yield* Effect.fail(
+    if (Predicate.isTagged("UnixPathAddress")(server.address)) {
+      return yield* Effect.die(
         new Error("Could not reserve a Screenpipe port.")
       );
     }
@@ -36,7 +40,7 @@ const captureOpenapi = Effect.gen(function* () {
   const stamp = yield* fileSystem.readFileString(buildStampPath);
 
   if (stamp !== buildStamp) {
-    yield* Effect.fail(
+    return yield* Effect.die(
       new Error("Screenpipe build is stale. Run the build command first.")
     );
   }
@@ -82,7 +86,7 @@ const captureOpenapi = Effect.gen(function* () {
     Effect.raceFirst(
       child.exitCode.pipe(
         Effect.flatMap((code) =>
-          Effect.fail(
+          Effect.die(
             new Error(
               `Screenpipe exited before exporting OpenAPI (status ${code}).`
             )
@@ -92,7 +96,7 @@ const captureOpenapi = Effect.gen(function* () {
     )
   );
 
-  const spec = yield* Schema.decodeUnknownEffect(
+  const spec = yield* Schema.decodeEffect(
     Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
   )(json);
 
@@ -110,12 +114,14 @@ const captureOpenapi = Effect.gen(function* () {
       2
     )}\n`
   );
+
   yield* Effect.log(`Captured Screenpipe OpenAPI at ${specPath}.`);
+
+  return yield* Effect.void;
 });
 
 NodeRuntime.runMain(
   Effect.scoped(captureOpenapi).pipe(
-    Effect.provide(NodeServices.layer),
-    Effect.provide(FetchHttpClient.layer)
+    Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
   )
 );

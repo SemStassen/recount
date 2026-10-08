@@ -1,6 +1,6 @@
 {
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "@recount/config/react.tsconfig.json",
+  "$schema": "https://raw.githubusercontent.com/Effect-TS/tsgo/main/schema.json",
+  "extends": "@recount/config/browser.tsconfig.json",
   "compilerOptions": {
     "types": ["node", "vite/client"]
   }

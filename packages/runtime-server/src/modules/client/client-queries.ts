@@ -6,7 +6,7 @@ import { ClientNotFoundError } from "@recount/modules/client";
 import { ClientRow } from "@recount/modules/client/composition";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
@@ -14,7 +14,7 @@ interface ClientQueriesShape {
   readonly get: (
     id: ClientId
   ) => Effect.Effect<Client, ClientNotFoundError | RepositoryError.Unexpected>;
-  readonly list: () => Effect.Effect<
+  readonly list: Effect.Effect<
     ReadonlyArray<Client>,
     RepositoryError.Unexpected
   >;
@@ -67,9 +67,10 @@ export class ClientQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ClientQueries.list")(function* () {
-          return yield* listClients().pipe(mapSqlSchemaErrors);
-        }),
+        list: listClients().pipe(
+          mapSqlSchemaErrors,
+          Effect.withSpan("ClientQueries.list")
+        ),
       });
     })
   );

@@ -1,6 +1,6 @@
 import { RpcErrorBoundaryMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { Effect, Layer } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 /** Logs RPC failures and prevents defect details crossing the RPC boundary. */
 export const ErrorBoundaryRpcMiddlewareLayer = Layer.succeed(

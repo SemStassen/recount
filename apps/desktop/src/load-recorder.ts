@@ -53,7 +53,7 @@ export const loadRecorder = Effect.fn("desktop/loadRecorder")(function* () {
     // ast-grep-ignore: no-dynamic-import
     const loaded: unknown = await import(/* @vite-ignore */ entry.href);
 
-    return Schema.decodeUnknownSync(recorderModuleSchema)(loaded);
+    return await Schema.decodeUnknownPromise(recorderModuleSchema)(loaded);
   });
 
   yield* recorder

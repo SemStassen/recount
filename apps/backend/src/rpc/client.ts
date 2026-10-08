@@ -12,7 +12,7 @@ import { ClientRpcs } from "@recount/protocol/rpc/v1";
 import { ClientNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import { ClientQueries } from "@recount/runtime-server/modules/client";
 import { Effect, Schema, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
@@ -150,7 +150,7 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
       function* () {
         const queries = yield* ClientQueries;
 
-        return yield* queries.list();
+        return yield* queries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

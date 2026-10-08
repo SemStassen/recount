@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Fiber, Path } from "effect";
+import { ConfigProvider, Effect, Fiber, Layer, Path } from "effect";
 import { app } from "electron";
 import { afterEach, vi } from "vite-plus/test";
 
@@ -32,13 +32,13 @@ vi.mock(import("electron"), async (importOriginal) => {
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- Supply only the MainWindow dependency exercised by the real lifecycle.
 vi.mock("../../src/application/main/composition.ts", async () => {
-  const { Effect: Fx, Layer } = await import("effect");
+  const { Effect: Fx, Layer: FxLayer } = await import("effect");
 
   const { MainWindow } =
     await import("../../src/application/main/main-window.ts");
 
   return {
-    ApplicationLayer: Layer.succeed(MainWindow, {
+    ApplicationLayer: FxLayer.succeed(MainWindow, {
       openOrFocus: Fx.void,
       isTrustedSender: () => false,
     }),
@@ -70,8 +70,12 @@ const verifyStartup = async (role: "application" | "recorder") => {
     isPrepared = true;
     yield* role === "application" ? startApplication() : loadRecorder();
   }).pipe(
-    Effect.provide(NodeServices.layer),
-    Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({})))
+    Effect.provide(
+      Layer.merge(
+        NodeServices.layer,
+        ConfigProvider.layer(ConfigProvider.fromUnknown({}))
+      )
+    )
   );
 
   const running = Effect.runFork(program);

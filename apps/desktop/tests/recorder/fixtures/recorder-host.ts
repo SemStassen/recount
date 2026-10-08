@@ -1,7 +1,7 @@
 // A headless process harness; production singleton and OS integration belong to Electron.
 import { NodeServices } from "@effect/platform-node";
-import { Deferred, Effect, Layer, Path, Schema } from "effect";
-import { FetchHttpClient } from "effect/unstable/http";
+import { Config, Deferred, Effect, Layer, Path } from "effect";
+import { FetchHttpClient } from "effect/http";
 
 import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
 import { Recorder } from "../../../src/recorder/recorder.ts";
@@ -31,13 +31,9 @@ await Effect.runPromise(
         })
     );
 
-    const dataDirectory = Schema.decodeUnknownSync(Schema.String)(
-      process.env.RECOUNT_DESKTOP_DATA_DIR
-    );
+    const dataDirectory = yield* Config.String("RECOUNT_DESKTOP_DATA_DIR");
 
-    const executablePath = Schema.decodeUnknownSync(Schema.String)(
-      process.env.SCREENPIPE_EXECUTABLE
-    );
+    const executablePath = yield* Config.String("SCREENPIPE_EXECUTABLE");
 
     const path = yield* Path.Path;
 

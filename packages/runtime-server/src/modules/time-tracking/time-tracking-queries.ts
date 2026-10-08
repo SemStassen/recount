@@ -12,12 +12,12 @@ import {
 } from "@recount/modules/time-tracking/composition";
 import { and, eq, isNull, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapSqlSchemaErrors, mapFindOneErrors } from "#shared/sql-errors.ts";
 
 interface TimeTrackingQueriesShape {
-  readonly getActiveTimer: () => Effect.Effect<
+  readonly getActiveTimer: Effect.Effect<
     Option.Option<Timer>,
     RepositoryError.Unexpected
   >;
@@ -27,7 +27,7 @@ interface TimeTrackingQueriesShape {
     CompletedTimeEntry,
     TimeEntryNotFoundError | RepositoryError.Unexpected
   >;
-  readonly listTimeEntries: () => Effect.Effect<
+  readonly listTimeEntries: Effect.Effect<
     Array<CompletedTimeEntry>,
     RepositoryError.Unexpected
   >;
@@ -118,25 +118,23 @@ export class TimeTrackingQueries extends Context.Service<
       });
 
       return TimeTrackingQueries.of({
-        getActiveTimer: Effect.fn("TimeTrackingQueries.getActiveTimer")(
-          function* () {
-            const maybeRow = yield* findActiveTimer().pipe(mapSqlSchemaErrors);
+        getActiveTimer: Effect.gen(function* () {
+          const maybeRow = yield* findActiveTimer().pipe(mapSqlSchemaErrors);
 
-            if (Option.isNone(maybeRow)) {
-              return Option.none();
-            }
-
-            const timeEntry = timeEntryFromRow(maybeRow.value);
-
-            if (!isTimer(timeEntry)) {
-              return yield* new RepositoryError.Unexpected({
-                cause: "getActiveTimer returned a completed time entry",
-              });
-            }
-
-            return Option.some(timeEntry);
+          if (Option.isNone(maybeRow)) {
+            return Option.none();
           }
-        ),
+
+          const timeEntry = timeEntryFromRow(maybeRow.value);
+
+          if (!isTimer(timeEntry)) {
+            return yield* new RepositoryError.Unexpected({
+              cause: "getActiveTimer returned a completed time entry",
+            });
+          }
+
+          return Option.some(timeEntry);
+        }).pipe(Effect.withSpan("TimeTrackingQueries.getActiveTimer")),
         getTimeEntry: Effect.fn("TimeTrackingQueries.getTimeEntry")(
           function* (id) {
             const timeEntryRow = yield* getCompletedTimeEntry(id).pipe(
@@ -157,29 +155,28 @@ export class TimeTrackingQueries extends Context.Service<
             return timeEntry;
           }
         ),
-        listTimeEntries: Effect.fn("TimeTrackingQueries.listTimeEntries")(
-          function* () {
-            const rows =
-              yield* listCompletedTimeEntries().pipe(mapSqlSchemaErrors);
+        listTimeEntries: Effect.gen(function* () {
+          const rows =
+            yield* listCompletedTimeEntries().pipe(mapSqlSchemaErrors);
 
-            return yield* Effect.all(
-              rows.map((row) => {
-                const timeEntry = timeEntryFromRow(row);
+          return yield* Effect.forEach(
+            rows,
+            (row) => {
+              const timeEntry = timeEntryFromRow(row);
 
-                if (!isCompletedTimeEntry(timeEntry)) {
-                  return Effect.fail(
-                    new RepositoryError.Unexpected({
-                      cause: "listTimeEntries returned an active timer",
-                    })
-                  );
-                }
+              if (!isCompletedTimeEntry(timeEntry)) {
+                return Effect.fail(
+                  new RepositoryError.Unexpected({
+                    cause: "listTimeEntries returned an active timer",
+                  })
+                );
+              }
 
-                return Effect.succeed(timeEntry);
-              }),
-              { concurrency: "unbounded" }
-            );
-          }
-        ),
+              return Effect.succeed(timeEntry);
+            },
+            { concurrency: "unbounded" }
+          );
+        }).pipe(Effect.withSpan("TimeTrackingQueries.listTimeEntries")),
       });
     })
   );

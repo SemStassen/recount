@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { ChildProcess } from "effect/unstable/process";
+import { ChildProcess } from "effect/process";
 import { app } from "electron";
 
 // Electron forwards these arguments to the existing application main process through its singleton lock.
@@ -26,13 +26,14 @@ const launchApplicationProcess = Effect.fn("desktop/launchApplicationProcess")(
     );
 
     // Unreferencing also releases scoped termination ownership in the Effect spawner.
-    yield* child.unref;
+    yield* Effect.asVoid(child.unref);
   },
   Effect.scoped
 );
 
-export const launchApplication = () => launchApplicationProcess([]);
+export const launchApplication = launchApplicationProcess([]);
 
 /** Ask the application main process to quit; its existing instance handles the singleton message. */
-export const quitApplication = () =>
-  launchApplicationProcess([quitApplicationArgument]);
+export const quitApplication = launchApplicationProcess([
+  quitApplicationArgument,
+]);

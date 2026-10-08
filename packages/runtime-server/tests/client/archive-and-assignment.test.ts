@@ -103,7 +103,7 @@ describe("client archival and project assignment", () => {
           archived.archivedAt
         );
         assert.deepStrictEqual(
-          (yield* queries.list()).map((entry) => entry.id),
+          (yield* queries.list).map((entry) => entry.id),
           [client.id]
         );
 
@@ -194,7 +194,7 @@ describe("client archival and project assignment", () => {
           rejectedUpdate,
           new ClientNotAssignableError({ clientId: client.id })
         );
-        assert.lengthOf(yield* queries.list(), 2);
+        assert.lengthOf(yield* queries.list, 2);
         assert.isNull((yield* queries.get(unlinked.id)).clientId);
         assert.strictEqual((yield* queries.get(unlinked.id)).name, "Unlinked");
 

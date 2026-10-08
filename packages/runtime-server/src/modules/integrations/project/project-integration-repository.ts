@@ -4,7 +4,7 @@ import { WorkspaceActor } from "@recount/kernel";
 import { ProjectIntegration } from "@recount/modules/integrations";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 

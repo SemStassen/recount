@@ -19,4 +19,4 @@ Design all of the following before adding a client runtime:
 3. reconciliation of accepted, rejected, and stale Commands;
 4. whether a queue is absent or has defined persistence and recovery.
 
-Those choices must also establish stable command IDs/defaults, client adapter semantics, and how server authorization and transaction outcomes affect prediction. Until then, use server-backed queries and mutations. A browser query cache, a host capability supplied to shared UI, or the experimental sync proxy does not constitute a client command runtime.
+Those choices must also establish stable command IDs/defaults, client adapter semantics, and how server authorization and transaction outcomes affect prediction. Until then, use server-backed queries and mutations. A browser query cache or a host capability supplied to shared UI does not constitute a client command runtime.

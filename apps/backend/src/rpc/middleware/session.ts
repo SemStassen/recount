@@ -2,7 +2,7 @@ import { BetterAuth } from "@recount/auth";
 import { SessionActor, SessionId, UserId } from "@recount/kernel";
 import { SessionRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { Effect, Layer } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 export const SessionRpcMiddlewareLayer = Layer.effect(
   SessionRpcMiddleware,
@@ -20,7 +20,7 @@ export const SessionRpcMiddlewareLayer = Layer.effect(
           );
 
           if (authenticated === null) {
-            return yield* Effect.fail(new HttpApiError.Unauthorized());
+            return yield* new HttpApiError.Unauthorized();
           }
 
           const sessionId = SessionId.make(authenticated.session.id);

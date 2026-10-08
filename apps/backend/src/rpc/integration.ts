@@ -8,7 +8,7 @@ import {
   IntegrationQueries,
 } from "@recount/runtime-server/modules/integrations";
 import { Effect, Redacted, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
@@ -101,7 +101,7 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
       function* () {
         const queries = yield* IntegrationQueries;
 
-        return yield* queries.list();
+        return yield* queries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

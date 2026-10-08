@@ -1,5 +1,5 @@
 import { Effect, Layer, Path } from "effect";
-import { FetchHttpClient } from "effect/unstable/http";
+import { FetchHttpClient } from "effect/http";
 import { app, ipcMain } from "electron";
 
 import { recorderDataDirectory } from "../../shared/paths.ts";

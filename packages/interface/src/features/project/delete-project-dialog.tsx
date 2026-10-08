@@ -52,8 +52,8 @@ export function DeleteProjectDialog() {
             {payload && (
               <Button
                 variant="primary"
-                onClick={async () => {
-                  await handleDeleteProject(payload);
+                onClick={() => {
+                  void handleDeleteProject(payload);
                 }}
               >
                 Delete project

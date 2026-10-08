@@ -22,7 +22,7 @@ const styles = stylex.create({
     backgroundColor: "rgb(7 11 18 / 0.4)",
     isolation: "isolate",
     position: "fixed",
-    zIndex: $zIndex.popover,
+    zIndex: $zIndex.overlay,
   },
   popup: {
     borderColor: $color.border,
@@ -36,7 +36,7 @@ const styles = stylex.create({
     flexDirection: "column",
     position: "fixed",
     translate: "-50% -50%",
-    zIndex: $zIndex.popover,
+    zIndex: $zIndex.overlay,
     left: "50%",
     maxHeight: "calc(100vh - 32px)",
     maxWidth: "min(480px, calc(100vw - 32px))",

@@ -4,16 +4,7 @@ import type {
   RecordedActivityStatus,
 } from "@recount/interface/platform";
 import type { Scope } from "effect";
-import {
-  Cause,
-  Context,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-  Schema,
-  Semaphore,
-} from "effect";
+import { Cause, Context, Effect, Exit, Fiber, Layer, Semaphore } from "effect";
 
 import { RecordedActivityEvidenceError } from "../shared/recorded-activity-contracts.ts";
 import type {
@@ -21,20 +12,10 @@ import type {
   RecordedActivityEvidenceQuery,
 } from "../shared/recorded-activity-contracts.ts";
 import { acquireCollector } from "./collector.ts";
+import { RecorderError } from "./errors.ts";
+import type { RecorderPreferenceStoreError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import type { ScreenpipeSession } from "./screenpipe/session.ts";
-
-export class RecorderError extends Schema.TaggedError<RecorderError>()(
-  "desktop/RecorderError",
-  {
-    reason: Schema.Literals([
-      "historyUnavailableWhileDisabled",
-      "screenpipeUnavailable",
-      "queryCancelled",
-      "shuttingDown",
-    ]),
-  }
-) {}
 
 interface RecorderOptions<E> {
   readonly acquireSession: Effect.Effect<ScreenpipeSession, E, Scope.Scope>;
@@ -59,17 +40,20 @@ interface RecorderShape {
     RecordedActivityEvidence,
     RecorderError | RecordedActivityEvidenceError
   >;
-  readonly getCaptureStatus: Effect.Effect<RecordedActivityStatus, unknown>;
+  readonly getCaptureStatus: Effect.Effect<RecordedActivityStatus>;
   readonly setCaptureEnabled: (
     isEnabled: boolean
-  ) => Effect.Effect<RecordedActivityStatus, unknown>;
-  readonly retryCapture: Effect.Effect<RecordedActivityStatus, unknown>;
+  ) => Effect.Effect<
+    RecordedActivityStatus,
+    RecorderError | RecorderPreferenceStoreError
+  >;
+  readonly retryCapture: Effect.Effect<RecordedActivityStatus, RecorderError>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
   ) => Effect.Effect<RecordedActivitySummary, RecorderError>;
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
-  ) => Effect.Effect<void, unknown>;
+  ) => Effect.Effect<void, RecorderError>;
   readonly shutdown: Effect.Effect<void>;
 }
 
@@ -247,8 +231,8 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
       })
     );
 
-    const queryHistory = <A, QueryError>(
-      fork: Effect.Effect<Fiber.Fiber<A, QueryError>, unknown>
+    const queryHistory = <A, QueryError, AcquisitionError>(
+      fork: Effect.Effect<Fiber.Fiber<A, QueryError>, AcquisitionError>
     ): Effect.Effect<A, RecorderError | RecordedActivityEvidenceError> =>
       Effect.acquireUseRelease(
         lock.withPermit(

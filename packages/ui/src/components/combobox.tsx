@@ -20,7 +20,7 @@ import { Input } from "./input.tsx";
 const styles = stylex.create({
   positioner: {
     isolation: "isolate",
-    zIndex: $zIndex.popover,
+    zIndex: $zIndex.overlay,
   },
   popup: {
     padding: $spacing[1],

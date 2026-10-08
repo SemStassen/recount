@@ -13,10 +13,14 @@ export const testLint = {
   })),
 } satisfies OxlintConfig;
 
+// Ultracite enables this nursery rule, but Oxlint 1.87 does not implement it.
+const { "react/react-compiler": _reactCompilerRule, ...supportedReactRules } =
+  ultraciteOxlintReact.rules ?? {};
+
 export const reactLint = {
   plugins: ultraciteOxlintReact.plugins ?? [],
   rules: {
-    ...ultraciteOxlintReact.rules,
+    ...supportedReactRules,
     "eslint/no-eq-null": "off",
     "eslint/eqeqeq": ["error", "always", { null: "ignore" }],
     "react/function-component-definition": [

@@ -1,7 +1,10 @@
 import { useAtom } from "@effect/atom-react";
+import type { TimeEntryId } from "@recount/kernel";
 import type { CompletedTimeEntry } from "@recount/modules/time-tracking";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { useToastManager } from "@recount/ui/toast";
 import {
   $color,
   $fontSize,
@@ -10,8 +13,11 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
-import { Atom } from "effect/unstable/reactivity";
+import { Exit } from "effect";
+import { Atom } from "effect/reactivity";
 
+import { deleteTimeEntryMutation } from "#atoms/time-tracking.ts";
+import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
 import type { WorkSuggestion } from "#platform/work-suggestions.ts";
 
 import { CreateTimeEntryForm } from "./create-time-entry-form.tsx";
@@ -31,11 +37,35 @@ export const timeEntryPanelAtom = Atom.make<TimeEntryPanelState>({
 });
 
 export function TimeEntryPanel({ day }: { readonly day: DateTime.Zoned }) {
+  const toastManager = useToastManager();
+
   const [panel, setPanel] = useAtom(timeEntryPanelAtom);
+
+  const deleteTimeEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
+    mode: "promiseExit",
+  });
 
   if (panel.kind === "closed") {
     return null;
   }
+
+  const handleDelete = async (id: TimeEntryId) => {
+    const exit = await deleteTimeEntry({ payload: { id } });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        setPanel((current) =>
+          current === panel ? { kind: "closed" } : current
+        );
+      },
+      onFailure: () => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't delete time entry",
+        });
+      },
+    });
+  };
 
   return (
     <div {...stylex.props(styles.root)}>
@@ -49,14 +79,34 @@ export function TimeEntryPanel({ day }: { readonly day: DateTime.Zoned }) {
             }[panel.kind]
           }
         </h2>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            setPanel({ kind: "closed" });
-          }}
-        >
-          <Icons.Close />
-        </Button>
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button variant="ghost">
+                <Icons.DotsVertical />
+              </Button>
+            }
+          />
+          <MenuContent>
+            <MenuItem
+              onClick={() => {
+                setPanel({ kind: "closed" });
+              }}
+            >
+              <Icons.Close />
+              Close
+            </MenuItem>
+            {panel.kind === "update" && (
+              <MenuItem
+                onClick={() => {
+                  void handleDelete(panel.timeEntry.id);
+                }}
+              >
+                <Icons.Delete /> Delete
+              </MenuItem>
+            )}
+          </MenuContent>
+        </Menu>
       </div>
       {panel.kind === "create" && <CreateTimeEntryForm day={day} />}
       {panel.kind === "update" && (

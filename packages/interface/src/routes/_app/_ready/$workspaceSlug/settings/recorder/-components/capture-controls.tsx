@@ -4,7 +4,7 @@ import { StatusDot } from "@recount/ui/status-dot";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Match } from "effect";
-import { AsyncResult } from "effect/unstable/reactivity";
+import { AsyncResult } from "effect/reactivity";
 
 import type {
   RecordedActivityFailedError,

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/unstable/rpc";
+import { Rpc, RpcGroup } from "effect/rpc";
 
 import {
   recordedActivityEvidenceContract,
@@ -12,7 +12,7 @@ export const recorderDescriptorFilename = "recorder.json";
 export const RecorderDescriptor = Schema.Struct({
   version: Schema.Literal(1),
   host: Schema.Literal("127.0.0.1"),
-  port: Schema.Number,
+  port: Schema.Finite,
   token: Schema.String,
 });
 

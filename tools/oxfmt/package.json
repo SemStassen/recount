@@ -1,0 +1,14 @@
+{
+  "name": "@tools/oxfmt",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./config.ts"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/node": "catalog:",
+    "ultracite": "7.10.3",
+    "vite-plus": "catalog:"
+  }
+}

@@ -61,12 +61,13 @@ export class ProjectOperations extends Context.Service<
       const checkClientAssignment = Effect.fn(
         "ProjectOperations.checkClientAssignment"
       )(function* (clientId: ClientId) {
-        const client = yield* Option.match(
-          yield* clientRepo.findById(clientId),
-          {
-            onNone: () => Effect.fail(new ClientNotFoundError({ clientId })),
-            onSome: Effect.succeed,
-          }
+        const client = yield* clientRepo.findById(clientId).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.fail(new ClientNotFoundError({ clientId })),
+              onSome: Effect.succeed,
+            })
+          )
         );
 
         if (client.archivedAt !== null) {

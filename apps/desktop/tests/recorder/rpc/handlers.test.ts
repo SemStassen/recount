@@ -2,13 +2,10 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { RecordedActivityHistoryUnavailableError } from "@recount/interface/platform";
 import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientRequest,
-} from "effect/unstable/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
-import { RecorderError, Recorder } from "../../../src/recorder/recorder.ts";
+import { RecorderError } from "../../../src/recorder/errors.ts";
+import { Recorder } from "../../../src/recorder/recorder.ts";
 import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
 import { RecorderServerLayer } from "../../../src/recorder/rpc/server.ts";
 import { RecorderConnection } from "../../../src/shared/recorder-connection/client.ts";

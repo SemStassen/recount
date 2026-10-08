@@ -1,10 +1,6 @@
 import { BetterAuth } from "@recount/auth";
 import { Effect } from "effect";
-import {
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerResponse,
-} from "effect/unstable/http";
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 export const BetterAuthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {

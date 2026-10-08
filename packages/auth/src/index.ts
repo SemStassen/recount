@@ -18,7 +18,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
   {
     make: Effect.gen(function* () {
       const config = yield* Config.all({
-        secret: Config.string("BETTER_AUTH_SECRET"),
+        secret: Config.String("BETTER_AUTH_SECRET"),
         url: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
       });
 
@@ -99,15 +99,13 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           }),
           customSession(async ({ user, session }) => {
             const [storedSession] = await runPromise(
-              Effect.gen(function* () {
-                return yield* database.drizzle
-                  .select({
-                    lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
-                  })
-                  .from(sessionsTable)
-                  .where(eq(sessionsTable.id, session.id))
-                  .limit(1);
-              })
+              database.drizzle
+                .select({
+                  lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
+                })
+                .from(sessionsTable)
+                .where(eq(sessionsTable.id, session.id))
+                .limit(1)
             );
 
             return {

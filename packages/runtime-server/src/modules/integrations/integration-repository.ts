@@ -13,7 +13,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import type { Option } from "effect";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import type { EncryptionError } from "#shared/encryption.ts";
 import { EncryptedValue, Encryption } from "#shared/encryption.ts";
@@ -204,7 +204,7 @@ export class IntegrationRepository extends Context.Service<
               Redacted.value(storedCredentials.credentials)
             );
 
-            return yield* Schema.decodeUnknownEffect(ProviderCredentialsJson)(
+            return yield* Schema.decodeEffect(ProviderCredentialsJson)(
               plaintext
             );
           },

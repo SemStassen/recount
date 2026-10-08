@@ -2,11 +2,12 @@ import {
   Config,
   Context,
   Effect,
-  Encoding,
   Layer,
+  Redacted,
   Result,
   Schema,
 } from "effect";
+import { Base64 } from "effect/encoding";
 
 const encoder = new TextEncoder();
 
@@ -15,19 +16,6 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 const AES_GCM_IV_LENGTH = 12;
 
 const AES_GCM_TAG_LENGTH = 16;
-
-const decodeBase64 = (value: string): Uint8Array<ArrayBuffer> => {
-  const decoded = Encoding.decodeBase64(value);
-
-  if (
-    Result.isFailure(decoded) ||
-    Encoding.encodeBase64(decoded.success) !== value
-  ) {
-    throw new Error("Value must be canonical base64.");
-  }
-
-  return Uint8Array.from(decoded.success);
-};
 
 /** An opaque authenticated ciphertext envelope. */
 export const EncryptedValue = Schema.Struct({
@@ -67,41 +55,43 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
   static readonly layer = Layer.effect(
     Encryption,
     Effect.gen(function* () {
-      const configuredKey = yield* Config.nonEmptyString("ENCRYPTION_KEY");
+      const configuredKey = yield* Config.schema(
+        Schema.Redacted(Schema.NonEmptyString),
+        "ENCRYPTION_KEY"
+      );
 
-      const keyBytes = yield* Effect.try({
-        try: () => decodeBase64(configuredKey),
-        catch: (cause) =>
-          new Error("ENCRYPTION_KEY must be canonical base64.", { cause }),
-      }).pipe(Effect.orDie);
+      const keyBytes = yield* Effect.fromResult(
+        Base64.decode(Redacted.value(configuredKey))
+      );
+
+      if (Base64.encode(keyBytes) !== Redacted.value(configuredKey)) {
+        return yield* Effect.die("ENCRYPTION_KEY must be canonical base64.");
+      }
 
       if (keyBytes.byteLength !== 32) {
         return yield* Effect.die(
-          new Error(
-            "ENCRYPTION_KEY must decode to exactly 32 bytes for AES-256-GCM."
-          )
+          "ENCRYPTION_KEY must decode to exactly 32 bytes for AES-256-GCM."
         );
       }
 
-      const key = yield* Effect.tryPromise({
-        try: async () =>
+      const key = yield* Effect.tryPromise(
+        async () =>
           await crypto.subtle.importKey(
             "raw",
-            keyBytes,
+            Uint8Array.from(keyBytes),
             { name: "AES-GCM" },
             false,
             ["encrypt", "decrypt"]
-          ),
-        catch: (cause) =>
-          new Error("Failed to import ENCRYPTION_KEY.", { cause }),
-      }).pipe(Effect.orDie);
+          )
+      );
 
       return Encryption.of({
         encrypt: (value) =>
           Effect.tryPromise({
             try: async () => {
-              const iv = new Uint8Array(new ArrayBuffer(AES_GCM_IV_LENGTH));
-              crypto.getRandomValues(iv);
+              const iv = crypto.getRandomValues(
+                new Uint8Array(AES_GCM_IV_LENGTH)
+              );
 
               const ciphertext = await crypto.subtle.encrypt(
                 {
@@ -114,44 +104,77 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
               );
 
               return EncryptedValue.make({
-                iv: Encoding.encodeBase64(iv),
-                ciphertext: Encoding.encodeBase64(new Uint8Array(ciphertext)),
+                iv: Base64.encode(iv),
+                ciphertext: Base64.encode(new Uint8Array(ciphertext)),
               });
             },
             catch: (cause) => new EncryptionError({ cause }),
           }),
 
-        decrypt: (value) =>
-          Effect.tryPromise({
+        decrypt: Effect.fn("Encryption.decrypt")(function* (value) {
+          const { iv, ciphertext } = yield* Effect.fromResult(
+            Result.all({
+              iv: Base64.decode(value.iv),
+              ciphertext: Base64.decode(value.ciphertext),
+            })
+          ).pipe(
+            Effect.mapError(
+              () =>
+                new DecryptionError({
+                  cause: "Value must be canonical base64.",
+                })
+            )
+          );
+
+          if (
+            Base64.encode(iv) !== value.iv ||
+            Base64.encode(ciphertext) !== value.ciphertext
+          ) {
+            return yield* new DecryptionError({
+              cause: "Value must be canonical base64.",
+            });
+          }
+
+          if (iv.byteLength !== AES_GCM_IV_LENGTH) {
+            return yield* new DecryptionError({
+              cause: "Encrypted value has an invalid AES-GCM IV.",
+            });
+          }
+
+          if (ciphertext.byteLength < AES_GCM_TAG_LENGTH) {
+            return yield* new DecryptionError({
+              cause:
+                "Encrypted value is shorter than its AES-GCM authentication tag.",
+            });
+          }
+
+          return yield* Effect.tryPromise({
             try: async () => {
-              const iv = decodeBase64(value.iv);
-              const ciphertext = decodeBase64(value.ciphertext);
-
-              if (iv.byteLength !== AES_GCM_IV_LENGTH) {
-                throw new Error("Encrypted value has an invalid AES-GCM IV.");
-              }
-
-              if (ciphertext.byteLength < AES_GCM_TAG_LENGTH) {
-                throw new Error(
-                  "Encrypted value is shorter than its AES-GCM authentication tag."
-                );
-              }
-
               const plaintext = await crypto.subtle.decrypt(
                 {
                   name: "AES-GCM",
-                  iv,
+                  iv: Uint8Array.from(iv),
                   tagLength: AES_GCM_TAG_LENGTH * 8,
                 },
                 key,
-                ciphertext
+                Uint8Array.from(ciphertext)
               );
 
               return decoder.decode(plaintext);
             },
             catch: (cause) => new DecryptionError({ cause }),
-          }),
+          });
+        }),
       });
-    })
+    }).pipe(
+      Effect.catchTags({
+        ConfigError: () =>
+          Effect.die("ENCRYPTION_KEY must be provided and non-empty."),
+        // EncodingError includes its input; never retain the configured secret key.
+        EncodingError: () =>
+          Effect.die("ENCRYPTION_KEY must be canonical base64."),
+        UnknownError: () => Effect.die("Failed to import ENCRYPTION_KEY."),
+      })
+    )
   );
 }

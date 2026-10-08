@@ -25,9 +25,9 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
             });
 
             if (response.error !== null) {
-              return yield* Effect.fail(
-                new BetterAuthClientError({ cause: response.error })
-              );
+              return yield* new BetterAuthClientError({
+                cause: response.error,
+              });
             }
 
             return response;

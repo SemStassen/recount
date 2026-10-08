@@ -17,7 +17,7 @@ import {
   Layer,
   Predicate,
 } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 import { RecorderConnection } from "../../../shared/recorder-connection/client.ts";
 import { acquireAppleWorkClassifier } from "./apple-work-classifier.ts";

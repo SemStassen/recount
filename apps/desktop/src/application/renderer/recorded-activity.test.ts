@@ -36,7 +36,7 @@ describe("application recorded-activity adapter", () => {
     vi.stubGlobal("window", {});
 
     const exit = await Effect.runPromiseExit(
-      applicationRecordedActivity.getCaptureStatus()
+      applicationRecordedActivity.getCaptureStatus
     );
 
     assert.strictEqual(exit._tag, "Failure");
@@ -54,7 +54,7 @@ describe("application recorded-activity adapter", () => {
     });
 
     const error = await Effect.runPromise(
-      applicationRecordedActivity.getCaptureStatus().pipe(Effect.flip)
+      applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
     assert.instanceOf(error, RecordedActivityFailedError);
@@ -64,7 +64,7 @@ describe("application recorded-activity adapter", () => {
     installBridge(permissionRequiredReply);
 
     const error = await Effect.runPromise(
-      applicationRecordedActivity.getCaptureStatus().pipe(Effect.flip)
+      applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
     assert.instanceOf(error, RecordedActivityFailedError);
@@ -95,7 +95,7 @@ describe("application recorded-activity adapter", () => {
     });
 
     const error = await Effect.runPromise(
-      applicationRecordedActivity.getCaptureStatus().pipe(Effect.flip)
+      applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
     assert.strictEqual(error._tag, "platform/RecordedActivityFailedError");

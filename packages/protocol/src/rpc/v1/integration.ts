@@ -1,7 +1,7 @@
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
-import { Rpc, RpcGroup } from "effect/unstable/rpc";
+import { HttpApiError } from "effect/http-api";
+import { Rpc, RpcGroup } from "effect/rpc";
 
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -21,8 +21,8 @@ const CreateIntegrationInput = Schema.Union([
 ]);
 
 export const ImportProjectsResult = Schema.Struct({
-  imported: Schema.Number,
-  skipped: Schema.Number,
+  imported: Schema.Finite,
+  skipped: Schema.Finite,
 });
 
 export class IntegrationRpcs extends RpcGroup.make(

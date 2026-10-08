@@ -2,13 +2,13 @@ import { createServer } from "node:http";
 
 import { NodeHttpServer } from "@effect/platform-node";
 import { generateUUID } from "@recount/kernel";
-import { Effect, FileSystem, Layer, Path, Predicate } from "effect";
+import { ByteSize, Effect, FileSystem, Layer, Path, Predicate } from "effect";
 import {
   HttpIncomingMessage,
   HttpRouter,
   HttpServerResponse,
-} from "effect/unstable/http";
-import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
+} from "effect/http";
+import { RpcSerialization, RpcServer } from "effect/rpc";
 
 import type { RecorderDescriptor } from "../../shared/recorder-connection/protocol.ts";
 import {
@@ -50,7 +50,7 @@ export const RecorderServerLayer = (dataDirectory: string) =>
         Effect.mapError((cause) => new RecorderTransportError({ cause }))
       );
 
-      if (!Predicate.isTagged("TcpAddress")(server.address)) {
+      if (Predicate.isTagged("UnixPathAddress")(server.address)) {
         return yield* new RecorderTransportError({
           cause: "Recorder did not bind a TCP loopback address.",
         });
@@ -70,7 +70,7 @@ export const RecorderServerLayer = (dataDirectory: string) =>
           Effect.andThen(handle),
           Effect.provideService(
             HttpIncomingMessage.MaxBodySize,
-            FileSystem.Size(1024 * 1024)
+            ByteSize.mebibytes(1)
           )
         );
       });

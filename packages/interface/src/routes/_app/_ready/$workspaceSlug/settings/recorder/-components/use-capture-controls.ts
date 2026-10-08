@@ -1,6 +1,6 @@
 import { useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
-import { AsyncResult, Atom } from "effect/unstable/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 
 import { useAppPlatform } from "#platform/app-platform.tsx";
 import type { RecordedActivity } from "#platform/recorded-activity.ts";
@@ -8,9 +8,7 @@ import type { RecordedActivity } from "#platform/recorded-activity.ts";
 /** Each host gets its own status and mutation state, owned by atom subscribers. */
 const captureControlsAtoms = Atom.family((operations: RecordedActivity) => {
   const captureStatus = Atom.make(
-    Effect.suspend(operations.getCaptureStatus).pipe(
-      Effect.tapDefect(Effect.logError)
-    )
+    operations.getCaptureStatus.pipe(Effect.tapDefect(Effect.logError))
   ).pipe(Atom.withRefresh("5 seconds"));
 
   const setCaptureEnabled = Atom.fn((isEnabled: boolean, get) =>
@@ -25,7 +23,7 @@ const captureControlsAtoms = Atom.family((operations: RecordedActivity) => {
   );
 
   const retryCapture = Atom.fn((_input: "retry", get) =>
-    Effect.suspend(operations.retryCapture).pipe(
+    operations.retryCapture.pipe(
       Effect.ensuring(
         Effect.sync(() => {
           get.refresh(captureStatus);

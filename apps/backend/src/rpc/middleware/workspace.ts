@@ -3,7 +3,7 @@ import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Effect, Layer } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 export const WorkspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
@@ -21,7 +21,7 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
               header: WORKSPACE_ID_HEADER,
             });
 
-            return yield* Effect.fail(new HttpApiError.BadRequest());
+            return yield* new HttpApiError.BadRequest();
           }
 
           const workspaceId = yield* WorkspaceId.makeEffect(

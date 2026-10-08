@@ -120,7 +120,7 @@ export const $spacing = stylex.defineConsts({
 
 export const $zIndex = stylex.defineConsts({
   base: 0,
-  popover: 30,
+  overlay: 30,
   toast: 50,
 } as const);
 

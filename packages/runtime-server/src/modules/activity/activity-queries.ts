@@ -6,7 +6,7 @@ import { ActivityNotFoundError } from "@recount/modules/activity";
 import { ActivityRow } from "@recount/modules/activity/composition";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
@@ -17,7 +17,7 @@ interface ActivityQueriesShape {
     Activity,
     ActivityNotFoundError | RepositoryError.Unexpected
   >;
-  readonly list: () => Effect.Effect<
+  readonly list: Effect.Effect<
     ReadonlyArray<Activity>,
     RepositoryError.Unexpected
   >;
@@ -71,9 +71,10 @@ export class ActivityQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ActivityQueries.list")(function* () {
-          return yield* listActivities().pipe(mapSqlSchemaErrors);
-        }),
+        list: listActivities().pipe(
+          mapSqlSchemaErrors,
+          Effect.withSpan("ActivityQueries.list")
+        ),
       });
     })
   );

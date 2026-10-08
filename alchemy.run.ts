@@ -2,6 +2,7 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Neon from "alchemy/Neon";
 import * as Effect from "effect/Effect";
+import { FetchHttpClient } from "effect/http";
 import * as Layer from "effect/Layer";
 
 import { BackendWorker } from "./apps/backend/deployment.ts";
@@ -11,7 +12,10 @@ import { Database, Hyperdrive } from "./infra/database.ts";
 export default Alchemy.Stack(
   "Recount",
   {
-    providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
+    providers: Layer.mergeAll(
+      Cloudflare.providers().pipe(Layer.provide(FetchHttpClient.layer)),
+      Neon.providers()
+    ),
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
