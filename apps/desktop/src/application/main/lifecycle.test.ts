@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Fiber, Layer } from "effect";
+import { Effect, Fiber } from "effect";
 import { app, dialog } from "electron";
 import { vi } from "vite-plus/test";
 
+import { mainWindowTestLayer } from "../../../tests/services/main-window.ts";
 import { applicationLifecycle } from "./lifecycle.ts";
-import { MainWindow } from "./main-window.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
@@ -31,9 +31,8 @@ describe("application runtime lifecycle", () => {
       .fn<() => Effect.Effect<void>>()
       .mockReturnValue(Effect.never);
 
-    const testLayer = Layer.succeed(MainWindow, {
+    const testLayer = mainWindowTestLayer({
       openOrFocus: Effect.suspend(open),
-      isTrustedSender: () => true,
     });
 
     const running = Effect.runFork(

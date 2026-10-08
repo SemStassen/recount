@@ -1,13 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Database, activitiesTable, workspacesTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/testing/pglite";
-import {
-  ActivityId,
-  WorkspaceActor,
-  WorkspaceId,
-  WorkspaceMemberId,
-  generateUUID,
-} from "@recount/kernel";
+import { Database, activitiesTable } from "@recount/db";
+import { ActivityId, generateUUID } from "@recount/kernel";
 import {
   Activity,
   ActivityName,
@@ -19,38 +12,23 @@ import { TestClock } from "effect/testing";
 
 import { ActivityQueries } from "../../src/modules/activity/activity-queries.ts";
 import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.ts";
+import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
+import { workspaceTestLayer } from "../harness/workspace.ts";
 
-const workspaceId = WorkspaceId.make(generateUUID());
+const workspace = makeWorkspaceFixture();
 
-const otherWorkspaceId = WorkspaceId.make(generateUUID());
-
-const workspaceLayer = Layer.succeed(
-  WorkspaceActor,
-  WorkspaceActor.of({
-    workspaceId,
-    workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
-    role: "owner",
-  })
-);
+const otherWorkspace = makeWorkspaceFixture();
 
 const testLayer = Layer.mergeAll(
   ActivityOperations.layer,
   ActivityQueries.layer
 ).pipe(
   Layer.provide(ActivityRepositoryLayer),
-  Layer.provide(workspaceLayer),
-  Layer.provideMerge(pgliteDatabaseLayer())
+  Layer.provideMerge(workspaceTestLayer(workspace, otherWorkspace))
 );
 
 const setup = Effect.gen(function* () {
   const database = yield* Database;
-  yield* database.drizzle
-    .insert(workspacesTable)
-    .values([
-      { id: workspaceId, name: "Our workspace", slug: "ours" },
-      { id: otherWorkspaceId, name: "Other workspace", slug: "theirs" },
-    ])
-    .execute();
   const activities = yield* ActivityOperations;
 
   const activity = yield* activities.create(
@@ -136,7 +114,7 @@ describe("activity lifecycle and workspace isolation", () => {
           .insert(activitiesTable)
           .values({
             id: foreignId,
-            workspaceId: otherWorkspaceId,
+            workspaceId: otherWorkspace.actor.workspaceId,
             name: "Foreign",
           })
           .execute();

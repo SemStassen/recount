@@ -1,13 +1,11 @@
-import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Context, Effect, FileSystem, Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
+import { Effect, Layer } from "effect";
 
-import { Recorder } from "../../../src/recorder/recorder.ts";
-import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
-import { RecorderServerLayer } from "../../../src/recorder/rpc/server.ts";
-import { RecorderConnection } from "../../../src/shared/recorder-connection/client.ts";
-import { emptyRecordedActivitySummary } from "../../fixtures/recorded-activity-summary.ts";
+import {
+  makeRecorderRpcHarness,
+  recorderRpcTestLayer,
+} from "../../harness/recorder-rpc.ts";
+import { RecorderTest } from "../../services/recorder.ts";
 
 const status = {
   captureEnabled: true,
@@ -15,47 +13,28 @@ const status = {
   historyAvailability: "available",
 } as const;
 
-const recorder = Recorder.of({
-  getRecordedActivityEvidence: (query) =>
-    Effect.succeed({ ...query, observations: [] }),
-  handlePowerEvent: () => Effect.void,
+const recorderLayer = RecorderTest.layer({
   getCaptureStatus: Effect.succeed(status),
-  setCaptureEnabled: () => Effect.succeed(status),
-  retryCapture: Effect.succeed(status),
-  getRecordedActivitySummary: () =>
-    Effect.succeed(emptyRecordedActivitySummary),
-  shutdown: Effect.void,
 });
 
 describe("recorder local transport", () => {
   it.effect("rediscovers the recorder after its port and token change", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-
-      const dataDirectory = yield* fs.makeTempDirectoryScoped({
-        prefix: "recount-rpc-restart-",
-      });
-
-      const context = yield* Layer.build(
-        RecorderConnection.layer(dataDirectory)
-      );
-
-      const client = Context.get(context, RecorderConnection);
+      const { client, startServer } = yield* makeRecorderRpcHarness();
 
       const runServer = Effect.gen(function* () {
-        yield* RecorderServerLayer(dataDirectory).pipe(
-          Layer.provide(RecorderRpcHandlersLayer),
-          Layer.provide(Layer.succeed(Recorder, recorder)),
-          Layer.build
-        );
+        const { descriptor } = yield* startServer;
         assert.deepStrictEqual(yield* client.getCaptureStatus(), status);
+
+        return descriptor;
       }).pipe(Effect.scoped);
 
-      yield* runServer;
-      yield* runServer;
+      const first = yield* runServer;
+      const second = yield* runServer;
+      assert.notStrictEqual(first.token, second.token);
     }).pipe(
       Effect.scoped,
-      Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
+      Effect.provide(Layer.merge(recorderRpcTestLayer, recorderLayer))
     )
   );
 });

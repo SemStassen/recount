@@ -3,8 +3,8 @@ import { Effect, Layer } from "effect";
 import { powerMonitor } from "electron";
 import { vi } from "vite-plus/test";
 
+import { RecorderTest } from "../../tests/services/recorder.ts";
 import { RecorderPowerEventsLayer } from "./power-events.ts";
-import { Recorder } from "./recorder.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
   const electron = await importOriginal();
@@ -32,18 +32,11 @@ it.live("forwards power events and releases listeners", () =>
       Effect.gen(function* () {
         yield* RecorderPowerEventsLayer.pipe(
           Layer.provide(
-            Layer.succeed(Recorder, {
+            RecorderTest.layer({
               handlePowerEvent: (event) =>
                 Effect.sync(() => {
                   events.push(event);
                 }),
-              getCaptureStatus: Effect.die("unused"),
-              setCaptureEnabled: () => Effect.die("unused"),
-
-              retryCapture: Effect.die("unused"),
-              getRecordedActivitySummary: () => Effect.die("unused"),
-              getRecordedActivityEvidence: () => Effect.die("unused"),
-              shutdown: Effect.void,
             })
           ),
           Layer.build
