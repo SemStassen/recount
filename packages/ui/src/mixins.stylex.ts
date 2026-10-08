@@ -38,6 +38,25 @@ export const focusStyles = stylex.create({
     outlineStyle: "solid",
     outlineWidth: 2,
   },
+  withinRing: {
+    outlineColor: {
+      default: "transparent",
+      ":focus-within": $color.ring,
+    },
+    outlineStyle: "solid",
+    outlineWidth: {
+      default: 0,
+      ":focus-within": 1,
+    },
+  },
+});
+
+export const textStyles = stylex.create({
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
 });
 
 export const motionStyles = stylex.create({

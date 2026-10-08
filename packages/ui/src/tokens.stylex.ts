@@ -97,6 +97,10 @@ export const $controlHeight = stylex.defineConsts({
   xl: "44px",
 } as const);
 
+export const $duration = stylex.defineConsts({
+  fast: "120ms",
+} as const);
+
 export const $spacing = stylex.defineConsts({
   "0": "0px",
   "0.5": "2px",

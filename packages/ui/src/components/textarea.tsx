@@ -37,7 +37,7 @@ export function Textarea({
         inputStyles.content,
         inputVariantStyles[variant],
         textareaStyles.base,
-        focusStyles.insetRing,
+        variant !== "ghost" && focusStyles.insetRing,
         motionStyles.reducedMotion,
         xstyle
       )}

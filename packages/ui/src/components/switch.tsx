@@ -4,7 +4,13 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { focusStyles, motionStyles } from "../mixins.stylex.ts";
-import { $boxShadow, $color, $radius, $spacing } from "../tokens.stylex.ts";
+import {
+  $boxShadow,
+  $color,
+  $duration,
+  $radius,
+  $spacing,
+} from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
@@ -35,7 +41,7 @@ const styles = stylex.create({
     },
     outlineWidth: 2,
     position: "relative",
-    transitionDuration: "120ms",
+    transitionDuration: $duration.fast,
     transitionProperty: "background-color, border-color",
     userSelect: "none",
     verticalAlign: "middle",
@@ -53,7 +59,7 @@ const styles = stylex.create({
     },
     pointerEvents: "none",
     position: "absolute",
-    transitionDuration: "120ms",
+    transitionDuration: $duration.fast,
     transitionProperty: "inset-inline-start",
     height: $spacing[4],
     width: $spacing[4],
