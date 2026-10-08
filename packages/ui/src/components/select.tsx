@@ -40,7 +40,7 @@ const styles = stylex.create({
     minHeight: $controlHeight.md,
   },
   positioner: {
-    zIndex: $zIndex.popover,
+    zIndex: $zIndex.overlay,
   },
   popup: {
     padding: $spacing[1],
