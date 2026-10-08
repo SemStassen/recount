@@ -54,7 +54,9 @@ export function TimeEntryPanel({ day }: { readonly day: DateTime.Zoned }) {
 
     Exit.match(exit, {
       onSuccess: () => {
-        setPanel({ kind: "closed" });
+        setPanel((current) =>
+          current === panel ? { kind: "closed" } : current
+        );
       },
       onFailure: () => {
         toastManager.add({
