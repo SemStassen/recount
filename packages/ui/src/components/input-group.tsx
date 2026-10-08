@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
+import { focusStyles } from "../mixins.stylex.ts";
 import { $color, $spacing } from "../tokens.stylex.ts";
 import { InputPrimitive, inputSizeStyles, inputStyles } from "./input.tsx";
 
@@ -11,17 +12,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     flexDirection: "row",
-  },
-  focusRing: {
-    outlineColor: {
-      default: "transparent",
-      ":focus-within": $color.ring,
-    },
-    outlineStyle: "solid",
-    outlineWidth: {
-      default: 0,
-      ":focus-within": 1,
-    },
   },
   input: {
     borderWidth: 0,
@@ -63,7 +53,7 @@ export function InputGroup({ size = "md", ...props }: InputGroupProps) {
       {...stylex.props(
         styles.root,
         inputStyles.base,
-        styles.focusRing,
+        focusStyles.withinRing,
         inputSizeStyles[size]
       )}
     />

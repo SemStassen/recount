@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -55,13 +56,6 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
     justifyContent: "space-between",
-    outlineColor: {
-      default: "transparent",
-      ":focus-visible": $color.ring,
-    },
-    outlineOffset: -1,
-    outlineStyle: "solid",
-    outlineWidth: 2,
     height: $controlHeight.md,
   },
   item: {
@@ -124,7 +118,7 @@ export function ComboboxTrigger({ xstyle, ...props }: ComboboxTriggerProps) {
   return (
     <ComboboxPrimitive.Trigger
       {...props}
-      {...stylex.props(styles.trigger, xstyle)}
+      {...stylex.props(styles.trigger, focusStyles.insetRing, xstyle)}
     />
   );
 }

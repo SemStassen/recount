@@ -9,7 +9,7 @@
     "./*": "./src/components/*.tsx",
     "./base-props": "./src/base-props.ts",
     "./tokens.stylex": "./src/tokens.stylex.ts",
-    "./styles.stylex": "./src/styles.stylex.ts"
+    "./mixins.stylex": "./src/mixins.stylex.ts"
   },
   "scripts": {},
   "dependencies": {

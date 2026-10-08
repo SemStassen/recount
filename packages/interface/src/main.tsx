@@ -1,7 +1,7 @@
 import "./index.css";
 import { RegistryContext } from "@effect/atom-react";
+import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { Spinner } from "@recount/ui/spinner";
-import { a11yStyles } from "@recount/ui/styles.stylex";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";

@@ -3,11 +3,12 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { motionStyles } from "../styles.stylex.ts";
+import { focusStyles, motionStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
   $controlHeight,
+  $duration,
   $fontSize,
   $fontWeight,
   $radius,
@@ -37,18 +38,8 @@ const styles = stylex.create({
     opacity: {
       ":disabled": 0.5,
     },
-    outlineColor: {
-      default: "transparent",
-      ":focus-visible": $color.ring,
-    },
-    outlineOffset: 2,
-    outlineStyle: "solid",
-    outlineWidth: {
-      default: 0,
-      ":focus-visible": 2,
-    },
     position: "relative",
-    transitionDuration: "120ms",
+    transitionDuration: $duration.fast,
     transitionProperty: "background-color, border-color, color, box-shadow",
     userSelect: "none",
     whiteSpace: "nowrap",
@@ -138,6 +129,7 @@ export function Button({
       {...props}
       {...stylex.props(
         styles.base,
+        focusStyles.ring,
         variantStyles[variant],
         sizeStyles[size],
         motionStyles.reducedMotion,
