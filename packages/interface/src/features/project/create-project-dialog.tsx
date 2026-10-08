@@ -1,4 +1,4 @@
-import { Project } from "@recount/modules/project";
+import { Project, projectDefaults } from "@recount/modules/project";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -38,7 +38,7 @@ export function CreateProjectDialog() {
 
   const defaultValues: typeof createProjectSchema.Encoded = {
     name: "",
-    isBillable: true,
+    isBillable: projectDefaults.isBillable,
   };
 
   const form = useAppForm({

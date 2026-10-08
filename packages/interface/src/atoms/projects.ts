@@ -1,9 +1,21 @@
+import { ProjectIntegration } from "@recount/modules/integrations";
 import { Project } from "@recount/modules/project";
 import { Schema } from "effect";
 
 import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
+
+const ProjectView = Schema.Struct({
+  ...Project.fields,
+  externalProject: Schema.NullOr(
+    Schema.Struct({
+      provider: ProjectIntegration.fields.provider,
+    })
+  ),
+});
+
+export type ProjectView = typeof ProjectView.Type;
 
 export const createProjectMutation = workspaceMutation(
   AppRpcClient.mutation("v1/project/create"),
@@ -27,9 +39,9 @@ export const deleteProjectMutation = workspaceMutation(
 );
 
 export const listProjectsQuery = workspaceQuery("v1/project/list", {
-  schema: Schema.Array(Project),
+  schema: Schema.Array(ProjectView),
 });
 
 export const getProjectQuery = workspaceQuery("v1/project/get", {
-  schema: Project,
+  schema: ProjectView,
 });

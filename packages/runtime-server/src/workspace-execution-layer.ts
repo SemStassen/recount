@@ -1,6 +1,6 @@
 import { ActivityCommandHandlers } from "@recount/modules/activity/composition";
 import { ClientCommandHandlers } from "@recount/modules/client/composition";
-import { ProjectCommandHandlers } from "@recount/modules/project/composition";
+import { ProjectOperations } from "@recount/modules/project/composition";
 import { TimeTrackingCommandHandlers } from "@recount/modules/time-tracking/composition";
 import { Layer } from "effect";
 
@@ -14,6 +14,7 @@ import { ClientRepositoryLayer } from "./modules/client/client-repository.ts";
 import { IntegrationOperations } from "./modules/integrations/integration-operations.ts";
 import { IntegrationQueries } from "./modules/integrations/integration-queries.ts";
 import { IntegrationRepository } from "./modules/integrations/integration-repository.ts";
+import { ProjectIntegrationRepository } from "./modules/integrations/project/project-integration-repository.ts";
 import { LinearApiClient } from "./modules/integrations/providers/linear/linear-api-client.ts";
 import { LinearProvider } from "./modules/integrations/providers/linear/linear-provider.ts";
 import { ProjectRepositoryLayer } from "./modules/project/project-repository.ts";
@@ -26,15 +27,16 @@ const repositoriesLayer = Layer.mergeAll(
   TimeEntryRepositoryLayer
 );
 
-const commandsLayer = Layer.mergeAll(
+const operationsLayer = Layer.mergeAll(
   ActivityCommandHandlers.layer,
   ClientCommandHandlers.layer,
-  ProjectCommandHandlers.layer,
+  ProjectOperations.layer,
   TimeTrackingCommandHandlers.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(
   Layer.provide(IntegrationRepository.layer),
+  Layer.provide(ProjectIntegrationRepository.layer),
   Layer.provide(LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer)))
 );
 
@@ -49,7 +51,7 @@ export const WorkspaceExecutionLayer = Layer.mergeAll(
   ClientQueries.layer,
   ProjectQueries.layer,
   TimeTrackingQueries.layer
-).pipe(Layer.provideMerge(commandsLayer));
+).pipe(Layer.provideMerge(operationsLayer));
 
 export type WorkspaceExecutionServices = Layer.Success<
   typeof WorkspaceExecutionLayer

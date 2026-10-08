@@ -1,5 +1,5 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { ProjectCommandHandlers } from "./command-handlers.ts";
+export { ProjectOperations } from "./project-operations.ts";
 
 export { ProjectRepository } from "./project-repository.ts";

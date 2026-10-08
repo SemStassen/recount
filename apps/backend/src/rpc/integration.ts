@@ -3,6 +3,7 @@ import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import {
   CreateLinearIntegrationCommand,
   DeleteIntegrationCommand,
+  ImportIntegrationProjectsCommand,
   IntegrationOperations,
   IntegrationQueries,
 } from "@recount/runtime-server/modules/integrations";
@@ -57,6 +58,39 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
               integrationId: error.integrationId,
             })
           ),
+        "repository/Unexpected": () =>
+          Effect.fail(new HttpApiError.InternalServerError()),
+      })
+    )
+  ),
+  "v1/integration/importProjects": withWorkspaceExecution(
+    Effect.fn("Rpc.Integration.importProjects")(
+      function* (payload) {
+        const operations = yield* IntegrationOperations;
+
+        const command =
+          yield* ImportIntegrationProjectsCommand.makeEffect(payload);
+
+        return yield* operations.importProjects(command);
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "integrations/IntegrationNotFoundError": (error) =>
+          Effect.fail(
+            new IntegrationNotFoundError({ integrationId: error.integrationId })
+          ),
+        "integrations/IntegrationCredentialsUnreadableError": () =>
+          Effect.fail(new HttpApiError.InternalServerError()),
+        "integrations/ProviderError": () =>
+          Effect.fail(new HttpApiError.BadRequest()),
+        "client/ClientNotFoundError": () =>
+          Effect.fail(new HttpApiError.BadRequest()),
+        "project/ClientNotAssignableError": () =>
+          Effect.fail(new HttpApiError.BadRequest()),
+        "transaction/TransactionError": () =>
+          Effect.fail(new HttpApiError.InternalServerError()),
         "repository/Unexpected": () =>
           Effect.fail(new HttpApiError.InternalServerError()),
       })
