@@ -17,7 +17,7 @@ interface ActivityQueriesShape {
     Activity,
     ActivityNotFoundError | RepositoryError.Unexpected
   >;
-  readonly list: () => Effect.Effect<
+  readonly list: Effect.Effect<
     ReadonlyArray<Activity>,
     RepositoryError.Unexpected
   >;
@@ -71,8 +71,9 @@ export class ActivityQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ActivityQueries.list")(() =>
-          listActivities().pipe(mapSqlSchemaErrors)
+        list: listActivities().pipe(
+          mapSqlSchemaErrors,
+          Effect.withSpan("ActivityQueries.list")
         ),
       });
     })

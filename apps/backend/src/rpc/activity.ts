@@ -150,7 +150,7 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
       function* () {
         const queries = yield* ActivityQueries;
 
-        return yield* queries.list();
+        return yield* queries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

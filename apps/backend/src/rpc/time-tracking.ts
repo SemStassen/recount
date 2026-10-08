@@ -170,7 +170,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
     Effect.fn("Rpc.TimeTracking.getActiveTimer")(
       function* () {
         const queries = yield* TimeTrackingQueries;
-        const maybeTimer = yield* queries.getActiveTimer();
+        const maybeTimer = yield* queries.getActiveTimer;
 
         return Option.getOrNull(maybeTimer);
       },
@@ -200,7 +200,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       function* () {
         const queries = yield* TimeTrackingQueries;
 
-        return yield* queries.listTimeEntries();
+        return yield* queries.listTimeEntries;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

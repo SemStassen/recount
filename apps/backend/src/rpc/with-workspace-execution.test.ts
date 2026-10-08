@@ -46,7 +46,7 @@ const listClients = withWorkspaceExecution(
 
     const label = yield* RequestLabel;
 
-    return { label: `${prefix}${label}`, clients: yield* queries.list() };
+    return { label: `${prefix}${label}`, clients: yield* queries.list };
   })
 );
 

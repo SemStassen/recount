@@ -150,7 +150,7 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
       function* () {
         const queries = yield* ClientQueries;
 
-        return yield* queries.list();
+        return yield* queries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>
