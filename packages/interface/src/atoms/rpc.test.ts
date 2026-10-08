@@ -15,7 +15,11 @@ import { AppRpcClient } from "../lib/services/rpc-client.ts";
 import { rpcQuery, rpcMutation } from "./rpc.ts";
 
 vi.mock(import("../env.ts"), () => ({
-  env: { VITE_BACKEND_URL: "http://localhost:3001" },
+  env: {
+    VITE_BACKEND_URL: "http://localhost:3001",
+    VITE_POSTHOG_KEY: "test-key",
+    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
+  },
 }));
 
 const response = {
