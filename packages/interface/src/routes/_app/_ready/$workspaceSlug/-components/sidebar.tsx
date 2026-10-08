@@ -11,6 +11,7 @@ import { Link } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 
 import { TimerControls } from "./timer-controls.tsx";
+import { WorkspaceMenu } from "./workspace-menu.tsx";
 
 interface SidebarGroupProps extends React.ComponentProps<"div"> {
   label: string;
@@ -91,6 +92,7 @@ export function Sidebar() {
         <div {...stylex.props(styles.headerTitle)}>Recount</div>
         <div {...stylex.props(styles.headerVersion)}>v0.1</div>
       </div>
+      <WorkspaceMenu />
       <div {...stylex.props(styles.main)}>
         <nav>
           {NAV_ITEM_GROUPS.map((group) => (

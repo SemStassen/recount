@@ -1,5 +1,6 @@
 import type {
   ActivityId,
+  ProjectId,
   TimeEntryId,
   TransactionError,
 } from "@recount/kernel";
@@ -11,7 +12,8 @@ import {
 } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
-import { ActivityNotFoundError, ActivityRepository } from "#activity/index.ts";
+import { ActivityNotFoundError, ActivityRepository } from "#activity";
+import { ProjectNotFoundError, ProjectRepository } from "#project";
 
 import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
@@ -62,6 +64,7 @@ interface TimeTrackingOperationsShape {
   ) => Effect.Effect<
     Timer,
     | TimerAlreadyRunningError
+    | ProjectNotFoundError
     | ActivityNotFoundError
     | ActivityNotAssignableError
     | RepositoryError.Unexpected
@@ -90,6 +93,7 @@ interface TimeTrackingOperationsShape {
     | InvalidTimeEntryIntervalError
     | ActivityNotFoundError
     | ActivityNotAssignableError
+    | ProjectNotFoundError
     | RepositoryError.Unexpected
     | TransactionError
   >;
@@ -104,6 +108,7 @@ interface TimeTrackingOperationsShape {
     | ActivityNotFoundError
     | ActivityNotAssignableError
     | AuthorizationError
+    | ProjectNotFoundError
     | RepositoryError.Unexpected
     | TransactionError
   >;
@@ -129,7 +134,19 @@ export class TimeTrackingOperations extends Context.Service<
 
       const timeEntryRepo = yield* TimeEntryRepository;
       const activityRepo = yield* ActivityRepository;
+      const projectRepo = yield* ProjectRepository;
       const transaction = yield* Transaction;
+
+      const checkProjectAssignment = (projectId: ProjectId) =>
+        projectRepo.findById(projectId).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () =>
+                Effect.fail(new ProjectNotFoundError({ projectId })),
+              onSome: () => Effect.void,
+            })
+          )
+        );
 
       const checkActivityAssignment = (activityId: ActivityId) =>
         Effect.gen(function* () {
@@ -215,6 +232,10 @@ export class TimeTrackingOperations extends Context.Service<
                   });
                 }
 
+                if (input.projectId !== null) {
+                  yield* checkProjectAssignment(input.projectId);
+                }
+
                 if (input.activityId !== null) {
                   yield* checkActivityAssignment(input.activityId);
                 }
@@ -282,6 +303,10 @@ export class TimeTrackingOperations extends Context.Service<
                 workspaceMemberId: workspaceActor.workspaceMemberId,
               });
 
+              if (completedTimeEntry.projectId !== null) {
+                yield* checkProjectAssignment(completedTimeEntry.projectId);
+              }
+
               if (completedTimeEntry.activityId !== null) {
                 yield* checkActivityAssignment(completedTimeEntry.activityId);
               }
@@ -316,6 +341,13 @@ export class TimeTrackingOperations extends Context.Service<
                 completedTimeEntry,
                 patch
               );
+
+              if (
+                updated.projectId !== null &&
+                updated.projectId !== completedTimeEntry.projectId
+              ) {
+                yield* checkProjectAssignment(updated.projectId);
+              }
 
               // Existing links remain valid after an activity is archived.
               if (

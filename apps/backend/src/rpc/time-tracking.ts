@@ -13,6 +13,7 @@ import {
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
   NoActiveTimerError,
+  ProjectNotFoundError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
   TimerExpectedError,
@@ -43,6 +44,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
               runningTimerId: e.timerId,
             })
           ),
+        "project/ProjectNotFoundError": () =>
+          Effect.fail(new ProjectNotFoundError()),
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
@@ -101,6 +104,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new InvalidTimeEntryIntervalError()),
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
+        "project/ProjectNotFoundError": () =>
+          Effect.fail(new ProjectNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
         "transaction/TransactionError": () =>
@@ -131,6 +136,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new TimeEntryNotFoundError()),
         "time-tracking/CompletedTimeEntryExpectedError": () =>
           Effect.fail(new CompletedTimeEntryExpectedError()),
+        "project/ProjectNotFoundError": () =>
+          Effect.fail(new ProjectNotFoundError()),
         "time-tracking/InvalidTimeEntryIntervalError": () =>
           Effect.fail(new InvalidTimeEntryIntervalError()),
         "activity/ActivityNotFoundError": () =>

@@ -107,9 +107,7 @@ export const projectIntegrationsTable = pgTable(
       table.projectId,
       table.workspaceId
     ),
-    uniqueIndex(
-      "project_integrations_workspace_id_provider_external_scope_id_external_project_id_key"
-    ).on(
+    uniqueIndex("project_integrations_workspace_source_key").on(
       table.workspaceId,
       table.provider,
       table.externalScopeId,

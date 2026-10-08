@@ -9,6 +9,8 @@ export {
 
 export * from "./project-errors.ts";
 
+export { ProjectRepository } from "./project-repository.ts";
+
 export {
   CreateProjectCommand,
   UpdateProjectCommand,

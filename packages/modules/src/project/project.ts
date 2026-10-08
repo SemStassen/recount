@@ -5,7 +5,7 @@ export const ProjectName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("ProjectName")
 );
 
-export type ProjectName = typeof ProjectName;
+export type ProjectName = typeof ProjectName.Type;
 
 export const Project = Schema.Struct({
   id: ProjectId,

@@ -174,7 +174,7 @@ export class TimeTrackingQueries extends Context.Service<
 
               return Effect.succeed(timeEntry);
             },
-            { concurrency: "unbounded" }
+            { concurrency: 1 }
           );
         }).pipe(Effect.withSpan("TimeTrackingQueries.listTimeEntries")),
       });

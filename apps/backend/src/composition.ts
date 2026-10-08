@@ -9,11 +9,12 @@ import {
 } from "@recount/runtime-server/modules/workspace";
 import { WorkspaceMemberRepository } from "@recount/runtime-server/modules/workspace-member";
 import { WorkspaceOperations } from "@recount/runtime-server/operations";
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
+import { BackendErrorReporterLayer } from "./error-reporter.ts";
 import { BetterAuthRouterLayer } from "./routes/better-auth.ts";
 import { ActivitiesRpcHandlersLayer } from "./rpc/activity.ts";
 import { ClientsRpcHandlersLayer } from "./rpc/client.ts";
@@ -77,13 +78,24 @@ const OperationsLayer = WorkspaceOperations.layer.pipe(
 );
 
 const MainLayer = Layer.mergeAll(
+  BackendErrorReporterLayer,
   BetterAuth.layer,
   OperationsLayer,
   WorkspaceQueries.layer,
   WorkspaceActorResolver.layer
 );
 
-export const BackendLayer = HttpRoutesLayer.pipe(
-  Layer.provide(MainLayer),
-  Layer.provide(Encryption.layer)
+export const BackendLayer = Layer.mergeAll(
+  HttpRoutesLayer.pipe(
+    Layer.provide(MainLayer),
+    Layer.provide(Encryption.layer)
+  ),
+  HttpRouter.middleware(
+    (request) =>
+      request.pipe(
+        Effect.withErrorReporting,
+        Effect.provide(BackendErrorReporterLayer)
+      ),
+    { global: true }
+  )
 );

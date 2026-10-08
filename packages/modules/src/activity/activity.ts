@@ -2,11 +2,11 @@ import { ActivityId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
-export const ActivityName = Schema.Trimmed.check(Schema.isMinLength(1)).pipe(
+export const ActivityName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("ActivityName")
 );
 
-export type ActivityName = typeof ActivityName;
+export type ActivityName = typeof ActivityName.Type;
 
 export const Activity = Schema.Struct({
   id: ActivityId,

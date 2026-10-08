@@ -2,11 +2,11 @@ import { ClientId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
-export const ClientName = Schema.Trimmed.check(Schema.isMinLength(1)).pipe(
+export const ClientName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("ClientName")
 );
 
-export type ClientName = typeof ClientName;
+export type ClientName = typeof ClientName.Type;
 
 export const Client = Schema.Struct({
   id: ClientId,

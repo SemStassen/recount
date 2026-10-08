@@ -7,7 +7,7 @@ import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
-import type { WorkspaceNotFoundError } from "./workspace-errors.ts";
+import { WorkspaceNotFoundError } from "./workspace-errors.ts";
 
 interface WorkspaceRepositoryShape {
   readonly insert: (
@@ -75,8 +75,8 @@ export class WorkspaceRepository extends Context.Service<
             values: workspace,
           }).pipe(
             mapFindOneErrors({
-              onEmptyResult: (e) =>
-                new RepositoryError.Unexpected({ cause: e }),
+              onEmptyResult: () =>
+                new WorkspaceNotFoundError({ workspaceId: workspace.id }),
             })
           );
         }),

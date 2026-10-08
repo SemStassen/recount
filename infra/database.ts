@@ -31,5 +31,8 @@ export const Hyperdrive = Effect.gen(function* () {
   return yield* Cloudflare.Hyperdrive.Connection("hyperdrive", {
     origin: branch.origin,
     dev: branch.origin,
+    caching: {
+      disabled: true,
+    },
   });
 });

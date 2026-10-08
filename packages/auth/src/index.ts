@@ -4,7 +4,7 @@ import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, customSession, emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
-import { Layer, Schema, Context, Config, Effect } from "effect";
+import { Layer, Schema, Context, Config, Effect, Redacted } from "effect";
 
 export class BetterAuthError extends Schema.TaggedError<BetterAuthError>()(
   "auth/BetterAuthError",
@@ -18,7 +18,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
   {
     make: Effect.gen(function* () {
       const config = yield* Config.all({
-        secret: Config.String("BETTER_AUTH_SECRET"),
+        secret: Config.Redacted("BETTER_AUTH_SECRET"),
         url: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
       });
 
@@ -31,7 +31,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
       const betterAuthClient = betterAuth({
         appName: "Recount",
-        secret: config.secret,
+        secret: Redacted.value(config.secret),
         baseURL: config.url,
         database: pool,
         trustedOrigins: ["http://localhost:3000", "http://localhost:3001"],
@@ -58,7 +58,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           },
         },
         session: {
-          storeSessionInDatabase: false,
           modelName: "sessions",
           fields: {
             createdAt: "created_at",
