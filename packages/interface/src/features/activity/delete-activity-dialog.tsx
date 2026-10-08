@@ -58,8 +58,8 @@ export function DeleteActivityDialog() {
             {payload && (
               <Button
                 variant="primary"
-                onClick={async () => {
-                  await handleDeleteActivity(payload);
+                onClick={() => {
+                  void handleDeleteActivity(payload);
                 }}
               >
                 Delete activity
