@@ -2,20 +2,11 @@ import { PostHogProvider as BasePostHogProvider } from "@posthog/react";
 import { posthog } from "posthog-js";
 import type { ReactNode } from "react";
 
-// oxlint-disable-next-line recount/no-direct-env -- Vite injects this browser-only integration configuration at build time.
-const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
+import { env } from "#env.ts";
 
-const posthogHost =
-  // oxlint-disable-next-line recount/no-direct-env -- Vite injects this browser-only integration configuration at build time.
-  import.meta.env.VITE_POSTHOG_HOST ?? "https://us.i.posthog.com";
-
-if (
-  typeof window !== "undefined" &&
-  posthogKey !== undefined &&
-  posthogKey !== ""
-) {
-  posthog.init(posthogKey, {
-    api_host: posthogHost,
+if (typeof window !== "undefined") {
+  posthog.init(env.VITE_POSTHOG_KEY, {
+    api_host: env.VITE_POSTHOG_HOST,
     person_profiles: "identified_only",
     capture_pageview: false,
     defaults: "2025-11-30",
