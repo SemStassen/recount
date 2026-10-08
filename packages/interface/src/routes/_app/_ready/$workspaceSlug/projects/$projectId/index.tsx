@@ -4,6 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
+import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -73,6 +74,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { projectId } = Route.useParams();
+  const toastManager = useToastManager();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
     getProjectQuery(workspaceId, { id: projectId })
@@ -108,10 +110,6 @@ function RouteComponent() {
 
       const patch = changedValues(project, input);
 
-      if (Object.keys(patch).length === 0) {
-        return;
-      }
-
       const exit = await updateProject({
         payload: {
           id: project.id,
@@ -121,10 +119,16 @@ function RouteComponent() {
 
       Exit.match(exit, {
         onSuccess: () => {
-          console.log("Update project success");
+          toastManager.add({
+            type: "success",
+            title: "Project updated",
+          });
         },
         onFailure: () => {
-          console.error("Update project failure");
+          toastManager.add({
+            type: "error",
+            title: "Couldn't update project",
+          });
         },
       });
     },

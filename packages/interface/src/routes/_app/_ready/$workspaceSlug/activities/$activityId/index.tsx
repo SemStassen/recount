@@ -4,6 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
+import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -72,6 +73,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { activityId } = Route.useParams();
+  const toastManager = useToastManager();
 
   const activity = useWorkspaceAtomSuspense((workspaceId) =>
     getActivityQuery(workspaceId, { id: activityId })
@@ -98,10 +100,16 @@ function RouteComponent() {
 
     Exit.match(exit, {
       onSuccess: () => {
-        console.log("Archive activity success");
+        toastManager.add({
+          type: "success",
+          title: "Activity archived",
+        });
       },
       onFailure: () => {
-        console.error("Archive activity failure");
+        toastManager.add({
+          type: "error",
+          title: "Couldn't archive activity",
+        });
       },
     });
   };
@@ -115,10 +123,16 @@ function RouteComponent() {
 
     Exit.match(exit, {
       onSuccess: () => {
-        console.log("Unarchive activity success");
+        toastManager.add({
+          type: "success",
+          title: "Activity unarchived",
+        });
       },
       onFailure: () => {
-        console.error("Unarchive activity failure");
+        toastManager.add({
+          type: "error",
+          title: "Couldn't unarchive activity",
+        });
       },
     });
   };
@@ -141,10 +155,6 @@ function RouteComponent() {
 
       const patch = changedValues(activity, input);
 
-      if (Object.keys(patch).length === 0) {
-        return;
-      }
-
       const exit = await updateActivity({
         payload: {
           id: activity.id,
@@ -154,10 +164,16 @@ function RouteComponent() {
 
       Exit.match(exit, {
         onSuccess: () => {
-          console.log("Update activity success");
+          toastManager.add({
+            type: "success",
+            title: "Activity updated",
+          });
         },
         onFailure: () => {
-          console.error("Update activity failure");
+          toastManager.add({
+            type: "error",
+            title: "Couldn't update activity",
+          });
         },
       });
     },
