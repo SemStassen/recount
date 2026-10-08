@@ -3,8 +3,8 @@ import { Database, PgPool } from "@recount/db";
 import { Mailer } from "@recount/notifications";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
-import { Config, Layer } from "effect";
-import { FetchHttpClient, HttpRouter } from "effect/unstable/http";
+import { Config, Effect, Layer } from "effect";
+import { FetchHttpClient, HttpRouter } from "effect/http";
 
 import { ElectricClient } from "./electric-client.ts";
 import { WorkspaceActorHttpMiddleware } from "./middleware/workspace-actor.ts";
@@ -13,12 +13,15 @@ import {
   electricShapeRouterLayer,
 } from "./routes/shape.ts";
 
-const DatabaseLayer = Database.layer.pipe(
-  Layer.provideMerge(
-    PgPool.layerFromConfig({
-      connectionString: Config.redacted("DATABASE_URL"),
-    })
-  )
+const DatabaseLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const connectionString = yield* Config.Redacted("DATABASE_URL");
+
+    return Layer.merge(
+      Database.layer({ connectionString }),
+      PgPool.layer({ connectionString })
+    );
+  })
 );
 
 const ElectricClientLayer = ElectricClient.layer.pipe(

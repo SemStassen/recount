@@ -5,7 +5,7 @@ import { Icons } from "@recount/ui/icons";
 import { $fontFamily, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration } from "effect";
-import { AsyncResult } from "effect/unstable/reactivity";
+import { AsyncResult } from "effect/reactivity";
 
 import { nowEpochSecondsAtom } from "#atoms/clock.ts";
 import {

@@ -1,5 +1,5 @@
 import { scheduleTask } from "@effect/atom-react";
-import * as AtomRegistry from "effect/unstable/reactivity/AtomRegistry";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 export const appAtomRegistry = AtomRegistry.make({
   scheduleTask,

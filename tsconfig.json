@@ -1,13 +1,5 @@
 {
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "@recount/config/base.tsconfig.json",
-
-  "compilerOptions": {
-    "plugins": [
-      {
-        "name": "@effect/language-service",
-        "namespaceImportPackages": ["effect"]
-      }
-    ]
-  }
+  "$schema": "https://raw.githubusercontent.com/Effect-TS/tsgo/main/schema.json",
+  "extends": "@recount/config/server.tsconfig.json",
+  "include": ["*.ts", "infra/**/*.ts"]
 }

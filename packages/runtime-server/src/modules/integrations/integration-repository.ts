@@ -13,7 +13,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import type { Option } from "effect";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import type { EncryptionError } from "#shared/encryption.ts";
 import { EncryptedValue, Encryption } from "#shared/encryption.ts";

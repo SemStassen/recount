@@ -1,5 +1,5 @@
 import { PostHogProvider as BasePostHogProvider } from "@posthog/react";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import type { ReactNode } from "react";
 
 const posthogKey = import.meta.env.VITE_POSTHOG_KEY;

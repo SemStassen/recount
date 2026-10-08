@@ -10,7 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
-import { AsyncResult, AtomRegistry } from "effect/unstable/reactivity";
+import { AsyncResult, AtomRegistry } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";

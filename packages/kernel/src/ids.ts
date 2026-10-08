@@ -1,53 +1,58 @@
 import { Schema } from "effect";
 
-const UUIDV7 = <B extends string>(identifier: B) =>
-  Schema.String.check(Schema.isUUID(7)).pipe(Schema.brand(identifier));
+const UUIDV7 = Schema.String.check(Schema.isUUID(7));
 
-export const UserId = UUIDV7("UserId");
+export const UserId = UUIDV7.pipe(Schema.brand("UserId"));
 
 export type UserId = typeof UserId.Type;
 
-export const SessionId = UUIDV7("SessionId");
+export const SessionId = UUIDV7.pipe(Schema.brand("SessionId"));
 
 export type SessionId = typeof SessionId.Type;
 
-export const WorkspaceId = UUIDV7("WorkspaceId");
+export const WorkspaceId = UUIDV7.pipe(Schema.brand("WorkspaceId"));
 
 export type WorkspaceId = typeof WorkspaceId.Type;
 
-export const WorkspaceMemberId = UUIDV7("WorkspaceMemberId");
+export const WorkspaceMemberId = UUIDV7.pipe(Schema.brand("WorkspaceMemberId"));
 
 export type WorkspaceMemberId = typeof WorkspaceMemberId.Type;
 
-export const WorkspaceInvitationId = UUIDV7("WorkspaceInvitationId");
+export const WorkspaceInvitationId = UUIDV7.pipe(
+  Schema.brand("WorkspaceInvitationId")
+);
 
 export type WorkspaceInvitationId = typeof WorkspaceInvitationId.Type;
 
-export const ActivityId = UUIDV7("ActivityId");
+export const ActivityId = UUIDV7.pipe(Schema.brand("ActivityId"));
 
 export type ActivityId = typeof ActivityId.Type;
 
-export const ClientId = UUIDV7("ClientId");
+export const ClientId = UUIDV7.pipe(Schema.brand("ClientId"));
 
 export type ClientId = typeof ClientId.Type;
 
-export const ProjectId = UUIDV7("ProjectId");
+export const ProjectId = UUIDV7.pipe(Schema.brand("ProjectId"));
 
 export type ProjectId = typeof ProjectId.Type;
 
-export const TimeEntryId = UUIDV7("TimeEntryId");
+export const TimeEntryId = UUIDV7.pipe(Schema.brand("TimeEntryId"));
 
 export type TimeEntryId = typeof TimeEntryId.Type;
 
-export const IntegrationId = UUIDV7("IntegrationId");
+export const IntegrationId = UUIDV7.pipe(Schema.brand("IntegrationId"));
 
 export type IntegrationId = typeof IntegrationId.Type;
 
-export const IntegrationCredentialsId = UUIDV7("IntegrationCredentialsId");
+export const IntegrationCredentialsId = UUIDV7.pipe(
+  Schema.brand("IntegrationCredentialsId")
+);
 
 export type IntegrationCredentialsId = typeof IntegrationCredentialsId.Type;
 
-export const ProjectIntegrationId = UUIDV7("ProjectIntegrationId");
+export const ProjectIntegrationId = UUIDV7.pipe(
+  Schema.brand("ProjectIntegrationId")
+);
 
 export type ProjectIntegrationId = typeof ProjectIntegrationId.Type;
 

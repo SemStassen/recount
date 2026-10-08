@@ -15,7 +15,7 @@ import {
 } from "@recount/protocol/rpc/v1/errors";
 import { ProjectQueries } from "@recount/runtime-server/modules/project";
 import { Effect, Schema, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 

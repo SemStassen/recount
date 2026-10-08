@@ -1,9 +1,0 @@
-{
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "./browser.tsconfig.json",
-
-  "compilerOptions": {
-    // React
-    "jsx": "react-jsx"
-  }
-}

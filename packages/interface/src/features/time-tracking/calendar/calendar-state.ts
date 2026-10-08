@@ -1,5 +1,5 @@
 import { DateTime } from "effect";
-import { Atom } from "effect/unstable/reactivity";
+import { Atom } from "effect/reactivity";
 
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
 

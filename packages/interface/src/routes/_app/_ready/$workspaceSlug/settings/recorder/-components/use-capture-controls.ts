@@ -1,6 +1,6 @@
 import { useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
-import { AsyncResult, Atom } from "effect/unstable/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 
 import { useAppPlatform } from "#platform/app-platform.tsx";
 import type { RecordedActivity } from "#platform/recorded-activity.ts";

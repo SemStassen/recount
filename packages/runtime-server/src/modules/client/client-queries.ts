@@ -6,7 +6,7 @@ import { ClientNotFoundError } from "@recount/modules/client";
 import { ClientRow } from "@recount/modules/client/composition";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 

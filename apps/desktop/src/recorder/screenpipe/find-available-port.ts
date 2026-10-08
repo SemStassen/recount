@@ -14,7 +14,7 @@ export const findAvailablePort = (
     Effect.gen(function* () {
       const server = yield* NodeSocketServer.make({ host, port: 0 });
 
-      if (!Predicate.isTagged("TcpAddress")(server.address)) {
+      if (Predicate.isTagged("UnixPathAddress")(server.address)) {
         return yield* new FindAvailablePortError({
           cause: "Could not find an available TCP port.",
         });

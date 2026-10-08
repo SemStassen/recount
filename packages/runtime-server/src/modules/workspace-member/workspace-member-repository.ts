@@ -1,7 +1,7 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import { RepositoryError, WorkspaceId } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
 

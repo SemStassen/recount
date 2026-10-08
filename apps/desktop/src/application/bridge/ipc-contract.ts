@@ -78,5 +78,7 @@ export type OperationsOf<
     Record<string, Readonly<Record<string, Operation>>>
   >,
 > = {
-  [Capability in keyof Capabilities]: Capabilities[Capability][keyof Capabilities[Capability]];
+  [
+    Capability in keyof Capabilities
+  ]: Capabilities[Capability][keyof Capabilities[Capability]];
 }[keyof Capabilities];

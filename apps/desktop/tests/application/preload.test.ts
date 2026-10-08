@@ -37,13 +37,16 @@ vi.mock(import("electron"), async (importOriginal) => {
 
 await import("../../src/application/preload/main.ts");
 
+// Vitest 5 clears mock call history before each test; capture startup exposure.
+const exposures = [...electronMocks.exposeInMainWorld.mock.calls];
+
 describe("desktop preload bridge", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("rejects non-JSON transport replies", async () => {
-    const [exposure] = electronMocks.exposeInMainWorld.mock.calls;
+    const [exposure] = exposures;
     assert.ok(exposure);
     electronMocks.invoke.mockResolvedValueOnce(1n);
 
@@ -53,8 +56,8 @@ describe("desktop preload bridge", () => {
   });
 
   it("adapts UI arguments to shared request objects through the preload bridge", async () => {
-    assert.strictEqual(electronMocks.exposeInMainWorld.mock.calls.length, 1);
-    const [exposure] = electronMocks.exposeInMainWorld.mock.calls;
+    assert.strictEqual(exposures.length, 1);
+    const [exposure] = exposures;
     assert.ok(exposure);
     assert.strictEqual(exposure[0], "recount");
     vi.stubGlobal("window", { recount: exposure[1] });

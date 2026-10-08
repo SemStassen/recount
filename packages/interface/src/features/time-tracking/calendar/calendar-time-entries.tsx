@@ -1,7 +1,7 @@
 import { useAtomSet } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
-import { AsyncResult } from "effect/unstable/reactivity";
+import { AsyncResult } from "effect/reactivity";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";

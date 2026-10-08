@@ -18,7 +18,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
   {
     make: Effect.gen(function* () {
       const config = yield* Config.all({
-        secret: Config.string("BETTER_AUTH_SECRET"),
+        secret: Config.String("BETTER_AUTH_SECRET"),
         url: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
       });
 

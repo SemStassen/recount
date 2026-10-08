@@ -3,7 +3,7 @@ import type {
   RecordedActivitySummary,
 } from "@recount/interface/platform";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/unstable/http";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import type {
   RecordedActivityEvidence,

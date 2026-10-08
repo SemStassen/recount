@@ -10,7 +10,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
-import { Atom } from "effect/unstable/reactivity";
+import { Atom } from "effect/reactivity";
 
 import type { WorkSuggestion } from "#platform/work-suggestions.ts";
 

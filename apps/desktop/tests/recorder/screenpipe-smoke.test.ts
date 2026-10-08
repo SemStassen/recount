@@ -11,8 +11,8 @@ import {
   Path,
   Schema,
 } from "effect";
-import { FetchHttpClient } from "effect/unstable/http";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { FetchHttpClient } from "effect/http";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { vi } from "vite-plus/test";
 
 import { RecorderConnection } from "../../src/shared/recorder-connection/client.ts";

@@ -2,8 +2,8 @@ import { ActivityId, WorkspaceId, generateUUID } from "@recount/kernel";
 import { Activity } from "@recount/modules/activity";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { Option, Schema } from "effect";
-import type { Headers } from "effect/unstable/http";
-import { AsyncResult, Atom, AtomRegistry } from "effect/unstable/reactivity";
+import type { Headers } from "effect/http";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -117,7 +117,10 @@ describe("workspace RPC context", () => {
   it("forwards query payloads and workspace reactivity options", () => {
     const source = Atom.make(AsyncResult.success("wire value"));
 
-    const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
+    // This test substitutes a string response to isolate context forwarding.
+    const request = vi
+      .spyOn(AppRpcClient, "query")
+      .mockImplementation(vi.fn().mockReturnValue(source));
 
     const query = workspaceQuery("v1/activity/get", {
       schema: Schema.String,

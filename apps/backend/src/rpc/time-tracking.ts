@@ -19,7 +19,7 @@ import {
 } from "@recount/protocol/rpc/v1/errors";
 import { TimeTrackingQueries } from "@recount/runtime-server/modules/time-tracking";
 import { Effect, Option, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 

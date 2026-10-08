@@ -10,7 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
-import { AtomRegistry } from "effect/unstable/reactivity";
+import { AtomRegistry } from "effect/reactivity";
 
 import {
   archiveActivityMutation,

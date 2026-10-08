@@ -184,7 +184,7 @@ function EnterEmailStep({ onEnterEmail, onBack }: EnterEmailStepProps) {
 }
 
 const checkVerificationOtpSchema = Schema.Struct({
-  otp: Schema.String.check(Schema.isLengthBetween(6, 6)),
+  otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
 });
 
 interface ConfirmEmailStepProps {

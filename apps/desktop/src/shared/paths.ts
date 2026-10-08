@@ -5,7 +5,7 @@ export const desktopApplicationNames = {
   recorder: "Recount Recorder",
 } as const;
 
-const configuredDataDirectory = Config.nonEmptyString(
+const configuredDataDirectory = Config.NonEmptyString(
   "RECOUNT_DESKTOP_DATA_DIR"
 ).pipe(Config.withDefault(null));
 
