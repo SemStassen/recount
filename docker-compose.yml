@@ -12,13 +12,7 @@ services:
       POSTGRES_DB: recount
     volumes:
       - postgres-data:/var/lib/postgresql
-    networks:
-      - internal
     shm_size: 1gb
-    command:
-      - postgres
-      - -c
-      - wal_level=logical
     healthcheck:
       test:
         - CMD-SHELL
@@ -28,24 +22,5 @@ services:
       retries: 5
       start_period: 5s
 
-  electric:
-    image: docker.io/electricsql/electric:latest
-    environment:
-      DATABASE_URL: postgresql://recount:password@postgres:5432/recount?sslmode=disable
-      # Not suitable for production. Only use insecure mode in development or if you've otherwise secured the Electric API.
-      # See https://electric-sql.com/docs/guides/security
-      ELECTRIC_INSECURE: true
-      ELECTRIC_MANUAL_TABLE_PUBLISHING: true
-    ports:
-      - "127.0.0.1:13000:3000"
-    networks:
-      - internal
-    depends_on:
-      postgres:
-        condition: service_healthy
-
 volumes:
   postgres-data:
-
-networks:
-  internal:

@@ -56,7 +56,7 @@ Capability operations and legacy command Facades own atomic scope through the en
 
 ## Future client runtime
 
-The Command, public operation, repository, and Transaction interfaces preserve future client execution: an executor may adapt materialized Commands into the same operations with its own adapters. There is no browser command executor, delivery queue, retry protocol, or reconciliation flow today. Query atoms and the experimental Electric proxy do not fill that role.
+The Command, public operation, repository, and Transaction interfaces preserve future client execution: an executor may adapt materialized Commands into the same operations with its own adapters. There is no browser command executor, delivery queue, retry protocol, or reconciliation flow today. Query atoms do not fill that role.
 
 Before implementation, decide the authoritative read/synchronization source, ordered delivery and ambiguous-failure retries, reconciliation of accepted/rejected/stale Commands, and whether a queue exists with defined persistence/recovery. Establish stable IDs and defaults, client adapter semantics, and authoritative authorization/transaction outcomes as part of those decisions. [ADR-0003](adr/0003-defer-optimistic-runtime-preserve-command-seam.md) is the re-entry gate.
 
