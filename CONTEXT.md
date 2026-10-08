@@ -32,7 +32,7 @@ Recount records work performed by people within shared workspaces.
 
 **Connected Integration**: One Workspace's authenticated connection to an account in an Integration Provider. It owns the secret credentials needed to access that provider account.
 
-**Integration Project**: An external project discovered through a Connected Integration and linked to one Project in the same Workspace.
+**Integration Project**: An external project identified by its Provider, source scope, and external project ID. Within a Workspace, it corresponds to at most one Project, and a Project has at most one Integration Project. This upstream relationship outlives a Connected Integration; it does not itself enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
 
 **Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
 

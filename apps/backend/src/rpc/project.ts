@@ -2,7 +2,8 @@ import {
   CreateProjectCommand,
   DeleteProjectCommand,
   UpdateProjectCommand,
-  ProjectCommandHandlers,
+  Project,
+  ProjectOperations,
   ProjectName,
   ProjectPatch,
 } from "@recount/modules/project";
@@ -22,14 +23,14 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/create": withWorkspaceExecution(
     Effect.fn("Rpc.Project.create")(
       function* (payload) {
-        const commandHandlers = yield* ProjectCommandHandlers;
+        const operations = yield* ProjectOperations;
 
         const command = yield* CreateProjectCommand.makeEffect({
           ...payload,
           name: yield* Schema.decodeEffect(ProjectName)(payload.name),
         });
 
-        return yield* commandHandlers.create(command);
+        return yield* operations.create(Project.make(command));
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -50,14 +51,14 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/update": withWorkspaceExecution(
     Effect.fn("Rpc.Project.update")(
       function* (payload) {
-        const commandHandlers = yield* ProjectCommandHandlers;
+        const operations = yield* ProjectOperations;
 
         const command = yield* UpdateProjectCommand.makeEffect({
           ...payload,
           patch: yield* Schema.decodeEffect(ProjectPatch)(payload.patch),
         });
 
-        return yield* commandHandlers.update(command);
+        return yield* operations.update(command.id, command.patch);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -80,10 +81,10 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/delete": withWorkspaceExecution(
     Effect.fn("Rpc.Project.delete")(
       function* (payload) {
-        const commandHandlers = yield* ProjectCommandHandlers;
+        const operations = yield* ProjectOperations;
         const command = yield* DeleteProjectCommand.makeEffect(payload);
 
-        return yield* commandHandlers.delete(command);
+        return yield* operations.delete(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

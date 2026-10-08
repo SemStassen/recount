@@ -1,22 +1,34 @@
-import { Database, projectsTable } from "@recount/db";
+import { Database, projectsTable, projectIntegrationsTable } from "@recount/db";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import type { RepositoryError } from "@recount/kernel";
+import { ProjectIntegration } from "@recount/modules/integrations";
 import { Project, ProjectNotFoundError } from "@recount/modules/project";
-import { and, eq } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/unstable/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
+const ProjectView = Schema.Struct({
+  ...Project.fields,
+  externalProject: Schema.NullOr(
+    Schema.Struct({
+      provider: ProjectIntegration.fields.provider,
+    })
+  ),
+});
+
+type ProjectView = typeof ProjectView.Type;
+
 interface ProjectQueriesShape {
   readonly get: (
     id: ProjectId
   ) => Effect.Effect<
-    Project,
+    ProjectView,
     ProjectNotFoundError | RepositoryError.Unexpected
   >;
   readonly list: () => Effect.Effect<
-    ReadonlyArray<Project>,
+    ReadonlyArray<ProjectView>,
     RepositoryError.Unexpected
   >;
 }
@@ -34,11 +46,26 @@ export class ProjectQueries extends Context.Service<
 
       const getProject = SqlSchema.findOne({
         Request: ProjectId,
-        Result: Project,
+        Result: ProjectView,
         execute: (id) =>
           database.drizzle
-            .select()
+            .select({
+              ...getTableColumns(projectsTable),
+              externalProject: {
+                provider: projectIntegrationsTable.provider,
+              },
+            })
             .from(projectsTable)
+            .leftJoin(
+              projectIntegrationsTable,
+              and(
+                eq(projectIntegrationsTable.projectId, projectsTable.id),
+                eq(
+                  projectIntegrationsTable.workspaceId,
+                  projectsTable.workspaceId
+                )
+              )
+            )
             .where(
               and(
                 eq(projectsTable.id, id),
@@ -51,11 +78,26 @@ export class ProjectQueries extends Context.Service<
 
       const listProjects = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: Project,
+        Result: ProjectView,
         execute: () =>
           database.drizzle
-            .select()
+            .select({
+              ...getTableColumns(projectsTable),
+              externalProject: {
+                provider: projectIntegrationsTable.provider,
+              },
+            })
             .from(projectsTable)
+            .leftJoin(
+              projectIntegrationsTable,
+              and(
+                eq(projectIntegrationsTable.projectId, projectsTable.id),
+                eq(
+                  projectIntegrationsTable.workspaceId,
+                  projectsTable.workspaceId
+                )
+              )
+            )
             .where(eq(projectsTable.workspaceId, workspaceActor.workspaceId))
             .execute(),
       });

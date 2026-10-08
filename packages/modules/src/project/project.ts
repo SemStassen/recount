@@ -1,7 +1,7 @@
 import { ClientId, HexColor, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 
-export const ProjectName = Schema.Trimmed.check(Schema.isMinLength(1)).pipe(
+export const ProjectName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("ProjectName")
 );
 
@@ -16,6 +16,13 @@ export const Project = Schema.Struct({
 });
 
 export type Project = typeof Project.Type;
+
+/** Shared by ordinary creation and system-derived imports. */
+export const projectDefaults = {
+  clientId: null,
+  isBillable: true,
+  color: HexColor.make("#ffffff"),
+} satisfies Pick<Project, "clientId" | "isBillable" | "color">;
 
 export const ProjectPatch = Schema.Struct({
   clientId: Schema.optionalKey(Project.fields.clientId),

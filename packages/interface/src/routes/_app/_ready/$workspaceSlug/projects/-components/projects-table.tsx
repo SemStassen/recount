@@ -1,17 +1,17 @@
-import type { Project } from "@recount/modules/project";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
+import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 
-const handleOpenDeleteProjectDialog = (id: Project["id"]) => {
+const handleOpenDeleteProjectDialog = (id: ProjectView["id"]) => {
   deleteProjectDialogHandle.openWithPayload(id);
 };
 
-const columnHelper = createAppColumnHelper<Project>();
+const columnHelper = createAppColumnHelper<ProjectView>();
 
 const columns = columnHelper.columns([
   columnHelper.accessor("name", {
@@ -22,6 +22,16 @@ const columns = columnHelper.columns([
     header: "billable",
     sortFn: "boolean",
     cell: ({ row }) => (row.original.isBillable ? "Yes" : "No"),
+  }),
+  columnHelper.accessor((project) => project.externalProject?.provider, {
+    id: "integration",
+    header: "Integrations",
+    sortFn: "text",
+    cell: ({ getValue }) => {
+      const value = getValue();
+
+      return value ?? "—";
+    },
   }),
   columnHelper.display({
     id: "actions",
@@ -44,7 +54,7 @@ const columns = columnHelper.columns([
 ]);
 
 interface ProjectsTableProps {
-  projects: Array.NonEmptyReadonlyArray<Project>;
+  projects: Array.NonEmptyReadonlyArray<ProjectView>;
 }
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {

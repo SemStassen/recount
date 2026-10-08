@@ -28,7 +28,7 @@ import { Integration, ProviderCredentials } from "./integration.ts";
 const IntegrationCredentialsRow = Schema.Struct({
   id: IntegrationCredentialsId,
   integrationId: IntegrationId,
-  credentials: Schema.Redacted(EncryptedValue),
+  credentials: Schema.RedactedFromValue(EncryptedValue),
 });
 
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
@@ -96,9 +96,8 @@ export class IntegrationRepository extends Context.Service<
           database.drizzle
             .insert(integrationCredentialsTable)
             .values({
+              ...integrationCredentials,
               workspaceId: workspaceActor.workspaceId,
-              integrationId: integrationCredentials.integrationId,
-              credentials: Redacted.value(integrationCredentials.credentials),
             })
             .returning()
             .execute(),
@@ -201,24 +200,25 @@ export class IntegrationRepository extends Context.Service<
               })
             );
 
-            const plaintext = yield* encryption
-              .decrypt(Redacted.value(storedCredentials.credentials))
-              .pipe(
-                Effect.mapError(
-                  () =>
-                    new IntegrationCredentialsUnreadableError({ integrationId })
-                )
-              );
+            const plaintext = yield* encryption.decrypt(
+              Redacted.value(storedCredentials.credentials)
+            );
 
             return yield* Schema.decodeUnknownEffect(ProviderCredentialsJson)(
               plaintext
-            ).pipe(
-              Effect.mapError(
-                () =>
-                  new IntegrationCredentialsUnreadableError({ integrationId })
-              )
             );
-          }
+          },
+          (effect, integrationId) =>
+            Effect.catchTags(effect, {
+              DecryptionError: () =>
+                Effect.fail(
+                  new IntegrationCredentialsUnreadableError({ integrationId })
+                ),
+              SchemaError: () =>
+                Effect.fail(
+                  new IntegrationCredentialsUnreadableError({ integrationId })
+                ),
+            })
         ),
         delete: Effect.fn("IntegrationRepository.delete")(
           function* (integration) {

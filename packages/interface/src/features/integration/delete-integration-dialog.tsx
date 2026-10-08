@@ -45,9 +45,12 @@ export function DeleteIntegrationDialog() {
       {({ payload }) => (
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete integration</DialogTitle>
+            <DialogTitle>Disconnect integration</DialogTitle>
           </DialogHeader>
-          <DialogBody>Deleted integrations are permanently lost.</DialogBody>
+          <DialogBody>
+            Remove this connection and its credentials. Reconnecting the same
+            source will recognize existing imports.
+          </DialogBody>
           <DialogFooter>
             <DialogClose render={<Button variant="ghost">Cancel</Button>} />
             {payload && (
@@ -57,7 +60,7 @@ export function DeleteIntegrationDialog() {
                   await handleDeleteIntegration(payload);
                 }}
               >
-                Delete integration
+                Disconnect integration
               </Button>
             )}
           </DialogFooter>

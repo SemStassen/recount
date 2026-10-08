@@ -6,7 +6,7 @@ status: accepted
 
 Recount has no browser optimistic runtime, local queue, delivery retry, or reconciliation flow. The server is authoritative.
 
-Capability modules retain stable Command schemas, command Facades, and narrow command-side repository ports. These support module tests and preserve a future prediction seam without implementing client behavior.
+Capability modules retain stable Command schemas, authoritative public operations, and narrow command-side repository ports. Legacy capabilities still use command Facades; [ADR-0008](0008-authoritative-capability-operations.md) defines the operation interface being adopted. These support module tests and preserve a future prediction seam without implementing client behavior.
 
 The intended seam allows the same runtime-agnostic load-decide-write workflow to run with server adapters today and client adapters later. Keep database, HTTP, Electron, provider SDKs, and browser state out of capability modules. Runtimes supply repository and Transaction implementations through Effect Layers. Shared workflows may be retained for this intended future executor; an already-shipping second runtime is not a prerequisite.
 
