@@ -1,4 +1,5 @@
 import { SessionActor } from "@recount/kernel";
+import { Workspace } from "@recount/modules/workspace";
 import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceSlugReservedError } from "@recount/protocol/rpc/v1/errors";
 import {
@@ -20,7 +21,7 @@ export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
           Effect.gen(function* () {
             const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-            return yield* operations.createWorkspace(command);
+            return yield* operations.createWorkspace(Workspace.make(command));
           }),
         Effect.catchIf(SchemaIssue.isIssue, () =>
           Effect.fail(new HttpApiError.BadRequest())

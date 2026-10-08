@@ -4,11 +4,10 @@ import {
   Transaction,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { Workspace } from "@recount/modules/workspace";
+import type { Workspace } from "@recount/modules/workspace";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionRepository } from "#modules/identity";
-import type { CreateWorkspaceCommand } from "#modules/workspace";
 import {
   WorkspaceRepository,
   WorkspaceSlugReservedError,
@@ -37,11 +36,11 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
       const sessionRepo = yield* SessionRepository;
 
       return {
-        createWorkspace: (command: CreateWorkspaceCommand) =>
+        createWorkspace: (workspace: Workspace) =>
           Effect.gen(function* () {
-            if (reservedWorkspaceSlugs.has(command.slug)) {
+            if (reservedWorkspaceSlugs.has(workspace.slug)) {
               return yield* new WorkspaceSlugReservedError({
-                slug: command.slug,
+                slug: workspace.slug,
               });
             }
 
@@ -49,9 +48,8 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
 
             return yield* transaction.run(
               Effect.gen(function* () {
-                const workspace = yield* workspaceServerRepo.insert(
-                  Workspace.make(command)
-                );
+                const createdWorkspace =
+                  yield* workspaceServerRepo.insert(workspace);
 
                 const { userFullName } = session;
 
@@ -60,7 +58,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                 );
 
                 yield* workspaceMemberRepo.insert({
-                  workspaceId: workspace.id,
+                  workspaceId: createdWorkspace.id,
                   workspaceMember: WorkspaceMember.make({
                     id: WorkspaceMemberId.make(generateUUID()),
                     userId: session.userId,
@@ -72,10 +70,10 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
                 yield* sessionRepo.setLastActiveWorkspace({
                   id: session.sessionId,
                   userId: session.userId,
-                  workspaceId: workspace.id,
+                  workspaceId: createdWorkspace.id,
                 });
 
-                return workspace;
+                return createdWorkspace;
               })
             );
           }),

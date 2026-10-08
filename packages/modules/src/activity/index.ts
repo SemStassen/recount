@@ -14,4 +14,4 @@ export {
   DeleteActivityCommand,
 } from "./commands.ts";
 
-export { ActivityCommandHandlers } from "./command-handlers.ts";
+export { ActivityOperations } from "./activity-operations.ts";

@@ -13,16 +13,12 @@ import { Context, Effect, Layer, Option } from "effect";
 
 import { ActivityNotFoundError, ActivityRepository } from "#activity/index.ts";
 
-import type {
-  CreateCompletedTimeEntryCommand,
-  DeleteTimeEntryCommand,
-  StartTimerCommand,
-  StopTimerCommand,
-  UpdateCompletedTimeEntryCommand,
-} from "./commands.ts";
 import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
-import type { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
+import type {
+  CompletedTimeEntry,
+  CompletedTimeEntryPatch,
+} from "./time-entry/completed-time-entry.ts";
 import {
   createCompletedTimeEntry,
   updateCompletedTimeEntry,
@@ -60,9 +56,9 @@ const expectCompletedTimeEntry = (timeEntry: TimeEntry) =>
         })
       );
 
-interface TimeTrackingCommandHandlersShape {
+interface TimeTrackingOperationsShape {
   readonly startTimer: (
-    command: StartTimerCommand
+    input: Pick<Timer, "id" | "projectId" | "activityId" | "startedAt">
   ) => Effect.Effect<
     Timer,
     | TimerAlreadyRunningError
@@ -72,7 +68,8 @@ interface TimeTrackingCommandHandlersShape {
     | TransactionError
   >;
   readonly stopTimer: (
-    command: StopTimerCommand
+    timeEntryId: TimeEntryId | undefined,
+    stoppedAt: CompletedTimeEntry["stoppedAt"]
   ) => Effect.Effect<
     CompletedTimeEntry,
     | TimeEntryNotFoundError
@@ -84,7 +81,10 @@ interface TimeTrackingCommandHandlersShape {
     | TransactionError
   >;
   readonly createCompletedTimeEntry: (
-    command: CreateCompletedTimeEntryCommand
+    input: Pick<
+      CompletedTimeEntry,
+      "id" | "projectId" | "activityId" | "startedAt" | "stoppedAt"
+    >
   ) => Effect.Effect<
     CompletedTimeEntry,
     | InvalidTimeEntryIntervalError
@@ -94,7 +94,8 @@ interface TimeTrackingCommandHandlersShape {
     | TransactionError
   >;
   readonly updateCompletedTimeEntry: (
-    command: UpdateCompletedTimeEntryCommand
+    timeEntryId: TimeEntryId,
+    patch: CompletedTimeEntryPatch
   ) => Effect.Effect<
     CompletedTimeEntry,
     | TimeEntryNotFoundError
@@ -107,7 +108,7 @@ interface TimeTrackingCommandHandlersShape {
     | TransactionError
   >;
   readonly deleteTimeEntry: (
-    command: DeleteTimeEntryCommand
+    timeEntryId: TimeEntryId
   ) => Effect.Effect<
     void,
     | TimeEntryNotFoundError
@@ -117,12 +118,12 @@ interface TimeTrackingCommandHandlersShape {
   >;
 }
 
-export class TimeTrackingCommandHandlers extends Context.Service<
-  TimeTrackingCommandHandlers,
-  TimeTrackingCommandHandlersShape
->()("@recount/time-tracking/TimeTrackingCommandHandlers") {
+export class TimeTrackingOperations extends Context.Service<
+  TimeTrackingOperations,
+  TimeTrackingOperationsShape
+>()("@recount/time-tracking/TimeTrackingOperations") {
   static readonly layer = Layer.effect(
-    TimeTrackingCommandHandlers,
+    TimeTrackingOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
 
@@ -198,9 +199,9 @@ export class TimeTrackingCommandHandlers extends Context.Service<
           return timeEntry;
         });
 
-      return TimeTrackingCommandHandlers.of({
-        startTimer: Effect.fn("TimeTrackingCommandHandlers.startTimer")(
-          function* (command) {
+      return TimeTrackingOperations.of({
+        startTimer: Effect.fn("TimeTrackingOperations.startTimer")(
+          function* (input) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 const maybeRow = yield* timeEntryRepo.findActiveTimer(
@@ -214,12 +215,12 @@ export class TimeTrackingCommandHandlers extends Context.Service<
                   });
                 }
 
-                if (command.activityId !== null) {
-                  yield* checkActivityAssignment(command.activityId);
+                if (input.activityId !== null) {
+                  yield* checkActivityAssignment(input.activityId);
                 }
 
                 const timer = Timer.make({
-                  ...command,
+                  ...input,
                   workspaceMemberId: workspaceActor.workspaceMemberId,
                 });
 
@@ -233,12 +234,12 @@ export class TimeTrackingCommandHandlers extends Context.Service<
             );
           }
         ),
-        stopTimer: Effect.fn("TimeTrackingCommandHandlers.stopTimer")(
-          function* (command) {
+        stopTimer: Effect.fn("TimeTrackingOperations.stopTimer")(
+          function* (timeEntryId, stoppedAt) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const timer = command.id
-                  ? yield* requireTimer(command.id)
+                const timer = timeEntryId
+                  ? yield* requireTimer(timeEntryId)
                   : yield* Effect.gen(function* () {
                       const maybeRow = yield* timeEntryRepo.findActiveTimer(
                         workspaceActor.workspaceMemberId
@@ -259,10 +260,7 @@ export class TimeTrackingCommandHandlers extends Context.Service<
                   return yield* new AuthorizationError();
                 }
 
-                const completedTimeEntry = yield* stopTimer(
-                  timer,
-                  command.stoppedAt
-                );
+                const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
 
                 return yield* timeEntryRepo
                   .update(timeEntryToRow(completedTimeEntry))
@@ -275,12 +273,12 @@ export class TimeTrackingCommandHandlers extends Context.Service<
           }
         ),
         createCompletedTimeEntry: Effect.fn(
-          "TimeTrackingCommandHandlers.createCompletedTimeEntry"
-        )(function* (command) {
+          "TimeTrackingOperations.createCompletedTimeEntry"
+        )(function* (input) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const completedTimeEntry = yield* createCompletedTimeEntry({
-                ...command,
+                ...input,
                 workspaceMemberId: workspaceActor.workspaceMemberId,
               });
 
@@ -298,13 +296,12 @@ export class TimeTrackingCommandHandlers extends Context.Service<
           );
         }),
         updateCompletedTimeEntry: Effect.fn(
-          "TimeTrackingCommandHandlers.updateCompletedTimeEntry"
-        )(function* (command) {
+          "TimeTrackingOperations.updateCompletedTimeEntry"
+        )(function* (timeEntryId, patch) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const completedTimeEntry = yield* requireCompletedTimeEntry(
-                command.id
-              );
+              const completedTimeEntry =
+                yield* requireCompletedTimeEntry(timeEntryId);
 
               if (
                 !TimeTrackingPolicy.canUpdateTimeEntry(
@@ -317,7 +314,7 @@ export class TimeTrackingCommandHandlers extends Context.Service<
 
               const updated = yield* updateCompletedTimeEntry(
                 completedTimeEntry,
-                command.patch
+                patch
               );
 
               // Existing links remain valid after an activity is archived.
@@ -337,28 +334,28 @@ export class TimeTrackingCommandHandlers extends Context.Service<
             })
           );
         }),
-        deleteTimeEntry: Effect.fn(
-          "TimeTrackingCommandHandlers.deleteTimeEntry"
-        )(function* (command) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const timeEntry = yield* requireTimeEntry(command.id);
+        deleteTimeEntry: Effect.fn("TimeTrackingOperations.deleteTimeEntry")(
+          function* (timeEntryId) {
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const timeEntry = yield* requireTimeEntry(timeEntryId);
 
-              if (
-                !TimeTrackingPolicy.canDeleteTimeEntry(
-                  workspaceActor,
-                  timeEntry
-                )
-              ) {
-                return yield* new AuthorizationError();
-              }
+                if (
+                  !TimeTrackingPolicy.canDeleteTimeEntry(
+                    workspaceActor,
+                    timeEntry
+                  )
+                ) {
+                  return yield* new AuthorizationError();
+                }
 
-              yield* timeEntryRepo.delete(timeEntryToRow(timeEntry));
+                yield* timeEntryRepo.delete(timeEntryToRow(timeEntry));
 
-              return yield* Effect.void;
-            })
-          );
-        }),
+                return yield* Effect.void;
+              })
+            );
+          }
+        ),
       });
     })
   );

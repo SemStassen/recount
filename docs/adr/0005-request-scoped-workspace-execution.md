@@ -4,7 +4,7 @@ status: accepted
 
 # Bind Workspace execution per request
 
-After authentication and Workspace membership resolution, backend middleware provides a trusted `WorkspaceActor`. Each Workspace request locally provides a fresh Layer containing Workspace-bound repositories, command Facades, and operations.
+After authentication and Workspace membership resolution, backend middleware provides a trusted `WorkspaceActor`. Each Workspace request locally provides a fresh Layer containing Workspace-bound repositories and operations.
 
 Repositories close over the verified Workspace partition and retain its database predicate. Commands contain caller intent only; they may consume trusted actor facts when their decision needs them.
 

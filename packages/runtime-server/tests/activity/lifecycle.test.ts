@@ -9,15 +9,11 @@ import {
   generateUUID,
 } from "@recount/kernel";
 import {
-  ArchiveActivityCommand,
+  Activity,
   ActivityName,
   ActivityNotFoundError,
-  CreateActivityCommand,
-  UnarchiveActivityCommand,
-  UpdateActivityCommand,
-  DeleteActivityCommand,
 } from "@recount/modules/activity";
-import { ActivityCommandHandlers } from "@recount/modules/activity/composition";
+import { ActivityOperations } from "@recount/modules/activity/composition";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -38,7 +34,7 @@ const workspaceLayer = Layer.succeed(
 );
 
 const testLayer = Layer.mergeAll(
-  ActivityCommandHandlers.layer,
+  ActivityOperations.layer,
   ActivityQueries.layer
 ).pipe(
   Layer.provide(ActivityRepositoryLayer),
@@ -55,10 +51,11 @@ const setup = Effect.gen(function* () {
       { id: otherWorkspaceId, name: "Other workspace", slug: "theirs" },
     ])
     .execute();
-  const activities = yield* ActivityCommandHandlers;
+  const activities = yield* ActivityOperations;
 
   const activity = yield* activities.create(
-    yield* CreateActivityCommand.makeEffect({
+    Activity.make({
+      id: ActivityId.make(generateUUID()),
       name: ActivityName.make("Design"),
     })
   );
@@ -75,17 +72,13 @@ describe("activity lifecycle and workspace isolation", () => {
         const queries = yield* ActivityQueries;
         assert.isNull(activity.archivedAt);
 
-        const archived = yield* activities.archive(
-          yield* ArchiveActivityCommand.makeEffect({ id: activity.id })
-        );
+        const archived = yield* activities.archive(activity.id);
 
         assert.isNotNull(archived.archivedAt);
 
         yield* TestClock.adjust("1 minute");
 
-        const repeated = yield* activities.archive(
-          yield* ArchiveActivityCommand.makeEffect({ id: activity.id })
-        );
+        const repeated = yield* activities.archive(activity.id);
 
         assert.deepStrictEqual(repeated.archivedAt, archived.archivedAt);
         assert.deepStrictEqual(
@@ -97,17 +90,11 @@ describe("activity lifecycle and workspace isolation", () => {
           [activity.id]
         );
 
-        const unarchived = yield* activities.unarchive(
-          yield* UnarchiveActivityCommand.makeEffect({ id: activity.id })
-        );
+        const unarchived = yield* activities.unarchive(activity.id);
 
         assert.isNull(unarchived.archivedAt);
         assert.isNull((yield* queries.get(activity.id)).archivedAt);
-        assert.isNull(
-          (yield* activities.unarchive(
-            yield* UnarchiveActivityCommand.makeEffect({ id: activity.id })
-          )).archivedAt
-        );
+        assert.isNull((yield* activities.unarchive(activity.id)).archivedAt);
       }).pipe(Effect.provide(testLayer))
   );
 
@@ -118,27 +105,17 @@ describe("activity lifecycle and workspace isolation", () => {
         const { activities, activity } = yield* setup;
         const queries = yield* ActivityQueries;
 
-        const renamed = yield* activities.update(
-          yield* UpdateActivityCommand.makeEffect({
-            id: activity.id,
-            patch: { name: ActivityName.make("Development") },
-          })
-        );
+        const renamed = yield* activities.update(activity.id, {
+          name: ActivityName.make("Development"),
+        });
 
         assert.strictEqual(renamed.name, "Development");
         assert.deepStrictEqual(yield* queries.get(activity.id), renamed);
         assert.deepStrictEqual(
-          yield* activities.update(
-            yield* UpdateActivityCommand.makeEffect({
-              id: activity.id,
-              patch: {},
-            })
-          ),
+          yield* activities.update(activity.id, {}),
           renamed
         );
-        yield* activities.delete(
-          yield* DeleteActivityCommand.makeEffect({ id: activity.id })
-        );
+        yield* activities.delete(activity.id);
         assert.deepStrictEqual(yield* queries.list, []);
         assert.deepStrictEqual(
           yield* queries.get(activity.id).pipe(Effect.flip),
@@ -176,31 +153,20 @@ describe("activity lifecycle and workspace isolation", () => {
           );
           assert.deepStrictEqual(
             yield* activities
-              .update(
-                yield* UpdateActivityCommand.makeEffect({
-                  id,
-                  patch: { name: ActivityName.make("Changed") },
-                })
-              )
+              .update(id, { name: ActivityName.make("Changed") })
               .pipe(Effect.flip),
             expected
           );
           assert.deepStrictEqual(
-            yield* activities
-              .archive(yield* ArchiveActivityCommand.makeEffect({ id }))
-              .pipe(Effect.flip),
+            yield* activities.archive(id).pipe(Effect.flip),
             expected
           );
           assert.deepStrictEqual(
-            yield* activities
-              .unarchive(yield* UnarchiveActivityCommand.makeEffect({ id }))
-              .pipe(Effect.flip),
+            yield* activities.unarchive(id).pipe(Effect.flip),
             expected
           );
           assert.deepStrictEqual(
-            yield* activities
-              .delete(yield* DeleteActivityCommand.makeEffect({ id }))
-              .pipe(Effect.flip),
+            yield* activities.delete(id).pipe(Effect.flip),
             expected
           );
         }

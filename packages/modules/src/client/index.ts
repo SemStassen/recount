@@ -14,4 +14,4 @@ export {
   DeleteClientCommand,
 } from "./commands.ts";
 
-export { ClientCommandHandlers } from "./command-handlers.ts";
+export { ClientOperations } from "./client-operations.ts";

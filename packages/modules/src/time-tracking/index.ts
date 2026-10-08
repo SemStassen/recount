@@ -8,7 +8,7 @@ export {
   DeleteTimeEntryCommand,
 } from "./commands.ts";
 
-export { TimeTrackingCommandHandlers } from "./command-handlers.ts";
+export { TimeTrackingOperations } from "./time-tracking-operations.ts";
 
 export { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 

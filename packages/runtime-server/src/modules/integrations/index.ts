@@ -4,7 +4,8 @@ export {
   CreateLinearIntegrationCommand,
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
-  IntegrationOperations,
-} from "./integration-operations.ts";
+} from "./commands.ts";
+
+export { IntegrationOperations } from "./integration-operations.ts";
 
 export { IntegrationQueries } from "./integration-queries.ts";

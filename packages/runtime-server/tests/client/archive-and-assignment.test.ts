@@ -11,13 +11,11 @@ import {
   generateUUID,
 } from "@recount/kernel";
 import {
-  ArchiveClientCommand,
+  Client,
   ClientName,
   ClientNotFoundError,
-  CreateClientCommand,
-  UnarchiveClientCommand,
 } from "@recount/modules/client";
-import { ClientCommandHandlers } from "@recount/modules/client/composition";
+import { ClientOperations } from "@recount/modules/client/composition";
 import {
   ClientNotAssignableError,
   CreateProjectCommand,
@@ -47,7 +45,7 @@ const workspaceLayer = Layer.succeed(
 );
 
 const testLayer = Layer.mergeAll(
-  ClientCommandHandlers.layer,
+  ClientOperations.layer,
   ProjectOperations.layer,
   ClientQueries.layer,
   ProjectQueries.layer
@@ -66,11 +64,14 @@ const setup = Effect.gen(function* () {
       { id: otherWorkspaceId, name: "Other workspace", slug: "theirs" },
     ])
     .execute();
-  const clients = yield* ClientCommandHandlers;
+  const clients = yield* ClientOperations;
   const projects = yield* ProjectOperations;
 
   const client = yield* clients.create(
-    yield* CreateClientCommand.makeEffect({ name: ClientName.make("Acme") })
+    Client.make({
+      id: ClientId.make(generateUUID()),
+      name: ClientName.make("Acme"),
+    })
   );
 
   return { database, clients, projects, client };
@@ -85,17 +86,13 @@ describe("client archival and project assignment", () => {
         const queries = yield* ClientQueries;
         assert.isNull(client.archivedAt);
 
-        const archived = yield* clients.archive(
-          yield* ArchiveClientCommand.makeEffect({ id: client.id })
-        );
+        const archived = yield* clients.archive(client.id);
 
         assert.isNotNull(archived.archivedAt);
 
         yield* TestClock.adjust("1 minute");
 
-        const repeated = yield* clients.archive(
-          yield* ArchiveClientCommand.makeEffect({ id: client.id })
-        );
+        const repeated = yield* clients.archive(client.id);
 
         assert.deepStrictEqual(repeated.archivedAt, archived.archivedAt);
         assert.deepStrictEqual(
@@ -107,17 +104,11 @@ describe("client archival and project assignment", () => {
           [client.id]
         );
 
-        const unarchived = yield* clients.unarchive(
-          yield* UnarchiveClientCommand.makeEffect({ id: client.id })
-        );
+        const unarchived = yield* clients.unarchive(client.id);
 
         assert.isNull(unarchived.archivedAt);
         assert.isNull((yield* queries.get(client.id)).archivedAt);
-        assert.isNull(
-          (yield* clients.unarchive(
-            yield* UnarchiveClientCommand.makeEffect({ id: client.id })
-          )).archivedAt
-        );
+        assert.isNull((yield* clients.unarchive(client.id)).archivedAt);
       }).pipe(Effect.provide(testLayer))
   );
 
@@ -145,9 +136,7 @@ describe("client archival and project assignment", () => {
           )
         );
 
-        yield* clients.archive(
-          yield* ArchiveClientCommand.makeEffect({ id: client.id })
-        );
+        yield* clients.archive(client.id);
 
         const rejectedCreate = yield* projects
           .create(
@@ -211,9 +200,7 @@ describe("client archival and project assignment", () => {
         assert.strictEqual(unchanged.clientId, client.id);
         yield* projects.update(linked.id, { clientId: null });
         assert.isNull((yield* queries.get(linked.id)).clientId);
-        yield* clients.unarchive(
-          yield* UnarchiveClientCommand.makeEffect({ id: client.id })
-        );
+        yield* clients.unarchive(client.id);
         yield* projects.update(unlinked.id, { clientId: client.id });
         assert.strictEqual(
           (yield* queries.get(unlinked.id)).clientId,
@@ -241,15 +228,11 @@ describe("client archival and project assignment", () => {
 
         for (const id of [foreignId, missingId]) {
           assert.deepStrictEqual(
-            yield* clients
-              .archive(yield* ArchiveClientCommand.makeEffect({ id }))
-              .pipe(Effect.flip),
+            yield* clients.archive(id).pipe(Effect.flip),
             new ClientNotFoundError({ clientId: id })
           );
           assert.deepStrictEqual(
-            yield* clients
-              .unarchive(yield* UnarchiveClientCommand.makeEffect({ id }))
-              .pipe(Effect.flip),
+            yield* clients.unarchive(id).pipe(Effect.flip),
             new ClientNotFoundError({ clientId: id })
           );
           assert.deepStrictEqual(

@@ -7,7 +7,8 @@ import {
   generateUUID,
 } from "@recount/kernel";
 import {
-  ClientCommandHandlers,
+  Client,
+  ClientOperations,
   ClientName,
   CreateClientCommand,
 } from "@recount/modules/client";
@@ -32,11 +33,13 @@ const encryptionLayer = Layer.succeed(
 
 const createClient = withWorkspaceExecution(
   Effect.fn("test.createClient")(function* (name: string) {
-    const clients = yield* ClientCommandHandlers;
+    const clients = yield* ClientOperations;
 
-    return yield* clients.create(
-      yield* CreateClientCommand.makeEffect({ name: ClientName.make(name) })
-    );
+    const command = yield* CreateClientCommand.makeEffect({
+      name: ClientName.make(name),
+    });
+
+    return yield* clients.create(Client.make(command));
   })
 );
 

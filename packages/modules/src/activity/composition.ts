@@ -1,6 +1,6 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { ActivityCommandHandlers } from "./command-handlers.ts";
+export { ActivityOperations } from "./activity-operations.ts";
 
 export { ActivityRepository } from "./activity-repository.ts";
 

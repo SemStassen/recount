@@ -1,59 +1,53 @@
 import { Transaction } from "@recount/kernel";
-import type { RepositoryError, TransactionError } from "@recount/kernel";
+import type {
+  ClientId,
+  RepositoryError,
+  TransactionError,
+} from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { ClientNotFoundError } from "./client-errors.ts";
 import { ClientRepository } from "./client-repository.ts";
-import {
-  Client,
-  archiveClient,
-  unarchiveClient,
-  updateClient,
-} from "./client.ts";
-import type {
-  ArchiveClientCommand,
-  UnarchiveClientCommand,
-  CreateClientCommand,
-  DeleteClientCommand,
-  UpdateClientCommand,
-} from "./commands.ts";
+import { archiveClient, unarchiveClient, updateClient } from "./client.ts";
+import type { Client, ClientPatch } from "./client.ts";
 
-interface ClientCommandHandlersShape {
+interface ClientOperationsShape {
   readonly create: (
-    command: CreateClientCommand
+    client: Client
   ) => Effect.Effect<Client, RepositoryError.Unexpected | TransactionError>;
   readonly update: (
-    command: UpdateClientCommand
+    clientId: ClientId,
+    patch: ClientPatch
   ) => Effect.Effect<
     Client,
     ClientNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
   readonly archive: (
-    command: ArchiveClientCommand
+    clientId: ClientId
   ) => Effect.Effect<
     Client,
     ClientNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
   readonly unarchive: (
-    command: UnarchiveClientCommand
+    clientId: ClientId
   ) => Effect.Effect<
     Client,
     ClientNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
   readonly delete: (
-    command: DeleteClientCommand
+    clientId: ClientId
   ) => Effect.Effect<
     void,
     ClientNotFoundError | RepositoryError.Unexpected | TransactionError
   >;
 }
 
-export class ClientCommandHandlers extends Context.Service<
-  ClientCommandHandlers,
-  ClientCommandHandlersShape
->()("@recount/client/ClientCommandHandlers") {
+export class ClientOperations extends Context.Service<
+  ClientOperations,
+  ClientOperationsShape
+>()("@recount/client/ClientOperations") {
   static readonly layer = Layer.effect(
-    ClientCommandHandlers,
+    ClientOperations,
     Effect.gen(function* () {
       const clientRepo = yield* ClientRepository;
       const transaction = yield* Transaction;
@@ -69,41 +63,39 @@ export class ClientCommandHandlers extends Context.Service<
           )
         );
 
-      return ClientCommandHandlers.of({
-        create: Effect.fn("ClientCommandHandlers.create")(function* (command) {
-          return yield* transaction.run(
-            clientRepo.insert(Client.make({ ...command, archivedAt: null }))
-          );
+      return ClientOperations.of({
+        create: Effect.fn("ClientOperations.create")(function* (client) {
+          return yield* transaction.run(clientRepo.insert(client));
         }),
-        update: Effect.fn("ClientCommandHandlers.update")(function* (command) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const client = yield* requireClient(command.id);
-
-              const updated = updateClient(client, command.patch);
-
-              return yield* clientRepo.update(updated);
-            })
-          );
-        }),
-        archive: Effect.fn("ClientCommandHandlers.archive")(
-          function* (command) {
+        update: Effect.fn("ClientOperations.update")(
+          function* (clientId, patch) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const client = yield* requireClient(command.id);
+                const client = yield* requireClient(clientId);
 
-                const archived = archiveClient(client, yield* DateTime.now);
+                const updated = updateClient(client, patch);
 
-                return yield* clientRepo.update(archived);
+                return yield* clientRepo.update(updated);
               })
             );
           }
         ),
-        unarchive: Effect.fn("ClientCommandHandlers.unarchive")(
-          function* (command) {
+        archive: Effect.fn("ClientOperations.archive")(function* (clientId) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const client = yield* requireClient(clientId);
+
+              const archived = archiveClient(client, yield* DateTime.now);
+
+              return yield* clientRepo.update(archived);
+            })
+          );
+        }),
+        unarchive: Effect.fn("ClientOperations.unarchive")(
+          function* (clientId) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const client = yield* requireClient(command.id);
+                const client = yield* requireClient(clientId);
 
                 const unarchived = unarchiveClient(client);
 
@@ -112,10 +104,10 @@ export class ClientCommandHandlers extends Context.Service<
             );
           }
         ),
-        delete: Effect.fn("ClientCommandHandlers.delete")(function* (command) {
+        delete: Effect.fn("ClientOperations.delete")(function* (clientId) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const client = yield* requireClient(command.id);
+              const client = yield* requireClient(clientId);
 
               yield* clientRepo.delete(client);
 
