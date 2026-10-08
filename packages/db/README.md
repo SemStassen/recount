@@ -13,3 +13,9 @@ The [manifest](package.json) owns migration commands and their environment-file 
 [Runtime integration tests](../runtime-server/tests) verify repositories and workflows with database adapters. This package has no separate test command. Run the relevant runtime tests and `vp check`; full verification is `vp run ready`.
 
 The PGlite helper creates a fresh scoped database and applies migrations for each provided test layer. Runtime-server runs test files serially to reduce simultaneous engine setup without changing isolation or timeouts. Keep actual database coverage; measure startup/migration cost before adding shared databases, reset machinery, or snapshots. An outer rollback transaction is not automatically equivalent when commands own transactions.
+
+## Temporary Drizzle compatibility patch
+
+The root manifest registers [a Bun patch](../../patches/drizzle-orm@1.0.0-rc.5-5935859.patch) for `drizzle-orm@1.0.0-rc.5-5935859`. This release's Effect PostgreSQL and PGlite declarations still import `SqlError` from `effect/unstable/sql/SqlError`; Recount's pinned Effect 4.0.2 exposes it at `effect/sql/SqlError`. The patch updates those imports in the adapters' and shared PostgreSQL Effect declarations, covering both `.d.ts` and `.d.cts`. It changes no runtime JavaScript or database behaviour.
+
+No upstream issue is recorded for this workaround. Keep it version-specific rather than carrying it forward automatically. On a Drizzle upgrade, inspect the unpatched release's declarations: once the affected imports use the supported Effect SQL path, remove the patch file and its root `patchedDependencies` entry, regenerate `bun.lock` with `bun install`, and run `vp check` plus the existing runtime-server and backend tests. A patch that no longer applies is a prompt to inspect upstream, not to recreate it blindly. These checks validate compatibility with the installed Effect version; PGlite tests do not establish native PostgreSQL or Hyperdrive compatibility.
