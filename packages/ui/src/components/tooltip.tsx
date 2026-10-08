@@ -13,7 +13,7 @@ import {
 
 const styles = stylex.create({
   positioner: {
-    zIndex: $zIndex.popover,
+    zIndex: $zIndex.overlay,
   },
   popup: {
     borderRadius: $radius.md,
