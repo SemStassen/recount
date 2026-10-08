@@ -6,16 +6,16 @@ export const ScreenpipeActivitySummary = Schema.Struct({
   apps: Schema.Array(
     Schema.Struct({
       first_seen: Schema.String,
-      frame_count: Schema.Number,
+      frame_count: Schema.Finite,
       last_seen: Schema.String,
-      minutes: Schema.Number,
+      minutes: Schema.Finite,
       name: Schema.String,
     })
   ),
   audio_summary: Schema.Struct({
-    segment_count: Schema.Number,
+    segment_count: Schema.Finite,
     speakers: Schema.Array(
-      Schema.Struct({ name: Schema.String, segment_count: Schema.Number })
+      Schema.Struct({ name: Schema.String, segment_count: Schema.Finite })
     ),
     top_transcriptions: Schema.Array(
       Schema.Struct({
@@ -28,7 +28,7 @@ export const ScreenpipeActivitySummary = Schema.Struct({
   }),
   data_status: Schema.String,
   edited_files: Schema.Array(
-    Schema.Struct({ frame_count: Schema.Number, path: Schema.String })
+    Schema.Struct({ frame_count: Schema.Finite, path: Schema.String })
   ),
   guidance: Schema.optionalKey(
     Schema.Struct({
@@ -50,8 +50,8 @@ export const ScreenpipeActivitySummary = Schema.Struct({
         Schema.Struct({
           content: Schema.String,
           created_at: Schema.String,
-          id: Schema.Number,
-          importance: Schema.Number,
+          id: Schema.Finite,
+          importance: Schema.Finite,
           source: Schema.String,
           tags: Schema.Array(Schema.String),
         })
@@ -61,8 +61,8 @@ export const ScreenpipeActivitySummary = Schema.Struct({
   query_status: Schema.String,
   recording: Schema.optionalKey(
     Schema.Struct({
-      audio_segments_in_range: Schema.Number,
-      frames_in_range: Schema.Number,
+      audio_segments_in_range: Schema.Finite,
+      frames_in_range: Schema.Finite,
       last_audio_at: Schema.NullOr(Schema.String),
       last_frame_at: Schema.NullOr(Schema.String),
       recent_capture: Schema.Boolean,
@@ -83,14 +83,14 @@ export const ScreenpipeActivitySummary = Schema.Struct({
     )
   ),
   time_range: Schema.Struct({ end: Schema.String, start: Schema.String }),
-  total_active_minutes: Schema.Number,
-  total_frames: Schema.Number,
+  total_active_minutes: Schema.Finite,
+  total_frames: Schema.Finite,
   windows: Schema.Array(
     Schema.Struct({
       app_name: Schema.String,
       browser_url: Schema.String,
-      frame_count: Schema.Number,
-      minutes: Schema.Number,
+      frame_count: Schema.Finite,
+      minutes: Schema.Finite,
       window_name: Schema.String,
     })
   ),

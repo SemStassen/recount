@@ -1,19 +1,12 @@
 import { PostHogProvider as BasePostHogProvider } from "@posthog/react";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import type { ReactNode } from "react";
 
-const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
+import { env } from "#env.ts";
 
-const posthogHost =
-  import.meta.env.VITE_POSTHOG_HOST ?? "https://us.i.posthog.com";
-
-if (
-  typeof window !== "undefined" &&
-  posthogKey !== undefined &&
-  posthogKey !== ""
-) {
-  posthog.init(posthogKey, {
-    api_host: posthogHost,
+if (typeof window !== "undefined") {
+  posthog.init(env.VITE_POSTHOG_KEY, {
+    api_host: env.VITE_POSTHOG_HOST,
     person_profiles: "identified_only",
     capture_pageview: false,
     defaults: "2025-11-30",

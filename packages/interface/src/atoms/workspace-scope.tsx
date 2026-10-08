@@ -1,6 +1,6 @@
 import { useAtomSet, useAtomSuspense, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
-import type { AsyncResult, Atom } from "effect/unstable/reactivity";
+import type { AsyncResult, Atom } from "effect/reactivity";
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 

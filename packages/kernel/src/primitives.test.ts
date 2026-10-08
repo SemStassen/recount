@@ -12,9 +12,9 @@ describe("HTTP URL schemas", () => {
   it.each(["http://localhost:3001", "https://example.com/api"])(
     "preserves the string and decodes a URL for %s",
     (value) => {
-      assert.strictEqual(Schema.decodeUnknownSync(HttpUrlString)(value), value);
+      assert.strictEqual(Schema.decodeSync(HttpUrlString)(value), value);
       assert.deepStrictEqual(
-        Schema.decodeUnknownSync(HttpUrlFromString)(value),
+        Schema.decodeSync(HttpUrlFromString)(value),
         new URL(value)
       );
     }
@@ -30,15 +30,15 @@ describe("HTTP URL schemas", () => {
     "mailto:user@example.com",
   ])("rejects %s in both schemas", (value) => {
     assert.throws(() => {
-      Schema.decodeUnknownSync(HttpUrlString)(value);
+      Schema.decodeSync(HttpUrlString)(value);
     });
     assert.throws(() => {
-      Schema.decodeUnknownSync(HttpUrlFromString)(value);
+      Schema.decodeSync(HttpUrlFromString)(value);
     });
   });
 });
 
-const decodeSlug = Schema.decodeUnknownSync(Slug);
+const decodeSlug = Schema.decodeSync(Slug);
 
 describe("Slug schema", () => {
   it("accepts lowercase ASCII words separated by single hyphens", () => {
@@ -55,7 +55,7 @@ describe("Slug schema", () => {
   );
 });
 
-const decodeHexColor = Schema.decodeUnknownSync(HexColor);
+const decodeHexColor = Schema.decodeSync(HexColor);
 
 describe("HexColor schema", () => {
   it.each(["#abc", "#ABC", "#a1b2c3", "#A1B2C3"])("accepts %s", (value) => {

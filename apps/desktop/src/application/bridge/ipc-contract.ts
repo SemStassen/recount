@@ -42,9 +42,7 @@ export const defineIpcContract = <
           )
         ),
     decode: (raw: Schema.Json) =>
-      Schema.decodeUnknownEffect(reply)(raw).pipe(
-        Effect.flatMap(Effect.fromResult)
-      ),
+      Schema.decodeEffect(reply)(raw).pipe(Effect.flatMap(Effect.fromResult)),
   };
 };
 
@@ -78,5 +76,7 @@ export type OperationsOf<
     Record<string, Readonly<Record<string, Operation>>>
   >,
 > = {
-  [Capability in keyof Capabilities]: Capabilities[Capability][keyof Capabilities[Capability]];
+  [
+    Capability in keyof Capabilities
+  ]: Capabilities[Capability][keyof Capabilities[Capability]];
 }[keyof Capabilities];

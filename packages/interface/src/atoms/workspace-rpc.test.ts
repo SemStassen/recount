@@ -2,8 +2,8 @@ import { ActivityId, WorkspaceId, generateUUID } from "@recount/kernel";
 import { Activity } from "@recount/modules/activity";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { Option, Schema } from "effect";
-import type { Headers } from "effect/unstable/http";
-import { AsyncResult, Atom, AtomRegistry } from "effect/unstable/reactivity";
+import type { Headers } from "effect/http";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -17,7 +17,11 @@ import { AppRpcClient } from "../lib/services/rpc-client.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 vi.mock(import("../env.ts"), () => ({
-  env: { VITE_BACKEND_URL: "http://localhost:3001" },
+  env: {
+    VITE_BACKEND_URL: "http://localhost:3001",
+    VITE_POSTHOG_KEY: "test-key",
+    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
+  },
 }));
 
 const first = WorkspaceId.make(generateUUID());
@@ -92,7 +96,7 @@ describe("workspace entity RPC helpers", () => {
       });
       expect(AsyncResult.value(registry.get(create(first)))).toStrictEqual(
         Option.some(
-          Schema.decodeUnknownSync(Activity)({
+          Schema.decodeSync(Activity)({
             ...response,
             name: "Development",
           })
@@ -117,7 +121,10 @@ describe("workspace RPC context", () => {
   it("forwards query payloads and workspace reactivity options", () => {
     const source = Atom.make(AsyncResult.success("wire value"));
 
-    const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
+    // This test substitutes a string response to isolate context forwarding.
+    const request = vi
+      .spyOn(AppRpcClient, "query")
+      .mockImplementation(vi.fn().mockReturnValue(source));
 
     const query = workspaceQuery("v1/activity/get", {
       schema: Schema.String,

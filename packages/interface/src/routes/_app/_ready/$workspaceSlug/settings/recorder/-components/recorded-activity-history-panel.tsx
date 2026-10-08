@@ -9,7 +9,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Match } from "effect";
-import { AsyncResult } from "effect/unstable/reactivity";
+import { AsyncResult } from "effect/reactivity";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {

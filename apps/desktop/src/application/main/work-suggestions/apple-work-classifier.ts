@@ -9,7 +9,7 @@ import {
   Schema,
   Stream,
 } from "effect";
-import { ChildProcess } from "effect/unstable/process";
+import { ChildProcess } from "effect/process";
 
 import { compactEvidence } from "./preparation.ts";
 import type { Candidate } from "./preparation.ts";
@@ -41,11 +41,11 @@ export const acquireAppleWorkClassifier = Effect.fn(
     const input = yield* Queue.unbounded<Uint8Array>();
 
     const searchPath = Option.getOrUndefined(
-      yield* Config.option(Config.string("PATH"))
+      yield* Config.option(Config.String("PATH"))
     );
 
     const home = Option.getOrUndefined(
-      yield* Config.option(Config.string("HOME"))
+      yield* Config.option(Config.String("HOME"))
     );
 
     const child = yield* ChildProcess.make(path, [], {
@@ -111,9 +111,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
           pending = undefined;
           yield* Deferred.complete(
             response,
-            Schema.decodeUnknownEffect(Schema.fromJsonString(nativeReply))(
-              line
-            ).pipe(
+            Schema.decodeEffect(Schema.fromJsonString(nativeReply))(line).pipe(
               Effect.mapError(
                 () => new WorkSuggestionError({ reason: "invalidResult" })
               )

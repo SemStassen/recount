@@ -40,9 +40,9 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
         createWorkspace: (command: CreateWorkspaceCommand) =>
           Effect.gen(function* () {
             if (reservedWorkspaceSlugs.has(command.slug)) {
-              return yield* Effect.fail(
-                new WorkspaceSlugReservedError({ slug: command.slug })
-              );
+              return yield* new WorkspaceSlugReservedError({
+                slug: command.slug,
+              });
             }
 
             const session = yield* SessionActor;

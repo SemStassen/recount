@@ -2,10 +2,9 @@ import { PgClient } from "@effect/sql-pg";
 import { Transaction, TransactionError } from "@recount/kernel";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect";
-import type { Config } from "effect";
-import { Context, Layer, Effect, Function, Redacted } from "effect";
-import * as SqlError from "effect/unstable/sql/SqlError";
-import { Pool, types } from "pg";
+import { Context, Layer, Effect, Redacted } from "effect";
+import * as SqlError from "effect/sql/SqlError";
+import { Pool } from "pg";
 
 /**
  * Raw node-postgres pool.
@@ -38,49 +37,10 @@ export class PgPool extends Context.Service<PgPool, Pool>()(
         return PgPool.of(pool);
       })
     );
-
-  static readonly layerFromConfig = ({
-    connectionString,
-  }: {
-    connectionString: Config.Config<Redacted.Redacted>;
-  }) =>
-    Layer.unwrap(
-      Effect.gen(function* () {
-        const resolvedConnectionString = yield* connectionString;
-
-        return PgPool.layer({
-          connectionString: resolvedConnectionString,
-        });
-      })
-    );
 }
 
-const PgClientLayer = PgClient.layerFrom(
-  Effect.gen(function* () {
-    const pool = yield* PgPool;
-
-    const dateTimeTypeIds = new Set([
-      1184, 1114, 1082, 1186, 1231, 1115, 1185, 1187, 1182,
-    ]);
-
-    return yield* PgClient.fromPool({
-      acquire: Effect.succeed(pool),
-      types: {
-        getTypeParser: (typeId, format) => {
-          if (dateTimeTypeIds.has(typeId)) {
-            return Function.identity;
-          }
-
-          /* oxlint-disable-next-line typescript/no-unsafe-return */
-          return types.getTypeParser(typeId, format);
-        },
-      },
-    });
-  })
-);
-
 /**
- * Both node-postgres and PGlite Drizzle adapters implement this PostgreSQL
+ * Both native PostgreSQL and PGlite Drizzle adapters implement this PostgreSQL
  * query interface. Their concrete types differ only by their driver client.
  */
 type DrizzleDb = PgEffectDatabase<
@@ -121,7 +81,12 @@ export class Database extends Context.Service<
       })
     );
 
-  static readonly layer = Database.layerFromDrizzle(
-    PgDrizzle.make().pipe(Effect.provide(PgDrizzle.DefaultServices))
-  ).pipe(Layer.provide(PgClientLayer));
+  static readonly layer = ({
+    connectionString,
+  }: {
+    connectionString: Redacted.Redacted;
+  }) =>
+    Database.layerFromDrizzle(
+      PgDrizzle.make().pipe(Effect.provide(PgDrizzle.DefaultServices))
+    ).pipe(Layer.provide(PgClient.layer({ url: connectionString })));
 }

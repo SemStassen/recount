@@ -44,21 +44,21 @@ export const RecordedActivitySummary = Schema.Struct({
   apps: Schema.Array(
     Schema.Struct({
       firstSeen: Schema.String,
-      frameCount: Schema.Number,
+      frameCount: Schema.Finite,
       lastSeen: Schema.String,
-      minutes: Schema.Number,
+      minutes: Schema.Finite,
       name: Schema.String,
     })
   ),
   timeRange: Schema.Struct({ end: Schema.String, start: Schema.String }),
-  estimatedActiveMinutes: Schema.Number,
-  frameCount: Schema.Number,
+  estimatedActiveMinutes: Schema.Finite,
+  frameCount: Schema.Finite,
   windows: Schema.Array(
     Schema.Struct({
       appName: Schema.String,
       browserUrl: Schema.String,
-      frameCount: Schema.Number,
-      minutes: Schema.Number,
+      frameCount: Schema.Finite,
+      minutes: Schema.Finite,
       windowName: Schema.String,
     })
   ),
@@ -67,7 +67,7 @@ export const RecordedActivitySummary = Schema.Struct({
 export type RecordedActivitySummary = typeof RecordedActivitySummary.Type;
 
 export interface RecordedActivity {
-  readonly getCaptureStatus: () => Effect.Effect<
+  readonly getCaptureStatus: Effect.Effect<
     RecordedActivityStatus,
     RecordedActivityFailedError
   >;
@@ -78,7 +78,7 @@ export interface RecordedActivity {
     RecordedActivityFailedError | ScreenRecordingPermissionRequiredError
   >;
   /** Retries eligible capture without changing the saved capture-enabled setting. */
-  readonly retryCapture: () => Effect.Effect<
+  readonly retryCapture: Effect.Effect<
     RecordedActivityStatus,
     RecordedActivityFailedError | ScreenRecordingPermissionRequiredError
   >;

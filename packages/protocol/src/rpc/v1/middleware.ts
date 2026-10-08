@@ -1,7 +1,7 @@
 import type { SessionActor, WorkspaceActor } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
-import { RpcMiddleware } from "effect/unstable/rpc";
+import { HttpApiError } from "effect/http-api";
+import { RpcMiddleware } from "effect/rpc";
 
 export class RpcErrorBoundaryMiddleware extends RpcMiddleware.Service<RpcErrorBoundaryMiddleware>()(
   "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",

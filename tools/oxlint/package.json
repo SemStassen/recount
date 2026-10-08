@@ -2,12 +2,18 @@
   "name": "@tools/oxlint",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./config.ts"
+  },
   "scripts": {
     "test": "vp test run recount/tests"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.77.0",
+    "@effect/tsgo": "0.51.1",
+    "@oxlint/plugins": "1.79.0",
+    "@recount/config": "workspace:*",
     "@types/node": "catalog:",
+    "ultracite": "7.10.3",
     "vite-plus": "catalog:"
   }
 }

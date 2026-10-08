@@ -2,7 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { createFileRoute } from "@tanstack/react-router";
 import { Array } from "effect";
-import { AsyncResult } from "effect/unstable/reactivity";
+import { AsyncResult } from "effect/reactivity";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";

@@ -1,7 +1,7 @@
 import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/unstable/http";
-import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
-import type { Rpc, RpcGroup, RpcClientError } from "effect/unstable/rpc";
+import { HttpClient, HttpClientRequest } from "effect/http";
+import { RpcClient, RpcSerialization } from "effect/rpc";
+import type { Rpc, RpcGroup, RpcClientError } from "effect/rpc";
 
 import {
   RecorderDescriptor,

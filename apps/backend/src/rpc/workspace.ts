@@ -7,7 +7,7 @@ import {
 } from "@recount/runtime-server/modules/workspace";
 import { WorkspaceOperations } from "@recount/runtime-server/operations";
 import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
   Effect.gen(function* () {

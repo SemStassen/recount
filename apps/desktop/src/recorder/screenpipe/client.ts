@@ -3,7 +3,7 @@ import type {
   RecordedActivitySummary,
 } from "@recount/interface/platform";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/unstable/http";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import type {
   RecordedActivityEvidence,
@@ -29,7 +29,7 @@ interface ScreenpipeClientShape {
     RecordedActivityEvidence,
     ScreenpipeError | RecordedActivityEvidenceError
   >;
-  readonly getHealth: () => Effect.Effect<void, ScreenpipeError>;
+  readonly getHealth: Effect.Effect<void, ScreenpipeError>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
   ) => Effect.Effect<RecordedActivitySummary, ScreenpipeError>;
@@ -97,22 +97,18 @@ export class ScreenpipeClient extends Context.Service<
                 )
               )
             ),
-          getHealth: () =>
-            Effect.gen(function* () {
-              yield* httpClient
-                .get(
-                  new URL(
-                    "/health" satisfies keyof paths,
-                    clientOptions.baseUrl
-                  ),
-                  {
-                    headers: {
-                      Authorization: `Bearer ${clientOptions.apiKey}`,
-                    },
-                  }
-                )
-                .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
-            }).pipe(Effect.mapError((e) => new ScreenpipeError({ cause: e }))),
+          getHealth: Effect.gen(function* () {
+            const response = yield* httpClient.get(
+              new URL("/health" satisfies keyof paths, clientOptions.baseUrl),
+              {
+                headers: {
+                  Authorization: `Bearer ${clientOptions.apiKey}`,
+                },
+              }
+            );
+
+            yield* HttpClientResponse.filterStatusOk(response);
+          }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause }))),
 
           getRecordedActivitySummary: (query) =>
             Effect.gen(function* () {

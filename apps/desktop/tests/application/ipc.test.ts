@@ -87,7 +87,7 @@ describe("desktop IPC", () => {
     let configured: string | undefined;
     let hasBeenInterrupted = false;
     recorder.getCaptureStatus.mockReturnValue(
-      Config.string("IPC_TEST_CONTEXT").pipe(
+      Config.String("IPC_TEST_CONTEXT").pipe(
         Effect.orDie,
         Effect.tap((value) =>
           Effect.sync(() => {

@@ -1,16 +1,14 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem, Path } from "effect";
-import { ChildProcess } from "effect/unstable/process";
+import { ChildProcess } from "effect/process";
 
 const program = Effect.gen(function* () {
   if (process.platform !== "darwin") {
-    yield* Effect.fail(
+    return yield* Effect.die(
       new Error(
         "The Apple work classifier requires macOS and the macOS 26 SDK."
       )
     );
-
-    return;
   }
 
   const path = yield* Path.Path;
@@ -41,8 +39,12 @@ const program = Effect.gen(function* () {
   const code = yield* child.exitCode;
 
   if (code !== 0) {
-    yield* Effect.fail(new Error(`Swift compiler exited with status ${code}.`));
+    return yield* Effect.die(
+      new Error(`Swift compiler exited with status ${code}.`)
+    );
   }
+
+  return yield* Effect.void;
 }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 NodeRuntime.runMain(program);

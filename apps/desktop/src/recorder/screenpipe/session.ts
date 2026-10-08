@@ -8,7 +8,7 @@ import {
   Option,
   Schedule,
 } from "effect";
-import { ChildProcess } from "effect/unstable/process";
+import { ChildProcess } from "effect/process";
 
 import { ScreenpipeClient } from "./client.ts";
 import { ScreenpipeError } from "./errors.ts";
@@ -65,11 +65,11 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
     const apiKey = generateUUID();
 
     const searchPath = Option.getOrUndefined(
-      yield* Config.option(Config.string("PATH"))
+      yield* Config.option(Config.String("PATH"))
     );
 
     const systemRoot = Option.getOrUndefined(
-      yield* Config.option(Config.string("SystemRoot"))
+      yield* Config.option(Config.String("SystemRoot"))
     );
 
     // The endpoint and token belong to this capture session, as does the client layer.
@@ -100,7 +100,7 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
     );
 
     // Wait for readiness, failing if the child exits or startup takes too long.
-    yield* client.getHealth().pipe(
+    yield* client.getHealth.pipe(
       Effect.retry(Schedule.spaced("250 millis")),
       Effect.raceFirst(
         child.exitCode.pipe(

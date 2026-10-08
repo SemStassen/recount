@@ -5,7 +5,7 @@ import { ProjectIntegration } from "@recount/modules/integrations";
 import { Project, ProjectNotFoundError } from "@recount/modules/project";
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
@@ -27,7 +27,7 @@ interface ProjectQueriesShape {
     ProjectView,
     ProjectNotFoundError | RepositoryError.Unexpected
   >;
-  readonly list: () => Effect.Effect<
+  readonly list: Effect.Effect<
     ReadonlyArray<ProjectView>,
     RepositoryError.Unexpected
   >;
@@ -110,9 +110,10 @@ export class ProjectQueries extends Context.Service<
             })
           );
         }),
-        list: Effect.fn("ProjectQueries.list")(function* () {
-          return yield* listProjects().pipe(mapSqlSchemaErrors);
-        }),
+        list: listProjects().pipe(
+          mapSqlSchemaErrors,
+          Effect.withSpan("ProjectQueries.list")
+        ),
       });
     })
   );

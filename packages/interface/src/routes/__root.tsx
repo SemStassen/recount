@@ -12,6 +12,7 @@ import { Suspense, lazy } from "react";
 import type { authClient } from "#lib/auth/client.ts";
 import { PostHogProvider } from "#lib/integrations/posthog.tsx";
 
+// oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate development tools.
 const DeveloperTools = import.meta.env.DEV
   ? lazy(async () => {
       // ast-grep-ignore: no-dynamic-import -- Lazy-load development-only tools.

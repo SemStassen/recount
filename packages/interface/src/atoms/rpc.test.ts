@@ -1,7 +1,7 @@
 import { ActivityId, generateUUID } from "@recount/kernel";
 import { Activity } from "@recount/modules/activity";
 import { Cause, Option, Schema } from "effect";
-import { AsyncResult, Atom, AtomRegistry } from "effect/unstable/reactivity";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -15,7 +15,11 @@ import { AppRpcClient } from "../lib/services/rpc-client.ts";
 import { rpcQuery, rpcMutation } from "./rpc.ts";
 
 vi.mock(import("../env.ts"), () => ({
-  env: { VITE_BACKEND_URL: "http://localhost:3001" },
+  env: {
+    VITE_BACKEND_URL: "http://localhost:3001",
+    VITE_POSTHOG_KEY: "test-key",
+    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
+  },
 }));
 
 const response = {
@@ -28,7 +32,10 @@ const readMapped =
   <Decoded>(schema: Schema.ConstraintDecoder<Decoded>) =>
   <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
     const registry = AtomRegistry.make();
-    vi.spyOn(AppRpcClient, "query").mockReturnValue(Atom.make(result));
+    // Deliberately include malformed wire values to exercise domain decoding.
+    vi.spyOn(AppRpcClient, "query").mockImplementation(
+      vi.fn().mockReturnValue(Atom.make(result))
+    );
     const query = rpcQuery("v1/activity/get", { schema })({ id: response.id });
 
     try {
@@ -49,7 +56,7 @@ describe("RPC domain mapping", () => {
     );
 
     expect(result).toStrictEqual(
-      AsyncResult.success(Schema.decodeUnknownSync(Activity)(response), {
+      AsyncResult.success(Schema.decodeSync(Activity)(response), {
         waiting: true,
         timestamp: 123,
       })
@@ -60,7 +67,7 @@ describe("RPC domain mapping", () => {
     );
 
     expect(AsyncResult.value(list)).toStrictEqual(
-      Option.some([Schema.decodeUnknownSync(Activity)(response)])
+      Option.some([Schema.decodeSync(Activity)(response)])
     );
   });
 
@@ -93,7 +100,7 @@ describe("RPC domain mapping", () => {
       AsyncResult.failure(cause, {
         waiting: true,
         previousSuccess: Option.some(
-          AsyncResult.success(Schema.decodeUnknownSync(Activity)(response), {
+          AsyncResult.success(Schema.decodeSync(Activity)(response), {
             timestamp: 123,
           })
         ),
@@ -119,7 +126,7 @@ describe("RPC domain mapping", () => {
       );
       expect(AsyncResult.value(registry.get(mapped))).toStrictEqual(
         Option.some(
-          Schema.decodeUnknownSync(Activity)({
+          Schema.decodeSync(Activity)({
             ...response,
             name: "Development",
           })
@@ -161,7 +168,7 @@ describe("unscoped RPC wrappers", () => {
 
     try {
       expect(AsyncResult.value(registry.get(query))).toStrictEqual(
-        Option.some([Schema.decodeUnknownSync(Activity)(response)])
+        Option.some([Schema.decodeSync(Activity)(response)])
       );
     } finally {
       registry.dispose();
@@ -196,7 +203,7 @@ describe("unscoped RPC wrappers", () => {
         payload: { name: "Design" },
       });
       expect(AsyncResult.value(registry.get(mutation))).toStrictEqual(
-        Option.some(Schema.decodeUnknownSync(Activity)(response))
+        Option.some(Schema.decodeSync(Activity)(response))
       );
     } finally {
       registry.dispose();

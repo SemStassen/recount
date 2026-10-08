@@ -1,8 +1,8 @@
 import type { AppRpcs } from "@recount/protocol/rpc/v1";
 import { Exit, Schema } from "effect";
-import { AsyncResult, Atom } from "effect/unstable/reactivity";
-import { flatMap } from "effect/unstable/reactivity/AsyncResult";
-import type { Rpc, RpcGroup } from "effect/unstable/rpc";
+import { AsyncResult, Atom } from "effect/reactivity";
+import { flatMap } from "effect/reactivity/AsyncResult";
+import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#lib/services/rpc-client.ts";
 

@@ -6,8 +6,8 @@ import { Effect } from "effect";
 
 import { RecordedActivityEvidenceError } from "../../shared/recorded-activity-contracts.ts";
 import { RecorderRpc } from "../../shared/recorder-connection/protocol.ts";
+import type { RecorderError } from "../errors.ts";
 import { Recorder } from "../recorder.ts";
-import type { RecorderError } from "../recorder.ts";
 
 const historyError = (error: RecorderError) => {
   switch (error.reason) {

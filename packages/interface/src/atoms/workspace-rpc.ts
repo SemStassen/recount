@@ -1,9 +1,9 @@
 import type { WorkspaceId } from "@recount/kernel";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import type { Schema } from "effect";
-import type { Headers } from "effect/unstable/http";
-import { Atom } from "effect/unstable/reactivity";
-import type { Rpc } from "effect/unstable/rpc";
+import type { Headers } from "effect/http";
+import { Atom } from "effect/reactivity";
+import type { Rpc } from "effect/rpc";
 
 import type { AppRpc } from "./rpc.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";

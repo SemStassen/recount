@@ -9,7 +9,7 @@ export const RecorderPowerEventsLayer = Layer.effectDiscard(
     const recorder = yield* Recorder;
     const dispatch = yield* FiberSet.makeRuntime();
 
-    const run = (effect: Effect.Effect<unknown, unknown>) => {
+    const run = <A, E>(effect: Effect.Effect<A, E>) => {
       dispatch(
         effect.pipe(
           Effect.catchCause((cause) =>

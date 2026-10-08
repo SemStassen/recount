@@ -26,12 +26,10 @@ const runEncryption = async <A, E>(
 };
 
 const decryptExit = async (value: EncryptedValue) => {
-  const exit = await Effect.runPromise(
-    Effect.exit(
-      Effect.gen(function* () {
-        return yield* (yield* Encryption).decrypt(value);
-      }).pipe(Effect.provide(encryptionLayer))
-    )
+  const exit = await Effect.runPromiseExit(
+    Effect.gen(function* () {
+      return yield* (yield* Encryption).decrypt(value);
+    }).pipe(Effect.provide(encryptionLayer))
   );
 
   return exit;
