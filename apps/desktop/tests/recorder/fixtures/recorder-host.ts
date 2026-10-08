@@ -1,7 +1,7 @@
 // A headless process harness; production singleton and OS integration belong to Electron.
 import { NodeServices } from "@effect/platform-node";
 import { Deferred, Effect, Layer, Path, Schema } from "effect";
-import { FetchHttpClient } from "effect/unstable/http";
+import { FetchHttpClient } from "effect/http";
 
 import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
 import { Recorder } from "../../../src/recorder/recorder.ts";

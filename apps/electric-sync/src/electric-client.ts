@@ -1,7 +1,7 @@
 import { ELECTRIC_PROTOCOL_QUERY_PARAMS } from "@electric-sql/client";
 import { HttpUrlString, WorkspaceActor } from "@recount/kernel";
 import { Config, Context, Duration, Effect, Layer, Schema } from "effect";
-import { HttpClient } from "effect/unstable/http";
+import { HttpClient } from "effect/http";
 
 import { getShape } from "./shapes/registry.ts";
 import type { ShapeName } from "./shapes/registry.ts";

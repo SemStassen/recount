@@ -8,11 +8,7 @@ import {
   NodeServices,
 } from "@effect/platform-node";
 import { Effect, FileSystem, Layer, Path } from "effect";
-import {
-  HttpServer,
-  HttpServerRequest,
-  HttpServerResponse,
-} from "effect/unstable/http";
+import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { encodedRecordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
 
@@ -97,7 +93,8 @@ const program = Effect.gen(function* () {
   }
 
   yield* HttpServer.serveEffect(app);
-  yield* Effect.never;
+
+  return yield* Effect.never;
 }).pipe(
   Effect.scoped,
   Effect.provide(

@@ -1,7 +1,7 @@
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { Effect } from "effect";
-import { HttpRouter, HttpServerResponse } from "effect/unstable/http";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpApiError } from "effect/http-api";
 
 import { ElectricClient } from "../electric-client.ts";
 import { isShapeName } from "../shapes/registry.ts";

@@ -1,6 +1,6 @@
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { DateTime, Duration, Effect } from "effect";
-import { Atom } from "effect/unstable/reactivity";
+import { Atom } from "effect/reactivity";
 
 import { useAppPlatform } from "#platform/app-platform.tsx";
 import type { RecordedActivity } from "#platform/recorded-activity.ts";

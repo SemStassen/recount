@@ -19,7 +19,7 @@ const generateTypes = Effect.gen(function* () {
   );
 
   if (spec["x-recount-screenpipe-snapshot-revision"] !== snapshotRevision) {
-    yield* Effect.fail(
+    return yield* Effect.fail(
       new Error(
         "OpenAPI snapshot is stale. Run the refresh-screenpipe-api command first."
       )
@@ -78,6 +78,8 @@ const generateTypes = Effect.gen(function* () {
   }
 
   yield* Effect.log(`Generated Screenpipe API types at ${outputPath}.`);
+
+  return yield* Effect.void;
 });
 
 NodeRuntime.runMain(generateTypes.pipe(Effect.provide(NodeServices.layer)));

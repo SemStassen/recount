@@ -1,7 +1,7 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { Config, Console, Effect } from "effect";
+import { Command, Prompt } from "effect/cli";
 import * as Stdio from "effect/Stdio";
-import { Command, Prompt } from "effect/unstable/cli";
 import { Pool } from "pg";
 
 const resetDatabase = Effect.fn("resetDatabase")(function* () {
@@ -17,7 +17,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     );
   }
 
-  const connectionString = yield* Config.string("DATABASE_URL");
+  const connectionString = yield* Config.String("DATABASE_URL");
 
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new Pool({ connectionString })),
@@ -65,7 +65,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     "This includes tables, enums, views, sequences, and migrations."
   );
 
-  const confirmation = yield* Prompt.text({
+  const confirmation = yield* Prompt.String({
     message: `Type 'y' or 'yes' then press Enter to reset '${target.database}'`,
   });
 

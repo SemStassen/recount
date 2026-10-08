@@ -3,12 +3,7 @@ import { HttpUrlString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer, Path } from "effect";
-import {
-  Etag,
-  HttpPlatform,
-  HttpRouter,
-  HttpServerError,
-} from "effect/unstable/http";
+import { Etag, HttpPlatform, HttpRouter, HttpServerError } from "effect/http";
 
 import { Hyperdrive } from "../../../infra/database.ts";
 import { BackendWorker } from "../deployment.ts";
@@ -36,16 +31,15 @@ export default BackendWorker.make(
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(Hyperdrive);
 
     yield* Config.all({
-      BETTER_AUTH_SECRET: Config.redacted("BETTER_AUTH_SECRET"),
+      BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
       BETTER_AUTH_URL: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
     });
 
-    const DatabaseLayer = Database.layer.pipe(
-      Layer.provideMerge(
-        PgPool.layer({
-          connectionString: yield* hyperdrive.connectionString,
-        })
-      )
+    const connectionString = yield* hyperdrive.connectionString;
+
+    const DatabaseLayer = Layer.merge(
+      Database.layer({ connectionString }),
+      PgPool.layer({ connectionString })
     );
 
     const TransactionLayer = DatabaseTransactionLayer.pipe(

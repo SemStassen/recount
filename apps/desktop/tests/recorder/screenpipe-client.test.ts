@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import type { RecordedActivitySummary } from "@recount/interface/platform";
 import type { Schema } from "effect";
 import { Effect, Layer } from "effect";
-import { FetchHttpClient } from "effect/unstable/http";
+import { FetchHttpClient } from "effect/http";
 
 import { ScreenpipeClient } from "../../src/recorder/screenpipe/client.ts";
 import type { paths } from "../../src/recorder/screenpipe/generated/api.gen.ts";

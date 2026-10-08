@@ -1,6 +1,6 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem, Path } from "effect";
-import { ChildProcess } from "effect/unstable/process";
+import { ChildProcess } from "effect/process";
 
 import {
   buildStamp,
@@ -24,12 +24,14 @@ const run = (command: string, args: ReadonlyArray<string>, cwd: string) =>
       const exitCode = yield* process.exitCode;
 
       if (exitCode !== 0) {
-        yield* Effect.fail(
+        return yield* Effect.fail(
           new Error(
             `${command} ${args.join(" ")} exited with status ${exitCode}.`
           )
         );
       }
+
+      return yield* Effect.void;
     })
   );
 
@@ -58,12 +60,14 @@ const verifyProvenance = (sourceDirectory: string, path: Path.Path) =>
     );
 
     if (!provenance.includes(upstreamRevision)) {
-      yield* Effect.fail(
+      return yield* Effect.fail(
         new Error(
           `Screenpipe snapshot does not attest to upstream ${upstreamRevision}.`
         )
       );
     }
+
+    return yield* Effect.void;
   });
 
 /** Ensures Recount has the executable built from the approved Screenpipe snapshot. */

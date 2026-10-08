@@ -1,7 +1,7 @@
 import { ActivityId, generateUUID } from "@recount/kernel";
 import { Activity } from "@recount/modules/activity";
 import { Cause, Option, Schema } from "effect";
-import { AsyncResult, Atom, AtomRegistry } from "effect/unstable/reactivity";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -28,7 +28,10 @@ const readMapped =
   <Decoded>(schema: Schema.ConstraintDecoder<Decoded>) =>
   <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
     const registry = AtomRegistry.make();
-    vi.spyOn(AppRpcClient, "query").mockReturnValue(Atom.make(result));
+    // Deliberately include malformed wire values to exercise domain decoding.
+    vi.spyOn(AppRpcClient, "query").mockImplementation(
+      vi.fn().mockReturnValue(Atom.make(result))
+    );
     const query = rpcQuery("v1/activity/get", { schema })({ id: response.id });
 
     try {

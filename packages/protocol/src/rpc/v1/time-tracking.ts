@@ -5,8 +5,8 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
-import { Rpc, RpcGroup } from "effect/unstable/rpc";
+import { HttpApiError } from "effect/http-api";
+import { Rpc, RpcGroup } from "effect/rpc";
 
 import {
   ActivityNotFoundError,

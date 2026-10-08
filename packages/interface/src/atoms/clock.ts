@@ -1,5 +1,5 @@
 import { DateTime } from "effect";
-import { Atom } from "effect/unstable/reactivity";
+import { Atom } from "effect/reactivity";
 
 export const nowUtcSecondAtom = Atom.make(() => DateTime.nowUnsafe()).pipe(
   Atom.withRefresh("1 second")

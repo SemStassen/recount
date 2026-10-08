@@ -2,11 +2,12 @@ import {
   Config,
   Context,
   Effect,
-  Encoding,
   Layer,
+  Redacted,
   Result,
   Schema,
 } from "effect";
+import { Base64 } from "effect/encoding";
 
 const encoder = new TextEncoder();
 
@@ -17,12 +18,9 @@ const AES_GCM_IV_LENGTH = 12;
 const AES_GCM_TAG_LENGTH = 16;
 
 const decodeBase64 = (value: string): Uint8Array<ArrayBuffer> => {
-  const decoded = Encoding.decodeBase64(value);
+  const decoded = Base64.decode(value);
 
-  if (
-    Result.isFailure(decoded) ||
-    Encoding.encodeBase64(decoded.success) !== value
-  ) {
+  if (Result.isFailure(decoded) || Base64.encode(decoded.success) !== value) {
     throw new Error("Value must be canonical base64.");
   }
 
@@ -67,10 +65,13 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
   static readonly layer = Layer.effect(
     Encryption,
     Effect.gen(function* () {
-      const configuredKey = yield* Config.nonEmptyString("ENCRYPTION_KEY");
+      const configuredKey = yield* Config.schema(
+        Schema.Redacted(Schema.NonEmptyString),
+        "ENCRYPTION_KEY"
+      );
 
       const keyBytes = yield* Effect.try({
-        try: () => decodeBase64(configuredKey),
+        try: () => decodeBase64(Redacted.value(configuredKey)),
         catch: (cause) =>
           new Error("ENCRYPTION_KEY must be canonical base64.", { cause }),
       }).pipe(Effect.orDie);
@@ -114,8 +115,8 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
               );
 
               return EncryptedValue.make({
-                iv: Encoding.encodeBase64(iv),
-                ciphertext: Encoding.encodeBase64(new Uint8Array(ciphertext)),
+                iv: Base64.encode(iv),
+                ciphertext: Base64.encode(new Uint8Array(ciphertext)),
               });
             },
             catch: (cause) => new EncryptionError({ cause }),

@@ -1,17 +1,20 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { Database, DatabaseTransactionLayer, PgPool } from "@recount/db";
 import { Mailer } from "@recount/notifications";
-import { Config, Layer } from "effect";
-import { HttpMiddleware, HttpRouter } from "effect/unstable/http";
+import { Config, Effect, Layer } from "effect";
+import { HttpMiddleware, HttpRouter } from "effect/http";
 
 import { BackendLayer } from "./composition.ts";
 
-const DatabaseLayer = Database.layer.pipe(
-  Layer.provideMerge(
-    PgPool.layerFromConfig({
-      connectionString: Config.redacted("DATABASE_URL"),
-    })
-  )
+const DatabaseLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const connectionString = yield* Config.Redacted("DATABASE_URL");
+
+    return Layer.merge(
+      Database.layer({ connectionString }),
+      PgPool.layer({ connectionString })
+    );
+  })
 );
 
 const TransactionLayer = DatabaseTransactionLayer.pipe(
@@ -28,7 +31,7 @@ const InfrastructureLayer = Layer.mergeAll(
   ),
   BunHttpServer.layerConfig(
     Config.all({
-      port: Config.port("PORT"),
+      port: Config.Port("PORT"),
       idleTimeout: Config.succeed(120),
     })
   )

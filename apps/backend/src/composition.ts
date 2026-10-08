@@ -10,9 +10,9 @@ import {
 import { WorkspaceMemberRepository } from "@recount/runtime-server/modules/workspace-member";
 import { WorkspaceOperations } from "@recount/runtime-server/operations";
 import { Layer } from "effect";
-import { HttpRouter, HttpServerResponse } from "effect/unstable/http";
-import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
-import type { RpcGroup } from "effect/unstable/rpc";
+import { HttpRouter, HttpServerResponse } from "effect/http";
+import { RpcSerialization, RpcServer } from "effect/rpc";
+import type { RpcGroup } from "effect/rpc";
 
 import { BetterAuthRouterLayer } from "./routes/better-auth.ts";
 import { ActivitiesRpcHandlersLayer } from "./rpc/activity.ts";

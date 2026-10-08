@@ -3,7 +3,7 @@ import type { RepositoryError } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 

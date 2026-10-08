@@ -8,7 +8,7 @@ import {
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapUnexpectedError } from "#shared/sql-errors.ts";
 

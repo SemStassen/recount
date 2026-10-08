@@ -1,7 +1,7 @@
 import type { RecordedActivityStatus } from "@recount/interface/platform";
 import type { Context } from "effect";
 import { Effect, FiberSet, Layer } from "effect";
-import type { ChildProcessSpawner } from "effect/unstable/process";
+import type { ChildProcessSpawner } from "effect/process";
 import { app, Menu, nativeImage, Tray } from "electron";
 
 import {

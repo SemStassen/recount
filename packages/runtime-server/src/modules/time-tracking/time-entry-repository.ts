@@ -12,7 +12,7 @@ import {
 } from "@recount/modules/time-tracking/composition";
 import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
-import { SqlSchema } from "effect/unstable/sql";
+import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 

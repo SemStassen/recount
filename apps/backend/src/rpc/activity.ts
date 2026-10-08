@@ -12,7 +12,7 @@ import { ActivityRpcs } from "@recount/protocol/rpc/v1";
 import { ActivityNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import { ActivityQueries } from "@recount/runtime-server/modules/activity";
 import { Effect, Schema, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 

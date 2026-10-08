@@ -3,7 +3,7 @@ import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Effect, Layer } from "effect";
-import { HttpApiError } from "effect/unstable/httpapi";
+import { HttpApiError } from "effect/http-api";
 
 export const WorkspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
