@@ -37,6 +37,7 @@ const updateProjectSchema = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
   color: Project.fields.color,
+  summary: Project.fields.summary,
 });
 
 export const Route = createFileRoute(
@@ -90,6 +91,7 @@ function RouteComponent() {
     name: project.name,
     isBillable: project.isBillable,
     color: project.color,
+    summary: project.summary,
   };
 
   const form = useAppForm({
@@ -188,6 +190,21 @@ function RouteComponent() {
               )}
             />
           </div>
+          <form.AppField
+            name="summary"
+            children={(field) => (
+              <field.Textarea
+                label={{
+                  children: "Summary",
+                  xstyle: a11yStyles.visuallyHidden,
+                }}
+                textarea={{
+                  variant: "ghost",
+                  placeholder: "Add a short summary...",
+                }}
+              />
+            )}
+          />
           <div {...stylex.props(styles.properties)}>
             <form.AppField
               name="clientId"

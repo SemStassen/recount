@@ -184,6 +184,7 @@ export class IntegrationOperations extends Context.Service<
                         id: ProjectId.make(generateUUID()),
                         name: externalProject.name,
                         color: externalProject.color ?? projectDefaults.color,
+                        summary: externalProject.summary,
                       });
 
                       yield* projectOperations.create(project);

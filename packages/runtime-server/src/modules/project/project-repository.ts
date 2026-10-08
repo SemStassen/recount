@@ -55,6 +55,7 @@ export const ProjectRepositoryLayer = Layer.effect(
           name: Project.fields.name,
           isBillable: Project.fields.isBillable,
           color: Project.fields.color,
+          summary: Project.fields.summary,
         }),
       }),
       Result: Project,

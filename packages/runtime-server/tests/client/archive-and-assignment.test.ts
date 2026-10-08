@@ -173,6 +173,7 @@ describe("client archival and project assignment", () => {
               id: ProjectId.make(generateUUID()),
               name: ProjectName.make("Derived"),
               clientId: client.id,
+              summary: "",
             })
           )
           .pipe(Effect.flip);
