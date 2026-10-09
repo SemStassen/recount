@@ -24,6 +24,7 @@ import { SessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { WorkspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { ProjectsRpcHandlersLayer } from "./rpc/project.ts";
 import { TimeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
+import { WorkspaceMembersRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { WorkspacesRpcHandlersLayer } from "./rpc/workspace.ts";
 
 const HealthRouter = HttpRouter.use((router) =>
@@ -37,6 +38,7 @@ const RpcImplementationsLayer = Layer.mergeAll(
   ProjectsRpcHandlersLayer,
   TimeTrackingRpcHandlersLayer,
   WorkspacesRpcHandlersLayer,
+  WorkspaceMembersRpcHandlersLayer,
   ErrorBoundaryRpcMiddlewareLayer,
   SessionRpcMiddlewareLayer,
   WorkspaceRpcMiddlewareLayer

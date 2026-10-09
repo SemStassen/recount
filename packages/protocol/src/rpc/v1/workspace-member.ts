@@ -1,0 +1,24 @@
+import { UserId, WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
+import { Schema } from "effect";
+import { HttpApiError } from "effect/http-api";
+import { Rpc, RpcGroup } from "effect/rpc";
+
+import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+
+const WorkspaceMember = Schema.Struct({
+  id: WorkspaceMemberId,
+  userId: UserId,
+  role: WorkspaceRole,
+  username: Schema.String,
+  createdAt: Schema.DateTimeUtc,
+}).annotate({ identifier: "RpcV1WorkspaceMember" });
+
+export class WorkspaceMemberRpcs extends RpcGroup.make(
+  Rpc.make("v1/workspace-member/list", {
+    payload: Schema.Void,
+    success: Schema.Array(WorkspaceMember),
+    error: Schema.Union([HttpApiError.InternalServerError]),
+  })
+)
+  .middleware(WorkspaceRpcMiddleware)
+  .middleware(SessionRpcMiddleware) {}

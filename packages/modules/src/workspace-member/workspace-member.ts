@@ -1,7 +1,7 @@
 import { UserId, WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
 import { Schema } from "effect";
 
-export const WorkspaceMemberUsername = Schema.Trimmed.check(
+export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
 ).pipe(Schema.brand("WorkspaceMemberUsername"));
 
