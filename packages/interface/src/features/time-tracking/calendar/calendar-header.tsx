@@ -8,7 +8,7 @@ interface CalendarHeaderProps {
   readonly children: ReactNode;
 }
 
-/** One sticky header row sharing the timeline's column tracks. */
+/** One non-scrolling header row sharing the timeline's column tracks. */
 export function CalendarHeader({ children }: CalendarHeaderProps) {
   return (
     <div {...stylex.props(styles.root)}>
@@ -27,10 +27,7 @@ const styles = stylex.create({
     backgroundColor: $color.background,
     display: "grid",
     gridTemplateColumns: "subgrid",
-    position: "sticky",
-    zIndex: 4,
     minWidth: 0,
-    top: 0,
   },
   spacer: {
     flex: 1,
