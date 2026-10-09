@@ -30,9 +30,11 @@ export default BackendWorker.make(
   Effect.gen(function* () {
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(Hyperdrive);
 
+    // Alchemy discovers bindings during construction; request-only Config reads are not bound.
     yield* Config.all({
       BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
       BETTER_AUTH_URL: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
+      ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
     });
 
     const connectionString = yield* hyperdrive.connectionString;
@@ -57,12 +59,10 @@ export default BackendWorker.make(
 
     const RuntimeLayer = BackendLayer.pipe(Layer.provide(InfrastructureLayer));
 
-    const fetch = yield* HttpRouter.toHttpEffect(RuntimeLayer).pipe(
-      Effect.orDie
-    );
-
     return {
-      fetch: fetch.pipe(
+      // Acquire infrastructure in the event scope, which Alchemy transfers to streamed bodies.
+      fetch: HttpRouter.toHttpEffect(RuntimeLayer).pipe(
+        Effect.flatten,
         Effect.catchCause((cause) =>
           HttpServerError.causeResponse(cause).pipe(
             Effect.map(([response]) => response)
