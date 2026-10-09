@@ -29,6 +29,7 @@ import { Route as AppReadyWorkspaceSlugProjectsProjectIdIndexRouteImport } from 
 import { Route as AppReadyWorkspaceSlugSettingsIntegrationsIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/integrations/index.tsx'
 import { Route as AppReadyWorkspaceSlugSettingsMembersIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/members/index.tsx'
 import { Route as AppReadyWorkspaceSlugSettingsPreferencesIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/preferences/index.tsx'
+import { Route as AppReadyWorkspaceSlugSettingsProfileIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/profile/index.tsx'
 import { Route as AppReadyWorkspaceSlugSettingsRecorderIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/recorder/index.tsx'
 import { Route as AppReadyWorkspaceSlugSettingsWorkspaceIndexRouteImport } from './routes/_app/_ready/$workspaceSlug/settings/workspace/index.tsx'
 
@@ -142,6 +143,12 @@ const AppReadyWorkspaceSlugSettingsPreferencesIndexRoute =
     path: '/settings/preferences/',
     getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
   } as any)
+const AppReadyWorkspaceSlugSettingsProfileIndexRoute =
+  AppReadyWorkspaceSlugSettingsProfileIndexRouteImport.update({
+    id: '/settings/profile/',
+    path: '/settings/profile/',
+    getParentRoute: () => AppReadyWorkspaceSlugRouteRoute,
+  } as any)
 const AppReadyWorkspaceSlugSettingsRecorderIndexRoute =
   AppReadyWorkspaceSlugSettingsRecorderIndexRouteImport.update({
     id: '/settings/recorder/',
@@ -173,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/settings/integrations/': typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
   '/$workspaceSlug/settings/members/': typeof AppReadyWorkspaceSlugSettingsMembersIndexRoute
   '/$workspaceSlug/settings/preferences/': typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  '/$workspaceSlug/settings/profile/': typeof AppReadyWorkspaceSlugSettingsProfileIndexRoute
   '/$workspaceSlug/settings/recorder/': typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
   '/$workspaceSlug/settings/workspace/': typeof AppReadyWorkspaceSlugSettingsWorkspaceIndexRoute
 }
@@ -193,6 +201,7 @@ export interface FileRoutesByTo {
   '/$workspaceSlug/settings/integrations': typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
   '/$workspaceSlug/settings/members': typeof AppReadyWorkspaceSlugSettingsMembersIndexRoute
   '/$workspaceSlug/settings/preferences': typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  '/$workspaceSlug/settings/profile': typeof AppReadyWorkspaceSlugSettingsProfileIndexRoute
   '/$workspaceSlug/settings/recorder': typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
   '/$workspaceSlug/settings/workspace': typeof AppReadyWorkspaceSlugSettingsWorkspaceIndexRoute
 }
@@ -218,6 +227,7 @@ export interface FileRoutesById {
   '/_app/_ready/$workspaceSlug/settings/integrations/': typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
   '/_app/_ready/$workspaceSlug/settings/members/': typeof AppReadyWorkspaceSlugSettingsMembersIndexRoute
   '/_app/_ready/$workspaceSlug/settings/preferences/': typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  '/_app/_ready/$workspaceSlug/settings/profile/': typeof AppReadyWorkspaceSlugSettingsProfileIndexRoute
   '/_app/_ready/$workspaceSlug/settings/recorder/': typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
   '/_app/_ready/$workspaceSlug/settings/workspace/': typeof AppReadyWorkspaceSlugSettingsWorkspaceIndexRoute
 }
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/settings/integrations/'
     | '/$workspaceSlug/settings/members/'
     | '/$workspaceSlug/settings/preferences/'
+    | '/$workspaceSlug/settings/profile/'
     | '/$workspaceSlug/settings/recorder/'
     | '/$workspaceSlug/settings/workspace/'
   fileRoutesByTo: FileRoutesByTo
@@ -261,6 +272,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/settings/integrations'
     | '/$workspaceSlug/settings/members'
     | '/$workspaceSlug/settings/preferences'
+    | '/$workspaceSlug/settings/profile'
     | '/$workspaceSlug/settings/recorder'
     | '/$workspaceSlug/settings/workspace'
   id:
@@ -285,6 +297,7 @@ export interface FileRouteTypes {
     | '/_app/_ready/$workspaceSlug/settings/integrations/'
     | '/_app/_ready/$workspaceSlug/settings/members/'
     | '/_app/_ready/$workspaceSlug/settings/preferences/'
+    | '/_app/_ready/$workspaceSlug/settings/profile/'
     | '/_app/_ready/$workspaceSlug/settings/recorder/'
     | '/_app/_ready/$workspaceSlug/settings/workspace/'
   fileRoutesById: FileRoutesById
@@ -436,6 +449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRouteImport
       parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
     }
+    '/_app/_ready/$workspaceSlug/settings/profile/': {
+      id: '/_app/_ready/$workspaceSlug/settings/profile/'
+      path: '/settings/profile'
+      fullPath: '/$workspaceSlug/settings/profile/'
+      preLoaderRoute: typeof AppReadyWorkspaceSlugSettingsProfileIndexRouteImport
+      parentRoute: typeof AppReadyWorkspaceSlugRouteRoute
+    }
     '/_app/_ready/$workspaceSlug/settings/recorder/': {
       id: '/_app/_ready/$workspaceSlug/settings/recorder/'
       path: '/settings/recorder'
@@ -465,6 +485,7 @@ interface AppReadyWorkspaceSlugRouteRouteChildren {
   AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute: typeof AppReadyWorkspaceSlugSettingsIntegrationsIndexRoute
   AppReadyWorkspaceSlugSettingsMembersIndexRoute: typeof AppReadyWorkspaceSlugSettingsMembersIndexRoute
   AppReadyWorkspaceSlugSettingsPreferencesIndexRoute: typeof AppReadyWorkspaceSlugSettingsPreferencesIndexRoute
+  AppReadyWorkspaceSlugSettingsProfileIndexRoute: typeof AppReadyWorkspaceSlugSettingsProfileIndexRoute
   AppReadyWorkspaceSlugSettingsRecorderIndexRoute: typeof AppReadyWorkspaceSlugSettingsRecorderIndexRoute
   AppReadyWorkspaceSlugSettingsWorkspaceIndexRoute: typeof AppReadyWorkspaceSlugSettingsWorkspaceIndexRoute
 }
@@ -492,6 +513,8 @@ const AppReadyWorkspaceSlugRouteRouteChildren: AppReadyWorkspaceSlugRouteRouteCh
       AppReadyWorkspaceSlugSettingsMembersIndexRoute,
     AppReadyWorkspaceSlugSettingsPreferencesIndexRoute:
       AppReadyWorkspaceSlugSettingsPreferencesIndexRoute,
+    AppReadyWorkspaceSlugSettingsProfileIndexRoute:
+      AppReadyWorkspaceSlugSettingsProfileIndexRoute,
     AppReadyWorkspaceSlugSettingsRecorderIndexRoute:
       AppReadyWorkspaceSlugSettingsRecorderIndexRoute,
     AppReadyWorkspaceSlugSettingsWorkspaceIndexRoute:

@@ -14,7 +14,7 @@ import { Context, Effect, Layer } from "effect";
 
 import { SessionRepository } from "#modules/identity";
 import { WorkspaceCreationRepository } from "#modules/workspace";
-import { WorkspaceMemberRepository } from "#modules/workspace-member";
+import { WorkspaceMemberCreationRepository } from "#modules/workspace-member";
 
 const reservedWorkspaceSlugs = new Set([
   "create-workspace",
@@ -30,7 +30,7 @@ export class WorkspaceCreationOperations extends Context.Service<WorkspaceCreati
       const transaction = yield* Transaction;
 
       const workspaceServerRepo = yield* WorkspaceCreationRepository;
-      const workspaceMemberRepo = yield* WorkspaceMemberRepository;
+      const workspaceMemberRepo = yield* WorkspaceMemberCreationRepository;
       const sessionRepo = yield* SessionRepository;
 
       return {

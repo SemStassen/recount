@@ -14,10 +14,32 @@ const WorkspaceMember = Schema.Struct({
 }).annotate({ identifier: "RpcV1WorkspaceMember" });
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(
+  Rpc.make("v1/workspace-member/get-self", {
+    payload: Schema.Void,
+    success: WorkspaceMember,
+    error: Schema.Union([
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/workspace-member/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMember),
     error: Schema.Union([HttpApiError.InternalServerError]),
+  }),
+  Rpc.make("v1/workspace-member/update-self", {
+    payload: Schema.Struct({ username: Schema.optionalKey(Schema.String) }),
+    success: Schema.Struct({
+      id: WorkspaceMemberId,
+      userId: UserId,
+      role: WorkspaceRole,
+      username: Schema.String,
+    }),
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

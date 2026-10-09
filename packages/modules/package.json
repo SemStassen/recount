@@ -22,7 +22,8 @@
     "./time-tracking/composition": "./src/time-tracking/composition.ts",
     "./workspace": "./src/workspace/index.ts",
     "./workspace/composition": "./src/workspace/composition.ts",
-    "./workspace-member": "./src/workspace-member/index.ts"
+    "./workspace-member": "./src/workspace-member/index.ts",
+    "./workspace-member/composition": "./src/workspace-member/composition.ts"
   },
   "dependencies": {
     "@recount/kernel": "workspace:*",

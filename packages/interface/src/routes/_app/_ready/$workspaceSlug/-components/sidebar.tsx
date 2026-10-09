@@ -67,6 +67,11 @@ const NAV_ITEM_GROUPS: Array<{
     label: "Settings",
     items: [
       {
+        label: "Profile",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/settings/profile",
+      },
+      {
         label: "Preferences",
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/settings/preferences",

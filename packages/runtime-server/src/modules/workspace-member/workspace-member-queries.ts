@@ -1,12 +1,15 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
 import type { RepositoryError } from "@recount/kernel";
-import { WorkspaceMember } from "@recount/modules/workspace-member";
-import { eq } from "drizzle-orm";
+import {
+  WorkspaceMember,
+  WorkspaceMemberNotFoundError,
+} from "@recount/modules/workspace-member";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
 const WorkspaceMemberView = Schema.Struct({
   ...WorkspaceMember.fields,
@@ -16,6 +19,12 @@ const WorkspaceMemberView = Schema.Struct({
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 interface WorkspaceMemberQueriesShape {
+  readonly get: (
+    id: WorkspaceMemberId
+  ) => Effect.Effect<
+    WorkspaceMemberView,
+    WorkspaceMemberNotFoundError | RepositoryError.Unexpected
+  >;
   readonly list: Effect.Effect<
     ReadonlyArray<WorkspaceMemberView>,
     RepositoryError.Unexpected
@@ -31,6 +40,26 @@ export class WorkspaceMemberQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
+
+      const getWorkspaceMember = SqlSchema.findOne({
+        Request: WorkspaceMemberId,
+        Result: WorkspaceMemberView,
+        execute: (id) =>
+          database.drizzle
+            .select()
+            .from(workspaceMembersTable)
+            .where(
+              and(
+                eq(
+                  workspaceMembersTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(workspaceMembersTable.id, id)
+              )
+            )
+            .limit(1)
+            .execute(),
+      });
 
       const listWorkspaceMembers = SqlSchema.findAll({
         Request: Schema.Void,
@@ -52,6 +81,16 @@ export class WorkspaceMemberQueries extends Context.Service<
       });
 
       return WorkspaceMemberQueries.of({
+        get: Effect.fn("WorkspaceMemberQueries.get")(function* (id) {
+          return yield* getWorkspaceMember(id).pipe(
+            mapFindOneErrors({
+              onEmptyResult: () =>
+                new WorkspaceMemberNotFoundError({
+                  workspaceMemberId: id,
+                }),
+            })
+          );
+        }),
         list: listWorkspaceMembers().pipe(
           mapSqlSchemaErrors,
           Effect.withSpan("WorkspaceMemberQueries.list")
