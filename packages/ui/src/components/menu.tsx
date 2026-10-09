@@ -81,10 +81,16 @@ export type MenuTriggerProps<Payload = unknown> = BaseProps<
   MenuPrimitive.Trigger.Props<Payload>
 >;
 
-export function MenuTrigger<Payload = unknown>(
-  props: MenuTriggerProps<Payload>
-) {
-  return <MenuPrimitive.Trigger {...props} />;
+export function MenuTrigger<Payload = unknown>({
+  children,
+  ...props
+}: MenuTriggerProps<Payload>) {
+  return (
+    <MenuPrimitive.Trigger {...props}>
+      {children}
+      <Icons.ChevronDown />
+    </MenuPrimitive.Trigger>
+  );
 }
 
 export interface MenuContentProps

@@ -33,7 +33,14 @@ export function WorkspaceMenu() {
 
   return (
     <Menu>
-      <MenuTrigger render={<Button variant="ghost">{workspace.name}</Button>} />
+      <MenuTrigger
+        render={({ children, ...props }) => (
+          <Button variant="ghost" {...props}>
+            {workspace.name}
+            {children}
+          </Button>
+        )}
+      />
       <MenuContent>
         <MenuSubmenu>
           <MenuSubmenuTrigger>Switch workspace</MenuSubmenuTrigger>

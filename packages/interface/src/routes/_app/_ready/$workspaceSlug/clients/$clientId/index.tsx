@@ -19,10 +19,6 @@ import {
   updateClientMutation,
 } from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
@@ -33,6 +29,10 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomSuspense,
+} from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#lib/services/runtime.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 

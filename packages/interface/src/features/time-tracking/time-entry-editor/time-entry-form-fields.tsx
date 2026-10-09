@@ -9,8 +9,8 @@ import { useRef } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { withForm } from "#components/app-form.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import {
   formatDuration,
   formatTimeWithMinutes,

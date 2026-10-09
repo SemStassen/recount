@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { timeEntryPanelAtom } from "../time-entry-editor/time-entry-panel.tsx";
 import { CalendarEntryCard } from "./calendar-entry-card.tsx";

@@ -16,7 +16,7 @@ import {
 import {
   useWorkspaceAtomValue,
   useWorkspaceAtomSet,
-} from "#atoms/workspace-scope.tsx";
+} from "#hooks/workspace-atoms.ts";
 
 const formatDuration = (seconds: number) => {
   const parts = Duration.parts(Duration.seconds(seconds));

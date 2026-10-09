@@ -13,7 +13,7 @@ import {
 import { Exit } from "effect";
 
 import { deleteIntegrationMutation } from "#atoms/integrations.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 
 export const deleteIntegrationDialogHandle =
   DialogCreateHandle<IntegrationId>();

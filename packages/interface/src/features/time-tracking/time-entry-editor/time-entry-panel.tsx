@@ -17,7 +17,7 @@ import { Exit } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { deleteTimeEntryMutation } from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import type { WorkSuggestion } from "#platform/work-suggestions.ts";
 
 import { CreateTimeEntryForm } from "./create-time-entry-form.tsx";

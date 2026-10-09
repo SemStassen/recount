@@ -4,8 +4,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Duration, Exit, Schema } from "effect";
 
 import { createTimeEntryMutation } from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#lib/services/runtime.ts";
 import { zonedDayBounds } from "#lib/utils/date-time.ts";
 

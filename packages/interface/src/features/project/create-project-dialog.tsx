@@ -16,8 +16,8 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { createProjectMutation } from "#atoms/projects.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#lib/services/runtime.ts";
 
 const workspaceRoute = getRouteApi("/_app/_ready/$workspaceSlug");

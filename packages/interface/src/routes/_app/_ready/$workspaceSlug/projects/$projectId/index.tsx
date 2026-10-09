@@ -15,11 +15,6 @@ import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-  useWorkspaceAtomSuspense,
-} from "#atoms/workspace-scope.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
@@ -30,6 +25,11 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
+  useWorkspaceAtomSuspense,
+} from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#lib/services/runtime.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 

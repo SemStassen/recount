@@ -5,7 +5,6 @@ import { Array } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
-import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageHeaderEnd,
@@ -16,6 +15,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createActivityDialogHandle } from "#features/activity/create-activity-dialog.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { ActivitiesTable } from "./-components/activities-table.tsx";
 
