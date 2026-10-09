@@ -22,7 +22,7 @@ function RouteComponent() {
 
   return (
     <AppPage>
-      <AppPageContent size="container">
+      <AppPageContent width="full">
         <SettingsContent title="Members">
           {members.length === 0 ? (
             <AppEmptyState

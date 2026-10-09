@@ -47,7 +47,7 @@ function RouteComponent() {
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
-      <AppPageContent size="full">
+      <AppPageContent width="full">
         <div>
           {Array.isReadonlyArrayNonEmpty(clients) ? (
             <ClientsTable clients={clients} />

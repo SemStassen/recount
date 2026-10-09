@@ -18,7 +18,7 @@ function RouteComponent() {
 
   return (
     <AppPage>
-      <AppPageContent size="container">
+      <AppPageContent width="narrow">
         <SettingsContent title="Recorded Activity">
           {recordedActivity.kind === "supported" ? (
             <CaptureControls />

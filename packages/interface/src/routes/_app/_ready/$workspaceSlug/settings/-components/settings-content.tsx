@@ -25,11 +25,9 @@ export function SettingsContent({
 const styles = stylex.create({
   content: {
     gap: $spacing[8],
-    marginInline: "auto",
     paddingBlock: $spacing[6],
     display: "flex",
     flexDirection: "column",
-    maxWidth: "44rem",
     width: "100%",
   },
   title: {

@@ -31,15 +31,16 @@ export function AppPageBreadcrumbs({ children }: AppPageProps) {
 
 interface AppPageContentProps {
   children: React.ReactNode;
-  size: "container" | "full";
+  width: "narrow" | "wide" | "full";
 }
 
-export function AppPageContent({ children, size }: AppPageContentProps) {
+export function AppPageContent({ children, width }: AppPageContentProps) {
   return (
     <div
       {...stylex.props(
         styles.content,
-        size === "container" && styles.container
+        width === "narrow" && styles.narrow,
+        width === "wide" && styles.wide
       )}
     >
       {children}
@@ -88,13 +89,16 @@ const styles = stylex.create({
     minWidth: 0,
   },
   content: {
-    paddingInline: $spacing[4],
-    paddingTop: $spacing[4],
-  },
-  container: {
     marginInline: "auto",
-    maxWidth: "72rem",
+    paddingInline: $spacing[4],
     overflowY: "scroll",
+    paddingTop: $spacing[4],
     width: "100%",
+  },
+  narrow: {
+    maxWidth: "44rem",
+  },
+  wide: {
+    maxWidth: "72rem",
   },
 });

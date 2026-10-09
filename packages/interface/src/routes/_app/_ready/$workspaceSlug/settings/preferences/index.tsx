@@ -19,7 +19,7 @@ export const Route = createFileRoute(
 function RouteComponent() {
   return (
     <AppPage>
-      <AppPageContent size="container">
+      <AppPageContent width="narrow">
         <SettingsContent title="Preferences">
           <SettingsSection title="Appearance">
             <SettingsGroup>

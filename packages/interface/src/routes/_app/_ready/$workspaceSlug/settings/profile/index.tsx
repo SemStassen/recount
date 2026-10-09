@@ -39,7 +39,7 @@ function RouteComponent() {
 
   return (
     <AppPage>
-      <AppPageContent size="container">
+      <AppPageContent width="narrow">
         <SettingsContent title="Profile">
           <SettingsSection title="Details">
             <UpdateWorkspaceMemberForm member={member} />

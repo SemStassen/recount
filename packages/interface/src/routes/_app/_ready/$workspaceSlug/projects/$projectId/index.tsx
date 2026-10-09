@@ -158,7 +158,7 @@ function RouteComponent() {
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
-      <AppPageContent size="container">
+      <AppPageContent width="wide">
         <Form
           onSubmit={(e) => {
             e.preventDefault();

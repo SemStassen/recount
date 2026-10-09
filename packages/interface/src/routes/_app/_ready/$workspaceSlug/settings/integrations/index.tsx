@@ -115,7 +115,7 @@ function RouteComponent() {
 
   return (
     <AppPage>
-      <AppPageContent size="container">
+      <AppPageContent width="narrow">
         <SettingsContent title="Integrations">
           <SettingsSection title="Connect an integration">
             <SettingsGroup>
