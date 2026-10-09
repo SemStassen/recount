@@ -7,7 +7,7 @@ import {
   WorkspaceQueries,
   WorkspaceCreationRepository,
 } from "@recount/runtime-server/modules/workspace";
-import { WorkspaceMemberRepository } from "@recount/runtime-server/modules/workspace-member";
+import { WorkspaceMemberCreationRepository } from "@recount/runtime-server/modules/workspace-member";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/operations";
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
@@ -72,7 +72,7 @@ const HttpRoutesLayer = Layer.mergeAll(
 const RepositoriesLayer = Layer.mergeAll(
   SessionRepository.layer,
   WorkspaceCreationRepository.layer,
-  WorkspaceMemberRepository.layer
+  WorkspaceMemberCreationRepository.layer
 );
 
 const OperationsLayer = WorkspaceCreationOperations.layer.pipe(

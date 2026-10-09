@@ -18,6 +18,7 @@ import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#lib/services/runtime.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -64,8 +65,10 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
+      const payload = changedValues(workspace, input);
+
       const exit = await updateWorkspace({
-        payload: input,
+        payload,
       });
 
       Exit.match(exit, {

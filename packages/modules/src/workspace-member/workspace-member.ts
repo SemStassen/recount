@@ -13,3 +13,16 @@ export const WorkspaceMember = Schema.Struct({
 });
 
 export type WorkspaceMember = typeof WorkspaceMember.Type;
+
+export const WorkspaceMemberPatch = Schema.Struct({
+  username: Schema.optionalKey(WorkspaceMemberUsername),
+});
+
+export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
+
+export function updateWorkspaceMember(
+  member: WorkspaceMember,
+  patch: WorkspaceMemberPatch
+): WorkspaceMember {
+  return WorkspaceMember.make({ ...member, ...patch });
+}

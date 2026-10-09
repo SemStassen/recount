@@ -54,6 +54,10 @@ Execution scope follows authority, not capability names. Session-authorized oper
 
 Workspace creation uses application-composed `WorkspaceCreationOperations` and its insert-only repository. Renaming uses shared `WorkspaceOperations` with a command-side repository port; server request composition supplies a private SQL adapter bound to the verified `WorkspaceActor`. Only Owners and Admins may rename their Workspace; the update patch changes its name, not its ID or slug. Create and list RPCs remain Session-authorized, while update also requires Workspace middleware.
 
+Workspace Members may update their own Workspace username through shared `WorkspaceMemberOperations.updateSelf`. The command accepts only a username Patch; the operation derives the target membership ID from the trusted actor. Internal `WorkspaceMemberRepository.get(id)`, `update(member)`, and `WorkspaceMemberQueries.get(id)` accept explicit membership IDs but constrain all reads and writes to the actor's Workspace. The public `get-self` RPC derives the ID from that actor rather than accepting caller input. The server-owned `WorkspaceMemberCreationRepository` supplies the separate insert port used during Workspace creation. No caller-supplied member ID, role, or User identity can be changed through `update-self`. This does not update the User's full name or memberships in other Workspaces.
+
+If the actor's membership disappears after authorization, `getSelf` and update report an internal `WorkspaceMemberNotFoundError`, mapped to Forbidden at transport. Database failures remain InternalServerError.
+
 Capability operations own atomic scope through the environment-agnostic `Transaction` port. Runtime adapters implement its transaction and rollback guarantees. Operations remain server-only when they orchestrate server-specific concerns. Protocol handlers decode payloads, materialize/adapt Commands, and map errors. Database adapters map database failures. Entities and transitions remain pure.
 
 ## Future client runtime

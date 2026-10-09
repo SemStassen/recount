@@ -1,57 +1,79 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { RepositoryError, WorkspaceId } from "@recount/kernel";
-import { WorkspaceMember } from "@recount/modules/workspace-member";
-import { Context, Effect, Layer, Schema } from "effect";
+import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
+import {
+  WorkspaceMember,
+  WorkspaceMemberNotFoundError,
+} from "@recount/modules/workspace-member";
+import { WorkspaceMemberRepository } from "@recount/modules/workspace-member/composition";
+import { and, eq } from "drizzle-orm";
+import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
-interface WorkspaceMemberRepositoryShape {
-  readonly insert: (params: {
-    workspaceId: WorkspaceId;
-    workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember, RepositoryError.Unexpected>;
-}
-
-export class WorkspaceMemberRepository extends Context.Service<
+export const WorkspaceMemberRepositoryLayer = Layer.effect(
   WorkspaceMemberRepository,
-  WorkspaceMemberRepositoryShape
->()("@recount/workspace-member/WorkspaceMemberRepository") {
-  static readonly layer = Layer.effect(
-    WorkspaceMemberRepository,
-    Effect.gen(function* () {
-      const database = yield* Database;
+  Effect.gen(function* () {
+    const database = yield* Database;
+    const actor = yield* WorkspaceActor;
 
-      const insertWorkspaceMember = SqlSchema.findOne({
-        Request: Schema.Struct({
-          workspaceId: WorkspaceId,
-          workspaceMember: WorkspaceMember,
-        }),
-        Result: WorkspaceMember,
-        execute: ({ workspaceId, workspaceMember }) =>
-          database.drizzle
-            .insert(workspaceMembersTable)
-            .values({
-              ...workspaceMember,
-              workspaceId,
-            })
-            .onConflictDoNothing({ target: workspaceMembersTable.id })
-            .returning()
-            .execute(),
-      });
+    const get = SqlSchema.findOne({
+      Request: WorkspaceMemberId,
+      Result: WorkspaceMember,
+      execute: (id) =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, actor.workspaceId),
+              eq(workspaceMembersTable.id, id)
+            )
+          )
+          .limit(1)
+          .for("update")
+          .execute(),
+    });
 
-      return WorkspaceMemberRepository.of({
-        insert: Effect.fn("WorkspaceMemberRepository.insert")(
-          function* (params) {
-            return yield* insertWorkspaceMember(params).pipe(
-              mapFindOneErrors({
-                onEmptyResult: (e) =>
-                  new RepositoryError.Unexpected({ cause: e }),
-              })
-            );
-          }
-        ),
-      });
-    })
-  );
-}
+    const update = SqlSchema.findOne({
+      Request: Schema.Struct({
+        id: WorkspaceMemberId,
+        username: WorkspaceMember.fields.username,
+      }),
+      Result: WorkspaceMember,
+      execute: ({ id, username }) =>
+        database.drizzle
+          .update(workspaceMembersTable)
+          .set({ username })
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, actor.workspaceId),
+              eq(workspaceMembersTable.id, id)
+            )
+          )
+          .returning()
+          .execute(),
+    });
+
+    return WorkspaceMemberRepository.of({
+      get: Effect.fn("WorkspaceMemberRepository.get")(function* (id) {
+        return yield* get(id).pipe(
+          mapFindOneErrors({
+            onEmptyResult: () =>
+              new WorkspaceMemberNotFoundError({ workspaceMemberId: id }),
+          })
+        );
+      }),
+      update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
+        return yield* update(member).pipe(
+          mapFindOneErrors({
+            onEmptyResult: () =>
+              new WorkspaceMemberNotFoundError({
+                workspaceMemberId: member.id,
+              }),
+          })
+        );
+      }),
+    });
+  })
+);
