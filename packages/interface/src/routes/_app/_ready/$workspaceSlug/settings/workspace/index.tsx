@@ -1,18 +1,20 @@
+import { Slug } from "@recount/kernel";
 import { Workspace } from "@recount/modules/workspace";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@recount/ui/input-group";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
-import { AtomRegistry } from "effect/reactivity";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
-import {
-  listWorkspacesQuery,
-  updateWorkspaceMutation,
-} from "#atoms/workspaces.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { updateWorkspaceMutation } from "#atoms/workspaces.ts";
+import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#lib/services/runtime.ts";
@@ -32,6 +34,7 @@ export const Route = createFileRoute(
 
 const UpdateWorkspaceSchema = Schema.Struct({
   name: Workspace.fields.name,
+  slug: Slug,
 });
 
 function RouteComponent() {
@@ -45,6 +48,7 @@ function RouteComponent() {
 
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
     name: workspace.name,
+    slug: workspace.slug,
   };
 
   const form = useAppForm({
@@ -55,7 +59,8 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      // You cannot update slug yet
+      const { slug: _slug, ...input } = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
@@ -63,28 +68,14 @@ function RouteComponent() {
         payload: input,
       });
 
-      await Exit.match(exit, {
-        onSuccess: async () => {
-          try {
-            appAtomRegistry.refresh(listWorkspacesQuery);
-            await appRuntime.runPromise(
-              AtomRegistry.getResult(appAtomRegistry, listWorkspacesQuery, {
-                suspendOnWaiting: true,
-              })
-            );
-            await router.invalidate();
+      Exit.match(exit, {
+        onSuccess: () => {
+          void router.invalidate();
 
-            toastManager.add({
-              type: "success",
-              title: "Workspace updated",
-            });
-          } catch {
-            toastManager.add({
-              type: "error",
-              title: "Workspace saved, but couldn't refresh",
-              description: "Reload the page to see the updated name.",
-            });
-          }
+          toastManager.add({
+            type: "success",
+            title: "Workspace updated",
+          });
         },
         onFailure: () => {
           toastManager.add({
@@ -119,6 +110,34 @@ function RouteComponent() {
                           type: "text",
                         }}
                       />
+                    )}
+                  />
+                </SettingsGroupRow>
+                <SettingsGroupRow>
+                  <form.AppField
+                    name="slug"
+                    children={(field) => (
+                      <FormField
+                        layout="horizontal"
+                        label={{
+                          children: "Slug",
+                        }}
+                      >
+                        <InputGroup>
+                          <InputGroupAddon>
+                            <InputGroupText>recount.dev/</InputGroupText>
+                          </InputGroupAddon>
+                          <InputGroupInput
+                            disabled={true}
+                            name={field.name}
+                            value={field.state.value}
+                            onChange={(e) => {
+                              field.handleChange(e.target.value);
+                            }}
+                            onBlur={field.handleBlur}
+                          />
+                        </InputGroup>
+                      </FormField>
                     )}
                   />
                 </SettingsGroupRow>

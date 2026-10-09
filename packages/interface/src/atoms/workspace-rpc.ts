@@ -5,11 +5,12 @@ import type { Headers } from "effect/http";
 import { Atom } from "effect/reactivity";
 import type { Rpc } from "effect/rpc";
 
+import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import type { AppRpc } from "./rpc.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
 
 interface WorkspaceOptions {
-  readonly reactivityKeys?: ReadonlyArray<string>;
+  readonly reactivityKeys?: (workspaceId: WorkspaceId) => ReadonlyArray<string>;
 }
 
 /** Decodes responses and adds workspace context; mutation state remains shared. */
@@ -75,10 +76,12 @@ interface RpcMutationInput<Payload> {
 
 const workspaceRpcOptions = (
   workspaceId: WorkspaceId,
-  keys: ReadonlyArray<string> = []
+  keys: (
+    workspaceId: WorkspaceId
+  ) => ReadonlyArray<string> = workspaceReactivityKeys
 ) => ({
   headers: {
     [WORKSPACE_ID_HEADER]: workspaceId,
   },
-  reactivityKeys: [`workspace:${workspaceId}:${keys.join(":")}`],
+  reactivityKeys: keys(workspaceId),
 });

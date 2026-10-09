@@ -3,9 +3,10 @@ import { Schema } from "effect";
 
 import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
+import { timeTrackingReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery, workspaceMutation } from "./workspace-rpc.ts";
 
-const timeTrackingOptions = { reactivityKeys: ["timeTracking"] };
+const timeTrackingOptions = { reactivityKeys: timeTrackingReactivityKeys };
 
 export const startTimerMutation = workspaceMutation(
   AppRpcClient.mutation("v1/time-tracking/start-timer"),
