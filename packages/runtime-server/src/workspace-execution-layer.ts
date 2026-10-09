@@ -9,6 +9,7 @@ import { ActivityQueries } from "#modules/activity";
 import { ClientQueries } from "#modules/client";
 import { ProjectQueries } from "#modules/project";
 import { TimeTrackingQueries } from "#modules/time-tracking";
+import { WorkspaceMemberQueries } from "#modules/workspace-member";
 
 import { ActivityRepositoryLayer } from "./modules/activity/activity-repository.ts";
 import { ClientRepositoryLayer } from "./modules/client/client-repository.ts";
@@ -54,7 +55,8 @@ export const WorkspaceExecutionLayer = Layer.mergeAll(
   ActivityQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
-  TimeTrackingQueries.layer
+  TimeTrackingQueries.layer,
+  WorkspaceMemberQueries.layer
 ).pipe(Layer.provideMerge(operationsLayer));
 
 export type WorkspaceExecutionServices = Layer.Success<

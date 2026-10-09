@@ -1,0 +1,39 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AsyncResult } from "effect/reactivity";
+
+import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
+import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+
+import { SettingsContent } from "../-components/settings-content.tsx";
+import { WorkspaceMembersTable } from "./-components/workspace-members-table.tsx";
+
+export const Route = createFileRoute(
+  "/_app/_ready/$workspaceSlug/settings/members/"
+)({
+  component: RouteComponent,
+});
+
+function RouteComponent() {
+  const members = useWorkspaceAtomValue(listWorkspaceMembersQuery).pipe(
+    AsyncResult.getOrElse(() => [])
+  );
+
+  return (
+    <AppPage>
+      <AppPageContent size="container">
+        <SettingsContent title="Members">
+          {members.length === 0 ? (
+            <AppEmptyState
+              title="No workspace members"
+              description="This workspace has no members yet."
+            />
+          ) : (
+            <WorkspaceMembersTable members={members} />
+          )}
+        </SettingsContent>
+      </AppPageContent>
+    </AppPage>
+  );
+}

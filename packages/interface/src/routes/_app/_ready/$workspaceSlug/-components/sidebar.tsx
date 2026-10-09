@@ -86,6 +86,11 @@ const NAV_ITEM_GROUPS: Array<{
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/settings/workspace",
       },
+      {
+        label: "Members",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/settings/members",
+      },
     ],
   },
 ];

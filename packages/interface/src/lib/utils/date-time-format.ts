@@ -1,5 +1,9 @@
 import { DateTime, Duration, Option } from "effect";
 
+export function formatLocalDate(date: DateTime.DateTime) {
+  return DateTime.formatLocal(date, { dateStyle: "medium" });
+}
+
 export function formatLocalDateTime(timestamp: string) {
   return DateTime.make(timestamp).pipe(
     Option.map((date) =>

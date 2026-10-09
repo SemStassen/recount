@@ -1,11 +1,10 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import { RepositoryError, WorkspaceId } from "@recount/kernel";
+import { WorkspaceMember } from "@recount/modules/workspace-member";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
-import { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberRepositoryShape {
   readonly insert: (params: {

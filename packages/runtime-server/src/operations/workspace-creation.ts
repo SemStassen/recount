@@ -6,15 +6,15 @@ import {
 } from "@recount/kernel";
 import type { Workspace } from "@recount/modules/workspace";
 import { WorkspaceSlugReservedError } from "@recount/modules/workspace";
+import {
+  WorkspaceMember,
+  WorkspaceMemberUsername,
+} from "@recount/modules/workspace-member";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionRepository } from "#modules/identity";
 import { WorkspaceCreationRepository } from "#modules/workspace";
-import {
-  WorkspaceMember,
-  WorkspaceMemberRepository,
-  WorkspaceMemberUsername,
-} from "#modules/workspace-member";
+import { WorkspaceMemberRepository } from "#modules/workspace-member";
 
 const reservedWorkspaceSlugs = new Set([
   "create-workspace",
