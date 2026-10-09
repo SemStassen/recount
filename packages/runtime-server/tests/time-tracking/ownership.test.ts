@@ -1,5 +1,6 @@
-import { assert, describe, expectTypeOf, it } from "@effect/vitest";
+import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import type { Database } from "@recount/db";
+import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
 import {
   AuthorizationError,
   generateUUID,
@@ -15,10 +16,10 @@ import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-e
 import { TimeTrackingQueries } from "../../src/modules/time-tracking/time-tracking-queries.ts";
 import {
   makeWorkspaceFixture,
+  makeUserFixture,
   makeWorkspaceMemberFixture,
-  seedWorkspaceMember,
 } from "../fixtures/workspace.ts";
-import { withTestActor, workspaceTestLayer } from "../harness/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -45,10 +46,26 @@ describe("time-tracking ownership in one Workspace", () => {
   it.effect(
     "rebinds the same read to each actor without losing shared storage or extra requirements",
     () => {
-      const workspace = makeWorkspaceFixture({ role: "member" });
-      const bob = makeWorkspaceMemberFixture(workspace.workspace.id);
-      const asAlice = withTestActor(services, workspace.actor);
-      const asBob = withTestActor(services, bob.actor);
+      const workspace = makeWorkspaceFixture();
+
+      const alice = makeWorkspaceMemberFixture({
+        workspace,
+        user: makeUserFixture({ fullName: "Alice" }),
+      });
+
+      const bob = makeWorkspaceMemberFixture({
+        workspace,
+        user: makeUserFixture({ fullName: "Bob" }),
+      });
+
+      const harness = makeRuntimeTestHarness({
+        database: pgliteDatabaseLayer(),
+        workspaces: [{ workspace, members: [alice, bob] }],
+        services,
+      });
+
+      const asAlice = harness.as(alice);
+      const asBob = harness.as(bob);
 
       const read = Effect.gen(function* () {
         const queries = yield* TimeTrackingQueries;
@@ -75,8 +92,6 @@ describe("time-tracking ownership in one Workspace", () => {
       >().toEqualTypeOf<Database>();
 
       return Effect.gen(function* () {
-        yield* seedWorkspaceMember(bob);
-
         const entry = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((operations) =>
             operations.createCompletedTimeEntry({
@@ -93,25 +108,27 @@ describe("time-tracking ownership in one Workspace", () => {
         const aliceRead = read.pipe(asAlice);
 
         const expectedAlice = {
-          actor: workspace.actor,
+          actor: alice.actor,
           label: "request",
           entries: [entry],
         };
 
-        assert.deepStrictEqual(yield* aliceRead, expectedAlice);
-        assert.deepStrictEqual(
-          yield* Effect.all([aliceRead, bobRead], { concurrency: "unbounded" }),
-          [expectedAlice, { actor: bob.actor, label: "request", entries: [] }]
-        );
-        assert.deepStrictEqual(yield* bobRead, {
+        expect(yield* aliceRead).toStrictEqual(expectedAlice);
+        expect(
+          yield* Effect.all([aliceRead, bobRead], { concurrency: "unbounded" })
+        ).toStrictEqual([
+          expectedAlice,
+          { actor: bob.actor, label: "request", entries: [] },
+        ]);
+        expect(yield* bobRead).toStrictEqual({
           actor: bob.actor,
           label: "request",
           entries: [],
         });
-        assert.deepStrictEqual(yield* aliceRead, expectedAlice);
+        expect(yield* aliceRead).toStrictEqual(expectedAlice);
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
-        Effect.provide(workspaceTestLayer(workspace))
+        Effect.provide(harness.layer)
       );
     }
   );
@@ -119,19 +136,33 @@ describe("time-tracking ownership in one Workspace", () => {
   it.effect(
     "denies other Members and admins writes while letting the owning Member stop, edit, and delete",
     () => {
-      const workspace = makeWorkspaceFixture({ role: "member" });
-      const bob = makeWorkspaceMemberFixture(workspace.workspace.id);
+      const workspace = makeWorkspaceFixture();
 
-      const admin = makeWorkspaceMemberFixture(workspace.workspace.id, {
+      const alice = makeWorkspaceMemberFixture({
+        workspace,
+        user: makeUserFixture({ fullName: "Alice" }),
+      });
+
+      const bob = makeWorkspaceMemberFixture({
+        workspace,
+        user: makeUserFixture({ fullName: "Bob" }),
+      });
+
+      const admin = makeWorkspaceMemberFixture({
+        workspace,
+        user: makeUserFixture(),
         role: "admin",
       });
 
-      const asAlice = withTestActor(services, workspace.actor);
+      const harness = makeRuntimeTestHarness({
+        database: pgliteDatabaseLayer(),
+        workspaces: [{ workspace, members: [alice, bob, admin] }],
+        services,
+      });
+
+      const asAlice = harness.as(alice);
 
       return Effect.gen(function* () {
-        yield* seedWorkspaceMember(bob);
-        yield* seedWorkspaceMember(admin);
-
         const timer = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((operations) =>
             operations.startTimer({
@@ -148,21 +179,14 @@ describe("time-tracking ownership in one Workspace", () => {
           yield* Effect.gen(function* () {
             const operations = yield* TimeTrackingOperations;
             const queries = yield* TimeTrackingQueries;
-            assert.deepStrictEqual(
-              yield* queries.getActiveTimer,
-              Option.none()
-            );
-            assert.instanceOf(
-              yield* operations
-                .stopTimer(timer.id, stoppedAt)
-                .pipe(Effect.flip),
-              AuthorizationError
-            );
-            assert.instanceOf(
-              yield* operations.deleteTimeEntry(timer.id).pipe(Effect.flip),
-              AuthorizationError
-            );
-          }).pipe(withTestActor(services, member.actor));
+            expect(yield* queries.getActiveTimer).toStrictEqual(Option.none());
+            expect(
+              yield* operations.stopTimer(timer.id, stoppedAt).pipe(Effect.flip)
+            ).toBeInstanceOf(AuthorizationError);
+            expect(
+              yield* operations.deleteTimeEntry(timer.id).pipe(Effect.flip)
+            ).toBeInstanceOf(AuthorizationError);
+          }).pipe(harness.as(member));
         }
 
         const completed = yield* TimeTrackingOperations.pipe(
@@ -172,32 +196,30 @@ describe("time-tracking ownership in one Workspace", () => {
           asAlice
         );
 
-        assert.strictEqual(completed.id, timer.id);
-        assert.strictEqual(completed.workspaceMemberId, workspace.member.id);
+        expect(completed.id).toBe(timer.id);
+        expect(completed.workspaceMemberId).toBe(alice.member.id);
 
         for (const member of [bob, admin]) {
           yield* Effect.gen(function* () {
             const operations = yield* TimeTrackingOperations;
-            assert.instanceOf(
+            expect(
               yield* operations
                 .updateCompletedTimeEntry(completed.id, {
                   stoppedAt: startedAt,
                 })
-                .pipe(Effect.flip),
-              AuthorizationError
-            );
-            assert.instanceOf(
-              yield* operations.deleteTimeEntry(completed.id).pipe(Effect.flip),
-              AuthorizationError
-            );
-          }).pipe(withTestActor(services, member.actor));
+                .pipe(Effect.flip)
+            ).toBeInstanceOf(AuthorizationError);
+            expect(
+              yield* operations.deleteTimeEntry(completed.id).pipe(Effect.flip)
+            ).toBeInstanceOf(AuthorizationError);
+          }).pipe(harness.as(member));
         }
 
         yield* Effect.gen(function* () {
           const queries = yield* TimeTrackingQueries;
           const operations = yield* TimeTrackingOperations;
-          assert.deepStrictEqual(yield* queries.listTimeEntries, [completed]);
-          assert.deepStrictEqual(yield* queries.getActiveTimer, Option.none());
+          expect(yield* queries.listTimeEntries).toStrictEqual([completed]);
+          expect(yield* queries.getActiveTimer).toStrictEqual(Option.none());
 
           const updated = yield* operations.updateCompletedTimeEntry(
             completed.id,
@@ -206,13 +228,13 @@ describe("time-tracking ownership in one Workspace", () => {
             }
           );
 
-          assert.strictEqual(updated.id, completed.id);
-          assert.deepStrictEqual(updated.stoppedAt, startedAt);
-          assert.deepStrictEqual(yield* queries.listTimeEntries, [updated]);
+          expect(updated.id).toBe(completed.id);
+          expect(updated.stoppedAt).toStrictEqual(startedAt);
+          expect(yield* queries.listTimeEntries).toStrictEqual([updated]);
           yield* operations.deleteTimeEntry(completed.id);
-          assert.deepStrictEqual(yield* queries.listTimeEntries, []);
+          expect(yield* queries.listTimeEntries).toStrictEqual([]);
         }).pipe(asAlice);
-      }).pipe(Effect.provide(workspaceTestLayer(workspace)));
+      }).pipe(Effect.provide(harness.layer));
     }
   );
 });

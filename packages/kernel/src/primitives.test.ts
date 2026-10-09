@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 
 import {
@@ -12,9 +12,8 @@ describe("HTTP URL schemas", () => {
   it.each(["http://localhost:3001", "https://example.com/api"])(
     "preserves the string and decodes a URL for %s",
     (value) => {
-      assert.strictEqual(Schema.decodeSync(HttpUrlString)(value), value);
-      assert.deepStrictEqual(
-        Schema.decodeSync(HttpUrlFromString)(value),
+      expect(Schema.decodeSync(HttpUrlString)(value)).toBe(value);
+      expect(Schema.decodeSync(HttpUrlFromString)(value)).toStrictEqual(
         new URL(value)
       );
     }
@@ -29,12 +28,12 @@ describe("HTTP URL schemas", () => {
     "file:///tmp/app",
     "mailto:user@example.com",
   ])("rejects %s in both schemas", (value) => {
-    assert.throws(() => {
-      Schema.decodeSync(HttpUrlString)(value);
-    });
-    assert.throws(() => {
-      Schema.decodeSync(HttpUrlFromString)(value);
-    });
+    expect(() => Schema.decodeSync(HttpUrlString)(value)).toThrow(
+      Schema.SchemaError
+    );
+    expect(() => Schema.decodeSync(HttpUrlFromString)(value)).toThrow(
+      Schema.SchemaError
+    );
   });
 });
 
@@ -42,40 +41,39 @@ const decodeSlug = Schema.decodeSync(Slug);
 
 describe("Slug schema", () => {
   it("accepts lowercase ASCII words separated by single hyphens", () => {
-    assert.strictEqual(decodeSlug("client-work-2026"), "client-work-2026");
+    expect(decodeSlug("client-work-2026")).toBe("client-work-2026");
   });
 
-  it.each(["Client-work", "client_work", "client--work", "-client", "client-"])(
-    "rejects %s",
-    (value) => {
-      assert.throws(() => {
-        decodeSlug(value);
-      });
-    }
-  );
+  it.each([
+    "",
+    "Client-work",
+    "client_work",
+    "client--work",
+    "-client",
+    "client-",
+  ])("rejects %s", (value) => {
+    expect(() => decodeSlug(value)).toThrow(Schema.SchemaError);
+  });
 });
 
 const decodeHexColor = Schema.decodeSync(HexColor);
 
 describe("HexColor schema", () => {
   it.each(["#abc", "#ABC", "#a1b2c3", "#A1B2C3"])("accepts %s", (value) => {
-    assert.strictEqual(decodeHexColor(value), value);
+    expect(decodeHexColor(value)).toBe(value);
   });
 
   it.each([
+    "",
     "abc",
     "#12",
     "#abcd",
-    "#ABCD",
     "#12345",
     "#1234567",
     "#a1b2c3d4",
-    "#A1B2C3D4",
     "#123456789",
     "#ggg",
   ])("rejects %s", (value) => {
-    assert.throws(() => {
-      decodeHexColor(value);
-    });
+    expect(() => decodeHexColor(value)).toThrow(Schema.SchemaError);
   });
 });

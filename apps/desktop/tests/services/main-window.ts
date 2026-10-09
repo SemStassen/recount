@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 
 import { MainWindow } from "../../src/application/main/main-window.ts";
 
-export const mainWindowTestLayer = (
+export const mainWindowStubLayer = (
   overrides: Partial<Context.Service.Shape<typeof MainWindow>> = {}
 ) =>
   Layer.succeed(

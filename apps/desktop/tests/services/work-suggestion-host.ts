@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 
 import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/host.ts";
 
-export const workSuggestionHostTestLayer = (
+export const workSuggestionHostStubLayer = (
   overrides: Partial<Context.Service.Shape<typeof WorkSuggestionHost>> = {}
 ) =>
   Layer.succeed(

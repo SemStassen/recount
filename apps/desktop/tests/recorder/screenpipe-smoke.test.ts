@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { RecordedActivitySummary } from "@recount/interface/platform";
 import {
   Context,
@@ -95,7 +95,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
               )
           );
 
-          assert.deepNestedInclude(yield* waitForCaptureReady(), {
+          expect(yield* waitForCaptureReady()).toMatchObject({
             captureState: "ready",
           });
           yield* Effect.sleep("5 seconds");
@@ -112,17 +112,16 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             RecordedActivitySummary
           )(activity);
 
-          assert.isAbove(
+          expect(
             decodedActivity.apps.length,
-            0,
             "Expected Screenpipe to observe at least one application."
-          );
+          ).toBeGreaterThan(0);
 
           const disabled = yield* connection.setCaptureEnabled({
             enabled: false,
           });
 
-          assert.deepNestedInclude(disabled, {
+          expect(disabled).toMatchObject({
             captureEnabled: false,
             captureState: "stopped",
             historyAvailability: "unavailableWhileDisabled",
@@ -133,7 +132,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           yield* Effect.sleep("2 seconds");
           const disabledIntervalEnd = yield* DateTime.now;
           yield* connection.setCaptureEnabled({ enabled: true });
-          assert.deepNestedInclude(yield* waitForCaptureReady(), {
+          expect(yield* waitForCaptureReady()).toMatchObject({
             captureState: "ready",
           });
 
@@ -147,13 +146,13 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             RecordedActivitySummary
           )(disabledActivity);
 
-          assert.isEmpty(
+          expect(
             decodedDisabledActivity.apps,
             "Expected no activity to be recorded during the disabled interval."
-          );
+          ).toHaveLength(0);
 
           yield* recorder.kill({ forceKillAfter: "5 seconds" });
-          assert.strictEqual(yield* recorder.exitCode, 0);
+          expect(yield* recorder.exitCode).toBe(0);
         }).pipe(
           Effect.scoped,
           Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))

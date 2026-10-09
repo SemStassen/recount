@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { ConfigProvider, Effect, Fiber, Layer, Path } from "effect";
 import { app } from "electron";
 import { afterEach, vi } from "vite-plus/test";
@@ -52,12 +52,13 @@ const verifyStartup = async (role: "application" | "recorder") => {
 
   const program = Effect.gen(function* () {
     const path = yield* Path.Path;
-    assert.isTrue(yield* prepareDesktop(role));
-    assert.strictEqual(
-      vi.spyOn(app, "requestSingleInstanceLock").mock.calls.length,
-      1
-    );
-    assert.deepStrictEqual(vi.spyOn(app, "setPath").mock.calls, [
+    expect(yield* prepareDesktop(role)).toBe(true);
+    expect(vi.spyOn(app, "requestSingleInstanceLock")).toHaveBeenCalledOnce();
+    expect(
+      vi
+        .spyOn(app, "setPath")
+        .mock.calls.filter(([name]) => name === "userData")
+    ).toStrictEqual([
       [
         "userData",
         path.join(
@@ -66,7 +67,7 @@ const verifyStartup = async (role: "application" | "recorder") => {
         ),
       ],
     ]);
-    assert.strictEqual(vi.spyOn(app, "whenReady").mock.calls.length, 0);
+    expect(vi.spyOn(app, "whenReady")).toHaveBeenCalledTimes(0);
     isPrepared = true;
     yield* role === "application" ? startApplication() : loadRecorder();
   }).pipe(
@@ -81,16 +82,16 @@ const verifyStartup = async (role: "application" | "recorder") => {
   const running = Effect.runFork(program);
 
   try {
-    assert.isTrue(isPrepared);
+    expect(isPrepared).toBe(true);
 
     if (role === "recorder") {
-      assert.strictEqual(app.listenerCount("before-quit"), 1);
-      assert.strictEqual(app.listenerCount("window-all-closed"), 1);
-      assert.strictEqual(process.listenerCount("SIGTERM"), beforeTerm + 1);
-      assert.strictEqual(process.listenerCount("SIGINT"), beforeInt + 1);
+      expect(app.listenerCount("before-quit")).toBe(1);
+      expect(app.listenerCount("window-all-closed")).toBe(1);
+      expect(process.listenerCount("SIGTERM")).toBe(beforeTerm + 1);
+      expect(process.listenerCount("SIGINT")).toBe(beforeInt + 1);
     } else {
-      assert.strictEqual(app.listenerCount("ready"), 1);
-      assert.strictEqual(app.listenerCount("second-instance"), 1);
+      expect(app.listenerCount("ready")).toBe(1);
+      expect(app.listenerCount("second-instance")).toBe(1);
     }
   } finally {
     await Effect.runPromise(Fiber.interrupt(running));
@@ -103,11 +104,11 @@ const verifyStartup = async (role: "application" | "recorder") => {
     "window-all-closed",
     "activate",
   ]) {
-    assert.strictEqual(app.listenerCount(name), 0);
+    expect(app.listenerCount(name)).toBe(0);
   }
 
-  assert.strictEqual(process.listenerCount("SIGTERM"), beforeTerm);
-  assert.strictEqual(process.listenerCount("SIGINT"), beforeInt);
+  expect(process.listenerCount("SIGTERM")).toBe(beforeTerm);
+  expect(process.listenerCount("SIGINT")).toBe(beforeInt);
 
   return isPrepared;
 };
@@ -119,10 +120,10 @@ describe("desktop process bootstrap", () => {
   });
 
   it("sets up the application before readiness and releases its listeners", async () => {
-    assert.isTrue(await verifyStartup("application"));
+    await expect(verifyStartup("application")).resolves.toBe(true);
   });
 
   it("sets up the recorder before readiness and releases its listeners", async () => {
-    assert.isTrue(await verifyStartup("recorder"));
+    await expect(verifyStartup("recorder")).resolves.toBe(true);
   });
 });

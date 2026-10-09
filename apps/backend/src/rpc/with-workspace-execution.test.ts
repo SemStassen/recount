@@ -1,3 +1,4 @@
+import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
 import { WorkspaceActor } from "@recount/kernel";
 import {
   Client,
@@ -7,10 +8,14 @@ import {
 } from "@recount/modules/client";
 import { Encryption } from "@recount/runtime-server/encryption";
 import { ClientQueries } from "@recount/runtime-server/modules/client";
-import { makeWorkspaceFixture } from "@recount/runtime-server/tests/fixtures/workspace";
-import { workspaceTestLayer } from "@recount/runtime-server/tests/harness/workspace";
+import {
+  makeUserFixture,
+  makeWorkspaceFixture,
+  makeWorkspaceMemberFixture,
+} from "@recount/runtime-server/tests/fixtures/workspace";
+import { makeRuntimeTestHarness } from "@recount/runtime-server/tests/harness/runtime";
 import { Context, Effect, Layer } from "effect";
-import { assert, describe, expectTypeOf, it } from "vite-plus/test";
+import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
@@ -52,11 +57,31 @@ describe(withWorkspaceExecution, () => {
   it("binds reused handlers to each request's actor and preserves extra dependencies", async () => {
     const firstWorkspace = makeWorkspaceFixture({ name: "First" });
     const secondWorkspace = makeWorkspaceFixture({ name: "Second" });
+    const user = makeUserFixture();
+
+    const firstMember = makeWorkspaceMemberFixture({
+      workspace: firstWorkspace,
+      user,
+    });
+
+    const secondMember = makeWorkspaceMemberFixture({
+      workspace: secondWorkspace,
+      user,
+    });
+
+    const harness = makeRuntimeTestHarness({
+      database: pgliteDatabaseLayer(),
+      workspaces: [
+        { workspace: firstWorkspace, members: [firstMember] },
+        { workspace: secondWorkspace, members: [secondMember] },
+      ],
+      services: Layer.empty,
+    });
 
     await Effect.runPromise(
       Effect.gen(function* () {
-        const first = firstWorkspace.actor;
-        const second = secondWorkspace.actor;
+        const first = firstMember.actor;
+        const second = secondMember.actor;
 
         const firstClient = yield* createClient("First client").pipe(
           Effect.provideService(WorkspaceActor, first)
@@ -92,23 +117,16 @@ describe(withWorkspaceExecution, () => {
           clients: [secondClient],
         };
 
-        assert.deepStrictEqual(yield* firstRead, firstResult);
-        assert.deepStrictEqual(yield* secondRead, secondResult);
-        assert.deepStrictEqual(yield* firstRead, firstResult);
+        expect(yield* firstRead).toStrictEqual(firstResult);
+        expect(yield* secondRead).toStrictEqual(secondResult);
+        expect(yield* firstRead).toStrictEqual(firstResult);
 
         const concurrentReads = yield* Effect.all([firstRead, secondRead], {
           concurrency: "unbounded",
         });
 
-        assert.deepStrictEqual(concurrentReads, [firstResult, secondResult]);
-      }).pipe(
-        Effect.provide(
-          Layer.merge(
-            workspaceTestLayer(firstWorkspace, secondWorkspace),
-            encryptionLayer
-          )
-        )
-      )
+        expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
+      }).pipe(Effect.provide(Layer.merge(harness.layer, encryptionLayer)))
     );
   });
 });

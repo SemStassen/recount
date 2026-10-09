@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import type { RecordedActivitySummary } from "@recount/interface/platform";
 import type { Schema } from "effect";
 import { Effect, Layer } from "effect";
@@ -6,6 +6,7 @@ import { FetchHttpClient } from "effect/http";
 
 import { ScreenpipeClient } from "../../src/recorder/screenpipe/client.ts";
 import type { paths } from "../../src/recorder/screenpipe/generated/api.gen.ts";
+import { evidenceLimits } from "../../src/recorder/screenpipe/recorded-activity-evidence.ts";
 import {
   recordedActivityQuery,
   encodedRecordedActivityQuery,
@@ -31,21 +32,20 @@ describe(ScreenpipeClient, () => {
       Effect.gen(function* () {
         const start = Date.parse("2026-10-02T08:00:00Z");
         const end = start + 3 * 86_400_000;
+        const total = evidenceLimits.pageSize + 1;
         const offsets: Array<number> = [];
 
         const layer = clientLayer(async (input) => {
           const url = new URL(input instanceof Request ? input.url : input);
-          assert.strictEqual(
-            url.searchParams.get("start_time"),
+          expect(url.searchParams.get("start_time")).toBe(
             new Date(start).toISOString()
           );
-          assert.strictEqual(
-            url.searchParams.get("end_time"),
+          expect(url.searchParams.get("end_time")).toBe(
             new Date(end).toISOString()
           );
           const offset = Number(url.searchParams.get("offset"));
           offsets.push(offset);
-          const size = offset === 0 ? 500 : 1;
+          const size = Math.min(evidenceLimits.pageSize, total - offset);
 
           return await Promise.resolve(
             Response.json({
@@ -64,7 +64,7 @@ describe(ScreenpipeClient, () => {
                   device_name: "display-1",
                 },
               })),
-              pagination: { offset, limit: 500, total: 501 },
+              pagination: { offset, limit: evidenceLimits.pageSize, total },
             })
           );
         });
@@ -76,8 +76,14 @@ describe(ScreenpipeClient, () => {
           Effect.provide(layer)
         );
 
-        assert.strictEqual(result.observations.length, 501);
-        assert.deepStrictEqual(offsets, [0, 500, 0, 500]);
+        expect(result.observations).toHaveLength(total);
+        // Both complete reads must visit the second page to verify stability.
+        expect(offsets).toStrictEqual([
+          0,
+          evidenceLimits.pageSize,
+          0,
+          evidenceLimits.pageSize,
+        ]);
       })
   );
   it.effect(
@@ -118,8 +124,8 @@ describe(ScreenpipeClient, () => {
                       ],
                 pagination: {
                   offset: 0,
-                  limit: 500,
-                  total: scenario === "limit" ? 100_001 : 1,
+                  limit: evidenceLimits.pageSize,
+                  total: scenario === "limit" ? evidenceLimits.records + 1 : 1,
                 },
               })
             );
@@ -133,14 +139,10 @@ describe(ScreenpipeClient, () => {
             Effect.flip
           );
 
-          assert.strictEqual(
-            error._tag,
-            "desktop/RecordedActivityEvidenceError"
-          );
+          expect(error._tag).toBe("desktop/RecordedActivityEvidenceError");
 
           if ("reason" in error) {
-            assert.strictEqual(
-              error.reason,
+            expect(error.reason).toBe(
               {
                 changed: "evidenceChanged",
                 limit: "limitExceeded",
@@ -162,10 +164,10 @@ describe(ScreenpipeClient, () => {
         const layer = clientLayer(async (input) => {
           calls += 1;
           const url = new URL(input instanceof Request ? input.url : input);
-          assert.strictEqual(url.pathname, "/search");
-          assert.strictEqual(url.searchParams.get("include_cloud"), "false");
-          assert.strictEqual(url.searchParams.get("include_frames"), "false");
-          assert.strictEqual(url.searchParams.get("content_type"), "ocr");
+          expect(url.pathname).toBe("/search");
+          expect(url.searchParams.get("include_cloud")).toBe("false");
+          expect(url.searchParams.get("include_frames")).toBe("false");
+          expect(url.searchParams.get("content_type")).toBe("ocr");
 
           return await Promise.resolve(
             Response.json({
@@ -182,7 +184,11 @@ describe(ScreenpipeClient, () => {
                   device_name: "display-1",
                 },
               })),
-              pagination: { offset: 0, limit: 500, total: 2 },
+              pagination: {
+                offset: 0,
+                limit: evidenceLimits.pageSize,
+                total: 2,
+              },
             })
           );
         });
@@ -194,11 +200,10 @@ describe(ScreenpipeClient, () => {
           Effect.provide(layer)
         );
 
-        assert.strictEqual(calls, 2);
-        assert.deepStrictEqual(
-          result.observations.map((e) => e.timestamp),
-          [start]
-        );
+        expect(calls).toBe(2);
+        expect(result.observations.map((e) => e.timestamp)).toStrictEqual([
+          start,
+        ]);
       })
   );
 
@@ -211,7 +216,7 @@ describe(ScreenpipeClient, () => {
       health.pipe(Effect.provide(layer), Effect.flip)
     );
 
-    assert.strictEqual(error._tag, "desktop/ScreenpipeError");
+    expect(error._tag).toBe("desktop/ScreenpipeError");
   });
 });
 
@@ -333,7 +338,7 @@ describe("activity summary responses", () => {
       querySummary({ ...validSummary, total_frames: "120" }).pipe(Effect.flip)
     );
 
-    assert.strictEqual(error._tag, "desktop/ScreenpipeError");
+    expect(error._tag).toBe("desktop/ScreenpipeError");
   });
 
   it("accepts nullable optional collections", async () => {
@@ -345,7 +350,7 @@ describe("activity summary responses", () => {
       })
     );
 
-    assert.deepStrictEqual(summary, expectedSummary);
+    expect(summary).toStrictEqual(expectedSummary);
   });
 
   it("authenticates bounded summary requests and returns only approved screen activity fields", async () => {
@@ -353,8 +358,7 @@ describe("activity summary responses", () => {
 
     const layer = clientLayer(async (input, init) => {
       requestedUrl = input instanceof Request ? input.url : String(input);
-      assert.strictEqual(
-        new Headers(init?.headers).get("Authorization"),
+      expect(new Headers(init?.headers).get("Authorization")).toBe(
         "Bearer test-screenpipe-key"
       );
 
@@ -370,11 +374,11 @@ describe("activity summary responses", () => {
       )
     );
 
-    assert.deepStrictEqual(summary, expectedSummary);
+    expect(summary).toStrictEqual(expectedSummary);
     assert.ok(requestedUrl !== undefined);
     const url = new URL(requestedUrl);
-    assert.strictEqual(url.pathname, "/activity-summary");
-    assert.deepStrictEqual(Object.fromEntries(url.searchParams), {
+    expect(url.pathname).toBe("/activity-summary");
+    expect(Object.fromEntries(url.searchParams)).toStrictEqual({
       start_time: encodedRecordedActivityQuery.start,
       end_time: encodedRecordedActivityQuery.end,
       include_guidance: "false",

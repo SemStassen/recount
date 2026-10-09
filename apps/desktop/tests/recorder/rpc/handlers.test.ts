@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { RecordedActivityHistoryUnavailableError } from "@recount/interface/platform";
 import { Effect, Layer } from "effect";
 import type { Schema } from "effect";
@@ -7,10 +7,10 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import { RecorderError } from "../../../src/recorder/errors.ts";
 import { recordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
 import {
-  makeRecorderRpcHarness,
-  recorderRpcTestLayer,
+  acquireRecorderRpcHarness,
+  recorderRpcDependenciesLayer,
 } from "../../harness/recorder-rpc.ts";
-import { RecorderTest } from "../../services/recorder.ts";
+import { RecorderSpy } from "../../services/recorder.ts";
 
 const status = {
   captureEnabled: false,
@@ -19,9 +19,9 @@ const status = {
 } as const;
 
 const setup = Effect.gen(function* () {
-  const harness = yield* makeRecorderRpcHarness();
-  const { descriptor, url } = yield* harness.startServer;
-  const recorder = yield* RecorderTest;
+  const harness = yield* acquireRecorderRpcHarness();
+  const { descriptor, url } = yield* harness.startServer();
+  const recorder = yield* RecorderSpy;
 
   const http = yield* HttpClient.HttpClient;
 
@@ -56,8 +56,8 @@ const setup = Effect.gen(function* () {
 });
 
 const dependencies = Layer.merge(
-  recorderRpcTestLayer,
-  RecorderTest.layer({
+  recorderRpcDependenciesLayer,
+  RecorderSpy.layer({
     getCaptureStatus: Effect.succeed(status),
     setCaptureEnabled: () => Effect.succeed(status),
     getRecordedActivitySummary: () =>
@@ -71,11 +71,11 @@ describe("recorder Effect RPC", () => {
   it.effect("authenticates HTTP before accepting RPC messages", () =>
     Effect.gen(function* () {
       const { request, token } = yield* setup;
-      assert.strictEqual((yield* request("")).status, 401);
-      assert.strictEqual((yield* request("user-session-token")).status, 401);
+      expect((yield* request("")).status).toBe(401);
+      expect((yield* request("user-session-token")).status).toBe(401);
       const valid = yield* request(token);
-      assert.strictEqual(valid.status, 200);
-      assert.include(yield* valid.text, '"captureState":"stopped"');
+      expect(valid.status).toBe(200);
+      expect(yield* valid.text).toContain('"captureState":"stopped"');
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 
@@ -88,8 +88,8 @@ describe("recorder Effect RPC", () => {
       });
 
       const body = yield* response.text;
-      assert.include(body, '"Failure"');
-      assert.strictEqual(yield* mutations, 0);
+      expect(body).toContain('"Failure"');
+      expect(yield* mutations).toBe(0);
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 
@@ -98,31 +98,28 @@ describe("recorder Effect RPC", () => {
     () =>
       Effect.gen(function* () {
         const { http, url, request, token, mutations } = yield* setup;
-        assert.strictEqual((yield* http.get(`${url}/rpc`)).status, 404);
-        assert.strictEqual((yield* http.post(`${url}/missing`)).status, 404);
+        expect((yield* http.get(`${url}/rpc`)).status).toBe(404);
+        expect((yield* http.post(`${url}/missing`)).status).toBe(404);
 
         const oversized = {
           enabled: true,
           extra: "x".repeat(1024 * 1024),
         };
 
-        assert.strictEqual(
-          (yield* request(token, "setCaptureEnabled", oversized)).status,
-          413
-        );
-        assert.strictEqual(
-          (yield* request("wrong-token", "setCaptureEnabled", oversized))
-            .status,
-          401
-        );
-        assert.strictEqual(yield* mutations, 0);
+        expect(
+          (yield* request(token, "setCaptureEnabled", oversized)).status
+        ).toBe(413);
+        expect(
+          (yield* request("wrong-token", "setCaptureEnabled", oversized)).status
+        ).toBe(401);
+        expect(yield* mutations).toBe(0);
       }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 
   it.effect("decodes typed successes and domain errors in the client", () =>
     Effect.gen(function* () {
       const { client } = yield* setup;
-      assert.deepStrictEqual(yield* client.getCaptureStatus(), status);
+      expect(yield* client.getCaptureStatus()).toStrictEqual(status);
 
       const error = yield* client
         .getRecordedActivitySummary({
@@ -130,7 +127,7 @@ describe("recorder Effect RPC", () => {
         })
         .pipe(Effect.flip);
 
-      assert.instanceOf(error, RecordedActivityHistoryUnavailableError);
+      expect(error).toBeInstanceOf(RecordedActivityHistoryUnavailableError);
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 });

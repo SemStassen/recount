@@ -1,5 +1,5 @@
 import { NodePath } from "@effect/platform-node";
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import type { WebContents } from "electron";
 import { afterEach, vi } from "vite-plus/test";
@@ -68,10 +68,13 @@ describe(MainWindow, () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "http://localhost:3001/");
 
     await withWindow(async () => {
-      const navigate = mocks.window.webContents.on.mock.calls[0]?.[1];
+      const navigate = mocks.window.webContents.on.mock.calls.find(
+        ([event]) => event === "will-navigate"
+      )?.[1];
+
       const preventDefault = vi.fn<() => void>();
 
-      assert.isDefined(navigate);
+      expect(navigate).toBeDefined();
 
       for (let reload = 0; reload < 3; reload += 1) {
         navigate?.(
@@ -81,16 +84,16 @@ describe(MainWindow, () => {
       }
 
       navigate?.({ preventDefault }, "http://localhost:3001/another-route");
-      assert.strictEqual(preventDefault.mock.calls.length, 0);
-      assert.strictEqual(mocks.openExternal.mock.calls.length, 0);
+      expect(preventDefault).toHaveBeenCalledTimes(0);
+      expect(mocks.openExternal).toHaveBeenCalledTimes(0);
 
       navigate?.({ preventDefault }, "https://example.com/docs");
       navigate?.({ preventDefault }, "http://localhost:3002/");
       navigate?.({ preventDefault }, "file:///bin/sh");
-      assert.strictEqual(preventDefault.mock.calls.length, 3);
+      expect(preventDefault).toHaveBeenCalledTimes(3);
 
       await vi.waitFor(() => {
-        assert.deepStrictEqual(mocks.openExternal.mock.calls, [
+        expect(mocks.openExternal.mock.calls).toStrictEqual([
           ["https://example.com/docs"],
           ["http://localhost:3002/"],
         ]);
@@ -103,18 +106,21 @@ describe(MainWindow, () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "http://localhost:3001/");
 
     await withWindow(async () => {
-      const navigate = mocks.window.webContents.on.mock.calls[0]?.[1];
+      const navigate = mocks.window.webContents.on.mock.calls.find(
+        ([event]) => event === "will-navigate"
+      )?.[1];
+
       const preventDefault = vi.fn<() => void>();
 
-      assert.isDefined(navigate);
-      assert.strictEqual(mocks.window.loadURL.mock.calls.length, 0);
-      assert.strictEqual(mocks.window.loadFile.mock.calls.length, 1);
+      expect(navigate).toBeDefined();
+      expect(mocks.window.loadURL).toHaveBeenCalledTimes(0);
+      expect(mocks.window.loadFile).toHaveBeenCalledOnce();
 
       navigate?.({ preventDefault }, "http://localhost:3001/");
-      assert.strictEqual(preventDefault.mock.calls.length, 1);
+      expect(preventDefault).toHaveBeenCalledOnce();
 
       await vi.waitFor(() => {
-        assert.deepStrictEqual(mocks.openExternal.mock.calls, [
+        expect(mocks.openExternal.mock.calls).toStrictEqual([
           ["http://localhost:3001/"],
         ]);
       });

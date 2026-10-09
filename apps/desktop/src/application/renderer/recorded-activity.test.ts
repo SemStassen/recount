@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import {
   RecordedActivityFailedError,
   ScreenRecordingPermissionRequiredError,
@@ -39,11 +39,8 @@ describe("application recorded-activity adapter", () => {
       applicationRecordedActivity.getCaptureStatus
     );
 
-    assert.strictEqual(exit._tag, "Failure");
-
-    if (Exit.isFailure(exit)) {
-      assert.strictEqual(Cause.hasDies(exit.cause), true);
-    }
+    assert.ok(Exit.isFailure(exit));
+    expect(Cause.hasDies(exit.cause)).toBe(true);
   });
 
   it("maps malformed replies to an expected failure", async () => {
@@ -57,7 +54,7 @@ describe("application recorded-activity adapter", () => {
       applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
-    assert.instanceOf(error, RecordedActivityFailedError);
+    expect(error).toBeInstanceOf(RecordedActivityFailedError);
   });
 
   it("maps mutation-only errors in a status reply to an expected failure", async () => {
@@ -67,7 +64,7 @@ describe("application recorded-activity adapter", () => {
       applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
-    assert.instanceOf(error, RecordedActivityFailedError);
+    expect(error).toBeInstanceOf(RecordedActivityFailedError);
   });
 
   it("decodes expected errors from the wire", async () => {
@@ -77,10 +74,7 @@ describe("application recorded-activity adapter", () => {
       applicationRecordedActivity.setCaptureEnabled(true).pipe(Effect.flip)
     );
 
-    assert.strictEqual(
-      error._tag,
-      "platform/ScreenRecordingPermissionRequiredError"
-    );
+    expect(error._tag).toBe("platform/ScreenRecordingPermissionRequiredError");
   });
 
   it("maps transport rejection to a generic expected failure", async () => {
@@ -98,6 +92,6 @@ describe("application recorded-activity adapter", () => {
       applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
-    assert.strictEqual(error._tag, "platform/RecordedActivityFailedError");
+    expect(error._tag).toBe("platform/RecordedActivityFailedError");
   });
 });

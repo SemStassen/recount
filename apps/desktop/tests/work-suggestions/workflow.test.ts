@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/interface/platform";
 import { Effect, Fiber, Deferred, Schema } from "effect";
 
@@ -73,10 +73,9 @@ describe("local interval to suggestions", () => {
       })
     );
 
-    assert.deepStrictEqual(
-      compacted.samples.map((sample: ReadonlyArray<unknown>) => sample[0]),
-      [0, 60, 120]
-    );
+    expect(
+      compacted.samples.map((sample: ReadonlyArray<unknown>) => sample[0])
+    ).toStrictEqual([0, 60, 120]);
   });
 
   it.effect(
@@ -96,10 +95,9 @@ describe("local interval to suggestions", () => {
           ),
         ]);
 
-        assert.deepStrictEqual(
-          result.suggestions.map((s) => [s.start, s.end]),
-          [[start, start + 20.5 * 60_000]]
-        );
+        expect(result.suggestions.map((s) => [s.start, s.end])).toStrictEqual([
+          [start, start + 20.5 * 60_000],
+        ]);
       })
   );
 
@@ -113,10 +111,9 @@ describe("local interval to suggestions", () => {
           )
         );
 
-        assert.deepStrictEqual(
-          result.suggestions.map((s) => [s.start, s.end]),
-          [[start, start + 10 * 60_000]]
-        );
+        expect(result.suggestions.map((s) => [s.start, s.end])).toStrictEqual([
+          [start, start + 10 * 60_000],
+        ]);
       })
   );
 
@@ -134,13 +131,10 @@ describe("local interval to suggestions", () => {
           })
       );
 
-      assert.deepStrictEqual(
-        result.suggestions.map((s) => [s.start, s.end]),
-        [
-          [start, start + 29 * 60_000],
-          [start + 30 * 60_000, start + 59 * 60_000],
-        ]
-      );
+      expect(result.suggestions.map((s) => [s.start, s.end])).toStrictEqual([
+        [start, start + 29 * 60_000],
+        [start + 30 * 60_000, start + 59 * 60_000],
+      ]);
     })
   );
 
@@ -163,34 +157,35 @@ describe("local interval to suggestions", () => {
               })
           );
 
-          assert.deepStrictEqual(
-            result.suggestions.map((s) => [s.start, s.end]),
+          expect(result.suggestions.map((s) => [s.start, s.end])).toStrictEqual(
             [[start, start + 149 * 60_000]]
           );
-          assert.strictEqual(result.suggestions[0]?.evidence.length, 150);
+          expect(result.suggestions[0]?.evidence).toHaveLength(150);
         }
       })
   );
 
-  it.effect("leaves chunks shorter than ten minutes unassigned", () =>
-    Effect.gen(function* () {
-      const result = yield* generate(
-        [...Array.from({ length: 10 }, (_, minute) => minute), 9.99].map(
-          (minute) => observation(minute)
-        ),
-        (candidate) =>
-          Effect.succeed({
-            candidateId: candidate.id,
-            projectId: "project-1",
-            activityId: null,
-          })
-      );
+  it.effect(
+    "omits chunks shorter than ten minutes and reports them as gaps",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* generate(
+          [...Array.from({ length: 10 }, (_, minute) => minute), 9.99].map(
+            (minute) => observation(minute)
+          ),
+          (candidate) =>
+            Effect.succeed({
+              candidateId: candidate.id,
+              projectId: "project-1",
+              activityId: null,
+            })
+        );
 
-      assert.isEmpty(result.suggestions);
-      assert.deepStrictEqual(result.gaps, [
-        { start: request.start, end: request.end },
-      ]);
-    })
+        expect(result.suggestions).toHaveLength(0);
+        expect(result.gaps).toStrictEqual([
+          { start: request.start, end: request.end },
+        ]);
+      })
   );
 
   it.effect(
@@ -230,7 +225,7 @@ describe("local interval to suggestions", () => {
 
         yield* Deferred.await(entered);
         const progress = yield* host.progress(request.runId);
-        assert.strictEqual(progress.phase, "classifying");
+        expect(progress.phase).toBe("classifying");
         yield* handlers["workSuggestions:cancel"]({ runId: request.runId });
 
         const error = yield* Fiber.join(response).pipe(
@@ -240,11 +235,10 @@ describe("local interval to suggestions", () => {
           Effect.flip
         );
 
-        assert.deepStrictEqual(
-          error,
+        expect(error).toStrictEqual(
           new WorkSuggestionError({ reason: "cancelled" })
         );
-        assert.isTrue(hasCleanedUp);
+        expect(hasCleanedUp).toBe(true);
       })
   );
   it.effect(
@@ -275,8 +269,8 @@ describe("local interval to suggestions", () => {
               )
           );
 
-          assert.isEmpty(result.suggestions);
-          assert.deepStrictEqual(result.gaps, [
+          expect(result.suggestions).toHaveLength(0);
+          expect(result.gaps).toStrictEqual([
             { start: request.start, end: request.end },
           ]);
         }
@@ -290,7 +284,7 @@ describe("local interval to suggestions", () => {
           Effect.fail(new WorkSuggestionError({ reason: "limitExceeded" }))
         ).pipe(Effect.flip);
 
-        assert.strictEqual(error.reason, "limitExceeded");
+        expect(error.reason).toBe("limitExceeded");
       })
   );
   it.effect(
@@ -317,15 +311,11 @@ describe("local interval to suggestions", () => {
             })
         );
 
-        assert.deepStrictEqual(
-          result.suggestions.map((s) => [s.start, s.end]),
-          [
-            [start, start + 10 * 60_000],
-            [start + 30 * 60_000, start + 40 * 60_000],
-          ]
-        );
-        assert.deepStrictEqual(
-          result.suggestions[0]?.evidence.map((e) => e.id),
+        expect(result.suggestions.map((s) => [s.start, s.end])).toStrictEqual([
+          [start, start + 10 * 60_000],
+          [start + 30 * 60_000, start + 40 * 60_000],
+        ]);
+        expect(result.suggestions[0]?.evidence.map((e) => e.id)).toStrictEqual(
           Array.from({ length: 11 }, (_, minute) => String(minute))
         );
       })
@@ -358,18 +348,15 @@ describe("local interval to suggestions", () => {
             })
         );
 
-        assert.deepStrictEqual(
-          result.suggestions.map((s) => [s.start, s.end]),
-          [
-            [start, start + 10 * 60_000],
-            [start + 11 * 60_000, start + 21 * 60_000],
-          ]
-        );
-        assert.isFalse(
+        expect(result.suggestions.map((s) => [s.start, s.end])).toStrictEqual([
+          [start, start + 10 * 60_000],
+          [start + 11 * 60_000, start + 21 * 60_000],
+        ]);
+        expect(
           result.suggestions.some((s) =>
             s.evidence.some((e) => e.id === "background" || e.id === "22")
           )
-        );
+        ).toBe(false);
       })
   );
   it.effect(
@@ -386,7 +373,7 @@ describe("local interval to suggestions", () => {
             Effect.succeed(output)
           ).pipe(Effect.flip);
 
-          assert.strictEqual(error.reason, "invalidResult");
+          expect(error.reason).toBe("invalidResult");
         }
       })
   );
@@ -418,25 +405,23 @@ describe("local interval to suggestions", () => {
           intervalRequest
         );
 
-        assert.deepStrictEqual(
+        expect(
           result.suggestions.map((s) => [
             s.start,
             s.end,
             s.projectId,
             s.activityId,
-          ]),
-          [
-            [start, start + 10 * 60_000, "project-1", null],
-            [start + 2880 * 60_000, start + 2890 * 60_000, "project-1", null],
-          ]
-        );
-        assert.strictEqual(classified.length, 2);
-        assert.strictEqual(result.end, intervalRequest.end);
-        assert.deepStrictEqual(
-          result.suggestions[0]?.evidence.map((e) => e.id),
+          ])
+        ).toStrictEqual([
+          [start, start + 10 * 60_000, "project-1", null],
+          [start + 2880 * 60_000, start + 2890 * 60_000, "project-1", null],
+        ]);
+        expect(classified).toHaveLength(2);
+        expect(result.end).toBe(intervalRequest.end);
+        expect(result.suggestions[0]?.evidence.map((e) => e.id)).toStrictEqual(
           Array.from({ length: 11 }, (_, minute) => String(minute))
         );
-        assert.isAbove(result.gaps.length, 0);
+        expect(result.gaps.length).toBeGreaterThan(0);
       })
   );
 });

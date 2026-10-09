@@ -1,9 +1,9 @@
-import { assert, it } from "@effect/vitest";
+import { expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { powerMonitor } from "electron";
 import { vi } from "vite-plus/test";
 
-import { RecorderTest } from "../../tests/services/recorder.ts";
+import { RecorderSpy } from "../../tests/services/recorder.ts";
 import { RecorderPowerEventsLayer } from "./power-events.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
@@ -32,7 +32,7 @@ it.live("forwards power events and releases listeners", () =>
       Effect.gen(function* () {
         yield* RecorderPowerEventsLayer.pipe(
           Layer.provide(
-            RecorderTest.layer({
+            RecorderSpy.layer({
               handlePowerEvent: (event) =>
                 Effect.sync(() => {
                   events.push(event);
@@ -48,14 +48,14 @@ it.live("forwards power events and releases listeners", () =>
 
         yield* Effect.tryPromise(async () => {
           await vi.waitFor(() => {
-            assert.deepStrictEqual(events, [...names]);
+            expect(events).toStrictEqual([...names]);
           });
         });
       })
     );
 
     for (const event of names) {
-      assert.strictEqual(powerMonitor.listenerCount(event), 0);
+      expect(powerMonitor.listenerCount(event)).toBe(0);
     }
   })
 );

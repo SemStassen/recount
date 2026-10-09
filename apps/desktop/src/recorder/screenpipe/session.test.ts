@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -23,16 +23,17 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
 
     const spawner = ChildProcessSpawner.make((command) =>
       Effect.gen(function* () {
-        assert.strictEqual(command._tag, "StandardCommand");
+        expect(command._tag).toBe("StandardCommand");
 
         if (!ChildProcess.isStandardCommand(command)) {
           return yield* Effect.die("Expected a single Screenpipe command.");
         }
 
-        assert.strictEqual(command.command, process.execPath);
+        expect(command.command).toBe(process.execPath);
         const port = command.args.at(2);
-        assert.ok(port !== undefined && Number(port) > 0);
-        assert.deepStrictEqual(command.args, [
+        expect(port).toBeDefined();
+        expect(Number(port)).toBeGreaterThan(0);
+        expect(command.args).toStrictEqual([
           "record",
           "--port",
           port,
@@ -84,16 +85,15 @@ describe("Screenpipe session", () => {
       yield* Effect.scoped(
         Effect.gen(function* () {
           const screenpipe = yield* session.acquire;
-          assert.deepStrictEqual(
+          expect(
             (yield* screenpipe.getRecordedActivitySummary(
               recordedActivityQuery
-            )).apps,
-            []
-          );
-          assert.isTrue(yield* session.child().isRunning);
+            )).apps
+          ).toStrictEqual([]);
+          expect(yield* session.child().isRunning).toBe(true);
         })
       );
-      assert.isFalse(yield* session.child().isRunning);
+      expect(yield* session.child().isRunning).toBe(false);
     }).pipe(Effect.provide(dependencies))
   );
 
@@ -118,11 +118,11 @@ describe("Screenpipe session", () => {
                 }, 5000);
               })
             );
-            assert.isFalse(
+            expect(
               hasWatchdogFired,
               "Session cleanup exceeded its grace period."
-            );
-            assert.isFalse(yield* session.child().isRunning);
+            ).toBe(false);
+            expect(yield* session.child().isRunning).toBe(false);
           }).pipe(Effect.provide(dependencies))
         );
       } finally {
@@ -138,8 +138,8 @@ describe("Screenpipe session", () => {
       Effect.gen(function* () {
         const session = yield* makeSession("unhealthy");
         const exit = yield* Effect.scoped(session.acquire).pipe(Effect.exit);
-        assert.strictEqual(exit._tag, "Failure");
-        assert.isFalse(yield* session.child().isRunning);
+        expect(exit._tag).toBe("Failure");
+        expect(yield* session.child().isRunning).toBe(false);
       }).pipe(Effect.provide(dependencies)),
     40_000
   );
@@ -148,8 +148,8 @@ describe("Screenpipe session", () => {
     Effect.gen(function* () {
       const session = yield* makeSession("exit");
       const exit = yield* Effect.scoped(session.acquire).pipe(Effect.exit);
-      assert.strictEqual(exit._tag, "Failure");
-      assert.isFalse(yield* session.child().isRunning);
+      expect(exit._tag).toBe("Failure");
+      expect(yield* session.child().isRunning).toBe(false);
     }).pipe(Effect.provide(dependencies))
   );
 });

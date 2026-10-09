@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit, Schema } from "effect";
 
 import { defineIpcContract } from "./ipc-contract.ts";
@@ -17,16 +17,16 @@ describe("IPC contract", () => {
       });
 
       const handle = noPayload.handle(() => Effect.succeed("ready"));
-      assert.strictEqual(yield* noPayload.decode(yield* handle()), "ready");
+      expect(yield* noPayload.decode(yield* handle())).toBe("ready");
 
       const payloadError = yield* handle("unexpected").pipe(Effect.flip);
-      assert.ok(Schema.isSchemaError(payloadError));
+      expect(payloadError).toBeInstanceOf(Schema.SchemaError);
 
       const replyError = yield* noPayload
         .decode("malformed reply")
         .pipe(Effect.flip);
 
-      assert.ok(Schema.isSchemaError(replyError));
+      expect(replyError).toBeInstanceOf(Schema.SchemaError);
     })
   );
 
@@ -43,7 +43,7 @@ describe("IPC contract", () => {
       const handle = operation.handle(() => Effect.die(defect));
       const exit = yield* handle().pipe(Effect.exit);
       assert.ok(Exit.isFailure(exit));
-      assert.ok(Cause.hasDies(exit.cause));
+      expect(Cause.hasDies(exit.cause)).toBe(true);
     })
   );
 });

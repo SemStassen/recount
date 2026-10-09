@@ -1,10 +1,4 @@
 import {
-  Database,
-  usersTable,
-  workspaceMembersTable,
-  workspacesTable,
-} from "@recount/db";
-import {
   generateUUID,
   UserId,
   WorkspaceActor,
@@ -12,43 +6,39 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
-import { Effect } from "effect";
 
-interface WorkspaceFixtureOptions {
-  readonly name?: string;
-  readonly slug?: string;
-  readonly role?: WorkspaceRole;
-}
+export type UserFixture = ReturnType<typeof makeUserFixture>;
 
-interface WorkspaceMemberFixtureOptions {
-  readonly fullName?: string;
-  readonly username?: string;
-  readonly role?: WorkspaceRole;
-}
-
-/** Another identity in an existing Workspace; construction does not persist it. */
-export const makeWorkspaceMemberFixture = (
-  workspaceId: WorkspaceId,
-  options: WorkspaceMemberFixtureOptions = {}
+/** Construct a User without persisting it or creating memberships. */
+export const makeUserFixture = (
+  options: {
+    readonly fullName?: string;
+  } = {}
 ) => {
-  const userId = UserId.make(generateUUID());
-  const workspaceMemberId = WorkspaceMemberId.make(generateUUID());
-  const role = options.role ?? "member";
+  const id = UserId.make(generateUUID());
 
   return {
-    actor: WorkspaceActor.of({ workspaceId, workspaceMemberId, role }),
-    user: {
-      id: userId,
-      fullName: options.fullName ?? "Test user",
-      email: `${userId}@example.test`,
-    },
-    member: {
-      id: workspaceMemberId,
-      workspaceId,
-      userId,
-      role,
-      username: options.username ?? `test-${userId}`,
-    },
+    id,
+    fullName: options.fullName ?? "Test user",
+    email: `${id}@example.test`,
+  };
+};
+
+export type WorkspaceFixture = ReturnType<typeof makeWorkspaceFixture>;
+
+/** Construct only a Workspace; people and authority are explicit. */
+export const makeWorkspaceFixture = (
+  options: {
+    readonly name?: string;
+    readonly slug?: string;
+  } = {}
+) => {
+  const id = WorkspaceId.make(generateUUID());
+
+  return {
+    id,
+    name: options.name ?? "Test workspace",
+    slug: options.slug ?? `test-${id}`,
   };
 };
 
@@ -56,45 +46,27 @@ export type WorkspaceMemberFixture = ReturnType<
   typeof makeWorkspaceMemberFixture
 >;
 
-/** A coherent identity graph; construction does not write or bind authority. */
-export const makeWorkspaceFixture = (options: WorkspaceFixtureOptions = {}) => {
-  const workspaceId = WorkspaceId.make(generateUUID());
+/** Link an existing User and Workspace; derive authority without persisting it. */
+export const makeWorkspaceMemberFixture = ({
+  workspace,
+  user,
+  role = "member",
+  username = `test-${user.id}`,
+}: {
+  readonly workspace: WorkspaceFixture;
+  readonly user: UserFixture;
+  readonly role?: WorkspaceRole;
+  readonly username?: string;
+}) => {
+  const id = WorkspaceMemberId.make(generateUUID());
 
   return {
-    ...makeWorkspaceMemberFixture(workspaceId, {
-      role: options.role ?? "owner",
+    user,
+    member: { id, workspaceId: workspace.id, userId: user.id, role, username },
+    actor: WorkspaceActor.of({
+      workspaceId: workspace.id,
+      workspaceMemberId: id,
+      role,
     }),
-    workspace: {
-      id: workspaceId,
-      name: options.name ?? "Test workspace",
-      slug: options.slug ?? `test-${workspaceId}`,
-    },
   };
 };
-
-export type WorkspaceFixture = ReturnType<typeof makeWorkspaceFixture>;
-
-export const seedWorkspaceMember = Effect.fnUntraced(function* (
-  fixture: WorkspaceMemberFixture
-) {
-  const database = yield* Database;
-
-  yield* database.drizzle.insert(usersTable).values(fixture.user).execute();
-  yield* database.drizzle
-    .insert(workspaceMembersTable)
-    .values(fixture.member)
-    .execute();
-});
-
-/** Seed identity only; projects, assignments, and other scenario data stay local. */
-export const seedWorkspace = Effect.fnUntraced(function* (
-  fixture: WorkspaceFixture
-) {
-  const database = yield* Database;
-
-  yield* database.drizzle
-    .insert(workspacesTable)
-    .values(fixture.workspace)
-    .execute();
-  yield* seedWorkspaceMember(fixture);
-});

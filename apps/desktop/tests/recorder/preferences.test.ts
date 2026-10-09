@@ -1,7 +1,8 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, it } from "@effect/vitest";
+import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Path } from "effect";
 
+import { RecorderPreferenceStoreError } from "../../src/recorder/errors.ts";
 import { RecorderPreferenceStore } from "../../src/recorder/preference-store.ts";
 import { Recorder } from "../../src/recorder/recorder.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
@@ -42,21 +43,15 @@ it.live("stops capture even when disabling cannot be persisted", () =>
 
     yield* Effect.gen(function* () {
       const recorder = yield* Recorder;
-      assert.strictEqual(
-        (yield* recorder.getCaptureStatus).captureState,
-        "ready"
-      );
+      expect((yield* recorder.getCaptureStatus).captureState).toBe("ready");
       // A directory at the destination makes the real atomic rename fail.
       yield* fs.remove(preferencesPath);
       yield* fs.makeDirectory(preferencesPath);
 
-      const exit = yield* Effect.exit(recorder.setCaptureEnabled(false));
-      assert.strictEqual(exit._tag, "Failure");
-      assert.strictEqual(isStopped, true);
-      assert.strictEqual(
-        (yield* recorder.getCaptureStatus).captureState,
-        "stopped"
-      );
+      const error = yield* recorder.setCaptureEnabled(false).pipe(Effect.flip);
+      expect(error).toBeInstanceOf(RecorderPreferenceStoreError);
+      expect(isStopped).toBe(true);
+      expect((yield* recorder.getCaptureStatus).captureState).toBe("stopped");
     }).pipe(Effect.provide(recorderLayer));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
 );

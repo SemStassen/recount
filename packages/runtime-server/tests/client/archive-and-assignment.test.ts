@@ -1,5 +1,6 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
+import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
 import {
   ClientId,
   HexColor,
@@ -27,22 +28,35 @@ import { ClientQueries } from "../../src/modules/client/client-queries.ts";
 import { ClientRepositoryLayer } from "../../src/modules/client/client-repository.ts";
 import { ProjectQueries } from "../../src/modules/project/project-queries.ts";
 import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { workspaceTestLayer } from "../harness/workspace.ts";
+import {
+  makeUserFixture,
+  makeWorkspaceFixture,
+  makeWorkspaceMemberFixture,
+} from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
 const otherWorkspace = makeWorkspaceFixture();
 
-const testLayer = Layer.mergeAll(
-  ClientOperations.layer,
-  ProjectOperations.layer,
-  ClientQueries.layer,
-  ProjectQueries.layer
-).pipe(
-  Layer.provide(Layer.mergeAll(ClientRepositoryLayer, ProjectRepositoryLayer)),
-  Layer.provideMerge(workspaceTestLayer(workspace, otherWorkspace))
-);
+const member = makeWorkspaceMemberFixture({
+  workspace,
+  user: makeUserFixture(),
+  role: "owner",
+});
+
+const harness = makeRuntimeTestHarness({
+  database: pgliteDatabaseLayer(),
+  workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
+  services: Layer.mergeAll(
+    ClientOperations.layer,
+    ProjectOperations.layer,
+    ClientQueries.layer,
+    ProjectQueries.layer
+  ).pipe(
+    Layer.provide(Layer.mergeAll(ClientRepositoryLayer, ProjectRepositoryLayer))
+  ),
+});
 
 const setup = Effect.gen(function* () {
   const database = yield* Database;
@@ -91,10 +105,10 @@ describe("client archival and project assignment", () => {
         )
         .pipe(Effect.flip);
 
-      assert.strictEqual(error, "abort outer workflow");
-      assert.deepStrictEqual(yield* clientQueries.list, [client]);
-      assert.deepStrictEqual(yield* projectQueries.list, []);
-    }).pipe(Effect.provide(testLayer))
+      expect(error).toBe("abort outer workflow");
+      expect(yield* clientQueries.list).toStrictEqual([client]);
+      expect(yield* projectQueries.list).toStrictEqual([]);
+    }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect("enforces the project's client workspace in the database", () =>
@@ -104,27 +118,27 @@ describe("client archival and project assignment", () => {
       const rejected = yield* database.drizzle
         .insert(projectsTable)
         .values({
-          workspaceId: otherWorkspace.actor.workspaceId,
+          workspaceId: otherWorkspace.id,
           clientId: client.id,
           name: "Foreign link",
         })
         .execute()
         .pipe(Effect.exit);
 
-      assert.strictEqual(rejected._tag, "Failure");
+      expect(rejected._tag).toBe("Failure");
 
       const [project] = yield* database.drizzle
         .insert(projectsTable)
         .values({
-          workspaceId: workspace.actor.workspaceId,
+          workspaceId: workspace.id,
           clientId: client.id,
           name: "Local link",
         })
         .returning()
         .execute();
 
-      assert.strictEqual(project?.clientId, client.id);
-    }).pipe(Effect.provide(testLayer))
+      expect(project?.clientId).toBe(client.id);
+    }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect(
@@ -133,32 +147,30 @@ describe("client archival and project assignment", () => {
       Effect.gen(function* () {
         const { clients, client } = yield* setup;
         const queries = yield* ClientQueries;
-        assert.isNull(client.archivedAt);
+        expect(client.archivedAt).toBeNull();
 
         const archived = yield* clients.archive(client.id);
 
-        assert.isNotNull(archived.archivedAt);
+        expect(archived.archivedAt).not.toBeNull();
 
         yield* TestClock.adjust("1 minute");
 
         const repeated = yield* clients.archive(client.id);
 
-        assert.deepStrictEqual(repeated.archivedAt, archived.archivedAt);
-        assert.deepStrictEqual(
-          (yield* queries.get(client.id)).archivedAt,
+        expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
+        expect((yield* queries.get(client.id)).archivedAt).toStrictEqual(
           archived.archivedAt
         );
-        assert.deepStrictEqual(
-          (yield* queries.list).map((entry) => entry.id),
-          [client.id]
-        );
+        expect((yield* queries.list).map((entry) => entry.id)).toStrictEqual([
+          client.id,
+        ]);
 
         const unarchived = yield* clients.unarchive(client.id);
 
-        assert.isNull(unarchived.archivedAt);
-        assert.isNull((yield* queries.get(client.id)).archivedAt);
-        assert.isNull((yield* clients.unarchive(client.id)).archivedAt);
-      }).pipe(Effect.provide(testLayer))
+        expect(unarchived.archivedAt).toBeNull();
+        expect((yield* queries.get(client.id)).archivedAt).toBeNull();
+        expect((yield* clients.unarchive(client.id)).archivedAt).toBeNull();
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect(
@@ -198,8 +210,7 @@ describe("client archival and project assignment", () => {
           )
           .pipe(Effect.flip);
 
-        assert.deepStrictEqual(
-          rejectedCreate,
+        expect(rejectedCreate).toStrictEqual(
           new ClientNotAssignableError({ clientId: client.id })
         );
 
@@ -216,8 +227,7 @@ describe("client archival and project assignment", () => {
           )
           .pipe(Effect.flip);
 
-        assert.deepStrictEqual(
-          rejectedDerived,
+        expect(rejectedDerived).toStrictEqual(
           new ClientNotAssignableError({ clientId: client.id })
         );
 
@@ -228,34 +238,30 @@ describe("client archival and project assignment", () => {
           })
           .pipe(Effect.flip);
 
-        assert.deepStrictEqual(
-          rejectedUpdate,
+        expect(rejectedUpdate).toStrictEqual(
           new ClientNotAssignableError({ clientId: client.id })
         );
-        assert.lengthOf(yield* queries.list, 2);
-        assert.isNull((yield* queries.get(unlinked.id)).clientId);
-        assert.strictEqual((yield* queries.get(unlinked.id)).name, "Unlinked");
+        expect(yield* queries.list).toHaveLength(2);
+        expect((yield* queries.get(unlinked.id)).clientId).toBeNull();
+        expect((yield* queries.get(unlinked.id)).name).toBe("Unlinked");
 
         const renamed = yield* projects.update(linked.id, {
           name: ProjectName.make("Renamed"),
         });
 
-        assert.strictEqual(renamed.clientId, client.id);
+        expect(renamed.clientId).toBe(client.id);
 
         const unchanged = yield* projects.update(linked.id, {
           clientId: client.id,
         });
 
-        assert.strictEqual(unchanged.clientId, client.id);
+        expect(unchanged.clientId).toBe(client.id);
         yield* projects.update(linked.id, { clientId: null });
-        assert.isNull((yield* queries.get(linked.id)).clientId);
+        expect((yield* queries.get(linked.id)).clientId).toBeNull();
         yield* clients.unarchive(client.id);
         yield* projects.update(unlinked.id, { clientId: client.id });
-        assert.strictEqual(
-          (yield* queries.get(unlinked.id)).clientId,
-          client.id
-        );
-      }).pipe(Effect.provide(testLayer))
+        expect((yield* queries.get(unlinked.id)).clientId).toBe(client.id);
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect(
@@ -269,22 +275,20 @@ describe("client archival and project assignment", () => {
           .insert(clientsTable)
           .values({
             id: foreignId,
-            workspaceId: otherWorkspace.actor.workspaceId,
+            workspaceId: otherWorkspace.id,
             name: "Foreign",
             archivedAt: DateTime.toDateUtc(yield* DateTime.now),
           })
           .execute();
 
         for (const id of [foreignId, missingId]) {
-          assert.deepStrictEqual(
-            yield* clients.archive(id).pipe(Effect.flip),
+          expect(yield* clients.archive(id).pipe(Effect.flip)).toStrictEqual(
             new ClientNotFoundError({ clientId: id })
           );
-          assert.deepStrictEqual(
-            yield* clients.unarchive(id).pipe(Effect.flip),
+          expect(yield* clients.unarchive(id).pipe(Effect.flip)).toStrictEqual(
             new ClientNotFoundError({ clientId: id })
           );
-          assert.deepStrictEqual(
+          expect(
             yield* projects
               .create(
                 Project.make(
@@ -294,10 +298,9 @@ describe("client archival and project assignment", () => {
                   })
                 )
               )
-              .pipe(Effect.flip),
-            new ClientNotFoundError({ clientId: id })
-          );
+              .pipe(Effect.flip)
+          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
         }
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 });
