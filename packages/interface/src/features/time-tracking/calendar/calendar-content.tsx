@@ -9,7 +9,10 @@ import type { ReactNode } from "react";
 
 import { formatHour } from "#lib/utils/date-time-format.ts";
 
-import { CALENDAR_HOURS } from "./calendar-time-scale.ts";
+import {
+  CALENDAR_HOURS,
+  CALENDAR_MIN_HOUR_HEIGHT,
+} from "./calendar-time-scale.ts";
 
 interface CalendarContentProps {
   readonly children: ReactNode;
@@ -18,7 +21,12 @@ interface CalendarContentProps {
 /** Hour rail and interval bodies sharing the timeline's column tracks. */
 export function CalendarContent({ children }: CalendarContentProps) {
   return (
-    <div {...stylex.props(styles.root)}>
+    <div
+      {...stylex.props(
+        styles.root,
+        styles.rows(CALENDAR_HOURS * CALENDAR_MIN_HOUR_HEIGHT)
+      )}
+    >
       <div {...stylex.props(styles.hourRail)}>
         {Array.from({ length: CALENDAR_HOURS - 1 }, (_, index) => {
           const hour = index + 1;
@@ -47,8 +55,16 @@ const styles = stylex.create({
     gridRow: 2,
     display: "grid",
     gridTemplateColumns: "subgrid",
+    scrollBehavior: "smooth",
+    minHeight: 0,
     minWidth: 0,
+    overflowX: "hidden",
+    overflowY: "auto",
+    overscrollBehaviorY: "none",
   },
+  rows: (height: number) => ({
+    gridTemplateRows: `minmax(${height}px, 1fr)`,
+  }),
   hourRail: {
     position: "relative",
     borderRightColor: $color.border,
