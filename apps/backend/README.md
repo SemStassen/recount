@@ -4,7 +4,7 @@
 
 Start with [composition](src/composition.ts), [server entry](src/serve.ts), and [Project RPC handlers](src/rpc/project.ts). [withWorkspaceExecution](src/rpc/with-workspace-execution.ts) supplies per-request Workspace execution after middleware establishes authority. The handler maps decoded payloads to materialized Commands and translates expected errors to safe wire variants.
 
-Keep Commands free of caller-provided identity/role/Workspace authority. Database pools and other global infrastructure remain application-scoped. See [ADR-0004](../../docs/adr/0004-command-applicability-and-schema-construction-vocabulary.md) and [ADR-0005](../../docs/adr/0005-request-scoped-workspace-execution.md).
+Keep Commands free of caller-provided identity/role/Workspace authority. The persistent Bun server keeps database pools and other global infrastructure at application scope. The [Worker entry](src/worker.ts) builds its HTTP application per invocation so pools and the dependencies that capture them belong to the event scope, including streamed responses. Hyperdrive reuses origin-side connections, while Worker-side connections stay invocation-scoped. See [ADR-0004](../../docs/adr/0004-command-applicability-and-schema-construction-vocabulary.md) and [ADR-0005](../../docs/adr/0005-request-scoped-workspace-execution.md).
 
 [Backend error reporting](src/error-reporter.ts) logs failures through Effect's `ErrorReporter`. [Composition](src/composition.ts) supplies the reporter to RPC handlers and the HTTP request boundary, before failures become responses.
 
