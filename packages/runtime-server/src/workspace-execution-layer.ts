@@ -2,6 +2,7 @@ import { ActivityOperations } from "@recount/modules/activity/composition";
 import { ClientOperations } from "@recount/modules/client/composition";
 import { ProjectOperations } from "@recount/modules/project/composition";
 import { TimeTrackingOperations } from "@recount/modules/time-tracking/composition";
+import { WorkspaceOperations } from "@recount/modules/workspace/composition";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#modules/activity";
@@ -19,19 +20,22 @@ import { LinearApiClient } from "./modules/integrations/providers/linear/linear-
 import { LinearProvider } from "./modules/integrations/providers/linear/linear-provider.ts";
 import { ProjectRepositoryLayer } from "./modules/project/project-repository.ts";
 import { TimeEntryRepositoryLayer } from "./modules/time-tracking/time-entry-repository.ts";
+import { WorkspaceRepositoryLayer } from "./modules/workspace/workspace-repository.ts";
 
 const repositoriesLayer = Layer.mergeAll(
   ActivityRepositoryLayer,
   ClientRepositoryLayer,
   ProjectRepositoryLayer,
-  TimeEntryRepositoryLayer
+  TimeEntryRepositoryLayer,
+  WorkspaceRepositoryLayer
 );
 
 const operationsLayer = Layer.mergeAll(
   ActivityOperations.layer,
   ClientOperations.layer,
   ProjectOperations.layer,
-  TimeTrackingOperations.layer
+  TimeTrackingOperations.layer,
+  WorkspaceOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(

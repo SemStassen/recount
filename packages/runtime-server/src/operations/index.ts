@@ -1,1 +1,1 @@
-export { WorkspaceOperations } from "./workspace.ts";
+export { WorkspaceCreationOperations } from "./workspace-creation.ts";

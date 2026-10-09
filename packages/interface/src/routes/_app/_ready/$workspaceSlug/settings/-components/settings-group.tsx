@@ -17,7 +17,7 @@ export function SettingsGroup({ xstyle, ...props }: SettingsGroupProps) {
 
 type SettingsGroupRowProps = BaseProps<ComponentProps<"div">> &
   StyleXProps & {
-    label: ReactNode;
+    label?: ReactNode;
     description?: ReactNode;
   };
 
@@ -31,12 +31,14 @@ export function SettingsGroupRow({
 }: SettingsGroupRowProps) {
   return (
     <div {...props} {...stylex.props(styles.row, xstyle)}>
-      <div {...stylex.props(styles.content)}>
-        <div {...stylex.props(styles.label)}>{label}</div>
-        {description != null && (
-          <div {...stylex.props(styles.description)}>{description}</div>
-        )}
-      </div>
+      {(label != null || description != null) && (
+        <div {...stylex.props(styles.content)}>
+          {label != null && <div {...stylex.props(styles.label)}>{label}</div>}
+          {description != null && (
+            <div {...stylex.props(styles.description)}>{description}</div>
+          )}
+        </div>
+      )}
       {children}
     </div>
   );

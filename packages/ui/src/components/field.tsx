@@ -11,6 +11,12 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
   },
+  horizontal: {
+    gap: $spacing[4],
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
   label: {
     color: $color.foreground,
     fontSize: $fontSize.sm,
@@ -25,11 +31,21 @@ const styles = stylex.create({
   },
 });
 
-export type FieldProps = BaseProps<FieldPrimitive.Root.Props> & StyleXProps;
+export type FieldProps = BaseProps<FieldPrimitive.Root.Props> &
+  StyleXProps & {
+    layout?: "vertical" | "horizontal";
+  };
 
-export function Field({ xstyle, ...props }: FieldProps) {
+export function Field({ layout = "vertical", xstyle, ...props }: FieldProps) {
   return (
-    <FieldPrimitive.Root {...props} {...stylex.props(styles.root, xstyle)} />
+    <FieldPrimitive.Root
+      {...props}
+      {...stylex.props(
+        styles.root,
+        layout === "horizontal" && styles.horizontal,
+        xstyle
+      )}
+    />
   );
 }
 

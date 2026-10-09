@@ -42,6 +42,7 @@ import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
 import { Textarea } from "@recount/ui/textarea";
 import type { TextareaProps } from "@recount/ui/textarea";
+import * as stylex from "@stylexjs/stylex";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { useMemo } from "react";
@@ -54,13 +55,15 @@ const { fieldContext, formContext, useFieldContext } = createFormHookContexts();
 const ValidationError = Schema.Struct({ message: Schema.String });
 
 interface FormFieldProps extends PropsWithChildren {
-  field?: Omit<FieldProps, "dirty" | "invalid" | "name" | "touched">;
+  layout?: FieldProps["layout"];
+  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
   label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
   description?: FieldDescriptionProps;
   error?: Omit<FieldErrorProps, "children">;
 }
 
 export function FormField({
+  layout = "vertical",
   field: fieldProps,
   label,
   description,
@@ -80,20 +83,48 @@ export function FormField({
     onNone: () => "Invalid value",
   });
 
+  const labelContent = (
+    <>
+      <FieldLabel {...label} />
+      {description && <FieldDescription {...description} />}
+    </>
+  );
+
+  const controlContent = (
+    <>
+      {children}
+      <FieldError {...error}>
+        {errors.length === 0 ? null : validationMessage}
+      </FieldError>
+    </>
+  );
+
   return (
     <Field
       {...fieldProps}
       dirty={field.state.meta.isDirty}
       invalid={errors.length > 0}
+      layout={layout}
       name={field.name}
       touched={field.state.meta.isTouched}
+      xstyle={[
+        layout === "horizontal" && styles.horizontalField,
+        fieldProps?.xstyle,
+      ]}
     >
-      <FieldLabel {...label} />
-      {description && <FieldDescription {...description} />}
-      {children}
-      <FieldError {...error}>
-        {errors.length === 0 ? null : validationMessage}
-      </FieldError>
+      {layout === "horizontal" ? (
+        <>
+          <div {...stylex.props(styles.horizontalContent)}>{labelContent}</div>
+          <div {...stylex.props(styles.horizontalContent)}>
+            {controlContent}
+          </div>
+        </>
+      ) : (
+        <>
+          {labelContent}
+          {controlContent}
+        </>
+      )}
     </Field>
   );
 }
@@ -309,4 +340,14 @@ export const { useAppForm, withForm } = createFormHook({
   formComponents: {},
   fieldContext,
   formContext,
+});
+
+const styles = stylex.create({
+  horizontalField: {
+    width: "100%",
+  },
+  horizontalContent: {
+    display: "flex",
+    flexDirection: "column",
+  },
 });

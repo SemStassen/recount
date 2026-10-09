@@ -81,6 +81,11 @@ const NAV_ITEM_GROUPS: Array<{
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/settings/integrations",
       },
+      {
+        label: "Workspace",
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/settings/workspace",
+      },
     ],
   },
 ];

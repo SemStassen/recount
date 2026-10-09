@@ -3,8 +3,11 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { WorkspaceSlugReservedError } from "./errors.ts";
-import { SessionRpcMiddleware } from "./middleware.ts";
+import {
+  WorkspaceNotFoundError,
+  WorkspaceSlugReservedError,
+} from "./errors.ts";
+import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Workspace = Schema.Struct({
   id: WorkspaceId,
@@ -25,6 +28,18 @@ export class WorkspaceRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/workspace/update", {
+    payload: Schema.Struct({
+      name: Schema.optionalKey(Schema.String),
+    }),
+    success: Workspace,
+    error: Schema.Union([
+      WorkspaceNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
+  }).middleware(WorkspaceRpcMiddleware),
   Rpc.make("v1/workspace/list", {
     payload: Schema.Void,
     success: Schema.Array(Workspace),

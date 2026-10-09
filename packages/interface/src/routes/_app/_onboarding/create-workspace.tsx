@@ -1,6 +1,7 @@
 import { useAtomSet } from "@effect/atom-react";
 import { Workspace } from "@recount/modules/workspace";
 import { Button } from "@recount/ui/button";
+import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
 import {
   InputGroup,
@@ -11,7 +12,7 @@ import {
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspaces.ts";
@@ -29,6 +30,8 @@ const createWorkspaceSchema = Schema.Struct({
 });
 
 function RouteComponent() {
+  const { auth } = Route.useRouteContext();
+
   const createWorkspace = useAtomSet(createWorkspaceMutation, {
     mode: "promiseExit",
   });
@@ -69,6 +72,18 @@ function RouteComponent() {
 
   return (
     <div {...stylex.props(styles.root)}>
+      {auth.session.lastActiveWorkspaceId != null && (
+        <Button
+          nativeButton={false}
+          variant="ghost"
+          xstyle={styles.returnButton}
+          render={
+            <Link to="/">
+              <Icons.ChevronLeft /> Back to Recount
+            </Link>
+          }
+        />
+      )}
       <div {...stylex.props(styles.content)}>
         <h1 {...stylex.props(styles.title)}>Create a workspace</h1>
         <form
@@ -140,6 +155,11 @@ const styles = stylex.create({
     justifyContent: "center",
     height: "100%",
     width: "100%",
+  },
+  returnButton: {
+    position: "absolute",
+    left: $spacing[3],
+    top: $spacing[3],
   },
   content: {
     gap: $spacing[3],
