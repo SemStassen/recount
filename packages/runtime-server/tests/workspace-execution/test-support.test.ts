@@ -5,7 +5,7 @@ import {
   usersTable,
   workspaceMembersTable,
 } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
+import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { WorkspaceActor } from "@recount/kernel";
 import { Effect, Layer } from "effect";
 
@@ -31,7 +31,7 @@ it.effect(
     });
 
     const harness = makeRuntimeTestHarness({
-      database: pgliteDatabaseLayer(),
+      database: pgliteDatabaseLayer,
       workspaces: [
         { workspace: otherWorkspace, members: [otherMember] },
         { workspace, members: [member] },

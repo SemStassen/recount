@@ -1,4 +1,4 @@
-import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
+import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { WorkspaceActor } from "@recount/kernel";
 import {
   Client,
@@ -70,7 +70,7 @@ describe(withWorkspaceExecution, () => {
     });
 
     const harness = makeRuntimeTestHarness({
-      database: pgliteDatabaseLayer(),
+      database: pgliteDatabaseLayer,
       workspaces: [
         { workspace: firstWorkspace, members: [firstMember] },
         { workspace: secondWorkspace, members: [secondMember] },
