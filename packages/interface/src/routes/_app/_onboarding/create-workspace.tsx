@@ -129,6 +129,7 @@ function RouteComponent() {
                     <InputGroupText>recount.dev/</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
+                    name={field.name}
                     value={field.state.value}
                     onChange={(e) => {
                       field.handleChange(e.target.value);

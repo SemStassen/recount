@@ -3,9 +3,14 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { focusStyles } from "../mixins.stylex.ts";
-import { $color, $spacing } from "../tokens.stylex.ts";
-import { InputPrimitive, inputSizeStyles, inputStyles } from "./input.tsx";
+import { focusStyles, motionStyles } from "../mixins.stylex.ts";
+import { $color } from "../tokens.stylex.ts";
+import {
+  InputPrimitive,
+  inputSizeStyles,
+  inputStyles,
+  inputVariantStyles,
+} from "./input.tsx";
 
 const styles = stylex.create({
   root: {
@@ -14,14 +19,16 @@ const styles = stylex.create({
     flexDirection: "row",
   },
   input: {
+    padding: 0,
     borderWidth: 0,
-    paddingInline: $spacing[1],
-    outlineColor: "transparent",
-    outlineStyle: "solid",
-    outlineWidth: 0,
+    backgroundColor: "transparent",
+    color: "inherit",
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    fontWeight: "inherit",
+    outlineStyle: "none",
   },
   addon: {
-    paddingInline: $spacing[2],
     alignItems: "center",
     display: "flex",
   },
@@ -43,9 +50,14 @@ export interface InputGroupProps extends BaseProps<
   React.ComponentProps<"div">
 > {
   size?: keyof typeof inputSizeStyles;
+  variant?: keyof typeof inputVariantStyles;
 }
 
-export function InputGroup({ size = "md", ...props }: InputGroupProps) {
+export function InputGroup({
+  size = "md",
+  variant = "default",
+  ...props
+}: InputGroupProps) {
   return (
     <div
       role="group"
@@ -53,8 +65,10 @@ export function InputGroup({ size = "md", ...props }: InputGroupProps) {
       {...stylex.props(
         styles.root,
         inputStyles.base,
-        focusStyles.withinRing,
-        inputSizeStyles[size]
+        inputVariantStyles[variant],
+        variant !== "ghost" && focusStyles.withinRing,
+        inputSizeStyles[size],
+        motionStyles.reducedMotion
       )}
     />
   );
@@ -99,7 +113,7 @@ export function InputGroupInput(props: InputGroupInputProps) {
   return (
     <InputPrimitive
       {...props}
-      {...stylex.props(inputStyles.base, inputStyles.content, styles.input)}
+      {...stylex.props(inputStyles.content, styles.input)}
     />
   );
 }

@@ -63,7 +63,6 @@ export const inputVariantStyles = stylex.create({
 
 export const inputSizeStyles = stylex.create({
   md: {
-    gap: $spacing[1.5],
     paddingInline: $spacing[2],
     height: $controlHeight.md,
   },

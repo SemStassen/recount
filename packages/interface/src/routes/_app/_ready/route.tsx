@@ -16,7 +16,9 @@ export const Route = createFileRoute("/_app/_ready")({
     }
 
     const workspaces = await appRuntime.runPromise(
-      AtomRegistry.getResult(appAtomRegistry, listWorkspacesQuery)
+      AtomRegistry.getResult(appAtomRegistry, listWorkspacesQuery, {
+        suspendOnWaiting: true,
+      })
     );
 
     if (Array.isReadonlyArrayNonEmpty(workspaces)) {
