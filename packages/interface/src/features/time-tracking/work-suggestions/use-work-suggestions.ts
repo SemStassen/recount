@@ -5,7 +5,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { useAppPlatform } from "#platform/app-platform.tsx";
 import type {
   WorkSuggestionResult,

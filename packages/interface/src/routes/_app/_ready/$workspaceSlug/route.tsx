@@ -1,8 +1,8 @@
 import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+import { Fragment } from "react";
 
-import { WorkspaceProvider } from "#atoms/workspace-scope.tsx";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activity/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -35,7 +35,8 @@ function RouteComponent() {
   const { workspace } = Route.useRouteContext();
 
   return (
-    <WorkspaceProvider key={workspace.id} workspaceId={workspace.id}>
+    /* Force rerenders when workspace changes */
+    <Fragment key={workspace.id}>
       <div {...stylex.props(styles.root)}>
         <Sidebar />
         <main {...stylex.props(styles.main)}>
@@ -49,7 +50,7 @@ function RouteComponent() {
       <CreateClientDialog />
       <DeleteClientDialog />
       <DeleteIntegrationDialog />
-    </WorkspaceProvider>
+    </Fragment>
   );
 }
 

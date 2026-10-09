@@ -5,7 +5,6 @@ import { Array } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageHeaderEnd,
@@ -16,6 +15,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createProjectDialogHandle } from "#features/project/create-project-dialog.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { ProjectsTable } from "./-components/projects-table.tsx";
 

@@ -13,7 +13,7 @@ import {
 import { Exit } from "effect";
 
 import { deleteClientMutation } from "#atoms/clients.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 
 export const deleteClientDialogHandle = DialogCreateHandle<ClientId>();
 

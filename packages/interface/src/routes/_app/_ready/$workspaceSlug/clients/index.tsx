@@ -5,7 +5,6 @@ import { Array } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
-import { useWorkspaceAtomValue } from "#atoms/workspace-scope.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageHeaderEnd,
@@ -16,6 +15,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createClientDialogHandle } from "#features/client/create-client-dialog.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { ClientsTable } from "./-components/clients-table.tsx";
 

@@ -6,7 +6,7 @@ import { importIntegrationProjectsMutation } from "#atoms/integrations.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
-} from "#atoms/workspace-scope.tsx";
+} from "#hooks/workspace-atoms.ts";
 
 export function ImportProjectsButton({
   integrationId,

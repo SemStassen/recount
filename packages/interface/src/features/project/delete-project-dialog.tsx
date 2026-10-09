@@ -13,7 +13,7 @@ import {
 import { Exit } from "effect";
 
 import { deleteProjectMutation } from "#atoms/projects.ts";
-import { useWorkspaceAtomSet } from "#atoms/workspace-scope.tsx";
+import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 
 export const deleteProjectDialogHandle = DialogCreateHandle<ProjectId>();
 
