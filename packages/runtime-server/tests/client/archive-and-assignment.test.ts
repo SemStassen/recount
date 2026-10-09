@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
+import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import {
   ClientId,
   HexColor,
@@ -46,7 +46,7 @@ const member = makeWorkspaceMemberFixture({
 });
 
 const harness = makeRuntimeTestHarness({
-  database: pgliteDatabaseLayer(),
+  database: pgliteDatabaseLayer,
   workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
   services: Layer.mergeAll(
     ClientOperations.layer,

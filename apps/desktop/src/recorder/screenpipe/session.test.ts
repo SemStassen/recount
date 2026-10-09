@@ -1,15 +1,18 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { Effect, Layer, Path } from "effect";
+import { Cause, Deferred, Effect, Fiber, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { TestClock } from "effect/testing";
 
 import { recordedActivityQuery } from "../../../tests/fixtures/recorded-activity-query.ts";
 import { acquireScreenpipeSession } from "./session.ts";
 
-const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
+const makeSessionHarness = (
+  mode: "healthy" | "stubborn" | "unhealthy" | "exit"
+) =>
   Effect.gen(function* () {
-    const native = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const nativeSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const path = yield* Path.Path;
 
     const fixturePath = yield* path.fromFileUrl(
@@ -20,6 +23,9 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
     );
 
     let handle: ChildProcessSpawner.ChildProcessHandle | undefined;
+
+    const childSpawned =
+      yield* Deferred.make<ChildProcessSpawner.ChildProcessHandle>();
 
     const spawner = ChildProcessSpawner.make((command) =>
       Effect.gen(function* () {
@@ -44,7 +50,7 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
           "--disable-keyboard-capture",
           "--disable-clipboard-capture",
         ]);
-        handle = yield* native.spawn(
+        handle = yield* nativeSpawner.spawn(
           ChildProcess.make("bun", [fixturePath, ...command.args], {
             ...command.options,
             env: {
@@ -54,6 +60,8 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
             extendEnv: true,
           })
         );
+
+        yield* Deferred.succeed(childSpawned, handle);
 
         return handle;
       })
@@ -68,6 +76,7 @@ const makeSession = (mode: "healthy" | "stubborn" | "unhealthy" | "exit") =>
 
     return {
       acquire,
+      waitForChild: Deferred.await(childSpawned),
       child: () => {
         assert.ok(handle);
 
@@ -81,15 +90,16 @@ const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 describe("Screenpipe session", () => {
   it.live("acquires an authenticated session and releases the child", () =>
     Effect.gen(function* () {
-      const session = yield* makeSession("healthy");
+      const session = yield* makeSessionHarness("healthy");
       yield* Effect.scoped(
         Effect.gen(function* () {
           const screenpipe = yield* session.acquire;
-          expect(
-            (yield* screenpipe.getRecordedActivitySummary(
-              recordedActivityQuery
-            )).apps
-          ).toStrictEqual([]);
+
+          const summary = yield* screenpipe.getRecordedActivitySummary(
+            recordedActivityQuery
+          );
+
+          expect(summary.apps).toStrictEqual([]);
           expect(yield* session.child().isRunning).toBe(true);
         })
       );
@@ -107,7 +117,7 @@ describe("Screenpipe session", () => {
       try {
         await Effect.runPromise(
           Effect.gen(function* () {
-            const session = yield* makeSession("stubborn");
+            const session = yield* makeSessionHarness("stubborn");
             yield* Effect.scoped(
               Effect.gen(function* () {
                 yield* session.acquire;
@@ -132,21 +142,30 @@ describe("Screenpipe session", () => {
     10_000
   );
 
-  it.live(
-    "releases the child when readiness fails",
-    () =>
-      Effect.gen(function* () {
-        const session = yield* makeSession("unhealthy");
-        const exit = yield* Effect.scoped(session.acquire).pipe(Effect.exit);
-        expect(exit._tag).toBe("Failure");
-        expect(yield* session.child().isRunning).toBe(false);
-      }).pipe(Effect.provide(dependencies)),
-    40_000
+  it.effect("releases the child when readiness fails", () =>
+    Effect.gen(function* () {
+      const session = yield* makeSessionHarness("unhealthy");
+
+      const acquisitionFiber = yield* Effect.scoped(session.acquire).pipe(
+        Effect.forkChild
+      );
+
+      // Spawn a real child before fast-forwarding the readiness timeout.
+      const child = yield* session.waitForChild;
+      yield* TestClock.adjust("30 seconds");
+
+      const timeoutError = yield* Fiber.join(acquisitionFiber).pipe(
+        Effect.flip
+      );
+
+      expect(timeoutError).toBeInstanceOf(Cause.TimeoutError);
+      expect(yield* child.isRunning).toBe(false);
+    }).pipe(Effect.provide(dependencies))
   );
 
   it.live("fails acquisition when the child exits during startup", () =>
     Effect.gen(function* () {
-      const session = yield* makeSession("exit");
+      const session = yield* makeSessionHarness("exit");
       const exit = yield* Effect.scoped(session.acquire).pipe(Effect.exit);
       expect(exit._tag).toBe("Failure");
       expect(yield* session.child().isRunning).toBe(false);

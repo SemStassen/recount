@@ -14,7 +14,7 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 
 ## Server: real storage and explicit Workspace authority
 
-- [`@recount/db/tests/pglite`](../packages/db/tests/pglite.ts) supplies a fresh migrated PGlite connection, `Database`, and the real SQL `Transaction` implementation on acquisition. Scope closure releases the connection.
+- [`@recount/db/tests/harness/pglite`](../packages/db/tests/harness/pglite.ts) supplies a fresh migrated PGlite connection, `Database`, and the real SQL `Transaction` implementation on acquisition. Acquisitions restore an immutable migrated snapshot cached within the module instance, avoiding repeated initialization and migrations without sharing live connections or test writes. The template connection closes before the snapshot becomes available; scope closure releases each test's connection.
 - [`makeUserFixture`, `makeWorkspaceFixture`, and `makeWorkspaceMemberFixture`](../packages/runtime-server/tests/fixtures/workspace.ts), exported through `@recount/runtime-server/tests/fixtures/workspace`, construct separate entities without writes. A Workspace contains no implicit User or membership. The membership constructor takes `{ workspace, user, role?, username? }`, defaults to the least-privileged `member` role, and returns the membership, its supplied User, and derived actor. Generated IDs avoid collisions.
 - [`makeRuntimeTestHarness`](../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, accepts an explicit database Layer, Workspace groups with membership arrays, and still-unbound capability services. Its `layer` acquires infrastructure and seeds identities without selecting authority; `as(workspaceMember)` rebuilds actor-bound services per execution against that infrastructure. Each shared User is inserted once; inconsistent User definitions and wrongly grouped memberships fail setup. A Workspace may have no memberships, and the Workspace collection may be empty.
 
@@ -32,7 +32,7 @@ const bob = makeWorkspaceMemberFixture({
 });
 
 const harness = makeRuntimeTestHarness({
-  database: pgliteDatabaseLayer(),
+  database: pgliteDatabaseLayer,
   workspaces: [{ workspace, members: [alice, bob] }],
   services: Layer.merge(ActivityOperations.layer, ActivityQueries.layer).pipe(
     Layer.provide(ActivityRepositoryLayer)

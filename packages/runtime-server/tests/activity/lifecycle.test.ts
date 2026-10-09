@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, activitiesTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
+import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { ActivityId, generateUUID } from "@recount/kernel";
 import {
   Activity,
@@ -31,7 +31,7 @@ const member = makeWorkspaceMemberFixture({
 });
 
 const harness = makeRuntimeTestHarness({
-  database: pgliteDatabaseLayer(),
+  database: pgliteDatabaseLayer,
   workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
   services: Layer.mergeAll(
     ActivityOperations.layer,

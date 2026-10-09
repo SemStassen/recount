@@ -4,7 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./tests/pglite": "./tests/pglite.ts"
+    "./tests/harness/pglite": "./tests/harness/pglite.ts"
   },
   "scripts": {
     "db:generate": "bun --env-file=../../.env.local run drizzle-kit generate --config=drizzle-dev.config.ts",

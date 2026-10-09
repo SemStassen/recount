@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, projectsTable, timeEntriesTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
+import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { generateUUID, ProjectId, TimeEntryId } from "@recount/kernel";
 import { ProjectNotFoundError } from "@recount/modules/project";
 import { TimeTrackingOperations } from "@recount/modules/time-tracking";
@@ -36,7 +36,7 @@ const member = makeWorkspaceMemberFixture({
 });
 
 const harness = makeRuntimeTestHarness({
-  database: pgliteDatabaseLayer(),
+  database: pgliteDatabaseLayer,
   workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
   services: TimeTrackingOperations.layer.pipe(
     Layer.provide(

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import type { Database } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
+import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import {
   AuthorizationError,
   generateUUID,
@@ -59,7 +59,7 @@ describe("time-tracking ownership in one Workspace", () => {
       });
 
       const harness = makeRuntimeTestHarness({
-        database: pgliteDatabaseLayer(),
+        database: pgliteDatabaseLayer,
         workspaces: [{ workspace, members: [alice, bob] }],
         services,
       });
@@ -155,7 +155,7 @@ describe("time-tracking ownership in one Workspace", () => {
       });
 
       const harness = makeRuntimeTestHarness({
-        database: pgliteDatabaseLayer(),
+        database: pgliteDatabaseLayer,
         workspaces: [{ workspace, members: [alice, bob, admin] }],
         services,
       });
