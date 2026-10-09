@@ -6,5 +6,6 @@ export const withWorkspaceExecution =
   <Payload, A, E, R>(handler: (payload: Payload) => Effect.Effect<A, E, R>) =>
   (payload: Payload) =>
     handler(payload).pipe(
+      // Fresh layer memoization prevents reusing services that captured another request's actor.
       Effect.provide(WorkspaceExecutionLayer, { local: true })
     );

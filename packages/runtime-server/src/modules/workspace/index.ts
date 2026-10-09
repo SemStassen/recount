@@ -1,7 +1,5 @@
 export { CreateWorkspaceCommand } from "./commands.ts";
 
-export { WorkspaceSlugReservedError } from "./workspace-errors.ts";
-
 export { WorkspaceQueries } from "./workspace-queries.ts";
 
-export { WorkspaceRepository } from "./workspace-repository.ts";
+export { WorkspaceCreationRepository } from "./workspace-creation-repository.ts";

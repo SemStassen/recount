@@ -20,7 +20,8 @@
     "./project/composition": "./src/project/composition.ts",
     "./time-tracking": "./src/time-tracking/index.ts",
     "./time-tracking/composition": "./src/time-tracking/composition.ts",
-    "./workspace": "./src/workspace/index.ts"
+    "./workspace": "./src/workspace/index.ts",
+    "./workspace/composition": "./src/workspace/composition.ts"
   },
   "dependencies": {
     "@recount/kernel": "workspace:*",

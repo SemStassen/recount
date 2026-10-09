@@ -8,3 +8,16 @@ export const Workspace = Schema.Struct({
 });
 
 export type Workspace = typeof Workspace.Type;
+
+export const WorkspacePatch = Schema.Struct({
+  name: Schema.optionalKey(Workspace.fields.name),
+});
+
+export type WorkspacePatch = typeof WorkspacePatch.Type;
+
+export function updateWorkspace(
+  workspace: Workspace,
+  patch: WorkspacePatch
+): Workspace {
+  return Workspace.make({ ...workspace, ...patch });
+}

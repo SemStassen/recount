@@ -5,13 +5,11 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import type { Workspace } from "@recount/modules/workspace";
+import { WorkspaceSlugReservedError } from "@recount/modules/workspace";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionRepository } from "#modules/identity";
-import {
-  WorkspaceRepository,
-  WorkspaceSlugReservedError,
-} from "#modules/workspace";
+import { WorkspaceCreationRepository } from "#modules/workspace";
 import {
   WorkspaceMember,
   WorkspaceMemberRepository,
@@ -25,13 +23,13 @@ const reservedWorkspaceSlugs = new Set([
   "user",
 ]);
 
-export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
-  "@recount/runtime-server/WorkspaceOperations",
+export class WorkspaceCreationOperations extends Context.Service<WorkspaceCreationOperations>()(
+  "@recount/runtime-server/WorkspaceCreationOperations",
   {
     make: Effect.gen(function* () {
       const transaction = yield* Transaction;
 
-      const workspaceServerRepo = yield* WorkspaceRepository;
+      const workspaceServerRepo = yield* WorkspaceCreationRepository;
       const workspaceMemberRepo = yield* WorkspaceMemberRepository;
       const sessionRepo = yield* SessionRepository;
 
@@ -82,7 +80,7 @@ export class WorkspaceOperations extends Context.Service<WorkspaceOperations>()(
   }
 ) {
   static readonly layer = Layer.effect(
-    WorkspaceOperations,
-    WorkspaceOperations.make
+    WorkspaceCreationOperations,
+    WorkspaceCreationOperations.make
   );
 }

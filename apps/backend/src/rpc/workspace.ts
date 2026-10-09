@@ -1,18 +1,28 @@
 import { SessionActor } from "@recount/kernel";
-import { Workspace } from "@recount/modules/workspace";
+import {
+  UpdateWorkspaceCommand,
+  Workspace,
+  WorkspaceOperations,
+  WorkspacePatch,
+} from "@recount/modules/workspace";
 import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
-import { WorkspaceSlugReservedError } from "@recount/protocol/rpc/v1/errors";
+import {
+  WorkspaceNotFoundError,
+  WorkspaceSlugReservedError,
+} from "@recount/protocol/rpc/v1/errors";
 import {
   CreateWorkspaceCommand,
   WorkspaceQueries,
 } from "@recount/runtime-server/modules/workspace";
-import { WorkspaceOperations } from "@recount/runtime-server/operations";
-import { Effect, SchemaIssue } from "effect";
+import { WorkspaceCreationOperations } from "@recount/runtime-server/operations";
+import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
+
+import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
   Effect.gen(function* () {
-    const operations = yield* WorkspaceOperations;
+    const operations = yield* WorkspaceCreationOperations;
     const queries = yield* WorkspaceQueries;
 
     return {
@@ -34,6 +44,33 @@ export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer(
           "repository/Unexpected": () =>
             Effect.fail(new HttpApiError.InternalServerError()),
         })
+      ),
+      "v1/workspace/update": withWorkspaceExecution(
+        Effect.fn("Rpc.Workspace.update")(
+          function* (payload) {
+            const workspaceOperations = yield* WorkspaceOperations;
+
+            const command = yield* UpdateWorkspaceCommand.makeEffect({
+              patch: yield* Schema.decodeEffect(WorkspacePatch)(payload),
+            });
+
+            return yield* workspaceOperations.update(command.patch);
+          },
+          Effect.catchIf(SchemaIssue.isIssue, () =>
+            Effect.fail(new HttpApiError.BadRequest())
+          ),
+          Effect.catchTags({
+            SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
+            "authorization/AuthorizationError": () =>
+              Effect.fail(new HttpApiError.Forbidden()),
+            "workspace/WorkspaceNotFoundError": () =>
+              Effect.fail(new WorkspaceNotFoundError()),
+            "transaction/TransactionError": () =>
+              Effect.fail(new HttpApiError.InternalServerError()),
+            "repository/Unexpected": () =>
+              Effect.fail(new HttpApiError.InternalServerError()),
+          })
+        )
       ),
       "v1/workspace/list": Effect.fn("Rpc.Workspace.list")(
         () =>

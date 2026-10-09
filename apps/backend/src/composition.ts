@@ -5,10 +5,10 @@ import { Encryption } from "@recount/runtime-server/encryption";
 import { SessionRepository } from "@recount/runtime-server/modules/identity";
 import {
   WorkspaceQueries,
-  WorkspaceRepository,
+  WorkspaceCreationRepository,
 } from "@recount/runtime-server/modules/workspace";
 import { WorkspaceMemberRepository } from "@recount/runtime-server/modules/workspace-member";
-import { WorkspaceOperations } from "@recount/runtime-server/operations";
+import { WorkspaceCreationOperations } from "@recount/runtime-server/operations";
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
@@ -69,11 +69,11 @@ const HttpRoutesLayer = Layer.mergeAll(
 
 const RepositoriesLayer = Layer.mergeAll(
   SessionRepository.layer,
-  WorkspaceRepository.layer,
+  WorkspaceCreationRepository.layer,
   WorkspaceMemberRepository.layer
 );
 
-const OperationsLayer = WorkspaceOperations.layer.pipe(
+const OperationsLayer = WorkspaceCreationOperations.layer.pipe(
   Layer.provide(RepositoriesLayer)
 );
 
