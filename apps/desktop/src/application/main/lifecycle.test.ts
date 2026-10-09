@@ -1,9 +1,9 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Effect, Fiber } from "effect";
 import { app, dialog } from "electron";
 import { vi } from "vite-plus/test";
 
-import { mainWindowTestLayer } from "../../../tests/services/main-window.ts";
+import { mainWindowStubLayer } from "../../../tests/services/main-window.ts";
 import { applicationLifecycle } from "./lifecycle.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {
@@ -31,7 +31,7 @@ describe("application runtime lifecycle", () => {
       .fn<() => Effect.Effect<void>>()
       .mockReturnValue(Effect.never);
 
-    const testLayer = mainWindowTestLayer({
+    const testLayer = mainWindowStubLayer({
       openOrFocus: Effect.suspend(open),
     });
 
@@ -41,31 +41,28 @@ describe("application runtime lifecycle", () => {
 
     try {
       await vi.waitFor(() => {
-        assert.strictEqual(open.mock.calls.length, 1);
+        expect(open).toHaveBeenCalledOnce();
       });
       open.mockReturnValueOnce(Effect.die(new Error("load failed")));
       app.emit("activate");
       await vi.waitFor(() => {
-        assert.strictEqual(vi.spyOn(app, "quit").mock.calls.length, 1);
-        assert.strictEqual(
-          vi.spyOn(dialog, "showErrorBox").mock.calls.length,
-          1
-        );
+        expect(vi.spyOn(app, "quit")).toHaveBeenCalledOnce();
+        expect(vi.spyOn(dialog, "showErrorBox")).toHaveBeenCalledOnce();
       });
 
       const preventDefault = vi.fn<() => void>();
       app.emit("before-quit", { preventDefault });
       await vi.waitFor(() => {
-        assert.strictEqual(app.listenerCount("before-quit"), 0);
-        assert.strictEqual(app.listenerCount("window-all-closed"), 0);
-        assert.strictEqual(app.listenerCount("activate"), 0);
+        expect(app.listenerCount("before-quit")).toBe(0);
+        expect(app.listenerCount("window-all-closed")).toBe(0);
+        expect(app.listenerCount("activate")).toBe(0);
       });
       app.emit("before-quit", { preventDefault });
-      assert.strictEqual(preventDefault.mock.calls.length, 1);
-      assert.strictEqual(vi.spyOn(app, "exit").mock.calls.length, 0);
+      expect(preventDefault).toHaveBeenCalledOnce();
+      expect(vi.spyOn(app, "exit")).toHaveBeenCalledTimes(0);
       app.emit("activate");
-      assert.strictEqual(open.mock.calls.length, 2);
-      assert.strictEqual(vi.spyOn(dialog, "showErrorBox").mock.calls.length, 1);
+      expect(open).toHaveBeenCalledTimes(2);
+      expect(vi.spyOn(dialog, "showErrorBox")).toHaveBeenCalledOnce();
     } finally {
       await Effect.runPromise(Fiber.interrupt(running));
       app.removeAllListeners();

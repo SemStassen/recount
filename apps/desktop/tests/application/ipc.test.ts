@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import {
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
@@ -12,7 +12,7 @@ import {
   Layer,
   Scope,
 } from "effect";
-import { expect, vi } from "vite-plus/test";
+import { vi } from "vite-plus/test";
 
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
 import { ApplicationIpcLayer } from "../../src/application/main/register-ipc.ts";
@@ -23,9 +23,9 @@ import {
   encodedRecordedActivityQuery,
 } from "../fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
-import { mainWindowTestLayer } from "../services/main-window.ts";
-import { RecorderConnectionTest } from "../services/recorder-connection.ts";
-import { workSuggestionHostTestLayer } from "../services/work-suggestion-host.ts";
+import { mainWindowStubLayer } from "../services/main-window.ts";
+import { RecorderConnectionSpy } from "../services/recorder-connection.ts";
+import { workSuggestionHostStubLayer } from "../services/work-suggestion-host.ts";
 
 const { recordedActivity: recordedActivityIpc } = applicationIpc;
 
@@ -58,9 +58,9 @@ const makeRecorder = () =>
 
 const dependencies = (recorder: Partial<RecorderConnectionShape>) =>
   Layer.mergeAll(
-    workSuggestionHostTestLayer(),
-    RecorderConnectionTest.layer(recorder),
-    mainWindowTestLayer({
+    workSuggestionHostStubLayer(),
+    RecorderConnectionSpy.layer(recorder),
+    mainWindowStubLayer({
       isTrustedSender: (id) => id === 1,
     })
   );
@@ -91,42 +91,47 @@ describe("desktop IPC", () => {
       )
     );
 
-    await Effect.runPromise(
-      Layer.buildWithScope(
-        ApplicationIpcLayer(registration).pipe(
-          Layer.provide(dependencies(recorder)),
-          Layer.provide(
-            ConfigProvider.layer(
-              ConfigProvider.fromUnknown({ IPC_TEST_CONTEXT: "process-owned" })
-            )
-          )
-        ),
-        scope
-      )
-    );
-
-    const status = registration.handle.mock.calls.find(
-      ([channel]) => channel === "recordedActivity:getCaptureStatus"
-    )?.[1];
-
-    assert.ok(status);
-    const response = status({ sender: { id: 1 } });
-
-    const rejected = response.then(
-      () => false,
-      () => true
-    );
-
     try {
+      await Effect.runPromise(
+        Layer.buildWithScope(
+          ApplicationIpcLayer(registration).pipe(
+            Layer.provide(dependencies(recorder)),
+            Layer.provide(
+              ConfigProvider.layer(
+                ConfigProvider.fromUnknown({
+                  IPC_TEST_CONTEXT: "process-owned",
+                })
+              )
+            )
+          ),
+          scope
+        )
+      );
+
+      const status = registration.handle.mock.calls.find(
+        ([channel]) => channel === "recordedActivity:getCaptureStatus"
+      )?.[1];
+
+      assert.ok(status);
+      const response = status({ sender: { id: 1 } });
+
+      const rejected = response.then(
+        () => false,
+        () => true
+      );
+
       await Effect.runPromise(Deferred.await(entered));
-      assert.strictEqual(configured, "process-owned");
+      expect(configured).toBe("process-owned");
+      await Effect.runPromise(Scope.close(scope, Exit.void));
+
+      await expect(rejected).resolves.toBe(true);
+      expect(hasBeenInterrupted).toBe(true);
+      await expect(status({ sender: { id: 1 } })).rejects.toThrow(
+        /interrupt/iu
+      );
     } finally {
       await Effect.runPromise(Scope.close(scope, Exit.void));
     }
-
-    assert.isTrue(await rejected);
-    assert.isTrue(hasBeenInterrupted);
-    await expect(status({ sender: { id: 1 } })).rejects.toThrow(/interrupt/iu);
   });
 
   it.effect("unregisters acquired handlers if layer construction fails", () =>
@@ -148,10 +153,10 @@ describe("desktop IPC", () => {
         )
       ).pipe(Effect.exit);
 
-      assert.strictEqual(result._tag, "Failure");
-      assert.deepStrictEqual(registration.removeHandler.mock.calls, [
-        ["recordedActivity:getRecordedActivitySummary"],
-      ]);
+      expect(result._tag).toBe("Failure");
+      expect(registration.removeHandler.mock.calls).toStrictEqual(
+        registration.handle.mock.calls.slice(0, 1).map(([channel]) => [channel])
+      );
     })
   );
 
@@ -160,37 +165,37 @@ describe("desktop IPC", () => {
     const registration = makeRegistration();
     const scope = Scope.makeUnsafe();
 
-    await Effect.runPromise(
-      Layer.buildWithScope(
-        ApplicationIpcLayer(registration).pipe(
-          Layer.provide(dependencies(recorder))
-        ),
-        scope
-      )
-    );
-
-    const { calls } = registration.handle.mock;
-
-    const status = calls.find(
-      ([channel]) => channel === "recordedActivity:getCaptureStatus"
-    )?.[1];
-
-    const setEnabled = calls.find(
-      ([channel]) => channel === "recordedActivity:setCaptureEnabled"
-    )?.[1];
-
-    const getRecordedActivitySummary = calls.find(
-      ([channel]) => channel === "recordedActivity:getRecordedActivitySummary"
-    )?.[1];
-
-    assert.ok(status);
-    assert.ok(setEnabled);
-    assert.ok(getRecordedActivitySummary);
-
-    const trusted = { sender: { id: 1 } };
-    const untrusted = { sender: { id: 2 } };
-
     try {
+      await Effect.runPromise(
+        Layer.buildWithScope(
+          ApplicationIpcLayer(registration).pipe(
+            Layer.provide(dependencies(recorder))
+          ),
+          scope
+        )
+      );
+
+      const { calls } = registration.handle.mock;
+
+      const status = calls.find(
+        ([channel]) => channel === "recordedActivity:getCaptureStatus"
+      )?.[1];
+
+      const setEnabled = calls.find(
+        ([channel]) => channel === "recordedActivity:setCaptureEnabled"
+      )?.[1];
+
+      const getRecordedActivitySummary = calls.find(
+        ([channel]) => channel === "recordedActivity:getRecordedActivitySummary"
+      )?.[1];
+
+      assert.ok(status);
+      assert.ok(setEnabled);
+      assert.ok(getRecordedActivitySummary);
+
+      const trusted = { sender: { id: 1 } };
+      const untrusted = { sender: { id: 2 } };
+
       await expect(status(untrusted)).rejects.toThrow("main window");
       await expect(setEnabled(untrusted, { enabled: true })).rejects.toThrow(
         "main window"
@@ -218,18 +223,14 @@ describe("desktop IPC", () => {
         })
       );
 
-      assert.strictEqual(
-        recorder.getRecordedActivitySummary.mock.calls.length,
-        0
-      );
-      assert.deepStrictEqual(
-        await Effect.runPromise(
+      expect(recorder.getRecordedActivitySummary).toHaveBeenCalledTimes(0);
+      await expect(
+        Effect.runPromise(
           recordedActivityIpc.getCaptureStatus.decode(await status(trusted))
-        ),
-        disabledStatus
-      );
+        )
+      ).resolves.toStrictEqual(disabledStatus);
       await setEnabled(trusted, { enabled: true });
-      assert.deepStrictEqual(recorder.setCaptureEnabled.mock.calls.at(-1), [
+      expect(recorder.setCaptureEnabled.mock.calls.at(-1)).toStrictEqual([
         {
           enabled: true,
         },
@@ -237,14 +238,13 @@ describe("desktop IPC", () => {
       await getRecordedActivitySummary(trusted, {
         query: encodedRecordedActivityQuery,
       });
-      assert.deepStrictEqual(
-        recorder.getRecordedActivitySummary.mock.calls.at(-1),
-        [
-          {
-            query: recordedActivityQuery,
-          },
-        ]
-      );
+      expect(
+        recorder.getRecordedActivitySummary.mock.calls.at(-1)
+      ).toStrictEqual([
+        {
+          query: recordedActivityQuery,
+        },
+      ]);
       recorder.getRecordedActivitySummary.mockReturnValueOnce(
         Effect.fail(
           new RecordedActivityHistoryUnavailableError({
@@ -266,7 +266,7 @@ describe("desktop IPC", () => {
       assert.ok(
         historyFailure instanceof RecordedActivityHistoryUnavailableError
       );
-      assert.strictEqual(historyFailure.reason, "captureUnavailable");
+      expect(historyFailure.reason).toBe("captureUnavailable");
       recorder.getCaptureStatus.mockReturnValueOnce(
         Effect.fail(new RecorderTransportError({ cause: "disconnected" }))
       );
@@ -277,23 +277,17 @@ describe("desktop IPC", () => {
           .pipe(Effect.flip)
       );
 
-      assert.ok(statusFailure instanceof RecordedActivityFailedError);
+      expect(statusFailure).toBeInstanceOf(RecordedActivityFailedError);
     } finally {
       await Effect.runPromise(Scope.close(scope, Exit.void));
-      assert.deepStrictEqual(
-        new Set(
-          registration.removeHandler.mock.calls.map(([channel]) => channel)
-        ),
-        new Set([
-          "recordedActivity:getRecordedActivitySummary",
-          "recordedActivity:getCaptureStatus",
-          "recordedActivity:retryCapture",
-          "recordedActivity:setCaptureEnabled",
-          "workSuggestions:generate",
-          "workSuggestions:progress",
-          "workSuggestions:cancel",
-        ])
-      );
     }
+
+    expect(
+      registration.removeHandler.mock.calls
+        .map(([channel]) => channel)
+        .toSorted()
+    ).toStrictEqual(
+      registration.handle.mock.calls.map(([channel]) => channel).toSorted()
+    );
   });
 });

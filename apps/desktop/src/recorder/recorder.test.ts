@@ -1,6 +1,7 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
-import { expect, vi } from "vite-plus/test";
+import { TestClock } from "effect/testing";
+import { vi } from "vite-plus/test";
 
 import { recordedActivityQuery } from "../../tests/fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../../tests/fixtures/recorded-activity-summary.ts";
@@ -97,27 +98,26 @@ describe("recorder capability", () => {
         harness.capture.getCaptureStatus
       );
 
-      assert.strictEqual(initialStatus.captureState, "stopped");
+      expect(initialStatus.captureState).toBe("stopped");
 
       const enabled = await Effect.runPromise(
         harness.capture.setCaptureEnabled(true)
       );
 
-      assert.deepStrictEqual(enabled, {
+      expect(enabled).toStrictEqual({
         captureEnabled: true,
         captureState: "ready",
         historyAvailability: "available",
       });
-      assert.deepStrictEqual(
-        await Effect.runPromise(
+      await expect(
+        Effect.runPromise(
           harness.capture.getRecordedActivitySummary(recordedActivityQuery)
-        ),
-        emptyRecordedActivitySummary
-      );
-      assert.strictEqual(harness.starts(), 1);
+        )
+      ).resolves.toStrictEqual(emptyRecordedActivitySummary);
+      expect(harness.starts()).toBe(1);
       await Effect.runPromise(harness.capture.setCaptureEnabled(false));
-      assert.strictEqual(harness.stops(), 1);
-      assert.deepStrictEqual(harness.stored(), { captureEnabled: false });
+      expect(harness.stops()).toBe(1);
+      expect(harness.stored()).toStrictEqual({ captureEnabled: false });
     } finally {
       await harness.close();
     }
@@ -151,11 +151,11 @@ describe("recorder capability", () => {
       await Effect.runPromise(Deferred.await(queryStarted));
       await Effect.runPromise(capture.setCaptureEnabled(false));
       await vi.waitFor(() => {
-        assert.strictEqual(queryCancelled.mock.calls.length, 1);
+        expect(queryCancelled).toHaveBeenCalledOnce();
       });
 
       const result = await Effect.runPromise(Fiber.await(query));
-      assert.strictEqual(result._tag, "Failure");
+      expect(result._tag).toBe("Failure");
       await expect(Effect.runPromise(result)).rejects.toMatchObject({
         reason: "queryCancelled",
       });
@@ -192,13 +192,13 @@ describe("recorder capability", () => {
       await Effect.runPromise(Deferred.succeed(exited, true));
       await vi.waitFor(async () => {
         const status = await Effect.runPromise(capture.getCaptureStatus);
-        assert.strictEqual(status.captureState, "failed");
+        expect(status.captureState).toBe("failed");
       });
-      assert.strictEqual(harness.stored()?.captureEnabled, true);
+      expect(harness.stored()?.captureEnabled).toBe(true);
 
       const retried = await Effect.runPromise(capture.retryCapture);
-      assert.strictEqual(retried.captureState, "ready");
-      assert.strictEqual(harness.starts(), 2);
+      expect(retried.captureState).toBe("ready");
+      expect(harness.starts()).toBe(2);
     } finally {
       await harness.close();
     }
@@ -211,15 +211,12 @@ describe("recorder capability", () => {
 
     try {
       const status = await Effect.runPromise(harness.capture.getCaptureStatus);
-      assert.strictEqual(
-        status.historyAvailability,
-        "unavailableWhileDisabled"
-      );
+      expect(status.historyAvailability).toBe("unavailableWhileDisabled");
 
       const retried = await Effect.runPromise(harness.capture.retryCapture);
-      assert.deepStrictEqual(retried, status);
-      assert.strictEqual(harness.starts(), 0);
-      assert.deepStrictEqual(harness.stored(), { captureEnabled: false });
+      expect(retried).toStrictEqual(status);
+      expect(harness.starts()).toBe(0);
+      expect(harness.stored()).toStrictEqual({ captureEnabled: false });
 
       const error = await Effect.runPromise(
         harness.capture
@@ -227,8 +224,8 @@ describe("recorder capability", () => {
           .pipe(Effect.flip)
       );
 
-      assert.instanceOf(error, RecorderError);
-      assert.strictEqual(error.reason, "historyUnavailableWhileDisabled");
+      expect(error).toBeInstanceOf(RecorderError);
+      expect(error.reason).toBe("historyUnavailableWhileDisabled");
     } finally {
       await harness.close();
     }
@@ -242,12 +239,13 @@ describe("recorder shutdown invariants", () => {
     try {
       await Effect.runPromise(harness.capture.shutdown);
 
-      const exit = await Effect.runPromiseExit(
-        harness.capture.setCaptureEnabled(true)
+      const error = await Effect.runPromise(
+        harness.capture.setCaptureEnabled(true).pipe(Effect.flip)
       );
 
-      assert.strictEqual(exit._tag, "Failure");
-      assert.strictEqual(harness.starts(), 0);
+      expect(error).toBeInstanceOf(RecorderError);
+      expect(error).toMatchObject({ reason: "shuttingDown" });
+      expect(harness.starts()).toBe(0);
     } finally {
       await harness.close();
     }
@@ -255,29 +253,43 @@ describe("recorder shutdown invariants", () => {
 });
 
 describe("capture recovery", () => {
-  it("bounds automatic recovery", async () => {
-    const harness = await makeHarness(
-      { captureEnabled: true },
-      {
-        recoveryAttempts: 2,
-        recoveryDelay: 1,
-        acquireSession: Effect.fail(
-          new ScreenpipeError({ cause: "collector failed" })
-        ),
-      }
+  it.effect("bounds automatic recovery", () => {
+    let starts = 0;
+
+    const recorderLayer = Recorder.layer({
+      recoveryAttempts: 2,
+      recoveryDelay: 1000,
+      acquireSession: Effect.suspend(() => {
+        starts += 1;
+
+        return Effect.fail(new ScreenpipeError({ cause: "collector failed" }));
+      }),
+    }).pipe(
+      Layer.provide(
+        Layer.succeed(RecorderPreferenceStore, {
+          load: Effect.succeed({ captureEnabled: true }),
+          save: () => Effect.die("Recovery must not change capture intent"),
+        })
+      )
     );
 
-    const { capture } = harness;
+    return Effect.gen(function* () {
+      const capture = yield* Recorder;
+      expect(starts).toBe(1);
+      yield* TestClock.adjust("1 second");
+      expect(starts).toBe(2);
+      yield* TestClock.adjust("2 seconds");
+      expect(starts).toBe(3);
 
-    try {
-      await vi.waitFor(() => {
-        assert.strictEqual(harness.starts(), 3);
+      // Exceed the next possible retry delay without stopping the Recorder first.
+      yield* TestClock.adjust("1 minute");
+      expect(starts).toBe(3);
+      expect(yield* capture.getCaptureStatus).toStrictEqual({
+        captureEnabled: true,
+        captureState: "failed",
+        historyAvailability: "captureUnavailable",
       });
-      const status = await Effect.runPromise(capture.getCaptureStatus);
-      assert.strictEqual(status.captureState, "failed");
-    } finally {
-      await harness.close();
-    }
+    }).pipe(Effect.provide(recorderLayer));
   });
 });
 
@@ -286,20 +298,20 @@ describe("local capture power events", () => {
     const harness = await makeHarness({ captureEnabled: true });
 
     try {
-      assert.strictEqual(harness.starts(), 1);
+      expect(harness.starts()).toBe(1);
       await Effect.runPromise(harness.capture.handlePowerEvent("lock-screen"));
       await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
-      assert.strictEqual(harness.stops(), 1);
+      expect(harness.stops()).toBe(1);
       await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
-      assert.strictEqual(harness.starts(), 1);
+      expect(harness.starts()).toBe(1);
       await Effect.runPromise(
         harness.capture.handlePowerEvent("unlock-screen")
       );
-      assert.strictEqual(harness.starts(), 2);
+      expect(harness.starts()).toBe(2);
       await Effect.runPromise(harness.capture.setCaptureEnabled(false));
       await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
       await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
-      assert.strictEqual(harness.starts(), 2);
+      expect(harness.starts()).toBe(2);
     } finally {
       await harness.close();
     }

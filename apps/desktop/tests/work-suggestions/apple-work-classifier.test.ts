@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import type { Cause } from "effect";
 import {
   ConfigProvider,
@@ -70,7 +70,8 @@ const makeClassifier = Effect.fn("desktop/makeClassifier")(function* (
         return yield* Effect.die("Expected a standard command");
       }
 
-      assert.deepStrictEqual(command.options.env, {
+      // oxlint-disable-next-line vitest/no-standalone-expect -- This Effect.fn command observer is acquired and executed by the tests below.
+      expect(command.options.env).toStrictEqual({
         PATH: "test-path",
         HOME: "test-home",
       });
@@ -141,16 +142,16 @@ describe("native classifier Effect adapter", () => {
 
             for (let run = 0; run < 2; run += 1) {
               const reply = yield* host.classifier.classify(candidate, request);
-              assert.strictEqual(reply.candidateId, candidate.id);
+              expect(reply.candidateId).toBe(candidate.id);
             }
 
-            assert.strictEqual(host.calls(), 2);
+            expect(host.calls()).toBe(2);
 
             return host;
           })
         );
 
-        assert.isTrue(completed.stopped());
+        expect(completed.stopped()).toBe(true);
       })
   );
 
@@ -165,11 +166,10 @@ describe("native classifier Effect adapter", () => {
             .classify(candidate, request)
             .pipe(Effect.flip);
 
-          assert.strictEqual(
-            error.reason,
+          expect(error.reason).toBe(
             mode === "malformed" ? "invalidResult" : "failed"
           );
-          assert.isTrue(host.stopped());
+          expect(host.stopped()).toBe(true);
         }
       })
   );
@@ -184,7 +184,7 @@ describe("native classifier Effect adapter", () => {
 
       yield* Deferred.await(host.entered);
       yield* Fiber.interrupt(running);
-      assert.isTrue(host.stopped());
+      expect(host.stopped()).toBe(true);
     })
   );
 });

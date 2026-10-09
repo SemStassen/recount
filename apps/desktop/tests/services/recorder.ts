@@ -5,6 +5,21 @@ import { createCallLog } from "./call-log.ts";
 
 type RecorderShape = Context.Service.Shape<typeof Recorder>;
 
+const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
+  Recorder.of({
+    getCaptureStatus: Effect.die("Unexpected Recorder.getCaptureStatus"),
+    retryCapture: Effect.die("Unexpected Recorder.retryCapture"),
+    shutdown: Effect.die("Unexpected Recorder.shutdown"),
+    setCaptureEnabled: () =>
+      Effect.die("Unexpected Recorder.setCaptureEnabled"),
+    handlePowerEvent: () => Effect.die("Unexpected Recorder.handlePowerEvent"),
+    getRecordedActivitySummary: () =>
+      Effect.die("Unexpected Recorder.getRecordedActivitySummary"),
+    getRecordedActivityEvidence: () =>
+      Effect.die("Unexpected Recorder.getRecordedActivityEvidence"),
+    ...overrides,
+  });
+
 type RecorderCall =
   | {
       readonly method: "getCaptureStatus" | "retryCapture" | "shutdown";
@@ -27,26 +42,11 @@ type RecorderCall =
       >[0];
     };
 
-const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
-  Recorder.of({
-    getCaptureStatus: Effect.die("Unexpected Recorder.getCaptureStatus"),
-    retryCapture: Effect.die("Unexpected Recorder.retryCapture"),
-    shutdown: Effect.die("Unexpected Recorder.shutdown"),
-    setCaptureEnabled: () =>
-      Effect.die("Unexpected Recorder.setCaptureEnabled"),
-    handlePowerEvent: () => Effect.die("Unexpected Recorder.handlePowerEvent"),
-    getRecordedActivitySummary: () =>
-      Effect.die("Unexpected Recorder.getRecordedActivitySummary"),
-    getRecordedActivityEvidence: () =>
-      Effect.die("Unexpected Recorder.getRecordedActivityEvidence"),
-    ...overrides,
-  });
-
 /** Normal Recorder behavior is supplied explicitly; observations are test-only. */
-export class RecorderTest extends Context.Service<
-  RecorderTest,
+export class RecorderSpy extends Context.Service<
+  RecorderSpy,
   { readonly calls: Effect.Effect<ReadonlyArray<RecorderCall>> }
->()("@recount/desktop/tests/RecorderTest") {
+>()("@recount/desktop/tests/RecorderSpy") {
   /** Allocate observations on acquisition, not when the layer is declared. */
   static readonly layer = (overrides: Partial<RecorderShape> = {}) =>
     Layer.effectContext(
@@ -83,7 +83,7 @@ export class RecorderTest extends Context.Service<
         });
 
         return Context.make(Recorder, recorder).pipe(
-          Context.add(RecorderTest, RecorderTest.of({ calls }))
+          Context.add(RecorderSpy, RecorderSpy.of({ calls }))
         );
       })
     );

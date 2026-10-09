@@ -15,35 +15,42 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/pglite`](../packages/db/tests/pglite.ts) supplies a fresh migrated PGlite connection, `Database`, and the real SQL `Transaction` implementation on acquisition. Scope closure releases the connection.
-- [`makeWorkspaceFixture`](../packages/runtime-server/tests/fixtures/workspace.ts), exported through `@recount/runtime-server/tests/fixtures/workspace`, builds a matching User, Workspace, Workspace Member, and actor. Name, slug, and role can be explicit; generated defaults avoid cross-fixture identity collisions. Construction performs no writes. `seedWorkspace` persists the identity graph to a supplied `Database`.
-- [`workspaceTestLayer`](../packages/runtime-server/tests/harness/workspace.ts), exported through `@recount/runtime-server/tests/harness/workspace`, migrates storage, seeds the selected fixture plus any additional Workspaces, and provides the selected `WorkspaceActor`. Seeding another Workspace does not grant its authority.
+- [`makeUserFixture`, `makeWorkspaceFixture`, and `makeWorkspaceMemberFixture`](../packages/runtime-server/tests/fixtures/workspace.ts), exported through `@recount/runtime-server/tests/fixtures/workspace`, construct separate entities without writes. A Workspace contains no implicit User or membership. The membership constructor takes `{ workspace, user, role?, username? }`, defaults to the least-privileged `member` role, and returns the membership, its supplied User, and derived actor. Generated IDs avoid collisions.
+- [`makeRuntimeTestHarness`](../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, accepts an explicit database Layer, Workspace groups with membership arrays, and still-unbound capability services. Its `layer` acquires infrastructure and seeds identities without selecting authority; `as(workspaceMember)` rebuilds actor-bound services per execution against that infrastructure. Each shared User is inserted once; inconsistent User definitions and wrongly grouped memberships fail setup. A Workspace may have no memberships, and the Workspace collection may be empty.
 
-For multiple Members in the same Workspace, use `makeWorkspaceMemberFixture(workspace.workspace.id, { role: "member" })` and `seedWorkspaceMember` from the same fixture module. This constructs a new User, membership, and actor without duplicating the Workspace. Additional Members default to the least-privileged `member` role; name, username, and role can be explicit.
-
-Keep capability composition explicit:
+Construct people explicitly, then group their memberships under the Workspace. The same User can participate in several Workspaces through separate membership fixtures:
 
 ```ts
-const workspace = makeWorkspaceFixture({ role: "member" });
-const otherWorkspace = makeWorkspaceFixture();
+const workspace = makeWorkspaceFixture();
+const alice = makeWorkspaceMemberFixture({
+  workspace,
+  user: makeUserFixture({ fullName: "Alice" }),
+});
+const bob = makeWorkspaceMemberFixture({
+  workspace,
+  user: makeUserFixture({ fullName: "Bob" }),
+});
 
-const testLayer = Layer.mergeAll(
-  ActivityOperations.layer,
-  ActivityQueries.layer
-).pipe(
-  Layer.provide(ActivityRepositoryLayer),
-  Layer.provideMerge(workspaceTestLayer(workspace, otherWorkspace))
+const harness = makeRuntimeTestHarness({
+  database: pgliteDatabaseLayer(),
+  workspaces: [{ workspace, members: [alice, bob] }],
+  services: Layer.merge(ActivityOperations.layer, ActivityQueries.layer).pipe(
+    Layer.provide(ActivityRepositoryLayer)
+  ),
+});
+
+it.effect("activity behavior", () =>
+  scenario.pipe(harness.as(alice), Effect.provide(harness.layer))
 );
-
-it.effect("activity behavior", () => scenario.pipe(Effect.provide(testLayer)));
 ```
 
 This shares the **definition**, not a live database between tests. Capability-specific repositories, queries, and operations remain visible rather than hiding all capabilities and provider configuration in one app-wide test layer. Request-composition tests can use the real `WorkspaceExecutionLayer` via the existing backend wrapper and explicitly provide each request's actor; see [the backend example](../apps/backend/src/rpc/with-workspace-execution.test.ts).
 
-For several actors against the same storage, `withTestActor(services, actor)` from the harness module is an Effect transformer. Supply a still-unbound capability Layer, then execute requests through the transformer. It rebuilds the actor-bound graph on every execution, provides the same actor to the request body, preserves extra requirements, and reuses the caller's database/transaction services:
+`harness.as(workspaceMember)` is an Effect transformer. It provides the same actor to service construction and the request body, preserves extra requirements, and reuses the caller's database/transaction services. It neither seeds identities nor creates another database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
 
 ```ts
-const asAlice = withTestActor(services, workspace.actor);
-const asBob = withTestActor(services, bob.actor);
+const asAlice = harness.as(alice);
+const asBob = harness.as(bob);
 
 yield * read.pipe(asAlice);
 yield * read.pipe(asBob);
@@ -55,13 +62,13 @@ Use real adapters for Workspace predicates, persisted constraints, and nested ro
 
 ## Desktop: explicit behavior and test-only observations
 
-[`RecorderTest`](../apps/desktop/tests/services/recorder.ts) and [`RecorderConnectionTest`](../apps/desktop/tests/services/recorder-connection.ts) provide both the ordinary dependency token and a separate test-control token, backed by the same acquired implementation. They remain distinct: `Recorder` is the recorder capability; `RecorderConnection` is its transport-client interface.
+[`RecorderSpy`](../apps/desktop/tests/services/recorder.ts) and [`RecorderConnectionSpy`](../apps/desktop/tests/services/recorder-connection.ts) provide both the ordinary dependency token and a separate call-observation token, backed by the same acquired implementation. They remain distinct: `Recorder` is the recorder capability; `RecorderConnection` is its transport-client interface.
 
 ```ts
 it.effect("forwards capture enablement", () =>
   Effect.gen(function* () {
     const recorder = yield* Recorder;
-    const control = yield* RecorderTest;
+    const control = yield* RecorderSpy;
 
     yield* recorder.setCaptureEnabled(true);
 
@@ -70,7 +77,7 @@ it.effect("forwards capture enablement", () =>
     ]);
   }).pipe(
     Effect.provide(
-      RecorderTest.layer({
+      RecorderSpy.layer({
         setCaptureEnabled: () => Effect.succeed(expectedStatus),
       })
     )
@@ -82,14 +89,14 @@ it.effect("forwards capture enablement", () =>
 - Call logs record **execution**, not construction of an Effect. Reads return shallow array snapshots; later calls do not modify earlier snapshots. Treat recorded payloads as immutable.
 - Observation state is allocated on layer acquisition. State captured in an override belongs to its caller: construct mutable spies, queues, and controls inside the individual test, not at module load.
 - Inject existing `Deferred`, `Queue`, or `TestClock` facilities through overrides when a scenario needs delayed results or scheduling. Do not add a generic mocking DSL.
-- [`mainWindowTestLayer`](../apps/desktop/tests/services/main-window.ts) denies senders by default. Tests explicitly choose trusted IDs and configure window opening when required.
-- [`workSuggestionHostTestLayer`](../apps/desktop/tests/services/work-suggestion-host.ts) supplies the suggestion interface with fail-fast defaults. When testing generation/cancellation behavior itself, keep the real `WorkSuggestionHost` and replace its narrow generation adapter instead.
+- [`mainWindowStubLayer`](../apps/desktop/tests/services/main-window.ts) denies senders by default. Tests explicitly choose trusted IDs and configure window opening when required.
+- [`workSuggestionHostStubLayer`](../apps/desktop/tests/services/work-suggestion-host.ts) supplies the suggestion interface with fail-fast defaults. When testing generation/cancellation behavior itself, keep the real `WorkSuggestionHost` and replace its narrow generation adapter instead.
 
 The [IPC tests](../apps/desktop/tests/application/ipc.test.ts) retain real registration, caller validation, decoding, and scope cancellation. Recorder lifecycle tests keep the real Recorder and substitute session/preferences; they do not prove lifecycle behavior by replacing Recorder itself.
 
 ### Real local RPC
 
-[`makeRecorderRpcHarness`](../apps/desktop/tests/harness/recorder-rpc.ts) creates a scoped temporary directory and a real rediscovering client. Its cold `startServer` Effect acquires a real authenticated server with ephemeral loopback port/token, returning the decoded descriptor and URL. Supply a Recorder implementation and `recorderRpcTestLayer` for the platform/HTTP dependencies.
+[`acquireRecorderRpcHarness`](../apps/desktop/tests/harness/recorder-rpc.ts) acquires a scoped temporary directory and a real rediscovering client. Its `startServer()` method returns an Effect acquiring a real authenticated server with ephemeral loopback port/token, returning the decoded descriptor and URL. Supply a Recorder implementation and `recorderRpcDependenciesLayer` for the platform/HTTP dependencies.
 
 The directory/client live in the outer scope. Each server lives in the scope where `startServer` executes. For restart tests, run each server scenario through `Effect.scoped`, then execute the next start using the same client. For ordinary handler tests, the test's scope owns both. See [the rediscovery test](../apps/desktop/tests/recorder/rpc/server.test.ts) and [handler tests](../apps/desktop/tests/recorder/rpc/handlers.test.ts). Raw malformed/authentication requests remain in their tests rather than being normalized by the harness.
 

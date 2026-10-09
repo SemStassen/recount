@@ -9,6 +9,15 @@ export const testLint = {
     rules: {
       ...override.rules,
       "vitest/prefer-importing-vitest-globals": "off",
+      "vitest/no-standalone-expect": [
+        "error",
+        { additionalTestBlockFunctions: ["it.effect", "it.live"] },
+      ],
+      // Workflow tests need their scenario assertions, not an arbitrary assertion quota.
+      "vitest/max-expects": "off",
+      // Preserve strict boolean checks rather than accepting unrelated truthy/falsy values.
+      "vitest/prefer-to-be-truthy": "off",
+      "vitest/prefer-to-be-falsy": "off",
     },
   })),
 } satisfies OxlintConfig;

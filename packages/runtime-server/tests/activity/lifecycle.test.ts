@@ -1,5 +1,6 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Database, activitiesTable } from "@recount/db";
+import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
 import { ActivityId, generateUUID } from "@recount/kernel";
 import {
   Activity,
@@ -12,20 +13,31 @@ import { TestClock } from "effect/testing";
 
 import { ActivityQueries } from "../../src/modules/activity/activity-queries.ts";
 import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { workspaceTestLayer } from "../harness/workspace.ts";
+import {
+  makeUserFixture,
+  makeWorkspaceFixture,
+  makeWorkspaceMemberFixture,
+} from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
 const otherWorkspace = makeWorkspaceFixture();
 
-const testLayer = Layer.mergeAll(
-  ActivityOperations.layer,
-  ActivityQueries.layer
-).pipe(
-  Layer.provide(ActivityRepositoryLayer),
-  Layer.provideMerge(workspaceTestLayer(workspace, otherWorkspace))
-);
+const member = makeWorkspaceMemberFixture({
+  workspace,
+  user: makeUserFixture(),
+  role: "owner",
+});
+
+const harness = makeRuntimeTestHarness({
+  database: pgliteDatabaseLayer(),
+  workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
+  services: Layer.mergeAll(
+    ActivityOperations.layer,
+    ActivityQueries.layer
+  ).pipe(Layer.provide(ActivityRepositoryLayer)),
+});
 
 const setup = Effect.gen(function* () {
   const database = yield* Database;
@@ -48,32 +60,32 @@ describe("activity lifecycle and workspace isolation", () => {
       Effect.gen(function* () {
         const { activities, activity } = yield* setup;
         const queries = yield* ActivityQueries;
-        assert.isNull(activity.archivedAt);
+        expect(activity.archivedAt).toBeNull();
 
         const archived = yield* activities.archive(activity.id);
 
-        assert.isNotNull(archived.archivedAt);
+        expect(archived.archivedAt).not.toBeNull();
 
         yield* TestClock.adjust("1 minute");
 
         const repeated = yield* activities.archive(activity.id);
 
-        assert.deepStrictEqual(repeated.archivedAt, archived.archivedAt);
-        assert.deepStrictEqual(
-          (yield* queries.get(activity.id)).archivedAt,
+        expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
+        expect((yield* queries.get(activity.id)).archivedAt).toStrictEqual(
           archived.archivedAt
         );
-        assert.deepStrictEqual(
-          (yield* queries.list).map((entry) => entry.id),
-          [activity.id]
-        );
+        expect((yield* queries.list).map((entry) => entry.id)).toStrictEqual([
+          activity.id,
+        ]);
 
         const unarchived = yield* activities.unarchive(activity.id);
 
-        assert.isNull(unarchived.archivedAt);
-        assert.isNull((yield* queries.get(activity.id)).archivedAt);
-        assert.isNull((yield* activities.unarchive(activity.id)).archivedAt);
-      }).pipe(Effect.provide(testLayer))
+        expect(unarchived.archivedAt).toBeNull();
+        expect((yield* queries.get(activity.id)).archivedAt).toBeNull();
+        expect(
+          (yield* activities.unarchive(activity.id)).archivedAt
+        ).toBeNull();
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect(
@@ -87,19 +99,17 @@ describe("activity lifecycle and workspace isolation", () => {
           name: ActivityName.make("Development"),
         });
 
-        assert.strictEqual(renamed.name, "Development");
-        assert.deepStrictEqual(yield* queries.get(activity.id), renamed);
-        assert.deepStrictEqual(
-          yield* activities.update(activity.id, {}),
+        expect(renamed.name).toBe("Development");
+        expect(yield* queries.get(activity.id)).toStrictEqual(renamed);
+        expect(yield* activities.update(activity.id, {})).toStrictEqual(
           renamed
         );
         yield* activities.delete(activity.id);
-        assert.deepStrictEqual(yield* queries.list, []);
-        assert.deepStrictEqual(
-          yield* queries.get(activity.id).pipe(Effect.flip),
+        expect(yield* queries.list).toStrictEqual([]);
+        expect(yield* queries.get(activity.id).pipe(Effect.flip)).toStrictEqual(
           new ActivityNotFoundError({ activityId: activity.id })
         );
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect(
@@ -114,37 +124,31 @@ describe("activity lifecycle and workspace isolation", () => {
           .insert(activitiesTable)
           .values({
             id: foreignId,
-            workspaceId: otherWorkspace.actor.workspaceId,
+            workspaceId: otherWorkspace.id,
             name: "Foreign",
           })
           .execute();
-        assert.deepStrictEqual(
-          (yield* queries.list).map((entry) => entry.id),
-          [activity.id]
-        );
+        expect((yield* queries.list).map((entry) => entry.id)).toStrictEqual([
+          activity.id,
+        ]);
 
         for (const id of [foreignId, missingId]) {
           const expected = new ActivityNotFoundError({ activityId: id });
-          assert.deepStrictEqual(
-            yield* queries.get(id).pipe(Effect.flip),
+          expect(yield* queries.get(id).pipe(Effect.flip)).toStrictEqual(
             expected
           );
-          assert.deepStrictEqual(
+          expect(
             yield* activities
               .update(id, { name: ActivityName.make("Changed") })
-              .pipe(Effect.flip),
+              .pipe(Effect.flip)
+          ).toStrictEqual(expected);
+          expect(yield* activities.archive(id).pipe(Effect.flip)).toStrictEqual(
             expected
           );
-          assert.deepStrictEqual(
-            yield* activities.archive(id).pipe(Effect.flip),
-            expected
-          );
-          assert.deepStrictEqual(
-            yield* activities.unarchive(id).pipe(Effect.flip),
-            expected
-          );
-          assert.deepStrictEqual(
-            yield* activities.delete(id).pipe(Effect.flip),
+          expect(
+            yield* activities.unarchive(id).pipe(Effect.flip)
+          ).toStrictEqual(expected);
+          expect(yield* activities.delete(id).pipe(Effect.flip)).toStrictEqual(
             expected
           );
         }
@@ -154,10 +158,10 @@ describe("activity lifecycle and workspace isolation", () => {
           .from(activitiesTable)
           .execute();
 
-        assert.lengthOf(rows, 2);
+        expect(rows).toHaveLength(2);
         const foreign = rows.find((row) => row.id === foreignId);
-        assert.strictEqual(foreign?.name, "Foreign");
-        assert.isNull(foreign?.archivedAt);
-      }).pipe(Effect.provide(testLayer))
+        expect(foreign?.name).toBe("Foreign");
+        expect(foreign?.archivedAt).toBeNull();
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 });

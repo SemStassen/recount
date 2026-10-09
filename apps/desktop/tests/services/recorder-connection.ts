@@ -4,6 +4,23 @@ import { RecorderConnection } from "../../src/shared/recorder-connection/client.
 import type { RecorderConnectionShape } from "../../src/shared/recorder-connection/client.ts";
 import { createCallLog } from "./call-log.ts";
 
+const makeRecorderConnectionStub = (
+  overrides: Partial<RecorderConnectionShape>
+) =>
+  RecorderConnection.of({
+    getCaptureStatus: () =>
+      Effect.die("Unexpected RecorderConnection.getCaptureStatus"),
+    retryCapture: () =>
+      Effect.die("Unexpected RecorderConnection.retryCapture"),
+    setCaptureEnabled: () =>
+      Effect.die("Unexpected RecorderConnection.setCaptureEnabled"),
+    getRecordedActivitySummary: () =>
+      Effect.die("Unexpected RecorderConnection.getRecordedActivitySummary"),
+    getRecordedActivityEvidence: () =>
+      Effect.die("Unexpected RecorderConnection.getRecordedActivityEvidence"),
+    ...overrides,
+  });
+
 type RecorderConnectionCall =
   | { readonly method: "getCaptureStatus" | "retryCapture" }
   | {
@@ -25,28 +42,11 @@ type RecorderConnectionCall =
       >[0];
     };
 
-const makeRecorderConnectionStub = (
-  overrides: Partial<RecorderConnectionShape>
-) =>
-  RecorderConnection.of({
-    getCaptureStatus: () =>
-      Effect.die("Unexpected RecorderConnection.getCaptureStatus"),
-    retryCapture: () =>
-      Effect.die("Unexpected RecorderConnection.retryCapture"),
-    setCaptureEnabled: () =>
-      Effect.die("Unexpected RecorderConnection.setCaptureEnabled"),
-    getRecordedActivitySummary: () =>
-      Effect.die("Unexpected RecorderConnection.getRecordedActivitySummary"),
-    getRecordedActivityEvidence: () =>
-      Effect.die("Unexpected RecorderConnection.getRecordedActivityEvidence"),
-    ...overrides,
-  });
-
 /** A transport-client substitute, distinct from the recorder capability. */
-export class RecorderConnectionTest extends Context.Service<
-  RecorderConnectionTest,
+export class RecorderConnectionSpy extends Context.Service<
+  RecorderConnectionSpy,
   { readonly calls: Effect.Effect<ReadonlyArray<RecorderConnectionCall>> }
->()("@recount/desktop/tests/RecorderConnectionTest") {
+>()("@recount/desktop/tests/RecorderConnectionSpy") {
   static readonly layer = (overrides: Partial<RecorderConnectionShape> = {}) =>
     Layer.effectContext(
       Effect.sync(() => {
@@ -76,8 +76,8 @@ export class RecorderConnectionTest extends Context.Service<
 
         return Context.make(RecorderConnection, connection).pipe(
           Context.add(
-            RecorderConnectionTest,
-            RecorderConnectionTest.of({ calls })
+            RecorderConnectionSpy,
+            RecorderConnectionSpy.of({ calls })
           )
         );
       })

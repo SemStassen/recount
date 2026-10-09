@@ -1,5 +1,6 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Database, projectsTable, timeEntriesTable } from "@recount/db";
+import { pgliteDatabaseLayer } from "@recount/db/tests/pglite";
 import { generateUUID, ProjectId, TimeEntryId } from "@recount/kernel";
 import { ProjectNotFoundError } from "@recount/modules/project";
 import { TimeTrackingOperations } from "@recount/modules/time-tracking";
@@ -8,10 +9,14 @@ import { DateTime, Effect, Layer } from "effect";
 import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.ts";
 import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.ts";
 import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-entry-repository.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { workspaceTestLayer } from "../harness/workspace.ts";
+import {
+  makeUserFixture,
+  makeWorkspaceFixture,
+  makeWorkspaceMemberFixture,
+} from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
-const workspace = makeWorkspaceFixture({ role: "member" });
+const workspace = makeWorkspaceFixture();
 
 const otherWorkspace = makeWorkspaceFixture();
 
@@ -25,16 +30,24 @@ const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
 
 const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
 
-const testLayer = TimeTrackingOperations.layer.pipe(
-  Layer.provide(
-    Layer.mergeAll(
-      ActivityRepositoryLayer,
-      ProjectRepositoryLayer,
-      TimeEntryRepositoryLayer
+const member = makeWorkspaceMemberFixture({
+  workspace,
+  user: makeUserFixture(),
+});
+
+const harness = makeRuntimeTestHarness({
+  database: pgliteDatabaseLayer(),
+  workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
+  services: TimeTrackingOperations.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        ActivityRepositoryLayer,
+        ProjectRepositoryLayer,
+        TimeEntryRepositoryLayer
+      )
     )
   ),
-  Layer.provideMerge(workspaceTestLayer(workspace, otherWorkspace))
-);
+});
 
 const setup = Effect.gen(function* () {
   const database = yield* Database;
@@ -43,12 +56,12 @@ const setup = Effect.gen(function* () {
     .values([
       {
         id: localProjectId,
-        workspaceId: workspace.actor.workspaceId,
+        workspaceId: workspace.id,
         name: "Local",
       },
       {
         id: foreignProjectId,
-        workspaceId: otherWorkspace.actor.workspaceId,
+        workspaceId: otherWorkspace.id,
         name: "Foreign",
       },
     ])
@@ -74,16 +87,12 @@ describe("time-tracking project assignment", () => {
             })
             .pipe(Effect.flip);
 
-          assert.deepStrictEqual(
-            error,
-            new ProjectNotFoundError({ projectId })
-          );
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
-        assert.lengthOf(
-          yield* database.drizzle.select().from(timeEntriesTable).execute(),
-          0
-        );
+        expect(
+          yield* database.drizzle.select().from(timeEntriesTable).execute()
+        ).toHaveLength(0);
 
         const timer = yield* operations.startTimer({
           id: TimeEntryId.make(generateUUID()),
@@ -92,8 +101,8 @@ describe("time-tracking project assignment", () => {
           startedAt,
         });
 
-        assert.strictEqual(timer.projectId, localProjectId);
-      }).pipe(Effect.provide(testLayer))
+        expect(timer.projectId).toBe(localProjectId);
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect(
@@ -113,16 +122,12 @@ describe("time-tracking project assignment", () => {
             })
             .pipe(Effect.flip);
 
-          assert.deepStrictEqual(
-            error,
-            new ProjectNotFoundError({ projectId })
-          );
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
-        assert.lengthOf(
-          yield* database.drizzle.select().from(timeEntriesTable).execute(),
-          0
-        );
+        expect(
+          yield* database.drizzle.select().from(timeEntriesTable).execute()
+        ).toHaveLength(0);
 
         for (const projectId of [localProjectId, null]) {
           const entry = yield* operations.createCompletedTimeEntry({
@@ -133,9 +138,9 @@ describe("time-tracking project assignment", () => {
             stoppedAt,
           });
 
-          assert.strictEqual(entry.projectId, projectId);
+          expect(entry.projectId).toBe(projectId);
         }
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
   it.effect(
@@ -157,10 +162,7 @@ describe("time-tracking project assignment", () => {
             .updateCompletedTimeEntry(entry.id, { projectId })
             .pipe(Effect.flip);
 
-          assert.deepStrictEqual(
-            error,
-            new ProjectNotFoundError({ projectId })
-          );
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
         const [persisted] = yield* database.drizzle
@@ -168,22 +170,21 @@ describe("time-tracking project assignment", () => {
           .from(timeEntriesTable)
           .execute();
 
-        assert.isNull(persisted?.projectId);
+        expect(persisted?.projectId).toBeNull();
 
         const assigned = yield* operations.updateCompletedTimeEntry(entry.id, {
           projectId: localProjectId,
         });
 
-        assert.strictEqual(assigned.projectId, localProjectId);
-        assert.deepStrictEqual(
-          yield* operations.updateCompletedTimeEntry(entry.id, {}),
-          assigned
-        );
-        assert.isNull(
+        expect(assigned.projectId).toBe(localProjectId);
+        expect(
+          yield* operations.updateCompletedTimeEntry(entry.id, {})
+        ).toStrictEqual(assigned);
+        expect(
           (yield* operations.updateCompletedTimeEntry(entry.id, {
             projectId: null,
           })).projectId
-        );
-      }).pipe(Effect.provide(testLayer))
+        ).toBeNull();
+      }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 });

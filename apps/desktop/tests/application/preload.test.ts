@@ -1,7 +1,7 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect, Result, Schema } from "effect";
 import type { ipcRenderer } from "electron";
-import { afterEach, expect, vi } from "vite-plus/test";
+import { afterEach, vi } from "vite-plus/test";
 
 import type { ApplicationBridge } from "../../src/application/bridge/application-bridge.ts";
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
@@ -56,10 +56,10 @@ describe("desktop preload bridge", () => {
   });
 
   it("adapts UI arguments to shared request objects through the preload bridge", async () => {
-    assert.strictEqual(exposures.length, 1);
+    expect(exposures).toHaveLength(1);
     const [exposure] = exposures;
     assert.ok(exposure);
-    assert.strictEqual(exposure[0], "recount");
+    expect(exposure[0]).toBe("recount");
     vi.stubGlobal("window", { recount: exposure[1] });
 
     const status = {
@@ -85,29 +85,23 @@ describe("desktop preload bridge", () => {
       .mockResolvedValueOnce(statusReply)
       .mockResolvedValueOnce(statusReply);
 
-    assert.deepStrictEqual(
-      await Effect.runPromise(
+    await expect(
+      Effect.runPromise(
         applicationRecordedActivity.getRecordedActivitySummary(
           recordedActivityQuery
         )
-      ),
-      summary
-    );
+      )
+    ).resolves.toStrictEqual(summary);
 
-    assert.deepStrictEqual(
-      await Effect.runPromise(
-        applicationRecordedActivity.setCaptureEnabled(false)
-      ),
-      status
-    );
-    assert.deepStrictEqual(
-      await Effect.runPromise(applicationRecordedActivity.getCaptureStatus),
-      status
-    );
-    assert.deepStrictEqual(
-      await Effect.runPromise(applicationRecordedActivity.retryCapture),
-      status
-    );
+    await expect(
+      Effect.runPromise(applicationRecordedActivity.setCaptureEnabled(false))
+    ).resolves.toStrictEqual(status);
+    await expect(
+      Effect.runPromise(applicationRecordedActivity.getCaptureStatus)
+    ).resolves.toStrictEqual(status);
+    await expect(
+      Effect.runPromise(applicationRecordedActivity.retryCapture)
+    ).resolves.toStrictEqual(status);
     expect(electronMocks.invoke.mock.calls).toStrictEqual([
       [
         "recordedActivity:getRecordedActivitySummary",
@@ -117,6 +111,6 @@ describe("desktop preload bridge", () => {
       ["recordedActivity:getCaptureStatus"],
       ["recordedActivity:retryCapture"],
     ]);
-    assert.isFalse("shutdown" in exposure[1].recordedActivity);
+    expect("shutdown" in exposure[1].recordedActivity).toBe(false);
   });
 });

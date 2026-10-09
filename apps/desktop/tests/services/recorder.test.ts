@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit } from "effect";
 
 import { RecorderError } from "../../src/recorder/errors.ts";
@@ -8,8 +8,8 @@ import {
   RecorderTransportError,
 } from "../../src/shared/recorder-connection/client.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
-import { RecorderConnectionTest } from "./recorder-connection.ts";
-import { RecorderTest } from "./recorder.ts";
+import { RecorderConnectionSpy } from "./recorder-connection.ts";
+import { RecorderSpy } from "./recorder.ts";
 
 const status = {
   captureEnabled: false,
@@ -25,23 +25,23 @@ describe("recorder test services", () => {
 
       return Effect.gen(function* () {
         const recorder = yield* Recorder;
-        const control = yield* RecorderTest;
+        const control = yield* RecorderSpy;
         const operation = recorder.setCaptureEnabled(true);
 
-        assert.strictEqual(invocations, 0);
-        assert.deepStrictEqual(yield* control.calls, []);
-        assert.deepStrictEqual(yield* operation, status);
+        expect(invocations).toBe(0);
+        expect(yield* control.calls).toStrictEqual([]);
+        expect(yield* operation).toStrictEqual(status);
         const first = yield* control.calls;
         yield* operation;
 
-        assert.strictEqual(invocations, 2);
-        assert.deepStrictEqual(first, [
+        expect(invocations).toBe(2);
+        expect(first).toStrictEqual([
           { method: "setCaptureEnabled", enabled: true },
         ]);
-        assert.deepStrictEqual(yield* control.calls, [...first, ...first]);
+        expect(yield* control.calls).toStrictEqual([...first, ...first]);
       }).pipe(
         Effect.provide(
-          RecorderTest.layer({
+          RecorderSpy.layer({
             setCaptureEnabled: () => {
               invocations += 1;
 
@@ -62,26 +62,24 @@ describe("recorder test services", () => {
 
       return Effect.gen(function* () {
         const recorder = yield* Recorder;
-        const control = yield* RecorderTest;
+        const control = yield* RecorderSpy;
 
-        assert.strictEqual(
+        expect(
           yield* recorder
             .getRecordedActivitySummary(recordedActivityQuery)
-            .pipe(Effect.flip),
-          failure
-        );
+            .pipe(Effect.flip)
+        ).toBe(failure);
 
         const unconfigured = yield* recorder.retryCapture.pipe(Effect.exit);
         Exit.match(unconfigured, {
           onFailure: (cause) => {
-            assert.include(
-              Cause.pretty(cause),
+            expect(Cause.pretty(cause)).toContain(
               "Unexpected Recorder.retryCapture"
             );
           },
           onSuccess: () => assert.fail("An unconfigured operation must defect"),
         });
-        assert.deepStrictEqual(yield* control.calls, [
+        expect(yield* control.calls).toStrictEqual([
           {
             method: "getRecordedActivitySummary",
             query: recordedActivityQuery,
@@ -90,7 +88,7 @@ describe("recorder test services", () => {
         ]);
       }).pipe(
         Effect.provide(
-          RecorderTest.layer({
+          RecorderSpy.layer({
             getRecordedActivitySummary: () => Effect.fail(failure),
           })
         )
@@ -101,14 +99,14 @@ describe("recorder test services", () => {
   it.effect(
     "keeps observations fresh when the same layer definition is acquired twice",
     () => {
-      const layer = RecorderTest.layer({
+      const layer = RecorderSpy.layer({
         getCaptureStatus: Effect.succeed(status),
       });
 
       const probe = Effect.gen(function* () {
         const recorder = yield* Recorder;
-        const control = yield* RecorderTest;
-        assert.deepStrictEqual(yield* control.calls, []);
+        const control = yield* RecorderSpy;
+        expect(yield* control.calls).toStrictEqual([]);
         yield* recorder.getCaptureStatus;
 
         return yield* control.calls;
@@ -117,8 +115,8 @@ describe("recorder test services", () => {
       return Effect.gen(function* () {
         const first = yield* probe;
         const second = yield* probe;
-        assert.deepStrictEqual(first, [{ method: "getCaptureStatus" }]);
-        assert.deepStrictEqual(second, first);
+        expect(first).toStrictEqual([{ method: "getCaptureStatus" }]);
+        expect(second).toStrictEqual(first);
       });
     }
   );
@@ -130,22 +128,21 @@ describe("recorder test services", () => {
 
       return Effect.gen(function* () {
         const client = yield* RecorderConnection;
-        const control = yield* RecorderConnectionTest;
+        const control = yield* RecorderConnectionSpy;
         const operation = client.setCaptureEnabled({ enabled: true });
-        assert.deepStrictEqual(yield* control.calls, []);
+        expect(yield* control.calls).toStrictEqual([]);
 
         yield* operation;
-        assert.strictEqual(
-          yield* client.getCaptureStatus().pipe(Effect.flip),
+        expect(yield* client.getCaptureStatus().pipe(Effect.flip)).toBe(
           failure
         );
-        assert.deepStrictEqual(yield* control.calls, [
+        expect(yield* control.calls).toStrictEqual([
           { method: "setCaptureEnabled", payload: { enabled: true } },
           { method: "getCaptureStatus" },
         ]);
       }).pipe(
         Effect.provide(
-          RecorderConnectionTest.layer({
+          RecorderConnectionSpy.layer({
             setCaptureEnabled: () => Effect.succeed(status),
             getCaptureStatus: () => Effect.fail(failure),
           })

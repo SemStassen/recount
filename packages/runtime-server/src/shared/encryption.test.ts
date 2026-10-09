@@ -1,7 +1,7 @@
-import { assert, describe, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { ConfigProvider, Effect, Layer } from "effect";
 
-import { EncryptedValue, Encryption } from "./encryption.ts";
+import { DecryptionError, EncryptedValue, Encryption } from "./encryption.ts";
 
 const encryptionLayer = Encryption.layer.pipe(
   Layer.provide(
@@ -25,15 +25,10 @@ const runEncryption = async <A, E>(
   return result;
 };
 
-const decryptExit = async (value: EncryptedValue) => {
-  const exit = await Effect.runPromiseExit(
-    Effect.gen(function* () {
-      return yield* (yield* Encryption).decrypt(value);
-    }).pipe(Effect.provide(encryptionLayer))
+const decryptFailure = async (value: EncryptedValue) =>
+  await runEncryption((encryption) =>
+    encryption.decrypt(value).pipe(Effect.flip)
   );
-
-  return exit;
-};
 
 describe(Encryption, () => {
   it("round trips UTF-8 plaintext with fresh authenticated ciphertext", async () => {
@@ -45,11 +40,10 @@ describe(Encryption, () => {
       encryption.encrypt("secret ✅")
     );
 
-    assert.notStrictEqual(first.iv, second.iv);
-    assert.strictEqual(
-      await runEncryption((encryption) => encryption.decrypt(first)),
-      "secret ✅"
-    );
+    expect(first.iv).not.toBe(second.iv);
+    await expect(
+      runEncryption((encryption) => encryption.decrypt(first))
+    ).resolves.toBe("secret ✅");
   });
 
   it.each([
@@ -57,9 +51,9 @@ describe(Encryption, () => {
     { iv: "not base64", ciphertext: "AAAAAAAAAAAAAAAAAAAAAA==" },
     { iv: "AAAAAAAAAAAAAAAA", ciphertext: "AAAA" },
   ])("rejects malformed encrypted values", async (value) => {
-    const exit = await decryptExit(EncryptedValue.make(value));
+    const error = await decryptFailure(EncryptedValue.make(value));
 
-    assert.strictEqual(exit._tag, "Failure");
+    expect(error).toBeInstanceOf(DecryptionError);
   });
 
   it("rejects a modified ciphertext", async () => {
@@ -71,10 +65,10 @@ describe(Encryption, () => {
       encrypted.ciphertext.startsWith("A") ? "B" : "A"
     }${encrypted.ciphertext.slice(1)}`;
 
-    const exit = await decryptExit(
+    const error = await decryptFailure(
       EncryptedValue.make({ ...encrypted, ciphertext })
     );
 
-    assert.strictEqual(exit._tag, "Failure");
+    expect(error).toBeInstanceOf(DecryptionError);
   });
 });

@@ -10,13 +10,13 @@ import {
   recorderDescriptorFilename,
 } from "../../src/shared/recorder-connection/protocol.ts";
 
-export const recorderRpcTestLayer = Layer.merge(
+export const recorderRpcDependenciesLayer = Layer.merge(
   NodeServices.layer,
   FetchHttpClient.layer
 );
 
 /** The caller's scope owns the directory/client; startServer uses its execution scope. */
-export const makeRecorderRpcHarness = Effect.fnUntraced(function* () {
+export const acquireRecorderRpcHarness = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -26,7 +26,7 @@ export const makeRecorderRpcHarness = Effect.fnUntraced(function* () {
 
   const context = yield* Layer.build(RecorderConnection.layer(directory));
 
-  const startServer = Effect.gen(function* () {
+  const startServer = Effect.fnUntraced(function* () {
     yield* RecorderServerLayer(directory).pipe(
       Layer.provide(RecorderRpcHandlersLayer),
       Layer.build
