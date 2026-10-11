@@ -1,4 +1,4 @@
-import { generateUUID, ClientId } from "@recount/kernel";
+import { UuidGenerator, ClientId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { Client, ClientPatch } from "./client.ts";
@@ -6,7 +6,9 @@ import { Client, ClientPatch } from "./client.ts";
 export const CreateClientCommand = Schema.Struct({
   id: ClientId.pipe(
     Schema.withConstructorDefault(
-      Effect.sync(() => ClientId.make(generateUUID()))
+      UuidGenerator.use((ids) =>
+        ids.next.pipe(Effect.map((id) => ClientId.make(id)))
+      )
     )
   ),
   name: Client.fields.name,
