@@ -15,10 +15,22 @@ export function zonedFromMillis(
   return DateTime.setZone(DateTime.makeUnsafe(millis), timeZone);
 }
 
+/** Adds local dates and returns the target day's start, not the original clock time. */
+export function addCalendarDays(
+  day: DateTime.Zoned,
+  days: number
+): DateTime.Zoned {
+  // Today's midnight may have resolved to 01:00; do not carry that into tomorrow.
+  return DateTime.startOf(DateTime.add(day, { days }), "day");
+}
+
 export function zonedDayBounds(day: DateTime.Zoned) {
+  const start = DateTime.startOf(day, "day");
+  const nextStart = addCalendarDays(start, 1);
+
   return {
-    start: DateTime.startOf(day, "day"),
-    end: DateTime.endOf(day, "day"),
+    start,
+    end: DateTime.subtractDuration(nextStart, Duration.millis(1)),
   };
 }
 
@@ -56,4 +68,80 @@ export function isSameDayInZone(
     startOfDayInZone(left, timeZone),
     startOfDayInZone(right, timeZone)
   );
+}
+
+/** Whether another instant in this zone has the same local date and clock time. */
+export function isAmbiguousLocalTime(time: DateTime.Zoned): boolean {
+  const parts = DateTime.toParts(time);
+  const options = { timeZone: time.zone, adjustForTimeZone: true };
+
+  const earlier = DateTime.makeZonedUnsafe(parts, {
+    ...options,
+    disambiguation: "earlier",
+  });
+
+  const later = DateTime.makeZonedUnsafe(parts, {
+    ...options,
+    disambiguation: "later",
+  });
+
+  return earlier.epochMilliseconds !== later.epochMilliseconds;
+}
+
+interface OffsetTransition {
+  readonly atUtc: DateTime.Utc;
+  readonly offsetBeforeMillis: number;
+  readonly offsetAfterMillis: number;
+}
+
+/** Exact offset changes after start and up to end, in start's time zone. */
+export function getOffsetTransitions(
+  start: DateTime.Zoned,
+  end: DateTime.DateTime
+): Array<OffsetTransition> {
+  if (DateTime.isTimeZoneOffset(start.zone)) {
+    return [];
+  }
+
+  const offsetAt = (millis: number) =>
+    DateTime.zonedOffset(
+      DateTime.setZone(DateTime.makeUnsafe(millis), start.zone)
+    );
+
+  const transitions: Array<OffsetTransition> = [];
+  const stepMillis = Duration.toMillis(Duration.hours(1));
+  let offset = DateTime.zonedOffset(start);
+
+  // IANA offset changes are separated by much more than an hour. Find the
+  // changed interval, then resolve its exact instant, including half-hour shifts.
+  for (let probe = start.epochMilliseconds; probe < end.epochMilliseconds;) {
+    const nextProbe = Math.min(probe + stepMillis, end.epochMilliseconds);
+    const nextOffset = offsetAt(nextProbe);
+
+    if (nextOffset !== offset) {
+      let low = probe;
+      let high = nextProbe;
+
+      while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+
+        if (offsetAt(middle) === offset) {
+          low = middle;
+        } else {
+          high = middle;
+        }
+      }
+
+      transitions.push({
+        atUtc: DateTime.makeUnsafe(high),
+        offsetBeforeMillis: offset,
+        offsetAfterMillis: nextOffset,
+      });
+      offset = nextOffset;
+    }
+
+    probe = nextProbe;
+  }
+
+  return transitions;
 }

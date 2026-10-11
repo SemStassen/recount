@@ -36,7 +36,6 @@ const styles = stylex.create({
     flexDirection: "column",
   },
   title: {
-    margin: 0,
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.semibold,
   },

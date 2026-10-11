@@ -22,13 +22,17 @@ Effect query atoms yield `AsyncResult`, not an unwrapped entity. Decide how the 
 
 Components subscribe to query atoms for ongoing data. A route loader can prewarm data, verify existence, or produce route-owned metadata. Refresh the router when that route-owned state needs recomputation; refreshing subscribed query state and invalidating the router solve different needs. Wire reactivity keys deliberately when a mutation should refresh queries; the wrappers support keys, but do not infer that every feature currently supplies them.
 
+The Workspace root preloads Projects, Clients, and Activities in parallel before rendering. It keeps those query atoms subscribed while the Workspace is open and surfaces query failures through the error boundary. Pages read the same atoms; the loader does not create separate catalog snapshots. Time Entries and other page-specific data remain demand-loaded.
+
+Those three catalogs have a 30-second idle TTL to bridge the preload-to-layout handoff. This is unused-cache retention, not polling: mounted subscriptions keep the queries alive, and invalidation still refreshes them normally.
+
 Examples: [project list](../packages/interface/src/routes/_app/_ready/$workspaceSlug/projects/index.tsx) subscribes in its component; [project detail](../packages/interface/src/routes/_app/_ready/$workspaceSlug/projects/$projectId/index.tsx) checks existence in its loader and subscribes in its component. Suspense consumers need suitable loading/error boundaries. Avoid maintaining a separate immutable loader snapshot as the only source for a changing list.
 
 ## Composition and styling
 
 Routes own routing and persistent shells; `features/` owns capability screens and supporting UI. The Time Tracking page, calendar, editor, and suggestions stay together under [features/time-tracking](../packages/interface/src/features/time-tracking). Workspace sidebar and timer controls stay with the Workspace route. Use named owners rather than a generic `internal/` bucket; extract shared UI only when a real caller or repeated pattern warrants it.
 
-Treat form visibility, draft identity, and Workspace/day scope as distinct lifetimes. Effect atom values belong to a registry: remounting a component does not guarantee reset, and idle disposal is not a semantic scope boundary. Suggestion review seeds ordinary creation; it does not need another mutation path. The [calendar guide](../packages/interface/src/features/time-tracking/calendar/README.md) records current behavior and known scope limitations, not a completed reset contract.
+Treat form visibility, draft identity, and Workspace/day scope as distinct lifetimes. Effect atom values belong to a registry: remounting a component does not guarantee reset, and idle disposal is not a semantic scope boundary. Work Suggestions use one in-memory list with explicit cleanup rather than session objects or persistence. Suggestion review seeds ordinary creation; it does not need another mutation path. The [calendar guide](../packages/interface/src/features/time-tracking/calendar/README.md) records suggestion scope, cancellation, and clearing behavior.
 
 Keep generic accessibility, positioning, and control anatomy in `@recount/ui`. Keep feature copy, actions, and outcomes with the feature. Promote a complete repeated product pattern into `App…` composition in interface when repeated use earns it. Generic dialog anatomy belongs in UI; a create-project dialog belongs in its feature.
 

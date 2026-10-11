@@ -4,6 +4,7 @@ Keep research here only for an unresolved product decision, model evaluation, or
 
 | Note | Why retained | Still unresolved |
 | --- | --- | --- |
+| [Calendar DST interface examples](calendar-dst-ui-examples-2026-10-09.md) | Primary-source comparisons of transition hours, week-view axes, and ambiguous input | Usability of repeated-hour lanes versus separate time axes; proposals are distinct from shipped behavior |
 | [Local model selection and evaluation](local-work-suggestions-2026-10.md) | Apple, conventional LLM, and decision-model evidence | Comparative accuracy, review burden, and target-hardware performance; experimental Apple implementation exists |
 | [Parallel human and AI work](parallel-ai-work-and-time-accounting.md) | Human elapsed time, overlapping contexts, agent execution, and result review have different semantics | Reporting, agent connectors, and allocation policy |
 | [Activities and Linear issue links](project-work-types-and-linear-issues.md) | External identity, integration cardinalities, and historical assignment rationale | Issue links, mappings, and project-specific classifications; current Activity vocabulary comes from the glossary |

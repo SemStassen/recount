@@ -2,19 +2,19 @@ import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { CalendarColumnHeader } from "./calendar-column-header.tsx";
+import { CalendarHeaderCell } from "./calendar-header-cell.tsx";
 
-interface CalendarHeaderProps {
+interface CalendarHeaderRowProps {
   readonly children: ReactNode;
 }
 
 /** One non-scrolling header row sharing the timeline's column tracks. */
-export function CalendarHeader({ children }: CalendarHeaderProps) {
+export function CalendarHeaderRow({ children }: CalendarHeaderRowProps) {
   return (
     <div {...stylex.props(styles.root)}>
-      <CalendarColumnHeader>
+      <CalendarHeaderCell>
         <div {...stylex.props(styles.spacer)} />
-      </CalendarColumnHeader>
+      </CalendarHeaderCell>
       {children}
     </div>
   );

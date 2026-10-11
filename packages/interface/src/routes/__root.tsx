@@ -16,7 +16,7 @@ import { PostHogProvider } from "#lib/integrations/posthog.tsx";
 const DeveloperTools = import.meta.env.DEV
   ? lazy(async () => {
       // ast-grep-ignore: no-dynamic-import -- Lazy-load development-only tools.
-      const module = await import("#components/developer-tools.tsx");
+      const module = await import("#components/developer-tools/index.tsx");
 
       return { default: module.DeveloperTools };
     })

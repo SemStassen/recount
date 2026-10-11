@@ -31,7 +31,6 @@ const styles = stylex.create({
     width: "100%",
   },
   title: {
-    margin: 0,
     fontSize: "1.5rem",
     fontWeight: $fontWeight.medium,
     lineHeight: 1.3,

@@ -16,10 +16,8 @@ const styles = stylex.create({
   root: {
     alignItems: "center",
     display: "flex",
-    flexDirection: "row",
   },
   input: {
-    padding: 0,
     borderWidth: 0,
     backgroundColor: "transparent",
     color: "inherit",

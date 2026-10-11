@@ -60,12 +60,10 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   title: {
-    margin: 0,
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.semibold,
   },
   description: {
-    margin: 0,
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },

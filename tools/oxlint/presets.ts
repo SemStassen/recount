@@ -30,6 +30,7 @@ export const reactLint = {
   plugins: ultraciteOxlintReact.plugins ?? [],
   rules: {
     ...supportedReactRules,
+    "react/jsx-boolean-value": ["error", "always"],
     "eslint/no-eq-null": "off",
     "eslint/eqeqeq": ["error", "always", { null: "ignore" }],
     "react/function-component-definition": [

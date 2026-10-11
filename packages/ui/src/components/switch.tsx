@@ -14,8 +14,6 @@ import {
 
 const styles = stylex.create({
   root: {
-    margin: 0,
-    padding: 0,
     borderColor: {
       "[data-checked]": $color.foreground,
       default: $color.borderStrong,
@@ -27,7 +25,6 @@ const styles = stylex.create({
       "[data-checked]": $color.foreground,
       default: $color.input,
     },
-    boxSizing: "border-box",
     cursor: {
       "[data-disabled]": "not-allowed",
       "[data-readonly]": "default",
@@ -39,7 +36,6 @@ const styles = stylex.create({
       "[data-disabled]": 0.5,
       default: 1,
     },
-    outlineWidth: 2,
     position: "relative",
     transitionDuration: $duration.fast,
     transitionProperty: "background-color, border-color",

@@ -3,7 +3,20 @@ import { Atom } from "effect/reactivity";
 
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
 
-/** The date shown by the calendar, shared by its header and views. */
-export const selectedCalendarDayZonedAtom = Atom.make(
-  startOfDayInZone(DateTime.nowUnsafe(), DateTime.zoneMakeLocal())
+import type { CalendarView } from "./calendar-time-scale.ts";
+import { createCalendarScale } from "./calendar-time-scale.ts";
+
+interface CalendarSelection {
+  readonly focusedDay: DateTime.Zoned;
+  readonly view: CalendarView;
+}
+
+/** The focused date and its presentation; visible days are derived from both. */
+export const calendarSelectionAtom = Atom.make<CalendarSelection>({
+  focusedDay: startOfDayInZone(DateTime.nowUnsafe(), DateTime.zoneMakeLocal()),
+  view: "day",
+});
+
+export const calendarScaleAtom = Atom.family((day: DateTime.Zoned) =>
+  Atom.make((get) => createCalendarScale(day, get(calendarSelectionAtom).view))
 );

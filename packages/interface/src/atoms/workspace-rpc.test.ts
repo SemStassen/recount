@@ -1,7 +1,7 @@
 import { ActivityId, WorkspaceId, generateUUID } from "@recount/kernel";
 import { Activity } from "@recount/modules/activity";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
-import { Schema } from "effect";
+import { Duration, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import {
@@ -54,9 +54,12 @@ describe("workspace RPC context", () => {
     const query = workspaceQuery("v1/activity/get", {
       schema: Activity,
       reactivityKeys: timeTrackingReactivityKeys,
+      idleTTL: Duration.seconds(30),
     });
 
     const result = query(first, { id });
+
+    expect(result.idleTTL).toBe(30_000);
 
     expect(request).toHaveBeenCalledExactlyOnceWith(
       "v1/activity/get",

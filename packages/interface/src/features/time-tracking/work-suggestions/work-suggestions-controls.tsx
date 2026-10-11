@@ -3,15 +3,11 @@ import { Icons } from "@recount/ui/icons";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import { useWorkSuggestions } from "./use-work-suggestions.ts";
+import { useWorkSuggestionActions } from "./use-work-suggestions.ts";
 
 export function WorkSuggestionsControls() {
-  const { supported, isGenerating, canGenerate, generate, cancel } =
-    useWorkSuggestions();
-
-  if (!supported) {
-    return null;
-  }
+  const { isGenerating, canGenerate, generate, cancel } =
+    useWorkSuggestionActions();
 
   return (
     <div {...stylex.props(styles.actions)}>

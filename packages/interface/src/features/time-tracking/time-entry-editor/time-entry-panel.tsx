@@ -12,8 +12,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import type { DateTime } from "effect";
-import { Exit } from "effect";
+import { DateTime, Exit } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { deleteTimeEntryMutation } from "#atoms/time-tracking.ts";
@@ -25,18 +24,23 @@ import { UpdateTimeEntryForm } from "./update-time-entry-form.tsx";
 
 type TimeEntryPanelState =
   | { readonly kind: "closed" }
-  | { readonly kind: "create" }
-  | { readonly kind: "update"; readonly timeEntry: CompletedTimeEntry }
+  | { readonly kind: "create"; readonly day: DateTime.Zoned }
+  | {
+      readonly kind: "update";
+      readonly timeEntry: CompletedTimeEntry;
+      readonly zone: DateTime.TimeZone;
+    }
   | {
       readonly kind: "suggestion";
       readonly suggestion: WorkSuggestion;
+      readonly zone: DateTime.TimeZone;
     };
 
 export const timeEntryPanelAtom = Atom.make<TimeEntryPanelState>({
   kind: "closed",
 });
 
-export function TimeEntryPanel({ day }: { readonly day: DateTime.Zoned }) {
+export function TimeEntryPanel() {
   const toastManager = useToastManager();
 
   const [panel, setPanel] = useAtom(timeEntryPanelAtom);
@@ -108,17 +112,21 @@ export function TimeEntryPanel({ day }: { readonly day: DateTime.Zoned }) {
           </MenuContent>
         </Menu>
       </div>
-      {panel.kind === "create" && <CreateTimeEntryForm day={day} />}
+      {panel.kind === "create" && <CreateTimeEntryForm day={panel.day} />}
       {panel.kind === "update" && (
         <UpdateTimeEntryForm
           key={panel.timeEntry.id}
-          day={day}
+          day={DateTime.setZone(panel.timeEntry.startedAt, panel.zone)}
           timeEntry={panel.timeEntry}
         />
       )}
       {panel.kind === "suggestion" && (
         <CreateTimeEntryForm
-          day={day}
+          key={panel.suggestion.id}
+          day={DateTime.setZone(
+            DateTime.makeUnsafe(panel.suggestion.start),
+            panel.zone
+          )}
           initialValues={{
             startedAt: panel.suggestion.start,
             stoppedAt: panel.suggestion.end,

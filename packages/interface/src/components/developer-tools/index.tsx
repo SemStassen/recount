@@ -9,6 +9,8 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useState } from "react";
 import { scan, setOptions } from "react-scan";
 
+import { ClockMenu } from "./clock-menu.tsx";
+
 export function DeveloperTools() {
   const [scanEnabled, setScanEnabled] = useState(false);
 
@@ -30,6 +32,7 @@ export function DeveloperTools() {
   return (
     <>
       <div {...stylex.props(styles.root)}>
+        <ClockMenu />
         <Button
           variant="ghost"
           size="sm"

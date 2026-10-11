@@ -170,6 +170,30 @@ export function MenuItem({ xstyle, ...props }: MenuItemProps) {
   );
 }
 
+export type MenuRadioGroupProps = BaseProps<MenuPrimitive.RadioGroup.Props>;
+
+export function MenuRadioGroup(props: MenuRadioGroupProps) {
+  return <MenuPrimitive.RadioGroup {...props} />;
+}
+
+export interface MenuRadioItemProps
+  extends BaseProps<MenuPrimitive.RadioItem.Props>, StyleXProps {}
+
+export function MenuRadioItem({
+  children,
+  xstyle,
+  ...props
+}: MenuRadioItemProps) {
+  return (
+    <MenuPrimitive.RadioItem {...props} {...stylex.props(styles.item, xstyle)}>
+      {children}
+      <MenuPrimitive.RadioItemIndicator>
+        <Icons.Check />
+      </MenuPrimitive.RadioItemIndicator>
+    </MenuPrimitive.RadioItem>
+  );
+}
+
 export interface MenuLinkItemProps
   extends BaseProps<MenuPrimitive.LinkItem.Props>, StyleXProps {}
 

@@ -25,14 +25,12 @@ const styles = stylex.create({
     marginBottom: $spacing[3],
   },
   title: {
-    margin: 0,
     color: $color.foreground,
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.semibold,
     lineHeight: 1.4,
   },
   description: {
-    margin: 0,
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
     lineHeight: 1.5,

@@ -39,6 +39,57 @@ const defaultValues: typeof timeEntryFieldsSchema.Encoded = {
   activityId: null,
 };
 
+function getStartedAtChoices(value: number, day: DateTime.Zoned) {
+  const { start, end } = zonedDayBounds(day);
+
+  return [
+    {
+      label: formatTimeWithMinutes(zonedFromMillis(value, day.zone)),
+      value,
+    },
+    ...instantsEvery(start, end, TIME_STEP)
+      .filter((time) => DateTime.toEpochMillis(time) !== value)
+      .map((time) => ({
+        label: formatTimeWithMinutes(time),
+        value: DateTime.toEpochMillis(time),
+      })),
+  ];
+}
+
+function getStoppedAtChoices(
+  value: number,
+  startedAt: number,
+  zone: DateTime.TimeZone
+) {
+  const start = zonedFromMillis(startedAt, zone);
+
+  return [
+    {
+      label: formatTimeWithMinutes(zonedFromMillis(value, zone)),
+      value,
+    },
+    ...instantsEvery(
+      DateTime.addDuration(start, TIME_STEP),
+      DateTime.addDuration(start, STOP_CHOICES_WINDOW),
+      TIME_STEP
+    )
+      .filter((time) => DateTime.toEpochMillis(time) !== value)
+      .map((time) => ({
+        label: (
+          <div {...stylex.props(styles.stoppedAtLabel)}>
+            <span {...stylex.props(styles.stoppedAtLabelTime)}>
+              {formatTimeWithMinutes(time)}
+            </span>
+            <span {...stylex.props(styles.stoppedAtLabelDuration)}>
+              {formatDuration(start, time)}
+            </span>
+          </div>
+        ),
+        value: DateTime.toEpochMillis(time),
+      })),
+  ];
+}
+
 export const TimeEntryFormFields = withForm({
   defaultValues,
   props: {
@@ -59,9 +110,6 @@ export const TimeEntryFormFields = withForm({
 
     const previousStartedAtMillis = useRef(form.state.values.startedAt);
 
-    const { start: startOfDayZoned, end: endOfDayZoned } =
-      zonedDayBounds(selectedDayZoned);
-
     return (
       <div {...stylex.props(styles.root)}>
         <div {...stylex.props(styles.timeProperties)}>
@@ -78,34 +126,16 @@ export const TimeEntryFormFields = withForm({
             }}
             children={(field) => (
               <field.Combobox
-                field={{
-                  xstyle: styles.timePropertiesField,
-                }}
+                field={{ xstyle: styles.timePropertiesField }}
                 label={{
                   children: "Started at",
                   xstyle: a11yStyles.visuallyHidden,
                 }}
                 combobox={{
-                  items: [
-                    {
-                      label: formatTimeWithMinutes(
-                        zonedFromMillis(
-                          field.state.value,
-                          selectedDayZoned.zone
-                        )
-                      ),
-                      value: field.state.value,
-                    },
-                    ...instantsEvery(startOfDayZoned, endOfDayZoned, TIME_STEP)
-                      .filter(
-                        (time) =>
-                          DateTime.toEpochMillis(time) !== field.state.value
-                      )
-                      .map((time) => ({
-                        label: formatTimeWithMinutes(time),
-                        value: DateTime.toEpochMillis(time),
-                      })),
-                  ],
+                  items: getStartedAtChoices(
+                    field.state.value,
+                    selectedDayZoned
+                  ),
                 }}
                 trigger={{
                   xstyle: styles.timePropertiesTrigger,
@@ -120,95 +150,40 @@ export const TimeEntryFormFields = withForm({
             )}
           />
           <form.Subscribe selector={(state) => state.values.startedAt}>
-            {(selectedStartedAtMillis) => {
-              const selectedStartedAtZoned = zonedFromMillis(
-                selectedStartedAtMillis,
-                selectedDayZoned.zone
-              );
-
-              const firstStoppedAt = DateTime.addDuration(
-                selectedStartedAtZoned,
-                TIME_STEP
-              );
-
-              return (
-                <form.AppField
-                  name="stoppedAt"
-                  children={(field) => (
-                    <field.Combobox
-                      field={{
-                        xstyle: styles.timePropertiesField,
-                      }}
-                      label={{
-                        children: "Stopped at",
-                        xstyle: a11yStyles.visuallyHidden,
-                      }}
-                      combobox={{
-                        items: [
-                          {
-                            label: formatTimeWithMinutes(
-                              zonedFromMillis(
-                                field.state.value,
-                                selectedDayZoned.zone
-                              )
-                            ),
-                            value: field.state.value,
-                          },
-                          ...instantsEvery(
-                            firstStoppedAt,
-                            DateTime.addDuration(
-                              selectedStartedAtZoned,
-                              STOP_CHOICES_WINDOW
-                            ),
-                            TIME_STEP
-                          )
-                            .filter(
-                              (time) =>
-                                DateTime.toEpochMillis(time) !==
-                                field.state.value
-                            )
-                            .map((time) => ({
-                              label: (
-                                <div {...stylex.props(styles.stoppedAtLabel)}>
-                                  <span
-                                    {...stylex.props(styles.stoppedAtLabelTime)}
-                                  >
-                                    {formatTimeWithMinutes(time)}
-                                  </span>
-                                  <span
-                                    {...stylex.props(
-                                      styles.stoppedAtLabelDuration
-                                    )}
-                                  >
-                                    {formatDuration(
-                                      selectedStartedAtZoned,
-                                      time
-                                    )}
-                                  </span>
-                                </div>
-                              ),
-                              value: DateTime.toEpochMillis(time),
-                            })),
-                        ],
-                        itemToStringLabel: (item) =>
-                          formatTimeWithMinutes(
-                            zonedFromMillis(item.value, selectedDayZoned.zone)
-                          ),
-                      }}
-                      trigger={{
-                        xstyle: styles.timePropertiesTrigger,
-                        render: ({ children, ...props }) => (
-                          <button type="button" {...props}>
-                            <Icons.ArrowRight />
-                            {children}
-                          </button>
+            {(startedAt) => (
+              <form.AppField
+                name="stoppedAt"
+                children={(field) => (
+                  <field.Combobox
+                    field={{ xstyle: styles.timePropertiesField }}
+                    label={{
+                      children: "Stopped at",
+                      xstyle: a11yStyles.visuallyHidden,
+                    }}
+                    combobox={{
+                      items: getStoppedAtChoices(
+                        field.state.value,
+                        startedAt,
+                        selectedDayZoned.zone
+                      ),
+                      itemToStringLabel: (item) =>
+                        formatTimeWithMinutes(
+                          zonedFromMillis(item.value, selectedDayZoned.zone)
                         ),
-                      }}
-                    />
-                  )}
-                />
-              );
-            }}
+                    }}
+                    trigger={{
+                      xstyle: styles.timePropertiesTrigger,
+                      render: ({ children, ...props }) => (
+                        <button type="button" {...props}>
+                          <Icons.ArrowRight />
+                          {children}
+                        </button>
+                      ),
+                    }}
+                  />
+                )}
+              />
+            )}
           </form.Subscribe>
         </div>
         <form.AppField

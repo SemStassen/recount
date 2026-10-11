@@ -1,8 +1,14 @@
 import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+import { Effect } from "effect";
+import { AtomRegistry } from "effect/reactivity";
 import { Fragment } from "react";
 
+import { listActivitiesQuery } from "#atoms/activities.ts";
+import { listClientsQuery } from "#atoms/clients.ts";
+import { listProjectsQuery } from "#atoms/projects.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activity/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -10,6 +16,8 @@ import { DeleteClientDialog } from "#features/client/delete-client-dialog.tsx";
 import { DeleteIntegrationDialog } from "#features/integration/delete-integration-dialog.tsx";
 import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/project/delete-project-dialog.tsx";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { appRuntime } from "#lib/services/runtime.ts";
 
 import { Sidebar } from "./-components/sidebar.tsx";
 
@@ -28,11 +36,40 @@ export const Route = createFileRoute("/_app/_ready/$workspaceSlug")({
       workspace: activeWorkspace,
     };
   },
+  loader: async ({ context: { workspace } }) => {
+    await appRuntime.runPromise(
+      Effect.all(
+        [
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            listProjectsQuery(workspace.id),
+            { suspendOnWaiting: true }
+          ),
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            listClientsQuery(workspace.id),
+            { suspendOnWaiting: true }
+          ),
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            listActivitiesQuery(workspace.id),
+            { suspendOnWaiting: true }
+          ),
+        ],
+        { concurrency: "unbounded", discard: true }
+      )
+    );
+  },
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { workspace } = Route.useRouteContext();
+
+  // Keep preloaded catalogs subscribed while this Workspace is open; surface query errors.
+  useWorkspaceAtomSuspense(listProjectsQuery);
+  useWorkspaceAtomSuspense(listClientsQuery);
+  useWorkspaceAtomSuspense(listActivitiesQuery);
 
   return (
     /* Force rerenders when workspace changes */
@@ -58,7 +95,6 @@ const styles = stylex.create({
   root: {
     flex: 1,
     display: "flex",
-    flexDirection: "row",
     minHeight: 0,
   },
   main: {

@@ -1,0 +1,425 @@
+import { DateTime } from "effect";
+import { AtomRegistry } from "effect/reactivity";
+import { describe, expect, it } from "vite-plus/test";
+
+import type { CalendarIntervalLayoutPiece } from "../../src/features/time-tracking/calendar/calendar-interval-layout.ts";
+import {
+  calendarScaleAtom,
+  calendarSelectionAtom,
+} from "../../src/features/time-tracking/calendar/calendar-state.ts";
+import {
+  createCalendarScale,
+  getCalendarDays,
+} from "../../src/features/time-tracking/calendar/calendar-time-scale.ts";
+import { startOfDayInZone } from "../../src/lib/utils/date-time.ts";
+
+const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
+
+const day = (iso: string, timeZone = zone) =>
+  startOfDayInZone(DateTime.makeUnsafe(iso), timeZone);
+
+const entry = (id: string, start: string, stop: string) => ({
+  id,
+  startedAt: DateTime.makeUnsafe(start),
+  stoppedAt: DateTime.makeUnsafe(stop),
+});
+
+const elapsedMinutes = (pieces: ReadonlyArray<CalendarIntervalLayoutPiece>) =>
+  pieces.reduce(
+    (total, piece) =>
+      total +
+      (piece.endUtc.epochMilliseconds - piece.startUtc.epochMilliseconds) /
+        60_000,
+    0
+  );
+
+describe("clock-change calendar layout", () => {
+  it.each(["day", "week"] as const)(
+    "retains Cairo's final repeated hour in %s view",
+    (view) => {
+      const calendarDay = day(
+        "2026-10-29T12:00:00Z",
+        DateTime.zoneMakeNamedUnsafe("Africa/Cairo")
+      );
+
+      const scale = createCalendarScale(calendarDay, view);
+
+      const pieces =
+        scale
+          .layout([
+            entry("late", "2026-10-29T21:15:00Z", "2026-10-29T21:45:00Z"),
+          ])
+          .get("late") ?? [];
+
+      expect(scale.totalScaleMinutes).toBe(view === "day" ? 1500 : 1440);
+      expect(elapsedMinutes(pieces)).toBe(30);
+      expect(
+        scale.clockChangeBands.flatMap((band) => band.offsets)
+      ).toStrictEqual(["+03:00", "+02:00"]);
+      expect(pieces[0]).toMatchObject({
+        leftPercent: view === "week" ? 50 : 0,
+        widthPercent: view === "week" ? 50 : 100,
+      });
+    }
+  );
+
+  it.each(["day", "week"] as const)(
+    "uses a minimum visual duration for short entries in %s view without changing their timestamps",
+    (view) => {
+      const short = entry("a", "2026-10-26T09:00:00Z", "2026-10-26T09:05:00Z");
+
+      const pieces =
+        createCalendarScale(day("2026-10-26T12:00:00Z"), view)
+          .layout([short])
+          .get("a") ?? [];
+
+      expect(elapsedMinutes(pieces)).toBe(20);
+      expect(pieces[0]?.startUtc).toStrictEqual(short.startedAt);
+      expect(short.stoppedAt).toStrictEqual(
+        DateTime.makeUnsafe("2026-10-26T09:05:00Z")
+      );
+    }
+  );
+
+  it("splits the visual minimum around a skipped range rather than painting through it", () => {
+    const pieces =
+      createCalendarScale(day("2026-03-29T12:00:00Z"), "week")
+        .layout([entry("a", "2026-03-29T00:59:00Z", "2026-03-29T01:01:00Z")])
+        .get("a") ?? [];
+
+    expect(pieces).toHaveLength(2);
+    expect(elapsedMinutes(pieces)).toBe(20);
+    expect((pieces[0]?.topPercent ?? 0) * 14.4).toBeCloseTo(119);
+    expect((pieces[0]?.heightPercent ?? 0) * 14.4).toBeCloseTo(1);
+    expect((pieces[1]?.topPercent ?? 0) * 14.4).toBeCloseTo(180);
+    expect((pieces[1]?.heightPercent ?? 0) * 14.4).toBeCloseTo(19);
+  });
+
+  it("accounts for visual minimums when separating overlapping cards", () => {
+    const layouts = createCalendarScale(
+      day("2026-10-26T12:00:00Z"),
+      "day"
+    ).layout([
+      entry("a", "2026-10-26T09:00:00Z", "2026-10-26T09:05:00Z"),
+      entry("b", "2026-10-26T09:10:00Z", "2026-10-26T09:15:00Z"),
+    ]);
+
+    expect(layouts.get("a")?.[0]).toMatchObject({
+      leftPercent: 0,
+      widthPercent: 50,
+    });
+    expect(layouts.get("b")?.[0]).toMatchObject({
+      leftPercent: 50,
+      widthPercent: 50,
+    });
+  });
+
+  it("clips the visual minimum at the end of the day", () => {
+    const pieces =
+      createCalendarScale(day("2026-10-26T12:00:00Z"), "day")
+        .layout([entry("a", "2026-10-26T22:59:00Z", "2026-10-26T22:59:00Z")])
+        .get("a") ?? [];
+
+    expect(elapsedMinutes(pieces)).toBe(1);
+    expect(pieces[0]?.endUtc).toStrictEqual(
+      DateTime.makeUnsafe("2026-10-26T23:00:00Z")
+    );
+  });
+
+  it("renders the backwards-looking 30-minute interval as two chronological pieces", () => {
+    const pieces =
+      createCalendarScale(day("2026-10-25T12:00:00Z"), "week")
+        .layout([entry("a", "2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z")])
+        .get("a") ?? [];
+
+    expect(pieces).toHaveLength(2);
+    expect(elapsedMinutes(pieces)).toBe(30);
+    expect(
+      pieces.map((piece) => [
+        piece.leftPercent,
+        piece.widthPercent,
+        piece.offset,
+      ])
+    ).toStrictEqual([
+      [0, 50, "+02:00"],
+      [50, 50, "+01:00"],
+    ]);
+    expect(pieces.every((piece) => piece.heightPercent > 0)).toBeTruthy();
+    expect(pieces[0]?.topPercent).toBeGreaterThan(pieces[1]?.topPercent ?? 0);
+  });
+
+  it("reserves both repeated-hour lanes even with entries in only one occurrence", () => {
+    const calendarDay = day("2026-10-25T12:00:00Z");
+    const first = entry("a", "2026-10-25T00:00:00Z", "2026-10-25T00:30:00Z");
+
+    const overlapping = entry(
+      "b",
+      "2026-10-25T00:15:00Z",
+      "2026-10-25T00:45:00Z"
+    );
+
+    const second = entry("c", "2026-10-25T01:00:00Z", "2026-10-25T01:30:00Z");
+
+    const scale = createCalendarScale(calendarDay, "week");
+    const layouts = scale.layout([first, overlapping, second]);
+
+    expect(layouts.get("a")?.[0]).toMatchObject({
+      leftPercent: 0,
+      widthPercent: 25,
+    });
+    expect(layouts.get("b")?.[0]).toMatchObject({
+      leftPercent: 25,
+      widthPercent: 25,
+    });
+    expect(layouts.get("c")?.[0]).toMatchObject({
+      leftPercent: 50,
+      widthPercent: 50,
+    });
+    expect(scale.layout([first]).get("a")?.[0]?.widthPercent).toBe(50);
+    expect(scale.getInstantPosition(second.startedAt)).toStrictEqual({
+      topPercent: (120 / 1440) * 100,
+      leftPercent: 50,
+      widthPercent: 50,
+    });
+  });
+
+  it("splits spring-forward entries around the unavailable hour", () => {
+    const calendarDay = day("2026-03-29T12:00:00Z");
+    const scale = createCalendarScale(calendarDay, "week");
+    expect(
+      scale.clockChangeBands.find((change) => change.isSkipped)
+    ).toMatchObject({
+      topPercent: (120 / 1440) * 100,
+      heightPercent: (60 / 1440) * 100,
+    });
+
+    const pieces =
+      scale
+        .layout([entry("a", "2026-03-29T00:45:00Z", "2026-03-29T01:15:00Z")])
+        .get("a") ?? [];
+
+    expect(pieces).toHaveLength(2);
+    expect(elapsedMinutes(pieces)).toBe(30);
+    expect(pieces.map((piece) => piece.topPercent * 14.4)).toStrictEqual([
+      105, 180,
+    ]);
+  });
+
+  it.each([
+    ["2026-03-29T12:00:00Z", 23],
+    ["2026-10-25T12:00:00Z", 25],
+    ["2026-10-26T12:00:00Z", 24],
+  ])(
+    "clips a spanning entry to the complete %s day without losing elapsed time",
+    (iso, hours) => {
+      const pieces =
+        createCalendarScale(day(iso), "week")
+          .layout([entry("a", "2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z")])
+          .get("a") ?? [];
+
+      expect(elapsedMinutes(pieces)).toBe(hours * 60);
+      expect(pieces.every((piece) => piece.heightPercent > 0)).toBeTruthy();
+    }
+  );
+
+  it("keeps ordinary clock rows aligned with transition-day columns", () => {
+    const ordinary = createCalendarScale(day("2026-10-24T12:00:00Z"), "week")
+      .layout([entry("a", "2026-10-24T07:00:00Z", "2026-10-24T08:00:00Z")])
+      .get("a");
+
+    const transition = createCalendarScale(day("2026-10-25T12:00:00Z"), "week")
+      .layout([entry("a", "2026-10-25T08:00:00Z", "2026-10-25T09:00:00Z")])
+      .get("a");
+
+    expect(ordinary).toHaveLength(1);
+    expect(ordinary?.[0]).toMatchObject({
+      topPercent: 37.5,
+      widthPercent: 100,
+    });
+    expect(transition?.[0]?.topPercent).toBe(ordinary?.[0]?.topPercent);
+    expect(transition?.[0]?.heightPercent).toBe(ordinary?.[0]?.heightPercent);
+  });
+
+  it("handles Lord Howe's 30-minute repeated range", () => {
+    const lordHowe = DateTime.zoneMakeNamedUnsafe("Australia/Lord_Howe");
+    const calendarDay = day("2026-04-05T02:00:00Z", lordHowe);
+    const scale = createCalendarScale(calendarDay, "week");
+    expect(scale.clockChangeBands).toMatchObject([
+      {
+        topPercent: (90 / 1440) * 100,
+        heightPercent: (30 / 1440) * 100,
+        offsets: ["+11:00", "+10:30"],
+      },
+    ]);
+
+    const pieces =
+      scale
+        .layout([entry("a", "2026-04-04T14:45:00Z", "2026-04-04T15:15:00Z")])
+        .get("a") ?? [];
+
+    expect(pieces).toHaveLength(2);
+    expect(elapsedMinutes(pieces)).toBe(30);
+    expect(pieces.map((piece) => piece.offset)).toStrictEqual([
+      "+11:00",
+      "+10:30",
+    ]);
+  });
+
+  it("keeps zero-duration entries and excludes entries outside the day", () => {
+    const layouts = createCalendarScale(
+      day("2026-10-25T12:00:00Z"),
+      "week"
+    ).layout([
+      entry("zero", "2026-10-25T01:00:00Z", "2026-10-25T01:00:00Z"),
+      entry("midnight", "2026-10-24T22:00:00Z", "2026-10-24T22:00:00Z"),
+      entry("next-midnight", "2026-10-25T23:00:00Z", "2026-10-25T23:00:00Z"),
+      entry("outside", "2026-10-26T10:00:00Z", "2026-10-26T11:00:00Z"),
+      entry("previous", "2026-10-24T21:59:00Z", "2026-10-24T22:00:00Z"),
+    ]);
+
+    expect(layouts.get("zero")).toHaveLength(1);
+    expect(layouts.get("midnight")).toHaveLength(1);
+    expect(layouts.has("next-midnight")).toBeFalsy();
+    expect(layouts.get("zero")?.[0]).toMatchObject({
+      heightPercent: (20 / 1440) * 100,
+      leftPercent: 50,
+    });
+    expect(layouts.has("outside")).toBeFalsy();
+    expect(layouts.has("previous")).toBeFalsy();
+  });
+});
+
+describe("chronological day view", () => {
+  it("draws a backward-crossing entry as one full-width 30-minute block", () => {
+    const calendarDay = day("2026-10-25T12:00:00Z");
+
+    const scale = createCalendarScale(calendarDay, "day");
+
+    const pieces =
+      scale
+        .layout([entry("a", "2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z")])
+        .get("a") ?? [];
+
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0]).toMatchObject({
+      topPercent: 11,
+      heightPercent: 2,
+      leftPercent: 0,
+      widthPercent: 100,
+    });
+    expect(elapsedMinutes(pieces)).toBe(30);
+
+    const ticks = scale.ticks.filter((tick) => tick.hour === 2);
+
+    expect(ticks).toStrictEqual([
+      { minute: 120, topPercent: 8, hour: 2, clockMinute: 0, offset: "+02:00" },
+      {
+        minute: 180,
+        topPercent: 12,
+        hour: 2,
+        clockMinute: 0,
+        offset: "+01:00",
+      },
+    ]);
+    expect(scale.clockChangeBands).toMatchObject([
+      { topPercent: 8, heightPercent: 4, offsets: ["+02:00"] },
+      { topPercent: 12, heightPercent: 4, offsets: ["+01:00"] },
+    ]);
+    expect(
+      scale.getInstantPosition(DateTime.makeUnsafe("2026-10-25T01:15:00Z"))
+    ).toStrictEqual({ topPercent: 13, leftPercent: 0, widthPercent: 100 });
+  });
+
+  it("removes the skipped hour without splitting a spring-crossing entry", () => {
+    const calendarDay = day("2026-03-29T12:00:00Z");
+
+    const scale = createCalendarScale(calendarDay, "day");
+
+    const pieces =
+      scale
+        .layout([entry("a", "2026-03-29T00:45:00Z", "2026-03-29T01:15:00Z")])
+        .get("a") ?? [];
+
+    expect(pieces).toHaveLength(1);
+    expect(elapsedMinutes(pieces)).toBe(30);
+    expect(scale.clockChangeBands).toStrictEqual([]);
+    expect(scale.ticks.some((tick) => tick.hour === 2)).toBe(false);
+    expect(scale.ticks.find((tick) => tick.hour === 3)?.minute).toBe(120);
+  });
+
+  it.each([
+    ["2026-03-29T12:00:00Z", 23],
+    ["2026-10-25T12:00:00Z", 25],
+    ["2026-10-26T12:00:00Z", 24],
+  ])("fills the entire %s day with a spanning entry", (iso, hours) => {
+    const calendarDay = day(iso);
+    const scale = createCalendarScale(calendarDay, "day");
+    expect(scale.totalScaleMinutes).toBe(hours * 60);
+    expect(createCalendarScale(calendarDay, "week").totalScaleMinutes).toBe(
+      1440
+    );
+
+    const pieces = scale
+      .layout([entry("a", "2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z")])
+      .get("a");
+
+    expect(pieces).toHaveLength(1);
+    expect(pieces?.[0]).toMatchObject({ topPercent: 0, heightPercent: 100 });
+  });
+
+  it("retains half-hour transition boundaries on Lord Howe", () => {
+    const calendarDay = day(
+      "2026-04-05T02:00:00Z",
+      DateTime.zoneMakeNamedUnsafe("Australia/Lord_Howe")
+    );
+
+    const scale = createCalendarScale(calendarDay, "day");
+    expect(scale.totalScaleMinutes).toBe(1470);
+    expect(scale.ticks.filter((tick) => tick.offset !== null)).toMatchObject([
+      { minute: 90, hour: 1, clockMinute: 30, offset: "+11:00" },
+      { minute: 120, hour: 1, clockMinute: 30, offset: "+10:30" },
+    ]);
+  });
+
+  it("uses a Monday-to-Sunday calendar week across the transition", () => {
+    const calendarDay = day("2026-10-25T12:00:00Z");
+    const days = getCalendarDays(calendarDay, "week");
+    expect(days.map((date) => DateTime.toParts(date).day)).toStrictEqual([
+      19, 20, 21, 22, 23, 24, 25,
+    ]);
+    expect(days.every((date) => DateTime.toParts(date).hour === 0)).toBe(true);
+    expect(getCalendarDays(calendarDay, "day")).toHaveLength(1);
+  });
+});
+
+describe("shared calendar scale", () => {
+  it("shares equivalent days and rebuilds the projection when the view changes", () => {
+    const calendarDay = day("2026-10-25T12:00:00Z");
+    const scaleAtom = calendarScaleAtom(calendarDay);
+    expect(calendarScaleAtom(day("2026-10-25T12:00:00Z"))).toBe(scaleAtom);
+
+    const registry = AtomRegistry.make();
+
+    try {
+      registry.set(calendarSelectionAtom, {
+        focusedDay: calendarDay,
+        view: "day",
+      });
+      registry.mount(scaleAtom);
+      const dayScale = registry.get(scaleAtom);
+      expect(registry.get(scaleAtom)).toBe(dayScale);
+      expect(dayScale.totalScaleMinutes).toBe(1500);
+
+      registry.set(calendarSelectionAtom, {
+        focusedDay: calendarDay,
+        view: "week",
+      });
+      const weekScale = registry.get(scaleAtom);
+      expect(weekScale).not.toBe(dayScale);
+      expect(weekScale.totalScaleMinutes).toBe(1440);
+      expect(weekScale.clockChangeBands).toHaveLength(1);
+    } finally {
+      registry.dispose();
+    }
+  });
+});

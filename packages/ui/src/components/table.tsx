@@ -20,14 +20,10 @@ const styles = stylex.create({
     width: "100%",
   },
   table: {
-    borderCollapse: "collapse",
     fontSize: $fontSize.sm,
     width: "100%",
   },
   head: {
-    borderColor: $color.border,
-    borderStyle: "solid",
-    borderWidth: 0,
     paddingBlock: $spacing[2],
     paddingInline: $spacing[3],
     color: $color.mutedForeground,
@@ -35,16 +31,17 @@ const styles = stylex.create({
     fontWeight: $fontWeight.medium,
     textAlign: "start",
     whiteSpace: "nowrap",
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
     borderBottomWidth: 1,
   },
   row: {
-    borderColor: $color.border,
-    borderStyle: "solid",
-    borderWidth: 0,
     backgroundColor: {
       default: "transparent",
       ":hover": $color.muted,
     },
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
     borderBottomWidth: {
       default: 1,
       ":last-child": 0,
