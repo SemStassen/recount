@@ -1,4 +1,4 @@
-import { UuidGenerator, ActivityId } from "@recount/kernel";
+import { generateUUID, ActivityId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { Activity, ActivityPatch } from "./activity.ts";
@@ -6,9 +6,7 @@ import { Activity, ActivityPatch } from "./activity.ts";
 export const CreateActivityCommand = Schema.Struct({
   id: ActivityId.pipe(
     Schema.withConstructorDefault(
-      UuidGenerator.use((ids) =>
-        ids.next.pipe(Effect.map((id) => ActivityId.make(id)))
-      )
+      Effect.sync(() => ActivityId.make(generateUUID()))
     )
   ),
   name: Activity.fields.name,

@@ -4,7 +4,7 @@ import {
   integrationsTable,
 } from "@recount/db";
 import {
-  UuidGenerator,
+  generateUUID,
   IntegrationCredentialsId,
   IntegrationId,
   RepositoryError,
@@ -71,7 +71,6 @@ export class IntegrationRepository extends Context.Service<
     IntegrationRepository,
     Effect.gen(function* () {
       const database = yield* Database;
-      const ids = yield* UuidGenerator;
       const encryption = yield* Encryption;
       const workspaceActor = yield* WorkspaceActor;
 
@@ -178,7 +177,7 @@ export class IntegrationRepository extends Context.Service<
 
             yield* insertIntegrationCredentials(
               IntegrationCredentialsRow.make({
-                id: IntegrationCredentialsId.make(yield* ids.next),
+                id: IntegrationCredentialsId.make(generateUUID()),
                 integrationId,
                 credentials: encryptedCredentials,
               })
