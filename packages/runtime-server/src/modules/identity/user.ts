@@ -1,6 +1,6 @@
-import { generateUUID, UserId } from "@recount/kernel";
+import { UuidGenerator, UserId } from "@recount/kernel";
 import { User } from "@recount/modules/identity";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 export const UserCreate = Schema.Struct({
   fullName: User.fields.fullName,
@@ -15,13 +15,15 @@ export const UserUpdate = Schema.Struct({
 
 export type UserUpdate = typeof UserUpdate.Type;
 
-export function createUser(data: UserCreate): User {
+export const createUser = Effect.fn("createUser")(function* (data: UserCreate) {
+  const ids = yield* UuidGenerator;
+
   return User.make({
     ...data,
-    id: UserId.make(generateUUID()),
+    id: UserId.make(yield* ids.next),
     emailVerified: false,
   });
-}
+});
 
 export function updateUser(user: User, patch: UserUpdate): User {
   return User.make({ ...user, ...patch });

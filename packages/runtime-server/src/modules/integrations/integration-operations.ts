@@ -3,7 +3,7 @@ import type {
   RepositoryError,
   TransactionError,
 } from "@recount/kernel";
-import { generateUUID, ProjectId, Transaction } from "@recount/kernel";
+import { UuidGenerator, ProjectId, Transaction } from "@recount/kernel";
 import type { ClientNotFoundError } from "@recount/modules/client";
 import { ProjectIntegration } from "@recount/modules/integrations";
 import {
@@ -64,6 +64,7 @@ export class IntegrationOperations extends Context.Service<
     IntegrationOperations,
     Effect.gen(function* () {
       const transaction = yield* Transaction;
+      const ids = yield* UuidGenerator;
       const integrationRepo = yield* IntegrationRepository;
       const linearProvider = yield* LinearProvider;
       const projectOperations = yield* ProjectOperations;
@@ -154,7 +155,7 @@ export class IntegrationOperations extends Context.Service<
                     function* (externalProject) {
                       const project = Project.make({
                         ...projectDefaults,
-                        id: ProjectId.make(generateUUID()),
+                        id: ProjectId.make(yield* ids.next),
                         name: externalProject.name,
                         color: externalProject.color ?? projectDefaults.color,
                         summary: externalProject.summary,
