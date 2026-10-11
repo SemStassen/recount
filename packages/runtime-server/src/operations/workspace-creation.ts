@@ -1,5 +1,5 @@
 import {
-  UuidGenerator,
+  generateUUID,
   SessionActor,
   Transaction,
   WorkspaceMemberId,
@@ -28,7 +28,6 @@ export class WorkspaceCreationOperations extends Context.Service<WorkspaceCreati
   {
     make: Effect.gen(function* () {
       const transaction = yield* Transaction;
-      const ids = yield* UuidGenerator;
 
       const workspaceServerRepo = yield* WorkspaceCreationRepository;
       const workspaceMemberRepo = yield* WorkspaceMemberCreationRepository;
@@ -59,7 +58,7 @@ export class WorkspaceCreationOperations extends Context.Service<WorkspaceCreati
                 yield* workspaceMemberRepo.insert({
                   workspaceId: createdWorkspace.id,
                   workspaceMember: WorkspaceMember.make({
-                    id: WorkspaceMemberId.make(yield* ids.next),
+                    id: WorkspaceMemberId.make(generateUUID()),
                     userId: session.userId,
                     role: "owner",
                     username,

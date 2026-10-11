@@ -1,13 +1,11 @@
-import { UuidGenerator, WorkspaceId } from "@recount/kernel";
+import { generateUUID, WorkspaceId } from "@recount/kernel";
 import { Workspace } from "@recount/modules/workspace";
 import { Effect, Schema } from "effect";
 
 export const CreateWorkspaceCommand = Schema.Struct({
   id: WorkspaceId.pipe(
     Schema.withConstructorDefault(
-      UuidGenerator.use((ids) =>
-        ids.next.pipe(Effect.map((id) => WorkspaceId.make(id)))
-      )
+      Effect.sync(() => WorkspaceId.make(generateUUID()))
     )
   ),
   name: Workspace.fields.name,

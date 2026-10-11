@@ -8,8 +8,6 @@ export * as RepositoryError from "./repository-error.ts";
 
 export { Transaction, TransactionError } from "./transaction.ts";
 
-export { UuidGenerator } from "./uuid-generator.ts";
-
 export { AuthorizationError } from "./policy.ts";
 
 export * from "./ids.ts";
