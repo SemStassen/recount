@@ -10,31 +10,71 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { formatTimeWithMinutes } from "#lib/utils/date-time-format.ts";
+import { formatTimeWithMinutesParts } from "#lib/utils/date-time-format.ts";
 import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
-import { CALENDAR_HOURS, getMinuteOfDayInZone } from "./calendar-time-scale.ts";
+import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
+import { getCalendarDays } from "./calendar-time-scale.ts";
 
 interface CalendarNowIndicatorProps {
   readonly day: DateTime.Zoned;
+  readonly placement?: "time-axis" | "lane";
 }
 
-/** A shared overlay across all lanes in today's column body. */
-export function CalendarNowIndicator({ day }: CalendarNowIndicatorProps) {
+/** Current-time label on the time axis, or a line across a lane. */
+export function CalendarNowIndicator({
+  day,
+  placement = "lane",
+}: CalendarNowIndicatorProps) {
+  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
+  const scale = useAtomValue(calendarScaleAtom(day));
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
 
-  if (!isSameDayInZone(nowUtc, day, day.zone)) {
+  const isToday = isSameDayInZone(nowUtc, day, day.zone);
+
+  const hasToday = getCalendarDays(focusedDay, view).some((visibleDay) =>
+    isSameDayInZone(nowUtc, visibleDay, day.zone)
+  );
+
+  if (!hasToday) {
     return null;
   }
 
-  const top = `${(getMinuteOfDayInZone(nowUtc, day) / (CALENDAR_HOURS * 60)) * 100}%`;
+  const { topPercent, leftPercent, widthPercent } =
+    scale.getInstantPosition(nowUtc);
+
+  if (placement === "time-axis") {
+    const { clock, offset } = formatTimeWithMinutesParts(
+      DateTime.setZone(nowUtc, day.zone)
+    );
+
+    return (
+      <div {...stylex.props(styles.root, styles.top(topPercent))}>
+        <span {...stylex.props(styles.label)}>
+          {clock}
+          {offset != null && (
+            <span {...stylex.props(styles.offset)}>{offset}</span>
+          )}
+        </span>
+      </div>
+    );
+  }
 
   return (
-    <div {...stylex.props(styles.root, styles.position(top))}>
-      <span {...stylex.props(styles.dot)} />
-      <span {...stylex.props(styles.label)}>
-        {formatTimeWithMinutes(DateTime.setZone(nowUtc, day.zone))}
-      </span>
+    <div
+      {...stylex.props(styles.root, styles.lineHeight, styles.top(topPercent))}
+    >
+      <span {...stylex.props(styles.line)} />
+      {isToday && (
+        <span
+          {...stylex.props(
+            styles.current,
+            styles.currentPosition(leftPercent, widthPercent)
+          )}
+        >
+          <span {...stylex.props(styles.dot)} />
+        </span>
+      )}
     </div>
   );
 }
@@ -42,13 +82,33 @@ export function CalendarNowIndicator({ day }: CalendarNowIndicatorProps) {
 const styles = stylex.create({
   root: {
     insetInline: 0,
-    backgroundColor: $color.primary,
     pointerEvents: "none",
     position: "absolute",
     zIndex: 3,
-    height: 2,
   },
-  position: (top: string) => ({ top }),
+  lineHeight: {
+    height: 1,
+  },
+  top: (topPercent: number) => ({ top: `${topPercent}%` }),
+  line: {
+    insetInline: 0,
+    backgroundColor: $color.primary,
+    opacity: 0.3,
+    position: "absolute",
+    height: 1,
+  },
+  current: {
+    borderRadius: $radius.full,
+    backgroundColor: $color.primary,
+    position: "absolute",
+    transform: "translateY(-50%)",
+    height: 2,
+    top: "50%",
+  },
+  currentPosition: (leftPercent: number, widthPercent: number) => ({
+    left: `${leftPercent}%`,
+    width: `${widthPercent}%`,
+  }),
   dot: {
     borderRadius: $radius.full,
     backgroundColor: $color.primary,
@@ -66,7 +126,13 @@ const styles = stylex.create({
     position: "absolute",
     transform: "translateY(-50%)",
     whiteSpace: "nowrap",
-    right: `calc(100% + ${$spacing[1.5]} + 1px)`,
-    top: "50%",
+    right: $spacing[1.5],
+    top: 0,
+  },
+  offset: {
+    fontSize: 9,
+    position: "absolute",
+    right: 0,
+    top: "100%",
   },
 });

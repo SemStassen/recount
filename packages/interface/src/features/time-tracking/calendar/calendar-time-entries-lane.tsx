@@ -1,4 +1,4 @@
-import { useAtomSet } from "@effect/atom-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -8,16 +8,16 @@ import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { timeEntryPanelAtom } from "../time-entry-editor/time-entry-panel.tsx";
-import { CalendarEntryCard } from "./calendar-entry-card.tsx";
-import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
-import { getVisibleDayEntries } from "./visible-day-entries.ts";
+import { CalendarEntry } from "./calendar-entry.tsx";
+import { calendarScaleAtom } from "./calendar-state.ts";
 
-interface CalendarTimeEntriesProps {
+interface CalendarTimeEntriesLaneProps {
   readonly day: DateTime.Zoned;
 }
 
 /** Completed entries fill their column's body. */
-export function CalendarTimeEntries({ day }: CalendarTimeEntriesProps) {
+export function CalendarTimeEntriesLane({ day }: CalendarTimeEntriesLaneProps) {
+  const scale = useAtomValue(calendarScaleAtom(day));
   const setPanel = useAtomSet(timeEntryPanelAtom);
 
   const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
@@ -32,15 +32,20 @@ export function CalendarTimeEntries({ day }: CalendarTimeEntriesProps) {
     projects.map((project) => [project.id, project])
   );
 
-  const dayEntries = getVisibleDayEntries(timeEntries, day);
-  const layouts = layoutCalendarIntervals(dayEntries, day);
+  const layoutPiecesByEntryId = scale.layout(timeEntries);
+
+  const dayEntries = timeEntries
+    .filter((entry) => layoutPiecesByEntryId.has(entry.id))
+    .toSorted(
+      (a, b) => a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
+    );
 
   return (
     <div {...stylex.props(styles.root)}>
       {dayEntries.map((entry) => {
-        const layout = layouts.get(entry.id);
+        const layoutPieces = layoutPiecesByEntryId.get(entry.id);
 
-        if (!layout) {
+        if (!layoutPieces) {
           return null;
         }
 
@@ -50,7 +55,7 @@ export function CalendarTimeEntries({ day }: CalendarTimeEntriesProps) {
             : (projectsById.get(entry.projectId) ?? null);
 
         return (
-          <CalendarEntryCard
+          <CalendarEntry
             key={entry.id}
             variant="recorded"
             zone={day.zone}
@@ -60,9 +65,13 @@ export function CalendarTimeEntries({ day }: CalendarTimeEntriesProps) {
               project,
             }}
             onClick={() => {
-              setPanel({ kind: "update", timeEntry: entry });
+              setPanel({
+                kind: "update",
+                timeEntry: entry,
+                zone: day.zone,
+              });
             }}
-            layout={layout}
+            layoutPieces={layoutPieces}
           />
         );
       })}

@@ -11,38 +11,26 @@ import {
   AppPageHeaderEnd,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useAppPlatform } from "#platform/app-platform.tsx";
 
-import { CalendarColumnBody } from "./calendar/calendar-column-body.tsx";
-import { CalendarColumnHeader } from "./calendar/calendar-column-header.tsx";
-import { CalendarContent } from "./calendar/calendar-content.tsx";
-import { CalendarDayHeader } from "./calendar/calendar-day-header.tsx";
-import { CalendarHeader } from "./calendar/calendar-header.tsx";
 import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
-import { CalendarNowIndicator } from "./calendar/calendar-now-indicator.tsx";
-import { selectedCalendarDayZonedAtom } from "./calendar/calendar-state.ts";
-import { CalendarTimeEntries } from "./calendar/calendar-time-entries.tsx";
+import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
 import { CalendarTimeline } from "./calendar/calendar-timeline.tsx";
+import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
 import {
   TimeEntryPanel,
   timeEntryPanelAtom,
 } from "./time-entry-editor/time-entry-panel.tsx";
-import { WorkSuggestionsControls } from "./work-suggestions/work-suggestions-controls.tsx";
-import { WorkSuggestionsLane } from "./work-suggestions/work-suggestions-lane.tsx";
 
 export function TimeTrackingPage() {
-  const day = useAtomValue(selectedCalendarDayZonedAtom);
+  const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const setPanel = useAtomSet(timeEntryPanelAtom);
-
-  const hasWorkSuggestions =
-    useAppPlatform().workSuggestions.kind === "supported";
 
   return (
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
           <h1 {...stylex.props(styles.title)}>
-            {DateTime.format(day, {
+            {DateTime.format(focusedDay, {
               month: "short",
               year: "2-digit",
             })}
@@ -52,45 +40,21 @@ export function TimeTrackingPage() {
         <AppPageHeaderEnd>
           <Button
             onClick={() => {
-              setPanel({ kind: "create" });
+              setPanel({
+                kind: "create",
+                day: focusedDay,
+              });
             }}
           >
             <Icons.Plus />
             New time entry
           </Button>
+          <CalendarViewMenu />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <div {...stylex.props(styles.content)}>
-        <CalendarTimeline
-          columns={
-            hasWorkSuggestions
-              ? "minmax(0, 1fr) minmax(0, min(360px, calc((100% - 72px) / 2)))"
-              : "minmax(0, 1fr)"
-          }
-        >
-          <CalendarHeader>
-            <CalendarColumnHeader>
-              <CalendarDayHeader day={day} />
-            </CalendarColumnHeader>
-            {hasWorkSuggestions && (
-              <CalendarColumnHeader>
-                <WorkSuggestionsControls />
-              </CalendarColumnHeader>
-            )}
-          </CalendarHeader>
-          <CalendarContent>
-            <CalendarColumnBody>
-              <CalendarTimeEntries day={day} />
-              <CalendarNowIndicator day={day} />
-            </CalendarColumnBody>
-            {hasWorkSuggestions && (
-              <CalendarColumnBody>
-                <WorkSuggestionsLane />
-              </CalendarColumnBody>
-            )}
-          </CalendarContent>
-        </CalendarTimeline>
-        <TimeEntryPanel day={day} />
+        <CalendarTimeline />
+        <TimeEntryPanel />
       </div>
     </AppPage>
   );

@@ -1,5 +1,5 @@
 import { Client } from "@recount/modules/client";
-import { Schema } from "effect";
+import { Duration, Schema } from "effect";
 
 import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
@@ -40,6 +40,7 @@ export const deleteClientMutation = workspaceMutation(
 
 export const listClientsQuery = workspaceQuery("v1/client/list", {
   schema: Schema.Array(Client),
+  idleTTL: Duration.seconds(30),
 });
 
 export const getClientQuery = workspaceQuery("v1/client/get", {

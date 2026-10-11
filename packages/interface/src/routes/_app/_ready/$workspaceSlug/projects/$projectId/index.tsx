@@ -249,7 +249,6 @@ const styles = stylex.create({
   projectHeading: {
     gap: $spacing[2],
     display: "flex",
-    flexDirection: "row",
   },
   nameField: {
     flex: 1,
@@ -258,7 +257,6 @@ const styles = stylex.create({
   properties: {
     gap: $spacing[6],
     display: "flex",
-    flexDirection: "row",
     flexWrap: "wrap",
   },
 });

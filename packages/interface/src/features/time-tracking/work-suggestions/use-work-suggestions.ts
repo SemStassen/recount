@@ -1,110 +1,86 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import type { HexColor } from "@recount/kernel";
-import { DateTime, Effect, Exit } from "effect";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { DateTime } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { use, useEffect } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { zonedDayBounds } from "#lib/utils/date-time.ts";
 import { useAppPlatform } from "#platform/app-platform.tsx";
-import type {
-  WorkSuggestionResult,
-  WorkSuggestions,
-} from "#platform/work-suggestions.ts";
 
-import { selectedCalendarDayZonedAtom } from "../calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
+import {
+  cancelWorkSuggestions,
+  clearWorkSuggestions,
+  generateWorkSuggestions,
+  workSuggestionsAtom,
+} from "./work-suggestions-state.ts";
 
-/** The controls and calendar lane share the current run and suggestions. */
-const workSuggestionsAtom = Atom.family(
-  (_scope: {
-    readonly host: WorkSuggestions | null;
-    readonly start: number;
-    readonly end: number;
-  }) =>
-    Atom.make<{
-      runId: string | null;
-      result: WorkSuggestionResult | null;
-    }>({ runId: null, result: null }).pipe(Atom.setIdleTTL(0))
-);
+/** Controls generate and cancel requests, clearing the list when their scope changes. */
+export function useWorkSuggestionActions() {
+  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
 
-/** Coordinates generation; the caller owns review UI and editor state. */
-export function useWorkSuggestions() {
-  const day = useAtomValue(selectedCalendarDayZonedAtom);
   const { workSuggestions } = useAppPlatform();
-  const projects = useWorkspaceAtomValue(listProjectsQuery);
-  const activities = useWorkspaceAtomValue(listActivitiesQuery);
+  const { start, end } = zonedDayBounds(focusedDay);
+  const startMillis = start.epochMilliseconds;
+  const endMillis = end.epochMilliseconds + 1;
+  const zone = DateTime.zoneToString(start.zone);
 
   const host =
     workSuggestions.kind === "supported" ? workSuggestions.operations : null;
 
-  const dayStart = DateTime.startOf(day, "day");
+  const registry = use(RegistryContext);
 
-  const start = DateTime.toEpochMillis(dayStart);
-  // Calendar addition preserves 23/25-hour DST day boundaries.
-  const end = DateTime.toEpochMillis(DateTime.add(dayStart, { days: 1 }));
-  const stateAtom = workSuggestionsAtom({ host, start, end });
-  const { runId, result } = useAtomValue(stateAtom);
-  const setState = useAtomSet(stateAtom);
+  useEffect(
+    () => () => {
+      if (host !== null) {
+        clearWorkSuggestions(registry, host);
+      }
+    },
+    [registry, host, startMillis, endMillis, zone, view]
+  );
+
+  const { runId } = useAtomValue(workSuggestionsAtom);
+  const isGenerating = runId !== null;
+  const projects = useWorkspaceAtomValue(listProjectsQuery);
+  const activities = useWorkspaceAtomValue(listActivitiesQuery);
 
   const generate = async () => {
     if (
-      !host ||
-      runId !== null ||
+      host === null ||
+      view !== "day" ||
       !AsyncResult.isSuccess(projects) ||
       !AsyncResult.isSuccess(activities)
     ) {
       return;
     }
 
-    const id = crypto.randomUUID();
-    setState((current) => ({ ...current, runId: id }));
-
-    const exit = await Effect.runPromiseExit(
-      host.generate({
-        runId: id,
-        start,
-        end,
-        projects: projects.value.map((project) => ({
-          id: project.id,
-          name: project.name,
-        })),
-        activities: activities.value
-          .filter((activity) => activity.archivedAt === null)
-          .map((activity) => ({ id: activity.id, name: activity.name })),
-      })
-    );
-
-    setState((current) =>
-      current.runId === id
-        ? {
-            runId: null,
-            result: Exit.isSuccess(exit) ? exit.value : current.result,
-          }
-        : current
-    );
+    await generateWorkSuggestions(registry, host, {
+      start: startMillis,
+      end: endMillis,
+      projects: projects.value.map((project) => ({
+        id: project.id,
+        name: project.name,
+      })),
+      activities: activities.value
+        .filter((activity) => activity.archivedAt === null)
+        .map((activity) => ({ id: activity.id, name: activity.name })),
+    });
   };
 
   return {
-    supported: host !== null,
-    result,
-    isGenerating: runId !== null,
+    isGenerating,
     canGenerate:
       host !== null &&
-      runId === null &&
+      view === "day" &&
+      !isGenerating &&
       AsyncResult.isSuccess(projects) &&
       AsyncResult.isSuccess(activities),
-    day,
-    projectsById: new Map<string, { name: string; color: HexColor }>(
-      AsyncResult.getOrElse(projects, () => []).map((project) => [
-        project.id,
-        { name: project.name, color: project.color },
-      ])
-    ),
     generate,
     cancel: () => {
-      if (host && runId !== null) {
-        setState((current) => ({ ...current, runId: null }));
-        void Effect.runPromiseExit(host.cancel(runId));
+      if (host !== null) {
+        cancelWorkSuggestions(registry, host);
       }
     },
   };

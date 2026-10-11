@@ -55,13 +55,11 @@ const styles = stylex.create({
     flexDirection: "column",
   },
   title: {
-    margin: 0,
     fontSize: $fontSize.md,
     fontWeight: $fontWeight.medium,
     lineHeight: 1.4,
   },
   description: {
-    margin: 0,
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
     lineHeight: 1.5,

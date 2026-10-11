@@ -1,62 +1,72 @@
-import { useAtomSet } from "@effect/atom-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
-import { CalendarEntryCard } from "../calendar/calendar-entry-card.tsx";
-import { layoutCalendarIntervals } from "../calendar/calendar-interval-layout.ts";
+import { listProjectsQuery } from "#atoms/projects.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+
+import { CalendarEntry } from "../calendar/calendar-entry.tsx";
+import {
+  calendarSelectionAtom,
+  calendarScaleAtom,
+} from "../calendar/calendar-state.ts";
 import { timeEntryPanelAtom } from "../time-entry-editor/time-entry-panel.tsx";
-import { useWorkSuggestions } from "./use-work-suggestions.ts";
+import { workSuggestionsAtom } from "./work-suggestions-state.ts";
 
 export function WorkSuggestionsLane() {
   const setPanel = useAtomSet(timeEntryPanelAtom);
 
-  const { supported, day, result, projectsById, isGenerating } =
-    useWorkSuggestions();
+  const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
+  const { runId, suggestions } = useAtomValue(workSuggestionsAtom);
+  const isGenerating = runId !== null;
 
-  if (!supported) {
-    return null;
-  }
-
-  const layouts = layoutCalendarIntervals(
-    result?.suggestions.map((suggestion) => ({
-      id: suggestion.id,
-      startedAt: DateTime.makeUnsafe(suggestion.start),
-      stoppedAt: DateTime.makeUnsafe(suggestion.end),
-    })) ?? [],
-    day
+  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
+    AsyncResult.getOrElse(() => [])
   );
+
+  const projectsById = new Map(
+    projects.map((project) => [String(project.id), project])
+  );
+
+  const scale = useAtomValue(calendarScaleAtom(day));
+
+  const entries = suggestions.map((suggestion) => ({
+    id: suggestion.id,
+    suggestion,
+    startedAt: DateTime.makeUnsafe(suggestion.start),
+    stoppedAt: DateTime.makeUnsafe(suggestion.end),
+    project:
+      suggestion.projectId === null
+        ? null
+        : (projectsById.get(suggestion.projectId) ?? null),
+  }));
+
+  const layoutPiecesByEntryId = scale.layout(entries);
 
   return (
     <div {...stylex.props(styles.root)}>
       <div className="ph-no-capture" aria-label="Suggested time entries">
-        {result?.suggestions.map((suggestion) => {
-          const layout = layouts.get(suggestion.id);
+        {entries.map((entry) => {
+          const layoutPieces = layoutPiecesByEntryId.get(entry.id);
 
-          if (!layout) {
+          if (!layoutPieces) {
             return null;
           }
 
-          const project =
-            suggestion.projectId === null
-              ? null
-              : (projectsById.get(suggestion.projectId) ?? null);
-
           return (
-            <CalendarEntryCard
-              key={suggestion.id}
+            <CalendarEntry
+              key={entry.id}
               variant="suggested"
-              entry={{
-                startedAt: DateTime.makeUnsafe(suggestion.start),
-                stoppedAt: DateTime.makeUnsafe(suggestion.end),
-                project,
-              }}
-              layout={layout}
+              entry={entry}
+              layoutPieces={layoutPieces}
               zone={day.zone}
               disabled={isGenerating}
               onClick={() => {
                 setPanel({
                   kind: "suggestion",
-                  suggestion,
+                  suggestion: entry.suggestion,
+                  zone: day.zone,
                 });
               }}
             />

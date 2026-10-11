@@ -67,7 +67,6 @@ const styles = stylex.create({
     color: $color.popoverForeground,
     cursor: "default",
     display: "flex",
-    flexDirection: "row",
     fontSize: $fontSize.sm,
     height: $spacing[8],
   },

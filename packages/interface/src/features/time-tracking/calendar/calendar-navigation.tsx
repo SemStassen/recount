@@ -2,36 +2,51 @@ import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { isSameDayInZone, startOfDayInZone } from "#lib/utils/date-time.ts";
+import {
+  addCalendarDays,
+  isSameDayInZone,
+  startOfDayInZone,
+} from "#lib/utils/date-time.ts";
 
-import { selectedCalendarDayZonedAtom } from "./calendar-state.ts";
+import { calendarSelectionAtom } from "./calendar-state.ts";
 
 export function CalendarNavigation() {
-  const [day, setDay] = useAtom(selectedCalendarDayZonedAtom);
+  const [{ focusedDay, view }, setSelection] = useAtom(calendarSelectionAtom);
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const isToday = isSameDayInZone(nowUtc, day, day.zone);
+  const isToday = isSameDayInZone(nowUtc, focusedDay, focusedDay.zone);
 
   return (
     <div {...stylex.props(styles.container)}>
       <Button
-        aria-label="Previous day"
+        aria-label={`Previous ${view}`}
         size="icon-sm"
         variant="ghost"
         onClick={() => {
-          setDay((current) => DateTime.add(current, { days: -1 }));
+          setSelection((current) => ({
+            ...current,
+            focusedDay: addCalendarDays(
+              current.focusedDay,
+              current.view === "week" ? -7 : -1
+            ),
+          }));
         }}
       >
         <Icons.ChevronLeft />
       </Button>
       <Button
-        aria-label="Next day"
+        aria-label={`Next ${view}`}
         size="icon-sm"
         variant="ghost"
         onClick={() => {
-          setDay((current) => DateTime.add(current, { days: 1 }));
+          setSelection((current) => ({
+            ...current,
+            focusedDay: addCalendarDays(
+              current.focusedDay,
+              current.view === "week" ? 7 : 1
+            ),
+          }));
         }}
       >
         <Icons.ChevronRight />
@@ -41,7 +56,10 @@ export function CalendarNavigation() {
           size="sm"
           variant="ghost"
           onClick={() => {
-            setDay((current) => startOfDayInZone(nowUtc, current.zone));
+            setSelection((current) => ({
+              ...current,
+              focusedDay: startOfDayInZone(nowUtc, current.focusedDay.zone),
+            }));
           }}
         >
           Today

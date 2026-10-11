@@ -46,16 +46,11 @@ export const inputVariantStyles = stylex.create({
     color: $color.foreground,
   },
   ghost: {
-    borderColor: {
-      default: "transparent",
-      ":focus-visible": "transparent",
-      ":hover": "transparent",
-    },
+    borderColor: "transparent",
     backgroundColor: {
       default: "transparent",
       ":hover": $color.muted,
     },
-    boxShadow: "none",
     color: $color.foreground,
     outlineStyle: "none",
   },

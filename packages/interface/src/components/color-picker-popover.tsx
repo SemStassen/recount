@@ -179,7 +179,6 @@ const styles = stylex.create({
   swatchGroup: {
     gap: $spacing[2],
     display: "flex",
-    flexDirection: "row",
     justifyContent: "space-between",
   },
   swatchTrigger: (color: HexColor) => ({
@@ -197,7 +196,6 @@ const styles = stylex.create({
   controlsLayout: {
     gap: $spacing[4],
     display: "flex",
-    flexDirection: "row",
     height: 100,
   },
   area: {

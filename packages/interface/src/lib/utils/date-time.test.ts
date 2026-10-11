@@ -2,6 +2,7 @@ import { DateTime, Duration } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  addCalendarDays,
   instantsEvery,
   isSameDayInZone,
   startOfDayInZone,
@@ -14,6 +15,42 @@ const amsterdamDay = (iso: string) =>
   startOfDayInZone(DateTime.makeUnsafe(iso), amsterdamZone);
 
 describe("calendar dates", () => {
+  it.each([
+    ["2026-03-29T12:00:00Z", 23],
+    ["2026-10-25T12:00:00Z", 25],
+  ])("adds a local date across %s, not 24 elapsed hours", (iso, hours) => {
+    const day = amsterdamDay(iso);
+    const nextDay = addCalendarDays(day, 1);
+
+    expect(nextDay.epochMilliseconds - day.epochMilliseconds).toBe(
+      Duration.toMillis(Duration.hours(hours))
+    );
+    expect(DateTime.toParts(nextDay)).toMatchObject({ hour: 0, minute: 0 });
+    expect(nextDay.zone).toBe(day.zone);
+  });
+
+  it.each([
+    [1, "2026-09-07T03:00:00Z"],
+    [-1, "2026-09-05T04:00:00Z"],
+    [7, "2026-09-13T03:00:00Z"],
+    [-7, "2026-08-30T04:00:00Z"],
+  ])("adds %i dates without carrying a skipped midnight", (days, expected) => {
+    const day = startOfDayInZone(
+      DateTime.makeUnsafe("2026-09-06T12:00:00Z"),
+      DateTime.zoneMakeNamedUnsafe("America/Santiago")
+    );
+
+    expect(DateTime.toParts(day).hour).toBe(1);
+
+    const targetDay = addCalendarDays(day, days);
+
+    expect(targetDay.epochMilliseconds).toBe(
+      DateTime.makeUnsafe(expected).epochMilliseconds
+    );
+    expect(DateTime.toParts(targetDay)).toMatchObject({ hour: 0, minute: 0 });
+    expect(targetDay.zone).toBe(day.zone);
+  });
+
   it("distinguishes today from the previous day", () => {
     const nowUtc = DateTime.makeUnsafe("2026-09-25T22:30:00Z");
     const today = amsterdamDay("2026-09-26T12:00:00Z");
@@ -80,4 +117,48 @@ describe("calendar dates", () => {
     expect(slots).toHaveLength(96);
     expect(slots.at(-1)?.epochMilliseconds).toBe(end.epochMilliseconds);
   });
+
+  it.each([
+    [
+      "Africa/Cairo",
+      "2026-10-29T12:00:00Z",
+      "2026-10-28T21:00:00Z",
+      "2026-10-29T22:00:00Z",
+      100,
+    ],
+    [
+      "America/Santiago",
+      "2026-09-06T12:00:00Z",
+      "2026-09-06T04:00:00Z",
+      "2026-09-07T03:00:00Z",
+      92,
+    ],
+  ])(
+    "bounds the complete date in %s when midnight changes offset",
+    (timeZone, iso, expectedStart, expectedNextStart, expectedSlots) => {
+      const calendarDay = startOfDayInZone(
+        DateTime.makeUnsafe(iso),
+        DateTime.zoneMakeNamedUnsafe(timeZone)
+      );
+
+      const { start, end } = zonedDayBounds(calendarDay);
+
+      expect(start.epochMilliseconds).toBe(
+        DateTime.makeUnsafe(expectedStart).epochMilliseconds
+      );
+      expect(end.epochMilliseconds + 1).toBe(
+        DateTime.makeUnsafe(expectedNextStart).epochMilliseconds
+      );
+      expect(instantsEvery(start, end, Duration.minutes(15))).toHaveLength(
+        expectedSlots
+      );
+      expect(DateTime.toParts(end)).toMatchObject({
+        hour: 23,
+        minute: 59,
+        second: 59,
+        millisecond: 999,
+      });
+      expect(end.zone).toBe(calendarDay.zone);
+    }
+  );
 });

@@ -1,6 +1,6 @@
 import { ProjectIntegration } from "@recount/modules/integrations";
 import { Project } from "@recount/modules/project";
-import { Schema } from "effect";
+import { Duration, Schema } from "effect";
 
 import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
@@ -40,6 +40,7 @@ export const deleteProjectMutation = workspaceMutation(
 
 export const listProjectsQuery = workspaceQuery("v1/project/list", {
   schema: Schema.Array(ProjectView),
+  idleTTL: Duration.seconds(30),
 });
 
 export const getProjectQuery = workspaceQuery("v1/project/get", {

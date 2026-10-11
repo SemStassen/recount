@@ -1,5 +1,5 @@
 import { Activity } from "@recount/modules/activity";
-import { Schema } from "effect";
+import { Duration, Schema } from "effect";
 
 import { AppRpcClient } from "#lib/services/rpc-client.ts";
 
@@ -42,6 +42,7 @@ export const deleteActivityMutation = workspaceMutation(
 
 export const listActivitiesQuery = workspaceQuery("v1/activity/list", {
   schema: Schema.Array(Activity),
+  idleTTL: Duration.seconds(30),
 });
 
 export const getActivityQuery = workspaceQuery("v1/activity/get", {

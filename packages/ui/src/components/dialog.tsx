@@ -44,7 +44,6 @@ const styles = stylex.create({
     top: "50%",
   },
   title: {
-    margin: 0,
     fontSize: $fontSize.md,
     fontWeight: $fontWeight.semibold,
   },

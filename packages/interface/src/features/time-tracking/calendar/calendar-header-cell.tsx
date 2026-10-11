@@ -2,20 +2,23 @@ import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-interface CalendarColumnBodyProps {
+interface CalendarHeaderCellProps {
   readonly children: ReactNode;
 }
 
-export function CalendarColumnBody({ children }: CalendarColumnBodyProps) {
+export function CalendarHeaderCell({ children }: CalendarHeaderCellProps) {
   return <div {...stylex.props(styles.root)}>{children}</div>;
 }
 
 const styles = stylex.create({
   root: {
-    backgroundImage: `linear-gradient(to bottom, ${$color.background} 0px 1px, transparent 1px calc(100% - 1px), ${$color.background} calc(100% - 1px)), repeating-linear-gradient(to bottom, ${$color.border} 0px 1px, transparent 1px 4.166666667%)`,
+    alignItems: "center",
+    backgroundColor: $color.background,
     display: "flex",
-    isolation: "isolate",
-    position: "relative",
+    flexWrap: "wrap",
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
+    borderBottomWidth: 1,
     borderRightColor: $color.border,
     borderRightStyle: "solid",
     borderRightWidth: {
