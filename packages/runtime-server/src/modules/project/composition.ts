@@ -1,3 +1,3 @@
-export { ProjectRepositoryLayer } from "./project-repository.ts";
+export { ProjectRepositoryLayer } from "./project-repository.server.ts";
 
-export { ProjectLookupRepositoryLayer } from "./project-lookup-repository.ts";
+export { ProjectLookupRepositoryLayer } from "./project-lookup-repository.server.ts";
