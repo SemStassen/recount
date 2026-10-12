@@ -10,10 +10,14 @@ import {
   ListRow,
 } from "@recount/ui/list";
 import {
+  columnFilteringFeature,
+  createFilteredRowModel,
   createSortedRowModel,
   createTableHook,
   createTableHookContexts,
   FlexRender,
+  filterFn_includesString,
+  globalFilteringFeature,
   rowSortingFeature,
   sortFn_text,
   sortFn_basic,
@@ -23,6 +27,10 @@ import type { Row, RowData } from "@tanstack/react-table";
 
 // Keep the feature graph stable and limited to the app's current table needs.
 export const appTableFeatures = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { includesString: filterFn_includesString },
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: { text: sortFn_text, boolean: sortFn_basic },
@@ -118,7 +126,7 @@ type TableBodyProps = Omit<
   React.ComponentProps<typeof ListBody>,
   "children"
 > & {
-  /** Called again when sorting changes; read the current row model here. */
+  /** Called again when sorting or filtering changes; read the current row model here. */
   children: () => React.ReactNode;
 };
 
@@ -126,7 +134,17 @@ function TableBody({ children, ...props }: TableBodyProps) {
   const table = useTableContext();
 
   return (
-    <table.Subscribe source={table.atoms.sorting}>
+    <table.Subscribe
+      selector={(state) => {
+        const globalFilter: unknown = state.globalFilter;
+
+        return {
+          sorting: state.sorting,
+          columnFilters: state.columnFilters,
+          globalFilter,
+        };
+      }}
+    >
       {() => <ListBody {...props}>{children()}</ListBody>}
     </table.Subscribe>
   );
@@ -136,20 +154,38 @@ type TableGroupProps = Omit<
   React.ComponentProps<typeof ListGroup>,
   "children" | "colSpan"
 > & {
-  /** Called again when sorting changes; read the current row model here. */
-  children: () => React.ReactNode;
+  /** Called again when sorting or filtering changes; read the current row model here. */
+  children: () => ReadonlyArray<React.ReactElement>;
 };
 
 function TableGroup({ children, ...props }: TableGroupProps) {
   const table = useTableContext();
 
   return (
-    <table.Subscribe source={table.atoms.sorting}>
-      {() => (
-        <ListGroup colSpan={table.getAllLeafColumns().length} {...props}>
-          {children()}
-        </ListGroup>
-      )}
+    <table.Subscribe
+      selector={(state) => {
+        const globalFilter: unknown = state.globalFilter;
+
+        return {
+          sorting: state.sorting,
+          columnFilters: state.columnFilters,
+          globalFilter,
+        };
+      }}
+    >
+      {() => {
+        const content = children();
+
+        if (content.length === 0) {
+          return null;
+        }
+
+        return (
+          <ListGroup colSpan={table.getAllLeafColumns().length} {...props}>
+            {content}
+          </ListGroup>
+        );
+      }}
     </table.Subscribe>
   );
 }
@@ -177,7 +213,7 @@ function TableRow<TData extends RowData>({
 }
 
 // Headers assemble from column definitions; rows render their cells.
-// Sorting stays in TanStack Store; remote data remains owned by query atoms.
+// Table state stays in TanStack Store; remote data remains owned by query atoms.
 export const { useAppTable, createAppColumnHelper } = createTableHook({
   features: appTableFeatures,
   tableContext,
