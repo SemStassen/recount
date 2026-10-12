@@ -16,7 +16,9 @@ import { Exit } from "effect";
 import { deleteActivityMutation } from "#atoms/activities.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 
-const workspaceRoute = getRouteApi("/_app/_ready/$workspaceSlug");
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
 export const deleteActivityDialogHandle = DialogCreateHandle<ActivityId>();
 

@@ -5,10 +5,7 @@ import {
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "#modules/workspace";
-import {
-  WorkspaceInvitationRecipientOperations,
-  WorkspaceInvitationRecipientQueries,
-} from "#modules/workspace-invitation";
+import { WorkspaceInvitationRecipientOperations } from "#modules/workspace-invitation";
 import { WorkspaceMemberCreationOperations } from "#modules/workspace-member";
 import {
   WorkspaceMemberLookupRepositoryLayer,
@@ -42,7 +39,6 @@ const operationsLayer = Layer.mergeAll(
 /** Request-scoped user services; no Workspace membership is required. */
 export const UserExecutionLayer = Layer.mergeAll(
   WorkspaceQueries.layer,
-  WorkspaceInvitationRecipientQueries.layer,
   operationsLayer
 );
 
