@@ -58,34 +58,43 @@ it.effect("updates self while preserving Workspace isolation", () => {
   });
 
   return Effect.gen(function* () {
-    const operations = yield* WorkspaceMemberOperations;
-    const queries = yield* WorkspaceMemberQueries;
-    const repository = yield* WorkspaceMemberRepository;
+    const workspaceMemberOperations = yield* WorkspaceMemberOperations;
+    const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+    const workspaceMemberRepo = yield* WorkspaceMemberRepository;
     const database = yield* Database;
 
     const patch = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
       username: "  Renamed  ",
     });
 
-    const updated = yield* operations.updateSelf(patch);
+    const updated = yield* workspaceMemberOperations.updateSelf(patch);
     expect(updated).toMatchObject({
       id: member.member.id,
       username: "Renamed",
       role: "member",
       userId: user.id,
     });
-    expect(yield* queries.get(member.member.id)).toMatchObject(updated);
-    expect(yield* queries.get(peer.member.id)).toMatchObject({
-      username: "Peer",
-    });
     expect(
-      yield* operations.updateSelf(WorkspaceMemberPatch.make({}))
+      yield* workspaceMemberQueries.getById(member.member.id)
+    ).toMatchObject(updated);
+    expect(yield* workspaceMemberQueries.getById(peer.member.id)).toMatchObject(
+      {
+        username: "Peer",
+      }
+    );
+    expect(
+      yield* workspaceMemberOperations.updateSelf(WorkspaceMemberPatch.make({}))
     ).toStrictEqual(updated);
 
-    const queryError = yield* queries.get(other.member.id).pipe(Effect.flip);
-    const readError = yield* repository.get(other.member.id).pipe(Effect.flip);
+    const queryError = yield* workspaceMemberQueries
+      .getById(other.member.id)
+      .pipe(Effect.flip);
 
-    const updateError = yield* repository
+    const readError = yield* workspaceMemberRepo
+      .getById(other.member.id)
+      .pipe(Effect.flip);
+
+    const updateError = yield* workspaceMemberRepo
       .update({
         ...updated,
         id: other.member.id,
@@ -112,10 +121,10 @@ it.effect("updates self while preserving Workspace isolation", () => {
       .where(eq(workspaceMembersTable.id, member.member.id))
       .execute();
     expect(
-      yield* queries.get(member.member.id).pipe(Effect.flip)
+      yield* workspaceMemberQueries.getById(member.member.id).pipe(Effect.flip)
     ).toBeInstanceOf(WorkspaceMemberNotFoundError);
     expect(
-      yield* operations.updateSelf(patch).pipe(Effect.flip)
+      yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)
     ).toBeInstanceOf(WorkspaceMemberNotFoundError);
   }).pipe(harness.as(member), Effect.provide(harness.layer));
 });

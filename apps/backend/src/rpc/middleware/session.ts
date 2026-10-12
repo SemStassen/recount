@@ -1,5 +1,5 @@
 import { BetterAuth } from "@recount/auth";
-import { SessionActor, SessionId, UserId } from "@recount/kernel";
+import { EmailAddress, UserActor, SessionId, UserId } from "@recount/kernel";
 import { SessionRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -10,7 +10,7 @@ export const SessionRpcMiddlewareLayer = Layer.effect(
     const betterAuth = yield* BetterAuth;
 
     return SessionRpcMiddleware.of(
-      Effect.fn("SessionRpcMiddleware.provideSessionActor")(
+      Effect.fn("SessionRpcMiddleware.provideUserActor")(
         function* (effect, { headers }) {
           const authenticated = yield* betterAuth.use(
             async (client) =>
@@ -27,15 +27,15 @@ export const SessionRpcMiddlewareLayer = Layer.effect(
 
           const userId = UserId.make(authenticated.user.id);
 
-          const sessionActor = SessionActor.of({
+          const actor = UserActor.of({
             sessionId,
             userId,
-            userFullName: authenticated.user.name,
+            fullName: authenticated.user.name,
+            email: EmailAddress.make(authenticated.user.email),
+            emailVerified: authenticated.user.emailVerified,
           });
 
-          return yield* effect.pipe(
-            Effect.provideService(SessionActor, sessionActor)
-          );
+          return yield* effect.pipe(Effect.provideService(UserActor, actor));
         },
         Effect.catchTags({
           "auth/BetterAuthError": () =>

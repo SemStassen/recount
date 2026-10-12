@@ -8,3 +8,5 @@ export {
   WorkspaceNotFoundError,
   WorkspaceSlugReservedError,
 } from "./workspace-errors.ts";
+
+export { WorkspaceLookupRepository } from "./workspace-lookup-repository.ts";

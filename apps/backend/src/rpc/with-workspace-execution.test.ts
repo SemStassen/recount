@@ -1,14 +1,16 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
-import { WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor, UserActor } from "@recount/kernel";
 import {
   Client,
   ClientOperations,
   ClientName,
   CreateClientCommand,
 } from "@recount/modules/client";
+import { Mailer } from "@recount/notifications";
 import { Encryption } from "@recount/runtime-server/encryption";
 import { ClientQueries } from "@recount/runtime-server/modules/client";
 import {
+  makeUserActorFixture,
   makeUserFixture,
   makeWorkspaceFixture,
   makeWorkspaceMemberFixture,
@@ -33,23 +35,23 @@ const encryptionLayer = Layer.succeed(
 
 const createClient = withWorkspaceExecution(
   Effect.fn("test.createClient")(function* (name: string) {
-    const clients = yield* ClientOperations;
+    const clientOperations = yield* ClientOperations;
 
     const command = yield* CreateClientCommand.makeEffect({
       name: ClientName.make(name),
     });
 
-    return yield* clients.create(Client.make(command));
+    return yield* clientOperations.create(Client.make(command));
   })
 );
 
 const listClients = withWorkspaceExecution(
   Effect.fn("test.listClients")(function* (prefix: string) {
-    const queries = yield* ClientQueries;
+    const clientQueries = yield* ClientQueries;
 
     const label = yield* RequestLabel;
 
-    return { label: `${prefix}${label}`, clients: yield* queries.list };
+    return { label: `${prefix}${label}`, clients: yield* clientQueries.list };
   })
 );
 
@@ -126,7 +128,12 @@ describe(withWorkspaceExecution, () => {
         });
 
         expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
-      }).pipe(Effect.provide(Layer.merge(harness.layer, encryptionLayer)))
+      }).pipe(
+        Effect.provideService(UserActor, makeUserActorFixture(user)),
+        Effect.provide(
+          Layer.mergeAll(harness.layer, encryptionLayer, Mailer.layerDev)
+        )
+      )
     );
   });
 });

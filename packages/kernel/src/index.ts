@@ -1,8 +1,8 @@
 /* oxlint-disable oxc/no-barrel-file -- Preserve namespaces */
 
-export type { SessionActorShape, WorkspaceActorShape } from "./actors.ts";
+export type { UserActorShape, WorkspaceActorShape } from "./actors.ts";
 
-export { SessionActor, WorkspaceActor } from "./actors.ts";
+export { UserActor, WorkspaceActor } from "./actors.ts";
 
 export * as RepositoryError from "./repository-error.ts";
 
@@ -13,7 +13,7 @@ export { AuthorizationError } from "./policy.ts";
 export * from "./ids.ts";
 
 export {
-  Email,
+  EmailAddress,
   Slug,
   HexColor,
   WorkspaceRole,

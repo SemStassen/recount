@@ -44,7 +44,7 @@ export const WorkspaceRepositoryLayer = Layer.effect(
     });
 
     return WorkspaceRepository.of({
-      get: getWorkspace().pipe(
+      getByWorkspaceId: getWorkspace().pipe(
         mapFindOneErrors({
           onEmptyResult: () =>
             new WorkspaceNotFoundError({ workspaceId: actor.workspaceId }),

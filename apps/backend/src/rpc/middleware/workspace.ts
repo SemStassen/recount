@@ -1,4 +1,4 @@
-import { SessionActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
+import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
@@ -13,7 +13,7 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
     return WorkspaceRpcMiddleware.of(
       Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(
         function* (effect, { headers }) {
-          const session = yield* SessionActor;
+          const user = yield* UserActor;
           const rawWorkspaceId = headers[WORKSPACE_ID_HEADER];
 
           if (rawWorkspaceId === undefined) {
@@ -29,7 +29,7 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
           ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
 
           const resolvedWorkspaceActor = yield* resolver.resolve({
-            userId: session.userId,
+            userId: user.userId,
             workspaceId,
           });
 

@@ -14,3 +14,5 @@ export * from "./time-tracking.ts";
 export * from "./workspace.ts";
 
 export * from "./workspace-member.ts";
+
+export * from "./workspace-invitation.ts";

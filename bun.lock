@@ -215,6 +215,7 @@
         "@recount/db": "workspace:*",
         "@recount/kernel": "workspace:*",
         "@recount/modules": "workspace:*",
+        "@recount/notifications": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:effect",
       },

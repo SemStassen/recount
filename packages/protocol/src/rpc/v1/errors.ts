@@ -7,6 +7,24 @@ export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFound
   { httpApiStatus: 404 }
 ) {}
 
+export class WorkspaceInvitationNotFoundError extends Schema.TaggedError<WorkspaceInvitationNotFoundError>()(
+  "rpc/v1/WorkspaceInvitationNotFoundError",
+  {},
+  { httpApiStatus: 404 }
+) {}
+
+export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<WorkspaceInvitationNotPendingError>()(
+  "rpc/v1/WorkspaceInvitationNotPendingError",
+  { status: Schema.Literals(["accepted", "cancelled"]) },
+  { httpApiStatus: 409 }
+) {}
+
+export class WorkspaceInvitationExpiredError extends Schema.TaggedError<WorkspaceInvitationExpiredError>()(
+  "rpc/v1/WorkspaceInvitationExpiredError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
 export class WorkspaceSlugReservedError extends Schema.TaggedError<WorkspaceSlugReservedError>()(
   "rpc/v1/WorkspaceSlugReservedError",
   {},

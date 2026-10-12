@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 
 import {
+  EmailAddress,
   HexColor,
   HttpUrlFromString,
   HttpUrlString,
@@ -75,5 +76,44 @@ describe("HexColor schema", () => {
     "#ggg",
   ])("rejects %s", (value) => {
     expect(() => decodeHexColor(value)).toThrow(Schema.SchemaError);
+  });
+});
+
+describe("EmailAddress schema", () => {
+  it("trims whitespace when decoding, including nested fields", () => {
+    const email = Schema.decodeSync(EmailAddress)("  alice+work@example.com  ");
+    expect(email).toBe("alice+work@example.com");
+    expect(Schema.encodeSync(EmailAddress)(email)).toBe(
+      "alice+work@example.com"
+    );
+    expect(
+      Schema.decodeSync(Schema.Struct({ email: EmailAddress }))({
+        email: "  alice@example.com  ",
+      })
+    ).toStrictEqual({ email: "alice@example.com" });
+  });
+
+  it("requires canonical values in trusted constructors", () => {
+    expect(EmailAddress.make("alice@example.com")).toBe("alice@example.com");
+    expect(() => EmailAddress.make("Alice@EXAMPLE.COM")).toThrow(
+      "Schema validation failed"
+    );
+    expect(() => EmailAddress.make(" alice@example.com ")).toThrow(
+      "Schema validation failed"
+    );
+  });
+
+  it.each([
+    "",
+    "alice",
+    "alice@",
+    "@example.com",
+    "alice@example",
+    "Alice@example.com",
+    "alice@EXAMPLE.COM",
+  ])("rejects %s", (value) => {
+    expect(() => Schema.decodeSync(EmailAddress)(value)).toThrow(
+      Schema.SchemaError
+    );
   });
 });

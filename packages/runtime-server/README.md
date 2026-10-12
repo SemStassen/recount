@@ -1,13 +1,17 @@
 # Authoritative server runtime
 
+Consumer `index.ts` entry points expose Commands, operations, and queries; `composition.ts` entry points expose repository dependencies and SQL Layers for runtime assembly.
+
 `@recount/runtime-server` supplies concrete server adapters and execution: database repositories, caller-facing queries, server-only operations, external providers, and runtime composition. It implements the contracts of [capability modules](../modules/README.md); database/provider behavior stays here so those modules remain agnostic to a future client executor.
 
 ## Start here
 
-- [WorkspaceExecutionLayer](src/workspace-execution-layer.ts) assembles the Workspace-scoped graph and keeps repository implementations private.
+- [UserExecutionLayer](src/user-execution-layer.ts) assembles authenticated-user services without requiring Workspace membership.
+- [WorkspaceExecutionLayer](src/workspace-execution-layer.ts) extends the user graph with Workspace-scoped services and keeps repository implementations private.
 - [Project repository](src/modules/project/project-repository.ts) implements a command port; [Project queries](src/modules/project/project-queries.ts) own caller-facing reads.
-- [Operations entry point](src/operations/index.ts) exposes application workflows such as session-authorized creation of a Workspace.
+- [Workspace runtime](src/modules/workspace/index.ts) owns Workspace creation Commands, user-authorized creation operations, and queries.
 - [Integration runtime](src/modules/integrations) owns provider execution and credential handling.
+- [Workspace Invitation runtime](src/modules/workspace-invitation/index.ts) owns server-only invitation Commands, management, and session-authorized acceptance. Domain schemas and pure rules are shared, not an optimistic executor.
 
 ### Project imports
 

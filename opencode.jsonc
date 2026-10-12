@@ -51,5 +51,11 @@
     "openchart": {
       "repository": "https://github.com/longsurf-ai/openchart",
     },
+    "fold": {
+      "repository": "https://github.com/humanlayer/fold",
+    },
+    "ratstack": {
+      "repository": "https://github.com/joelhooks/rat-stack",
+    },
   },
 }

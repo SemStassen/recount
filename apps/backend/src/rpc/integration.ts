@@ -16,14 +16,14 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
   "v1/integration/create": withWorkspaceExecution(
     Effect.fn("Rpc.Integration.create")(
       function* (payload) {
-        const operations = yield* IntegrationOperations;
+        const integrationOperations = yield* IntegrationOperations;
 
         const command = yield* CreateLinearIntegrationCommand.makeEffect({
           ...payload,
           credentials: Redacted.make(payload.credentials),
         });
 
-        return yield* operations.createLinearIntegration(
+        return yield* integrationOperations.createLinearIntegration(
           command.id,
           command.credentials
         );
@@ -46,10 +46,10 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
   "v1/integration/delete": withWorkspaceExecution(
     Effect.fn("Rpc.Integration.delete")(
       function* (payload) {
-        const operations = yield* IntegrationOperations;
+        const integrationOperations = yield* IntegrationOperations;
         const command = yield* DeleteIntegrationCommand.makeEffect(payload);
 
-        return yield* operations.deleteIntegration(command.id);
+        return yield* integrationOperations.deleteIntegration(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -69,12 +69,12 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
   "v1/integration/importProjects": withWorkspaceExecution(
     Effect.fn("Rpc.Integration.importProjects")(
       function* (payload) {
-        const operations = yield* IntegrationOperations;
+        const integrationOperations = yield* IntegrationOperations;
 
         const command =
           yield* ImportIntegrationProjectsCommand.makeEffect(payload);
 
-        return yield* operations.importProjects(command.id);
+        return yield* integrationOperations.importProjects(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -102,9 +102,9 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
   "v1/integration/list": withWorkspaceExecution(
     Effect.fn("Rpc.Integration.list")(
       function* () {
-        const queries = yield* IntegrationQueries;
+        const integrationQueries = yield* IntegrationQueries;
 
-        return yield* queries.list;
+        return yield* integrationQueries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

@@ -17,7 +17,7 @@ export const WorkspaceMemberRepositoryLayer = Layer.effect(
     const database = yield* Database;
     const actor = yield* WorkspaceActor;
 
-    const get = SqlSchema.findOne({
+    const getById = SqlSchema.findOne({
       Request: WorkspaceMemberId,
       Result: WorkspaceMember,
       execute: (id) =>
@@ -56,8 +56,8 @@ export const WorkspaceMemberRepositoryLayer = Layer.effect(
     });
 
     return WorkspaceMemberRepository.of({
-      get: Effect.fn("WorkspaceMemberRepository.get")(function* (id) {
-        return yield* get(id).pipe(
+      getById: Effect.fn("WorkspaceMemberRepository.getById")(function* (id) {
+        return yield* getById(id).pipe(
           mapFindOneErrors({
             onEmptyResult: () =>
               new WorkspaceMemberNotFoundError({ workspaceMemberId: id }),

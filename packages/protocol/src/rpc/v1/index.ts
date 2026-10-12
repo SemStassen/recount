@@ -4,6 +4,10 @@ import { IntegrationRpcs } from "./integration.ts";
 import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
 import { TimeTrackingRpcs } from "./time-tracking.ts";
+import {
+  WorkspaceInvitationManagementRpcs,
+  WorkspaceInvitationRecipientRpcs,
+} from "./workspace-invitation.ts";
 import { WorkspaceMemberRpcs } from "./workspace-member.ts";
 import { WorkspaceRpcs } from "./workspace.ts";
 
@@ -25,11 +29,18 @@ export { WorkspaceRpcs } from "./workspace.ts";
 
 export { WorkspaceMemberRpcs } from "./workspace-member.ts";
 
+export {
+  WorkspaceInvitationManagementRpcs,
+  WorkspaceInvitationRecipientRpcs,
+} from "./workspace-invitation.ts";
+
 export class AppRpcs extends ClientRpcs.merge(
   ActivityRpcs,
   ProjectRpcs,
   IntegrationRpcs,
   TimeTrackingRpcs,
   WorkspaceRpcs,
-  WorkspaceMemberRpcs
+  WorkspaceMemberRpcs,
+  WorkspaceInvitationManagementRpcs,
+  WorkspaceInvitationRecipientRpcs
 ).middleware(RpcErrorBoundaryMiddleware) {}

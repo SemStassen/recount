@@ -11,7 +11,7 @@ import { SqlSchema } from "effect/sql";
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
 interface ClientQueriesShape {
-  readonly get: (
+  readonly getById: (
     id: ClientId
   ) => Effect.Effect<Client, ClientNotFoundError | RepositoryError.Unexpected>;
   readonly list: Effect.Effect<
@@ -60,7 +60,7 @@ export class ClientQueries extends Context.Service<
       });
 
       return ClientQueries.of({
-        get: Effect.fn("ClientQueries.get")(function* (id) {
+        getById: Effect.fn("ClientQueries.getById")(function* (id) {
           return yield* getClient(id).pipe(
             mapFindOneErrors({
               onEmptyResult: () => new ClientNotFoundError({ clientId: id }),

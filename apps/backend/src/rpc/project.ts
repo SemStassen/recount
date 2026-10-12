@@ -23,14 +23,14 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/create": withWorkspaceExecution(
     Effect.fn("Rpc.Project.create")(
       function* (payload) {
-        const operations = yield* ProjectOperations;
+        const projectOperations = yield* ProjectOperations;
 
         const command = yield* CreateProjectCommand.makeEffect({
           ...payload,
           name: yield* Schema.decodeEffect(ProjectName)(payload.name),
         });
 
-        return yield* operations.create(Project.make(command));
+        return yield* projectOperations.create(Project.make(command));
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -51,14 +51,14 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/update": withWorkspaceExecution(
     Effect.fn("Rpc.Project.update")(
       function* (payload) {
-        const operations = yield* ProjectOperations;
+        const projectOperations = yield* ProjectOperations;
 
         const command = yield* UpdateProjectCommand.makeEffect({
           ...payload,
           patch: yield* Schema.decodeEffect(ProjectPatch)(payload.patch),
         });
 
-        return yield* operations.update(command.id, command.patch);
+        return yield* projectOperations.update(command.id, command.patch);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -81,10 +81,10 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/delete": withWorkspaceExecution(
     Effect.fn("Rpc.Project.delete")(
       function* (payload) {
-        const operations = yield* ProjectOperations;
+        const projectOperations = yield* ProjectOperations;
         const command = yield* DeleteProjectCommand.makeEffect(payload);
 
-        return yield* operations.delete(command.id);
+        return yield* projectOperations.delete(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -102,9 +102,9 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/get": withWorkspaceExecution(
     Effect.fn("Rpc.Project.get")(
       function* (payload) {
-        const queries = yield* ProjectQueries;
+        const projectQueries = yield* ProjectQueries;
 
-        return yield* queries.get(payload.id);
+        return yield* projectQueries.getById(payload.id);
       },
       Effect.catchTags({
         "project/ProjectNotFoundError": () =>
@@ -117,9 +117,9 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
   "v1/project/list": withWorkspaceExecution(
     Effect.fn("Rpc.Project.list")(
       function* () {
-        const queries = yield* ProjectQueries;
+        const projectQueries = yield* ProjectQueries;
 
-        return yield* queries.list;
+        return yield* projectQueries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

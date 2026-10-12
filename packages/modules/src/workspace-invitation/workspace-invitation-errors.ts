@@ -1,0 +1,31 @@
+import { WorkspaceInvitationId } from "@recount/kernel";
+import { Schema } from "effect";
+
+import { WorkspaceInvitationStatus } from "./workspace-invitation.ts";
+
+export class WorkspaceInvitationNotFoundError extends Schema.TaggedError<WorkspaceInvitationNotFoundError>()(
+  "workspace-invitation/WorkspaceInvitationNotFoundError",
+  { invitationId: WorkspaceInvitationId }
+) {}
+
+export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<WorkspaceInvitationNotPendingError>()(
+  "workspace-invitation/WorkspaceInvitationNotPendingError",
+  {
+    invitationId: WorkspaceInvitationId,
+    status: WorkspaceInvitationStatus.pick(
+      WorkspaceInvitationStatus.literals.filter(
+        (status) => status !== "pending"
+      )
+    ),
+  }
+) {}
+
+export class WorkspaceInvitationExpiredError extends Schema.TaggedError<WorkspaceInvitationExpiredError>()(
+  "workspace-invitation/WorkspaceInvitationExpiredError",
+  { invitationId: WorkspaceInvitationId }
+) {}
+
+export class WorkspaceInvitationAlreadyMemberError extends Schema.TaggedError<WorkspaceInvitationAlreadyMemberError>()(
+  "workspace-invitation/AlreadyMember",
+  {}
+) {}

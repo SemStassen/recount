@@ -16,6 +16,7 @@ Each capability's `index.ts` is its consumer interface. Where provided, `composi
 - [Time-tracking](src/time-tracking/index.ts) separates interval entities, policy, Commands, and its repository interface. Existing symbols use `TimeEntry`; the capability is `TimeTracking`.
 - [Project composition](src/project/composition.ts) demonstrates the runtime assembly surface.
 - [Workspace](src/workspace/index.ts) shares update Commands, policy, and operations; [Workspace composition](src/workspace/composition.ts) exposes its repository port. Session-authorized Workspace creation remains server-owned.
+- [Workspace Invitations](src/workspace-invitation/index.ts) shares entities and pure rules only. Commands, email delivery, and membership-granting workflows remain server-owned.
 - [Integrations](src/integrations/index.ts) exposes browser-safe provider and Project relationship schemas. Runtime queries and frontend decoders compose enriched Project read models from these schemas; provider IO and relationship persistence remain server-owned.
 
 Commands contain caller intent, not caller-supplied authority. Defaults materialize once at an intent seam; system-derived entities use their constructors directly. See [ADR-0004](../../docs/adr/0004-command-applicability-and-schema-construction-vocabulary.md).
