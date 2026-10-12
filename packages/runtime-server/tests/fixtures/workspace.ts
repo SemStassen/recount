@@ -1,5 +1,8 @@
 import {
+  EmailAddress,
   generateUUID,
+  SessionId,
+  UserActor,
   UserId,
   WorkspaceActor,
   WorkspaceId,
@@ -70,3 +73,19 @@ export const makeWorkspaceMemberFixture = ({
     }),
   };
 };
+
+/** Derive session authority without persisting a User or session. */
+export const makeUserActorFixture = (
+  user: UserFixture,
+  options: {
+    readonly sessionId?: SessionId;
+    readonly emailVerified?: boolean;
+  } = {}
+) =>
+  UserActor.of({
+    sessionId: options.sessionId ?? SessionId.make(generateUUID()),
+    userId: user.id,
+    fullName: user.fullName,
+    email: EmailAddress.make(user.email),
+    emailVerified: options.emailVerified ?? true,
+  });

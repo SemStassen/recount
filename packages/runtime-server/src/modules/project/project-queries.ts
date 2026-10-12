@@ -21,7 +21,7 @@ const ProjectView = Schema.Struct({
 type ProjectView = typeof ProjectView.Type;
 
 interface ProjectQueriesShape {
-  readonly get: (
+  readonly getById: (
     id: ProjectId
   ) => Effect.Effect<
     ProjectView,
@@ -103,7 +103,7 @@ export class ProjectQueries extends Context.Service<
       });
 
       return ProjectQueries.of({
-        get: Effect.fn("ProjectQueries.get")(function* (id) {
+        getById: Effect.fn("ProjectQueries.getById")(function* (id) {
           return yield* getProject(id).pipe(
             mapFindOneErrors({
               onEmptyResult: () => new ProjectNotFoundError({ projectId: id }),

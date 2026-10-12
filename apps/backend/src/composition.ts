@@ -2,13 +2,6 @@ import { BetterAuth } from "@recount/auth";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
-import { SessionRepository } from "@recount/runtime-server/modules/identity";
-import {
-  WorkspaceQueries,
-  WorkspaceCreationRepository,
-} from "@recount/runtime-server/modules/workspace";
-import { WorkspaceMemberCreationRepository } from "@recount/runtime-server/modules/workspace-member";
-import { WorkspaceCreationOperations } from "@recount/runtime-server/operations";
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
@@ -24,6 +17,8 @@ import { SessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { WorkspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { ProjectsRpcHandlersLayer } from "./rpc/project.ts";
 import { TimeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
+import { WorkspaceInvitationManagementRpcHandlersLayer } from "./rpc/workspace-invitation-management.ts";
+import { WorkspaceInvitationRecipientRpcHandlersLayer } from "./rpc/workspace-invitation-recipient.ts";
 import { WorkspaceMembersRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { WorkspacesRpcHandlersLayer } from "./rpc/workspace.ts";
 
@@ -39,6 +34,8 @@ const RpcImplementationsLayer = Layer.mergeAll(
   TimeTrackingRpcHandlersLayer,
   WorkspacesRpcHandlersLayer,
   WorkspaceMembersRpcHandlersLayer,
+  WorkspaceInvitationManagementRpcHandlersLayer,
+  WorkspaceInvitationRecipientRpcHandlersLayer,
   ErrorBoundaryRpcMiddlewareLayer,
   SessionRpcMiddlewareLayer,
   WorkspaceRpcMiddlewareLayer
@@ -69,21 +66,9 @@ const HttpRoutesLayer = Layer.mergeAll(
   )
 );
 
-const RepositoriesLayer = Layer.mergeAll(
-  SessionRepository.layer,
-  WorkspaceCreationRepository.layer,
-  WorkspaceMemberCreationRepository.layer
-);
-
-const OperationsLayer = WorkspaceCreationOperations.layer.pipe(
-  Layer.provide(RepositoriesLayer)
-);
-
 const MainLayer = Layer.mergeAll(
   BackendErrorReporterLayer,
   BetterAuth.layer,
-  OperationsLayer,
-  WorkspaceQueries.layer,
   WorkspaceActorResolver.layer
 );
 

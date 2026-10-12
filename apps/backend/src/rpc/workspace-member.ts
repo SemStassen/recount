@@ -15,10 +15,10 @@ export const WorkspaceMembersRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/get-self": withWorkspaceExecution(
     Effect.fn("Rpc.WorkspaceMember.getSelf")(
       function* () {
-        const queries = yield* WorkspaceMemberQueries;
+        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
         const actor = yield* WorkspaceActor;
 
-        return yield* queries.get(actor.workspaceMemberId);
+        return yield* workspaceMemberQueries.getById(actor.workspaceMemberId);
       },
       Effect.catchTags({
         "workspace-member/WorkspaceMemberNotFoundError": () =>
@@ -31,13 +31,13 @@ export const WorkspaceMembersRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/update-self": withWorkspaceExecution(
     Effect.fn("Rpc.WorkspaceMember.updateSelf")(
       function* (payload) {
-        const operations = yield* WorkspaceMemberOperations;
+        const workspaceMemberOperations = yield* WorkspaceMemberOperations;
 
         const command = yield* UpdateSelfWorkspaceMemberCommand.makeEffect({
           patch: yield* Schema.decodeEffect(WorkspaceMemberPatch)(payload),
         });
 
-        return yield* operations.updateSelf(command.patch);
+        return yield* workspaceMemberOperations.updateSelf(command.patch);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -56,9 +56,9 @@ export const WorkspaceMembersRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/list": withWorkspaceExecution(
     Effect.fn("Rpc.WorkspaceMember.list")(
       function* () {
-        const queries = yield* WorkspaceMemberQueries;
+        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-        return yield* queries.list;
+        return yield* workspaceMemberQueries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

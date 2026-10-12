@@ -1,4 +1,4 @@
-import type { SessionActor, WorkspaceActor } from "@recount/kernel";
+import type { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { RpcMiddleware } from "effect/rpc";
@@ -10,7 +10,7 @@ export class RpcErrorBoundaryMiddleware extends RpcMiddleware.Service<RpcErrorBo
 
 export class SessionRpcMiddleware extends RpcMiddleware.Service<
   SessionRpcMiddleware,
-  { provides: SessionActor }
+  { provides: UserActor }
 >()("@recount/protocol/rpc/v1/SessionRpcMiddleware", {
   error: Schema.Union([
     HttpApiError.Unauthorized,
@@ -22,7 +22,7 @@ export class WorkspaceRpcMiddleware extends RpcMiddleware.Service<
   WorkspaceRpcMiddleware,
   {
     provides: WorkspaceActor;
-    requires: SessionActor;
+    requires: UserActor;
   }
 >()("@recount/protocol/rpc/v1/WorkspaceRpcMiddleware", {
   error: Schema.Union([

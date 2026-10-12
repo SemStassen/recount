@@ -10,23 +10,23 @@ import type {
   WorkspaceMemberPatch,
 } from "./workspace-member.ts";
 
+interface WorkspaceMemberOperationsShape {
+  readonly updateSelf: (
+    patch: WorkspaceMemberPatch
+  ) => Effect.Effect<
+    WorkspaceMember,
+    WorkspaceMemberNotFoundError | RepositoryError.Unexpected | TransactionError
+  >;
+}
+
 export class WorkspaceMemberOperations extends Context.Service<
   WorkspaceMemberOperations,
-  {
-    readonly updateSelf: (
-      patch: WorkspaceMemberPatch
-    ) => Effect.Effect<
-      WorkspaceMember,
-      | WorkspaceMemberNotFoundError
-      | RepositoryError.Unexpected
-      | TransactionError
-    >;
-  }
+  WorkspaceMemberOperationsShape
 >()("@recount/workspace-member/WorkspaceMemberOperations") {
   static readonly layer = Layer.effect(
     WorkspaceMemberOperations,
     Effect.gen(function* () {
-      const repository = yield* WorkspaceMemberRepository;
+      const workspaceMemberRepo = yield* WorkspaceMemberRepository;
       const transaction = yield* Transaction;
       const actor = yield* WorkspaceActor;
 
@@ -35,9 +35,11 @@ export class WorkspaceMemberOperations extends Context.Service<
           function* (patch) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const member = yield* repository.get(actor.workspaceMemberId);
+                const member = yield* workspaceMemberRepo.getById(
+                  actor.workspaceMemberId
+                );
 
-                return yield* repository.update(
+                return yield* workspaceMemberRepo.update(
                   updateWorkspaceMember(member, patch)
                 );
               })

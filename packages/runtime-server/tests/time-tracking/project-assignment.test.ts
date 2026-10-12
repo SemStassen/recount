@@ -67,7 +67,7 @@ const setup = Effect.gen(function* () {
     ])
     .execute();
 
-  return { database, operations: yield* TimeTrackingOperations };
+  return { database, timeTrackingOperations: yield* TimeTrackingOperations };
 });
 
 describe("time-tracking project assignment", () => {
@@ -75,10 +75,10 @@ describe("time-tracking project assignment", () => {
     "rejects missing and foreign projects before starting a timer",
     () =>
       Effect.gen(function* () {
-        const { database, operations } = yield* setup;
+        const { database, timeTrackingOperations } = yield* setup;
 
         for (const projectId of [missingProjectId, foreignProjectId]) {
-          const error = yield* operations
+          const error = yield* timeTrackingOperations
             .startTimer({
               id: TimeEntryId.make(generateUUID()),
               projectId,
@@ -94,7 +94,7 @@ describe("time-tracking project assignment", () => {
           yield* database.drizzle.select().from(timeEntriesTable).execute()
         ).toHaveLength(0);
 
-        const timer = yield* operations.startTimer({
+        const timer = yield* timeTrackingOperations.startTimer({
           id: TimeEntryId.make(generateUUID()),
           projectId: localProjectId,
           activityId: null,
@@ -109,10 +109,10 @@ describe("time-tracking project assignment", () => {
     "validates projects when creating completed entries and allows no project",
     () =>
       Effect.gen(function* () {
-        const { database, operations } = yield* setup;
+        const { database, timeTrackingOperations } = yield* setup;
 
         for (const projectId of [missingProjectId, foreignProjectId]) {
-          const error = yield* operations
+          const error = yield* timeTrackingOperations
             .createCompletedTimeEntry({
               id: TimeEntryId.make(generateUUID()),
               projectId,
@@ -130,7 +130,7 @@ describe("time-tracking project assignment", () => {
         ).toHaveLength(0);
 
         for (const projectId of [localProjectId, null]) {
-          const entry = yield* operations.createCompletedTimeEntry({
+          const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
             id: TimeEntryId.make(generateUUID()),
             projectId,
             activityId: null,
@@ -147,9 +147,9 @@ describe("time-tracking project assignment", () => {
     "validates reassignment, preserves failed updates, and permits unlinking",
     () =>
       Effect.gen(function* () {
-        const { database, operations } = yield* setup;
+        const { database, timeTrackingOperations } = yield* setup;
 
-        const entry = yield* operations.createCompletedTimeEntry({
+        const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
           id: TimeEntryId.make(generateUUID()),
           projectId: null,
           activityId: null,
@@ -158,7 +158,7 @@ describe("time-tracking project assignment", () => {
         });
 
         for (const projectId of [missingProjectId, foreignProjectId]) {
-          const error = yield* operations
+          const error = yield* timeTrackingOperations
             .updateCompletedTimeEntry(entry.id, { projectId })
             .pipe(Effect.flip);
 
@@ -172,16 +172,19 @@ describe("time-tracking project assignment", () => {
 
         expect(persisted?.projectId).toBeNull();
 
-        const assigned = yield* operations.updateCompletedTimeEntry(entry.id, {
-          projectId: localProjectId,
-        });
+        const assigned = yield* timeTrackingOperations.updateCompletedTimeEntry(
+          entry.id,
+          {
+            projectId: localProjectId,
+          }
+        );
 
         expect(assigned.projectId).toBe(localProjectId);
         expect(
-          yield* operations.updateCompletedTimeEntry(entry.id, {})
+          yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {})
         ).toStrictEqual(assigned);
         expect(
-          (yield* operations.updateCompletedTimeEntry(entry.id, {
+          (yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {
             projectId: null,
           })).projectId
         ).toBeNull();

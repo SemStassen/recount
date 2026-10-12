@@ -1,5 +1,5 @@
 import { Database, PgPool, sessionsTable } from "@recount/db";
-import { Email, HttpUrlString } from "@recount/kernel";
+import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, customSession, emailOTP } from "better-auth/plugins";
@@ -122,7 +122,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
             sendVerificationOTP: async ({ email: plainEmail, otp, type }) => {
               await runPromise(
                 Effect.gen(function* () {
-                  const email = yield* Email.makeEffect(plainEmail);
+                  const email = yield* EmailAddress.makeEffect(plainEmail);
 
                   switch (type) {
                     case "sign-in": {

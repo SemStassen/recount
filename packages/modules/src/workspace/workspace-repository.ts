@@ -6,7 +6,7 @@ import type { WorkspaceNotFoundError } from "./workspace-errors.ts";
 import type { Workspace } from "./workspace.ts";
 
 interface WorkspaceRepositoryShape {
-  readonly get: Effect.Effect<
+  readonly getByWorkspaceId: Effect.Effect<
     Workspace,
     WorkspaceNotFoundError | RepositoryError.Unexpected
   >;

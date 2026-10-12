@@ -15,11 +15,12 @@ export const HttpUrlFromString = HttpUrlString.pipe(
   Schema.decodeTo(Schema.URL, SchemaTransformation.urlFromString)
 );
 
-export const Email = Schema.NonEmptyString.check(
-  Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/u)
-).pipe(Schema.brand("Email"));
+export const EmailAddress = Schema.Trim.check(
+  Schema.isPattern(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/u),
+  Schema.isLowercased()
+).pipe(Schema.brand("EmailAddress"));
 
-export type Email = typeof Email.Type;
+export type EmailAddress = typeof EmailAddress.Type;
 
 export const Slug = Schema.NonEmptyString.check(
   Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u)

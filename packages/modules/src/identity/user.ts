@@ -1,10 +1,10 @@
-import { Email, UserId } from "@recount/kernel";
+import { EmailAddress, UserId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export const User = Schema.Struct({
   id: UserId,
   fullName: Schema.NonEmptyString,
-  email: Email,
+  email: EmailAddress,
   emailVerified: Schema.Boolean,
 });
 

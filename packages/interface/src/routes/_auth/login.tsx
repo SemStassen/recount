@@ -1,4 +1,4 @@
-import type { Email } from "@recount/kernel";
+import type { EmailAddress } from "@recount/kernel";
 import { User } from "@recount/modules/identity";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_auth/login")({
 type LoginFlow =
   | { step: "choose-method" }
   | { step: "enter-email" }
-  | { email: Email; step: "confirm-email" };
+  | { email: EmailAddress; step: "confirm-email" };
 
 function RouteComponent() {
   const [state, setState] = useState<LoginFlow>({ step: "choose-method" });
@@ -36,7 +36,7 @@ function RouteComponent() {
     setState({ step: "enter-email" });
   }
 
-  function handleEnterEmail(email: Email) {
+  function handleEnterEmail(email: EmailAddress) {
     setState({ email, step: "confirm-email" });
   }
 
@@ -108,7 +108,7 @@ const sendVerificationOtpSchema = Schema.Struct({
 });
 
 interface EnterEmailStepProps {
-  onEnterEmail: (submittedEmail: Email) => void;
+  onEnterEmail: (submittedEmail: EmailAddress) => void;
   onBack: () => void;
 }
 
@@ -188,7 +188,7 @@ const checkVerificationOtpSchema = Schema.Struct({
 });
 
 interface ConfirmEmailStepProps {
-  email: Email;
+  email: EmailAddress;
   onBack: () => void;
 }
 

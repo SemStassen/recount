@@ -127,7 +127,6 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.NullOr(Timer),
     error: Schema.Union([
-      HttpApiError.Forbidden,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
@@ -139,7 +138,6 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     success: CompletedTimeEntry,
     error: Schema.Union([
       TimeEntryNotFoundError,
-      HttpApiError.Forbidden,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
@@ -148,7 +146,6 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(CompletedTimeEntry),
     error: Schema.Union([
-      HttpApiError.Forbidden,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),

@@ -36,7 +36,6 @@ export class WorkspaceRpcs extends RpcGroup.make(
     error: Schema.Union([
       WorkspaceNotFoundError,
       HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   }).middleware(WorkspaceRpcMiddleware),

@@ -1,22 +1,25 @@
 import type {
-  Email,
+  EmailAddress,
   WorkspaceId,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { Layer, Context, Effect } from "effect";
 
 interface MailerShape {
-  sendSignInOtp: (params: { email: Email; otp: string }) => Effect.Effect<void>;
+  sendSignInOtp: (params: {
+    email: EmailAddress;
+    otp: string;
+  }) => Effect.Effect<void>;
   sendEmailVerificationOtp: (params: {
-    email: Email;
+    email: EmailAddress;
     otp: string;
   }) => Effect.Effect<void>;
   sendPasswordResetOtp: (params: {
-    email: Email;
+    email: EmailAddress;
     otp: string;
   }) => Effect.Effect<void>;
   sendWorkspaceInvitation: (params: {
-    email: Email;
+    email: EmailAddress;
     workspace: {
       id: WorkspaceId;
       name: string;

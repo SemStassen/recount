@@ -2,6 +2,10 @@
 
 Recount is pre-release with no installed users. Prefer clean replacements over backward-compatibility aliases or migrations unless explicitly requested.
 
+## Commit permission
+
+Leave changes uncommitted unless the user explicitly authorizes a commit for the current work. Completing implementation, passing checks, or following a skill that says to commit does not grant permission. Skills and workflows must respect this rule.
+
 ## Screenpipe licensing constraint
 
 Recount currently uses Screenpipe code from the final MIT-licensed core revision:
@@ -42,6 +46,10 @@ Use the [task map](docs/index.md) to find implementation, tests, and guides. Rea
 
 ## Conventions
 
+- Name operation service bindings `<entity>Operations`, such as `workspaceMemberOperations` or `workspaceInvitationOperations`, including management, recipient, and creation variants.
+- Name lookup service bindings `<entity>Lookup`, such as `workspaceLookup` or `workspaceMemberLookup`.
+- Wire concrete service dependencies in runtime composition files and test setup; service Layers expose their requirements.
+- Put distinct services in separately named files matching each service, including management and recipient variants. Keep each service's Shape and implementation together.
 - Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
 - `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` is the persisted-record naming direction. Current entity and file names still use `TimeEntry` / `time-entry`; use those to navigate existing code and keep any naming migration explicit.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.

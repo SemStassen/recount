@@ -68,12 +68,12 @@ describe("time-tracking ownership in one Workspace", () => {
       const asBob = harness.as(bob);
 
       const read = Effect.gen(function* () {
-        const queries = yield* TimeTrackingQueries;
+        const timeTrackingQueries = yield* TimeTrackingQueries;
 
         return {
           actor: yield* WorkspaceActor,
           label: yield* RequestLabel,
-          entries: yield* queries.listTimeEntries,
+          entries: yield* timeTrackingQueries.listTimeEntries,
         };
       });
 
@@ -93,8 +93,8 @@ describe("time-tracking ownership in one Workspace", () => {
 
       return Effect.gen(function* () {
         const entry = yield* TimeTrackingOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.createCompletedTimeEntry({
+          Effect.flatMap((timeTrackingOperations) =>
+            timeTrackingOperations.createCompletedTimeEntry({
               id: TimeEntryId.make(generateUUID()),
               projectId: null,
               activityId: null,
@@ -164,8 +164,8 @@ describe("time-tracking ownership in one Workspace", () => {
 
       return Effect.gen(function* () {
         const timer = yield* TimeTrackingOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.startTimer({
+          Effect.flatMap((timeTrackingOperations) =>
+            timeTrackingOperations.startTimer({
               id: TimeEntryId.make(generateUUID()),
               projectId: null,
               activityId: null,
@@ -177,21 +177,27 @@ describe("time-tracking ownership in one Workspace", () => {
 
         for (const member of [bob, admin]) {
           yield* Effect.gen(function* () {
-            const operations = yield* TimeTrackingOperations;
-            const queries = yield* TimeTrackingQueries;
-            expect(yield* queries.getActiveTimer).toStrictEqual(Option.none());
+            const timeTrackingOperations = yield* TimeTrackingOperations;
+            const timeTrackingQueries = yield* TimeTrackingQueries;
+            expect(yield* timeTrackingQueries.getActiveTimer).toStrictEqual(
+              Option.none()
+            );
             expect(
-              yield* operations.stopTimer(timer.id, stoppedAt).pipe(Effect.flip)
+              yield* timeTrackingOperations
+                .stopTimer(timer.id, stoppedAt)
+                .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
-              yield* operations.deleteTimeEntry(timer.id).pipe(Effect.flip)
+              yield* timeTrackingOperations
+                .deleteTimeEntry(timer.id)
+                .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(harness.as(member));
         }
 
         const completed = yield* TimeTrackingOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.stopTimer(timer.id, stoppedAt)
+          Effect.flatMap((timeTrackingOperations) =>
+            timeTrackingOperations.stopTimer(timer.id, stoppedAt)
           ),
           asAlice
         );
@@ -201,38 +207,47 @@ describe("time-tracking ownership in one Workspace", () => {
 
         for (const member of [bob, admin]) {
           yield* Effect.gen(function* () {
-            const operations = yield* TimeTrackingOperations;
+            const timeTrackingOperations = yield* TimeTrackingOperations;
             expect(
-              yield* operations
+              yield* timeTrackingOperations
                 .updateCompletedTimeEntry(completed.id, {
                   stoppedAt: startedAt,
                 })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
-              yield* operations.deleteTimeEntry(completed.id).pipe(Effect.flip)
+              yield* timeTrackingOperations
+                .deleteTimeEntry(completed.id)
+                .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(harness.as(member));
         }
 
         yield* Effect.gen(function* () {
-          const queries = yield* TimeTrackingQueries;
-          const operations = yield* TimeTrackingOperations;
-          expect(yield* queries.listTimeEntries).toStrictEqual([completed]);
-          expect(yield* queries.getActiveTimer).toStrictEqual(Option.none());
-
-          const updated = yield* operations.updateCompletedTimeEntry(
-            completed.id,
-            {
-              stoppedAt: startedAt,
-            }
+          const timeTrackingQueries = yield* TimeTrackingQueries;
+          const timeTrackingOperations = yield* TimeTrackingOperations;
+          expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
+            completed,
+          ]);
+          expect(yield* timeTrackingQueries.getActiveTimer).toStrictEqual(
+            Option.none()
           );
+
+          const updated =
+            yield* timeTrackingOperations.updateCompletedTimeEntry(
+              completed.id,
+              {
+                stoppedAt: startedAt,
+              }
+            );
 
           expect(updated.id).toBe(completed.id);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
-          expect(yield* queries.listTimeEntries).toStrictEqual([updated]);
-          yield* operations.deleteTimeEntry(completed.id);
-          expect(yield* queries.listTimeEntries).toStrictEqual([]);
+          expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
+            updated,
+          ]);
+          yield* timeTrackingOperations.deleteTimeEntry(completed.id);
+          expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asAlice);
       }).pipe(Effect.provide(harness.layer));
     }

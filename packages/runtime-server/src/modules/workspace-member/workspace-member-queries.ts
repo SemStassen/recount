@@ -19,7 +19,7 @@ const WorkspaceMemberView = Schema.Struct({
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 interface WorkspaceMemberQueriesShape {
-  readonly get: (
+  readonly getById: (
     id: WorkspaceMemberId
   ) => Effect.Effect<
     WorkspaceMemberView,
@@ -81,7 +81,7 @@ export class WorkspaceMemberQueries extends Context.Service<
       });
 
       return WorkspaceMemberQueries.of({
-        get: Effect.fn("WorkspaceMemberQueries.get")(function* (id) {
+        getById: Effect.fn("WorkspaceMemberQueries.getById")(function* (id) {
           return yield* getWorkspaceMember(id).pipe(
             mapFindOneErrors({
               onEmptyResult: () =>

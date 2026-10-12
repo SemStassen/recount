@@ -160,12 +160,14 @@ export class IntegrationOperations extends Context.Service<
                         summary: externalProject.summary,
                       });
 
-                      yield* projectOperations.create(project);
+                      const createdProject =
+                        yield* projectOperations.create(project);
+
                       yield* projectIntegrationRepo.insert(
                         ProjectIntegration.make({
                           provider: "linear",
                           externalScopeId,
-                          projectId: project.id,
+                          projectId: createdProject.id,
                           externalProjectId: externalProject.id,
                         })
                       );

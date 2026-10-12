@@ -1,12 +1,11 @@
 import { Database, projectIntegrationsTable } from "@recount/db";
-import type { RepositoryError } from "@recount/kernel";
-import { WorkspaceActor } from "@recount/kernel";
+import { RepositoryError, WorkspaceActor } from "@recount/kernel";
 import { ProjectIntegration } from "@recount/modules/integrations";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
 interface ProjectIntegrationRepositoryShape {
   readonly listByScope: (scope: {
@@ -15,7 +14,7 @@ interface ProjectIntegrationRepositoryShape {
   }) => Effect.Effect<Array<ProjectIntegration>, RepositoryError.Unexpected>;
   readonly insert: (
     projectIntegration: ProjectIntegration
-  ) => Effect.Effect<void, RepositoryError.Unexpected>;
+  ) => Effect.Effect<ProjectIntegration, RepositoryError.Unexpected>;
 }
 
 /** Private persistence for server-side imports; does not own Project behavior. */
@@ -55,8 +54,9 @@ export class ProjectIntegrationRepository extends Context.Service<
             .execute(),
       });
 
-      const insertProjectIntegration = SqlSchema.void({
+      const insertProjectIntegration = SqlSchema.findOne({
         Request: ProjectIntegration,
+        Result: ProjectIntegration,
         execute: (projectIntegration) =>
           database.drizzle
             .insert(projectIntegrationsTable)
@@ -64,6 +64,7 @@ export class ProjectIntegrationRepository extends Context.Service<
               ...projectIntegration,
               workspaceId: workspaceActor.workspaceId,
             })
+            .returning()
             .execute(),
       });
 
@@ -77,8 +78,11 @@ export class ProjectIntegrationRepository extends Context.Service<
         ),
         insert: Effect.fn("ProjectIntegrationRepository.insert")(
           function* (projectIntegration) {
-            yield* insertProjectIntegration(projectIntegration).pipe(
-              mapSqlSchemaErrors
+            return yield* insertProjectIntegration(projectIntegration).pipe(
+              mapFindOneErrors({
+                onEmptyResult: (cause) =>
+                  new RepositoryError.Unexpected({ cause }),
+              })
             );
           }
         ),

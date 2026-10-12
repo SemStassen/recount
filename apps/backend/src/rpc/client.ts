@@ -21,14 +21,14 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/create": withWorkspaceExecution(
     Effect.fn("Rpc.Client.create")(
       function* (payload) {
-        const operations = yield* ClientOperations;
+        const clientOperations = yield* ClientOperations;
 
         const command = yield* CreateClientCommand.makeEffect({
           ...payload,
           name: yield* Schema.decodeEffect(ClientName)(payload.name),
         });
 
-        return yield* operations.create(Client.make(command));
+        return yield* clientOperations.create(Client.make(command));
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -45,14 +45,14 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/update": withWorkspaceExecution(
     Effect.fn("Rpc.Client.update")(
       function* (payload) {
-        const operations = yield* ClientOperations;
+        const clientOperations = yield* ClientOperations;
 
         const command = yield* UpdateClientCommand.makeEffect({
           ...payload,
           patch: yield* Schema.decodeEffect(ClientPatch)(payload.patch),
         });
 
-        return yield* operations.update(command.id, command.patch);
+        return yield* clientOperations.update(command.id, command.patch);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -71,10 +71,10 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/archive": withWorkspaceExecution(
     Effect.fn("Rpc.Client.archive")(
       function* (payload) {
-        const operations = yield* ClientOperations;
+        const clientOperations = yield* ClientOperations;
         const command = yield* ArchiveClientCommand.makeEffect(payload);
 
-        return yield* operations.archive(command.id);
+        return yield* clientOperations.archive(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -92,10 +92,10 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/unarchive": withWorkspaceExecution(
     Effect.fn("Rpc.Client.unarchive")(
       function* (payload) {
-        const operations = yield* ClientOperations;
+        const clientOperations = yield* ClientOperations;
         const command = yield* UnarchiveClientCommand.makeEffect(payload);
 
-        return yield* operations.unarchive(command.id);
+        return yield* clientOperations.unarchive(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -113,10 +113,10 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/delete": withWorkspaceExecution(
     Effect.fn("Rpc.Client.delete")(
       function* (payload) {
-        const operations = yield* ClientOperations;
+        const clientOperations = yield* ClientOperations;
         const command = yield* DeleteClientCommand.makeEffect(payload);
 
-        return yield* operations.delete(command.id);
+        return yield* clientOperations.delete(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -134,9 +134,9 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/get": withWorkspaceExecution(
     Effect.fn("Rpc.Client.get")(
       function* (payload) {
-        const queries = yield* ClientQueries;
+        const clientQueries = yield* ClientQueries;
 
-        return yield* queries.get(payload.id);
+        return yield* clientQueries.getById(payload.id);
       },
       Effect.catchTags({
         "client/ClientNotFoundError": () =>
@@ -149,9 +149,9 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/list": withWorkspaceExecution(
     Effect.fn("Rpc.Client.list")(
       function* () {
-        const queries = yield* ClientQueries;
+        const clientQueries = yield* ClientQueries;
 
-        return yield* queries.list;
+        return yield* clientQueries.list;
       },
       Effect.catchTags({
         "repository/Unexpected": () =>

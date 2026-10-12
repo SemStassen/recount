@@ -69,23 +69,28 @@ const harness = makeRuntimeTestHarness({
 
 const setup = Effect.gen(function* () {
   const database = yield* Database;
-  const clients = yield* ClientOperations;
-  const projects = yield* ProjectOperations;
+  const clientOperations = yield* ClientOperations;
+  const projectOperations = yield* ProjectOperations;
 
-  const client = yield* clients.create(
+  const client = yield* clientOperations.create(
     Client.make({
       id: ClientId.make(generateUUID()),
       name: ClientName.make("Acme"),
     })
   );
 
-  return { database, clients, projects, client };
+  return {
+    database,
+    clientOperations,
+    projectOperations,
+    client,
+  };
 });
 
 describe("client archival and project assignment", () => {
   it.effect("rolls back nested client and project workflows together", () =>
     Effect.gen(function* () {
-      const { clients, projects, client } = yield* setup;
+      const { clientOperations, projectOperations, client } = yield* setup;
       const transaction = yield* Transaction;
       const clientQueries = yield* ClientQueries;
       const projectQueries = yield* ProjectQueries;
@@ -93,14 +98,14 @@ describe("client archival and project assignment", () => {
       const error = yield* transaction
         .run(
           Effect.gen(function* () {
-            const created = yield* clients.create(
+            const created = yield* clientOperations.create(
               Client.make({
                 id: ClientId.make(generateUUID()),
                 name: ClientName.make("Rolled back"),
               })
             );
 
-            yield* projects.create(
+            yield* projectOperations.create(
               Project.make(
                 yield* CreateProjectCommand.makeEffect({
                   name: ProjectName.make("Rolled back"),
@@ -154,31 +159,33 @@ describe("client archival and project assignment", () => {
     "persists archive/unarchive, preserves the first archive time, and exposes archived clients in reads",
     () =>
       Effect.gen(function* () {
-        const { clients, client } = yield* setup;
-        const queries = yield* ClientQueries;
+        const { clientOperations, client } = yield* setup;
+        const clientQueries = yield* ClientQueries;
         expect(client.archivedAt).toBeNull();
 
-        const archived = yield* clients.archive(client.id);
+        const archived = yield* clientOperations.archive(client.id);
 
         expect(archived.archivedAt).not.toBeNull();
 
         yield* TestClock.adjust("1 minute");
 
-        const repeated = yield* clients.archive(client.id);
+        const repeated = yield* clientOperations.archive(client.id);
 
         expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
-        expect((yield* queries.get(client.id)).archivedAt).toStrictEqual(
-          archived.archivedAt
-        );
-        expect((yield* queries.list).map((entry) => entry.id)).toStrictEqual([
-          client.id,
-        ]);
+        expect(
+          (yield* clientQueries.getById(client.id)).archivedAt
+        ).toStrictEqual(archived.archivedAt);
+        expect(
+          (yield* clientQueries.list).map((entry) => entry.id)
+        ).toStrictEqual([client.id]);
 
-        const unarchived = yield* clients.unarchive(client.id);
+        const unarchived = yield* clientOperations.unarchive(client.id);
 
         expect(unarchived.archivedAt).toBeNull();
-        expect((yield* queries.get(client.id)).archivedAt).toBeNull();
-        expect((yield* clients.unarchive(client.id)).archivedAt).toBeNull();
+        expect((yield* clientQueries.getById(client.id)).archivedAt).toBeNull();
+        expect(
+          (yield* clientOperations.unarchive(client.id)).archivedAt
+        ).toBeNull();
       }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
@@ -186,10 +193,10 @@ describe("client archival and project assignment", () => {
     "rejects new archived-client assignments, preserves existing links, and permits reassignment after unarchive",
     () =>
       Effect.gen(function* () {
-        const { clients, projects, client } = yield* setup;
-        const queries = yield* ProjectQueries;
+        const { clientOperations, projectOperations, client } = yield* setup;
+        const projectQueries = yield* ProjectQueries;
 
-        const linked = yield* projects.create(
+        const linked = yield* projectOperations.create(
           Project.make(
             yield* CreateProjectCommand.makeEffect({
               name: ProjectName.make("Linked"),
@@ -198,7 +205,7 @@ describe("client archival and project assignment", () => {
           )
         );
 
-        const unlinked = yield* projects.create(
+        const unlinked = yield* projectOperations.create(
           Project.make(
             yield* CreateProjectCommand.makeEffect({
               name: ProjectName.make("Unlinked"),
@@ -206,9 +213,9 @@ describe("client archival and project assignment", () => {
           )
         );
 
-        yield* clients.archive(client.id);
+        yield* clientOperations.archive(client.id);
 
-        const rejectedCreate = yield* projects
+        const rejectedCreate = yield* projectOperations
           .create(
             Project.make(
               yield* CreateProjectCommand.makeEffect({
@@ -223,7 +230,7 @@ describe("client archival and project assignment", () => {
           new ClientNotAssignableError({ clientId: client.id })
         );
 
-        const rejectedDerived = yield* projects
+        const rejectedDerived = yield* projectOperations
           .create(
             Project.make({
               isBillable: false,
@@ -240,7 +247,7 @@ describe("client archival and project assignment", () => {
           new ClientNotAssignableError({ clientId: client.id })
         );
 
-        const rejectedUpdate = yield* projects
+        const rejectedUpdate = yield* projectOperations
           .update(unlinked.id, {
             clientId: client.id,
             name: ProjectName.make("Should not persist"),
@@ -250,26 +257,36 @@ describe("client archival and project assignment", () => {
         expect(rejectedUpdate).toStrictEqual(
           new ClientNotAssignableError({ clientId: client.id })
         );
-        expect(yield* queries.list).toHaveLength(2);
-        expect((yield* queries.get(unlinked.id)).clientId).toBeNull();
-        expect((yield* queries.get(unlinked.id)).name).toBe("Unlinked");
+        expect(yield* projectQueries.list).toHaveLength(2);
+        expect(
+          (yield* projectQueries.getById(unlinked.id)).clientId
+        ).toBeNull();
+        expect((yield* projectQueries.getById(unlinked.id)).name).toBe(
+          "Unlinked"
+        );
 
-        const renamed = yield* projects.update(linked.id, {
+        const renamed = yield* projectOperations.update(linked.id, {
           name: ProjectName.make("Renamed"),
         });
 
         expect(renamed.clientId).toBe(client.id);
 
-        const unchanged = yield* projects.update(linked.id, {
+        const unchanged = yield* projectOperations.update(linked.id, {
           clientId: client.id,
         });
 
         expect(unchanged.clientId).toBe(client.id);
-        yield* projects.update(linked.id, { clientId: null });
-        expect((yield* queries.get(linked.id)).clientId).toBeNull();
-        yield* clients.unarchive(client.id);
-        yield* projects.update(unlinked.id, { clientId: client.id });
-        expect((yield* queries.get(unlinked.id)).clientId).toBe(client.id);
+        yield* projectOperations.update(linked.id, {
+          clientId: null,
+        });
+        expect((yield* projectQueries.getById(linked.id)).clientId).toBeNull();
+        yield* clientOperations.unarchive(client.id);
+        yield* projectOperations.update(unlinked.id, {
+          clientId: client.id,
+        });
+        expect((yield* projectQueries.getById(unlinked.id)).clientId).toBe(
+          client.id
+        );
       }).pipe(harness.as(member), Effect.provide(harness.layer))
   );
 
@@ -277,7 +294,7 @@ describe("client archival and project assignment", () => {
     "treats foreign-workspace and missing clients as unavailable for assignment, archive, and unarchive",
     () =>
       Effect.gen(function* () {
-        const { database, clients, projects } = yield* setup;
+        const { database, clientOperations, projectOperations } = yield* setup;
         const foreignId = ClientId.make(generateUUID());
         const missingId = ClientId.make(generateUUID());
         yield* database.drizzle
@@ -291,14 +308,14 @@ describe("client archival and project assignment", () => {
           .execute();
 
         for (const id of [foreignId, missingId]) {
-          expect(yield* clients.archive(id).pipe(Effect.flip)).toStrictEqual(
-            new ClientNotFoundError({ clientId: id })
-          );
-          expect(yield* clients.unarchive(id).pipe(Effect.flip)).toStrictEqual(
-            new ClientNotFoundError({ clientId: id })
-          );
           expect(
-            yield* projects
+            yield* clientOperations.archive(id).pipe(Effect.flip)
+          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
+          expect(
+            yield* clientOperations.unarchive(id).pipe(Effect.flip)
+          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
+          expect(
+            yield* projectOperations
               .create(
                 Project.make(
                   yield* CreateProjectCommand.makeEffect({

@@ -25,7 +25,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-member/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMember),
-    error: Schema.Union([HttpApiError.InternalServerError]),
+    error: HttpApiError.InternalServerError,
   }),
   Rpc.make("v1/workspace-member/update-self", {
     payload: Schema.Struct({ username: Schema.optionalKey(Schema.String) }),

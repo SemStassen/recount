@@ -11,7 +11,7 @@ import { SqlSchema } from "effect/sql";
 import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
 interface ActivityQueriesShape {
-  readonly get: (
+  readonly getById: (
     id: ActivityId
   ) => Effect.Effect<
     Activity,
@@ -63,7 +63,7 @@ export class ActivityQueries extends Context.Service<
       });
 
       return ActivityQueries.of({
-        get: Effect.fn("ActivityQueries.get")(function* (id) {
+        getById: Effect.fn("ActivityQueries.getById")(function* (id) {
           return yield* getActivity(id).pipe(
             mapFindOneErrors({
               onEmptyResult: () =>
