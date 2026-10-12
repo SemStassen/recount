@@ -61,11 +61,11 @@ export const TimeEntryRepositoryLayer = Layer.effect(
     const insertTimeEntry = SqlSchema.findOne({
       Request: TimeEntryRow,
       Result: TimeEntryRow,
-      execute: (timeRecord) =>
+      execute: (timeEntry) =>
         database.drizzle
           .insert(timeEntriesTable)
           .values({
-            ...timeRecord,
+            ...timeEntry,
             workspaceId: workspaceActor.workspaceId,
           })
           .returning()

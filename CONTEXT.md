@@ -22,9 +22,9 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Invitation**: A Workspace Member's offer for the person owning an email address to join a Workspace as a Member. It grants no access until accepted by a User with that verified email address. An invitation may be accepted or cancelled and expires after seven days; re-inviting replaces its link with a new invitation.
 
-**Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Record may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
+**Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
-**Project Assignment**: The relationship assigning a Time Record to one Project in the same Workspace.
+**Project Assignment**: The relationship assigning a Time Entry to one Project in the same Workspace.
 
 **Activity**: A reusable classification of the kind of work performed, such as Design, Development, or Project Management, belonging to one Workspace and available across its Projects. A Time Entry may have one Activity; this classification is distinct from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task
 
