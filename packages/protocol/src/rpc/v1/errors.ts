@@ -15,7 +15,7 @@ export class WorkspaceInvitationNotFoundError extends Schema.TaggedError<Workspa
 
 export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<WorkspaceInvitationNotPendingError>()(
   "rpc/v1/WorkspaceInvitationNotPendingError",
-  { status: Schema.Literals(["accepted", "cancelled"]) },
+  { status: Schema.Literals(["accepted", "revoked"]) },
   { httpApiStatus: 409 }
 ) {}
 

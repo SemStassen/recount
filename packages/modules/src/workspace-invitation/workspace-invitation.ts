@@ -9,7 +9,7 @@ import { Schema } from "effect";
 export const WorkspaceInvitationStatus = Schema.Literals([
   "pending",
   "accepted",
-  "cancelled",
+  "revoked",
 ]);
 
 export const WorkspaceInvitation = Schema.Struct({

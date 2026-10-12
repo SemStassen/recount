@@ -20,7 +20,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
 
-**Workspace Invitation**: A Workspace Member's offer for the person owning an email address to join a Workspace as a Member. It grants no access until accepted by a User with that verified email address. An invitation may be accepted or cancelled and expires after seven days; re-inviting replaces its link with a new invitation.
+**Workspace Invitation**: A Workspace Member's offer for the person owning an email address to join a Workspace as a Member. It grants no access until accepted by a User with that verified email address. An invitation may be accepted or revoked and expires after seven days; re-inviting replaces its link with a new invitation.
 
 **Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 

@@ -4,7 +4,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { cancelWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
+import { revokeWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 
@@ -15,15 +15,15 @@ export function WorkspaceInvitationMenu({
 }) {
   const toastManager = useToastManager();
 
-  const cancelInvitation = useWorkspaceAtomSet(
-    cancelWorkspaceInvitationMutation,
+  const revokeInvitation = useWorkspaceAtomSet(
+    revokeWorkspaceInvitationMutation,
     {
       mode: "promiseExit",
     }
   );
 
   const handleRevoke = async () => {
-    const exit = await cancelInvitation({ payload: { id: invitation.id } });
+    const exit = await revokeInvitation({ payload: { id: invitation.id } });
 
     Exit.match(exit, {
       onSuccess: () => {

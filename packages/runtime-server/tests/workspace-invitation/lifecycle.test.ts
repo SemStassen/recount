@@ -159,10 +159,10 @@ const invite = (email: EmailAddress) =>
     )
   );
 
-const cancel = (id: WorkspaceInvitationId) =>
+const revoke = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.cancel(id)
+      workspaceInvitationManagementOperations.revoke(id)
     )
   );
 
@@ -338,7 +338,7 @@ it.effect(
         .execute();
 
       expect(stored.find((row) => row.id === oldInvitation.id)?.status).toBe(
-        "cancelled"
+        "revoked"
       );
       expect(stored.find((row) => row.id === replacement.id)?.status).toBe(
         "accepted"
@@ -374,7 +374,7 @@ it.effect("Members can manage invitations and list memberships", () => {
       const workspaceInvitationManagementOperations =
         yield* WorkspaceInvitationManagementOperations;
 
-      yield* workspaceInvitationManagementOperations.cancel(invitation.id);
+      yield* workspaceInvitationManagementOperations.revoke(invitation.id);
       yield* workspaceInvitationManagementOperations.invite({
         id: newId(),
         email: EmailAddress.make(fixture.recipient.email),
@@ -418,7 +418,7 @@ it.effect("Members can manage invitations and list memberships", () => {
   }).pipe(Effect.provide(fixture.layer));
 });
 
-it.effect("another Workspace cannot cancel an invitation", () => {
+it.effect("another Workspace cannot revoke an invitation", () => {
   const fixture = setup();
 
   return Effect.gen(function* () {
@@ -426,7 +426,7 @@ it.effect("another Workspace cannot cancel an invitation", () => {
       EmailAddress.make(fixture.recipient.email)
     ).pipe(fixture.asMember(fixture.inviter));
 
-    const error = yield* cancel(invitation.id).pipe(
+    const error = yield* revoke(invitation.id).pipe(
       fixture.asMember(fixture.otherOwner),
       Effect.flip
     );
@@ -482,7 +482,7 @@ it.effect(
 );
 
 it.effect(
-  "expired invitations stay visible but expired and cancelled links cannot create membership",
+  "expired invitations stay visible but expired and revoked links cannot create membership",
   () => {
     const fixture = setup();
 
@@ -516,11 +516,11 @@ it.effect(
       expect((yield* acceptanceRequest.pipe(Effect.flip))._tag).toBe(
         "workspace-invitation/WorkspaceInvitationExpiredError"
       );
-      yield* cancel(invitation.id).pipe(fixture.asMember(fixture.inviter));
+      yield* revoke(invitation.id).pipe(fixture.asMember(fixture.inviter));
       expect(yield* acceptanceRequest.pipe(Effect.flip)).toMatchObject(
         new WorkspaceInvitationNotPendingError({
           invitationId: invitation.id,
-          status: "cancelled",
+          status: "revoked",
         })
       );
 
@@ -532,7 +532,7 @@ it.effect(
 );
 
 it.effect(
-  "missing invitations report NotFound for inspection, acceptance, and cancellation",
+  "missing invitations report NotFound for inspection, acceptance, and revocation",
   () => {
     const fixture = setup();
     const id = newId();
@@ -542,14 +542,14 @@ it.effect(
 
       const acceptanceRequest = accept(id).pipe(fixture.asRecipient);
 
-      const cancellationRequest = cancel(id).pipe(
+      const revocationRequest = revoke(id).pipe(
         fixture.asMember(fixture.inviter)
       );
 
       for (const request of [
         inspectionRequest,
         acceptanceRequest,
-        cancellationRequest,
+        revocationRequest,
       ]) {
         expect(yield* request.pipe(Effect.flip)).toMatchObject(
           new WorkspaceInvitationNotFoundError({ invitationId: id })

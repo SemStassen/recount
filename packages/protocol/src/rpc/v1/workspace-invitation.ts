@@ -20,7 +20,7 @@ const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
   workspaceId: WorkspaceId,
   email: EmailAddress,
-  status: Schema.Literals(["pending", "accepted", "cancelled"]),
+  status: Schema.Literals(["pending", "accepted", "revoked"]),
   expiresAt: Schema.DateTimeUtc,
 });
 
@@ -44,7 +44,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-invitation/cancel", {
+  Rpc.make("v1/workspace-invitation/revoke", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
     success: Schema.Void,
     error: Schema.Union([

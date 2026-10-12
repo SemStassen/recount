@@ -13,7 +13,7 @@ import { workspacesTable } from "./workspace.ts";
 
 export const workspaceInvitationStatusEnum = pgEnum(
   "workspace_invitation_status",
-  ["pending", "accepted", "cancelled"]
+  ["pending", "accepted", "revoked"]
 );
 
 export const workspaceInvitationsTable = pgTable(

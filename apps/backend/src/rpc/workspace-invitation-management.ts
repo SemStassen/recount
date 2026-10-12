@@ -44,13 +44,13 @@ export const WorkspaceInvitationManagementRpcHandlersLayer =
         })
       )
     ),
-    "v1/workspace-invitation/cancel": withWorkspaceExecution(
-      Effect.fn("Rpc.WorkspaceInvitation.cancel")(
+    "v1/workspace-invitation/revoke": withWorkspaceExecution(
+      Effect.fn("Rpc.WorkspaceInvitation.revoke")(
         function* (payload) {
           const workspaceInvitationManagementOperations =
             yield* WorkspaceInvitationManagementOperations;
 
-          return yield* workspaceInvitationManagementOperations.cancel(
+          return yield* workspaceInvitationManagementOperations.revoke(
             payload.id
           );
         },
