@@ -25,6 +25,12 @@ export class WorkspaceInvitationExpiredError extends Schema.TaggedError<Workspac
   { httpApiStatus: 409 }
 ) {}
 
+export class WorkspaceInvitationAlreadyMemberError extends Schema.TaggedError<WorkspaceInvitationAlreadyMemberError>()(
+  "rpc/v1/WorkspaceInvitationAlreadyMemberError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
 export class WorkspaceSlugReservedError extends Schema.TaggedError<WorkspaceSlugReservedError>()(
   "rpc/v1/WorkspaceSlugReservedError",
   {},

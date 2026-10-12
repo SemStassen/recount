@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { InviteMemberDialog } from "#features/workspace-invitation/invite-member-dialog.tsx";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
@@ -24,6 +25,9 @@ function RouteComponent() {
     <AppPage>
       <AppPageContent width="full">
         <SettingsContent title="Members">
+          <div>
+            <InviteMemberDialog />
+          </div>
           {members.length === 0 ? (
             <AppEmptyState
               title="No workspace members"

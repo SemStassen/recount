@@ -1,4 +1,5 @@
 import { HexColor } from "@recount/kernel";
+import { Button } from "@recount/ui/button";
 import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
 import {
   Combobox,
@@ -38,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
+import { Spinner } from "@recount/ui/spinner";
 import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
 import { Textarea } from "@recount/ui/textarea";
@@ -46,11 +48,12 @@ import * as stylex from "@stylexjs/stylex";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { useMemo } from "react";
-import type { PropsWithChildren } from "react";
+import type { ComponentProps, PropsWithChildren } from "react";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 
-const { fieldContext, formContext, useFieldContext } = createFormHookContexts();
+const { fieldContext, formContext, useFieldContext, useFormContext } =
+  createFormHookContexts();
 
 const ValidationError = Schema.Struct({ message: Schema.String });
 
@@ -328,6 +331,43 @@ function FormColorPicker(props: FormFieldProps) {
   );
 }
 
+type FormSubmitButtonProps = Omit<ComponentProps<typeof Button>, "type">;
+
+function FormSubmitButton({
+  children,
+  disabled = false,
+  ...props
+}: FormSubmitButtonProps) {
+  const form = useFormContext();
+
+  return (
+    <form.Subscribe selector={(state) => state.isSubmitting}>
+      {(isSubmitting) => (
+        <Button
+          {...props}
+          type="submit"
+          disabled={disabled || isSubmitting}
+          aria-busy={isSubmitting}
+        >
+          <span
+            {...stylex.props(
+              styles.submitLabel,
+              isSubmitting && styles.hiddenSubmitLabel
+            )}
+          >
+            {children}
+          </span>
+          {isSubmitting ? (
+            <span {...stylex.props(styles.submitSpinner)}>
+              <Spinner size="sm" />
+            </span>
+          ) : null}
+        </Button>
+      )}
+    </form.Subscribe>
+  );
+}
+
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
@@ -337,12 +377,29 @@ export const { useAppForm, withForm } = createFormHook({
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
   },
-  formComponents: {},
+  formComponents: { SubmitButton: FormSubmitButton },
   fieldContext,
   formContext,
 });
 
 const styles = stylex.create({
+  submitLabel: {
+    gap: "inherit",
+    alignItems: "center",
+    display: "inline-flex",
+    justifyContent: "center",
+  },
+  hiddenSubmitLabel: {
+    opacity: 0,
+  },
+  submitSpinner: {
+    inset: 0,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "center",
+    pointerEvents: "none",
+    position: "absolute",
+  },
   horizontalField: {
     width: "100%",
   },
