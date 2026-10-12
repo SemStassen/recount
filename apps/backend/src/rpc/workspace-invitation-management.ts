@@ -1,5 +1,6 @@
 import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc/v1";
 import {
+  WorkspaceInvitationAlreadyMemberError,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
 } from "@recount/protocol/rpc/v1/errors";
@@ -39,7 +40,7 @@ export const WorkspaceInvitationManagementRpcHandlersLayer =
         ),
         Effect.catchTags({
           "workspace-invitation/AlreadyMember": () =>
-            Effect.fail(new HttpApiError.Conflict()),
+            Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
         })
       )
     ),

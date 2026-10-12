@@ -12,6 +12,7 @@ import {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
+  WorkspaceInvitationAlreadyMemberError,
 } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
@@ -34,7 +35,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     success: WorkspaceInvitation,
     error: Schema.Union([
       HttpApiError.BadRequest,
-      HttpApiError.Conflict,
+      WorkspaceInvitationAlreadyMemberError,
       HttpApiError.InternalServerError,
     ]),
   }),
