@@ -1,8 +1,10 @@
 import { DateTime } from "effect";
 import { useMemo } from "react";
+import type { Dispatch, SetStateAction } from "react";
 
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { formatLocalDate } from "#lib/utils/date-time-format.ts";
 
@@ -38,6 +40,7 @@ const columns = columnHelper.columns([
   columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
     id: "date",
     header: "Joined",
+    enableGlobalFilter: false,
     cell: ({ row }) => {
       const date = row.original.createdAt;
 
@@ -51,11 +54,15 @@ const columns = columnHelper.columns([
 interface WorkspaceMembersTableProps {
   members: ReadonlyArray<WorkspaceMemberView>;
   invitations: ReadonlyArray<WorkspaceInvitationView>;
+  search: string;
+  onSearchChange: Dispatch<SetStateAction<string>>;
 }
 
 export function WorkspaceMembersTable({
   members,
   invitations,
+  search,
+  onSearchChange,
 }: WorkspaceMembersTableProps) {
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [...members, ...invitations],
@@ -66,6 +73,11 @@ export function WorkspaceMembersTable({
     {
       columns,
       data,
+      state: { globalFilter: search },
+      onGlobalFilterChange: onSearchChange,
+      globalFilterFn: "includesString",
+      getColumnCanGlobalFilter: (column) =>
+        column.id === "name" || column.id === "role",
       getRowId: (row) =>
         `${"username" in row ? "member" : "invitation"}:${row.id}`,
     },
@@ -74,30 +86,36 @@ export function WorkspaceMembersTable({
 
   return (
     <table.AppTable>
-      <table.Content
-        label="Workspace members"
-        columns="minmax(0, 1fr) auto auto"
-      >
-        <table.Header />
-        <table.Group label="Active">
-          {() =>
-            table
-              .getRowModel()
-              .rows.filter((row) => "username" in row.original)
-              .map((row) => <table.Row key={row.id} row={row} />)
-          }
-        </table.Group>
-        {invitations.length > 0 && (
-          <table.Group label="Invited">
-            {() =>
-              table
-                .getRowModel()
-                .rows.filter((row) => "email" in row.original)
-                .map((row) => <table.Row key={row.id} row={row} />)
-            }
-          </table.Group>
-        )}
-      </table.Content>
+      <table.Subscribe source={table.atoms.globalFilter}>
+        {() =>
+          table.getRowModel().rows.length === 0 ? (
+            <AppEmptyState title="No matching members" />
+          ) : (
+            <table.Content
+              label="Workspace members"
+              columns="minmax(0, 1fr) auto auto"
+            >
+              <table.Header />
+              <table.Group label="Active">
+                {() =>
+                  table
+                    .getRowModel()
+                    .rows.filter((row) => "username" in row.original)
+                    .map((row) => <table.Row key={row.id} row={row} />)
+                }
+              </table.Group>
+              <table.Group label="Invited">
+                {() =>
+                  table
+                    .getRowModel()
+                    .rows.filter((row) => "email" in row.original)
+                    .map((row) => <table.Row key={row.id} row={row} />)
+                }
+              </table.Group>
+            </table.Content>
+          )
+        }
+      </table.Subscribe>
     </table.AppTable>
   );
 }
