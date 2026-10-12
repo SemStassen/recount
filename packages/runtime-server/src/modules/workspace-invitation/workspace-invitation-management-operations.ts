@@ -21,7 +21,7 @@ interface WorkspaceInvitationManagementOperationsShape {
     WorkspaceInvitation,
     WorkspaceInvitationAlreadyMemberError
   >;
-  readonly cancel: (
+  readonly revoke: (
     id: WorkspaceInvitationId
   ) => Effect.Effect<
     void,
@@ -81,7 +81,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                     workspaceInvitationRepo.update(
                       WorkspaceInvitation.make({
                         ...pendingInvitation,
-                        status: "cancelled",
+                        status: "revoked",
                       })
                     ),
                   { discard: true }
@@ -124,7 +124,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             return invitation;
           }
         ),
-        cancel: Effect.fn("WorkspaceInvitationManagementOperations.cancel")(
+        revoke: Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
           function* (id: WorkspaceInvitationId) {
             yield* transaction.run(
               Effect.gen(function* () {
@@ -140,7 +140,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 return yield* workspaceInvitationRepo.update(
                   WorkspaceInvitation.make({
                     ...invitation,
-                    status: "cancelled",
+                    status: "revoked",
                   })
                 );
               })

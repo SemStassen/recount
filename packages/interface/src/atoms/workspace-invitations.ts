@@ -22,7 +22,7 @@ export const inviteWorkspaceMemberMutation = workspaceMutation(
   { schema: WorkspaceInvitation }
 );
 
-export const cancelWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/cancel"),
+export const revokeWorkspaceInvitationMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-invitation/revoke"),
   { schema: Schema.Void }
 );
