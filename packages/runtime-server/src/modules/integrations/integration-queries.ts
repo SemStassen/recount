@@ -1,16 +1,13 @@
 import { Database, integrationsTable } from "@recount/db";
-import type { RepositoryError } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
-
 import { Integration } from "./integration.ts";
 
 interface IntegrationQueriesShape {
-  readonly list: Effect.Effect<Array<Integration>, RepositoryError.Unexpected>;
+  readonly list: Effect.Effect<Array<Integration>>;
 }
 
 export class IntegrationQueries extends Context.Service<
@@ -38,7 +35,7 @@ export class IntegrationQueries extends Context.Service<
 
       return IntegrationQueries.of({
         list: listIntegrations().pipe(
-          mapSqlSchemaErrors,
+          Effect.orDie,
           Effect.withSpan("IntegrationQueries.list")
         ),
       });

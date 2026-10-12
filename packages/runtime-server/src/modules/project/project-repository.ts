@@ -1,12 +1,12 @@
 import { Database, projectsTable } from "@recount/db";
-import { ProjectId, RepositoryError, WorkspaceActor } from "@recount/kernel";
+import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { Project, ProjectNotFoundError } from "@recount/modules/project";
 import { ProjectRepository } from "@recount/modules/project/composition";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 export const ProjectRepositoryLayer = Layer.effect(
   ProjectRepository,
@@ -72,14 +72,7 @@ export const ProjectRepositoryLayer = Layer.effect(
 
     return ProjectRepository.of({
       insert: Effect.fn("ProjectRepository.insert")(function* (project) {
-        return yield* insertProject(project).pipe(
-          mapFindOneErrors({
-            onEmptyResult: (e) =>
-              new RepositoryError.Unexpected({
-                cause: e,
-              }),
-          })
-        );
+        return yield* insertProject(project).pipe(Effect.orDie);
       }),
       update: Effect.fn("ProjectRepository.update")(function* (project) {
         return yield* updateProject({
@@ -93,7 +86,7 @@ export const ProjectRepositoryLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
-        yield* deleteProject(project.id).pipe(mapSqlSchemaErrors);
+        yield* deleteProject(project.id).pipe(Effect.orDie);
       }),
     });
   })

@@ -1,9 +1,4 @@
-import type {
-  RepositoryError,
-  TransactionError,
-  WorkspaceId,
-  WorkspaceInvitationId,
-} from "@recount/kernel";
+import type { WorkspaceId, WorkspaceInvitationId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import type { WorkspaceNotFoundError } from "@recount/modules/workspace";
 import { WorkspaceLookupRepository } from "@recount/modules/workspace";
@@ -31,8 +26,6 @@ interface WorkspaceInvitationRecipientOperationsShape {
     | WorkspaceInvitationNotFoundError
     | WorkspaceInvitationNotPendingError
     | WorkspaceInvitationExpiredError
-    | RepositoryError.Unexpected
-    | TransactionError
   >;
 }
 

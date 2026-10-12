@@ -25,13 +25,6 @@ export const EncryptedValue = Schema.Struct({
 
 export type EncryptedValue = typeof EncryptedValue.Type;
 
-export class EncryptionError extends Schema.TaggedError<EncryptionError>()(
-  "EncryptionError",
-  {
-    cause: Schema.Unknown,
-  }
-) {}
-
 export class DecryptionError extends Schema.TaggedError<DecryptionError>()(
   "DecryptionError",
   {
@@ -40,9 +33,7 @@ export class DecryptionError extends Schema.TaggedError<DecryptionError>()(
 ) {}
 
 interface EncryptionShape {
-  readonly encrypt: (
-    value: string
-  ) => Effect.Effect<EncryptedValue, EncryptionError>;
+  readonly encrypt: (value: string) => Effect.Effect<EncryptedValue>;
 
   readonly decrypt: (
     value: EncryptedValue
@@ -65,12 +56,16 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
       );
 
       if (Base64.encode(keyBytes) !== Redacted.value(configuredKey)) {
-        return yield* Effect.die("ENCRYPTION_KEY must be canonical base64.");
+        return yield* Effect.die(
+          new Error("ENCRYPTION_KEY must be canonical base64.")
+        );
       }
 
       if (keyBytes.byteLength !== 32) {
         return yield* Effect.die(
-          "ENCRYPTION_KEY must decode to exactly 32 bytes for AES-256-GCM."
+          new Error(
+            "ENCRYPTION_KEY must decode to exactly 32 bytes for AES-256-GCM."
+          )
         );
       }
 
@@ -87,28 +82,25 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
 
       return Encryption.of({
         encrypt: (value) =>
-          Effect.tryPromise({
-            try: async () => {
-              const iv = crypto.getRandomValues(
-                new Uint8Array(AES_GCM_IV_LENGTH)
-              );
+          Effect.promise(async () => {
+            const iv = crypto.getRandomValues(
+              new Uint8Array(AES_GCM_IV_LENGTH)
+            );
 
-              const ciphertext = await crypto.subtle.encrypt(
-                {
-                  name: "AES-GCM",
-                  iv,
-                  tagLength: AES_GCM_TAG_LENGTH * 8,
-                },
-                key,
-                encoder.encode(value)
-              );
+            const ciphertext = await crypto.subtle.encrypt(
+              {
+                name: "AES-GCM",
+                iv,
+                tagLength: AES_GCM_TAG_LENGTH * 8,
+              },
+              key,
+              encoder.encode(value)
+            );
 
-              return EncryptedValue.make({
-                iv: Base64.encode(iv),
-                ciphertext: Base64.encode(new Uint8Array(ciphertext)),
-              });
-            },
-            catch: (cause) => new EncryptionError({ cause }),
+            return EncryptedValue.make({
+              iv: Base64.encode(iv),
+              ciphertext: Base64.encode(new Uint8Array(ciphertext)),
+            });
           }),
 
         decrypt: Effect.fn("Encryption.decrypt")(function* (value) {
@@ -169,11 +161,14 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
     }).pipe(
       Effect.catchTags({
         ConfigError: () =>
-          Effect.die("ENCRYPTION_KEY must be provided and non-empty."),
+          Effect.die(
+            new Error("ENCRYPTION_KEY must be provided and non-empty.")
+          ),
         // EncodingError includes its input; never retain the configured secret key.
         EncodingError: () =>
-          Effect.die("ENCRYPTION_KEY must be canonical base64."),
-        UnknownError: () => Effect.die("Failed to import ENCRYPTION_KEY."),
+          Effect.die(new Error("ENCRYPTION_KEY must be canonical base64.")),
+        UnknownError: () =>
+          Effect.die(new Error("Failed to import ENCRYPTION_KEY.")),
       })
     )
   );

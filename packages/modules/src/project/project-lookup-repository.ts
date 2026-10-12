@@ -1,4 +1,4 @@
-import type { ProjectId, RepositoryError } from "@recount/kernel";
+import type { ProjectId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -8,10 +8,7 @@ import type { Project } from "./project.ts";
 interface ProjectLookupRepositoryShape {
   readonly getById: (
     id: ProjectId
-  ) => Effect.Effect<
-    Project,
-    ProjectNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<Project, ProjectNotFoundError>;
 }
 
 /**

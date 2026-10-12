@@ -4,14 +4,7 @@ import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, customSession, emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
-import { Layer, Schema, Context, Config, Effect, Redacted } from "effect";
-
-export class BetterAuthError extends Schema.TaggedError<BetterAuthError>()(
-  "auth/BetterAuthError",
-  {
-    cause: Schema.Unknown,
-  }
-) {}
+import { Layer, Context, Config, Effect, Redacted } from "effect";
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/auth/BetterAuth",
@@ -151,9 +144,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
                     }
 
                     default: {
-                      return yield* new BetterAuthError({
-                        cause: `Unsupported OTP type`,
-                      });
+                      return yield* Effect.die(
+                        new Error("Unsupported OTP type")
+                      );
                     }
                   }
                 })
@@ -167,11 +160,8 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         use: Effect.fn("BetterAuth.use")(
           <A>(
             fn: (client: typeof betterAuthClient) => Promise<A>
-          ): Effect.Effect<A, BetterAuthError> =>
-            Effect.tryPromise({
-              try: async () => await fn(betterAuthClient),
-              catch: (cause) => new BetterAuthError({ cause }),
-            })
+          ): Effect.Effect<A> =>
+            Effect.promise(async () => await fn(betterAuthClient))
         ),
       };
     }),

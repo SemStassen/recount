@@ -43,8 +43,6 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
         Effect.catchTags({
           "runtime-server/WorkspaceAccessDeniedError": () =>
             Effect.fail(new HttpApiError.Forbidden()),
-          "repository/Unexpected": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
         })
       )
     );

@@ -9,7 +9,7 @@ export const mainWindowStubLayer = (
   Layer.succeed(
     MainWindow,
     MainWindow.of({
-      openOrFocus: Effect.die("Unexpected MainWindow.openOrFocus"),
+      openOrFocus: Effect.die(new Error("Unexpected MainWindow.openOrFocus")),
       isTrustedSender: () => false,
       ...overrides,
     })

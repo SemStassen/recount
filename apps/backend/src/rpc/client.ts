@@ -35,10 +35,6 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
       ),
       Effect.catchTags({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -61,10 +57,6 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
         "client/ClientNotFoundError": () =>
           Effect.fail(new ClientNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -82,10 +74,6 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
       Effect.catchTags({
         "client/ClientNotFoundError": () =>
           Effect.fail(new ClientNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -103,10 +91,6 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
       Effect.catchTags({
         "client/ClientNotFoundError": () =>
           Effect.fail(new ClientNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -124,10 +108,6 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
       Effect.catchTags({
         "client/ClientNotFoundError": () =>
           Effect.fail(new ClientNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -141,22 +121,14 @@ export const ClientsRpcHandlersLayer = ClientRpcs.toLayer({
       Effect.catchTags({
         "client/ClientNotFoundError": () =>
           Effect.fail(new ClientNotFoundError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/client/list": withWorkspaceExecution(
-    Effect.fn("Rpc.Client.list")(
-      function* () {
-        const clientQueries = yield* ClientQueries;
+    Effect.fn("Rpc.Client.list")(function* () {
+      const clientQueries = yield* ClientQueries;
 
-        return yield* clientQueries.list;
-      },
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-      })
-    )
+      return yield* clientQueries.list;
+    })
   ),
 });

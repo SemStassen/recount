@@ -1,5 +1,4 @@
 import { Transaction } from "@recount/kernel";
-import type { RepositoryError, TransactionError } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { WorkspaceNotFoundError } from "./workspace-errors.ts";
@@ -10,10 +9,7 @@ import type { Workspace, WorkspacePatch } from "./workspace.ts";
 interface WorkspaceOperationsShape {
   readonly update: (
     patch: WorkspacePatch
-  ) => Effect.Effect<
-    Workspace,
-    WorkspaceNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Workspace, WorkspaceNotFoundError>;
 }
 
 export class WorkspaceOperations extends Context.Service<

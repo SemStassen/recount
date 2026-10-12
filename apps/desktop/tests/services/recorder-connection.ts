@@ -9,15 +9,19 @@ const makeRecorderConnectionStub = (
 ) =>
   RecorderConnection.of({
     getCaptureStatus: () =>
-      Effect.die("Unexpected RecorderConnection.getCaptureStatus"),
+      Effect.die(new Error("Unexpected RecorderConnection.getCaptureStatus")),
     retryCapture: () =>
-      Effect.die("Unexpected RecorderConnection.retryCapture"),
+      Effect.die(new Error("Unexpected RecorderConnection.retryCapture")),
     setCaptureEnabled: () =>
-      Effect.die("Unexpected RecorderConnection.setCaptureEnabled"),
+      Effect.die(new Error("Unexpected RecorderConnection.setCaptureEnabled")),
     getRecordedActivitySummary: () =>
-      Effect.die("Unexpected RecorderConnection.getRecordedActivitySummary"),
+      Effect.die(
+        new Error("Unexpected RecorderConnection.getRecordedActivitySummary")
+      ),
     getRecordedActivityEvidence: () =>
-      Effect.die("Unexpected RecorderConnection.getRecordedActivityEvidence"),
+      Effect.die(
+        new Error("Unexpected RecorderConnection.getRecordedActivityEvidence")
+      ),
     ...overrides,
   });
 

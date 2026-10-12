@@ -1,9 +1,5 @@
 import { Transaction } from "@recount/kernel";
-import type {
-  ActivityId,
-  RepositoryError,
-  TransactionError,
-} from "@recount/kernel";
+import type { ActivityId } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import type { ActivityNotFoundError } from "./activity-errors.ts";
@@ -17,34 +13,20 @@ import {
 import type { Activity, ActivityPatch } from "./activity.ts";
 
 interface ActivityOperationsShape {
-  readonly create: (
-    activity: Activity
-  ) => Effect.Effect<Activity, RepositoryError.Unexpected | TransactionError>;
+  readonly create: (activity: Activity) => Effect.Effect<Activity>;
   readonly update: (
     activityId: ActivityId,
     patch: ActivityPatch
-  ) => Effect.Effect<
-    Activity,
-    ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly archive: (
     activityId: ActivityId
-  ) => Effect.Effect<
-    Activity,
-    ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly unarchive: (
     activityId: ActivityId
-  ) => Effect.Effect<
-    Activity,
-    ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly delete: (
     activityId: ActivityId
-  ) => Effect.Effect<
-    void,
-    ActivityNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<void, ActivityNotFoundError>;
 }
 
 export class ActivityOperations extends Context.Service<

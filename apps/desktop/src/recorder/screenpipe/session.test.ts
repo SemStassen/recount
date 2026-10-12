@@ -32,7 +32,9 @@ const makeSessionHarness = (
         expect(command._tag).toBe("StandardCommand");
 
         if (!ChildProcess.isStandardCommand(command)) {
-          return yield* Effect.die("Expected a single Screenpipe command.");
+          return yield* Effect.die(
+            new Error("Expected a single Screenpipe command.")
+          );
         }
 
         expect(command.command).toBe(process.execPath);

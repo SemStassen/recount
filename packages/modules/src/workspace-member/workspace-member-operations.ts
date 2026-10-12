@@ -1,5 +1,4 @@
 import { Transaction, WorkspaceActor } from "@recount/kernel";
-import type { RepositoryError, TransactionError } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
@@ -13,10 +12,7 @@ import type {
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: (
     patch: WorkspaceMemberPatch
-  ) => Effect.Effect<
-    WorkspaceMember,
-    WorkspaceMemberNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
 }
 
 export class WorkspaceMemberOperations extends Context.Service<

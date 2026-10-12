@@ -45,7 +45,9 @@ export const makeRuntimeTestHarness = <
             member.userId !== user.id
           ) {
             return yield* Effect.die(
-              "Runtime test fixture has a mismatched Workspace membership"
+              new Error(
+                "Runtime test fixture has a mismatched Workspace membership"
+              )
             );
           }
 
@@ -57,7 +59,9 @@ export const makeRuntimeTestHarness = <
               existing.email !== user.email)
           ) {
             return yield* Effect.die(
-              "Runtime test fixtures contain conflicting definitions of one User"
+              new Error(
+                "Runtime test fixtures contain conflicting definitions of one User"
+              )
             );
           }
 

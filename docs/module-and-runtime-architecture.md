@@ -3,7 +3,7 @@
 Recount has runtime-agnostic capability modules and an authoritative server runtime. The intended client/server seam is a deliberate architectural constraint: a future client runtime should execute shared command workflows by providing its own adapters. That runtime is deferred, not abandoned or implemented.
 
 ```text
-kernel                  IDs, primitives, actors, generic ports/errors
+kernel                  IDs, primitives, actors, Transaction, authorization errors
 modules → kernel        entities, policy, Commands, shared workflows/ports
 protocol → kernel       independently versioned browser-safe RPC contracts
 runtime-server          server adapters, queries, operations, composition
@@ -37,6 +37,16 @@ An outer workflow may compose other transactional workflows. Nested `Transaction
 Pure schemas needed by both forms and server execution live in capability modules. The shared `Workspace`, `User`, and `LinearCredentialsValue` schemas define field validation; interface forms select their fields and type editable defaults with the form schema's `Encoded` type. Forms decode submitted values before invoking their transport. OTP rules remain local to the authentication UI. Protocol schemas remain independently owned, versioned wire contracts.
 
 Sharing a schema or operation does not move execution to the client. Workspace update Commands, policy, operations, and repository ports live in capability modules for future runtime reuse; the server supplies its SQL adapter and is the only executor today. Workspace creation, identity creation and updates, and integration provider calls remain in runtime-server. Credential redaction, encryption, database adapters, and authoritative execution remain server-owned today. Capability action policies stay in their runtime-agnostic operations; server-only schemas stay with the runtime until another caller needs them.
+
+## Error channels
+
+Public operation and repository error channels describe failures a caller can act on: validation, authorization, absence, conflicts, and recovery-relevant domain outcomes. Adapters handle their own infrastructure failures. SQL execution and stored-row decoding failures become defects; a missing row retains the caller-defined domain meaning. Impossible internal states are defects rather than generic repository errors.
+
+The `Transaction` port preserves the workflow's typed failures without adding an infrastructure error. Both typed failures and defects roll back participating writes. The server transaction adapter promotes SQL control failures to defects. Any future retry policy must classify transient failures and establish safe replay scope before promoting exhausted failures; this does not implement the deferred client retry runtime.
+
+Encryption with the configured key exposes no recoverable encryption failure. Decryption stays typed inside the encryption module so the integration repository can translate it into `IntegrationCredentialsUnreadableError`, meaning credentials must be replaced. Authentication SDK failures become defects; absence of a session remains a deliberate unauthorized outcome.
+
+RPC handlers translate request validation, authorization, and domain failures into public wire errors with ordinary Effect catches. The shared RPC defect middleware logs the original defect and returns a sanitized `InternalServerError`; it preserves interruption. Defects terminate the affected work, not the server process. Invalid server-produced data is an internal failure, not a client BadRequest.
 
 ## Commands
 

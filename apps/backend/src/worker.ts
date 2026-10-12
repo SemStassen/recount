@@ -15,9 +15,10 @@ const HttpPlatformLayer = Layer.succeed(HttpPlatform.HttpPlatform, {
     algorithms: new Set<HttpPlatform.CompressionAlgorithm>(),
     compressResponse: (response) => Effect.succeed(response),
   },
-  fileResponse: () => Effect.die("HttpPlatform.fileResponse is not supported"),
+  fileResponse: () =>
+    Effect.die(new Error("HttpPlatform.fileResponse is not supported")),
   fileWebResponse: () =>
-    Effect.die("HttpPlatform.fileWebResponse is not supported"),
+    Effect.die(new Error("HttpPlatform.fileWebResponse is not supported")),
 });
 
 export default BackendWorker.make(

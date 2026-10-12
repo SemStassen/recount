@@ -1,10 +1,5 @@
 import { Transaction } from "@recount/kernel";
-import type {
-  ClientId,
-  ProjectId,
-  RepositoryError,
-  TransactionError,
-} from "@recount/kernel";
+import type { ClientId, ProjectId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { ClientNotFoundError } from "#client";
@@ -20,30 +15,17 @@ import type { Project, ProjectPatch } from "./project.ts";
 interface ProjectOperationsShape {
   readonly create: (
     project: Project
-  ) => Effect.Effect<
-    Project,
-    | ClientNotFoundError
-    | ClientNotAssignableError
-    | RepositoryError.Unexpected
-    | TransactionError
-  >;
+  ) => Effect.Effect<Project, ClientNotFoundError | ClientNotAssignableError>;
   readonly update: (
     projectId: ProjectId,
     patch: ProjectPatch
   ) => Effect.Effect<
     Project,
-    | ClientNotFoundError
-    | ClientNotAssignableError
-    | ProjectNotFoundError
-    | RepositoryError.Unexpected
-    | TransactionError
+    ClientNotFoundError | ClientNotAssignableError | ProjectNotFoundError
   >;
   readonly delete: (
     projectId: ProjectId
-  ) => Effect.Effect<
-    void,
-    ProjectNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<void, ProjectNotFoundError>;
 }
 
 /** Authoritative Project writes, independent of how their inputs were requested. */

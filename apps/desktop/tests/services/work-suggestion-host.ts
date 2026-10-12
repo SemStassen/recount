@@ -9,9 +9,12 @@ export const workSuggestionHostStubLayer = (
   Layer.succeed(
     WorkSuggestionHost,
     WorkSuggestionHost.of({
-      generate: () => Effect.die("Unexpected WorkSuggestionHost.generate"),
-      progress: () => Effect.die("Unexpected WorkSuggestionHost.progress"),
-      cancel: () => Effect.die("Unexpected WorkSuggestionHost.cancel"),
+      generate: () =>
+        Effect.die(new Error("Unexpected WorkSuggestionHost.generate")),
+      progress: () =>
+        Effect.die(new Error("Unexpected WorkSuggestionHost.progress")),
+      cancel: () =>
+        Effect.die(new Error("Unexpected WorkSuggestionHost.cancel")),
       ...overrides,
     })
   );

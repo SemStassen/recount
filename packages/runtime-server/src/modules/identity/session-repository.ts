@@ -1,18 +1,15 @@
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { SessionId, UserId, WorkspaceId } from "@recount/kernel";
-import type { RepositoryError } from "@recount/kernel";
 import { and, eq, exists } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
-
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
 
 interface SessionRepositoryShape {
   readonly setLastActiveWorkspace: (params: {
     id: SessionId;
     userId: UserId;
     workspaceId: WorkspaceId;
-  }) => Effect.Effect<void, RepositoryError.Unexpected>;
+  }) => Effect.Effect<void>;
 }
 
 export class SessionRepository extends Context.Service<
@@ -59,7 +56,7 @@ export class SessionRepository extends Context.Service<
         setLastActiveWorkspace: Effect.fn(
           "SessionRepository.setLastActiveWorkspace"
         )(function* (params) {
-          return yield* setLastActiveWorkspace(params).pipe(mapSqlSchemaErrors);
+          return yield* setLastActiveWorkspace(params).pipe(Effect.orDie);
         }),
       });
     })

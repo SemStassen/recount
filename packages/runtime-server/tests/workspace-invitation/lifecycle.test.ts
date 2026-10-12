@@ -10,7 +10,6 @@ import type { UserId } from "@recount/kernel";
 import {
   EmailAddress,
   generateUUID,
-  RepositoryError,
   UserActor,
   WorkspaceActor,
   WorkspaceInvitationId,
@@ -21,7 +20,7 @@ import {
 } from "@recount/modules/workspace-invitation";
 import { Mailer } from "@recount/notifications";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Layer, Schema } from "effect";
+import { Cause, DateTime, Effect, Exit, Layer, Schema } from "effect";
 
 import {
   WorkspaceInvitationRepository,
@@ -236,11 +235,13 @@ it.effect(
     const failingMailer = Layer.succeed(
       Mailer,
       Mailer.of({
-        sendSignInOtp: () => Effect.die("Unexpected sign-in OTP"),
+        sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
         sendEmailVerificationOtp: () =>
-          Effect.die("Unexpected verification OTP"),
-        sendPasswordResetOtp: () => Effect.die("Unexpected password reset OTP"),
-        sendWorkspaceInvitation: () => Effect.die("Email delivery unavailable"),
+          Effect.die(new Error("Unexpected verification OTP")),
+        sendPasswordResetOtp: () =>
+          Effect.die(new Error("Unexpected password reset OTP")),
+        sendWorkspaceInvitation: () =>
+          Effect.die(new Error("Email delivery unavailable")),
       })
     );
 
@@ -570,6 +571,8 @@ it.effect(
         EmailAddress.make(fixture.recipient.email)
       ).pipe(fixture.asMember(fixture.inviter));
 
+      const defect = new Error("acceptance write failed");
+
       const failingRepo = Layer.effect(
         WorkspaceInvitationRecipientRepository,
         Effect.gen(function* () {
@@ -578,28 +581,28 @@ it.effect(
 
           return {
             ...workspaceInvitationRecipientRepo,
-            update: () =>
-              Effect.fail(
-                new RepositoryError.Unexpected({
-                  cause: "acceptance write failed",
-                })
-              ),
+            update: () => Effect.die(defect),
           };
         })
       );
 
       const failingOperations = makeRecipientOperationsLayer(failingRepo);
 
-      const error = yield* accept(invitation.id).pipe(
+      const exit = yield* accept(invitation.id).pipe(
         Effect.provide(failingOperations),
         Effect.provideService(
           UserActor,
           makeUserActorFixture(fixture.recipient)
         ),
-        Effect.flip
+        Effect.exit
       );
 
-      expect(error._tag).toBe("repository/Unexpected");
+      expect(Exit.isFailure(exit)).toBe(true);
+
+      if (Exit.isFailure(exit)) {
+        expect(Cause.hasDies(exit.cause)).toBe(true);
+        expect(Cause.squash(exit.cause)).toBe(defect);
+      }
 
       const members = yield* membershipsFor(fixture.recipient.id);
 

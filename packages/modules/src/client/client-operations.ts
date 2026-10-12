@@ -1,9 +1,5 @@
 import { Transaction } from "@recount/kernel";
-import type {
-  ClientId,
-  RepositoryError,
-  TransactionError,
-} from "@recount/kernel";
+import type { ClientId } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import type { ClientNotFoundError } from "./client-errors.ts";
@@ -13,34 +9,20 @@ import { archiveClient, unarchiveClient, updateClient } from "./client.ts";
 import type { Client, ClientPatch } from "./client.ts";
 
 interface ClientOperationsShape {
-  readonly create: (
-    client: Client
-  ) => Effect.Effect<Client, RepositoryError.Unexpected | TransactionError>;
+  readonly create: (client: Client) => Effect.Effect<Client>;
   readonly update: (
     clientId: ClientId,
     patch: ClientPatch
-  ) => Effect.Effect<
-    Client,
-    ClientNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Client, ClientNotFoundError>;
   readonly archive: (
     clientId: ClientId
-  ) => Effect.Effect<
-    Client,
-    ClientNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Client, ClientNotFoundError>;
   readonly unarchive: (
     clientId: ClientId
-  ) => Effect.Effect<
-    Client,
-    ClientNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Client, ClientNotFoundError>;
   readonly delete: (
     clientId: ClientId
-  ) => Effect.Effect<
-    void,
-    ClientNotFoundError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<void, ClientNotFoundError>;
 }
 
 export class ClientOperations extends Context.Service<

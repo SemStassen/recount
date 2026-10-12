@@ -1,6 +1,5 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import {
-  RepositoryError,
   TimeEntryId,
   WorkspaceActor,
   WorkspaceMemberId,
@@ -14,7 +13,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 export const TimeEntryRepositoryLayer = Layer.effect(
   TimeEntryRepository,
@@ -122,11 +121,7 @@ export const TimeEntryRepositoryLayer = Layer.effect(
 
     return TimeEntryRepository.of({
       insert: Effect.fn("TimeEntryRepository.insert")(function* (timeEntry) {
-        return yield* insertTimeEntry(timeEntry).pipe(
-          mapFindOneErrors({
-            onEmptyResult: (e) => new RepositoryError.Unexpected({ cause: e }),
-          })
-        );
+        return yield* insertTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
       update: Effect.fn("TimeEntryRepository.update")(function* (timeEntry) {
         return yield* updateTimeEntry({
@@ -150,14 +145,12 @@ export const TimeEntryRepositoryLayer = Layer.effect(
       }),
       findActiveTimer: Effect.fn("TimeEntryRepository.findActiveTimer")(
         function* (workspaceMemberId) {
-          return yield* findActiveTimer(workspaceMemberId).pipe(
-            mapSqlSchemaErrors
-          );
+          return yield* findActiveTimer(workspaceMemberId).pipe(Effect.orDie);
         }
       ),
       findByIdForUpdate: Effect.fn("TimeEntryRepository.findByIdForUpdate")(
         function* (timeEntryId) {
-          return yield* findTimeEntryById(timeEntryId).pipe(mapSqlSchemaErrors);
+          return yield* findTimeEntryById(timeEntryId).pipe(Effect.orDie);
         }
       ),
     });

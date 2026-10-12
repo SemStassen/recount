@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/typescript_rule.json
+
+id: effect-die-requires-error
+language: ts
+severity: error
+message: "Pass an Error to Effect.die; use new Error(message), with { cause } when preserving a failure."
+
+rule:
+  any:
+    - pattern: Effect.die($DEFECT)
+    - pattern: Effect.die()
+
+constraints:
+  DEFECT:
+    any:
+      - kind: string
+      - kind: template_string
+      - kind: number
+      - kind: "true"
+      - kind: "false"
+      - kind: "null"
+      - kind: "undefined"
+      - kind: object
+      - kind: array
+
+files:
+  - "apps/**/*.ts"
+  - "apps/**/*.tsx"
+  - "packages/**/*.ts"
+  - "packages/**/*.tsx"
+
+note: |
+  Error objects retain stack traces and can preserve the original failure as cause.
+  This syntax guard rejects obvious non-Error arguments, including in tests.
+  Variables and call results are allowed because ast-grep cannot prove their types.
+  The pattern uses the repository's conventional Effect namespace import.

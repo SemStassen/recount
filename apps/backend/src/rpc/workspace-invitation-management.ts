@@ -16,18 +16,12 @@ import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 export const WorkspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
     "v1/workspace-invitation/list-pending": withWorkspaceExecution(
-      Effect.fn("Rpc.WorkspaceInvitation.listPending")(
-        function* () {
-          const workspaceInvitationManagementQueries =
-            yield* WorkspaceInvitationManagementQueries;
+      Effect.fn("Rpc.WorkspaceInvitation.listPending")(function* () {
+        const workspaceInvitationManagementQueries =
+          yield* WorkspaceInvitationManagementQueries;
 
-          return yield* workspaceInvitationManagementQueries.listPending;
-        },
-        Effect.catchTags({
-          "repository/Unexpected": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
-        })
-      )
+        return yield* workspaceInvitationManagementQueries.listPending;
+      })
     ),
     "v1/workspace-invitation/invite": withWorkspaceExecution(
       Effect.fn("Rpc.WorkspaceInvitation.invite")(
@@ -46,10 +40,6 @@ export const WorkspaceInvitationManagementRpcHandlersLayer =
         Effect.catchTags({
           "workspace-invitation/AlreadyMember": () =>
             Effect.fail(new HttpApiError.Conflict()),
-          "repository/Unexpected": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
-          "transaction/TransactionError": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
         })
       )
     ),
@@ -70,10 +60,6 @@ export const WorkspaceInvitationManagementRpcHandlersLayer =
             Effect.fail(
               new WorkspaceInvitationNotPendingError({ status: error.status })
             ),
-          "repository/Unexpected": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
-          "transaction/TransactionError": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
         })
       )
     ),

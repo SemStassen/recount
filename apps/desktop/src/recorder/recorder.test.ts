@@ -268,7 +268,8 @@ describe("capture recovery", () => {
       Layer.provide(
         Layer.succeed(RecorderPreferenceStore, {
           load: Effect.succeed({ captureEnabled: true }),
-          save: () => Effect.die("Recovery must not change capture intent"),
+          save: () =>
+            Effect.die(new Error("Recovery must not change capture intent")),
         })
       )
     );

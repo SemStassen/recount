@@ -4,9 +4,7 @@ export type { UserActorShape, WorkspaceActorShape } from "./actors.ts";
 
 export { UserActor, WorkspaceActor } from "./actors.ts";
 
-export * as RepositoryError from "./repository-error.ts";
-
-export { Transaction, TransactionError } from "./transaction.ts";
+export { Transaction } from "./transaction.ts";
 
 export { AuthorizationError } from "./policy.ts";
 

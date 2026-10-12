@@ -7,7 +7,6 @@ import {
   generateUUID,
   IntegrationCredentialsId,
   IntegrationId,
-  RepositoryError,
   WorkspaceActor,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -15,9 +14,8 @@ import type { Option } from "effect";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import type { EncryptionError } from "#shared/encryption.ts";
 import { EncryptedValue, Encryption } from "#shared/encryption.ts";
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 import {
   IntegrationCredentialsUnreadableError,
@@ -38,29 +36,24 @@ const ProviderCredentialsJson = Schema.fromJsonString(ProviderCredentials);
 interface IntegrationRepositoryShape {
   readonly insertIntegration: (
     integration: Integration
-  ) => Effect.Effect<Integration, RepositoryError.Unexpected>;
+  ) => Effect.Effect<Integration>;
   readonly insertCredentials: (params: {
     integrationId: IntegrationId;
     credentials: ProviderCredentials;
-  }) => Effect.Effect<void, EncryptionError | RepositoryError.Unexpected>;
+  }) => Effect.Effect<void>;
   /** Loads a serialized credential payload only for server-side provider execution. */
   readonly loadCredentials: (
     integrationId: IntegrationId
   ) => Effect.Effect<
     ProviderCredentials,
-    | IntegrationCredentialsUnreadableError
-    | IntegrationNotFoundError
-    | RepositoryError.Unexpected
+    IntegrationCredentialsUnreadableError | IntegrationNotFoundError
   >;
   readonly delete: (
     integration: Integration
-  ) => Effect.Effect<
-    void,
-    IntegrationNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<void, IntegrationNotFoundError>;
   readonly findById: (
     integrationId: IntegrationId
-  ) => Effect.Effect<Option.Option<Integration>, RepositoryError.Unexpected>;
+  ) => Effect.Effect<Option.Option<Integration>>;
 }
 
 export class IntegrationRepository extends Context.Service<
@@ -157,12 +150,7 @@ export class IntegrationRepository extends Context.Service<
       return IntegrationRepository.of({
         insertIntegration: Effect.fn("IntegrationRepository.insertIntegration")(
           function* (integration) {
-            return yield* insertIntegration(integration).pipe(
-              mapFindOneErrors({
-                onEmptyResult: (e) =>
-                  new RepositoryError.Unexpected({ cause: e }),
-              })
-            );
+            return yield* insertIntegration(integration).pipe(Effect.orDie);
           }
         ),
         insertCredentials: Effect.fn("IntegrationRepository.insertCredentials")(
@@ -181,12 +169,7 @@ export class IntegrationRepository extends Context.Service<
                 integrationId,
                 credentials: encryptedCredentials,
               })
-            ).pipe(
-              mapFindOneErrors({
-                onEmptyResult: (e) =>
-                  new RepositoryError.Unexpected({ cause: e }),
-              })
-            );
+            ).pipe(Effect.orDie);
           }
         ),
         loadCredentials: Effect.fn("IntegrationRepository.loadCredentials")(
@@ -222,16 +205,12 @@ export class IntegrationRepository extends Context.Service<
         ),
         delete: Effect.fn("IntegrationRepository.delete")(
           function* (integration) {
-            return yield* deleteIntegration(integration.id).pipe(
-              mapSqlSchemaErrors
-            );
+            return yield* deleteIntegration(integration.id).pipe(Effect.orDie);
           }
         ),
         findById: Effect.fn("IntegrationRepository.findById")(
           function* (integrationId) {
-            return yield* findIntegrationById(integrationId).pipe(
-              mapSqlSchemaErrors
-            );
+            return yield* findIntegrationById(integrationId).pipe(Effect.orDie);
           }
         ),
       });

@@ -1,5 +1,5 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
-import type { RepositoryError, WorkspaceActorShape } from "@recount/kernel";
+import type { WorkspaceActorShape } from "@recount/kernel";
 import {
   UserId,
   WorkspaceId,
@@ -10,8 +10,6 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapUnexpectedError } from "#shared/sql-errors.ts";
-
 export class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAccessDeniedError>()(
   "runtime-server/WorkspaceAccessDeniedError",
   { workspaceId: WorkspaceId }
@@ -21,10 +19,7 @@ interface WorkspaceActorResolverShape {
   readonly resolve: (params: {
     readonly userId: UserId;
     readonly workspaceId: WorkspaceId;
-  }) => Effect.Effect<
-    WorkspaceActorShape,
-    WorkspaceAccessDeniedError | RepositoryError.Unexpected
-  >;
+  }) => Effect.Effect<WorkspaceActorShape, WorkspaceAccessDeniedError>;
 }
 
 export class WorkspaceActorResolver extends Context.Service<
@@ -76,7 +71,7 @@ export class WorkspaceActorResolver extends Context.Service<
           const resolved = yield* findWorkspaceActor({
             userId,
             workspaceId,
-          }).pipe(Effect.mapError(mapUnexpectedError));
+          }).pipe(Effect.orDie);
 
           if (Option.isNone(resolved)) {
             return yield* new WorkspaceAccessDeniedError({ workspaceId });

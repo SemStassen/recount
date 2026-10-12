@@ -1,17 +1,14 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
-import type { RepositoryError } from "@recount/kernel";
 import { UserId } from "@recount/kernel";
 import { Workspace } from "@recount/modules/workspace";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
-
 interface WorkspaceQueriesShape {
   readonly listForUser: (
     userId: UserId
-  ) => Effect.Effect<ReadonlyArray<Workspace>, RepositoryError.Unexpected>;
+  ) => Effect.Effect<ReadonlyArray<Workspace>>;
 }
 
 export class WorkspaceQueries extends Context.Service<
@@ -45,9 +42,7 @@ export class WorkspaceQueries extends Context.Service<
       return WorkspaceQueries.of({
         listForUser: Effect.fn("WorkspaceQueries.listForUser")(
           function* (userId) {
-            return yield* listWorkspacesForUser(userId).pipe(
-              mapSqlSchemaErrors
-            );
+            return yield* listWorkspacesForUser(userId).pipe(Effect.orDie);
           }
         ),
       });
