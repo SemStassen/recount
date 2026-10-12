@@ -1,21 +1,13 @@
-# Retained research
+# Research
 
-Keep research here only for an unresolved product decision, model evaluation, or integration constraint. Current vocabulary and implementation policy live in [CONTEXT.md](../../CONTEXT.md), [the architecture guide](../module-and-runtime-architecture.md), and [active ADRs](../adr/README.md). Research is not a roadmap or permission to change dependencies, domain rules, or deferred behavior.
+Keep only evidence for concrete unresolved questions. [The glossary](../../CONTEXT.md), [architecture](../architecture.md), and [ADRs](../adr/README.md) describe accepted rules; research proposals do not authorize implementation.
 
-| Note | Why retained | Still unresolved |
-| --- | --- | --- |
-| [Error channel policy](error-channel-policy-2026-10-12.md) | Primary-source comparison of typed infrastructure failures, defects, selective retries, and RPC sanitization in Hazel, Maple, and Rat Stack | Which future retry policies and additional recoverable outcomes warrant typed failures |
-| [Ceremony reduction](ceremony-reduction-2026-10-12.md) | Source-backed comparison of RPC error translation, ordinary helpers, schema reuse, and inferred service declarations in Rat Stack and Maple | Which small simplifications remove duplication while preserving explicit runtime contracts and navigation |
-| [Structural growth comparison](structural-growth-comparison-2026-10-12.md) | Source inspection of public interfaces, private decomposition, composition, and structural debt in nine reference repositories | How Recount should contain growing logic without proliferating public services or importing entire frameworks |
-| [Rat Stack assessment](ratstack-assessment.md) | Commit-pinned comparison of domain operations, contracts, Layer composition, execution lifetime, lifecycle modeling, and architecture checks | Which code patterns and enforcement mechanisms improve Recount while preserving its runtime-agnostic core |
-| [Reference architecture comparison](reference-architecture-comparison-2026-10-12.md) | Commit-pinned inspection of all configured references; distinguishes modular cores, substantial Effect execution, and adjacent client/sync/daemon architectures | Which ownership, execution-lifetime, transaction, and delivery mechanisms fit Recount without importing whole frameworks |
-| [Cross-capability design](cross-capability-design-2026-10-12.md) and [primary-source evidence](cross-capability-primary-sources-2026-10-12.md) | Invitation-backed admission stress-tests operation ownership, authority, atomic composition, and external effects; compares three different seams | Workspace Access ownership versus separate admission protocols, bootstrap privilege, concurrent transition outcomes, and notification guarantees |
-| [Calendar DST interface examples](calendar-dst-ui-examples-2026-10-09.md) | Primary-source comparisons of transition hours, week-view axes, and ambiguous input | Usability of repeated-hour lanes versus separate time axes; proposals are distinct from shipped behavior |
-| [Local model selection and evaluation](local-work-suggestions-2026-10.md) | Apple, conventional LLM, and decision-model evidence | Comparative accuracy, review burden, and target-hardware performance; experimental Apple implementation exists |
-| [Parallel human and AI work](parallel-ai-work-and-time-accounting.md) | Human elapsed time, overlapping contexts, agent execution, and result review have different semantics | Reporting, agent connectors, and allocation policy |
-| [Activities and Linear issue links](project-work-types-and-linear-issues.md) | External identity, integration cardinalities, and historical assignment rationale | Issue links, mappings, and project-specific classifications; current Activity vocabulary comes from the glossary |
-| [Time-tracking and planning discovery](time-tracking-resource-planning-gripes-2026-09.md) | Customer pain and counterexamples to proposed differentiation | Target segment and product validation, not an accepted roadmap |
-| [Resource-planning evidence register](resource-planning-complaints-2026-09.md) | Source-specific qualifications supporting the discovery report | Historical/adjacent-segment evidence, not prevalence or market-size estimates |
-| [Pinned Screenpipe pause/history findings](screenpipe-pause-and-history.md) | Source-verified limits and alternatives for paused-history access | History separation remains deferred; the licensing pin is binding |
+| Note | Unresolved question and evidence worth retaining |
+| --- | --- |
+| [Rat Stack assessment](ratstack-assessment.md) | Whether executable architecture fences and adapter/lifetime patterns fit Recount; recent commit-pinned source comparison. |
+| [Work review and planning discovery](work-review-and-planning-2026-09.md) | Which contributor/team workflows warrant product validation; qualified firsthand evidence and competitive counterexamples. |
+| [Human and agent time](human-and-agent-time-2026-09.md) | How to report overlapping human involvement, independent/nested execution, and result review; source-specific timing distinctions and worked scenarios. |
+| [Local model evaluation](local-work-suggestions-2026-10.md) | Classification accuracy, abstention, review burden, and target-hardware performance; model/loader constraints remain unmeasured. |
+| [Pinned Screenpipe history](screenpipe-pause-and-history.md) | History access while capture is stopped; inspected approved source reveals incomplete pause flags and database initialization hazards. |
 
-The October 6 cleanup retired completed engineering comparisons, implementation plans, and duplicate calendar investigations rather than maintaining an archive beside current guides. Lasting guidance belongs in the frontend, architecture, database, and desktop guides. See [maintenance rules](../documentation.md) before adding another note.
+Remove a note once the question is settled or no longer relevant, preserving unique accepted guidance in its owner and repairing incoming links. Follow [documentation maintenance](../documentation.md).

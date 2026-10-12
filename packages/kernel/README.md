@@ -4,6 +4,6 @@
 
 Start with [the public entry point](src/index.ts), [primitives](src/primitives.ts), and [Transaction](src/transaction.ts). Actor values represent trusted facts established by a runtime, not authority accepted from a command payload. A generic port describes the needed contract; runtimes supply concrete behavior.
 
-Keep additions browser-safe and independent of database, HTTP, Electron, and provider implementations. Read [the architecture guide](../../docs/module-and-runtime-architecture.md) before changing shared ownership.
+Keep additions browser-safe and independent of database, HTTP, Electron, and provider implementations. Read [the architecture guide](../../docs/architecture.md) before changing shared ownership.
 
 Run `vp run @recount/kernel#test`; [primitive tests](src/primitives.test.ts) are colocated because they exercise one file. Full verification is `vp run ready`.

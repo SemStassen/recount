@@ -1,11 +1,8 @@
 ---
 status: accepted
-supersedes: ADR-0001
 ---
 
 # Commands only at intent seams; decode at edges, make inside
-
-This decision incorporates ADR-0001's transport materialization rules. The earlier file was removed during documentation consolidation; its history remains in Git.
 
 Create a Command only for caller intent at a transport boundary or for intent another runtime will execute. System-derived consequences construct canonical domain values directly. Both invoke the owning capability's public operations, as formalized in [ADR-0008](0008-authoritative-capability-operations.md). Preserve runtime-agnostic policy and atomic behavior for the deferred client executor in [ADR-0003](0003-defer-optimistic-runtime-preserve-command-seam.md).
 

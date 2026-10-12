@@ -119,7 +119,7 @@ Ratstack's infrastructure-bearing packages offer a useful deployment composition
 
 Apply resource ownership at infrastructure/runtime adapter boundaries. Capability modules should remain unaware of Alchemy, Cloudflare bindings, SQL drivers, and Electron, so the same operation can later execute through another runtime's ports. A package that supplies an implementation and its cloud resources is a deployable adapter package, not automatically a runtime-agnostic domain capability.
 
-Also distinguish interchangeable interfaces from interchangeable guarantees. Ratstack's two RunLog vendors demonstrate swapping a small storage API; that does not establish equivalent transaction, locking, foreign-key, or migration semantics for Recount's domain writes. Preserve the [Transaction contract](../module-and-runtime-architecture.md) and its nested rollback guarantees rather than infer equivalence from matching method names. Its cartridge/removal ideal is valuable for independent adapters; interacting domain capabilities naturally have explicit dependencies and cannot all be independently removable.
+Also distinguish interchangeable interfaces from interchangeable guarantees. Ratstack's two RunLog vendors demonstrate swapping a small storage API; that does not establish equivalent transaction, locking, foreign-key, or migration semantics for Recount's domain writes. Preserve the [Transaction contract](../architecture.md) and its nested rollback guarantees rather than infer equivalence from matching method names. Its cartridge/removal ideal is valuable for independent adapters; interacting domain capabilities naturally have explicit dependencies and cannot all be independently removable.
 
 ### 5. Model genuine lifecycles explicitly; keep ordinary workflows as Effects
 
@@ -148,6 +148,29 @@ Recount already has a substantial [lint configuration](../../tools/oxlint/config
 Ratstack's production-bundle exclusion test has a positive control proving prohibited development code is detectable. That is a useful testing pattern for architectural absence claims. Its deployment incident also illustrates that deploy-time composition and Worker runtime initialization need different checks. Verification should exercise the real execution boundary, not just prove a Layer can be assembled with fakes.
 
 ## Recommended architectural direction
+
+### Focused ports-and-adapters comparison
+
+Follow-up question, 2026-10-12: how does Recount compare specifically with Rat Stack's hexagonal architecture guidance? The pinned [hexagonal architecture article](https://github.com/joelhooks/rat-stack/blob/4ff1dd01983bce3209e14f49ed9a2205dbf03fad/.brain/resources/lore/hexagonal-architecture.svx) makes the inside/outside dependency boundary central, without prescribing folder names or requiring every aspect of a particular architecture. It uses application-job `Context.Service` ports, Layer-supplied implementations, external adapter composition, and test replacements. Its generated interface projections are a house convention beyond that basic boundary.
+
+Recount already implements that pattern on its shared write path:
+
+| Hexagonal responsibility | Recount implementation | Assessment |
+| --- | --- | --- |
+| Driving adapter | [Time Tracking RPC](../../apps/backend/src/rpc/time-tracking.ts) decodes/materializes intent and maps outward errors | Transport adapts into the application interface. |
+| Application interface and workflow | [TimeTrackingOperations](../../packages/modules/src/time-tracking/time-tracking-operations.ts) owns authorization, reference checks, and atomic writes | This service is the incoming application boundary; an additional forwarding handler is unnecessary. |
+| Driven ports | [TimeEntryRepository](../../packages/modules/src/time-tracking/time-entry-repository.ts) and [Transaction](../../packages/kernel/src/transaction.ts) | Core-owned contracts hide implementation technology. |
+| Concrete adapter | [SQL Time Entry repository](../../packages/runtime-server/src/modules/time-tracking/time-entry-repository.ts) | SQL, Drizzle, Workspace predicates, and database error translation stay outside modules. |
+| Composition root | [WorkspaceExecutionLayer](../../packages/runtime-server/src/workspace-execution-layer.ts) | Supplies repository implementations without moving shared policy into wiring. |
+| Host capability boundary | [AppPlatform](../../packages/interface/src/platform/app-platform.tsx) | Applies the same principle to shared UI and host-specific capabilities; this is separate from a client command executor. |
+
+Three differences qualify the alignment. First, [TimeTrackingQueries](../../packages/runtime-server/src/modules/time-tracking/time-tracking-queries.ts) combines a caller-facing read service with SQL execution in the server runtime. Recount applies its reusable core seam to writes and deliberately keeps read models runtime-owned; it does not claim a database-independent read application. Second, server-only invitation and integration workflows also remain in runtime-server, so that package contains application behavior as well as adapters. Third, separate protocol contracts intentionally preserve wire semantics and versioning rather than projecting every surface from one application contract.
+
+The Time Entry port is technology-independent but persistence-shaped: it exposes `TimeEntryRow`, `findByIdForUpdate`, and row conversion inside operations. These are not direct SQL dependencies. They do make a future adapter satisfy a storage representation and protected-read behavior. Consider domain entities and behavior-named methods only if that boundary becomes awkward for a real second adapter; moving methods or renaming them without preserving concurrency guarantees would not improve the architecture.
+
+The strongest incremental proposal remains executable boundary enforcement. Rat Stack's article identifies `no-core-adapters` and tested forbidden imports; Recount's architecture guide explicitly says some public-entry-point rules remain authoring conventions. Existing Time Tracking tests exercise real adapters through PGlite, and invitation tests substitute Mailer. This is useful integration evidence, but is not a demonstrated database-free execution suite for shared operations or a shipped client runtime. Neither gap warrants a blanket rewrite or extra tests for every operation.
+
+This comparison inspected source and test definitions, not test execution. It adds evidence and proposals; it changes no accepted architecture or implementation.
 
 | Pattern | Recount judgment |
 | --- | --- |

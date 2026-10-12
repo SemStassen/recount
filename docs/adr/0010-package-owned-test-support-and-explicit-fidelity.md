@@ -6,54 +6,23 @@ status: accepted
 
 Date: 2026-10-09.
 
-Recount needs important behavior to be straightforward to test without replacing that behavior with convenient mocks. Use package-owned fixtures, typed dependency substitutes, and focused scoped harnesses; share definitions rather than live mutable runtimes. Keep real operations, SQL adapters, transactions, and transport wherever those are the guarantees under test. This improves test ergonomics without mistaking a clean harness or passing suite for comprehensive coverage.
-
 ## Context
 
-The existing suites already exercised real migrated databases, cross-capability writes, request actor rebinding, and recorder RPC. The problem was repeated identity seeding, service-shape boilerplate, and resource setup—not the absence of a testing framework. Source inspection of the 15 repositories referenced in `opencode.jsonc` informed the decision below. Their useful patterns are complementary; there is no universal upstream layout to reproduce.
+Existing tests already used real migrated storage, actor-bound execution, and recorder RPC. Repeated identity seeding, substitute-service boilerplate, and resource setup made those guarantees harder to test. The solution is reusable package-owned support, with the behavior under test kept real.
 
-## Ownership and composition
+## Decision
 
-- Keep reusable support with the package owning its behavior or resource. Use `tests/fixtures`, `tests/services`, and `tests/harness` when those distinctions are useful, not as mandatory empty directories. All Recount-owned support directories and package subpaths use `tests`, not `testing`.
-- Fixtures construct canonical values or seed coherent relationships and return explicit IDs and actors. They do not acquire a runtime or silently choose authority. Leave unusual relationships, malformed inputs, the action under test, and assertions visible in the scenario.
-- Test services implement existing dependency contracts. Production code consumes the ordinary service token; a separate test-control token may expose observations or synchronization for the same implementation. Small immutable one-off substitutes may stay local; not every stub needs an exported Layer or control service.
-- Harnesses compose a particular collaboration and own its resource lifetime. Ordinary capability tests explicitly select their real operations, queries, and adapters. Use the full production request graph when its wiring or request scope is the subject of the test, rather than forcing unrelated encryption/provider dependencies into every capability test.
-- Export ordinary helper modules through dedicated `./tests/...` subpaths only when actual cross-package consumers need them. Keep helpers out of production barrels and never import a `*.test.ts` file for reusable exports. A monorepo-wide test-support package is not the default; genuinely application-wide journeys may have root-level support.
+- Keep fixtures, test services, and focused scoped harnesses with the package owning their behavior. Use `tests` directories and dedicated `./tests/...` exports for actual cross-package consumers; production entry points exclude helpers.
+- Fixtures construct values and relationships. Harnesses own resource acquisition and cleanup. Each test chooses its actor explicitly; seeding chooses no authority. Rebuild actor-bound services per execution while reusing the acquired infrastructure.
+- Share definitions rather than live mutable runtimes. Allocate substitute state during acquisition, record calls on execution, return observation snapshots, and fail descriptively for unconfigured methods.
+- Keep real operations, SQL adapters, transactions, and transport when those are the guarantees being tested. PGlite does not establish native PostgreSQL contention, pool behavior, or real Electron process lifetime.
+- Use the existing Effect runner and time/synchronization facilities. Test-local scopes do not reset suite-shared services. Cleanup belongs to the acquirer and runs before deleting resource files.
 
-This follows the [module/runtime boundaries](../module-and-runtime-architecture.md): capability modules remain runtime-agnostic, server database composition stays runtime-owned, and Electron stays behind host interfaces. Tests do not introduce a client executor or bypass [ADR-0003](0003-defer-optimistic-runtime-preserve-command-seam.md).
+## Consequences and alternatives
 
-## Isolation, authority, and lifetime
+Focused setup stays explicit while repeated mechanics become reusable. A global test-support package, all-capabilities harness, generic fixture DSL, and blanket repository/transaction mocks would obscure ownership and fidelity. Small local substitutes remain appropriate for narrow guarantees.
 
-Default to fresh migrated PGlite storage per test acquisition, supplied explicitly to the runtime harness rather than chosen implicitly. Construct Users and Workspaces separately; construct memberships from an explicit User and Workspace, with no hidden initial person. Seed real identities, including multiple Workspace Members when testing ownership and shared Users across Workspaces. The runtime harness groups memberships under their Workspace, rejects mismatched groups and conflicting User definitions, and inserts each shared User once. Seeding selects no authority; `harness.as(workspaceMember)` selects it per execution. Collection order is not an authority decision. Actor-bound services capture authority during construction: replacing `WorkspaceActor` on an already-built graph does not rebind its repositories. Rebuild the unbound graph for each actor execution while retaining shared test infrastructure; protect repeated and overlapping requests against authority leakage as required by [ADR-0005](0005-request-scoped-workspace-execution.md).
-
-Allocate mutable fake state during acquisition, not at module load. Record calls when Effects execute, not when operations are constructed. Return observation snapshots rather than mutable backing arrays, preserve configured error identity, and make unconfigured methods fail descriptively instead of returning blanket empty success. Snapshot arrays are shallow: payloads remain immutable, and mutable state captured by caller overrides remains caller-owned.
-
-The resource acquirer owns cleanup, including on setup or assertion failure. Dispose services before deleting their files. RPC harnesses distinguish outer client/discovery lifetime from caller-scoped server lifetime so restart tests can retain the same client. Scope nesting and cancellation remain visible when they are the behavior under test.
-
-Use the installed `@effect/vitest` integration through `vp`, not a custom runner. Test-local provisioning and suite-shared Layers have different semantics: a test-local scope does not reset a service acquired by an enclosing shared Layer. Use TestClock for Effect scheduling and deliberately use live time for native sockets, processes, Promises, and host timers. Synchronize with observable arrivals, `Deferred`, or `Queue`; avoid arbitrary sleeps as readiness or completion proof.
-
-## Fidelity boundaries
-
-| Guarantee | Required boundary |
-| --- | --- |
-| Pure values, schemas, or isolated policy decisions | Direct assertions; narrow typed substitutes where useful |
-| Capability workflows and persisted integrity | Real operations, migrated storage, SQL adapters, and transactions; replace external collaborators |
-| Authorization and actor isolation | Real policy/workflow execution with distinct actors, including Members within one Workspace |
-| Encoding, authentication, rediscovery, and protocol errors | Real RPC/HTTP composition; controlled capability or provider dependencies |
-| Native PostgreSQL pools, locking, and multi-connection races | Targeted native PostgreSQL checks; PGlite alone is insufficient |
-| Browser persistence or renderer/preload/main delivery | Real application journeys; adapter tests do not establish native end-to-end behavior |
-
-A Map repository or identity `Transaction.run` stub cannot establish SQL constraints or nested rollback. Keep those guarantees on the actual transaction implementation rather than building a second transaction engine for tests. For provider imports, substitute the external provider boundary while retaining the internal workflow, credential handling where relevant, relationships, and writes.
-
-## Alternatives and consequences
-
-- **Global testing package or all-capabilities test Layer:** rejected as the default because it obscures ownership, widens dependencies, and hides authority and composition. Cross-package helper exports provide reuse without a central framework.
-- **Handwritten service mocks everywhere:** retain small local substitutes, but share repeated contract implementations to avoid inconsistent defaults and duplicated bookkeeping.
-- **Mock all repositories and transactions:** unsuitable for integrity and authorization integration tests. Fast substitutes remain appropriate for narrower guarantees with their limits made explicit.
-- **Suite-shared databases, template restore, or migrated-byte snapshots:** defer until setup cost is measured. Reusing a Layer definition is safe; sharing live state requires an explicit isolation/reset strategy covering SQL and non-SQL resources.
-- **Generic fixture DSL, scripted-response framework, or upstream custom runner:** defer until actual consumers demonstrate a need. Typed functions, existing Effect facilities, and the existing runner are sufficient now.
-
-Tests gain less setup and clearer lifetimes, but focused composition remains intentionally visible. Stateful reusable helpers warrant proportionate contract coverage for isolation, laziness, errors, and cleanup. This decision does not require new tests for every small change; the [repository testing policy](../../AGENTS.md#testing-scope) remains authoritative. [The test-support guide](../testing.md) owns current APIs and examples.
+At acceptance, database snapshot optimization was deferred until setup cost was measured. The current PGlite helper now restores a migrated snapshot into a fresh connection per acquisition; it shares no live writes. [Test support](../guides/testing.md) owns current APIs, lifetime rules, examples, and verification. [Testing scope](../../AGENTS.md#testing-scope) determines when new coverage is warranted.
 
 ## Remaining coverage work
 
