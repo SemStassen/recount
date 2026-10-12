@@ -50,6 +50,15 @@ describe("boolean-naming", () => {
           type Props = { disabled: boolean; active?: boolean };
           class Panel { disabled: boolean = false; }
           const panel = <Panel disabled />;
+          function SubmitButton({ disabled = false, ...props }: Props) {
+            return <button {...props} disabled={disabled} />;
+          }
+          const { checked = false, readOnly = false } = inputProps;
+          { const { disabled: disabled = false } = buttonProps; }
+          { const { "disabled": disabled = false } = buttonProps; }
+          { const { ["disabled"]: disabled = false } = buttonProps; }
+          const { input: { required = false } } = props;
+          const { disabled: isDisabled = false } = buttonProps;
           const value: string | boolean = false;
           // oxlint-disable-next-line recount/boolean-naming
           const external = true;
@@ -73,6 +82,10 @@ describe("boolean-naming", () => {
           function update(enabled: boolean, editable = false) {}
           const typed: boolean = true;
           const { active: selected = false } = flags;
+          const disabled = false;
+          const { disabled: buttonDisabled = false } = props;
+          const { [key]: checked = false } = props;
+          const [visible = false] = values;
         `
       );
 
@@ -91,7 +104,7 @@ describe("boolean-naming", () => {
 
       expect(bad.error).toBeUndefined();
       expect(bad.status).toBe(1);
-      expect(bad.stdout.match(/recount\(boolean-naming\)/gu)).toHaveLength(15);
+      expect(bad.stdout.match(/recount\(boolean-naming\)/gu)).toHaveLength(19);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
