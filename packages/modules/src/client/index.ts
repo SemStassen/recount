@@ -4,7 +4,7 @@ export { Client, ClientName, ClientPatch } from "./client.ts";
 
 export * from "./client-errors.ts";
 
-export { ClientRepository } from "./client-repository.ts";
+export { ClientLookupRepository } from "./client-lookup-repository.ts";
 
 export {
   ArchiveClientCommand,

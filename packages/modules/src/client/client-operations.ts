@@ -4,9 +4,10 @@ import type {
   RepositoryError,
   TransactionError,
 } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer } from "effect";
 
-import { ClientNotFoundError } from "./client-errors.ts";
+import type { ClientNotFoundError } from "./client-errors.ts";
+import { ClientLookupRepository } from "./client-lookup-repository.ts";
 import { ClientRepository } from "./client-repository.ts";
 import { archiveClient, unarchiveClient, updateClient } from "./client.ts";
 import type { Client, ClientPatch } from "./client.ts";
@@ -50,18 +51,8 @@ export class ClientOperations extends Context.Service<
     ClientOperations,
     Effect.gen(function* () {
       const clientRepo = yield* ClientRepository;
+      const clientLookup = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
-
-      const requireClient = (id: Client["id"]) =>
-        clientRepo.findById(id).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                Effect.fail(new ClientNotFoundError({ clientId: id })),
-              onSome: Effect.succeed,
-            })
-          )
-        );
 
       return ClientOperations.of({
         create: Effect.fn("ClientOperations.create")(function* (client) {
@@ -71,7 +62,7 @@ export class ClientOperations extends Context.Service<
           function* (clientId, patch) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const client = yield* requireClient(clientId);
+                const client = yield* clientLookup.getById(clientId);
 
                 const updated = updateClient(client, patch);
 
@@ -83,7 +74,7 @@ export class ClientOperations extends Context.Service<
         archive: Effect.fn("ClientOperations.archive")(function* (clientId) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const client = yield* requireClient(clientId);
+              const client = yield* clientLookup.getById(clientId);
 
               const archived = archiveClient(client, yield* DateTime.now);
 
@@ -95,7 +86,7 @@ export class ClientOperations extends Context.Service<
           function* (clientId) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const client = yield* requireClient(clientId);
+                const client = yield* clientLookup.getById(clientId);
 
                 const unarchived = unarchiveClient(client);
 
@@ -107,7 +98,7 @@ export class ClientOperations extends Context.Service<
         delete: Effect.fn("ClientOperations.delete")(function* (clientId) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const client = yield* requireClient(clientId);
+              const client = yield* clientLookup.getById(clientId);
 
               yield* clientRepo.delete(client);
 

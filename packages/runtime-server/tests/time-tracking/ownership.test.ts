@@ -10,8 +10,8 @@ import {
 import { TimeTrackingOperations } from "@recount/modules/time-tracking";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
-import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.ts";
-import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.ts";
+import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.ts";
+import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.ts";
 import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-entry-repository.ts";
 import { TimeTrackingQueries } from "../../src/modules/time-tracking/time-tracking-queries.ts";
 import {
@@ -29,8 +29,8 @@ const services = Layer.merge(
   TimeTrackingOperations.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        ActivityRepositoryLayer,
-        ProjectRepositoryLayer,
+        ActivityLookupRepositoryLayer,
+        ProjectLookupRepositoryLayer,
         TimeEntryRepositoryLayer
       )
     )

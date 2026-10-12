@@ -11,6 +11,7 @@ import { ActivityOperations } from "@recount/modules/activity/composition";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
+import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.ts";
 import { ActivityQueries } from "../../src/modules/activity/activity-queries.ts";
 import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.ts";
 import {
@@ -36,7 +37,11 @@ const harness = makeRuntimeTestHarness({
   services: Layer.mergeAll(
     ActivityOperations.layer,
     ActivityQueries.layer
-  ).pipe(Layer.provide(ActivityRepositoryLayer)),
+  ).pipe(
+    Layer.provide(
+      Layer.mergeAll(ActivityRepositoryLayer, ActivityLookupRepositoryLayer)
+    )
+  ),
 });
 
 const setup = Effect.gen(function* () {

@@ -17,24 +17,6 @@ export const ActivityRepositoryLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const findActivityById = SqlSchema.findOneOption({
-      Request: ActivityRow.fields.id,
-      Result: ActivityRow,
-      execute: (activityId) =>
-        database.drizzle
-          .select()
-          .from(activitiesTable)
-          .where(
-            and(
-              eq(activitiesTable.id, activityId),
-              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
-          .limit(1)
-          .for("update")
-          .execute(),
-    });
-
     const insertActivity = SqlSchema.findOne({
       Request: ActivityRow,
       Result: ActivityRow,
@@ -89,11 +71,6 @@ export const ActivityRepositoryLayer = Layer.effect(
     });
 
     return ActivityRepository.of({
-      findById: Effect.fn("ActivityRepository.findById")(
-        function* (activityId) {
-          return yield* findActivityById(activityId).pipe(mapSqlSchemaErrors);
-        }
-      ),
       insert: Effect.fn("ActivityRepository.insert")(function* (activity) {
         return yield* insertActivity(activity).pipe(
           mapFindOneErrors({

@@ -12,7 +12,9 @@ import { ProjectQueries } from "#modules/project";
 import { TimeTrackingQueries } from "#modules/time-tracking";
 import { WorkspaceMemberQueries } from "#modules/workspace-member";
 
+import { ActivityLookupRepositoryLayer } from "./modules/activity/activity-lookup-repository.ts";
 import { ActivityRepositoryLayer } from "./modules/activity/activity-repository.ts";
+import { ClientLookupRepositoryLayer } from "./modules/client/client-lookup-repository.ts";
 import { ClientRepositoryLayer } from "./modules/client/client-repository.ts";
 import { IntegrationOperations } from "./modules/integrations/integration-operations.ts";
 import { IntegrationQueries } from "./modules/integrations/integration-queries.ts";
@@ -20,6 +22,7 @@ import { IntegrationRepository } from "./modules/integrations/integration-reposi
 import { ProjectIntegrationRepository } from "./modules/integrations/project/project-integration-repository.ts";
 import { LinearApiClient } from "./modules/integrations/providers/linear/linear-api-client.ts";
 import { LinearProvider } from "./modules/integrations/providers/linear/linear-provider.ts";
+import { ProjectLookupRepositoryLayer } from "./modules/project/project-lookup-repository.ts";
 import { ProjectRepositoryLayer } from "./modules/project/project-repository.ts";
 import { TimeEntryRepositoryLayer } from "./modules/time-tracking/time-entry-repository.ts";
 import { WorkspaceMemberRepositoryLayer } from "./modules/workspace-member/workspace-member-repository.ts";
@@ -27,8 +30,11 @@ import { WorkspaceRepositoryLayer } from "./modules/workspace/workspace-reposito
 
 const repositoriesLayer = Layer.mergeAll(
   ActivityRepositoryLayer,
+  ActivityLookupRepositoryLayer,
   ClientRepositoryLayer,
+  ClientLookupRepositoryLayer,
   ProjectRepositoryLayer,
+  ProjectLookupRepositoryLayer,
   TimeEntryRepositoryLayer,
   WorkspaceRepositoryLayer,
   WorkspaceMemberRepositoryLayer

@@ -12,8 +12,10 @@ import {
 } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
-import { ActivityNotFoundError, ActivityRepository } from "#activity";
-import { ProjectNotFoundError, ProjectRepository } from "#project";
+import type { ActivityNotFoundError } from "#activity";
+import { ActivityLookupRepository } from "#activity";
+import type { ProjectNotFoundError } from "#project";
+import { ProjectLookupRepository } from "#project";
 
 import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
@@ -133,32 +135,16 @@ export class TimeTrackingOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const timeEntryRepo = yield* TimeEntryRepository;
-      const activityRepo = yield* ActivityRepository;
-      const projectRepo = yield* ProjectRepository;
+      const activityLookup = yield* ActivityLookupRepository;
+      const projectLookup = yield* ProjectLookupRepository;
       const transaction = yield* Transaction;
 
       const checkProjectAssignment = (projectId: ProjectId) =>
-        projectRepo.findById(projectId).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                Effect.fail(new ProjectNotFoundError({ projectId })),
-              onSome: () => Effect.void,
-            })
-          )
-        );
+        projectLookup.getById(projectId).pipe(Effect.asVoid);
 
       const checkActivityAssignment = (activityId: ActivityId) =>
         Effect.gen(function* () {
-          const activity = yield* activityRepo.findById(activityId).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () =>
-                  Effect.fail(new ActivityNotFoundError({ activityId })),
-                onSome: Effect.succeed,
-              })
-            )
-          );
+          const activity = yield* activityLookup.getById(activityId);
 
           if (activity.archivedAt !== null) {
             return yield* new ActivityNotAssignableError({

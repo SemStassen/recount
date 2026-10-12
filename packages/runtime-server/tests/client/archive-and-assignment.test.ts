@@ -24,8 +24,10 @@ import { ProjectOperations } from "@recount/modules/project/composition";
 import { DateTime, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
+import { ClientLookupRepositoryLayer } from "../../src/modules/client/client-lookup-repository.ts";
 import { ClientQueries } from "../../src/modules/client/client-queries.ts";
 import { ClientRepositoryLayer } from "../../src/modules/client/client-repository.ts";
+import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.ts";
 import { ProjectQueries } from "../../src/modules/project/project-queries.ts";
 import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.ts";
 import {
@@ -54,7 +56,14 @@ const harness = makeRuntimeTestHarness({
     ClientQueries.layer,
     ProjectQueries.layer
   ).pipe(
-    Layer.provide(Layer.mergeAll(ClientRepositoryLayer, ProjectRepositoryLayer))
+    Layer.provide(
+      Layer.mergeAll(
+        ClientRepositoryLayer,
+        ClientLookupRepositoryLayer,
+        ProjectRepositoryLayer,
+        ProjectLookupRepositoryLayer
+      )
+    )
   ),
 });
 

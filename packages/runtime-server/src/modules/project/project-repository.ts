@@ -14,24 +14,6 @@ export const ProjectRepositoryLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const findProjectById = SqlSchema.findOneOption({
-      Request: ProjectId,
-      Result: Project,
-      execute: (projectId) =>
-        database.drizzle
-          .select()
-          .from(projectsTable)
-          .where(
-            and(
-              eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
-          .limit(1)
-          .for("update")
-          .execute(),
-    });
-
     const insertProject = SqlSchema.findOne({
       Request: Project,
       Result: Project,
@@ -89,9 +71,6 @@ export const ProjectRepositoryLayer = Layer.effect(
     });
 
     return ProjectRepository.of({
-      findById: Effect.fn("ProjectRepository.findById")(function* (projectId) {
-        return yield* findProjectById(projectId).pipe(mapSqlSchemaErrors);
-      }),
       insert: Effect.fn("ProjectRepository.insert")(function* (project) {
         return yield* insertProject(project).pipe(
           mapFindOneErrors({

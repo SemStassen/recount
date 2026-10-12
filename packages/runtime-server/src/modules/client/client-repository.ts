@@ -17,24 +17,6 @@ export const ClientRepositoryLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const findClientById = SqlSchema.findOneOption({
-      Request: ClientRow.fields.id,
-      Result: ClientRow,
-      execute: (clientId) =>
-        database.drizzle
-          .select()
-          .from(clientsTable)
-          .where(
-            and(
-              eq(clientsTable.id, clientId),
-              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
-          .limit(1)
-          .for("update")
-          .execute(),
-    });
-
     const insertClient = SqlSchema.findOne({
       Request: ClientRow,
       Result: ClientRow,
@@ -89,9 +71,6 @@ export const ClientRepositoryLayer = Layer.effect(
     });
 
     return ClientRepository.of({
-      findById: Effect.fn("ClientRepository.findById")(function* (clientId) {
-        return yield* findClientById(clientId).pipe(mapSqlSchemaErrors);
-      }),
       insert: Effect.fn("ClientRepository.insert")(function* (client) {
         return yield* insertClient(client).pipe(
           mapFindOneErrors({
