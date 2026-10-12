@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 
 import { WorkspaceMemberQueries } from "../../src/modules/workspace-member/workspace-member-queries.ts";
-import { WorkspaceMemberRepositoryLayer } from "../../src/modules/workspace-member/workspace-member-repository.ts";
+import { WorkspaceMemberRepositoryLayer } from "../../src/modules/workspace-member/workspace-member-repository.server.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,

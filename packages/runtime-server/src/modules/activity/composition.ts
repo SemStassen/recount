@@ -1,3 +1,3 @@
-export { ActivityRepositoryLayer } from "./activity-repository.ts";
+export { ActivityRepositoryLayer } from "./activity-repository.server.ts";
 
-export { ActivityLookupRepositoryLayer } from "./activity-lookup-repository.ts";
+export { ActivityLookupRepositoryLayer } from "./activity-lookup-repository.server.ts";

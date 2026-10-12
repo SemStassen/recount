@@ -8,7 +8,7 @@ Consumer `index.ts` entry points expose Commands, operations, and queries; `comp
 
 - [UserExecutionLayer](src/user-execution-layer.ts) assembles authenticated-user services without requiring Workspace membership.
 - [WorkspaceExecutionLayer](src/workspace-execution-layer.ts) extends the user graph with Workspace-scoped services and keeps repository implementations private.
-- [Project repository](src/modules/project/project-repository.ts) implements a command port; [Project queries](src/modules/project/project-queries.ts) own caller-facing reads.
+- [Project repository](src/modules/project/project-repository.server.ts) implements a command port; [Project queries](src/modules/project/project-queries.ts) own caller-facing reads.
 - [Workspace runtime](src/modules/workspace/index.ts) owns Workspace creation Commands, user-authorized creation operations, and queries.
 - [Integration runtime](src/modules/integrations) owns provider execution and credential handling.
 - [Workspace Invitation runtime](src/modules/workspace-invitation/index.ts) owns server-only invitation Commands, management, and session-authorized acceptance. Domain schemas and pure rules are shared, not an optimistic executor.

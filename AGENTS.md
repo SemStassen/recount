@@ -42,6 +42,7 @@ Use the [task map](docs/README.md) to find implementation, tests, and guides. Re
 - Name lookup service bindings `<entity>Lookup`, such as `workspaceLookup` or `workspaceMemberLookup`.
 - Wire concrete service dependencies in execution roots and test setup; service Layers expose their requirements. Capability `composition.ts` files contain explicit re-exports for assembly, with no dependency wiring.
 - Put distinct services in separately named files matching each service, including management and recipient variants. Keep each service's Shape and implementation together.
+- Name runtime-server implementations of shared service contracts `<service>.server.ts`, such as `project-repository.server.ts`; the shared contract keeps `project-repository.ts`.
 - Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
 - `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` is the persisted-record naming direction. Current entity and file names still use `TimeEntry` / `time-entry`; use those to navigate existing code and keep any naming migration explicit.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
