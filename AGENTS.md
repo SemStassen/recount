@@ -44,7 +44,7 @@ Use the [task map](docs/README.md) to find implementation, tests, and guides. Re
 - Put distinct services in separately named files matching each service, including management and recipient variants. Keep each service's Shape and implementation together.
 - Name runtime-server implementations of shared service contracts `<service>.server.ts`, such as `project-repository.server.ts`; the shared contract keeps `project-repository.ts`.
 - Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
-- `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` is the persisted-record naming direction. Current entity and file names still use `TimeEntry` / `time-entry`; use those to navigate existing code and keep any naming migration explicit.
+- `TimeTracking` / `time-tracking` names the capability. Use `TimeEntry` / `time-entry` for the entity and `timeEntries` for collections and persistence bindings.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
 - Keep generated code generator-owned.
 - For StyleX authoring, read [StyleX guidance](docs/guides/stylex.md).
