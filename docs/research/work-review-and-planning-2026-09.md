@@ -1,4 +1,4 @@
-# Current gripes with time tracking and resource planning
+# Work review and planning discovery
 
 Research date: 24 September 2026. Purpose: identify promising product problems for Recount, a modern opinionated alternative.
 
@@ -89,7 +89,7 @@ Toggl's 9 September CSV complaint was marked solved by its author on 10 Septembe
 
 **Opportunity hypothesis.** Test how buyers think about occasional contractors, viewers, and placeholders before choosing a pricing unit. Do not build a broad pricing strategy around one price-sensitive anecdote.
 
-For the ten-example planning evidence register, including source-specific incentive labels and historical cases, see [resource-planning evidence notes](resource-planning-complaints-2026-09.md).
+The planning evidence register below preserves source-specific qualifications, counterexamples, and historical cases.
 
 ## Where to concentrate discovery
 
@@ -155,3 +155,88 @@ Suggested falsification checks: stop treating automatic capture as the primary w
 The strongest fresh observations are explicit workflow complaints and workarounds. Broad “best time tracker” Reddit threads frequently attract promotion and were not used as evidence of preference or prevalence. Capterra/G2 aggregate sentiment summaries were not counted as independent firsthand observations. Some review pages were available through indexed full review text while direct opening returned an unsupported-content error; these sources are cited as indexed review evidence, not fully navigated pages.
 
 No software was changed or tested. Findings reflect public evidence available on the research date; unresolved user reports are not reproduced bugs.
+
+## Planning evidence register
+
+Each entry is one review or original discussion. Dates are the displayed review/post dates, not the page's SEO year or crawl date. Reviewer claims describe their experience at that time; they do not prove a feature is still missing today.
+
+### R1 — Spreadsheet editing becomes an information bottleneck
+
+- **Date/persona:** 2026-03-31, original poster `cool_girrl`, 10-person agency.
+- **Pain:** Projects, resourcing and budgets share a giant spreadsheet. Few people can edit, updates lag, and the poster must chase numbers. Wants the combined workflow without maintenance becoming a full-time job.
+- **Strength:** Specific first-person workflow; identity and commercial independence unverified. Thread also contains self-promotion, which is excluded from evidence.
+- **Counterpoint:** Other commenters argue edit permissions and process ownership may solve this without new software. This is an adoption/design problem as much as a feature gap.
+- **Source:** [How did you replace spreadsheets for project tracking, resourcing and profitability?](https://www.reddit.com/r/projectmanagement/comments/1s8yhc5/how_did_you_replace_spreadsheets_for_project/)
+
+### R2 — Overcommitment hides across project plans
+
+- **Date/persona:** 2025-03-11, `NonCreativeHandle`, manager allocating staff to multiple projects for months.
+- **Pain:** Spreadsheet makes it easy to miss overlapping commitments—for example, a person allocated 75% on one project and 100% on another.
+- **Strength:** Concrete first-person scenario with numerical example; one anecdote.
+- **Important counterevidence:** In a follow-up, the same poster says Runn's interface, placeholders and potential projects are effectively what they had envisioned. This validates the job to be done, not an unserved market.
+- **Source:** [Software Recs for Resource and Staff Assignments](https://www.reddit.com/r/projectmanagement/comments/1j8wrfx/software_recs_for_resource_and_staff_assignments/)
+
+### R3 — Per-resource pricing can block adoption when few people operate the tool
+
+- **Date/persona:** 2025-02-17, `SignificantStar8`, manufacturing/engineering planner. Scheduling 25–30 people; approximately five need view access and only one or two edit.
+- **Pain:** Float and Resource Guru appear workable, but paying monthly for every scheduled person feels unaffordable for the company. Existing MS Project is less suitable for casual web access by leads and management.
+- **Strength:** Specific purchase barrier and seat/access mismatch; single budget-sensitive buyer. No inference about current prices or general willingness to pay.
+- **Source:** [Resource planning platforms/software recommendations](https://www.reddit.com/r/manufacturing/comments/1irre4t/resource_planning_platformssoftware/)
+
+### R4 — Resource changes and budget changes require duplicate upkeep
+
+- **Date/persona:** 2025-09-01, Julia M., project manager in management consulting; Productive user, previously Avaza.
+- **Pain:** Reports resourcing bugs and wants a simpler connection to budgets to avoid updating in two places.
+- **Strength:** Named review, explicit workflow friction. Capterra labels it vendor referred and incentivized. Overall rating is 5/5, so this is friction within a liked product, not evidence of imminent churn.
+- **Source:** [Productive reviews — “Productive for collaboration”](https://www.capterra.com/p/169710/Productive/)
+
+### R5 — Reporting pushes users back into spreadsheets
+
+- **Date/persona:** 2025-02-05, Garofi E., sales representative in retail, Resource Guru user for 1–2 years.
+- **Pain:** Wants more customizable reporting.
+- **Strength:** Capterra labels this non-incentivized; specific feature area, limited detail. Vendor reply on 2025-03-12 recommends downloaded reports and pivot tables, confirming an export-based workaround at that date.
+- **Source:** [Resource Guru reviews — “Resource Guru is quite effective for resource management”](https://www.capterra.com/p/134429/Resource-Guru/reviews/)
+
+### R6 — A clear planner does not answer deeper profitability questions
+
+- **Date/persona:** 2025-10-28, Roberto P., principal consultant, company with at most 50 employees; Float.com.
+- **Pain:** Likes quick visual planning, but says reporting makes it difficult to investigate project profitability and time-tracking insights beyond surface-level information.
+- **Strength:** Named first-person review. G2 search extraction exposed review text, but the direct page failed to open. Treat as lower verification than fully opened pages; incentive attribution was not clearly tied to this exact reviewer in the retrieved excerpt.
+- **Source:** [Float.com G2 pros and cons, page 2](https://www.g2.com/products/float-com/reviews?page=2&qs=pros-and-cons)
+
+### R7 — Booking data does not follow the actual task workflow
+
+- **Date/persona:** 2026-04-15, Krzysztof J., strategy consultant; Float.com.
+- **Pain:** Wants bookings automatically copied to/from Asana.
+- **Strength:** Vendor-invited, incentivized, machine-translated G2 review. This does **not** prove integration absence: the page lists Asana.
+- **Source:** [Float.com G2 reviews](https://www.g2.com/pt/products/float-com/reviews)
+
+### R8 — The administrator understands the calendar; other users do not
+
+- **Date/persona:** 2026-02-10, Amanda B., technology director at a billable agency; Float.com.
+- **Pain:** Schedule overwhelms non-admin users; accidental mouse movements log whole days; wants undo.
+- **Strength:** Translated G2 review; incentive status unclear. Vendor suggests filters and clarifies daily-versus-total allocation semantics.
+- **Source:** [Float.com G2 reviews](https://www.g2.com/pt/products/float-com/reviews)
+
+### R9 — Hiring scenarios do not fit comfortably into sprint tools
+
+- **Date/persona:** 2025-01-03, startup using Linear and GitHub, original r/ProductManagement poster.
+- **Pain:** Likes the execution tool but cannot readily model how hiring changes upcoming project dates, including join dates and different new-hire pace. Describes wanting something similar to a financial model.
+- **Strength:** First-person unmet job; one reply reports the same challenge. Retrieved through indexed Reddit text; direct opening failed. No verification that specialist planning tools cannot solve it.
+- **Source:** [Any tool recommendations for dynamic resource planning?](https://www.reddit.com/r/ProductManagement/comments/1hsdozo)
+
+### R10 — Older evidence: daily allocation is the wrong unit for some creative work
+
+- **Date/persona:** 2024-08-17, `NoElectricSheep`, owner of a four-person creative firm serving large clients. **Older than the preferred 2025–2026 window.**
+- **Pain:** Client-driven shifts make plans unstable. Wants total effort spread across a delivery window and moved with the project. Finds Monday/ClickUp burdensome; likes Runn/Float usability but says their daily-effort model and task/Gantt handling do not fit.
+- **Strength:** Rich first-person comparison with exact desired interaction. Historical usability evidence only; do not reuse the feature claims as a current competitive audit.
+- **Source:** [Small creative team simple scheduling and resource management](https://www.reddit.com/r/projectmanagement/comments/1eu79i0)
+
+## Source limitations and exclusions
+
+- Complaint searches deliberately select dissatisfaction; most cited commercial reviews are positive overall. Do not conclude that users generally hate these products.
+- Reddit identities, product usage and affiliations are unverified. Recommendation replies frequently contain advertisements. Only original, concrete workflows were used as core evidence.
+- G2/Capterra page titles saying “2026” do not date the underlying reviews. Incentivized reviews are labeled where visible. Portuguese G2 content is machine translated and should not be quoted as original English wording.
+- Generic vendor comparison pages, AI review summaries, and suspicious recommendation-heavy Reddit roundups were not treated as customer evidence.
+- Runn appeared as positive counterevidence and in an older detailed comparison. This search did not establish a solid current first-person Runn complaint. Kantata and Teamwork searches did not yield sufficiently inspectable, dated, resource-specific complaints for inclusion; absence here is not evidence of satisfaction.
+- Direct page retrieval failed for some indexed material, explicitly flagged in R6 and R9. All URLs were discovered in search results; dates are from retrieved source text, never guessed.

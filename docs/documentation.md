@@ -1,20 +1,25 @@
-# Documentation maintenance
+# Maintaining documentation
 
-Use [the task map](index.md) as the entry point. Give each fact one authoritative home:
+When changing documentation, start with [the task map](README.md). Give each fact one authoritative home:
 
-- `CONTEXT.md` defines product terms without implementation details.
-- The architecture guide defines current ownership, execution, and the intended future seam.
-- ADRs explain accepted architectural decisions and their tradeoffs.
-- Package READMEs name useful entry points, examples, and validation; manifests own the complete command and export lists.
-- Root and nested `AGENTS.md` files carry instructions. Add a nested file only for distinct local rules.
-- Research preserves dated external evidence and unresolved proposals. Accepted behavior belongs in current guides and code.
+| Content | Home |
+| --- | --- |
+| Product vocabulary | [CONTEXT.md](../CONTEXT.md) |
+| Repository instructions and hard constraints | Root or locally scoped `AGENTS.md` |
+| Current ownership and execution contracts | [Architecture](architecture.md) |
+| Accepted decision and rationale | [ADRs](adr/README.md), preserving their numbers |
+| Task-specific development guidance | `docs/guides/` |
+| Package ownership and useful code entry points | Package README |
+| Component-specific concepts and non-obvious behavior | Colocated reference, such as the calendar README |
+| Dated external evidence and unresolved proposals | [Research](research/README.md) |
+| Commands, exports, dependencies, generated structure | Manifests, configuration, and source |
 
-Update documentation when explicitly requested or when a meaningful change to architecture, public behavior, setup, or development workflows makes existing guidance misleading. Small UI changes, styling, local components, tests, and routine refactors do not require documentation updates. Adding a component or file alone is not a reason to expand a guide or the task map. When an update is warranted, change only the affected guidance; update the task map only when its navigation is materially outdated.
+Leave docs unchanged by default. Update them only when explicitly requested or when behavior changes substantially enough to make existing guidance materially misleading. This includes substantial changes to product behavior, runtime contracts, or required development workflows. A changed file, new component, test, or completed task is not by itself a reason to update a guide, README, ADR, research note, or task map. Small fixes, UI/copy/styling changes, and routine refactors normally need no documentation work.
 
-Describe what exists separately from what is deferred. In particular, preserve ADR-0003's intended client/server seam without describing a client runtime as implemented.
+When an update is warranted, change only the affected guidance. Link to an existing rule rather than restating it; retain command examples when they explain a prerequisite or workflow.
 
-Prefer a few stable entry points over a file-by-file inventory. Link local files relative to the document so links work in other checkouts. `vp run docs:check` verifies local Markdown link destinations in the maintained docs and repository READMEs/instructions; it does not verify remote sources, anchors, or semantic accuracy. `vp run ready` includes this check.
+Before deleting a file, preserve unique accepted guidance in its owner and repair incoming links. Remove obsolete ADRs rather than retaining supersession records; preserve the surviving ADR numbers. Retire completed audits and outdated proposals. Retain research only for a concrete unresolved question or integration constraint with evidence costly to reproduce. An unimplemented idea alone is not a reason to keep an old report. Date retained findings, state their limits, and remove obsolete implementation inventories and recommendations. Git provides history; an archive tree or redirect stub is unnecessary.
 
-Before retiring a document, move any unique accepted guidance into its authoritative home and repair incoming links. Remove superseded ADRs only after their replacement carries the still-applicable constraints. Preserve ADR numbers. Git provides historical recovery; a second archive tree is unnecessary.
+Keep entry points short. State when to read a detailed guide and keep each concept's rules and caveats together. Split by reader task when it reduces the material that reader must load, rather than imposing a file-size threshold. These choices follow [Matt Pocock's writing-for-agents guidance](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md) and [Poteto's technical-writing guidance](https://github.com/cursor/plugins/blob/main/pstack/skills/technical-writing/SKILL.md).
 
-Keep research while it informs an unresolved decision or contains source findings costly to reproduce. Retire completed task audits, obsolete recommendations, and duplicate investigations once their useful guidance is represented in current docs. New research should state its date, question, primary sources, limits, and whether conclusions are proposals. [Research index](research/README.md) records why retained notes remain useful.
+Use relative local links. Run `vp run docs:check` after changing docs, then inspect important destinations for accuracy. The check verifies local file paths, not anchors, remote sources, or claims about the code. Run `vp check` for repository formatting and static checks; `vp run ready` includes documentation checks in full verification.

@@ -1,8 +1,6 @@
-# Recount
+# Product glossary
 
-Recount records work performed by people within shared workspaces.
-
-## Language
+Use these terms for Recount's product concepts. [Architecture](docs/architecture.md) defines their implementation boundaries.
 
 **Workspace**: The tenant and ownership scope for shared work data in Recount. _Avoid_: Account, Organization
 

@@ -32,17 +32,9 @@ Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or cop
 
 ## Architecture
 
-Use the [task map](docs/index.md) to find implementation, tests, and guides. Read [CONTEXT.md](CONTEXT.md) when working with domain terms. Before changing module ownership, Commands, repositories, transport, or execution scope, read [the architecture guide](docs/module-and-runtime-architecture.md) and its relevant ADRs.
+Use the [task map](docs/README.md) to find implementation, tests, and guides. Read [CONTEXT.md](CONTEXT.md) when working with domain terms. Before changing ownership, Commands, schema construction, ports, queries, transport, execution scope, or host interfaces, read [architecture](docs/architecture.md) and its relevant ADRs.
 
 **Preserve the future client/server seam.** Capability modules stay runtime-agnostic: shared command workflows depend on narrow ports supplied by a runtime. The server is the only executor today. Keep this design ready for a future client runtime; implement prediction, queues, retries, and reconciliation only after [ADR-0003's re-entry decisions](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) are made.
-
-- Dependency direction is `@recount/kernel <- {modules, protocol} <- runtime-server <- backend/web`.
-- `kernel` owns IDs, primitives, actors, and the generic Transaction port. Capability modules own domain behavior and command-side ports. Runtime-server owns database adapters and operations. Protocol owns browser-safe RPC contracts.
-- Keep entities explicit Effect schemas. Use `Patch` for sparse changes; merge it into an entity before validating the complete result.
-- Decode unknown values at edges. Use `.make` for trusted canonical values and `.makeEffect` to materialize Commands.
-- Create Commands for materialized defaults or intent at the shared future-runtime seam. Server-only actions may pass decoded canonical inputs directly when a Command would only copy them. Construct system-derived entities directly.
-- Repositories are command-side only. Runtime query services own caller-facing reads.
-- Shared interface code must not depend directly on Electron or host APIs. Model host-specific capabilities as narrow browser-safe interfaces supplied by the web or desktop composition root. Capability operations may return environment-free Effects with recovery-relevant tagged errors.
 
 ## Conventions
 
@@ -53,7 +45,7 @@ Use the [task map](docs/index.md) to find implementation, tests, and guides. Rea
 - Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
 - `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` is the persisted-record naming direction. Current entity and file names still use `TimeEntry` / `time-entry`; use those to navigate existing code and keep any naming migration explicit.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
-- Do not hand-edit generated code.
-- For StyleX authoring, read [docs/stylex.md](docs/stylex.md).
-- For forms, query state, route loading, or UI composition, read [the frontend guide](docs/frontend.md).
-- Update docs only when requested or when a meaningful change to architecture, behavior, setup, or workflows makes existing documentation misleading. Small UI changes, styling, local components, and routine refactors do not need guide or task-map updates. Follow [documentation maintenance](docs/documentation.md) when documentation work is warranted. Research records evidence and proposals; it is not implementation policy.
+- Keep generated code generator-owned.
+- For StyleX authoring, read [StyleX guidance](docs/guides/stylex.md).
+- For forms, query state, route loading, or UI composition, read [the frontend guide](docs/guides/frontend.md). For time fields, calendar-day bounds, or display zones, read [time-zone guidance](docs/guides/time-zones.md). For reusable test support, actor isolation, or resource lifetime, read [test support](docs/guides/testing.md).
+- Leave docs unchanged by default. Update them only when explicitly requested or when behavior changes substantially enough to make existing guidance materially misleading. Small fixes, UI/copy/styling changes, new local components, tests, and routine refactors do not require documentation updates. When an update is warranted, change only the affected guidance; follow [documentation maintenance](docs/documentation.md). Research records evidence and proposals; it is not implementation policy.

@@ -1,6 +1,6 @@
 # Active architecture decisions
 
-The [architecture guide](../module-and-runtime-architecture.md) describes the current system. These decisions explain constraints and tradeoffs that a change must preserve.
+The [architecture guide](../architecture.md) describes the current system. These decisions explain constraints and tradeoffs that a change must preserve.
 
 | Decision | Read when changing |
 | --- | --- |
@@ -13,4 +13,4 @@ The [architecture guide](../module-and-runtime-architecture.md) describes the cu
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Provider source scope, upstream pairing, repeat imports, disconnection, or Project relationship lifetime |
 | [0010: Package-owned test support and explicit fidelity](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, resource lifetime, dependency substitutes, or database/transport fidelity |
 
-ADR-0004 incorporates ADR-0001's materialization, defaults, and future stable-ID requirements. ADR-0002 incorporates ADR-0006's atomic-workflow scope. ADR-0008 refines their execution interface: Commands describe intent, while cohesive capability operations own writes for all callers. Keep existing numbers stable; replaced decisions remain recoverable in Git.
+Keep existing numbers stable. Remove obsolete ADRs after preserving any applicable constraints in the current decision and repairing incoming links.

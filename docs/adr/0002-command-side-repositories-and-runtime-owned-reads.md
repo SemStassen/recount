@@ -1,11 +1,8 @@
 ---
 status: accepted
-supersedes: ADR-0006
 ---
 
 # Command workflows, repository ports, and runtime-owned reads
-
-This decision incorporates ADR-0006's atomic-workflow constraint. Its original record remains in Git.
 
 A capability repository port contains only the reads and writes needed by its write operations. It is implemented by each runtime that executes those operations.
 

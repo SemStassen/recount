@@ -12,7 +12,7 @@ The [manifest](package.json) owns migration commands and their environment-file 
 
 [Runtime integration tests](../runtime-server/tests) verify repositories and workflows with database adapters. This package has no separate test command. Run the relevant runtime tests and `vp check`; full verification is `vp run ready`.
 
-The PGlite helper creates a fresh scoped database and applies migrations for each provided test layer. Runtime-server runs test files serially to reduce simultaneous engine setup without changing isolation or timeouts. Keep actual database coverage; measure startup/migration cost before adding shared databases, reset machinery, or snapshots. An outer rollback transaction is not automatically equivalent when commands own transactions.
+The PGlite helper restores a migrated snapshot into a fresh scoped connection per acquisition. Reusing the snapshot avoids repeated setup without sharing live connections or test writes. [Test support](../../docs/guides/testing.md#server-real-storage-and-explicit-workspace-authority) owns isolation and harness guidance; native PostgreSQL locking/pool behavior requires its own verification.
 
 ## Temporary Drizzle compatibility patch
 

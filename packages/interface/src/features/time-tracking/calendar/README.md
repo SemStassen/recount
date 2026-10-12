@@ -1,123 +1,67 @@
-# Calendar composition
+# Time Tracking calendar
 
-The calendar displays Completed Time Entries beside optional Work Suggestions in day view, or a Monday-to-Sunday week of Completed Time Entries. It belongs to the Time Tracking feature, alongside `time-entry-editor/` and `work-suggestions/`. The Workspace home route renders `../time-tracking-page.tsx`. Calendar anatomy, cards, geometry, and calendar state live together here; suggestion rendering and coordination live in `../work-suggestions/`. This reference covers calendar components and their composition only.
+Use this reference for calendar composition, selection/editor lifetimes, interval geometry, and Work Suggestions scope. [Time-zone guidance](../../../../../../docs/guides/time-zones.md) owns instant and wall-clock conversion rules. The Workspace home route renders [TimeTrackingPage](../time-tracking-page.tsx), which renders `<CalendarTimeline />` and places navigation independently.
 
-The view menu beside New time entry updates the `view` field of `calendarSelectionAtom`. The atom combines `focusedDay` and `view`; visible days are calculated from that selection. Calendar geometry consumers share `calendarScaleAtom(day)`, which derives the day's projection from the selection's view; per-lane days remain explicit props. The default is day view; switching retains the focused day. Week navigation advances seven calendar days. Work Suggestions remain in day view.
+## State and editor lifetime
 
-`focusedDay` is the navigation anchor, not the date of every visible entry. Opening the editor captures its own day: New time entry uses the focused day; updates and suggestion reviews use the interval's actual start date in the calendar's zone. Clicking a continuation on another day does not change the interval's original date. Update and suggestion forms are keyed by the entry or suggestion ID, so selecting a different item resets the form without forcing a reset when the same item is selected again. Later calendar navigation does not retarget or reset the open editor.
+[calendarSelectionAtom](calendar-state.ts) holds `focusedDay` and `view`. Day is the default; switching view retains the focused day and zone. Week view runs Monday–Sunday; navigation advances one calendar day or seven days. Visible days derive from the selection. `calendarScaleAtom(day)` shares each day's projection; the clock is not a scale dependency.
 
-## Calendar anatomy
+Opening the editor captures a day independently of subsequent navigation: New time entry uses the focused day; editing/review uses the interval's original start date in the calendar zone. Selecting a continuation on another date keeps that original day. Update/review forms are keyed by entry/suggestion ID, so selecting a different item resets the form while selecting the same item does not.
 
-| Term | Role |
+## Composition
+
+| Part | Responsibility |
 | --- | --- |
-| **Toolbar** | Page header containing date navigation, view selection, and New time entry. |
-| **Timeline** | Complete time-grid calendar, including the header row and scrollable grid. |
-| **Header row / header cell** | Date headings and suggestion controls aligned with the lanes, plus a spacer above the time axis. |
-| **Time axis** | Local-time labels alongside the grid. Built into `CalendarTimeGrid`, not a separate component. |
-| **Time grid** | Scrollable time axis and lanes, with time running vertically. |
-| **Lane** | A vertical area for one day's recorded entries or suggestions. Week view has one recorded lane per day; day view may have two lanes for the same day. These occupy CSS grid columns, but are not always separate days. |
-| **Entry / card** | One interval, joined visual surface, and keyboard target, even when projected into several pieces. |
-| **Now indicator** | Current-time label on the axis or a line across a lane. |
-| **Clock-change overlay** | Shading and labels for skipped or repeated local time. |
+| [CalendarTimeline](calendar-timeline.tsx) | Complete timeline, selection/host reads, ordered lanes, headers, bodies, grid tracks |
+| [CalendarHeaderRow](calendar-header-row.tsx) / [CalendarHeaderCell](calendar-header-cell.tsx) | Sticky shared header row, column subgrid, day/control cells, time-axis spacer |
+| [CalendarTimeGrid](calendar-time-grid.tsx) | One vertical scroller, shared time axis and column subgrid |
+| [CalendarLane](calendar-lane.tsx) | One day's grid lines and clock-change overlay |
+| [CalendarDayHeader](calendar-day-header.tsx) | Zoned date heading and today emphasis |
+| [CalendarTimeEntriesLane](calendar-time-entries-lane.tsx) | Completed entries, per-entry query subscriptions, editor selection |
+| [CalendarNowIndicator](calendar-now-indicator.tsx) | Current-time line or axis label for today |
+| [CalendarClockChangeOverlay](calendar-clock-change-overlay.tsx) | Shading and labels for skipped/repeated clock ranges |
+| [CalendarNavigation](calendar-navigation.tsx) | Previous, next, and today actions, placed outside the timeline |
+| [WorkSuggestionsControls](../work-suggestions/work-suggestions-controls.tsx) / [WorkSuggestionsLane](../work-suggestions/work-suggestions-lane.tsx) | Generation/cancellation and separate suggestion cards/review |
 
-UI names describe these visible parts. The time-scale terminology below describes how local time maps to UTC; it is not additional calendar anatomy.
+[calendar-lanes.ts](calendar-lanes.ts) supplies one ordered lane description for header, body, and track construction. Week view has one recorded lane per day. Day view may add a suggestion lane for the same date on supported hosts. The time axis belongs to the grid, not a `CalendarLane`. Each content lane has a clock-change overlay and now indicator.
 
-## Naming conventions
+The timeline owns grid tracks. Header/content rows inherit them through CSS subgrid, so headers share height even when controls wrap. Suggestions occupy at most 360px or half the content width, whichever is smaller; recorded entries fill the remainder and the full width on unsupported hosts. Calendar compositions, cards, and geometry stay colocated; suggestions stay in `../work-suggestions/`. Supporting components are implementation, not a page-level lane configuration API.
 
-- **Interval** means the original UTC start/stop pair. **Occurrence** means an actual UTC interval corresponding to a wall-time band; it is not rendered geometry.
-- **Layout piece** (`CalendarIntervalLayoutPiece`) means one projected portion of an entry. `layoutPieces` is one entry's collection; `layoutPiecesByEntryId` is the map returned by layout. Avoid `segment`, which obscures the distinction between clock occurrences and projected pieces.
-- **Rectangle** (`CalendarRectangle`) means percentage geometry without time metadata. **Surface** means the joined card shape; **path** means its serialized SVG representation.
-- Function names describe their operation and result, such as `clipEntriesToOccurrence` and `createRoundedContourPath`. Boolean predicates use `is` or `has`; numeric coordinates include their unit, such as `topPercent` and `heightPixels`.
-- Style names identify anatomy or meaningful concepts, such as `title`, `suggestedContent`, and `recordedTime`. Append presentation modifiers to that concept, such as `titleCompact`; prefer meaning over mechanically reordering every name.
+## Suggestions scope
 
-## Render tree
+Controls use [useWorkSuggestionActions](../work-suggestions/use-work-suggestions.ts); the lane reads generated suggestions and the Project catalog. One in-memory atom holds suggestions and active run ID. Entry/suggestion selection opens `timeEntryPanelAtom`; approving a suggestion creates an ordinary Time Entry and leaves the suggestion displayed.
 
-```text
-CalendarNavigation                     previous / next / today; placed by caller
+Changing host, day range, or zone, switching to week view, leaving the screen, or remounting on Workspace change cancels native generation and clears results. Returning starts empty. Superseded/cancelled runs cannot publish late results. Scope changes preserve the calendar DOM/scroll position. There are no session objects, scope-keyed caches, or persisted suggestions.
 
-CalendarTimeline                       one vertical scroller, shared grid tracks
-├─ CalendarHeaderRow                    one sticky row, column subgrid
-│  ├─ CalendarHeaderCell                built-in time-axis spacer
-│  ├─ CalendarHeaderCell
-│  │  └─ CalendarDayHeader
-│  └─ CalendarHeaderCell                hidden on unsupported hosts
-│     └─ WorkSuggestionsControls        Generate / Cancel
-└─ CalendarTimeGrid                     column subgrid
-   ├─ time axis                         labels from the active time scale
-   ├─ CalendarLane                      completed entries
-   │  ├─ CalendarClockChangeOverlay
-   │  ├─ CalendarTimeEntriesLane
-   │  │  └─ CalendarEntry × visible entry (recorded variant)
-   │  └─ CalendarNowIndicator            overlay on today's date
-   └─ CalendarLane                      hidden on unsupported hosts
-      └─ WorkSuggestionsLane
-         └─ CalendarEntry × suggestion (suggested variant)
-```
+## Time-scale vocabulary
 
-`CalendarTimeline` derives one ordered lane description from the selection and host's Work Suggestions support. Each lane produces its header cell, body, and grid track together. Entry and suggestion cards keep separate meanings and collision layouts while sharing the same body height and time origin. Every lane includes a clock-change overlay and now indicator.
-
-## Composition ownership
-
-| Entry point | Responsibility | Inputs |
-| --- | --- | --- |
-| [CalendarTimeline](calendar-timeline.tsx) | Complete timeline: lane order, headers, bodies, and grid tracks | No props; reads selection and host support |
-| [CalendarHeaderRow](calendar-header-row.tsx) | Sticky column subgrid and built-in time-axis spacer | Header `children` |
-| [CalendarTimeGrid](calendar-time-grid.tsx) | Scrollable column subgrid and built-in time axis | Lane `children`; reads selection atom |
-| [CalendarHeaderCell](calendar-header-cell.tsx) | Container for a day heading, controls, or the time-axis spacer | `children` |
-| [CalendarLane](calendar-lane.tsx) | Shared time-grid lines and clock-change overlay for one lane | `day`, `children` |
-| [CalendarDayHeader](calendar-day-header.tsx) | Date heading, with today's date highlighted | `day` |
-| [CalendarTimeEntriesLane](calendar-time-entries-lane.tsx) | Completed Time Entry lane content and cards; opens the editor on selection | `day` |
-| [CalendarNowIndicator](calendar-now-indicator.tsx) | Current-time line across a lane or label on the time axis | `day`, optional `placement` (`lane` or `time-axis`) |
-| [CalendarClockChangeOverlay](calendar-clock-change-overlay.tsx) | Shading and labels for affected wall-time ranges | `day` |
-| [WorkSuggestionsControls](../work-suggestions/work-suggestions-controls.tsx) | Generation actions | No props |
-| [WorkSuggestionsLane](../work-suggestions/work-suggestions-lane.tsx) | Suggestion cards in their own horizontal lane; opens review on selection | No props |
-| [CalendarNavigation](calendar-navigation.tsx) | Moves by one day or one week in the selected display zone | No props; reads/writes atoms |
-
-`CalendarTimeline` owns `CalendarHeaderRow` and `CalendarTimeGrid`; those rows add the time-axis spacer and labels respectively. The remaining calendar anatomy in the table is supporting implementation, not a lane-configuration interface for the page. `CalendarNavigation` is placed independently, outside the timeline. Entries subscribe to their own query atoms. The timeline shows the suggestions header and lane only in day view on supported hosts. Entry and suggestion lanes open the route's editor directly through `timeEntryPanelAtom`. Approving a suggestion creates a Time Entry but does not remove the suggestion from the displayed result.
-
-Controls use [useWorkSuggestionActions()](../work-suggestions/use-work-suggestions.ts) for catalog-backed generation, cancellation, and cleanup; the lane reads the generated list and Project catalog directly. Both access one in-memory atom containing the suggestions and active run ID. There are no session objects, scope-keyed caches, or persistence. Changing host, day range, or zone, switching to week view, or leaving the screen cancels native generation and clears the list. Changing Workspace remounts the Workspace layout and runs the same cleanup. Returning starts empty. Cancelled or superseded runs cannot publish late results. Scope changes preserve the calendar's DOM and scroll position.
-
-`CalendarTimeline` owns the CSS grid tracks, including the built-in time axis. It caps suggestions at 360px or half the available content width, whichever is smaller; entries fill the remaining space.
-
-## Page interface
-
-Calendar composition parts live at this directory's top level, beside their supporting implementation. Suggestion compositions live under `../work-suggestions/`. Each exported component has its own file and styles, with direct imports; there is no public/private directory split.
-
-```tsx
-<CalendarTimeline />
-```
-
-## Supporting implementation
-
-Cards and geometry helpers live beside the calendar compositions. They support those compositions rather than being parts the route composes directly.
-
-- [CalendarEntry](calendar-entry.tsx) owns the native button, interval position, disabled/focus styling, Project labels, and recorded/suggested variants. Its `layoutPieces` prop accepts projected portions of an interval and renders one card and keyboard target per entry. Placement is clipped to the displayed day; labels use the original full interval. Both variants share a right margin; the suggested variant adds a dashed border and review accessible name.
-- [createCalendarEntrySurface](calendar-entry-surface.ts) unions projected pieces into one outlined surface, with stepped edges where occurrence or overlap lanes narrow it. Skipped-hour and collision gaps remain open; labels appear once in the largest piece of a stepped surface. Rectangular entries use ordinary CSS cards without SVG or resize observation; only non-rectangular surfaces need measurement to preserve pixel-sized rounding and spacing. Both share entry content, actions, and visual tokens. Recorded and suggestion lanes retain their queries, editor intent, and privacy scope.
-
-The header's time-axis spacer uses `CalendarHeaderCell`. The grid's time axis does not use `CalendarLane`: it needs labels rather than an interval background.
-
-## Time-scale terminology
-
-**Wall time** is the reading on a local clock, such as 02:30, rather than an exact UTC instant. **Band** is a calendar layout term used here, not a standard time-zone term.
-
-| Term | Meaning in this calendar |
+| Term | Meaning |
 | --- | --- |
-| **Wall-time band** (`CalendarWallTimeBand`) | A half-open range of local clock readings, from `startMinute` up to but not including `endMinute`, measured from local 00:00. The day is partitioned into bands wherever the set of occurrences changes. Bands are not necessarily one hour long. |
-| **Occurrence** (`CalendarWallTimeOccurrence`) | One actual UTC interval corresponding to a band, with its UTC offset. An ordinary band has one occurrence; a skipped band has none; a repeated band has two. |
-| **Offset transition** | The exact instant when a time zone's UTC offset changes. DST is one cause, but not the only one. A transition is an instant, not a band. |
-| **Clock-change band** (`CalendarClockChangeBand`) | View-specific percentage geometry for shading or labeling an affected range. Returned as `scale.clockChangeBands`; distinct from the wall-time bands used to calculate the layout. |
+| **Interval** | Original UTC start/stop pair |
+| **Wall time** | A local clock reading, not a UTC instant |
+| **Wall-time band** (`CalendarWallTimeBand`) | Half-open local-minute range partitioned where the set of occurrences changes; not necessarily hourly |
+| **Occurrence** (`CalendarWallTimeOccurrence`) | Actual UTC interval/offset for a band: none if skipped, one normally, two if repeated |
+| **Offset transition** | Exact instant of an offset change; DST is one cause |
+| **Clock-change band** (`CalendarClockChangeBand`) | View-specific overlay geometry, distinct from the bands used for layout |
+| **Layout piece** (`CalendarIntervalLayoutPiece`) | One projected portion of an interval; `layoutPieces` belongs to one entry, `layoutPiecesByEntryId` is the layout map |
+| **Rectangle / surface / path** | Percentage geometry / joined card shape / serialized SVG shape |
 
-For example, in `Europe/Amsterdam`, a spring transition skips 02:00–03:00: that wall-time band has no occurrences. At the autumn transition, 02:00–03:00 has two occurrences, one at UTC+02:00 and one at UTC+01:00. On an ordinary day, the whole 00:00–24:00 range can be one band with one occurrence.
+For Amsterdam's spring change, 02:00–03:00 has no occurrences; at the autumn change it has two, with UTC+02:00 and UTC+01:00 offsets. An ordinary day can be one 00:00–24:00 band. [getCalendarWallTimeBands](calendar-time-scale.ts) uses [getOffsetTransitions](../../../lib/utils/date-time.ts); developer presets consume the same transition facts rather than interpreting rendered geometry.
 
-`getCalendarWallTimeBands(day)` returns these local ranges and their UTC occurrences, not rendered rectangles. It uses [getOffsetTransitions](../../../lib/utils/date-time.ts) for time-zone facts, shared with the developer clock presets. The scale projects them differently for day and week views: day view omits skipped ranges and stacks repeated occurrences; week view preserves shared wall-clock rows.
+Name functions by operation/result, predicates with `is`/`has`, and numeric coordinates by unit (`topPercent`, `heightPixels`). Use `layoutPieces` rather than ambiguous `segments`. Style names identify anatomy/concept, with meaningful modifiers such as `titleCompact`.
 
-## Shared layout
+## Projection and card geometry
 
-- [calendar-time-scale.ts](calendar-time-scale.ts) exposes `createCalendarScale(day, view)`: one projection for ticks, clock-change backgrounds, instant positions, and interval layout. It computes wall-time bands once per scale. `calendarScaleAtom(day)` shares that projection across consumers; the clock is not a scale dependency. Day scales are chronological; week scales use shared 24-hour rows with a 64px minimum hour height.
-- Layout gives short entries a minimum visual duration of 20 elapsed minutes before splitting and collision calculation. Recorded and suggested entries share this rule; labels, editing, and saving retain their real timestamps. Split pieces can be smaller, and day bounds clip the visual interval. Cards have no independent CSS minimum height, so they do not paint into skipped-time ranges.
-- The scale owns displayed-day visibility before applying visual minimums; recorded and suggestion lanes render only entries with projected layouts.
-- [calendar-lanes.ts](calendar-lanes.ts) describes the ordered recorded-day and optional suggestion lanes. The timeline derives all grid tracks and row content from this list, rather than from separate view-specific layouts.
-- [calendar-interval-layout.ts](calendar-interval-layout.ts) clips intervals to each clock occurrence and returns chronological pieces with numeric percentage positions and overlap lanes. All scale geometry uses the same numeric percentage convention; render styles alone add CSS units. Repeated-hour lanes are reserved even if only one occurrence has entries; overlaps are laid out within each occurrence. Entries and suggestions compute their collisions independently within their own positioned containers.
-- Header and content rows inherit the timeline's column tracks through CSS subgrid; bodies stretch to the same height. When suggestions are unsupported, entries fill the available width. Controls live in the suggestions header; the shared header row keeps both bodies aligned even if the controls wrap.
-- All labels and positions use the supplied day's zone. Day view uses 23, 24, or 25 elapsed hours and continuous entry blocks. Week view keeps 24 wall-clock rows across seven days. Day view stacks repeated occurrences vertically and omits skipped clock ranges. Week bodies shade skipped clock ranges and divide repeated ranges into offset-labeled lanes. Projected pieces join into one card surface without internal borders; the card shows the full elapsed duration once and opens the same entry or suggestion from any occupied piece. See [time-zone guidance](../../../../../../docs/time-zones.md).
-- Headers share one `auto` grid row, so expanding suggestions information changes the shared header height.
+[createCalendarScale(day, view)](calendar-time-scale.ts) computes bands once and owns ticks, overlays, instant positions, visibility, and interval layout. All geometry uses numeric percentages; render styles add CSS units. Per-lane days remain explicit.
+
+- Day view uses a chronological 23/24/25-hour elapsed axis, omits skipped clock ranges, and stacks repeated occurrences vertically. Entries crossing a transition remain continuous. The same projection serves suggestions.
+- Week view keeps shared 24-hour wall-clock rows with a 64px minimum hour height. Skipped ranges are shaded; repeated occurrences reserve separate offset-labeled horizontal lanes even when one has no entries. Overlaps are calculated within each occurrence.
+- [Interval layout](calendar-interval-layout.ts) clips to the displayed day/occurrences and returns chronological pieces. Visibility is decided before visual minimums. A 20-minute elapsed visual minimum is applied before splitting/collision calculation; pieces may be smaller and day bounds still clip them. Actual timestamps/duration remain unchanged, and cards have no independent CSS minimum height that could cover a gap.
+- Entries and suggestions calculate collisions independently. [CalendarEntry](calendar-entry.tsx) renders one native button, joined surface, and keyboard target per interval, with recorded/suggested styling, Project labels, focus/disabled behavior, and a shared right margin. Suggestions add a dashed border and review accessible name. Labels describe the full original interval once.
+- [createCalendarEntrySurface](calendar-entry-surface.ts) joins pieces into a stepped outline while preserving skipped-hour/collision gaps. Labels use the largest piece. Rectangular cards use CSS; only non-rectangular surfaces require SVG and measurement for pixel-sized rounding/spacing.
+
+All pieces retain one entry identity, highlight together, and open the same editor. UTC endpoints own elapsed duration; visual height does not measure it. Query, privacy, and editor intent remain with the recorded/suggestion lane owners.
+
+## Verification
+
+[Clock-change layout tests](../../../../tests/calendar/clock-change-layout.test.ts) exercise projection, visual minimums, day clipping, transition offsets, and shared scale behavior. [Lane tests](../../../../tests/calendar/lanes.test.ts) cover suggestion/day alignment; [surface tests](calendar-entry-surface.test.ts) cover joined outlines. [Developer presets](../../../../tests/developer-tools/clock-presets.test.ts) consume the same transition discovery. These tests do not establish browser interaction or usability. Run `vp run @recount/interface#test` for the existing suite.

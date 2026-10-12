@@ -1,8 +1,8 @@
 # Local work suggestions: model selection and evaluation
 
-**Date:** October 2, 2026; status corrected October 6. **Question:** Can an on-device decision model or conventional language model use local text evidence to propose useful Project/Activity classifications?
+**Date:** October 2, 2026; status corrected October 12. **Question:** Can an on-device decision model or conventional language model use local text evidence to propose useful Project/Activity classifications?
 
-**Status:** Apple Foundation Models was selected for the initial Mac MVP, and an experimental implementation now exists. Comparative accuracy, target-hardware performance, and distribution readiness remain unverified. This note retains model-selection evidence and evaluation proposals, not a pending implementation checklist. Current ownership and behavior live in [the architecture guide](../module-and-runtime-architecture.md#local-work-suggestions) and [desktop guide](../../apps/desktop/README.md#local-work-suggestions-experimental-mac-mvp); terms live in [CONTEXT.md](../../CONTEXT.md).
+**Status:** Apple Foundation Models was selected for the initial Mac MVP, and an experimental implementation now exists. Comparative accuracy, target-hardware performance, and distribution readiness remain unverified. This note retains model-selection evidence and evaluation proposals, not a pending implementation checklist. Current ownership and behavior live in [the architecture guide](../architecture.md#local-work-suggestions) and [desktop guide](../../apps/desktop/README.md#local-work-suggestions-experimental-mac-mvp); terms live in [CONTEXT.md](../../CONTEXT.md).
 
 ## Selected approach and constraints
 
@@ -13,7 +13,7 @@
 - Captured evidence stays on-device. Approval sends only edited Time Entry fields through the existing server workflow; evidence references, captured text, and model outputs do not accompany it. Private Cloud Compute and hosted inference are not fallbacks.
 - The initial evaluation target is a 16 GB Apple Silicon Mac, not a demonstrated supported configuration. macOS/model eligibility and readiness must be checked. Recount remains usable without observation features.
 
-The former phased implementation plan is retired: it described work now implemented and requirements not all fulfilled. In particular, Workspace suggestion isolation, generation-error feedback, post-approval removal, and suggestion draft-switching fixes were explicitly deferred. Progress is exposed by the host capability but not consumed by the UI. Native process lifetime/cancellation, packaging, and inference quality still need real-device verification. These limitations are not resolved by this documentation cleanup.
+Calendar scope cleanup and keyed draft switching are implemented; [the calendar reference](../../packages/interface/src/features/time-tracking/calendar/README.md#suggestions-scope) owns those lifetimes. Generation-error feedback, detailed progress display, and post-approval removal remain incomplete: the host exposes progress, while controls display only generating/cancel state. Native process cancellation, packaging, and inference quality still need real-device verification.
 
 ## Model evidence
 

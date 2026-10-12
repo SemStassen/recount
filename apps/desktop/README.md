@@ -1,16 +1,10 @@
 # Recount Desktop
 
-Read [ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md) for the accepted lifetime and local-ownership decision. This guide maps its current implementation and outstanding distribution work. Shared domain execution follows [the architecture guide](../../docs/module-and-runtime-architecture.md); the desktop recorder is separate from the deferred client command runtime.
+Read [ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md) for the accepted lifetime and local-ownership decision. This guide maps its current implementation and outstanding distribution work. Shared domain execution follows [the architecture guide](../../docs/architecture.md); the desktop recorder is separate from the deferred client command runtime.
 
-`apps/desktop` names the installed desktop product. One workspace package contains two independently running Electron runtimes:
+One package contains two independently running Electron runtimes. [src/main.ts](src/main.ts) selects application mode by default or recorder mode with `--recorder`/macOS login launch. [startApplication](src/application/start.ts) starts the interactive runtime; [loadRecorder](src/load-recorder.ts) registers early listeners, loads the recorder bundle, and calls [startRecorder](src/recorder/start.ts). Importing an entry point alone does not start it.
 
-- `src/main.ts` selects the runtime role: application by default, recorder with `--recorder` or a macOS login launch.
-- The role launcher calls `startApplication()` from `src/application/start.ts` or `loadRecorder()` from `src/load-recorder.ts`. The recorder loader registers early process listeners, loads the separately built `dist/recorder/start.js`, and calls `startRecorder()` from `src/recorder/start.ts`. Importing the runtime entry point alone does not start it.
-- `src/application` owns the interactive application runtime. Its `main/`, `preload/`, and `renderer/` directories make execution context explicit; `bridge/` holds the Electron-free IPC contracts and codecs.
-- `src/recorder` owns capture, local recorded history, and the tray. Its files are organized by responsibility (see below).
-- `src/shared` contains cross-runtime desktop infrastructure and contracts. Runtime-specific code stays in `application` or `recorder`; shared modules do not import either runtime. Shared desktop code may depend on Electron or Node and is distinct from the browser-safe UI interfaces.
-- `src/shared/recorder-connection` owns the Effect RPC definitions, typed authenticated client, and filesystem discovery shared by the runtimes. RPC uses buffered JSON over loopback HTTP; Electron IPC remains the renderer bridge. Discovery is read on each call to reconnect after recorder restarts. The descriptor stays at version 1 during pre-release development; restart the recorder after contract changes.
-- `packages/interface/src/platform/recorded-activity.ts` owns the browser-safe operations, results, and errors required by the UI, exported through `@recount/interface/platform`. Desktop supplies the implementation; its local protocol reuses these schemas directly.
+`src/application` owns the main process, preload, renderer, and Electron-free bridge contracts. `src/recorder` owns capture, history, and tray. `src/shared` owns cross-runtime desktop infrastructure and contracts and imports neither runtime. It may use Electron/Node; [interface platform](../../packages/interface/src/platform) remains browser-safe.
 
 The processes retain separate Electron profiles and singleton locks. Closing, quitting, or crashing the desktop app leaves Screen Capture running. The recorder tray offers **Quit Recount Completely**. Opening the desktop app from the tray starts another process from this same package.
 
@@ -26,32 +20,13 @@ The processes retain separate Electron profiles and singleton locks. Closing, qu
 
 Use these names for runtime responsibilities. “Dashboard” refers to the product UI, including **Open Dashboard** and **Quit Dashboard** menu labels. Electron app/profile identities are **Recount Application** and **Recount Recorder**; the private singleton-message flag is `--quit-application`. The application main process and renderer are separate processes within the application runtime; preload is not a separate process.
 
-Recorder names the background runtime; Recorded Activity names its evidence and the host capability; Work Suggestions names the evidence-to-proposal workflow. The Work Classifier is only the private model-dependent classification step. See [the architecture vocabulary](../../docs/module-and-runtime-architecture.md#host-capabilities).
+Recorder names the background runtime; Recorded Activity names its evidence and the host capability; Work Suggestions names the evidence-to-proposal workflow. The Work Classifier is only the private model-dependent classification step. See [the architecture vocabulary](../../docs/architecture.md#host-capabilities).
 
-The recorder-role flag is defined in `src/shared/process-arguments.ts`, and recorder login registration uses `--recorder`. The quit flag stays private to `src/shared/application-process.ts`, which owns both sending and detection. Capture preferences use `recorder-preferences.json`; discovery uses `recorder.json`. A configured data directory keeps separate `application-profile` and `recorder-profile` directories. No compatibility aliases, old-file fallback, or old settings URL redirect are provided. Stop any previously running desktop processes before using the new runtime identities, then configure capture preferences and Start at Login again. Existing files on disk are not deleted or migrated. Recorded Activity settings live at `settings/recorder`.
+The recorder-role flag is defined in `src/shared/process-arguments.ts`, and recorder login registration uses `--recorder`. The quit flag stays private to `src/shared/application-process.ts`, which owns both sending and detection. Capture preferences use `recorder-preferences.json`; discovery uses `recorder.json`. A configured data directory keeps separate `application-profile` and `recorder-profile` directories. Recorded Activity settings live at `settings/recorder`.
 
-## Recorder structure
+## Recorder lifecycle
 
-```text
-src/recorder/
-  start.ts            Wait for readiness, compose the recorder, and await shutdown
-  composition.ts      Configuration and layer wiring
-  recorder.ts         Capture enablement, power state, recovery decisions, and history access
-  collector.ts        Private owner of the session, exit monitor, and query lifetime
-  preference-store.ts Atomic capture-enabled setting persistence
-  tray.ts             Status presentation, login toggle, and scoped tray controls
-  power-events.ts     Suspend, lock, resume, and unlock handling
-  rpc/
-    server.ts         Authenticated loopback server and discovery file
-    handlers.ts       Request dispatch and caller-facing error translation
-  screenpipe/
-    session.ts        Scoped acquisition of one ready Screenpipe process
-    client.ts         Screenpipe health and activity queries
-```
-
-Tray controls and RPC handlers call `Recorder`; power events suspend capture and re-evaluate local eligibility before resuming. `RecorderPreferenceStore` restores `captureEnabled: boolean` from `recorder-preferences.json`. `composition.ts` configures and connects the runtime. The old enum-shaped setting is not migrated; update an existing development file to `{ "captureEnabled": true }` or `{ "captureEnabled": false }` before starting the recorder.
-
-### Reading the recorder
+[composition.ts](src/recorder/composition.ts) connects `Recorder`, its collector, preference store, power events, tray, and RPC server. Tray/RPC call `Recorder`; preferences persist `captureEnabled` in `recorder-preferences.json`. [Collector](src/recorder/collector.ts) owns the session, exit monitor, and query scope. [Screenpipe session](src/recorder/screenpipe/session.ts) acquires one ready child; [client](src/recorder/screenpipe/client.ts) owns health/history queries.
 
 Start with [recorder.ts](src/recorder/recorder.ts). Its state distinguishes what the user wants (`captureEnabled`) from what the machine is doing (power and collector state). Its workflows share one lock so disable, wake-up, and recovery cannot independently decide to restart capture.
 
@@ -63,32 +38,11 @@ Start with [recorder.ts](src/recorder/recorder.ts). Its state distinguishes what
 
 Each collector session has a scope that owns the child and its queries; closing it terminates the child and cancels outstanding queries. Query results are awaited outside the recorder lock so slow history requests cannot block pause or shutdown.
 
-## Reading the application runtime
+## Application lifecycle and request path
 
-```text
-src/application/
-  start.ts                         Early application listeners and scoped lifecycle startup
-  main/
-    composition.ts                 Native window, recorder connection, and IPC wiring
-    lifecycle.ts                   Ready, open, activate, and quit workflow
-    main-window.ts                 Window creation, focus, navigation, and sender identity
-    register-ipc.ts                Scoped registration and trusted-sender validation
-    recorded-activity/handlers.ts  Recorder forwarding and transport-error translation
-  preload/
-    main.ts                        Expose the narrow window.recount bridge
-    invoke-ipc.ts                  Typed Electron invocation
-  renderer/
-    main.tsx                       Compose the host capability and mount shared UI
-    recorded-activity.ts            Implement the browser-safe UI capability
-    window.d.ts                    Declare window.recount
-  bridge/
-    application-bridge.ts          IPC declarations and inferred preload bridge types
-    ipc-contract.ts               Shared IPC validation and encoding implementation
-```
+[Application composition](src/application/main/composition.ts) wires the window, recorder connection, and IPC. [Lifecycle](src/application/main/lifecycle.ts) owns ready/open/activate/quit; [register-ipc](src/application/main/register-ipc.ts) owns scoped handlers and sender validation. [Preload](src/application/preload/main.ts) exposes the narrow bridge; [renderer composition](src/application/renderer/main.tsx) supplies the host capability to shared UI.
 
-Start with [main/lifecycle.ts](src/application/main/lifecycle.ts) for window lifetime, or [renderer/recorded-activity.ts](src/application/renderer/recorded-activity.ts) for a UI operation. [shared/bootstrap.ts](src/shared/bootstrap.ts) establishes the profile and singleton before readiness. Scope cleanup unregisters IPC handlers and destroys the window before process exit. `MainWindow.openOrFocus` creates one window or restores, shows, and focuses the existing window; callers do not check window existence.
-
-[application/start.ts](src/application/start.ts) and [recorder/start.ts](src/recorder/start.ts) start their respective runtimes in the current process. Application startup is already bundled; [load-recorder.ts](src/load-recorder.ts) keeps recorder bundle loading and early process listeners beside the role launcher, outside the recorder implementation. `launchApplication()` spawns another process. [shared/application-process.ts](src/shared/application-process.ts) owns application launch and quit requests, including the private singleton-message flag. [shared/paths.ts](src/shared/paths.ts) owns data-directory configuration and separate Electron profile paths for both runtimes.
+`launchApplication()` spawns another process. [shared/application-process.ts](src/shared/application-process.ts) owns application launch and quit requests, including the private singleton-message flag. [shared/paths.ts](src/shared/paths.ts) owns data-directory configuration and separate Electron profile paths for both runtimes.
 
 Each native process enters Effect once in [src/main.ts](src/main.ts). [shared/bootstrap.ts](src/shared/bootstrap.ts) establishes the profile and singleton synchronously, and startup registers early listeners before waiting for readiness or loading the recorder bundle. The same root fiber owns the process lifetime and exits only after scope cleanup. Electron callbacks use scoped `FiberSet` runners that capture the process context, and in-flight IPC requests are interrupted during scope cleanup. Configuration, paths, filesystem operations, and child processes use Effect facilities; pure calculations stay ordinary JavaScript. Dashboard launches deliberately unreference their detached children so recorder scope cleanup does not terminate the application.
 
@@ -107,7 +61,7 @@ Shared UI
   → recorder/recorder.ts → recorder/collector.ts → Screenpipe
 ```
 
-For example, `getCaptureStatus` calls `window.recount.recordedActivity.getCaptureStatus()` through the renderer adapter. Preload invokes the channel, the application main process validates the sender and forwards the request, and the recorder produces its status. `captureEnabled` is the saved on/off choice; `captureState` describes local capture readiness, not proof that new observations are arriving. `retryCapture` retries eligible capture without changing that choice, including leaving disabled capture disabled. The application main process owns discovery, authentication, and transport-error translation; the renderer does not connect directly to the recorder.
+For example, `getCaptureStatus` calls `window.recount.recordedActivity.getCaptureStatus()` through the renderer adapter. Preload invokes the channel, the application main process validates the sender and forwards the request, and the recorder produces its status. `captureEnabled` is the saved on/off choice; `captureState` describes local capture readiness, not proof that new observations are arriving. `retryCapture` retries eligible capture without changing that choice, including leaving disabled capture disabled. The application main process owns discovery, authentication, and transport-error translation through [the rediscovering recorder client](src/shared/recorder-connection/client.ts). RPC uses buffered JSON over loopback HTTP and reads discovery on each call after recorder restarts. The renderer does not connect directly to the recorder. Restart the recorder after contract changes.
 
 The Recorded Activity summary interface exposes only product-shaped screen activity summaries: app/window metadata, frame counts, estimated active time, and the requested range. [The native Screenpipe adapter](src/recorder/screenpipe/activity-summary.ts) owns the pinned response decoder and explicit mapping; audio, captured text, memories, guidance, and provider status fields are excluded from summary responses. Unavailable history reports `disabled` or `captureUnavailable`, without exposing collector-specific failure names.
 
@@ -119,7 +73,7 @@ In this codebase, `ipc` names Electron's renderer-to-main transport; `rpc` names
 
 The [window owner](src/application/main/main-window.ts) enables sandboxing/context isolation, disables Node integration, and denies renderer permission requests and checks. Packaged builds ignore the dev-server setting. Main-frame navigation permits only the configured development origin; other navigation is blocked, and pop-ups are denied. Validated HTTP(S)/mailto targets can open externally through [the URL validator](src/application/main/window-security.ts). This is a small navigation policy, not an all-network firewall or full Electron security audit; redirect/subframe, CSP, packaging, and broader IPC security remain separate review concerns. [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security).
 
-Focused behavior tests stay beside their source, including recorder and application main process lifecycle tests with substituted dependencies. Tests of collaboration between real implementations live under `tests/`; the opt-in smoke test exercises the pinned Screenpipe executable. Reusable [test services](tests/services) and the [real recorder RPC harness](tests/harness/recorder-rpc.ts) keep repeated setup scoped and explicit; [test support](../../docs/testing.md) explains their interfaces. See the test placement convention in the root `AGENTS.md`.
+Focused behavior tests stay beside their source, including recorder and application main process lifecycle tests with substituted dependencies. Tests of collaboration between real implementations live under `tests/`; the opt-in smoke test exercises the pinned Screenpipe executable. Reusable [test services](tests/services) and the [real recorder RPC harness](tests/harness/recorder-rpc.ts) keep repeated setup scoped and explicit; [test support](../../docs/guides/testing.md) explains their interfaces. See the test placement convention in the root `AGENTS.md`.
 
 ### Verification limits
 
@@ -137,7 +91,7 @@ Prefer tests of observable behavior through real local implementations over repe
 - `vp run @recount/desktop#dev:recorder` builds and starts only the recorder.
 - `vp run @recount/desktop#start:recorder` starts an already built recorder with `electron . --recorder`.
 - `vp run @recount/desktop#build-screenpipe` builds the approved native snapshot separately.
-- `vp run @recount/desktop#build-work-classifier` builds the optional Apple Work Classifier at `resources/work-classifier/recount-work-classifier`. This is an explicit development prerequisite requiring Xcode with the macOS 26 SDK; ordinary desktop builds do not compile or provision it. Recount still works without it. Rebuild it after the naming migration; the former Work Suggestions helper artifact is not used.
+- `vp run @recount/desktop#build-work-classifier` builds the optional Apple Work Classifier at `resources/work-classifier/recount-work-classifier`. This is an explicit development prerequisite requiring Xcode with the macOS 26 SDK; ordinary desktop builds do not compile or provision it. Recount still works without it.
 - `vp run @recount/desktop#build` builds the renderer in `dist/renderer`, application main process and preload in `dist/electron`, and recorder in `dist/recorder`. The individual build commands are `build:application` and `build:recorder`.
 - `vp run @recount/desktop#test` runs both runtimes' tests; actual capture requires explicit `RUN_SCREENPIPE_SMOKE=1` opt-in.
 
@@ -181,7 +135,7 @@ Preparation uses provisional two-minute capture-gap/sustained-switch thresholds,
 
 The helper is an explicit development build artifact, not a production-packaged/signed integration. On the development 16 GB Apple Silicon Mac, one local day containing 8,508 observations yielded 39 candidates and completed evidence verification/classification in approximately 62 seconds, using a small synthetic catalog. This is feasibility only: the running collector lacked a revision stamp, accuracy was not measured, and peak RAM/battery impact and broad device qualification remain unverified. Clef comparison, learning from corrections, persistence, bulk approval, and background generation remain deferred.
 
-Data lives under Electron's app-data directory in `Recount` (macOS retains the existing Application Support location). `RECOUNT_DESKTOP_DATA_DIR` isolates data and the recorder Electron profile for tests. Windows/Linux installations using the earlier experimental paths must migrate their data explicitly. The recorder and application main process never share a Chromium profile.
+Data lives under Electron's app-data directory in `Recount`. `RECOUNT_DESKTOP_DATA_DIR` isolates data and the recorder Electron profile for tests. The recorder and application main process never share a Chromium profile.
 
 ## Distribution work still required
 
