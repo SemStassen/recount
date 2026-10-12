@@ -5,17 +5,21 @@ import {
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "#modules/workspace";
+import {
+  WorkspaceInvitationRecipientOperations,
+  WorkspaceInvitationRecipientQueries,
+} from "#modules/workspace-invitation";
 import { WorkspaceMemberCreationOperations } from "#modules/workspace-member";
-import { WorkspaceMemberLookupRepositoryLayer } from "#modules/workspace-member/composition";
+import {
+  WorkspaceMemberLookupRepositoryLayer,
+  WorkspaceMemberCreationRepository,
+} from "#modules/workspace-member/composition";
 import {
   WorkspaceCreationRepository,
   WorkspaceLookupRepositoryLayer,
 } from "#modules/workspace/composition";
 
-import { WorkspaceInvitationRecipientOperations } from "./modules/workspace-invitation/workspace-invitation-recipient-operations.ts";
-import { WorkspaceInvitationRecipientQueries } from "./modules/workspace-invitation/workspace-invitation-recipient-queries.ts";
-import { WorkspaceInvitationRecipientRepository } from "./modules/workspace-invitation/workspace-invitation-recipient-repository.ts";
-import { WorkspaceMemberCreationRepository } from "./modules/workspace-member/workspace-member-creation-repository.ts";
+import { WorkspaceInvitationRecipientRepository } from "./modules/workspace-invitation/composition.ts";
 
 const operationsLayer = Layer.mergeAll(
   WorkspaceCreationOperations.layer.pipe(

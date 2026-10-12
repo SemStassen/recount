@@ -4,7 +4,6 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "@recount/protocol/rpc/v1/errors";
 import {
-  CancelWorkspaceInvitationCommand,
   InviteWorkspaceMemberCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
@@ -60,16 +59,10 @@ export const WorkspaceInvitationManagementRpcHandlersLayer =
           const workspaceInvitationManagementOperations =
             yield* WorkspaceInvitationManagementOperations;
 
-          const command =
-            yield* CancelWorkspaceInvitationCommand.makeEffect(payload);
-
           return yield* workspaceInvitationManagementOperations.cancel(
-            command.id
+            payload.id
           );
         },
-        Effect.catchIf(SchemaIssue.isIssue, () =>
-          Effect.fail(new HttpApiError.BadRequest())
-        ),
         Effect.catchTags({
           "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
             Effect.fail(new WorkspaceInvitationNotFoundError()),

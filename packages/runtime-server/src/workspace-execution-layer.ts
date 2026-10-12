@@ -8,30 +8,46 @@ import { Layer } from "effect";
 
 import { ActivityQueries } from "#modules/activity";
 import { ClientQueries } from "#modules/client";
+import {
+  IntegrationOperations,
+  IntegrationQueries,
+} from "#modules/integrations";
 import { ProjectQueries } from "#modules/project";
 import { TimeTrackingQueries } from "#modules/time-tracking";
+import {
+  WorkspaceInvitationManagementOperations,
+  WorkspaceInvitationManagementQueries,
+} from "#modules/workspace-invitation";
 import { WorkspaceMemberQueries } from "#modules/workspace-member";
-import { WorkspaceMemberLookupRepositoryLayer } from "#modules/workspace-member/composition";
-import { WorkspaceLookupRepositoryLayer } from "#modules/workspace/composition";
+import {
+  WorkspaceMemberLookupRepositoryLayer,
+  WorkspaceMemberRepositoryLayer,
+} from "#modules/workspace-member/composition";
+import {
+  WorkspaceLookupRepositoryLayer,
+  WorkspaceRepositoryLayer,
+} from "#modules/workspace/composition";
 
-import { ActivityLookupRepositoryLayer } from "./modules/activity/activity-lookup-repository.ts";
-import { ActivityRepositoryLayer } from "./modules/activity/activity-repository.ts";
-import { ClientLookupRepositoryLayer } from "./modules/client/client-lookup-repository.ts";
-import { ClientRepositoryLayer } from "./modules/client/client-repository.ts";
-import { IntegrationOperations } from "./modules/integrations/integration-operations.ts";
-import { IntegrationQueries } from "./modules/integrations/integration-queries.ts";
-import { IntegrationRepository } from "./modules/integrations/integration-repository.ts";
-import { ProjectIntegrationRepository } from "./modules/integrations/project/project-integration-repository.ts";
-import { LinearApiClient } from "./modules/integrations/providers/linear/linear-api-client.ts";
-import { LinearProvider } from "./modules/integrations/providers/linear/linear-provider.ts";
-import { ProjectLookupRepositoryLayer } from "./modules/project/project-lookup-repository.ts";
-import { ProjectRepositoryLayer } from "./modules/project/project-repository.ts";
-import { TimeEntryRepositoryLayer } from "./modules/time-tracking/time-entry-repository.ts";
-import { WorkspaceInvitationManagementOperations } from "./modules/workspace-invitation/workspace-invitation-management-operations.ts";
-import { WorkspaceInvitationManagementQueries } from "./modules/workspace-invitation/workspace-invitation-management-queries.ts";
-import { WorkspaceInvitationRepository } from "./modules/workspace-invitation/workspace-invitation-repository.ts";
-import { WorkspaceMemberRepositoryLayer } from "./modules/workspace-member/workspace-member-repository.ts";
-import { WorkspaceRepositoryLayer } from "./modules/workspace/workspace-repository.ts";
+import {
+  ActivityLookupRepositoryLayer,
+  ActivityRepositoryLayer,
+} from "./modules/activity/composition.ts";
+import {
+  ClientLookupRepositoryLayer,
+  ClientRepositoryLayer,
+} from "./modules/client/composition.ts";
+import {
+  IntegrationRepository,
+  ProjectIntegrationRepository,
+  LinearApiClient,
+  LinearProvider,
+} from "./modules/integrations/composition.ts";
+import {
+  ProjectLookupRepositoryLayer,
+  ProjectRepositoryLayer,
+} from "./modules/project/composition.ts";
+import { TimeEntryRepositoryLayer } from "./modules/time-tracking/composition.ts";
+import { WorkspaceInvitationRepository } from "./modules/workspace-invitation/composition.ts";
 import { UserExecutionLayer } from "./user-execution-layer.ts";
 
 const repositoriesLayer = Layer.mergeAll(

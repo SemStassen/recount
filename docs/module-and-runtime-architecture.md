@@ -26,7 +26,7 @@ The seam is not a promise of interchangeable persistence guarantees. Each runtim
 
 ### Entry points
 
-Capability `index.ts` files expose the interface for consumers. Where present, `composition.ts` exposes ports, row codecs, and operation Layers needed by runtime assembly. A service token may be reachable from both when another capability requires the same contract that a runtime implements; duplicate exports do not require duplicate services.
+Capability `index.ts` files expose the interface for consumers. Where present, `composition.ts` contains explicit re-exports of ports, row codecs, and service Layers needed by runtime assembly. Dependency wiring stays in execution roots and test setup; a capability does not assemble another capability’s dependencies. A service token may be reachable from both when another capability requires the same contract that a runtime implements; duplicate exports do not require duplicate services.
 
 Within a capability, use relative imports. Across capabilities, use the other capability's public entry point. Runtime adapters and composition roots may use `/composition`. Package exports restrict package-specifier subpaths; they do not mechanically prevent every internal relative/alias import. This is an authoring rule, not a claim that the entire dependency graph is currently enforced by a dedicated linter.
 
@@ -40,7 +40,7 @@ Sharing a schema or operation does not move execution to the client. Workspace u
 
 ## Commands
 
-A Command represents caller intent that crosses a transport boundary or must later run in another runtime. Keep a Command server-only when its operation is server-specific and has no intended shared executor; place it with its server runtime. Current server-only execution does not make an operation server-specific when it belongs at the deferred client/server seam. Protocol handlers materialize payloads with `Command.makeEffect` and adapt the resulting values into operation arguments. System-derived work constructs canonical domain values directly and invokes the same owning operation, without synthetic Commands.
+A Command represents caller intent that crosses a transport boundary or must later run in another runtime. Keep a Command server-only when its operation is server-specific and has no intended shared executor; place it with its server runtime. Current server-only execution does not make an operation server-specific when it belongs at the deferred client/server seam. Protocol handlers materialize Commands with `Command.makeEffect` and adapt their values into operation arguments. Server-only actions may pass decoded canonical inputs directly when a Command would merely repeat the wire schema without defaults. Invitation acceptance and cancellation use the decoded invitation ID; invitation creation retains a Command to generate its ID. System-derived work constructs canonical domain values directly and invokes the same owning operation, without synthetic Commands.
 
 Repository `insert` and `update` methods return the newly persisted entity. Subsequent domain logic uses that returned entity rather than the input snapshot.
 

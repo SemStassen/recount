@@ -11,7 +11,7 @@ Create a Command only for caller intent at a transport boundary or for intent an
 
 Use `decodeUnknown` at untrusted edges, including payloads and persisted rows. Use `.make` for trusted canonical values; a failure is a defect. Use `.makeEffect` to materialize Commands and apply their defaults.
 
-Protocol handlers decode untrusted payloads, then materialize one capability Command with `Command.makeEffect`. Execution entrypoints adapt its values into canonical operation arguments. When a decoded wire value has weaker constraints than the domain, validate the relevant domain field or Patch before materialization. Internal callers invoke operations with canonical values rather than creating synthetic Commands.
+Protocol handlers decode untrusted payloads, then materialize applicable capability Commands with `Command.makeEffect`. A server-only action with already canonical inputs and no defaults may invoke its operation directly; a copying Command adds no reusable intent representation. Commands at the deferred client/server seam remain explicit. Execution entrypoints adapt its values into canonical operation arguments. When a decoded wire value has weaker constraints than the domain, validate the relevant domain field or Patch before materialization. Internal callers invoke operations with canonical values rather than creating synthetic Commands.
 
 Command defaults generate or normalize caller intent once. Decoding an already-materialized Command requires every field and must not resample defaults. Commands contain no trusted identity, role, or Workspace scope supplied by the caller.
 

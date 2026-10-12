@@ -16,17 +16,3 @@ export const InviteWorkspaceMemberCommand = Schema.Struct({
 
 export type InviteWorkspaceMemberCommand =
   typeof InviteWorkspaceMemberCommand.Type;
-
-export const CancelWorkspaceInvitationCommand = Schema.Struct({
-  id: WorkspaceInvitationId,
-});
-
-export type CancelWorkspaceInvitationCommand =
-  typeof CancelWorkspaceInvitationCommand.Type;
-
-export const AcceptWorkspaceInvitationCommand = Schema.Struct({
-  id: WorkspaceInvitationId,
-});
-
-export type AcceptWorkspaceInvitationCommand =
-  typeof AcceptWorkspaceInvitationCommand.Type;
