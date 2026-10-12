@@ -4,7 +4,8 @@ import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Exit, Schema } from "effect";
+import { Cause, Exit, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
 import {
   getSelfWorkspaceMemberQuery,
@@ -14,7 +15,7 @@ import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import {
   useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
+  useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#lib/services/runtime.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
@@ -35,14 +36,22 @@ const UpdateWorkspaceMemberSchema = Schema.Struct({
 });
 
 function RouteComponent() {
-  const member = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  const member = useWorkspaceAtomValue(getSelfWorkspaceMemberQuery);
 
   return (
     <AppPage>
       <AppPageContent width="narrow">
         <SettingsContent title="Profile">
           <SettingsSection title="Details">
-            <UpdateWorkspaceMemberForm member={member} />
+            {AsyncResult.match(member, {
+              onInitial: () => null,
+              onSuccess: ({ value }) => (
+                <UpdateWorkspaceMemberForm member={value} />
+              ),
+              onFailure: ({ cause }) => {
+                throw Cause.squash(cause);
+              },
+            })}
           </SettingsSection>
         </SettingsContent>
       </AppPageContent>
