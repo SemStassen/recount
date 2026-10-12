@@ -1,15 +1,10 @@
 import { Database, workspacesTable } from "@recount/db";
-import { RepositoryError } from "@recount/kernel";
 import { Workspace } from "@recount/modules/workspace";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 interface WorkspaceCreationRepositoryShape {
-  readonly insert: (
-    workspace: Workspace
-  ) => Effect.Effect<Workspace, RepositoryError.Unexpected>;
+  readonly insert: (workspace: Workspace) => Effect.Effect<Workspace>;
 }
 
 export class WorkspaceCreationRepository extends Context.Service<
@@ -36,12 +31,7 @@ export class WorkspaceCreationRepository extends Context.Service<
       return WorkspaceCreationRepository.of({
         insert: Effect.fn("WorkspaceCreationRepository.insert")(
           function* (workspace) {
-            return yield* insertWorkspace(workspace).pipe(
-              mapFindOneErrors({
-                onEmptyResult: (e) =>
-                  new RepositoryError.Unexpected({ cause: e }),
-              })
-            );
+            return yield* insertWorkspace(workspace).pipe(Effect.orDie);
           }
         ),
       });

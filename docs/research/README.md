@@ -4,6 +4,8 @@ Keep research here only for an unresolved product decision, model evaluation, or
 
 | Note | Why retained | Still unresolved |
 | --- | --- | --- |
+| [Error channel policy](error-channel-policy-2026-10-12.md) | Primary-source comparison of typed infrastructure failures, defects, selective retries, and RPC sanitization in Hazel, Maple, and Rat Stack | Which future retry policies and additional recoverable outcomes warrant typed failures |
+| [Ceremony reduction](ceremony-reduction-2026-10-12.md) | Source-backed comparison of RPC error translation, ordinary helpers, schema reuse, and inferred service declarations in Rat Stack and Maple | Which small simplifications remove duplication while preserving explicit runtime contracts and navigation |
 | [Structural growth comparison](structural-growth-comparison-2026-10-12.md) | Source inspection of public interfaces, private decomposition, composition, and structural debt in nine reference repositories | How Recount should contain growing logic without proliferating public services or importing entire frameworks |
 | [Rat Stack assessment](ratstack-assessment.md) | Commit-pinned comparison of domain operations, contracts, Layer composition, execution lifetime, lifecycle modeling, and architecture checks | Which code patterns and enforcement mechanisms improve Recount while preserving its runtime-agnostic core |
 | [Reference architecture comparison](reference-architecture-comparison-2026-10-12.md) | Commit-pinned inspection of all configured references; distinguishes modular cores, substantial Effect execution, and adjacent client/sync/daemon architectures | Which ownership, execution-lifetime, transaction, and delivery mechanisms fit Recount without importing whole frameworks |

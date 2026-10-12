@@ -1,5 +1,5 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
-import { WorkspaceInvitationId, RepositoryError } from "@recount/kernel";
+import { WorkspaceInvitationId } from "@recount/kernel";
 import type { WorkspaceInvitation } from "@recount/modules/workspace-invitation";
 import { WorkspaceInvitationNotFoundError } from "@recount/modules/workspace-invitation";
 import { and, eq } from "drizzle-orm";
@@ -13,13 +13,10 @@ import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 interface WorkspaceInvitationRecipientRepositoryShape {
   readonly getById: (
     id: WorkspaceInvitationId
-  ) => Effect.Effect<
-    WorkspaceInvitation,
-    WorkspaceInvitationNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
   readonly update: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation, RepositoryError.Unexpected>;
+  ) => Effect.Effect<WorkspaceInvitation>;
 }
 
 /** The recipient workflow authorizes admission using the authenticated User snapshot. */
@@ -75,13 +72,7 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
         }
       ),
       update: Effect.fn("WorkspaceInvitationRecipientRepository.update")(
-        (invitation) =>
-          update(invitation).pipe(
-            mapFindOneErrors({
-              onEmptyResult: (cause) =>
-                new RepositoryError.Unexpected({ cause }),
-            })
-          )
+        (invitation) => update(invitation).pipe(Effect.orDie)
       ),
     });
   });

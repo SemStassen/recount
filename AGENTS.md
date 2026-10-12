@@ -37,7 +37,7 @@ Use the [task map](docs/index.md) to find implementation, tests, and guides. Rea
 **Preserve the future client/server seam.** Capability modules stay runtime-agnostic: shared command workflows depend on narrow ports supplied by a runtime. The server is the only executor today. Keep this design ready for a future client runtime; implement prediction, queues, retries, and reconciliation only after [ADR-0003's re-entry decisions](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) are made.
 
 - Dependency direction is `@recount/kernel <- {modules, protocol} <- runtime-server <- backend/web`.
-- `kernel` owns IDs, primitives, actors, and generic repository errors. Capability modules own domain behavior and command-side ports. Runtime-server owns database adapters and operations. Protocol owns browser-safe RPC contracts.
+- `kernel` owns IDs, primitives, actors, and the generic Transaction port. Capability modules own domain behavior and command-side ports. Runtime-server owns database adapters and operations. Protocol owns browser-safe RPC contracts.
 - Keep entities explicit Effect schemas. Use `Patch` for sparse changes; merge it into an entity before validating the complete result.
 - Decode unknown values at edges. Use `.make` for trusted canonical values and `.makeEffect` to materialize Commands.
 - Create Commands for materialized defaults or intent at the shared future-runtime seam. Server-only actions may pass decoded canonical inputs directly when a Command would only copy them. Construct system-derived entities directly.

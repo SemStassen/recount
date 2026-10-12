@@ -35,10 +35,6 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
       ),
       Effect.catchTags({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -61,10 +57,6 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -82,10 +74,6 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
       Effect.catchTags({
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -103,10 +91,6 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
       Effect.catchTags({
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -124,10 +108,6 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
       Effect.catchTags({
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -141,22 +121,14 @@ export const ActivitiesRpcHandlersLayer = ActivityRpcs.toLayer({
       Effect.catchTags({
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/activity/list": withWorkspaceExecution(
-    Effect.fn("Rpc.Activity.list")(
-      function* () {
-        const activityQueries = yield* ActivityQueries;
+    Effect.fn("Rpc.Activity.list")(function* () {
+      const activityQueries = yield* ActivityQueries;
 
-        return yield* activityQueries.list;
-      },
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-      })
-    )
+      return yield* activityQueries.list;
+    })
   ),
 });

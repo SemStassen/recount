@@ -27,8 +27,6 @@ export const WorkspaceInvitationRecipientRpcHandlersLayer =
         Effect.catchTags({
           "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
             Effect.fail(new WorkspaceInvitationNotFoundError()),
-          "repository/Unexpected": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
         })
       )
     ),
@@ -55,10 +53,6 @@ export const WorkspaceInvitationRecipientRpcHandlersLayer =
             ),
           "workspace-invitation/WorkspaceInvitationExpiredError": () =>
             Effect.fail(new WorkspaceInvitationExpiredError()),
-          "repository/Unexpected": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
-          "transaction/TransactionError": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
         })
       )
     ),

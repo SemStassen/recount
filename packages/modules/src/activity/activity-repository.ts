@@ -1,4 +1,3 @@
-import type { RepositoryError } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -6,18 +5,13 @@ import type { ActivityNotFoundError } from "./activity-errors.ts";
 import type { Activity } from "./activity.ts";
 
 interface ActivityRepositoryShape {
-  readonly insert: (
-    activity: Activity
-  ) => Effect.Effect<Activity, RepositoryError.Unexpected>;
+  readonly insert: (activity: Activity) => Effect.Effect<Activity>;
   readonly update: (
     activity: Activity
-  ) => Effect.Effect<
-    Activity,
-    ActivityNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly delete: (
     activity: Activity
-  ) => Effect.Effect<void, ActivityNotFoundError | RepositoryError.Unexpected>;
+  ) => Effect.Effect<void, ActivityNotFoundError>;
 }
 
 export class ActivityRepository extends Context.Service<

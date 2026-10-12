@@ -1,13 +1,12 @@
 import { Database, projectsTable, projectIntegrationsTable } from "@recount/db";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
-import type { RepositoryError } from "@recount/kernel";
 import { ProjectIntegration } from "@recount/modules/integrations";
 import { Project, ProjectNotFoundError } from "@recount/modules/project";
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 const ProjectView = Schema.Struct({
   ...Project.fields,
@@ -23,14 +22,8 @@ type ProjectView = typeof ProjectView.Type;
 interface ProjectQueriesShape {
   readonly getById: (
     id: ProjectId
-  ) => Effect.Effect<
-    ProjectView,
-    ProjectNotFoundError | RepositoryError.Unexpected
-  >;
-  readonly list: Effect.Effect<
-    ReadonlyArray<ProjectView>,
-    RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<ProjectView, ProjectNotFoundError>;
+  readonly list: Effect.Effect<ReadonlyArray<ProjectView>>;
 }
 
 export class ProjectQueries extends Context.Service<
@@ -111,7 +104,7 @@ export class ProjectQueries extends Context.Service<
           );
         }),
         list: listProjects().pipe(
-          mapSqlSchemaErrors,
+          Effect.orDie,
           Effect.withSpan("ProjectQueries.list")
         ),
       });

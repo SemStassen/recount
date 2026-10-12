@@ -1,4 +1,4 @@
-import type { ActivityId, RepositoryError } from "@recount/kernel";
+import type { ActivityId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -8,10 +8,7 @@ import type { Activity } from "./activity.ts";
 interface ActivityLookupRepositoryShape {
   readonly getById: (
     id: ActivityId
-  ) => Effect.Effect<
-    Activity,
-    ActivityNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<Activity, ActivityNotFoundError>;
 }
 
 /**

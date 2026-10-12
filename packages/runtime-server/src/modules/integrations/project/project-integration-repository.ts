@@ -1,20 +1,18 @@
 import { Database, projectIntegrationsTable } from "@recount/db";
-import { RepositoryError, WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import { ProjectIntegration } from "@recount/modules/integrations";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
-
 interface ProjectIntegrationRepositoryShape {
   readonly listByScope: (scope: {
     provider: ProjectIntegration["provider"];
     externalScopeId: ProjectIntegration["externalScopeId"];
-  }) => Effect.Effect<Array<ProjectIntegration>, RepositoryError.Unexpected>;
+  }) => Effect.Effect<Array<ProjectIntegration>>;
   readonly insert: (
     projectIntegration: ProjectIntegration
-  ) => Effect.Effect<ProjectIntegration, RepositoryError.Unexpected>;
+  ) => Effect.Effect<ProjectIntegration>;
 }
 
 /** Private persistence for server-side imports; does not own Project behavior. */
@@ -72,17 +70,14 @@ export class ProjectIntegrationRepository extends Context.Service<
         listByScope: Effect.fn("ProjectIntegrationRepository.listByScope")(
           function* (scope) {
             return yield* listProjectIntegrationsByScope(scope).pipe(
-              mapSqlSchemaErrors
+              Effect.orDie
             );
           }
         ),
         insert: Effect.fn("ProjectIntegrationRepository.insert")(
           function* (projectIntegration) {
             return yield* insertProjectIntegration(projectIntegration).pipe(
-              mapFindOneErrors({
-                onEmptyResult: (cause) =>
-                  new RepositoryError.Unexpected({ cause }),
-              })
+              Effect.orDie
             );
           }
         ),

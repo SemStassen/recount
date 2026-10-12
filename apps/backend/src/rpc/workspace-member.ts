@@ -23,8 +23,6 @@ export const WorkspaceMembersRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       Effect.catchTags({
         "workspace-member/WorkspaceMemberNotFoundError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -46,24 +44,14 @@ export const WorkspaceMembersRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
         "workspace-member/WorkspaceMemberNotFoundError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/workspace-member/list": withWorkspaceExecution(
-    Effect.fn("Rpc.WorkspaceMember.list")(
-      function* () {
-        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+    Effect.fn("Rpc.WorkspaceMember.list")(function* () {
+      const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-        return yield* workspaceMemberQueries.list;
-      },
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-      })
-    )
+      return yield* workspaceMemberQueries.list;
+    })
   ),
 });

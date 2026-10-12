@@ -1,16 +1,14 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { RepositoryError, WorkspaceId } from "@recount/kernel";
+import { WorkspaceId } from "@recount/kernel";
 import { WorkspaceMember } from "@recount/modules/workspace-member";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
-
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 interface WorkspaceMemberCreationRepositoryShape {
   readonly insert: (params: {
     workspaceId: WorkspaceId;
     workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember, RepositoryError.Unexpected>;
+  }) => Effect.Effect<WorkspaceMember>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<
@@ -43,12 +41,7 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
       return WorkspaceMemberCreationRepository.of({
         insert: Effect.fn("WorkspaceMemberCreationRepository.insert")(
           function* (params) {
-            return yield* insertWorkspaceMember(params).pipe(
-              mapFindOneErrors({
-                onEmptyResult: (e) =>
-                  new RepositoryError.Unexpected({ cause: e }),
-              })
-            );
+            return yield* insertWorkspaceMember(params).pipe(Effect.orDie);
           }
         ),
       });

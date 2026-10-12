@@ -265,7 +265,9 @@ describe("local interval to suggestions", () => {
             ],
             () =>
               Effect.die(
-                "Conflicting focused contexts must not reach inference"
+                new Error(
+                  "Conflicting focused contexts must not reach inference"
+                )
               )
           );
 

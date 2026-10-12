@@ -1,10 +1,5 @@
 import { generateUUID, WorkspaceMemberId } from "@recount/kernel";
-import type {
-  UserId,
-  WorkspaceId,
-  WorkspaceRole,
-  RepositoryError,
-} from "@recount/kernel";
+import type { UserId, WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import {
   WorkspaceMember,
   WorkspaceMemberUsername,
@@ -20,7 +15,7 @@ interface WorkspaceMemberCreationOperationsShape {
     userId: UserId;
     fullName: string;
     role: WorkspaceRole;
-  }) => Effect.Effect<WorkspaceMember, RepositoryError.Unexpected>;
+  }) => Effect.Effect<WorkspaceMember>;
 }
 
 export class WorkspaceMemberCreationOperations extends Context.Service<

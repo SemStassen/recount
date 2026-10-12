@@ -1,12 +1,6 @@
-import type {
-  ActivityId,
-  ProjectId,
-  TimeEntryId,
-  TransactionError,
-} from "@recount/kernel";
+import type { ActivityId, ProjectId, TimeEntryId } from "@recount/kernel";
 import {
   AuthorizationError,
-  RepositoryError,
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
@@ -47,18 +41,12 @@ import {
 const expectTimer = (timeEntry: TimeEntry) =>
   isTimer(timeEntry)
     ? Effect.succeed(timeEntry)
-    : Effect.fail(
-        new RepositoryError.Unexpected({ cause: "Expected persisted Timer" })
-      );
+    : Effect.die(new Error("Expected persisted Timer"));
 
 const expectCompletedTimeEntry = (timeEntry: TimeEntry) =>
   isCompletedTimeEntry(timeEntry)
     ? Effect.succeed(timeEntry)
-    : Effect.fail(
-        new RepositoryError.Unexpected({
-          cause: "Expected persisted Time Entry",
-        })
-      );
+    : Effect.die(new Error("Expected persisted Time Entry"));
 
 interface TimeTrackingOperationsShape {
   readonly startTimer: (
@@ -69,8 +57,6 @@ interface TimeTrackingOperationsShape {
     | ProjectNotFoundError
     | ActivityNotFoundError
     | ActivityNotAssignableError
-    | RepositoryError.Unexpected
-    | TransactionError
   >;
   readonly stopTimer: (
     timeEntryId: TimeEntryId | undefined,
@@ -82,8 +68,6 @@ interface TimeTrackingOperationsShape {
     | NoActiveTimerError
     | InvalidTimeEntryIntervalError
     | AuthorizationError
-    | RepositoryError.Unexpected
-    | TransactionError
   >;
   readonly createCompletedTimeEntry: (
     input: Pick<
@@ -96,8 +80,6 @@ interface TimeTrackingOperationsShape {
     | ActivityNotFoundError
     | ActivityNotAssignableError
     | ProjectNotFoundError
-    | RepositoryError.Unexpected
-    | TransactionError
   >;
   readonly updateCompletedTimeEntry: (
     timeEntryId: TimeEntryId,
@@ -111,18 +93,10 @@ interface TimeTrackingOperationsShape {
     | ActivityNotAssignableError
     | AuthorizationError
     | ProjectNotFoundError
-    | RepositoryError.Unexpected
-    | TransactionError
   >;
   readonly deleteTimeEntry: (
     timeEntryId: TimeEntryId
-  ) => Effect.Effect<
-    void,
-    | TimeEntryNotFoundError
-    | AuthorizationError
-    | RepositoryError.Unexpected
-    | TransactionError
-  >;
+  ) => Effect.Effect<void, TimeEntryNotFoundError | AuthorizationError>;
 }
 
 export class TimeTrackingOperations extends Context.Service<

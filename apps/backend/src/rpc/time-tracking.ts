@@ -50,10 +50,6 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ActivityNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -82,10 +78,6 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new InvalidTimeEntryIntervalError()),
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -111,10 +103,6 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ProjectNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -149,10 +137,6 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ActivityNotAssignableError()),
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -172,26 +156,16 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new TimeEntryNotFoundError()),
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/time-tracking/get-active-timer": withWorkspaceExecution(
-    Effect.fn("Rpc.TimeTracking.getActiveTimer")(
-      function* () {
-        const timeTrackingQueries = yield* TimeTrackingQueries;
-        const maybeTimer = yield* timeTrackingQueries.getActiveTimer;
+    Effect.fn("Rpc.TimeTracking.getActiveTimer")(function* () {
+      const timeTrackingQueries = yield* TimeTrackingQueries;
+      const maybeTimer = yield* timeTrackingQueries.getActiveTimer;
 
-        return Option.getOrNull(maybeTimer);
-      },
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-      })
-    )
+      return Option.getOrNull(maybeTimer);
+    })
   ),
   "v1/time-tracking/get-time-entry": withWorkspaceExecution(
     Effect.fn("Rpc.TimeTracking.getTimeEntry")(
@@ -203,22 +177,14 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       Effect.catchTags({
         "time-tracking/TimeEntryNotFoundError": () =>
           Effect.fail(new TimeEntryNotFoundError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/time-tracking/list-time-entries": withWorkspaceExecution(
-    Effect.fn("Rpc.TimeTracking.listTimeEntries")(
-      function* () {
-        const timeTrackingQueries = yield* TimeTrackingQueries;
+    Effect.fn("Rpc.TimeTracking.listTimeEntries")(function* () {
+      const timeTrackingQueries = yield* TimeTrackingQueries;
 
-        return yield* timeTrackingQueries.listTimeEntries;
-      },
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-      })
-    )
+      return yield* timeTrackingQueries.listTimeEntries;
+    })
   ),
 });

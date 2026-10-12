@@ -1,8 +1,4 @@
-import type {
-  IntegrationId,
-  RepositoryError,
-  TransactionError,
-} from "@recount/kernel";
+import type { IntegrationId } from "@recount/kernel";
 import { generateUUID, ProjectId, Transaction } from "@recount/kernel";
 import type { ClientNotFoundError } from "@recount/modules/client";
 import { ProjectIntegration } from "@recount/modules/integrations";
@@ -13,8 +9,6 @@ import {
 } from "@recount/modules/project";
 import type { ClientNotAssignableError } from "@recount/modules/project";
 import { Context, Effect, Layer, Option } from "effect";
-
-import type { EncryptionError } from "#shared/encryption.ts";
 
 import type { IntegrationCredentialsUnreadableError } from "./integration-errors.ts";
 import { IntegrationNotFoundError } from "./integration-errors.ts";
@@ -29,19 +23,10 @@ interface IntegrationOperationsShape {
   createLinearIntegration: (
     integrationId: IntegrationId,
     credentials: LinearCredentials
-  ) => Effect.Effect<
-    Integration,
-    | EncryptionError
-    | ProviderError
-    | RepositoryError.Unexpected
-    | TransactionError
-  >;
+  ) => Effect.Effect<Integration, ProviderError>;
   deleteIntegration: (
     integrationId: IntegrationId
-  ) => Effect.Effect<
-    void,
-    IntegrationNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<void, IntegrationNotFoundError>;
   importProjects: (
     integrationId: IntegrationId
   ) => Effect.Effect<
@@ -51,8 +36,6 @@ interface IntegrationOperationsShape {
     | ProviderError
     | ClientNotFoundError
     | ClientNotAssignableError
-    | RepositoryError.Unexpected
-    | TransactionError
   >;
 }
 

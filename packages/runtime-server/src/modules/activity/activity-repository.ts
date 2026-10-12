@@ -1,5 +1,5 @@
 import { Database, activitiesTable } from "@recount/db";
-import { RepositoryError, WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import { ActivityNotFoundError } from "@recount/modules/activity";
 import {
   ActivityRepository,
@@ -9,7 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 export const ActivityRepositoryLayer = Layer.effect(
   ActivityRepository,
@@ -72,14 +72,7 @@ export const ActivityRepositoryLayer = Layer.effect(
 
     return ActivityRepository.of({
       insert: Effect.fn("ActivityRepository.insert")(function* (activity) {
-        return yield* insertActivity(activity).pipe(
-          mapFindOneErrors({
-            onEmptyResult: (e) =>
-              new RepositoryError.Unexpected({
-                cause: e,
-              }),
-          })
-        );
+        return yield* insertActivity(activity).pipe(Effect.orDie);
       }),
       update: Effect.fn("ActivityRepository.update")(function* (activity) {
         return yield* updateActivity({
@@ -93,7 +86,7 @@ export const ActivityRepositoryLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
-        yield* deleteActivity(activity.id).pipe(mapSqlSchemaErrors);
+        yield* deleteActivity(activity.id).pipe(Effect.orDie);
       }),
     });
   })

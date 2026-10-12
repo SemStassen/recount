@@ -7,16 +7,19 @@ type RecorderShape = Context.Service.Shape<typeof Recorder>;
 
 const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
   Recorder.of({
-    getCaptureStatus: Effect.die("Unexpected Recorder.getCaptureStatus"),
-    retryCapture: Effect.die("Unexpected Recorder.retryCapture"),
-    shutdown: Effect.die("Unexpected Recorder.shutdown"),
+    getCaptureStatus: Effect.die(
+      new Error("Unexpected Recorder.getCaptureStatus")
+    ),
+    retryCapture: Effect.die(new Error("Unexpected Recorder.retryCapture")),
+    shutdown: Effect.die(new Error("Unexpected Recorder.shutdown")),
     setCaptureEnabled: () =>
-      Effect.die("Unexpected Recorder.setCaptureEnabled"),
-    handlePowerEvent: () => Effect.die("Unexpected Recorder.handlePowerEvent"),
+      Effect.die(new Error("Unexpected Recorder.setCaptureEnabled")),
+    handlePowerEvent: () =>
+      Effect.die(new Error("Unexpected Recorder.handlePowerEvent")),
     getRecordedActivitySummary: () =>
-      Effect.die("Unexpected Recorder.getRecordedActivitySummary"),
+      Effect.die(new Error("Unexpected Recorder.getRecordedActivitySummary")),
     getRecordedActivityEvidence: () =>
-      Effect.die("Unexpected Recorder.getRecordedActivityEvidence"),
+      Effect.die(new Error("Unexpected Recorder.getRecordedActivityEvidence")),
     ...overrides,
   });
 

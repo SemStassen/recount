@@ -1,9 +1,4 @@
-import type {
-  RepositoryError,
-  TransactionError,
-  WorkspaceInvitationId,
-  EmailAddress,
-} from "@recount/kernel";
+import type { WorkspaceInvitationId, EmailAddress } from "@recount/kernel";
 import { UserActor, Transaction, WorkspaceActor } from "@recount/kernel";
 import { WorkspaceLookupRepository } from "@recount/modules/workspace";
 import type { WorkspaceInvitationNotFoundError } from "@recount/modules/workspace-invitation";
@@ -24,18 +19,13 @@ interface WorkspaceInvitationManagementOperationsShape {
     email: EmailAddress;
   }) => Effect.Effect<
     WorkspaceInvitation,
-    | WorkspaceInvitationAlreadyMemberError
-    | RepositoryError.Unexpected
-    | TransactionError
+    WorkspaceInvitationAlreadyMemberError
   >;
   readonly cancel: (
     id: WorkspaceInvitationId
   ) => Effect.Effect<
     void,
-    | WorkspaceInvitationNotFoundError
-    | WorkspaceInvitationNotPendingError
-    | RepositoryError.Unexpected
-    | TransactionError
+    WorkspaceInvitationNotFoundError | WorkspaceInvitationNotPendingError
   >;
 }
 

@@ -1,6 +1,6 @@
 import { Database, clientsTable } from "@recount/db";
 import { WorkspaceActor } from "@recount/kernel";
-import type { ClientId, RepositoryError } from "@recount/kernel";
+import type { ClientId } from "@recount/kernel";
 import type { Client } from "@recount/modules/client";
 import { ClientNotFoundError } from "@recount/modules/client";
 import { ClientRow } from "@recount/modules/client/composition";
@@ -8,16 +8,13 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 interface ClientQueriesShape {
   readonly getById: (
     id: ClientId
-  ) => Effect.Effect<Client, ClientNotFoundError | RepositoryError.Unexpected>;
-  readonly list: Effect.Effect<
-    ReadonlyArray<Client>,
-    RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<Client, ClientNotFoundError>;
+  readonly list: Effect.Effect<ReadonlyArray<Client>>;
 }
 
 export class ClientQueries extends Context.Service<
@@ -68,7 +65,7 @@ export class ClientQueries extends Context.Service<
           );
         }),
         list: listClients().pipe(
-          mapSqlSchemaErrors,
+          Effect.orDie,
           Effect.withSpan("ClientQueries.list")
         ),
       });

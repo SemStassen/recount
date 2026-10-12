@@ -1,6 +1,6 @@
 import { Database, activitiesTable } from "@recount/db";
 import { WorkspaceActor } from "@recount/kernel";
-import type { ActivityId, RepositoryError } from "@recount/kernel";
+import type { ActivityId } from "@recount/kernel";
 import type { Activity } from "@recount/modules/activity";
 import { ActivityNotFoundError } from "@recount/modules/activity";
 import { ActivityRow } from "@recount/modules/activity/composition";
@@ -8,19 +8,13 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 interface ActivityQueriesShape {
   readonly getById: (
     id: ActivityId
-  ) => Effect.Effect<
-    Activity,
-    ActivityNotFoundError | RepositoryError.Unexpected
-  >;
-  readonly list: Effect.Effect<
-    ReadonlyArray<Activity>,
-    RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<Activity, ActivityNotFoundError>;
+  readonly list: Effect.Effect<ReadonlyArray<Activity>>;
 }
 
 export class ActivityQueries extends Context.Service<
@@ -72,7 +66,7 @@ export class ActivityQueries extends Context.Service<
           );
         }),
         list: listActivities().pipe(
-          mapSqlSchemaErrors,
+          Effect.orDie,
           Effect.withSpan("ActivityQueries.list")
         ),
       });

@@ -1,4 +1,4 @@
-import type { RepositoryError, WorkspaceId } from "@recount/kernel";
+import type { WorkspaceId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -8,10 +8,7 @@ import type { Workspace } from "./workspace.ts";
 interface WorkspaceLookupRepositoryShape {
   readonly getById: (
     id: WorkspaceId
-  ) => Effect.Effect<
-    Workspace,
-    WorkspaceNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<Workspace, WorkspaceNotFoundError>;
 }
 
 /** Command-side lookup for server workflows that establish their own target authority. */

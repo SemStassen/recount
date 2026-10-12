@@ -1,5 +1,5 @@
 import { PgClient } from "@effect/sql-pg";
-import { Transaction, TransactionError } from "@recount/kernel";
+import { Transaction } from "@recount/kernel";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect";
 import { Context, Layer, Effect, Redacted } from "effect";
@@ -48,9 +48,6 @@ type DrizzleDb = PgEffectDatabase<
   PgDrizzle.EffectPgQueryResultHKT
 >;
 
-const mapTransactionError = <E>(error: E | SqlError.SqlError) =>
-  SqlError.isSqlError(error) ? new TransactionError({ cause: error }) : error;
-
 export const DatabaseTransactionLayer = Layer.effect(
   Transaction,
   Effect.gen(function* () {
@@ -60,7 +57,7 @@ export const DatabaseTransactionLayer = Layer.effect(
       run: (effect) =>
         database.drizzle
           .transaction(() => effect)
-          .pipe(Effect.mapError(mapTransactionError)),
+          .pipe(Effect.catchIf(SqlError.isSqlError, Effect.die)),
     });
   })
 );

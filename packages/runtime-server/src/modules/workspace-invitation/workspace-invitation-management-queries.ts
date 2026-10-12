@@ -1,20 +1,14 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
 import { WorkspaceActor } from "@recount/kernel";
-import type { RepositoryError } from "@recount/kernel";
 import type { WorkspaceInvitation } from "@recount/modules/workspace-invitation";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
-
 import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationManagementQueriesShape {
-  readonly listPending: Effect.Effect<
-    ReadonlyArray<WorkspaceInvitation>,
-    RepositoryError.Unexpected
-  >;
+  readonly listPending: Effect.Effect<ReadonlyArray<WorkspaceInvitation>>;
 }
 
 export class WorkspaceInvitationManagementQueries extends Context.Service<
@@ -45,7 +39,7 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
 
       return WorkspaceInvitationManagementQueries.of({
         listPending: listPending().pipe(
-          mapSqlSchemaErrors,
+          Effect.orDie,
           Effect.withSpan("WorkspaceInvitationManagementQueries.listPending")
         ),
       });

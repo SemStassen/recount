@@ -1,6 +1,5 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import type { RepositoryError } from "@recount/kernel";
 import {
   WorkspaceMember,
   WorkspaceMemberNotFoundError,
@@ -9,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 const WorkspaceMemberView = Schema.Struct({
   ...WorkspaceMember.fields,
@@ -21,14 +20,8 @@ type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 interface WorkspaceMemberQueriesShape {
   readonly getById: (
     id: WorkspaceMemberId
-  ) => Effect.Effect<
-    WorkspaceMemberView,
-    WorkspaceMemberNotFoundError | RepositoryError.Unexpected
-  >;
-  readonly list: Effect.Effect<
-    ReadonlyArray<WorkspaceMemberView>,
-    RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<WorkspaceMemberView, WorkspaceMemberNotFoundError>;
+  readonly list: Effect.Effect<ReadonlyArray<WorkspaceMemberView>>;
 }
 
 export class WorkspaceMemberQueries extends Context.Service<
@@ -92,7 +85,7 @@ export class WorkspaceMemberQueries extends Context.Service<
           );
         }),
         list: listWorkspaceMembers().pipe(
-          mapSqlSchemaErrors,
+          Effect.orDie,
           Effect.withSpan("WorkspaceMemberQueries.list")
         ),
       });

@@ -34,12 +34,6 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
       Effect.catchTags({
         "integrations/ProviderError": () =>
           Effect.fail(new HttpApiError.BadRequest()),
-        EncryptionError: () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -61,8 +55,6 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
               integrationId: error.integrationId,
             })
           ),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -92,24 +84,14 @@ export const IntegrationsRpcHandlersLayer = IntegrationRpcs.toLayer({
           Effect.fail(new HttpApiError.BadRequest()),
         "project/ClientNotAssignableError": () =>
           Effect.fail(new HttpApiError.BadRequest()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/integration/list": withWorkspaceExecution(
-    Effect.fn("Rpc.Integration.list")(
-      function* () {
-        const integrationQueries = yield* IntegrationQueries;
+    Effect.fn("Rpc.Integration.list")(function* () {
+      const integrationQueries = yield* IntegrationQueries;
 
-        return yield* integrationQueries.list;
-      },
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-      })
-    )
+      return yield* integrationQueries.list;
+    })
   ),
 });

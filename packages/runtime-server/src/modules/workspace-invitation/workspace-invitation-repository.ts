@@ -3,7 +3,6 @@ import {
   EmailAddress,
   WorkspaceActor,
   WorkspaceInvitationId,
-  RepositoryError,
 } from "@recount/kernel";
 import type { WorkspaceInvitation } from "@recount/modules/workspace-invitation";
 import { WorkspaceInvitationNotFoundError } from "@recount/modules/workspace-invitation";
@@ -11,29 +10,23 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRepositoryShape {
   readonly getById: (
     id: WorkspaceInvitationId
-  ) => Effect.Effect<
-    WorkspaceInvitation,
-    WorkspaceInvitationNotFoundError | RepositoryError.Unexpected
-  >;
+  ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
   readonly listPending: (params: {
     email: EmailAddress;
-  }) => Effect.Effect<
-    ReadonlyArray<WorkspaceInvitation>,
-    RepositoryError.Unexpected
-  >;
+  }) => Effect.Effect<ReadonlyArray<WorkspaceInvitation>>;
   readonly insert: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation, RepositoryError.Unexpected>;
+  ) => Effect.Effect<WorkspaceInvitation>;
   readonly update: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation, RepositoryError.Unexpected>;
+  ) => Effect.Effect<WorkspaceInvitation>;
 }
 
 export class WorkspaceInvitationRepository extends Context.Service<
@@ -121,19 +114,9 @@ export class WorkspaceInvitationRepository extends Context.Service<
           );
         }
       ),
-      listPending: (params) => listPending(params).pipe(mapSqlSchemaErrors),
-      insert: (invitation) =>
-        insert(invitation).pipe(
-          mapFindOneErrors({
-            onEmptyResult: (cause) => new RepositoryError.Unexpected({ cause }),
-          })
-        ),
-      update: (invitation) =>
-        update(invitation).pipe(
-          mapFindOneErrors({
-            onEmptyResult: (cause) => new RepositoryError.Unexpected({ cause }),
-          })
-        ),
+      listPending: (params) => listPending(params).pipe(Effect.orDie),
+      insert: (invitation) => insert(invitation).pipe(Effect.orDie),
+      update: (invitation) => update(invitation).pipe(Effect.orDie),
     });
   });
 

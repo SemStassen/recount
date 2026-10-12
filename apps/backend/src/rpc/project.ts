@@ -41,10 +41,6 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
           Effect.fail(new ClientNotFoundError()),
         "project/ClientNotAssignableError": () =>
           Effect.fail(new ClientNotAssignableError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -71,10 +67,6 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
           Effect.fail(new ClientNotAssignableError()),
         "project/ProjectNotFoundError": () =>
           Effect.fail(new ProjectNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -92,10 +84,6 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
       Effect.catchTags({
         "project/ProjectNotFoundError": () =>
           Effect.fail(new ProjectNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -109,22 +97,14 @@ export const ProjectsRpcHandlersLayer = ProjectRpcs.toLayer({
       Effect.catchTags({
         "project/ProjectNotFoundError": () =>
           Effect.fail(new ProjectNotFoundError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/project/list": withWorkspaceExecution(
-    Effect.fn("Rpc.Project.list")(
-      function* () {
-        const projectQueries = yield* ProjectQueries;
+    Effect.fn("Rpc.Project.list")(function* () {
+      const projectQueries = yield* ProjectQueries;
 
-        return yield* projectQueries.list;
-      },
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-      })
-    )
+      return yield* projectQueries.list;
+    })
   ),
 });

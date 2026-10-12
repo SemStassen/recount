@@ -7,8 +7,12 @@ export const ErrorBoundaryRpcMiddlewareLayer = Layer.succeed(
   RpcErrorBoundaryMiddleware,
   RpcErrorBoundaryMiddleware.of((effect) =>
     effect.pipe(
-      Effect.catchDefect(() =>
-        Effect.fail(new HttpApiError.InternalServerError())
+      Effect.catchDefect((defect) =>
+        Effect.gen(function* () {
+          yield* Effect.logError("RPC request failed", defect);
+
+          return yield* new HttpApiError.InternalServerError();
+        })
       )
     )
   )

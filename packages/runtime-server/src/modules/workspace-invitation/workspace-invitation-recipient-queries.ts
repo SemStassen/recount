@@ -4,7 +4,6 @@ import {
   workspacesTable,
 } from "@recount/db";
 import { WorkspaceInvitationId } from "@recount/kernel";
-import type { RepositoryError } from "@recount/kernel";
 import { WorkspaceInvitationNotFoundError } from "@recount/modules/workspace-invitation";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -27,7 +26,7 @@ interface WorkspaceInvitationRecipientQueriesShape {
     id: WorkspaceInvitationId
   ) => Effect.Effect<
     WorkspaceInvitationRecipientView,
-    WorkspaceInvitationNotFoundError | RepositoryError.Unexpected
+    WorkspaceInvitationNotFoundError
   >;
 }
 

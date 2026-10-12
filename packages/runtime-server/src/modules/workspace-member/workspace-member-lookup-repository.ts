@@ -8,8 +8,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapSqlSchemaErrors } from "#shared/sql-errors.ts";
-
 export const WorkspaceMemberLookupRepositoryLayer = Layer.effect(
   WorkspaceMemberLookupRepository,
   Effect.gen(function* () {
@@ -61,12 +59,12 @@ export const WorkspaceMemberLookupRepositoryLayer = Layer.effect(
     return WorkspaceMemberLookupRepository.of({
       findByEmail: Effect.fn("WorkspaceMemberLookupRepository.findByEmail")(
         function* (params) {
-          return yield* findByEmail(params).pipe(mapSqlSchemaErrors);
+          return yield* findByEmail(params).pipe(Effect.orDie);
         }
       ),
       findByUser: Effect.fn("WorkspaceMemberLookupRepository.findByUser")(
         function* (params) {
-          return yield* findByUser(params).pipe(mapSqlSchemaErrors);
+          return yield* findByUser(params).pipe(Effect.orDie);
         }
       ),
     });

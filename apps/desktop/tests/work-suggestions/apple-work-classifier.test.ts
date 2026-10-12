@@ -67,7 +67,7 @@ const makeClassifier = Effect.fn("desktop/makeClassifier")(function* (
       assert.ok(ChildProcess.isStandardCommand(command));
 
       if (!ChildProcess.isStandardCommand(command)) {
-        return yield* Effect.die("Expected a standard command");
+        return yield* Effect.die(new Error("Expected a standard command"));
       }
 
       // oxlint-disable-next-line vitest/no-standalone-expect -- This Effect.fn command observer is acquired and executed by the tests below.
@@ -78,7 +78,7 @@ const makeClassifier = Effect.fn("desktop/makeClassifier")(function* (
       const input = command.options.stdin;
 
       if (!Stream.isStream(input)) {
-        return yield* Effect.die("Expected streaming stdin");
+        return yield* Effect.die(new Error("Expected streaming stdin"));
       }
 
       yield* input.pipe(

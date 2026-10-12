@@ -1,5 +1,4 @@
 import { UserActor, Transaction } from "@recount/kernel";
-import type { RepositoryError, TransactionError } from "@recount/kernel";
 import type { Workspace } from "@recount/modules/workspace";
 import { WorkspaceSlugReservedError } from "@recount/modules/workspace";
 import { Context, Effect, Layer } from "effect";
@@ -19,10 +18,7 @@ const reservedWorkspaceSlugs = new Set([
 interface WorkspaceCreationOperationsShape {
   readonly create: (
     workspace: Workspace
-  ) => Effect.Effect<
-    Workspace,
-    WorkspaceSlugReservedError | RepositoryError.Unexpected | TransactionError
-  >;
+  ) => Effect.Effect<Workspace, WorkspaceSlugReservedError>;
 }
 
 export class WorkspaceCreationOperations extends Context.Service<

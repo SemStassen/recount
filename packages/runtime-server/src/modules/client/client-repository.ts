@@ -1,5 +1,5 @@
 import { Database, clientsTable } from "@recount/db";
-import { RepositoryError, WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import { ClientNotFoundError } from "@recount/modules/client";
 import {
   ClientRepository,
@@ -9,7 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors, mapSqlSchemaErrors } from "#shared/sql-errors.ts";
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 export const ClientRepositoryLayer = Layer.effect(
   ClientRepository,
@@ -72,14 +72,7 @@ export const ClientRepositoryLayer = Layer.effect(
 
     return ClientRepository.of({
       insert: Effect.fn("ClientRepository.insert")(function* (client) {
-        return yield* insertClient(client).pipe(
-          mapFindOneErrors({
-            onEmptyResult: (e) =>
-              new RepositoryError.Unexpected({
-                cause: e,
-              }),
-          })
-        );
+        return yield* insertClient(client).pipe(Effect.orDie);
       }),
       update: Effect.fn("ClientRepository.update")(function* (client) {
         return yield* updateClient({
@@ -93,7 +86,7 @@ export const ClientRepositoryLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ClientRepository.delete")(function* (client) {
-        yield* deleteClient(client.id).pipe(mapSqlSchemaErrors);
+        yield* deleteClient(client.id).pipe(Effect.orDie);
       }),
     });
   })

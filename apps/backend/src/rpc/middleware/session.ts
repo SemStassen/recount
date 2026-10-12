@@ -10,38 +10,35 @@ export const SessionRpcMiddlewareLayer = Layer.effect(
     const betterAuth = yield* BetterAuth;
 
     return SessionRpcMiddleware.of(
-      Effect.fn("SessionRpcMiddleware.provideUserActor")(
-        function* (effect, { headers }) {
-          const authenticated = yield* betterAuth.use(
-            async (client) =>
-              await client.api.getSession({
-                headers: new globalThis.Headers(Object.entries(headers)),
-              })
-          );
+      Effect.fn("SessionRpcMiddleware.provideUserActor")(function* (
+        effect,
+        { headers }
+      ) {
+        const authenticated = yield* betterAuth.use(
+          async (client) =>
+            await client.api.getSession({
+              headers: new globalThis.Headers(Object.entries(headers)),
+            })
+        );
 
-          if (authenticated === null) {
-            return yield* new HttpApiError.Unauthorized();
-          }
+        if (authenticated === null) {
+          return yield* new HttpApiError.Unauthorized();
+        }
 
-          const sessionId = SessionId.make(authenticated.session.id);
+        const sessionId = SessionId.make(authenticated.session.id);
 
-          const userId = UserId.make(authenticated.user.id);
+        const userId = UserId.make(authenticated.user.id);
 
-          const actor = UserActor.of({
-            sessionId,
-            userId,
-            fullName: authenticated.user.name,
-            email: EmailAddress.make(authenticated.user.email),
-            emailVerified: authenticated.user.emailVerified,
-          });
+        const actor = UserActor.of({
+          sessionId,
+          userId,
+          fullName: authenticated.user.name,
+          email: EmailAddress.make(authenticated.user.email),
+          emailVerified: authenticated.user.emailVerified,
+        });
 
-          return yield* effect.pipe(Effect.provideService(UserActor, actor));
-        },
-        Effect.catchTags({
-          "auth/BetterAuthError": () =>
-            Effect.fail(new HttpApiError.InternalServerError()),
-        })
-      )
+        return yield* effect.pipe(Effect.provideService(UserActor, actor));
+      })
     );
   })
 );

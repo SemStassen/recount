@@ -28,8 +28,8 @@ class RequestLabel extends Context.Service<RequestLabel, string>()(
 const encryptionLayer = Layer.succeed(
   Encryption,
   Encryption.of({
-    encrypt: () => Effect.die("Client requests must not encrypt"),
-    decrypt: () => Effect.die("Client requests must not decrypt"),
+    encrypt: () => Effect.die(new Error("Client requests must not encrypt")),
+    decrypt: () => Effect.die(new Error("Client requests must not decrypt")),
   })
 );
 

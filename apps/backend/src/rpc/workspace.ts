@@ -41,10 +41,6 @@ export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer({
       Effect.catchTags({
         "workspace/WorkspaceSlugReservedError": () =>
           Effect.fail(new WorkspaceSlugReservedError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
@@ -66,25 +62,16 @@ export const WorkspacesRpcHandlersLayer = WorkspaceRpcs.toLayer({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
         "workspace/WorkspaceNotFoundError": () =>
           Effect.fail(new WorkspaceNotFoundError()),
-        "transaction/TransactionError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
   "v1/workspace/list": withUserExecution(
-    Effect.fn("Rpc.Workspace.list")(
-      () =>
-        Effect.gen(function* () {
-          const user = yield* UserActor;
-          const workspaceQueries = yield* WorkspaceQueries;
+    Effect.fn("Rpc.Workspace.list")(() =>
+      Effect.gen(function* () {
+        const user = yield* UserActor;
+        const workspaceQueries = yield* WorkspaceQueries;
 
-          return yield* workspaceQueries.listForUser(user.userId);
-        }),
-      Effect.catchTags({
-        "repository/Unexpected": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
+        return yield* workspaceQueries.listForUser(user.userId);
       })
     )
   ),
