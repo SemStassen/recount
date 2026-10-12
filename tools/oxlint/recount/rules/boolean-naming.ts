@@ -3,6 +3,30 @@ import type { ESTree } from "vite-plus/lint/plugins";
 
 const booleanName = /^(?:is|has|can|should|will|did|does)[A-Z]/u;
 
+function preservesPropertyName(node: ESTree.Node): boolean {
+  if (node.type !== "Identifier") {
+    return false;
+  }
+
+  const property =
+    node.parent.type === "AssignmentPattern" ? node.parent.parent : node.parent;
+
+  if (
+    property.type !== "Property" ||
+    property.parent.type !== "ObjectPattern"
+  ) {
+    return false;
+  }
+
+  // Destructuring can retain an external API's name, including native props.
+  return (
+    (!property.computed &&
+      property.key.type === "Identifier" &&
+      property.key.name === node.name) ||
+    (property.key.type === "Literal" && property.key.value === node.name)
+  );
+}
+
 const comparisonOperators = new Set([
   "==",
   "!=",
@@ -62,7 +86,11 @@ export const booleanNamingRule = defineRule({
   },
   createOnce(context) {
     function checkName(node: ESTree.Node): void {
-      if (node.type === "Identifier" && !booleanName.test(node.name)) {
+      if (
+        node.type === "Identifier" &&
+        !booleanName.test(node.name) &&
+        !preservesPropertyName(node)
+      ) {
         context.report({
           node,
           messageId: "prefix",
