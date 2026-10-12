@@ -8,6 +8,8 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { formatLocalDate } from "#lib/utils/date-time-format.ts";
 
+import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
+
 const roleLabels = {
   owner: "Owner",
   admin: "Admin",
@@ -48,6 +50,14 @@ const columns = columnHelper.columns([
         <time dateTime={DateTime.formatIso(date)}>{formatLocalDate(date)}</time>
       );
     },
+  }),
+  columnHelper.display({
+    id: "actions",
+    header: "",
+    cell: ({ row }) =>
+      "email" in row.original ? (
+        <WorkspaceInvitationMenu invitation={row.original} />
+      ) : null,
   }),
 ]);
 
@@ -93,7 +103,7 @@ export function WorkspaceMembersTable({
           ) : (
             <table.Content
               label="Workspace members"
-              columns="minmax(0, 1fr) auto auto"
+              columns="minmax(0, 1fr) auto auto auto"
             >
               <table.Header />
               <table.Group label="Active">
