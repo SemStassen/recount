@@ -1,14 +1,20 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
 import { WorkspaceActor } from "@recount/kernel";
-import type { WorkspaceInvitation } from "@recount/modules/workspace-invitation";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
+const WorkspaceInvitationView = Schema.Struct({
+  ...WorkspaceInvitationRow.fields,
+  createdAt: Schema.DateTimeUtcFromDate,
+});
+
+type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
+
 interface WorkspaceInvitationManagementQueriesShape {
-  readonly listPending: Effect.Effect<ReadonlyArray<WorkspaceInvitation>>;
+  readonly listPending: Effect.Effect<ReadonlyArray<WorkspaceInvitationView>>;
 }
 
 export class WorkspaceInvitationManagementQueries extends Context.Service<
@@ -23,7 +29,7 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
 
       const listPending = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: WorkspaceInvitationRow,
+        Result: WorkspaceInvitationView,
         execute: () =>
           database.drizzle
             .select()

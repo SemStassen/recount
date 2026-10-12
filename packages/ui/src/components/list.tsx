@@ -1,5 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import * as stylex from "@stylexjs/stylex";
+import { useId } from "react";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
@@ -65,6 +66,15 @@ const styles = stylex.create({
     textAlign: "start",
     whiteSpace: "nowrap",
   },
+  group: {
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
+    borderBottomWidth: { default: 1, ":last-child": 0 },
+  },
+  groupLabel: {
+    backgroundColor: $color.muted,
+    fontWeight: $fontWeight.medium,
+  },
   span: (colSpan: number) => ({ gridColumnEnd: `span ${colSpan}` }),
 });
 
@@ -109,6 +119,36 @@ export function ListBody({ xstyle, ...props }: ListBodyProps) {
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve table semantics with CSS grid layout.
     <div role="rowgroup" {...props} {...stylex.props(styles.subgrid, xstyle)} />
+  );
+}
+
+type ListGroupProps = ListBodyProps & {
+  label: string;
+  colSpan: number;
+};
+
+export function ListGroup({
+  label,
+  colSpan,
+  children,
+  xstyle,
+  ...props
+}: ListGroupProps) {
+  const labelId = useId();
+
+  return (
+    <ListBody
+      aria-labelledby={labelId}
+      {...props}
+      xstyle={[styles.group, xstyle]}
+    >
+      <ListRow variant="header">
+        <ListCell id={labelId} colSpan={colSpan} xstyle={styles.groupLabel}>
+          {label}
+        </ListCell>
+      </ListRow>
+      {children}
+    </ListBody>
   );
 }
 

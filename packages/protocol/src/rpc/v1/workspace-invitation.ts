@@ -27,7 +27,12 @@ const WorkspaceInvitation = Schema.Struct({
 export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-invitation/list-pending", {
     payload: Schema.Void,
-    success: Schema.Array(WorkspaceInvitation),
+    success: Schema.Array(
+      Schema.Struct({
+        ...WorkspaceInvitation.fields,
+        createdAt: Schema.DateTimeUtc,
+      })
+    ),
     error: HttpApiError.InternalServerError,
   }),
   Rpc.make("v1/workspace-invitation/invite", {

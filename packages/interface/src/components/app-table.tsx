@@ -4,6 +4,7 @@ import {
   List,
   ListBody,
   ListCell,
+  ListGroup,
   ListHead,
   ListHeader,
   ListRow,
@@ -131,6 +132,28 @@ function TableBody({ children, ...props }: TableBodyProps) {
   );
 }
 
+type TableGroupProps = Omit<
+  React.ComponentProps<typeof ListGroup>,
+  "children" | "colSpan"
+> & {
+  /** Called again when sorting changes; read the current row model here. */
+  children: () => React.ReactNode;
+};
+
+function TableGroup({ children, ...props }: TableGroupProps) {
+  const table = useTableContext();
+
+  return (
+    <table.Subscribe source={table.atoms.sorting}>
+      {() => (
+        <ListGroup colSpan={table.getAllLeafColumns().length} {...props}>
+          {children()}
+        </ListGroup>
+      )}
+    </table.Subscribe>
+  );
+}
+
 type TableRowProps<TData extends RowData> = Omit<
   React.ComponentProps<typeof ListRow>,
   "children" | "variant"
@@ -163,6 +186,7 @@ export const { useAppTable, createAppColumnHelper } = createTableHook({
     Content: TableContent,
     Header: TableHeader,
     Body: TableBody,
+    Group: TableGroup,
     Row: TableRow,
   },
 });

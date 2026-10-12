@@ -1,5 +1,7 @@
 import { DateTime } from "effect";
+import { useMemo } from "react";
 
+import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { formatLocalDate } from "#lib/utils/date-time-format.ts";
@@ -10,39 +12,62 @@ const roleLabels = {
   member: "Member",
 };
 
-const columnHelper = createAppColumnHelper<WorkspaceMemberView>();
+type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
+
+const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
 const columns = columnHelper.columns([
-  columnHelper.accessor("username", {
-    header: "Username",
-    sortFn: "text",
-  }),
-  columnHelper.accessor("role", {
+  columnHelper.accessor(
+    (row) => ("username" in row ? row.username : row.email),
+    {
+      id: "name",
+      header: "Name",
+      sortFn: "text",
+    }
+  ),
+  columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
+    id: "role",
     header: "Role",
     sortFn: "text",
-    cell: ({ getValue }) => roleLabels[getValue()],
+    cell: ({ getValue }) => {
+      const role = getValue();
+
+      return role === undefined ? "—" : roleLabels[role];
+    },
   }),
-  columnHelper.accessor((member) => member.createdAt.epochMilliseconds, {
-    id: "joined",
+  columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
+    id: "date",
     header: "Joined",
-    cell: ({ row }) => (
-      <time dateTime={DateTime.formatIso(row.original.createdAt)}>
-        {formatLocalDate(row.original.createdAt)}
-      </time>
-    ),
+    cell: ({ row }) => {
+      const date = row.original.createdAt;
+
+      return (
+        <time dateTime={DateTime.formatIso(date)}>{formatLocalDate(date)}</time>
+      );
+    },
   }),
 ]);
 
 interface WorkspaceMembersTableProps {
   members: ReadonlyArray<WorkspaceMemberView>;
+  invitations: ReadonlyArray<WorkspaceInvitationView>;
 }
 
-export function WorkspaceMembersTable({ members }: WorkspaceMembersTableProps) {
+export function WorkspaceMembersTable({
+  members,
+  invitations,
+}: WorkspaceMembersTableProps) {
+  const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
+    () => [...members, ...invitations],
+    [members, invitations]
+  );
+
   const table = useAppTable(
     {
       columns,
-      data: members,
-      getRowId: (member) => member.id,
+      data,
+      getRowId: (row) =>
+        `${"username" in row ? "member" : "invitation"}:${row.id}`,
     },
     () => null
   );
@@ -54,13 +79,24 @@ export function WorkspaceMembersTable({ members }: WorkspaceMembersTableProps) {
         columns="minmax(0, 1fr) auto auto"
       >
         <table.Header />
-        <table.Body>
+        <table.Group label="Active">
           {() =>
             table
               .getRowModel()
-              .rows.map((row) => <table.Row key={row.id} row={row} />)
+              .rows.filter((row) => "username" in row.original)
+              .map((row) => <table.Row key={row.id} row={row} />)
           }
-        </table.Body>
+        </table.Group>
+        {invitations.length > 0 && (
+          <table.Group label="Invited">
+            {() =>
+              table
+                .getRowModel()
+                .rows.filter((row) => "email" in row.original)
+                .map((row) => <table.Row key={row.id} row={row} />)
+            }
+          </table.Group>
+        )}
       </table.Content>
     </table.AppTable>
   );
