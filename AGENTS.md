@@ -40,7 +40,7 @@ Use the [task map](docs/index.md) to find implementation, tests, and guides. Rea
 - `kernel` owns IDs, primitives, actors, and generic repository errors. Capability modules own domain behavior and command-side ports. Runtime-server owns database adapters and operations. Protocol owns browser-safe RPC contracts.
 - Keep entities explicit Effect schemas. Use `Patch` for sparse changes; merge it into an entity before validating the complete result.
 - Decode unknown values at edges. Use `.make` for trusted canonical values and `.makeEffect` to materialize Commands.
-- Create Commands only for caller intent crossing transport or a shared future-runtime workflow. Construct system-derived entities directly.
+- Create Commands for materialized defaults or intent at the shared future-runtime seam. Server-only actions may pass decoded canonical inputs directly when a Command would only copy them. Construct system-derived entities directly.
 - Repositories are command-side only. Runtime query services own caller-facing reads.
 - Shared interface code must not depend directly on Electron or host APIs. Model host-specific capabilities as narrow browser-safe interfaces supplied by the web or desktop composition root. Capability operations may return environment-free Effects with recovery-relevant tagged errors.
 
@@ -48,7 +48,7 @@ Use the [task map](docs/index.md) to find implementation, tests, and guides. Rea
 
 - Name operation service bindings `<entity>Operations`, such as `workspaceMemberOperations` or `workspaceInvitationOperations`, including management, recipient, and creation variants.
 - Name lookup service bindings `<entity>Lookup`, such as `workspaceLookup` or `workspaceMemberLookup`.
-- Wire concrete service dependencies in runtime composition files and test setup; service Layers expose their requirements.
+- Wire concrete service dependencies in execution roots and test setup; service Layers expose their requirements. Capability `composition.ts` files contain explicit re-exports for assembly, with no dependency wiring.
 - Put distinct services in separately named files matching each service, including management and recipient variants. Keep each service's Shape and implementation together.
 - Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
 - `TimeTracking` / `time-tracking` names the capability. `TimeRecord` / `timeRecords` is the persisted-record naming direction. Current entity and file names still use `TimeEntry` / `time-entry`; use those to navigate existing code and keep any naming migration explicit.

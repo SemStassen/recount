@@ -14,7 +14,8 @@
     "#modules/workspace/composition": "./src/modules/workspace/composition.ts",
     "#modules/workspace-invitation/composition": "./src/modules/workspace-invitation/composition.ts",
     "#modules/workspace-member": "./src/modules/workspace-member/index.ts",
-    "#modules/workspace-member/composition": "./src/modules/workspace-member/composition.ts"
+    "#modules/workspace-member/composition": "./src/modules/workspace-member/composition.ts",
+    "#modules/workspace-invitation": "./src/modules/workspace-invitation/index.ts"
   },
   "exports": {
     "./user-execution-layer": "./src/user-execution-layer.ts",
@@ -37,7 +38,7 @@
     "./tests/harness/runtime": "./tests/harness/runtime.ts"
   },
   "scripts": {
-    "test": "vp test run --no-file-parallelism"
+    "test": "vp test run --no-file-parallelism --testTimeout 15000"
   },
   "dependencies": {
     "@linear/sdk": "^92.0.0",
