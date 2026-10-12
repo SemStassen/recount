@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 
+import { listPendingWorkspaceInvitationsQuery } from "#atoms/workspace-invitations.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -21,6 +22,10 @@ function RouteComponent() {
     AsyncResult.getOrElse(() => [])
   );
 
+  const invitations = useWorkspaceAtomValue(
+    listPendingWorkspaceInvitationsQuery
+  ).pipe(AsyncResult.getOrElse(() => []));
+
   return (
     <AppPage>
       <AppPageContent width="full">
@@ -28,13 +33,16 @@ function RouteComponent() {
           <div>
             <InviteMemberDialog />
           </div>
-          {members.length === 0 ? (
+          {members.length === 0 && invitations.length === 0 ? (
             <AppEmptyState
               title="No workspace members"
               description="This workspace has no members yet."
             />
           ) : (
-            <WorkspaceMembersTable members={members} />
+            <WorkspaceMembersTable
+              members={members}
+              invitations={invitations}
+            />
           )}
         </SettingsContent>
       </AppPageContent>
