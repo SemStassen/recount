@@ -10,6 +10,7 @@ Use this reference for Workspace creation, membership self-updates, and invitati
 | Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/modules/src/workspace/workspace-operations.ts) |
 | Update own username | Workspace Member; target derived from actor | [Shared membership operations](../../packages/modules/src/workspace-member/workspace-member-operations.ts) |
 | Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/modules/workspace-invitation/index.ts), member queries |
+| Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with verified matching email; no existing membership required | Recipient operations via `withUserExecution` |
 
 Operations capture `UserActor` or `WorkspaceActor` during request-bound construction; their methods have no actor requirements. Roles are stored, but role-based restrictions are deferred. Query services perform data access without action policy checks. Workspace-bound repositories and queries retain the verified partition.
@@ -21,6 +22,8 @@ Creation uses user-scoped `WorkspaceCreationOperations` and its insert-only repo
 `WorkspaceMemberOperations.updateSelf` accepts a username Patch and derives membership ID from the actor. It cannot change role, User identity, another membership, or the User's full name. Internal repository/query point reads accept explicit IDs but remain Workspace-scoped; public `get-self` derives the ID from the actor. If membership disappears after authorization, the internal not-found outcome maps to Forbidden. Infrastructure failures map to InternalServerError.
 
 ## Invitation acceptance and replacement
+
+`/invite/<ID>/accept` is public. Its preview exposes the Workspace name, invited email, and invitation status/expiry, but not whether the invited email belongs to an existing User. Anonymous visitors see Sign in, with the invited email prefilled and the invitation URL preserved through authentication. The email-code flow handles existing and new Users alike. Public invitation viewing does not require profile completion. Authentication and profile-completion route guards protect application entry; `/user` sits outside the profile guard so incomplete profiles can reach setup. The acceptance page checks profile completion before invoking acceptance. Profile completion resumes the original URL, but does not automatically accept the invitation. Workspace creation and profile setup are outside the workspace-scoped subtree, so an invitee need not create a workspace first. The preview creates no membership; acceptance remains session-protected and requires the matching verified email.
 
 Browser-safe entities and pure rules are shared; Commands and execution are server-owned. State is `pending`, `accepted`, or `revoked`; expiry is derived from `expiresAt`. Re-inviting revokes the pending offer and creates a fresh seven-day link.
 

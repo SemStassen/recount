@@ -41,7 +41,10 @@ export class Mailer extends Context.Service<Mailer, MailerShape>()(
       sendPasswordResetOtp: (params) =>
         Effect.logInfo("sendPasswordResetOtp", params),
       sendWorkspaceInvitation: (params) =>
-        Effect.logInfo("sendWorkspaceInvitation", params),
+        Effect.logInfo("sendWorkspaceInvitation", {
+          ...params,
+          acceptUrl: `http://localhost:3000/invite/${params.invitationId}/accept`,
+        }),
     })
   );
 }

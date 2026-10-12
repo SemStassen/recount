@@ -5,10 +5,7 @@ import {
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
 } from "@recount/protocol/rpc/v1/errors";
-import {
-  WorkspaceInvitationRecipientOperations,
-  WorkspaceInvitationRecipientQueries,
-} from "@recount/runtime-server/modules/workspace-invitation";
+import { WorkspaceInvitationRecipientOperations } from "@recount/runtime-server/modules/workspace-invitation";
 import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
 
@@ -16,20 +13,6 @@ import { withUserExecution } from "./with-user-execution.ts";
 
 export const WorkspaceInvitationRecipientRpcHandlersLayer =
   WorkspaceInvitationRecipientRpcs.toLayer({
-    "v1/workspace-invitation/get": withUserExecution(
-      Effect.fn("Rpc.WorkspaceInvitation.get")(
-        function* ({ id }) {
-          const workspaceInvitationRecipientQueries =
-            yield* WorkspaceInvitationRecipientQueries;
-
-          return yield* workspaceInvitationRecipientQueries.getById(id);
-        },
-        Effect.catchTags({
-          "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-            Effect.fail(new WorkspaceInvitationNotFoundError()),
-        })
-      )
-    ),
     "v1/workspace-invitation/accept": withUserExecution(
       Effect.fn("Rpc.WorkspaceInvitation.accept")(
         function* (payload) {

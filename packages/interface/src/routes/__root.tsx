@@ -7,6 +7,7 @@ import {
   Outlet,
   createRootRouteWithContext,
 } from "@tanstack/react-router";
+import { Option, Schema } from "effect";
 import { Suspense, lazy } from "react";
 
 import type { authClient } from "#lib/auth/client.ts";
@@ -28,6 +29,15 @@ export const Route = createRootRouteWithContext<{
     error: ReturnType<typeof authClient.useSession>["error"];
   } | null;
 }>()({
+  validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
+    Schema.decodeUnknownOption(
+      Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
+    )(search.redirect).pipe(
+      Option.match({
+        onNone: () => ({}),
+        onSome: (redirect) => ({ redirect }),
+      })
+    ),
   beforeLoad: ({ context: { auth } }) => {
     if (!auth) {
       throw new Error("Auth context cannot be null");

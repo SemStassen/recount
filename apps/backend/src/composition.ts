@@ -2,6 +2,7 @@ import { BetterAuth } from "@recount/auth";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
+import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/modules/workspace-invitation";
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
@@ -18,6 +19,7 @@ import { WorkspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { ProjectsRpcHandlersLayer } from "./rpc/project.ts";
 import { TimeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
 import { WorkspaceInvitationManagementRpcHandlersLayer } from "./rpc/workspace-invitation-management.ts";
+import { WorkspaceInvitationPublicRpcHandlersLayer } from "./rpc/workspace-invitation-public.ts";
 import { WorkspaceInvitationRecipientRpcHandlersLayer } from "./rpc/workspace-invitation-recipient.ts";
 import { WorkspaceMembersRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { WorkspacesRpcHandlersLayer } from "./rpc/workspace.ts";
@@ -36,6 +38,9 @@ const RpcImplementationsLayer = Layer.mergeAll(
   WorkspaceMembersRpcHandlersLayer,
   WorkspaceInvitationManagementRpcHandlersLayer,
   WorkspaceInvitationRecipientRpcHandlersLayer,
+  WorkspaceInvitationPublicRpcHandlersLayer.pipe(
+    Layer.provide(WorkspaceInvitationRecipientQueries.layer)
+  ),
   ErrorBoundaryRpcMiddlewareLayer,
   SessionRpcMiddlewareLayer,
   WorkspaceRpcMiddlewareLayer

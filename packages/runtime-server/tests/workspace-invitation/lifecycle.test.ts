@@ -193,6 +193,40 @@ const membershipsFor = (userId: UserId) =>
   );
 
 it.effect(
+  "invitation previews work without an actor and do not expose account existence",
+  () => {
+    const fixture = setup();
+
+    return Effect.gen(function* () {
+      const existingInvitation = yield* invite(
+        EmailAddress.make(fixture.recipient.email)
+      ).pipe(fixture.asMember(fixture.inviter));
+
+      const newInvitation = yield* invite(
+        EmailAddress.make("new-recipient@example.com")
+      ).pipe(fixture.asMember(fixture.inviter));
+
+      const existingPreview = yield* inspect(existingInvitation.id);
+      const newPreview = yield* inspect(newInvitation.id);
+
+      expect(existingPreview).toMatchObject({
+        id: existingInvitation.id,
+        email: fixture.recipient.email,
+        workspaceName: fixture.workspace.name,
+      });
+      expect(newPreview).toMatchObject({
+        id: newInvitation.id,
+        email: "new-recipient@example.com",
+        workspaceName: fixture.workspace.name,
+      });
+      expect(existingPreview).not.toHaveProperty("userExists");
+      expect(newPreview).not.toHaveProperty("userExists");
+      expect(yield* membershipsFor(fixture.recipient.id)).toStrictEqual([]);
+    }).pipe(Effect.provide(fixture.layer));
+  }
+);
+
+it.effect(
   "sequential replacement and repeated acceptance leave one invitation and one membership",
   () => {
     const fixture = setup();

@@ -6,6 +6,8 @@ import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+import { routes } from "./tsr.routes.ts";
+
 /* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin lacks a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
   const stylexPlugin: PluginOption = stylex({
@@ -25,6 +27,7 @@ const makePlugins = (): Array<PluginOption> => {
       autoCodeSplitting: true,
       addExtensions: true,
       routesDirectory: `${import.meta.dirname}/src/routes`,
+      virtualRouteConfig: routes,
       generatedRouteTree: `${import.meta.dirname}/src/routeTree.gen.ts`,
     }),
     viteReact(),
