@@ -1,6 +1,6 @@
-import type { ClientId, RepositoryError } from "@recount/kernel";
+import type { RepositoryError } from "@recount/kernel";
 import { Context } from "effect";
-import type { Effect, Option } from "effect";
+import type { Effect } from "effect";
 
 import type { ClientNotFoundError } from "./client-errors.ts";
 import type { Client } from "./client.ts";
@@ -15,9 +15,6 @@ interface ClientRepositoryShape {
   readonly delete: (
     client: Client
   ) => Effect.Effect<void, ClientNotFoundError | RepositoryError.Unexpected>;
-  readonly findById: (
-    clientId: ClientId
-  ) => Effect.Effect<Option.Option<Client>, RepositoryError.Unexpected>;
 }
 
 export class ClientRepository extends Context.Service<

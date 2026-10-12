@@ -5,14 +5,14 @@ import type {
   RepositoryError,
   TransactionError,
 } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 
-import { ClientNotFoundError, ClientRepository } from "#client";
+import type { ClientNotFoundError } from "#client";
+import { ClientLookupRepository } from "#client";
 
-import {
-  ClientNotAssignableError,
-  ProjectNotFoundError,
-} from "./project-errors.ts";
+import type { ProjectNotFoundError } from "./project-errors.ts";
+import { ClientNotAssignableError } from "./project-errors.ts";
+import { ProjectLookupRepository } from "./project-lookup-repository.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import { updateProject } from "./project.ts";
 import type { Project, ProjectPatch } from "./project.ts";
@@ -55,20 +55,14 @@ export class ProjectOperations extends Context.Service<
     ProjectOperations,
     Effect.gen(function* () {
       const projectRepo = yield* ProjectRepository;
-      const clientRepo = yield* ClientRepository;
+      const projectLookup = yield* ProjectLookupRepository;
+      const clientLookup = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
       const checkClientAssignment = Effect.fn(
         "ProjectOperations.checkClientAssignment"
       )(function* (clientId: ClientId) {
-        const client = yield* clientRepo.findById(clientId).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.fail(new ClientNotFoundError({ clientId })),
-              onSome: Effect.succeed,
-            })
-          )
-        );
+        const client = yield* clientLookup.getById(clientId);
 
         if (client.archivedAt !== null) {
           return yield* new ClientNotAssignableError({ clientId: client.id });
@@ -93,15 +87,7 @@ export class ProjectOperations extends Context.Service<
           function* (projectId, patch) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const project = yield* projectRepo.findById(projectId).pipe(
-                  Effect.flatMap(
-                    Option.match({
-                      onNone: () =>
-                        Effect.fail(new ProjectNotFoundError({ projectId })),
-                      onSome: Effect.succeed,
-                    })
-                  )
-                );
+                const project = yield* projectLookup.getById(projectId);
 
                 const updated = updateProject(project, patch);
 
@@ -121,15 +107,7 @@ export class ProjectOperations extends Context.Service<
         delete: Effect.fn("ProjectOperations.delete")(function* (projectId) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const project = yield* projectRepo.findById(projectId).pipe(
-                Effect.flatMap(
-                  Option.match({
-                    onNone: () =>
-                      Effect.fail(new ProjectNotFoundError({ projectId })),
-                    onSome: Effect.succeed,
-                  })
-                )
-              );
+              const project = yield* projectLookup.getById(projectId);
 
               yield* projectRepo.delete(project);
 

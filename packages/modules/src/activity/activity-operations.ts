@@ -4,9 +4,10 @@ import type {
   RepositoryError,
   TransactionError,
 } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer } from "effect";
 
-import { ActivityNotFoundError } from "./activity-errors.ts";
+import type { ActivityNotFoundError } from "./activity-errors.ts";
+import { ActivityLookupRepository } from "./activity-lookup-repository.ts";
 import { ActivityRepository } from "./activity-repository.ts";
 import {
   archiveActivity,
@@ -54,18 +55,8 @@ export class ActivityOperations extends Context.Service<
     ActivityOperations,
     Effect.gen(function* () {
       const activityRepo = yield* ActivityRepository;
+      const activityLookup = yield* ActivityLookupRepository;
       const transaction = yield* Transaction;
-
-      const requireActivity = (id: Activity["id"]) =>
-        activityRepo.findById(id).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                Effect.fail(new ActivityNotFoundError({ activityId: id })),
-              onSome: Effect.succeed,
-            })
-          )
-        );
 
       return ActivityOperations.of({
         create: Effect.fn("ActivityOperations.create")(function* (activity) {
@@ -75,7 +66,7 @@ export class ActivityOperations extends Context.Service<
           function* (activityId, patch) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const activity = yield* requireActivity(activityId);
+                const activity = yield* activityLookup.getById(activityId);
 
                 const updated = updateActivity(activity, patch);
 
@@ -88,7 +79,7 @@ export class ActivityOperations extends Context.Service<
           function* (activityId) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const activity = yield* requireActivity(activityId);
+                const activity = yield* activityLookup.getById(activityId);
 
                 const archived = archiveActivity(activity, yield* DateTime.now);
 
@@ -101,7 +92,7 @@ export class ActivityOperations extends Context.Service<
           function* (activityId) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const activity = yield* requireActivity(activityId);
+                const activity = yield* activityLookup.getById(activityId);
 
                 const unarchived = unarchiveActivity(activity);
 
@@ -113,7 +104,7 @@ export class ActivityOperations extends Context.Service<
         delete: Effect.fn("ActivityOperations.delete")(function* (activityId) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const activity = yield* requireActivity(activityId);
+              const activity = yield* activityLookup.getById(activityId);
 
               yield* activityRepo.delete(activity);
 
