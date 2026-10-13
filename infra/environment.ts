@@ -52,7 +52,7 @@ export const resolveDeployment = (
       webDomain: "app.recount.dev",
       clientApiDomain: "client-api.recount.dev",
       webOrigin: "https://app.recount.dev",
-      workersDev: false,
+      workersDev: { enabled: false, previewsEnabled: true },
     } as const;
   }
 

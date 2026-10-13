@@ -11,7 +11,7 @@ describe("deployment stage isolation", () => {
   it("keeps production on its custom domains", () => {
     expect(resolveDeployment("production", false)).toMatchObject({
       stage: "production",
-      workersDev: false,
+      workersDev: { enabled: false, previewsEnabled: true },
       webOrigin: "https://app.recount.dev",
     });
   });
