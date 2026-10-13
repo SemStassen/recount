@@ -37,8 +37,6 @@ const setup = Effect.gen(function* () {
           config,
           "--stage",
           stage,
-          "--profile",
-          "recount-admin",
           "--yes",
         ],
         {
