@@ -199,24 +199,8 @@ require_value() {
   [[ -n "$2" ]] || { warn "$1 is required."; exit 1; }
 }
 
-capture_application_secret() {
-  local environment="$1" key="$2" name="$3" bytes="$4"
-  local generated=false
-  ask_secret "$key" "Paste the existing $environment $name (blank generates one for a new environment):"
-  if [[ -z "${!key}" ]]; then
-    printf -v "$key" '%s' "$(openssl rand -base64 "$bytes")"
-    generated=true
-    note "Generated a new $environment $name. Preserve it in your password manager."
-  fi
-  write_env "$key" "${!key}"
-  if [[ "$generated" == true ]]; then
-    note "Open $ENV_FILE in a private editor and copy $key into your password manager; do not print or share the file."
-    pause "Save this key before uploading it to Cloudflare, then press Enter."
-  fi
-}
-
 banner "Recount release setup"
-note "Values are held in a private temporary file, deleted when this wizard exits. Reruns require your password-manager copies."
+note "Values are held in a private temporary file, deleted when this wizard exits. Keep bootstrap credentials in your password manager; Alchemy preserves generated keys in encrypted remote state."
 note "Save provider tokens in your password manager before pasting them here. Never paste credentials into chat or commit them."
 
 stage "GitHub access and environments"
@@ -237,51 +221,48 @@ for release_environment in production preview; do
 done
 pause "Review the environment settings, then press Enter."
 
-stage "Cloudflare account and deployment token"
+stage "Cloudflare bootstrap access"
 open_url "https://dash.cloudflare.com/"
 step "Select the account containing recount.dev and copy its Account ID."
 ask CLOUDFLARE_ACCOUNT_ID "Cloudflare Account ID:"
 require_value CLOUDFLARE_ACCOUNT_ID "$CLOUDFLARE_ACCOUNT_ID"
 step "Find the account's existing workers.dev subdomain; enter only the label, without .workers.dev. Do not rename it."
+step "Copy recount.dev Zone ID from its Overview page. The CI token will be restricted to this zone."
+ask CLOUDFLARE_ZONE_ID "recount.dev Zone ID:"
+require_value CLOUDFLARE_ZONE_ID "$CLOUDFLARE_ZONE_ID"
+write_env CLOUDFLARE_ZONE_ID "$CLOUDFLARE_ZONE_ID"
 ask CLOUDFLARE_WORKERS_SUBDOMAIN "Workers subdomain label:"
 [[ "$CLOUDFLARE_WORKERS_SUBDOMAIN" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { warn "Invalid subdomain label."; exit 1; }
 open_url "https://alchemy.run/cloudflare/tutorial/part-5/"
 step "Follow the scoped token guidance for Workers, native Previews, Hyperdrive, custom domains and remote state (Durable Objects and Secrets Store)."
 open_url "https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/"
-step "Prefer an account-owned token: Manage account > Account API tokens. Name it recount-github-actions and restrict it to this account and the recount.dev zone."
-step "Grant only the deployment/state permissions above, not token-administration permissions or a Global API key. Verify compatibility in the production plan."
+step "Create a local bootstrap API token in your personal Cloudflare account (semstassen@gmail.com), restricted to this account and the recount.dev zone. Alchemy will create the account-owned recount-github-actions token."
+step "The bootstrap token needs Account API Tokens Write plus the permissions below to create the deployment token and bootstrap state. Keep it local; Alchemy will never upload it to GitHub. OAuth cannot mint tokens; do not use a Global API key."
 step "Account permissions: Workers Scripts Edit/Write, Secrets Store Edit/Write, Hyperdrive Edit/Write. Workers Tail Read is useful for deployment diagnostics."
 step "Zone permissions for recount.dev only: Zone Read and Workers Routes Edit/Write (custom domain attachments)."
-ask_secret CLOUDFLARE_API_TOKEN "Cloudflare API token:"
+ask_secret CLOUDFLARE_API_TOKEN "Local Cloudflare bootstrap API token:"
 require_value CLOUDFLARE_API_TOKEN "$CLOUDFLARE_API_TOKEN"
 write_env CLOUDFLARE_ACCOUNT_ID "$CLOUDFLARE_ACCOUNT_ID"
 write_env CLOUDFLARE_WORKERS_SUBDOMAIN "$CLOUDFLARE_WORKERS_SUBDOMAIN"
 write_env CLOUDFLARE_API_TOKEN "$CLOUDFLARE_API_TOKEN"
-set_var CLOUDFLARE_ACCOUNT_ID "$CLOUDFLARE_ACCOUNT_ID"
-set_var CLOUDFLARE_WORKERS_SUBDOMAIN "$CLOUDFLARE_WORKERS_SUBDOMAIN"
-set_secret CLOUDFLARE_API_TOKEN "$CLOUDFLARE_API_TOKEN"
 
 stage "Neon API key"
 open_url "https://neon.com/docs/manage/api-keys"
 step "Follow Manage API keys in the Neon console. The key must create and delete projects for disposable PR databases."
-step "Prefer an organization API key for an organization dedicated to Recount. A project-scoped key cannot create the future PR projects."
-step "In the organization: Settings > API keys > Create new. Save the full organization key as recount-github-actions in your password manager."
+step "Use your personal Neon account (semstassen@gmail.com). A personal key must be created manually; Alchemy can mint organization keys if you later choose an organization. Project-scoped keys cannot create future PR projects."
+step "Personal account: profile Settings > API keys > Create new. Save the key in your password manager. For an organization, provide a local administrator key; Alchemy creates the separate deployment key."
 step "Copy Organization ID from Settings > General information. For personal projects, use profile Settings > API keys instead."
 ask NEON_ORG_ID "Neon organization ID (blank only for personal projects):"
 write_env NEON_ORG_ID "$NEON_ORG_ID"
-set_var NEON_ORG_ID "$NEON_ORG_ID"
 ask_secret NEON_API_KEY "Neon API key:"
 require_value NEON_API_KEY "$NEON_API_KEY"
 write_env NEON_API_KEY "$NEON_API_KEY"
-set_secret NEON_API_KEY "$NEON_API_KEY"
 
-stage "Independent production and preview application keys"
-warn "If production already exists, paste its existing keys. Generating a replacement encryption key makes stored encrypted data unreadable."
-capture_application_secret production PRODUCTION_BETTER_AUTH_SECRET BETTER_AUTH_SECRET 48
-capture_application_secret production PRODUCTION_ENCRYPTION_KEY ENCRYPTION_KEY 32
-capture_application_secret preview PREVIEW_BETTER_AUTH_SECRET BETTER_AUTH_SECRET 48
-capture_application_secret preview PREVIEW_ENCRYPTION_KEY ENCRYPTION_KEY 32
-pause "Save all four keys in your password manager, then press Enter."
+stage "Automatic application keys"
+say "Alchemy generates independent production and preview authentication and encryption keys once."
+say "It stores them in Cloudflare Secrets Store and preserves the sources in encrypted remote state on reruns."
+say "You do not need to create or paste application keys. Protect and back up Alchemy state; never recreate an existing secrets stage from empty state."
+pause "Press Enter to continue."
 
 stage "Public analytics settings"
 open_url "https://app.posthog.com/"
@@ -292,26 +273,26 @@ require_value VITE_POSTHOG_KEY "$VITE_POSTHOG_KEY"
 require_value VITE_POSTHOG_HOST "$VITE_POSTHOG_HOST"
 write_env VITE_POSTHOG_KEY "$VITE_POSTHOG_KEY"
 write_env VITE_POSTHOG_HOST "$VITE_POSTHOG_HOST"
-set_var VITE_POSTHOG_KEY "$VITE_POSTHOG_KEY"
-set_var VITE_POSTHOG_HOST "$VITE_POSTHOG_HOST"
 
 stage "Bootstrap and verify the first release"
 open_url "https://alchemy.run/state-store/"
-say "Bootstrap Alchemy remote state and store the four application keys in Cloudflare through the dedicated secrets stack."
+say "Alchemy will bootstrap remote state, mint the scoped deployment token, configure GitHub secrets/variables, and generate the four application keys."
 say "Only Cloudflare and Neon provisioning credentials are stored in GitHub. The application keys are bound to Workers at runtime."
 say "Planning may create Alchemy's state Worker, Durable Object, and Secrets Store; these commands do not deploy the application."
-if confirm "Review and provision the Cloudflare application secrets now?"; then
-  export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_WORKERS_SUBDOMAIN CLOUDFLARE_API_TOKEN NEON_API_KEY NEON_ORG_ID
+if confirm "Review and provision CI credentials and Cloudflare application secrets now?"; then
+  export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_ZONE_ID CLOUDFLARE_WORKERS_SUBDOMAIN CLOUDFLARE_API_TOKEN NEON_API_KEY NEON_ORG_ID
   export VITE_POSTHOG_KEY VITE_POSTHOG_HOST
+  # Alchemy's native GitHub provider reads GITHUB_TOKEN. Keep the existing
+  # gh-managed credential in this process only, without printing or persisting it.
+  export GITHUB_TOKEN="$(gh auth token --hostname github.com)"
+  vp run --no-cache ci:plan
+  if confirm "Apply the reviewed CI credential plan?"; then
+    vp run --no-cache ci:provision
+  else
+    SKIPPED+=("CI deployment credentials and variables")
+  fi
   for release_environment in production preview; do
     export ALCHEMY_STAGE="$release_environment"
-    if [[ "$release_environment" == production ]]; then
-      export BETTER_AUTH_SECRET="$PRODUCTION_BETTER_AUTH_SECRET"
-      export ENCRYPTION_KEY="$PRODUCTION_ENCRYPTION_KEY"
-    else
-      export BETTER_AUTH_SECRET="$PREVIEW_BETTER_AUTH_SECRET"
-      export ENCRYPTION_KEY="$PREVIEW_ENCRYPTION_KEY"
-    fi
     vp run --no-cache secrets:plan
     if confirm "Apply the reviewed $release_environment secrets plan?"; then
       vp run --no-cache secrets:deploy
@@ -319,7 +300,7 @@ if confirm "Review and provision the Cloudflare application secrets now?"; then
       SKIPPED+=("Cloudflare $release_environment application secrets")
     fi
   done
-  unset ALCHEMY_STAGE BETTER_AUTH_SECRET ENCRYPTION_KEY
+  unset ALCHEMY_STAGE
   export DEPLOYMENT_SHA="$(git rev-parse HEAD)"
   vp run --no-cache deploy:plan
 else
@@ -330,5 +311,5 @@ say "The first successful main deployment creates the production parents; PR pre
 say "Then open a disposable PR, verify both URLs and login, update it, close it, and verify Cloudflare and Neon cleanup."
 say "Also delete an open PR's source branch to verify reconciliation."
 say "The four environment application secrets and shared account store intentionally survive PR cleanup."
-note "The mode-600 temporary credential file is deleted on exit. Keep durable copies in your password manager, especially production ENCRYPTION_KEY."
+note "The mode-600 temporary credential file is deleted on exit. Keep local bootstrap credentials in your password manager and protect encrypted Alchemy state backups. CI has no token-administration permission."
 finish
