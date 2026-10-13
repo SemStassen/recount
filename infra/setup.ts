@@ -16,7 +16,6 @@ const setup = Effect.gen(function* () {
   );
 
   const stages = [
-    { config: "alchemy.ci.ts", stage: "bootstrap", profile: "admin" },
     { config: "alchemy.secrets.ts", stage: "production", profile: "default" },
     { config: "alchemy.secrets.ts", stage: "preview", profile: "default" },
     { config: "alchemy.run.ts", stage: "production", profile: "default" },
