@@ -13,16 +13,15 @@ The account's `recount.dev` zone and registered `workers.dev` subdomain must alr
 Connect your personal accounts (`semstassen@gmail.com`) through native Alchemy profiles, then run setup:
 
 ```sh
-vp run alchemy profile create recount-admin # once; skip if it already exists
 vp run setup:profile
 vp run setup
 ```
 
-In the native profile flow, connect Cloudflare with a bootstrap API token, GitHub with `gh-cli` (or a suitable personal access token), and Neon with your personal API key. Use your personal Cloudflare account. In the pinned version, API-token profile connection asks for its Account ID once; OAuth discovers accounts automatically but cannot mint CI tokens. Setup reuses the saved Account ID and needs no repeated ID entry. The Cloudflare bootstrap token needs Account API Tokens Write, Workers Scripts Write, Secrets Store Write, Hyperdrive Write, Workers Tail Read, and Zone Read/Workers Routes Write for `recount.dev`; OAuth cannot mint CI tokens. Keep this administrator profile local. Ordinary releases run in GitHub with the scoped deployment token, which has no token-administration permission.
+In the native profile flow, connect Cloudflare with a bootstrap API token, GitHub with `gh-cli` (or a suitable personal access token), and Neon with your personal API key. Use your personal Cloudflare account. In the pinned version, API-token profile connection asks for its Account ID once; OAuth discovers accounts automatically but cannot mint CI tokens. Setup reuses the saved Account ID and needs no repeated ID entry. The Cloudflare bootstrap token needs Account API Tokens Write, Workers Scripts Write, Secrets Store Write, Hyperdrive Write, Workers Tail Read, and Zone Read/Workers Routes Write for `recount.dev`; OAuth cannot mint CI tokens. Alchemy uses its built-in `default` profile, created automatically, or the profile selected with `ALCHEMY_PROFILE`; setup never imposes a project-specific profile name. Keep bootstrap credentials local. Ordinary releases run in GitHub with the scoped deployment token, which has no token-administration permission.
 
 [Setup](../../infra/setup.ts) only sequences native Alchemy deployments. The [CI stack](../../alchemy.ci.ts) discovers the account ID from the profile, resolves the existing `recount.dev` zone by name within that account, reads the existing Workers subdomain through its native provider, manages GitHub environments/credentials/variables, and creates the scoped account-owned deployment token. It does not own or rename the account's zone or subdomain. An account with no registered subdomain must choose one in Cloudflare once; setup fails with a clear message rather than inventing a globally unique account name.
 
-Setup then generates both secrets stages and deploys the first production application, creating the parents needed by PR previews. Each step stops on failure; rerunning reconciles the existing resources and preserves generated keys. Native profile credentials remain in Alchemy's local credential storage; no wizard or temporary environment file is required. Avoid exported provider credentials when using profiles, because Alchemy gives environment credentials precedence.
+Setup then generates both secrets stages and deploys the first production application, creating the parents needed by PR previews. Each step stops on failure; rerunning reconciles the existing resources and preserves generated keys. On another device, clone the repository, install dependencies with Bun, and run the same two commands to connect the same provider accounts. Shared Cloudflare state preserves the existing infrastructure and generated keys. Native profile credentials remain in Alchemy's local credential storage; no wizard, profile-creation command, or temporary environment file is required. Avoid exported provider credentials when using profiles, because Alchemy gives environment credentials precedence.
 
 [Public project settings](../../infra/project-settings.ts) hold the zone name, optional Neon organization ID, and public analytics configuration. The PostHog key intentionally remains `phc_xxx` until the owner creates a project; deployment works, but analytics is not configured. After changing public settings, rerun setup to synchronize GitHub configuration. The application stack uses these public defaults locally; explicit environment settings override them.
 
@@ -50,13 +49,13 @@ No infrastructure was provisioned by adding this setup. A first production deplo
 
 ## Application secrets setup and rotation
 
-Provision CI with `vp run --no-cache ci:plan --profile recount-admin` and `vp run --no-cache ci:provision --profile recount-admin` using the local bootstrap profile. Cloudflare bootstrap access needs Account API Tokens Write in addition to deployment/state permissions; this permission is excluded from the generated CI token. Alchemy supports organization Neon API keys, but the pinned provider cannot create personal keys: personal setup uploads the manually created personal key. The bootstrap Cloudflare token stays local.
+Provision CI with `vp run --no-cache ci:plan` and `vp run --no-cache ci:provision` using the connected local profile. Cloudflare bootstrap access needs Account API Tokens Write in addition to deployment/state permissions; this permission is excluded from the generated CI token. Alchemy supports organization Neon API keys, but the pinned provider cannot create personal keys: personal setup uploads the manually created personal key. The bootstrap Cloudflare token stays local.
 
 Provision both secrets stages before the application stack. Use the connected operator profile to review and apply:
 
 ```sh
-vp run secrets:plan --stage production --profile recount-admin
-vp run secrets:deploy --stage production --profile recount-admin
+vp run secrets:plan --stage production
+vp run secrets:deploy --stage production
 # Repeat with --stage preview.
 ```
 
