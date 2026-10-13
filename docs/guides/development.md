@@ -7,8 +7,7 @@ Run `bun install` first. The install hook patches TypeScript and Vite+'s Oxlint/
 The API runs in Alchemy's local Worker runtime, using the existing Docker PostgreSQL database through a local Hyperdrive binding. Docker and migrations remain outside Alchemy:
 
 ```sh
-docker compose up -d --wait postgres
-vp run @recount/db#db:migrate
+vp run dev:prepare
 vp run dev
 ```
 
@@ -27,6 +26,10 @@ vp run dev:all     # backend, web app, desktop app, and recorder
 ```
 
 Use Bun for packages and `vp` for development and verification. Alchemy, Drizzle, and repository TypeScript scripts explicitly use Vite+-managed Bun; Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
+
+Run `vp run dev:prepare` after pulling new migrations as well as on first setup. It waits for PostgreSQL to be healthy before applying checked-in migrations; it preserves existing data. Then start the app with `vp run dev`. These are separate commands so restarting the app does not repeat database preparation.
+
+The root `.node-version` pins Node.js for Vite+ and all CI jobs; `devEngines.packageManager` pins Bun. When upgrading either runtime, update its pin and the CI Bun version together where applicable, then run `vp run ready`.
 
 ## Editor and compiler
 

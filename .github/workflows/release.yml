@@ -18,6 +18,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Checks can be superseded; deployments keep their separate, non-cancelling locks.
+    concurrency:
+      group: recount-check-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,13 +32,14 @@ jobs:
           bun-version: 1.3.14
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
       - run: bun install --frozen-lockfile
       - run: bun run ready
 
   deploy:
     needs: check
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -69,7 +74,7 @@ jobs:
           bun-version: 1.3.14
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
       - run: bun install --frozen-lockfile
       - id: release
         run: bun --no-env-file run ci:release deploy "$RELEASE_STAGE"
@@ -106,5 +111,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
       - run: bun install --frozen-lockfile
       - run: bun --no-env-file run ci:release cleanup "$RELEASE_STAGE"

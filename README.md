@@ -4,6 +4,7 @@ Recount records work performed by people in shared workspaces. It is pre-release
 
 ```sh
 bun install
+vp run dev:prepare # start local PostgreSQL and apply migrations
 vp run dev    # backend and web
 vp check      # formatting, lint, TypeScript, Effect diagnostics
 vp run ready  # links, static checks, tests, builds
