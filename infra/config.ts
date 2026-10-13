@@ -1,6 +1,6 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
-import { Config, Effect, Layer, Schema } from "effect";
+import { Config, Effect, Schema } from "effect";
 
 // Public project settings. Provider credentials belong in Alchemy profiles.
 export const projectSettings = {
@@ -43,12 +43,6 @@ export const deploymentAccount = Effect.gen(function* () {
 
   return { accountId, orgId };
 });
-
-// Check ownership before the state store can bootstrap or application resources
-// can be planned. Local development uses filesystem state instead.
-export const remoteState = Layer.unwrap(
-  deploymentAccount.pipe(Effect.as(Cloudflare.state()), Effect.orDie)
-).pipe(Layer.provide(Cloudflare.CloudflareApiLive()), Layer.orDie);
 
 export const workerNames = { api: "recount-api", web: "recount-web" };
 
