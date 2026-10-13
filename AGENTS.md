@@ -34,6 +34,8 @@ Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or cop
 
 Use the [task map](docs/README.md) to find implementation, tests, and guides. Read [CONTEXT.md](CONTEXT.md) when working with domain terms. Before changing ownership, Commands, schema construction, ports, queries, transport, execution scope, or host interfaces, read [architecture](docs/architecture.md) and its relevant ADRs.
 
+**Vendor integrations.** Vendor lock-in is acceptable when it simplifies the system. Before building custom infrastructure, check for a dedicated Cloudflare product supported through the pinned Alchemy version, then Alchemy's support for other providers. Keep vendor SDKs and provider-specific integration details at application and infrastructure edges; core domain logic and shared workflows depend on narrow ports. Add portability abstractions only when a concrete requirement justifies them.
+
 **Preserve the future client/server seam.** Capability modules stay runtime-agnostic: shared command workflows depend on narrow ports supplied by a runtime. The server is the only executor today. Keep this design ready for a future client runtime; implement prediction, queues, retries, and reconciliation only after [ADR-0003's re-entry decisions](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) are made.
 
 ## Conventions
