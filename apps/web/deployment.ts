@@ -8,12 +8,21 @@ import * as Output from "alchemy/Output";
 import { Config, Effect, Schema } from "effect";
 
 import { deployment, workerNames } from "../../infra/environment.ts";
+import { projectSettings } from "../../infra/project-settings.ts";
 import { BackendWorker } from "../backend/deployment.ts";
+
+const defaultPosthogConfig = Schema.decodeSync(PostHogConfig)({
+  VITE_POSTHOG_KEY: projectSettings.posthog.key,
+  VITE_POSTHOG_HOST: projectSettings.posthog.host,
+});
 
 export const Web = Effect.gen(function* () {
   const target = yield* deployment;
   const backend = yield* BackendWorker;
-  const posthogConfig = yield* Config.schema(PostHogConfig);
+
+  const posthogConfig = yield* Config.schema(PostHogConfig).pipe(
+    Config.withDefault(defaultPosthogConfig)
+  );
 
   const commit = yield* Config.String("DEPLOYMENT_SHA").pipe(
     Config.withDefault("local")
