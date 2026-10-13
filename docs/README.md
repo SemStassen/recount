@@ -7,6 +7,7 @@ Choose the task below. [Product vocabulary](../CONTEXT.md) defines terms; [archi
 | Task | Owner and entry points | Read for this task |
 | --- | --- | --- |
 | Setup, editor, or local development | [Development setup](guides/development.md), [desktop prerequisites](../apps/desktop/README.md#development-and-builds) | Bun and `vp`, patched compiler, environment-specific presets |
+| Production deployment | [Deployment setup](guides/deployment.md), [Alchemy stack](../alchemy.run.ts) | Production bootstrap, credentials, migration ordering, and health checks |
 | Entities, policy, Commands, or shared writes | [Capability modules](../packages/modules/README.md), [kernel](../packages/kernel/README.md) | [Architecture](architecture.md), [relevant ADR](adr/README.md) |
 | SQL adapters, read models, or external providers | [Server runtime](../packages/runtime-server/README.md) | [Architecture execution](architecture.md#server-execution), [Project import behavior](../packages/runtime-server/README.md#project-imports) |
 | Workspace creation, invitations, or membership | [Workspace access workflows](guides/workspace-access.md), [invitation runtime](../packages/runtime-server/src/modules/workspace-invitation/index.ts) | Authority, admission, atomicity, and delivery limits |

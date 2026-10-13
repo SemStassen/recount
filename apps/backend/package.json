@@ -7,10 +7,9 @@
   },
   "scripts": {
     "test": "vp test run",
-    "dev": "bun --env-file=../../.env.local --env-file=.env.local --watch src/serve.ts"
+    "dev": "vp run -w dev --include @recount/BackendWorker"
   },
   "dependencies": {
-    "@effect/platform-bun": "catalog:effect",
     "@recount/auth": "workspace:*",
     "@recount/db": "workspace:*",
     "@recount/kernel": "workspace:*",

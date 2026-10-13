@@ -1,10 +1,17 @@
-import { BetterAuth } from "@recount/auth";
+import { BetterAuth, BetterAuthConfig } from "@recount/auth";
+import { Database } from "@recount/db";
+import { Mailer } from "@recount/notifications";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/modules/workspace-invitation";
-import { Effect, Layer } from "effect";
-import { HttpRouter, HttpServerResponse } from "effect/http";
+import { Effect, Layer, Path } from "effect";
+import {
+  Etag,
+  HttpMiddleware,
+  HttpRouter,
+  HttpServerResponse,
+} from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
@@ -24,8 +31,27 @@ import { WorkspaceInvitationRecipientRpcHandlersLayer } from "./rpc/workspace-in
 import { WorkspaceMembersRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { WorkspacesRpcHandlersLayer } from "./rpc/workspace.ts";
 
-const HealthRouter = HttpRouter.use((router) =>
-  router.add("GET", "/health", HttpServerResponse.text("OK"))
+const HealthRoutesLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const database = yield* Database;
+
+    return HttpRouter.use((router) =>
+      router.add(
+        "GET",
+        "/health",
+        Effect.gen(function* () {
+          yield* database.drizzle.execute("SELECT 1").pipe(Effect.orDie);
+
+          return yield* HttpServerResponse.json(
+            { status: "ok" },
+            {
+              headers: { "cache-control": "no-store" },
+            }
+          );
+        })
+      )
+    );
+  })
 );
 
 const RpcImplementationsLayer = Layer.mergeAll(
@@ -46,9 +72,7 @@ const RpcImplementationsLayer = Layer.mergeAll(
   WorkspaceRpcMiddlewareLayer
 );
 
-const BackendRpcRoutesLayer = RpcServer.layerHttp<
-  RpcGroup.Rpcs<typeof AppRpcs>
->({
+const RpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
   group: AppRpcs,
   path: "/rpc",
   protocol: "http",
@@ -58,36 +82,53 @@ const BackendRpcRoutesLayer = RpcServer.layerHttp<
 );
 
 const HttpRoutesLayer = Layer.mergeAll(
-  BackendRpcRoutesLayer,
+  RpcRoutesLayer,
   BetterAuthRouterLayer,
-  HealthRouter
-).pipe(
-  Layer.provide(
-    HttpRouter.cors({
-      allowedOrigins: ["http://localhost:3000", "http://localhost:3001"],
-      allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      credentials: true,
-    })
-  )
+  HealthRoutesLayer
 );
 
-const MainLayer = Layer.mergeAll(
+const ApplicationServicesLayer = Layer.mergeAll(
   BackendErrorReporterLayer,
   BetterAuth.layer,
   WorkspaceActorResolver.layer
 );
 
-export const BackendLayer = Layer.mergeAll(
-  HttpRoutesLayer.pipe(
-    Layer.provide(MainLayer),
-    Layer.provide(Encryption.layer)
-  ),
-  HttpRouter.middleware(
-    (request) =>
-      request.pipe(
-        Effect.withErrorReporting,
-        Effect.provide(BackendErrorReporterLayer)
-      ),
-    { global: true }
+const RuntimeServicesLayer = Layer.mergeAll(
+  Encryption.layer,
+  Mailer.layerDev,
+  Etag.layer,
+  Path.layer,
+  Layer.succeed(
+    HttpMiddleware.TracerDisabledWhen,
+    (request) => request.method === "OPTIONS"
   )
 );
+
+const CorsLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const { trustedOrigins } = yield* BetterAuthConfig;
+
+    return HttpRouter.cors({
+      allowedOrigins: [...trustedOrigins],
+      allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      credentials: true,
+    });
+  })
+);
+
+const ErrorReportingMiddlewareLayer = HttpRouter.middleware(
+  (request) =>
+    request.pipe(
+      Effect.withErrorReporting,
+      Effect.provide(BackendErrorReporterLayer)
+    ),
+  { global: true }
+);
+
+export const BackendLayer = Layer.mergeAll(
+  HttpRoutesLayer.pipe(
+    Layer.provide(CorsLayer),
+    Layer.provide(ApplicationServicesLayer)
+  ),
+  ErrorReportingMiddlewareLayer
+).pipe(Layer.provide(RuntimeServicesLayer));

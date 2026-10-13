@@ -4,6 +4,20 @@
 
 Run `bun install` first. The install hook patches TypeScript and Vite+'s Oxlint/type-aware engine with `@effect/tsgo`; keep their pinned versions compatible. Vite+ supplies Oxlint and Oxfmt; Vite/Vitest overrides keep transitive tooling aligned with that release. Desktop retains TypeScript 5 for `openapi-typescript`'s JavaScript compiler API, not for editor checking.
 
+The API runs in Alchemy's local Worker runtime, using the existing Docker PostgreSQL database through a local Hyperdrive binding. Docker and migrations remain outside Alchemy:
+
+```sh
+docker compose up -d --wait postgres
+vp run @recount/db#db:migrate
+vp run dev
+```
+
+Configure `.env.local` with `DATABASE_URL` pointing at the Compose database on `localhost:15432` (credentials and database are declared in `docker-compose.yml`). Local database connections require loopback and use no TLS. The stack's native Alchemy secrets provider loads `.env.local`, `apps/backend/.env.local`, and `apps/web/.env.local` during local development, with process-environment overrides; auth secrets, encryption key, trusted origins, and analytics settings remain explicit. Alchemy supplies the Worker auth URL and the web app's backend URL. Development uses Alchemy's separate dev stage and local filesystem state under `.alchemy/`; it needs no Cloudflare or Neon credentials and does not create Neon resources. Production uses Neon and shared Cloudflare state. The API listens on `http://localhost:8004`, the web app on `http://localhost:3000`, and desktop on `http://localhost:3001`. Dev servers fail if their port is occupied so client URLs and trusted origins stay consistent.
+
+`vp run @recount/backend#dev` starts only the Worker. Docker data persists in the Compose volume; stopping the development server does not stop or reset PostgreSQL. Local Hyperdrive does not reproduce production connection pooling.
+
+For production credentials and remote state bootstrap, see [deployment setup](deployment.md). Switching local development from an earlier remote-state setup starts fresh local resource state; the Docker database volume is independent.
+
 ```sh
 vp check           # formatting, lint rules, TypeScript, and Effect diagnostics
 vp run ready       # check, test, and build
@@ -12,7 +26,7 @@ vp run dev         # backend and web app
 vp run dev:all     # backend, web app, desktop app, and recorder
 ```
 
-Use Bun for packages and `vp` for development and verification. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
+Use Bun for packages and `vp` for development and verification. Alchemy, Drizzle, and repository TypeScript scripts explicitly use Vite+-managed Bun; Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
 
 ## Editor and compiler
 

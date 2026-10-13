@@ -1,14 +1,14 @@
-import { HttpUrlString } from "@recount/kernel";
 import { createEnv } from "@t3-oss/env-core";
-import { Schema } from "effect";
+import { pipe, Record, Schema } from "effect";
+
+import { ClientConfig } from "./client-config.ts";
 
 export const env = createEnv({
   clientPrefix: "VITE_",
-  client: {
-    VITE_BACKEND_URL: Schema.toStandardSchemaV1(HttpUrlString),
-    VITE_POSTHOG_KEY: Schema.toStandardSchemaV1(Schema.NonEmptyString),
-    VITE_POSTHOG_HOST: Schema.toStandardSchemaV1(HttpUrlString),
-  },
+  client: pipe(
+    ClientConfig.fields,
+    Record.map((schema) => Schema.toStandardSchemaV1(schema))
+  ),
   // oxlint-disable-next-line recount/no-direct-env -- Vite supplies browser configuration at build time; this is its validation boundary.
   runtimeEnv: import.meta.env,
   emptyStringAsUndefined: true,

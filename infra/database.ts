@@ -1,38 +1,50 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Neon from "alchemy/Neon";
-import * as Effect from "effect/Effect";
+import { Effect } from "effect";
+
+import { deployment } from "./environment.ts";
+import { localDatabaseOrigin } from "./local-database.ts";
 
 export const Database = Effect.gen(function* () {
-  const isDev = yield* Alchemy.ALCHEMY_DEV;
+  const { alchemyStage } = yield* deployment;
 
   const project = yield* Neon.Project("database", {
-    name: "mason",
+    name: `recount-${alchemyStage}`,
     region: "aws-eu-central-1",
-  });
+  }).pipe(Alchemy.RemovalPolicy.retain());
 
-  const mainBranch = yield* Neon.Branch("database-main-branch", {
+  const branch = yield* Neon.Branch("database-application-branch", {
     project,
-  });
-
-  const devBranch = yield* Neon.Branch("database-dev-branch", {
-    project,
-    parentBranch: mainBranch,
-  });
-
-  const branch = isDev ? devBranch : mainBranch;
+    migrations: {
+      dir: "./packages/db/migrations",
+      table: "__drizzle_migrations__",
+    },
+  }).pipe(Alchemy.RemovalPolicy.retain());
 
   return { project, branch };
 });
 
-export const Hyperdrive = Effect.gen(function* () {
-  const { branch } = yield* Database;
+export const Hyperdrive = Cloudflare.Hyperdrive.Connection(
+  "hyperdrive",
+  Effect.gen(function* () {
+    const target = yield* deployment;
 
-  return yield* Cloudflare.Hyperdrive.Connection("hyperdrive", {
-    origin: branch.origin,
-    dev: branch.origin,
-    caching: {
-      disabled: true,
-    },
-  });
-});
+    if (target.stage === "local") {
+      const origin = yield* localDatabaseOrigin;
+
+      return {
+        origin,
+        dev: origin,
+        caching: { disabled: true },
+      };
+    }
+
+    const { branch } = yield* Database;
+
+    return {
+      origin: branch.origin,
+      caching: { disabled: true },
+    };
+  }).pipe(Effect.orDie)
+);

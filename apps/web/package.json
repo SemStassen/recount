@@ -5,7 +5,8 @@
   "imports": {},
   "exports": {},
   "scripts": {
-    "dev": "vp dev --port 3000"
+    "build": "vp build",
+    "dev": "vp dev --port 3000 --strictPort"
   },
   "dependencies": {
     "@recount/interface": "workspace:*",
@@ -16,6 +17,7 @@
     "@recount/config": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
+    "effect": "catalog:effect",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   }

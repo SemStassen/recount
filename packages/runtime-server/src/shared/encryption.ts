@@ -1,13 +1,9 @@
-import {
-  Config,
-  Context,
-  Effect,
-  Layer,
-  Redacted,
-  Result,
-  Schema,
-} from "effect";
+import { Context, Effect, Layer, Redacted, Result, Schema } from "effect";
 import { Base64 } from "effect/encoding";
+
+import { EncryptionConfig } from "./encryption-config.ts";
+
+export { EncryptionConfig } from "./encryption-config.ts";
 
 const encoder = new TextEncoder();
 
@@ -46,10 +42,7 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
   static readonly layer = Layer.effect(
     Encryption,
     Effect.gen(function* () {
-      const configuredKey = yield* Config.schema(
-        Schema.Redacted(Schema.NonEmptyString),
-        "ENCRYPTION_KEY"
-      );
+      const { key: configuredKey } = yield* EncryptionConfig;
 
       const keyBytes = yield* Effect.fromResult(
         Base64.decode(Redacted.value(configuredKey))
@@ -57,14 +50,14 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
 
       if (Base64.encode(keyBytes) !== Redacted.value(configuredKey)) {
         return yield* Effect.die(
-          new Error("ENCRYPTION_KEY must be canonical base64.")
+          new Error("Encryption key must be canonical base64.")
         );
       }
 
       if (keyBytes.byteLength !== 32) {
         return yield* Effect.die(
           new Error(
-            "ENCRYPTION_KEY must decode to exactly 32 bytes for AES-256-GCM."
+            "Encryption key must decode to exactly 32 bytes for AES-256-GCM."
           )
         );
       }
@@ -160,15 +153,11 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
       });
     }).pipe(
       Effect.catchTags({
-        ConfigError: () =>
-          Effect.die(
-            new Error("ENCRYPTION_KEY must be provided and non-empty.")
-          ),
         // EncodingError includes its input; never retain the configured secret key.
         EncodingError: () =>
-          Effect.die(new Error("ENCRYPTION_KEY must be canonical base64.")),
+          Effect.die(new Error("Encryption key must be canonical base64.")),
         UnknownError: () =>
-          Effect.die(new Error("Failed to import ENCRYPTION_KEY.")),
+          Effect.die(new Error("Failed to import encryption key.")),
       })
     )
   );
