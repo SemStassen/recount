@@ -7,10 +7,10 @@
     "./tests/harness/pglite": "./tests/harness/pglite.ts"
   },
   "scripts": {
-    "db:generate": "bun --env-file=../../.env.local run drizzle-kit generate --config=drizzle-dev.config.ts",
-    "db:migrate": "bun --env-file=../../.env.local run drizzle-kit migrate --config=drizzle-dev.config.ts",
-    "db:pull": "bun --env-file=../../.env.local run drizzle-kit pull --config=drizzle-dev.config.ts",
-    "db:push": "bun --env-file=../../.env.local run drizzle-kit push --config=drizzle-dev.config.ts",
+    "db:generate": "bun --env-file=../../.env.local run --bun drizzle-kit generate --config=drizzle-dev.config.ts",
+    "db:migrate": "bun --env-file=../../.env.local run --bun drizzle-kit migrate --config=drizzle-dev.config.ts",
+    "db:pull": "bun --env-file=../../.env.local run --bun drizzle-kit pull --config=drizzle-dev.config.ts",
+    "db:push": "bun --env-file=../../.env.local run --bun drizzle-kit push --config=drizzle-dev.config.ts",
     "db:reset": "bun --env-file=../../.env.local scripts/reset-database.ts"
   },
   "dependencies": {

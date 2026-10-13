@@ -1,15 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Effect, Layer, Redacted } from "effect";
 
+import { EncryptionConfig } from "./encryption-config.ts";
 import { DecryptionError, EncryptedValue, Encryption } from "./encryption.ts";
 
 const encryptionLayer = Encryption.layer.pipe(
   Layer.provide(
-    ConfigProvider.layer(
-      ConfigProvider.fromUnknown({
-        ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-      })
-    )
+    EncryptionConfig.layerFrom({
+      key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+    })
   )
 );
 

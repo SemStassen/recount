@@ -1,20 +1,22 @@
 import { Database, PgPool, sessionsTable } from "@recount/db";
-import { EmailAddress, HttpUrlString } from "@recount/kernel";
+import { EmailAddress } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, customSession, emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
-import { Layer, Context, Config, Effect, Redacted } from "effect";
+import { Layer, Context, Effect, Redacted } from "effect";
+
+import { BetterAuthConfig } from "./better-auth-config.ts";
+
+export { BetterAuthConfig } from "./better-auth-config.ts";
+
+export { HttpOrigin } from "./origins.ts";
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/auth/BetterAuth",
   {
     make: Effect.gen(function* () {
-      const config = yield* Config.all({
-        secret: Config.Redacted("BETTER_AUTH_SECRET"),
-        url: Config.schema(HttpUrlString, "BETTER_AUTH_URL"),
-      });
-
+      const config = yield* BetterAuthConfig;
       const pool = yield* PgPool;
       const database = yield* Database;
       const mailer = yield* Mailer;
@@ -27,7 +29,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         secret: Redacted.value(config.secret),
         baseURL: config.url,
         database: pool,
-        trustedOrigins: ["http://localhost:3000", "http://localhost:3001"],
+        trustedOrigins: [...config.trustedOrigins],
         advanced: {
           database: {
             generateId: false,

@@ -1,35 +1,55 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Neon from "alchemy/Neon";
+import * as Secrets from "alchemy/Secrets";
 import * as Effect from "effect/Effect";
-import { FetchHttpClient } from "effect/http";
 import * as Layer from "effect/Layer";
 
 import { BackendWorker } from "./apps/backend/deployment.ts";
 import BackendWorkerLayer from "./apps/backend/src/worker.ts";
-import { Database, Hyperdrive } from "./infra/database.ts";
+import { Web } from "./apps/web/deployment.ts";
 
 export default Alchemy.Stack(
   "Recount",
   {
-    providers: Layer.mergeAll(
-      Cloudflare.providers().pipe(Layer.provide(FetchHttpClient.layer)),
-      Neon.providers()
+    // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to both provider layers.
+    providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
+    secrets: ({ alchemyContext }) =>
+      alchemyContext.dev
+        ? [
+            Secrets.DotEnv({
+              path: [
+                ".env.local",
+                "apps/backend/.env.local",
+                "apps/web/.env.local",
+              ],
+            }),
+            Secrets.ProcessEnv(),
+          ]
+        : [Secrets.ProcessEnv()],
+    state: Layer.unwrap(
+      Alchemy.ALCHEMY_DEV.pipe(
+        Effect.map((dev) => (dev ? Alchemy.localState() : Cloudflare.state())),
+        Effect.orDie
+      )
     ),
-    state: Cloudflare.state(),
   },
   Effect.gen(function* () {
-    yield* Database;
-    yield* Hyperdrive;
+    const backendWorker = yield* BackendWorker;
 
-    const backendWorker = yield* BackendWorker.pipe(
-      Effect.provide(BackendWorkerLayer)
-    );
+    const web = yield* Web;
 
     return {
       backendWorker: {
         url: backendWorker.url,
       },
+      web: { url: web.url },
     };
-  }).pipe(Effect.provide(Alchemy.RuntimeContext.phantom))
+  }).pipe(
+    Effect.provide(
+      BackendWorkerLayer.pipe(
+        Layer.provideMerge(Alchemy.RuntimeContext.phantom)
+      )
+    )
+  )
 );
