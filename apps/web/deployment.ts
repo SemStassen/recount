@@ -7,8 +7,11 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
 import { Config, Effect, Schema } from "effect";
 
-import { deployment, workerNames } from "../../infra/environment.ts";
-import { projectSettings } from "../../infra/project-settings.ts";
+import {
+  deployment,
+  workerNames,
+  projectSettings,
+} from "../../infra/config.ts";
 import { BackendWorker } from "../backend/deployment.ts";
 
 export const Web = Effect.gen(function* () {

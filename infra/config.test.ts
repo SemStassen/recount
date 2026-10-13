@@ -5,7 +5,7 @@ import {
   previewOrigin,
   resolveDeployment,
   workerNames,
-} from "./environment.ts";
+} from "./config.ts";
 
 describe("deployment stage isolation", () => {
   it("keeps production on its custom domains", () => {

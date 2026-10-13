@@ -1,9 +1,13 @@
+import { Buffer } from "node:buffer";
+
 import { BetterAuthConfig, HttpOrigin } from "@recount/auth";
 import { Database, DatabaseTransactionLayer, PgPool } from "@recount/db";
 import { HttpUrlString } from "@recount/kernel";
 import { EncryptionConfig } from "@recount/runtime-server/encryption";
+import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
-import { Config, Effect, Layer, Schema } from "effect";
+import * as Output from "alchemy/Output";
+import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import {
   HttpPlatform,
   HttpRouter,
@@ -11,9 +15,8 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { applicationSecretReferences } from "../../../infra/application-secrets.ts";
+import { deployment, workerNames } from "../../../infra/config.ts";
 import { Hyperdrive } from "../../../infra/database.ts";
-import { deployment, workerNames } from "../../../infra/environment.ts";
 import { BackendWorker } from "../deployment.ts";
 import { BackendLayer } from "./composition.ts";
 
@@ -33,8 +36,40 @@ export default BackendWorker.make(
   Effect.gen(function* () {
     const target = yield* deployment;
 
+    const env =
+      target.stage === "local"
+        ? {
+            BETTER_AUTH_SECRET: BetterAuthConfig.secretConfig,
+            ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
+          }
+        : yield* Effect.gen(function* () {
+            const auth = yield* Alchemy.Random("auth-secret-source", {
+              bytes: 48,
+            }).pipe(
+              Alchemy.RemovalPolicy.retain(target.stage === "production")
+            );
+
+            const encryption = yield* Alchemy.Random("encryption-key-source", {
+              bytes: 32,
+            }).pipe(
+              Alchemy.RemovalPolicy.retain(target.stage === "production")
+            );
+
+            return {
+              BETTER_AUTH_SECRET: auth.text,
+              ENCRYPTION_KEY: encryption.text.pipe(
+                Output.map((hex) =>
+                  Redacted.make(
+                    Buffer.from(Redacted.value(hex), "hex").toString("base64")
+                  )
+                )
+              ),
+            };
+          });
+
     return {
       main: import.meta.url,
+      env,
       ...(target.stage === "preview"
         ? { preview: { of: workerNames.api, name: target.alchemyStage } }
         : {
@@ -53,41 +88,15 @@ export default BackendWorker.make(
       Config.withDefault("local")
     );
 
-    // Discover bindings at initialization; fetch secret values in each event.
-    const readSecrets =
-      target.stage === "local"
-        ? Effect.all(
-            {
-              secret: BetterAuthConfig.secretConfig,
-              encryptionConfig: EncryptionConfig.config,
-            },
-            { concurrency: "unbounded" }
-          ).pipe(Effect.map((values) => ({ read: Effect.succeed(values) })))
-        : Effect.gen(function* () {
-            const references = yield* applicationSecretReferences(target.stage);
-
-            const auth = yield* Cloudflare.SecretsStore.ReadSecret(
-              references.auth
-            );
-
-            const encryption = yield* Cloudflare.SecretsStore.ReadSecret(
-              references.encryption
-            );
-
-            return {
-              read: Effect.all(
-                {
-                  secret: auth,
-                  encryptionConfig: encryption.pipe(
-                    Effect.map((key) => ({ key }))
-                  ),
-                },
-                { concurrency: 2 }
-              ).pipe(Effect.orDie),
-            };
-          });
-
-    const { read: applicationSecrets } = yield* readSecrets;
+    // Props explicitly bind these values. Read them in the event scope,
+    // alongside the database and services that consume them.
+    const applicationSecrets = Effect.all(
+      {
+        secret: BetterAuthConfig.secretConfig,
+        encryptionConfig: EncryptionConfig.config,
+      },
+      { concurrency: 2 }
+    ).pipe(Effect.orDie);
 
     const trustedOrigins =
       target.stage === "local"
@@ -143,12 +152,5 @@ export default BackendWorker.make(
         )
       ),
     };
-  }).pipe(
-    Effect.provide(
-      Layer.merge(
-        Cloudflare.Hyperdrive.ConnectBinding,
-        Cloudflare.SecretsStore.ReadSecretBinding
-      )
-    )
-  )
+  }).pipe(Effect.provide(Cloudflare.Hyperdrive.ConnectBinding))
 );
