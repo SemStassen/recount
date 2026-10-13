@@ -21,19 +21,29 @@ export default Alchemy.Stack(
   {
     // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to both provider layers.
     providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
-    secrets: ({ alchemyContext }) =>
-      alchemyContext.dev
-        ? [
-            Secrets.DotEnv({
-              path: [
-                ".env.local",
-                "apps/backend/.env.local",
-                "apps/web/.env.local",
-              ],
-            }),
-            Secrets.ProcessEnv(),
-          ]
-        : [Secrets.ProcessEnv()],
+    secrets: ({ alchemyContext, stage }) => {
+      if (alchemyContext.dev) {
+        return [
+          Secrets.DotEnv({
+            path: [
+              ".env.local",
+              "apps/backend/.env.local",
+              "apps/web/.env.local",
+            ],
+          }),
+          Secrets.ProcessEnv(),
+        ];
+      }
+
+      if (stage === "production") {
+        return [
+          Secrets.DotEnv({ path: ".env.production.local" }),
+          Secrets.ProcessEnv(),
+        ];
+      }
+
+      return [Secrets.ProcessEnv()];
+    },
     state: Layer.unwrap(
       Alchemy.ALCHEMY_DEV.pipe(
         Effect.map((dev) => (dev ? Alchemy.localState() : remoteState)),

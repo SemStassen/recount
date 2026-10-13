@@ -37,23 +37,15 @@ export default BackendWorker.make(
     const target = yield* deployment;
 
     const env =
-      target.stage === "local"
-        ? {
-            BETTER_AUTH_SECRET: BetterAuthConfig.secretConfig,
-            ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
-          }
-        : yield* Effect.gen(function* () {
+      target.stage === "preview"
+        ? yield* Effect.gen(function* () {
             const auth = yield* Alchemy.Random("auth-secret-source", {
               bytes: 48,
-            }).pipe(
-              Alchemy.RemovalPolicy.retain(target.stage === "production")
-            );
+            });
 
             const encryption = yield* Alchemy.Random("encryption-key-source", {
               bytes: 32,
-            }).pipe(
-              Alchemy.RemovalPolicy.retain(target.stage === "production")
-            );
+            });
 
             return {
               BETTER_AUTH_SECRET: auth.text,
@@ -65,7 +57,11 @@ export default BackendWorker.make(
                 )
               ),
             };
-          });
+          })
+        : {
+            BETTER_AUTH_SECRET: BetterAuthConfig.secretConfig,
+            ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
+          };
 
     return {
       main: import.meta.url,
