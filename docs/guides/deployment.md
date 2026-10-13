@@ -1,28 +1,56 @@
-# Production deployment
+# Releases and PR previews
 
-Recount deploys its web app to **https://app.recount.dev** and its API to **https://client-api.recount.dev** through the root [Alchemy stack](../../alchemy.run.ts). Only the `production` stage may be deployed remotely. There is no staging, PR preview, or desktop distribution workflow yet. The domain's Cloudflare zone must already exist in the deployment account; Alchemy attaches the Worker custom domains and manages their DNS/certificates. Existing conflicting DNS records must be reviewed before the first deploy.
+Recount deploys **https://app.recount.dev** and **https://client-api.recount.dev** through the root [Alchemy stack](../../alchemy.run.ts). Production owns the `recount-web` and `recount-api` Workers. Same-repository PRs use `pr-<number>` stages with **native Cloudflare Worker Previews** under those parents, plus their own fresh Neon project and Hyperdrive. Both previews have their own assets, secrets, bindings, and exact browser origin. Neither Wrangler nor the cf CLI is required.
+
+[Check and release](../../.github/workflows/release.yml) checks PRs and pushes to `main`, deploys successful same-repository PR heads, and deploys successful current main commits. It posts one updated PR comment with the URLs after database, frontend, deployed-commit, and CORS smoke checks pass. Fork PRs receive checks without deployment credentials. Remote commands load only process-environment secrets.
+
+Closing a PR, including merging it, destroys its complete stage. [Reconciliation](../../.github/workflows/reconcile-previews.yml) runs after branch deletion, daily, and manually. It discovers canonical PR stages from shared Alchemy state, checks live PR/branch status, and retries cleanup for closed, removed, or branchless PRs. Healthy open/reopened PRs are preserved. Deployment and cleanup share a concurrency lock per PR, with queued runs rather than interrupting migrations; stale heads are skipped before deploying. Production has its own lock. GitHub's `queue: max` is a [supported concurrency option](https://github.blog/changelog/2026-05-07-github-actions-concurrency-groups-now-allow-larger-queues/); some workflow linters have not added it yet.
+
+The account's `recount.dev` zone and registered `workers.dev` subdomain must already exist. Production parents must be deployed before a PR can create previews. Existing conflicting DNS records must be reviewed before attaching Worker custom domains.
 
 ## Credentials and state bootstrap
 
-Supply the following settings through the process environment. Keep deployment credentials out of repository files.
+Run `bash scripts/setup-release.sh` for the one-time human setup. It configures GitHub using hidden secret input and a mode-600 temporary credential file, deleted on normal exit, errors, or Ctrl-C. Save durable copies in your password manager; generated application keys must be saved before upload. Its optional interactive provisioning step bootstraps Alchemy’s remote state, reviews/applies both application secrets stages, and reviews the production application plan; it does not deploy application code. The wizard must be run by a human and requires GitHub CLI access to this repository.
+
+Use GitHub environments named `production` and `preview` for deployment policy. Application keys live in Cloudflare Secrets Store, managed separately by the [secrets stack](../../alchemy.secrets.ts) named `RecountSecrets`, with stages `production` and `preview`. Each has its own auth secret and encryption key; never reuse production values for previews. The account's singleton store is shared with Alchemy remote state, while actual secret names include their environment. Release jobs consume cross-stack references and never receive application key values. `GITHUB_TOKEN`, repository identity, and the checked-out `DEPLOYMENT_SHA` are supplied by Actions. For manual commands, supply settings through the process environment; the temporary wizard file is not loaded automatically.
+
+Use your password manager for recovery copies and [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) for provisioning credentials. Cloudflare's [Secrets Store management API](https://developers.cloudflare.com/secrets-store/manage-secrets/) does not return plaintext values, so it cannot directly supply Cloudflare/Neon API credentials to the CI runner. Keep secrets out of commits, chat, command arguments, and logs. Prefer a scoped [Cloudflare account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) named `recount-github-actions`, restricted to the intended account/zone and required deployment/state permissions; verify the pinned Alchemy plan before relying on it. Binding an application secret requires [Account Secrets Store Edit](https://developers.cloudflare.com/secrets-store/access-control/) and that secret's `workers` scope. Do not grant CI permission to mint tokens. For Neon, prefer an [organization API key](https://neon.com/docs/manage/api-keys) in an organization dedicated to Recount: project-scoped keys cannot provision future PR projects. Both provisioning credentials are shared by production and trusted same-repository previews; independent application keys do not isolate their infrastructure privileges. Fork PRs receive no deployment secrets.
+
+Rotate provider API tokens by replacing their GitHub secrets and verifying a deployment before revoking the old tokens. Preserve the production `ENCRYPTION_KEY` across releases: replacing it without re-encrypting existing data makes that data unreadable. GitHub secrets cannot serve as readable recovery copies.
 
 | Kind | Name | Value |
 | --- | --- | --- |
 | Variable | `CLOUDFLARE_ACCOUNT_ID` | Account containing the `recount.dev` zone |
-| Secret | `CLOUDFLARE_API_TOKEN` | Token authorized for Workers, custom domains/zone discovery, Hyperdrive, and Alchemy state |
-| Secret | `NEON_API_KEY` | Neon project/branch management credential |
-| Secret | `BETTER_AUTH_SECRET` | Independently generated strong secret, at least 32 characters |
-| Secret | `ENCRYPTION_KEY` | Canonical base64 of exactly 32 random bytes; preserve it across deploys |
+| Variable | `CLOUDFLARE_WORKERS_SUBDOMAIN` | Account subdomain label, without `.workers.dev`; required for preview origins |
+| GitHub secret | `CLOUDFLARE_API_TOKEN` | Token authorized for Workers, custom domains/zone discovery, Hyperdrive, Secrets Store binding, and Alchemy state |
+| GitHub secret | `NEON_API_KEY` | Neon project/branch management credential |
+| Variable | `NEON_ORG_ID` | Required for projects created with an organization API key; copy from organization Settings > General information. Leave empty only for personal projects. |
+| Cloudflare secret | `recount-<environment>-auth-secret` | Independently generated strong secret, at least 32 characters; supplied as `BETTER_AUTH_SECRET` only during secrets setup/rotation |
+| Cloudflare secret | `recount-<environment>-encryption-key` | Canonical base64 of exactly 32 random bytes; supplied as `ENCRYPTION_KEY` only during secrets setup/rotation |
 | Variable | `VITE_POSTHOG_KEY` | Public PostHog project key (included in browser assets) |
 | Variable | `VITE_POSTHOG_HOST` | PostHog ingestion origin, e.g. `https://eu.i.posthog.com` |
 
-Bootstrap/review Alchemy's **Cloudflare remote state** with an administrative identity before reducing the deployment token's permissions. The pinned provider uses a state Worker, SQLite Durable Object, and Secrets Store. Application-Worker edit permission alone is insufficient; verify the exact token scopes against Alchemy `2.0.0-beta.83` and the intended account. Bootstrap or upgrade the state store interactively with `vp run --no-cache deploy:plan`. Local filesystem state is used only for local development. CI/CD is deferred; deployments are manual.
+Bootstrap/review Alchemy's **Cloudflare remote state** with an administrative identity before reducing the deployment token's permissions. The pinned provider uses a state Worker, SQLite Durable Object, and Secrets Store. Application-Worker edit permission alone is insufficient; verify the exact token scopes against Alchemy `2.0.0-beta.83` and the intended account. Bootstrap or upgrade the state store interactively with `vp run --no-cache deploy:plan`. Local filesystem state is used only for local development. CI sets `CI=true`, so Alchemy resolves state-store credentials from Secrets Store on every runner rather than relying on a local profile credential file. Keep deployment permissions sufficient for that resolution as well as native previews. Configure production environment branch restrictions for `main`; omit required reviewers if releases must remain automatic.
 
 No infrastructure was provisioned by adding this setup. A first production deploy creates its own `recount-production` Neon project in EU Central; it does not copy a development database. The previous `mason` project is not imported. Do not deploy this new declaration to an old state stage without reviewing the plan.
 
+## Application secrets setup and rotation
+
+Provision both secrets stages before the application stack. Set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and the environment's existing `BETTER_AUTH_SECRET`/`ENCRYPTION_KEY` in the process environment, then review and apply:
+
+```sh
+ALCHEMY_STAGE=production vp run --no-cache secrets:plan
+ALCHEMY_STAGE=production vp run --no-cache secrets:deploy
+# Repeat with the separate preview key values and ALCHEMY_STAGE=preview.
+```
+
+These commands run only `alchemy.secrets.ts`; they do not create application Workers or databases. Reuse the password-manager values on reruns. Alchemy validates the encryption key before provisioning it and updates secrets in place; updates can affect bound Workers without an application redeploy. Never substitute a new production encryption key as routine rotation. Keep the secrets stack's encrypted remote state and recovery copies intact.
+
+Remote API Workers discover the bindings at initialization and read their values inside each event scope before assembling authentication/encryption services. Local development continues to use its dotenv configuration. Missing secrets stack references fail deployment; there is no fallback to GitHub application secrets. All PRs share only the dedicated preview environment's keys; their databases and origins remain separate. PR cleanup owns no application secrets, so the four retained environment secrets and account store survive it. The current [account quota](https://developers.cloudflare.com/secrets-store/manage-secrets/) is 100 secrets; this setup uses four application secrets plus Alchemy's state secrets, without consuming additional secrets for every PR. Secrets Store is currently in open beta; live setup must verify provider permissions, runtime bindings, login, encryption, and cleanup.
+
 ## Resource and migration order
 
-The [database declarations](../../infra/database.ts) retain the production project and application branch when removed from the stack. The application branch is created as a child of Neon's default branch. Retention is not a backup or protection from every in-place update; review replacement/destructive plans, verify Neon recovery/backups, and never assume rolling application code back rolls schema changes back.
+The [database declarations](../../infra/database.ts) retain only the production project and application branch when removed from the stack. PR projects and branches are disposable, start without production data, and are deleted along with their Hyperdrive and native previews. The application branch is created as a child of Neon's default branch. Retention is not a backup or protection from every in-place update; review replacement/destructive plans, verify Neon recovery/backups, and never assume rolling application code back rolls schema changes back.
 
 Migration generation is always manual: change the schema, run `vp run @recount/db#db:generate`, then review and commit the resulting SQL. Alchemy receives `packages/db/migrations` directly through the selected Neon branch's `migrations` property; it only applies existing files during development/deployment and never generates them. No `Drizzle.Schema` generation resource is declared. The explicit tracking-table name preserves `public.__drizzle_migrations__` rather than converting it into a separate Alchemy table.
 
@@ -30,7 +58,7 @@ The branch finishes applying migrations before its outputs become available to H
 
 **Temporary accepted TLS risk:** Alchemy `.83` encrypts Neon migration/import connections but disables server certificate verification. On 2026-10-13, the project owner explicitly accepted using this upstream behavior for now; Recount does not patch it or disable verification globally. These connections cannot reliably authenticate the database server. Revisit this exception when an upstream fix is available; the [pinned Neon migration implementation](https://github.com/alchemy-run/alchemy/blob/db20b54e8c55e8cede9ef66ad2dd25b7e74d35da/packages/alchemy/src/Neon/Migrations.ts) contains the connection settings. Local SQL tests cover the checked-in directory and existing Drizzle history, not live TLS connections.
 
-The web build uses `vp`, supplies public browser configuration, and serves SPA fallback routes through an assets-only Worker. The API disables `workers.dev` and permits credentialed browser requests only from the configured app origin. After deployment, check API `/health`, which checks database access and returns `{ "status": "ok" }`. This verifies availability, not the deployed commit or end-to-end authentication/invitation behavior.
+The web build uses `vp`, supplies public browser configuration, and serves SPA fallback routes through an assets-only Worker. The production API disables its stable `workers.dev` route; native PR previews remain available on their preview URLs. Each API deployment permits credentialed browser requests only from its configured web origin. After deployment, check API `/health`, which checks database access and returns `{ "status": "ok" }`. The release helper also verifies the API commit header, the frontend commit marker, and CORS. These checks do not prove end-to-end authentication/invitation behavior.
 
 ## Email is deliberately unavailable
 
@@ -46,6 +74,8 @@ vp run --no-cache deploy
 curl --fail --silent --show-error --max-time 10 https://client-api.recount.dev/health
 ```
 
-Production commands explicitly select the stage; the stack loads only process-environment secrets for remote execution, so local dotenv files are not loaded. `deploy` remains interactive. Run one production deployment at a time.
+Production commands explicitly select the stage. The manual `deploy` command remains interactive; Actions invokes the [release helper](../../infra/release.ts), which checks live GitHub state before running Alchemy noninteractively. Avoid manual deployments while Actions is deploying the same stage.
+
+Before considering setup active, deploy production once and test a disposable PR: open it, follow both URLs, verify browser login, push an update, close/merge it, and verify both native previews, Hyperdrive, Neon project, and PR state are gone. Also test branch deletion and reopening. Reconciliation retries interrupted cleanup; retain shared state until all its resources are accounted for. A failed application deployment may leave resources tracked in state and can be retried or cleaned up. Backend and frontend deployment is ordered, not an atomic transaction.
 
 Desktop packaging, signing/notarization, and native sidecar releases remain separate work. The existing [Screenpipe licensing boundary](../../AGENTS.md#screenpipe-licensing-constraint) is unchanged.

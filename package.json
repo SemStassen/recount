@@ -21,7 +21,10 @@
     "knip": "knip",
     "test": "vp test run infra",
     "deploy:plan": "bun --no-env-file x --bun --no-install alchemy plan --stage production",
-    "deploy": "bun --no-env-file x --bun --no-install alchemy deploy --stage production"
+    "deploy": "bun --no-env-file x --bun --no-install alchemy deploy --stage production",
+    "secrets:plan": "bun --no-env-file x --bun --no-install alchemy plan --config alchemy.secrets.ts",
+    "secrets:deploy": "bun --no-env-file x --bun --no-install alchemy deploy --config alchemy.secrets.ts",
+    "ci:release": "bun --no-env-file infra/release.ts"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",
