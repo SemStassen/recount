@@ -12,7 +12,7 @@ Local development needs no provider credentials; follow [development setup](deve
 vp run alchemy profile edit --profile default
 ```
 
-Connect Cloudflare and Neon in the native editor; prefer Cloudflare OAuth and a Neon API key. GitHub credentials are not needed. Profiles select credentials; stages select deployed infrastructure. Run `vp run deploy` after connecting accounts: the application stack provisions its own keys and resources. There is no separate bootstrap stack or setup script.
+Connect Cloudflare and Neon in the native editor; prefer Cloudflare OAuth and a Neon API key. GitHub credentials are not needed. Profiles select credentials; stages select deployed infrastructure. Before the first production deployment, create the ignored `.env.production.local` file described below. Then run `vp run deploy`: the application stack provisions its resources using those secrets. There is no separate bootstrap stack or setup script.
 
 Releases and remote state access verify the configured Cloudflare account and Neon organization before provisioning. Keep credentials out of commits, command arguments, and logs. Alchemy gives exported provider credentials precedence over profiles; avoid exporting them for everyday deployment.
 
@@ -58,9 +58,18 @@ Test updates, browser login/reload, health, commit markers, and CORS. After dest
 
 ## Secrets and recovery
 
-One `Recount` stack owns each stage's database, Workers, and keys. Auth and encryption values are generated once through Alchemy Random and bound directly as native Worker secrets. Production key records are retained on removal; preview keys are disposable. Local development binds the existing dotenv values. Keys are never exported as stack outputs.
+Production uses two explicit secrets in the ignored root `.env.production.local` file:
 
-Existing production key values were transferred into the application stack during consolidation, without rotation. Preserve encrypted remote state and recovery access: Random values cannot be recovered from the Workers management API. Never recreate production key records from empty state. Changing the encryption key without re-encrypting data makes stored integration credentials unreadable; rotation requires a reviewed change. Retention is not a backup.
+```dotenv
+BETTER_AUTH_SECRET=<strong random secret>
+ENCRYPTION_KEY=<base64 encoding of 32 random bytes>
+```
+
+Alchemy loads this file only for production and binds both values as native Worker secrets. The file must exist; there is no generation fallback. Exported variables override file values, so avoid exporting these keys unless deliberately replacing them. Keep the file private (`chmod 600 .env.production.local`) and save both values in your password manager for recovery and deployment from another machine. Never commit the file or paste its contents into logs. For a new installation, create a random auth secret of at least 32 bytes and a random 32-byte encryption key; choose neither by hand.
+
+The existing production values were copied into this file without rotation. Changing the auth secret can invalidate sessions; changing the encryption key without re-encrypting data makes stored integration credentials unreadable. Rotation requires a reviewed change. Cloudflare's management API cannot return Worker secret values.
+
+One `Recount` stack owns each stage's database and Workers. Disposable previews still generate their own Alchemy Random keys, which are deleted during cleanup. Local development keeps its existing dotenv values. Keys are never exported as stack outputs. Preserve encrypted remote state and recovery access; retention is not a backup.
 
 Alchemy's shared state Worker and its account-level Secrets Store credentials remain provider-managed infrastructure. Application deployments do not own or delete that singleton store. Application keys no longer require Secrets Store reads or cross-stack references.
 
