@@ -29,7 +29,7 @@ Use Bun for packages and `vp` for development and verification. Alchemy, Drizzle
 
 Run `vp run dev:prepare` after pulling new migrations as well as on first setup. It waits for PostgreSQL to be healthy before applying checked-in migrations; it preserves existing data. Then start the app with `vp run dev`. These are separate commands so restarting the app does not repeat database preparation.
 
-The root `.node-version` pins Node.js for Vite+ and all CI jobs; `devEngines.packageManager` pins Bun. When upgrading either runtime, update its pin and the CI Bun version together where applicable, then run `vp run ready`.
+The root `.node-version` pins Node.js for Vite+; `devEngines.packageManager` pins Bun. After upgrading either runtime, run `vp run ready`. GitHub Actions is currently disabled.
 
 ## Editor and compiler
 
