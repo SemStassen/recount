@@ -2,6 +2,7 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as GitHub from "alchemy/GitHub";
 import * as Neon from "alchemy/Neon";
+import * as Provider from "alchemy/Provider";
 import * as Secrets from "alchemy/Secrets";
 import { Effect, Layer } from "effect";
 
@@ -35,7 +36,10 @@ export default Alchemy.Stack(
       hostname: projectSettings.zone,
     });
 
-    const subdomainProvider = yield* Cloudflare.Workers.Subdomain.Provider;
+    const subdomainProvider = yield* Provider.findProvider(
+      Cloudflare.Workers.Subdomain
+    );
+
     // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- Native provider.list declares its upstream error as any; this boundary fails setup on discovery errors.
     const subdomains = yield* subdomainProvider.list().pipe(Effect.orDie);
     const subdomain = subdomains.find((entry) => entry.accountId === accountId);
