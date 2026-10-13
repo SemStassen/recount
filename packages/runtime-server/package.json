@@ -41,7 +41,7 @@
     "test": "vp test run --no-file-parallelism --testTimeout 15000"
   },
   "dependencies": {
-    "@linear/sdk": "^92.0.0",
+    "@linear/sdk": "^97.1.0",
     "@recount/db": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/modules": "workspace:*",

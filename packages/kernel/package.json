@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "effect": "catalog:effect",
-    "uuid": "^14.0.1"
+    "uuid": "^14.0.3"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",

@@ -18,13 +18,13 @@
     "@recount/kernel": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:effect",
-    "pg": "^8.22.0"
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:effect",
     "@effect/sql-pglite": "catalog:effect",
     "@recount/config": "workspace:*",
-    "@types/pg": "^8.20.0",
+    "@types/pg": "^8.23.1",
     "drizzle-kit": "catalog:"
   }
 }

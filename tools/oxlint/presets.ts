@@ -9,6 +9,8 @@ export const testLint = {
     rules: {
       ...override.rules,
       "vitest/prefer-importing-vitest-globals": "off",
+      // Both test() and Effect's it.effect() are intentional test entry points.
+      "vitest/consistent-test-it": "off",
       "vitest/no-standalone-expect": [
         "error",
         { additionalTestBlockFunctions: ["it.effect", "it.live"] },
@@ -22,14 +24,12 @@ export const testLint = {
   })),
 } satisfies OxlintConfig;
 
-// Ultracite enables this nursery rule, but Oxlint 1.87 does not implement it.
-const { "react/react-compiler": _reactCompilerRule, ...supportedReactRules } =
-  ultraciteOxlintReact.rules ?? {};
-
 export const reactLint = {
   plugins: ultraciteOxlintReact.plugins ?? [],
   rules: {
-    ...supportedReactRules,
+    ...ultraciteOxlintReact.rules,
+    // The compiler skips Effect generators; that limitation is not a code error.
+    "react/todo": "off",
     "react/jsx-boolean-value": ["error", "always"],
     "eslint/no-eq-null": "off",
     "eslint/eqeqeq": ["error", "always", { null: "ignore" }],

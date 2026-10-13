@@ -9,11 +9,11 @@
     "test": "vp test run recount/tests"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.51.1",
-    "@oxlint/plugins": "1.79.0",
+    "@effect/tsgo": "catalog:effect",
+    "@oxlint/plugins": "1.87.0",
     "@recount/config": "workspace:*",
     "@types/node": "catalog:",
-    "ultracite": "7.10.3",
+    "ultracite": "catalog:",
     "vite-plus": "catalog:"
   }
 }

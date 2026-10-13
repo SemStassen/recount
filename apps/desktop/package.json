@@ -30,7 +30,7 @@
     "@recount/config": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
-    "electron": "^44.1.0",
+    "electron": "^44.7.0",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "vite": "catalog:",
