@@ -5,13 +5,14 @@ import { Config, Effect } from "effect";
 
 import { deployment } from "./environment.ts";
 import { localDatabaseOrigin } from "./local-database.ts";
+import { projectSettings } from "./project-settings.ts";
 
 export const Database = Effect.gen(function* () {
   const target = yield* deployment;
   const { alchemyStage } = target;
 
   const orgId = yield* Config.String("NEON_ORG_ID").pipe(
-    Config.withDefault("")
+    Config.withDefault(projectSettings.neonOrgId)
   );
 
   const projectProps: Neon.Project["Props"] = {

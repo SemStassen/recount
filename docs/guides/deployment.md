@@ -10,9 +10,23 @@ The account's `recount.dev` zone and registered `workers.dev` subdomain must alr
 
 ## Credentials and state bootstrap
 
-Run `bash scripts/setup-release.sh` for the one-time human setup. It configures GitHub using hidden secret input and a mode-600 temporary credential file, deleted on normal exit, errors, or Ctrl-C. Save bootstrap credentials in your password manager. Its optional interactive provisioning step uses the [CI stack](../../alchemy.ci.ts) to create a scoped account-owned Cloudflare token and upload deployment credentials/variables directly to GitHub, then generates and stores application keys through both secrets stages and reviews the production application plan; it does not deploy application code. The wizard must be run by a human and requires GitHub CLI access to this repository.
+Connect your personal accounts (`semstassen@gmail.com`) through native Alchemy profiles, then run setup:
 
-Use GitHub environments named `production` and `preview` for deployment policy. Application keys live in Cloudflare Secrets Store, managed separately by the [secrets stack](../../alchemy.secrets.ts) named `RecountSecrets`, with stages `production` and `preview`. Each has its own auth secret and encryption key; never reuse production values for previews. The account's singleton store is shared with Alchemy remote state, while actual secret names include their environment. Release jobs consume cross-stack references and never receive application key values. `GITHUB_TOKEN`, repository identity, and the checked-out `DEPLOYMENT_SHA` are supplied by Actions. For manual commands, supply settings through the process environment; the temporary wizard file is not loaded automatically.
+```sh
+vp run alchemy profile create recount-admin # once; skip if it already exists
+vp run setup:profile
+vp run setup
+```
+
+In the native profile flow, connect Cloudflare with a bootstrap API token, GitHub with `gh-cli` (or a suitable personal access token), and Neon with your personal API key. Use your personal Cloudflare account. In the pinned version, API-token profile connection asks for its Account ID once; OAuth discovers accounts automatically but cannot mint CI tokens. Setup reuses the saved Account ID and needs no repeated ID entry. The Cloudflare bootstrap token needs Account API Tokens Write, Workers Scripts Write, Secrets Store Write, Hyperdrive Write, Workers Tail Read, and Zone Read/Workers Routes Write for `recount.dev`; OAuth cannot mint CI tokens. Keep this administrator profile local. Ordinary releases run in GitHub with the scoped deployment token, which has no token-administration permission.
+
+[Setup](../../infra/setup.ts) only sequences native Alchemy deployments. The [CI stack](../../alchemy.ci.ts) discovers the account ID from the profile, resolves the existing `recount.dev` zone by name within that account, reads the existing Workers subdomain through its native provider, manages GitHub environments/credentials/variables, and creates the scoped account-owned deployment token. It does not own or rename the account's zone or subdomain. An account with no registered subdomain must choose one in Cloudflare once; setup fails with a clear message rather than inventing a globally unique account name.
+
+Setup then generates both secrets stages and deploys the first production application, creating the parents needed by PR previews. Each step stops on failure; rerunning reconciles the existing resources and preserves generated keys. Native profile credentials remain in Alchemy's local credential storage; no wizard or temporary environment file is required. Avoid exported provider credentials when using profiles, because Alchemy gives environment credentials precedence.
+
+[Public project settings](../../infra/project-settings.ts) hold the zone name, optional Neon organization ID, and public analytics configuration. The PostHog key intentionally remains `phc_xxx` until the owner creates a project; deployment works, but analytics is not configured. After changing public settings, rerun setup to synchronize GitHub configuration. The application stack uses these public defaults locally; explicit environment settings override them.
+
+Use GitHub environments named `production` and `preview` for deployment policy. Application keys live in Cloudflare Secrets Store, managed separately by the [secrets stack](../../alchemy.secrets.ts) named `RecountSecrets`, with stages `production` and `preview`. Each has its own auth secret and encryption key; never reuse production values for previews. The account's singleton store is shared with Alchemy remote state, while actual secret names include their environment. Release jobs consume cross-stack references and never receive application key values. `GITHUB_TOKEN`, repository identity, and the checked-out `DEPLOYMENT_SHA` are supplied by Actions. Provider authentication comes from profiles locally and process-environment credentials in Actions.
 
 Use your password manager for recovery copies and [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) for provisioning credentials. Cloudflare's [Secrets Store management API](https://developers.cloudflare.com/secrets-store/manage-secrets/) does not return plaintext values, so it cannot directly supply Cloudflare/Neon API credentials to the CI runner. Keep secrets out of commits, chat, command arguments, and logs. Prefer a scoped [Cloudflare account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) named `recount-github-actions`, restricted to the intended account/zone and required deployment/state permissions; verify the pinned Alchemy plan before relying on it. Binding an application secret requires [Account Secrets Store Edit](https://developers.cloudflare.com/secrets-store/access-control/) and that secret's `workers` scope. Do not grant CI permission to mint tokens. For Neon, prefer an [organization API key](https://neon.com/docs/manage/api-keys) in an organization dedicated to Recount: project-scoped keys cannot provision future PR projects. Both provisioning credentials are shared by production and trusted same-repository previews; independent application keys do not isolate their infrastructure privileges. Fork PRs receive no deployment secrets.
 
@@ -36,14 +50,14 @@ No infrastructure was provisioned by adding this setup. A first production deplo
 
 ## Application secrets setup and rotation
 
-Provision CI with `vp run --no-cache ci:plan` and `vp run --no-cache ci:provision` using local bootstrap credentials. Cloudflare bootstrap access needs Account API Tokens Write in addition to deployment/state permissions; this permission is excluded from the generated CI token. Alchemy supports organization Neon API keys, but the pinned provider cannot create personal keys: personal setup uploads the manually created personal key. The bootstrap Cloudflare token stays local.
+Provision CI with `vp run --no-cache ci:plan --profile recount-admin` and `vp run --no-cache ci:provision --profile recount-admin` using the local bootstrap profile. Cloudflare bootstrap access needs Account API Tokens Write in addition to deployment/state permissions; this permission is excluded from the generated CI token. Alchemy supports organization Neon API keys, but the pinned provider cannot create personal keys: personal setup uploads the manually created personal key. The bootstrap Cloudflare token stays local.
 
-Provision both secrets stages before the application stack. Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the process environment, then review and apply:
+Provision both secrets stages before the application stack. Use the connected operator profile to review and apply:
 
 ```sh
-ALCHEMY_STAGE=production vp run --no-cache secrets:plan
-ALCHEMY_STAGE=production vp run --no-cache secrets:deploy
-# Repeat with ALCHEMY_STAGE=preview.
+vp run secrets:plan --stage production --profile recount-admin
+vp run secrets:deploy --stage production --profile recount-admin
+# Repeat with --stage preview.
 ```
 
 These commands run only `alchemy.secrets.ts`; they do not create application Workers or databases. Alchemy Random resources generate each value once and reuse their encrypted state on reruns; no application keys need human input. Keep the secrets stack's encrypted remote state and recovery copies intact. Do not delete or replace the random source resources or reinitialize an existing secrets stage from empty state: changing the production encryption key makes stored data unreadable. Rotation requires an explicit reviewed change; it is never part of ordinary releases or PR cleanup.

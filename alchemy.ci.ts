@@ -3,7 +3,9 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import * as GitHub from "alchemy/GitHub";
 import * as Neon from "alchemy/Neon";
 import * as Secrets from "alchemy/Secrets";
-import { Config, Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
+
+import { projectSettings } from "./infra/project-settings.ts";
 
 // Operator-only bootstrap. CI never receives token-administration rights.
 export default Alchemy.Stack(
@@ -26,16 +28,44 @@ export default Alchemy.Stack(
     }
 
     const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
-    const zoneId = yield* Config.NonEmptyString("CLOUDFLARE_ZONE_ID");
 
-    const orgId = yield* Config.String("NEON_ORG_ID").pipe(
-      Config.withDefault("")
+    const zoneId = yield* Cloudflare.Zone.resolveZoneId({
+      accountId,
+      zone: projectSettings.zone,
+      hostname: projectSettings.zone,
+    });
+
+    const subdomainProvider = yield* Cloudflare.Workers.Subdomain.Provider;
+    // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- Native provider.list declares its upstream error as any; this boundary fails setup on discovery errors.
+    const subdomains = yield* subdomainProvider.list().pipe(Effect.orDie);
+    const subdomain = subdomains.find((entry) => entry.accountId === accountId);
+
+    if (subdomain === undefined) {
+      return yield* Effect.die(
+        new Error(
+          "Register a workers.dev subdomain in this Cloudflare account before setup."
+        )
+      );
+    }
+
+    const orgId = projectSettings.neonOrgId;
+
+    const neonBootstrapKey = yield* Effect.flatten(Neon.Credentials).pipe(
+      Effect.map((credentials) => credentials.apiKey),
+      Effect.provide(Neon.fromAuthProvider())
     );
 
-    const neonBootstrapKey = yield* Config.schema(
-      Schema.Redacted(Schema.NonEmptyString),
-      "NEON_API_KEY"
-    );
+    yield* GitHub.Environment("production", {
+      owner: "SemStassen",
+      repository: "recount",
+      name: "production",
+      deploymentBranchPolicy: { customBranchPolicies: ["main"] },
+    });
+    yield* GitHub.Environment("preview", {
+      owner: "SemStassen",
+      repository: "recount",
+      name: "preview",
+    });
 
     const cloudflareToken = yield* Cloudflare.ApiToken.AccountApiToken(
       "deployment-token",
@@ -92,12 +122,10 @@ export default Alchemy.Stack(
 
     const variables = {
       CLOUDFLARE_ACCOUNT_ID: accountId,
-      CLOUDFLARE_WORKERS_SUBDOMAIN: yield* Config.NonEmptyString(
-        "CLOUDFLARE_WORKERS_SUBDOMAIN"
-      ),
+      CLOUDFLARE_WORKERS_SUBDOMAIN: subdomain.subdomain,
       NEON_ORG_ID: orgId,
-      VITE_POSTHOG_KEY: yield* Config.NonEmptyString("VITE_POSTHOG_KEY"),
-      VITE_POSTHOG_HOST: yield* Config.NonEmptyString("VITE_POSTHOG_HOST"),
+      VITE_POSTHOG_KEY: projectSettings.posthog.key,
+      VITE_POSTHOG_HOST: projectSettings.posthog.host,
     };
 
     for (const [name, value] of Object.entries(variables)) {
@@ -112,5 +140,5 @@ export default Alchemy.Stack(
     }
 
     return {};
-  })
+  }).pipe(Effect.orDie)
 );
