@@ -59,7 +59,7 @@ export default BackendWorker.make(
             };
           })
         : {
-            BETTER_AUTH_SECRET: BetterAuthConfig.secretConfig,
+            BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
             ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
           };
 
