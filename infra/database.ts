@@ -1,7 +1,7 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Neon from "alchemy/Neon";
-import { Config, Effect } from "effect";
+import { Effect } from "effect";
 
 import { deployment } from "./environment.ts";
 import { localDatabaseOrigin } from "./local-database.ts";
@@ -11,20 +11,13 @@ export const Database = Effect.gen(function* () {
   const target = yield* deployment;
   const { alchemyStage } = target;
 
-  const orgId = yield* Config.String("NEON_ORG_ID").pipe(
-    Config.withDefault(projectSettings.neonOrgId)
-  );
-
   const projectProps: Neon.Project["Props"] = {
     name: `recount-${alchemyStage}`,
     region: "aws-eu-central-1",
     pgVersion: 18,
     historyRetentionSeconds: 21_600,
+    orgId: projectSettings.neonOrgId,
   };
-
-  if (orgId !== "") {
-    projectProps.orgId = orgId;
-  }
 
   const projectDeclaration = Neon.Project("database", projectProps);
 

@@ -1,7 +1,7 @@
 import { ConfigProvider, Effect, Redacted } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { localDatabaseOrigin } from "./local-database.ts";
+import { localDatabaseOrigin, localDatabaseUrl } from "./local-database.ts";
 
 const resolveOrigin = (connectionString: string) =>
   Effect.runSync(
@@ -47,8 +47,22 @@ describe("local PostgreSQL origin", () => {
     "mysql://recount:secret@localhost/recount",
     "postgres://recount:secret@localhost/",
     "postgres://recount:secret@localhost/recount?sslmode=require",
+    "postgres://recount:secret@localhost/recount?host=remote.example",
+    "postgres://recount:secret@localhost/recount?ssl=true",
+    "postgres://recount:secret@localhost/recount?sslmode=disable&sslmode=require",
   ])("rejects invalid local origins without exposing credentials", (url) => {
     expect(() => resolveOrigin(url)).toThrow("Local DATABASE_URL must specify");
+    expect(() =>
+      Effect.runSync(
+        localDatabaseUrl.pipe(
+          Effect.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnvRecord({ DATABASE_URL: url })
+            )
+          )
+        )
+      )
+    ).toThrow("Local DATABASE_URL must specify");
 
     const result = Effect.runSync(
       localDatabaseOrigin.pipe(

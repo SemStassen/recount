@@ -1,10 +1,20 @@
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { Console, Effect, Schedule, Schema } from "effect";
+import { AuthProviders, withProfileOverride } from "alchemy/Auth";
+import * as Cloudflare from "alchemy/Cloudflare";
+import {
+  ConfigProvider,
+  Console,
+  Effect,
+  Layer,
+  Schedule,
+  Schema,
+} from "effect";
 import { Argument, Command, Prompt } from "effect/cli";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 
+import { deploymentAccount } from "./deployment-account.ts";
 import {
   previewNumber,
   previewOrigin,
@@ -124,6 +134,9 @@ export const release = Effect.fn("release")(function* <E, R>(
 
   const spawner = yield* ChildProcessSpawner;
   const commit = shouldRemove ? "" : yield* checkout;
+  const { accountId, orgId } = yield* deploymentAccount;
+
+  yield* Console.log(`Cloudflare: ${accountId}\nNeon organization: ${orgId}`);
 
   const env = {
     DEPLOYMENT_SHA: commit,
@@ -227,7 +240,16 @@ const cli = Command.make("release").pipe(
 if (import.meta.main) {
   BunRuntime.runMain(
     Command.run(cli, { version: "0.0.0" }).pipe(
-      Effect.provide(BunServices.layer)
+      Effect.provide(
+        Cloudflare.CloudflareApiLive().pipe(
+          Layer.provideMerge(BunServices.layer)
+        )
+      ),
+      Effect.provideService(AuthProviders, {}),
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        withProfileOverride(ConfigProvider.fromEnv(), "default")
+      )
     )
   );
 }

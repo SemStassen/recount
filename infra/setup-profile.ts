@@ -1,10 +1,13 @@
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { ProfileStore, ProfileStoreLive } from "alchemy/Auth";
-import { Console, Effect, Layer } from "effect";
+import { AuthProviders, ProfileStore, withProfileOverride } from "alchemy/Auth";
+import * as Cloudflare from "alchemy/Cloudflare";
+import { ConfigProvider, Console, Effect, Layer } from "effect";
 import { Command } from "effect/cli";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
+
+import { deploymentAccount } from "./deployment-account.ts";
 
 const setupProfile = Command.make(
   "setup-profile",
@@ -49,8 +52,10 @@ const setupProfile = Command.make(
       }
     }
 
+    const { accountId, orgId } = yield* deploymentAccount;
+
     return yield* Console.log(
-      "Deployment profile connected. On first setup, run vp run setup, then vp run deploy."
+      `Deployment profile connected.\nCloudflare: ${accountId}\nNeon organization: ${orgId}\nOn first setup, run vp run setup, then vp run deploy.`
     );
   })
 ).pipe(
@@ -59,6 +64,13 @@ const setupProfile = Command.make(
 
 BunRuntime.runMain(
   Command.run(setupProfile, { version: "0.0.0" }).pipe(
-    Effect.provide(ProfileStoreLive.pipe(Layer.provideMerge(BunServices.layer)))
+    Effect.provide(
+      Cloudflare.CloudflareApiLive().pipe(Layer.provideMerge(BunServices.layer))
+    ),
+    Effect.provideService(AuthProviders, {}),
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      withProfileOverride(ConfigProvider.fromEnv(), "default")
+    )
   )
 );

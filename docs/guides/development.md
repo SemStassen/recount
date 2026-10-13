@@ -27,7 +27,7 @@ vp run dev:all     # backend, web app, desktop app, and recorder
 
 Use Bun for packages and `vp` for development and verification. Alchemy, Drizzle, and repository TypeScript scripts explicitly use Vite+-managed Bun; Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
 
-Run `vp run dev:prepare` after pulling new migrations as well as on first setup. It waits for PostgreSQL to be healthy before applying checked-in migrations; it preserves existing data. Then start the app with `vp run dev`. These are separate commands so restarting the app does not repeat database preparation.
+Run `vp run dev:prepare` after pulling new migrations as well as on first setup. It waits for PostgreSQL to be healthy before applying checked-in migrations; it preserves existing data. Development migration, schema, and reset commands share the Worker's loopback database guard, so an exported remote `DATABASE_URL` is rejected. Then start the app with `vp run dev`. These are separate commands so restarting the app does not repeat database preparation.
 
 The root `.node-version` pins Node.js for Vite+; `devEngines.packageManager` pins Bun. After upgrading either runtime, run `vp run ready`. GitHub Actions is currently disabled.
 

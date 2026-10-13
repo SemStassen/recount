@@ -11,18 +11,22 @@ import { deployment, workerNames } from "../../infra/environment.ts";
 import { projectSettings } from "../../infra/project-settings.ts";
 import { BackendWorker } from "../backend/deployment.ts";
 
-const defaultPosthogConfig = Schema.decodeSync(PostHogConfig)({
-  VITE_POSTHOG_KEY: projectSettings.posthog.key,
-  VITE_POSTHOG_HOST: projectSettings.posthog.host,
-});
-
 export const Web = Effect.gen(function* () {
   const target = yield* deployment;
   const backend = yield* BackendWorker;
 
-  const posthogConfig = yield* Config.schema(PostHogConfig).pipe(
-    Config.withDefault(defaultPosthogConfig)
-  );
+  const posthogValues = yield* Config.all({
+    VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY").pipe(
+      Config.withDefault(projectSettings.posthog.key)
+    ),
+    VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST").pipe(
+      Config.withDefault(projectSettings.posthog.host)
+    ),
+  });
+
+  const posthogConfig = yield* Schema.decodeEffect(PostHogConfig)(
+    posthogValues
+  ).pipe(Effect.orDie);
 
   const commit = yield* Config.String("DEPLOYMENT_SHA").pipe(
     Config.withDefault("local")

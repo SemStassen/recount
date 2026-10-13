@@ -1,5 +1,6 @@
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { Effect, Layer, Predicate } from "effect";
+import * as Cloudflare from "alchemy/Cloudflare";
+import { ConfigProvider, Effect, Layer, Predicate, Redacted } from "effect";
 import type * as ChildProcess from "effect/process/ChildProcess";
 import {
   ChildProcessSpawner,
@@ -7,10 +8,18 @@ import {
 } from "effect/process/ChildProcessSpawner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { projectSettings } from "../project-settings.ts";
 import { release } from "../release.ts";
 
 const harness = () => {
-  const state = { dirty: false, commit: "a".repeat(40), failChecks: false };
+  const state = {
+    dirty: false,
+    commit: "a".repeat(40),
+    failChecks: false,
+    accountId: projectSettings.cloudflareAccountId,
+    orgId: projectSettings.neonOrgId,
+  };
+
   const commands: Array<ChildProcess.StandardCommand> = [];
 
   const layer = Layer.effect(
@@ -60,7 +69,23 @@ const harness = () => {
       confirm: () => Effect.Effect<boolean>
     ) => {
       await Effect.runPromise(
-        release(stage, shouldRemove, confirm).pipe(Effect.provide(layer))
+        release(stage, shouldRemove, confirm).pipe(
+          Effect.provide(layer),
+          Effect.provideService(
+            Cloudflare.CloudflareEnvironment,
+            Effect.sync(() => ({
+              type: "apiToken" as const,
+              apiToken: Redacted.make("unused-test-token"),
+              accountId: state.accountId,
+              source: { type: "env" as const },
+            }))
+          ),
+          Effect.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnvRecord({ NEON_ORG_ID: state.orgId })
+            )
+          )
+        )
       );
     },
   };
@@ -68,6 +93,18 @@ const harness = () => {
 
 describe("manual release guards", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it.each(["accountId", "orgId"] as const)(
+    "rejects a different %s before checking or changing infrastructure",
+    async (setting) => {
+      const h = harness();
+      h.state[setting] = "another-account";
+      await expect(
+        h.run("production", false, () => Effect.succeed(true))
+      ).rejects.toThrow("does not match Recount's configured");
+      expect(h.commands).toHaveLength(0);
+    }
+  );
 
   it.each(["production", "pr-8"])(
     "deploys and verifies the checked commit for %s",

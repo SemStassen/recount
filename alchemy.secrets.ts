@@ -11,6 +11,7 @@ import {
   applicationSecretIds,
   applicationSecretsStack,
 } from "./infra/application-secrets.ts";
+import { remoteState } from "./infra/deployment-account.ts";
 
 // Run by an operator during setup/rotation, never by PR or release jobs.
 export default Alchemy.Stack(
@@ -18,7 +19,7 @@ export default Alchemy.Stack(
   {
     providers: Cloudflare.providers(),
     secrets: [Secrets.ProcessEnv()],
-    state: Cloudflare.state(),
+    state: remoteState,
   },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;

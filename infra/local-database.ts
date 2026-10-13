@@ -1,7 +1,7 @@
 import type * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Redacted, Schema } from "effect";
 
-export const localDatabaseOrigin = Effect.gen(function* () {
+export const localDatabaseUrl = Effect.gen(function* () {
   const connectionString = yield* Config.schema(
     Schema.Redacted(Schema.NonEmptyString),
     "DATABASE_URL"
@@ -17,7 +17,9 @@ export const localDatabaseOrigin = Effect.gen(function* () {
     !url.password ||
     url.pathname.length < 2 ||
     (url.searchParams.has("sslmode") &&
-      url.searchParams.get("sslmode") !== "disable")
+      url.searchParams.get("sslmode") !== "disable") ||
+    [...url.searchParams.keys()].some((key) => key !== "sslmode") ||
+    url.searchParams.size > 1
   ) {
     return yield* Effect.die(
       new Error(
@@ -25,6 +27,13 @@ export const localDatabaseOrigin = Effect.gen(function* () {
       )
     );
   }
+
+  return connectionString;
+});
+
+export const localDatabaseOrigin = Effect.gen(function* () {
+  const connectionString = yield* localDatabaseUrl;
+  const url = new URL(Redacted.value(connectionString));
 
   const origin: Cloudflare.Hyperdrive.DevOrigin = {
     scheme: "postgres",
