@@ -18,6 +18,8 @@ export const Database = Effect.gen(function* () {
   const projectProps: Neon.Project["Props"] = {
     name: `recount-${alchemyStage}`,
     region: "aws-eu-central-1",
+    pgVersion: 18,
+    historyRetentionSeconds: 21_600,
   };
 
   if (orgId !== "") {
