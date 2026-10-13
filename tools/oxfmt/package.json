@@ -8,7 +8,7 @@
   "devDependencies": {
     "@recount/config": "workspace:*",
     "@types/node": "catalog:",
-    "ultracite": "7.10.3",
+    "ultracite": "catalog:",
     "vite-plus": "catalog:"
   }
 }

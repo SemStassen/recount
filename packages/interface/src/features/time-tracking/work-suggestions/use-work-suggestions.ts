@@ -38,6 +38,7 @@ export function useWorkSuggestionActions() {
         clearWorkSuggestions(registry, host);
       }
     },
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Scope changes must clear suggestions even when cleanup does not read the scope.
     [registry, host, startMillis, endMillis, zone, view]
   );
 
