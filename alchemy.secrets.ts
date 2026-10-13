@@ -1,8 +1,10 @@
+import { Buffer } from "node:buffer";
+
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
+import * as Output from "alchemy/Output";
 import * as Secrets from "alchemy/Secrets";
-import { Config, Effect, Redacted, Schema } from "effect";
-import { Base64 } from "effect/encoding";
+import { Effect, Redacted } from "effect";
 
 import {
   applicationSecretEnvironment,
@@ -26,42 +28,33 @@ export default Alchemy.Stack(
       "application-secret-store"
     );
 
-    const auth = yield* Config.schema(
-      Schema.Redacted(Schema.String.check(Schema.isMinLength(32))),
-      "BETTER_AUTH_SECRET"
-    );
+    // Random resources preserve their generated values in encrypted remote
+    // state. Rerunning setup must never regenerate an encryption key.
+    const auth = yield* Alchemy.Random("auth-secret-source", {
+      bytes: 48,
+    }).pipe(Alchemy.RemovalPolicy.retain());
 
-    const key = yield* Config.schema(
-      Schema.Redacted(Schema.NonEmptyString),
-      "ENCRYPTION_KEY"
-    );
-
-    const keyBytes = yield* Effect.fromResult(
-      Base64.decode(Redacted.value(key))
-    ).pipe(Effect.orDie);
-
-    if (
-      keyBytes.byteLength !== 32 ||
-      Base64.encode(keyBytes) !== Redacted.value(key)
-    ) {
-      return yield* Effect.die(
-        new Error(
-          "ENCRYPTION_KEY must be canonical base64 of exactly 32 bytes."
-        )
-      );
-    }
+    const key = yield* Alchemy.Random("encryption-key-source", {
+      bytes: 32,
+    }).pipe(Alchemy.RemovalPolicy.retain());
 
     yield* Cloudflare.SecretsStore.Secret(applicationSecretIds.auth, {
       store,
       name: `recount-${environment}-auth-secret`,
-      value: auth,
+      value: auth.text,
       scopes: ["workers"],
     }).pipe(Alchemy.RemovalPolicy.retain());
 
     yield* Cloudflare.SecretsStore.Secret(applicationSecretIds.encryption, {
       store,
       name: `recount-${environment}-encryption-key`,
-      value: key,
+      value: key.text.pipe(
+        Output.map((text) =>
+          Redacted.make(
+            Buffer.from(Redacted.value(text), "hex").toString("base64")
+          )
+        )
+      ),
       scopes: ["workers"],
     }).pipe(Alchemy.RemovalPolicy.retain());
 

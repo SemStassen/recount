@@ -55,3 +55,9 @@ Cloudflare Workers Builds remains an optional later trigger/logging host: custom
 4. Push main and verify the deployed SHA, production auth, and smoke checks; test a failed migration/deploy without claiming an atomic two-Worker transaction.
 
 Unverified live facts: deployment credentials, parent Worker/account settings, remote state bootstrap, Neon project quotas/cost, native/custom-domain preview access, and end-to-end CI behavior. Source inspection proves capability; only a live pilot proves the configured pipeline works. This research does not claim deployment automation is active.
+
+## Native credential provisioning
+
+The pinned version includes `Cloudflare.ApiToken.AccountApiToken` and `GitHub.Secret`, matching [Alchemy’s CI guide](https://alchemy.run/cloudflare/tutorial/part-5/): use local bootstrap authorization to mint an account-owned deployment token and upload its redacted value directly to GitHub. The bootstrap token needs Account API Tokens Write; the generated deployment token excludes that permission. Account-owned zone policies nest the zone resource beneath its owning account. `GitHub.Variable` handles public configuration.
+
+The installed Neon provider supports `OrganizationApiKey`, which can generate a separate organization-wide deployment credential. It has no personal API-key provisioning resource, so personal-project setup still needs a human-created personal key. PR project creation requires project-management scope, not a project-restricted key. [Pinned Neon key resource](https://github.com/alchemy-run/alchemy/blob/db20b54e8c55e8cede9ef66ad2dd25b7e74d35da/packages/alchemy/src/Neon/OrganizationApiKey.ts).
