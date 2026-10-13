@@ -9,14 +9,14 @@ GitHub Actions is disabled and workflow files are removed. Pushes and merges do 
 Local development needs no provider credentials; follow [development setup](development.md). For remote deployment, connect your personal accounts (`semstassen@gmail.com`) to Alchemy's `default` profile:
 
 ```sh
-vp run setup:profile
+vp run alchemy profile edit --profile default
 ```
 
-[Profile setup](../../infra/setup-profile.ts) connects missing Cloudflare and Neon providers and preserves existing connections. Choose Cloudflare OAuth or a scoped deployment token and a Neon API key. GitHub credentials are not needed to deploy. Profiles select credentials; stages select deployed infrastructure. Setup and releases verify the configured Cloudflare account and Neon organization before remote state access or provisioning. Keep credentials out of commits, command arguments, and logs. Avoid exported provider credentials when using profiles: Alchemy gives environment credentials precedence.
+Connect Cloudflare and Neon in the native editor; prefer Cloudflare OAuth and a Neon API key. GitHub credentials are not needed. Profiles select credentials; stages select deployed infrastructure. Run `vp run deploy` after connecting accounts: the application stack provisions its own keys and resources. There is no separate bootstrap stack or setup script.
 
-On first remote setup, run `vp run setup` to prepare both application secrets stages using `default`, then `vp run deploy` to release production. Setup does not deploy the application. Each secrets deployment remains interactive and stops on failure; rerunning reconciles resources and preserves generated keys. It does not provision CI credentials. On another device, connect the same accounts; shared Cloudflare state preserves infrastructure and keys.
+Releases and remote state access verify the configured Cloudflare account and Neon organization before provisioning. Keep credentials out of commits, command arguments, and logs. Alchemy gives exported provider credentials precedence over profiles; avoid exporting them for everyday deployment.
 
-The account's `recount.dev` zone and registered Workers subdomain must already exist; setup does not own them. Review conflicting DNS records before attaching custom domains. [Public project settings](../../infra/project-settings.ts) own the account ID, hostnames, zone, Workers subdomain, Neon organization ID, and analytics defaults. `phc_xxx` is an intentional PostHog placeholder, so analytics remains unconfigured. PostHog settings permit environment overrides; deployment identity is fixed to these settings. A different `NEON_ORG_ID` is rejected.
+The account's `recount.dev` zone and registered Workers subdomain must already exist; setup does not own them. Review conflicting DNS records before attaching custom domains. [Public project settings](../../infra/config.ts) own the account ID, hostnames, zone, Workers subdomain, Neon organization ID, and analytics defaults. `phc_xxx` is an intentional PostHog placeholder, so analytics remains unconfigured. PostHog settings permit environment overrides; deployment identity is fixed to these settings. A different `NEON_ORG_ID` is rejected.
 
 Deployment credentials need Workers Scripts Write, Secrets Store Write, Hyperdrive Write, Workers Tail Read, and Zone Read/Workers Routes Write for `recount.dev`, including access to Alchemy's state resources. Worker edit permission alone is insufficient. Review the plan against the pinned Alchemy version before reducing permissions.
 
@@ -30,7 +30,7 @@ vp run deploy
 
 The command captures HEAD, runs `vp run ready`, displays the Alchemy production plan, and asks before applying it. It stops on failed checks or a changed checkout. After deployment, it retries database health, frontend/API commit markers, and exact-origin CORS checks while routes propagate, then prints the URLs. It uses the `default` profile and sets the commit marker automatically. Do not edit the checkout or run a second release while one is in progress. This manual command can release your selected commit from any branch; it does not require a GitHub merge or contact GitHub.
 
-For a standalone infrastructure review, `vp run deploy:plan --profile default` remains available. After releasing, verify browser login; HTTP checks do not prove authentication or email delivery. If deployment or verification fails, inspect the reported state before retrying. Applied database migrations are not automatically rolled back.
+For a standalone infrastructure review, use `vp run alchemy plan --stage production --profile default`. After releasing, verify browser login; HTTP checks do not prove authentication or email delivery. If deployment or verification fails, inspect the reported state before retrying. Applied database migrations are not automatically rolled back.
 
 The [database declarations](../../infra/database.ts) create `recount-production` in EU Central with PostgreSQL 18, required by `uuidv7()` migrations, and six-hour recovery history compatible with the free plan. They do not import the previous `mason` project or copy a development database. Review plans before deploying to an existing state stage.
 
@@ -54,23 +54,15 @@ Preview creation runs the same check → plan → confirm → deploy → verify 
 
 Each preview has its own assets, bindings, Hyperdrive, database, and exact browser origin. Production disables stable `workers.dev` URLs while enabling native preview URLs. Keep frontend/API pairing explicit: service bindings from a native Preview target a bound Worker's production deployment, so the frontend uses its API preview's HTTP URL.
 
-Test updates, browser login/reload, health, commit markers, and CORS. After destruction, verify both native previews, Hyperdrive, and the Neon project are gone while production survives. Shared preview secrets belong to a separate stack and survive cleanup. Retain shared state until every resource is accounted for. Check Neon project quotas before creating concurrent previews.
+Test updates, browser login/reload, health, commit markers, and CORS. After destruction, verify both native previews, Hyperdrive, and the Neon project are gone while production survives. Each preview owns fresh auth and encryption keys, and cleanup removes their state alongside its resources. Production keys remain untouched. Retain shared state until every resource is accounted for. Check Neon project quotas before creating concurrent previews.
 
 ## Secrets and recovery
 
-The [secrets stack](../../alchemy.secrets.ts), `RecountSecrets`, owns separate `production` and `preview` stages. Each generates an auth secret and encryption key once through Alchemy Random. Application stacks consume cross-stack references without owning those resources. All PRs share only the dedicated preview keys; their databases and origins remain separate. Missing references fail deployment.
+One `Recount` stack owns each stage's database, Workers, and keys. Auth and encryption values are generated once through Alchemy Random and bound directly as native Worker secrets. Production key records are retained on removal; preview keys are disposable. Local development binds the existing dotenv values. Keys are never exported as stack outputs.
 
-To review or provision application keys separately:
+Existing production key values were transferred into the application stack during consolidation, without rotation. Preserve encrypted remote state and recovery access: Random values cannot be recovered from the Workers management API. Never recreate production key records from empty state. Changing the encryption key without re-encrypting data makes stored integration credentials unreadable; rotation requires a reviewed change. Retention is not a backup.
 
-```sh
-vp run --no-cache secrets:plan --stage production --profile default
-vp run --no-cache secrets:deploy --stage production --profile default
-# Repeat for preview.
-```
-
-Secret names include their environment; all use the account's singleton Cloudflare Secrets Store, shared with Alchemy remote state. Binding requires Account Secrets Store Edit permission and the secret's `workers` scope. Remote Workers discover bindings at initialization and read values inside each event scope; local development uses dotenv configuration. See [backend ownership](../../apps/backend/README.md) for runtime wiring.
-
-Keep encrypted remote state and recovery copies intact. Never delete/replace Random source resources or initialize an existing secrets stage from empty state. Preserve the production encryption key across releases: replacing it without re-encrypting data makes stored values unreadable. Rotation requires a reviewed change. Cloudflare's management API and GitHub secrets do not return readable recovery copies. Secrets Store remains a beta dependency; confirm [account quota and billing](https://developers.cloudflare.com/secrets-store/manage-secrets/) and verify recovery before relying on production encryption. Four application keys plus Alchemy's state keys are used, independently of PR count.
+Alchemy's shared state Worker and its account-level Secrets Store credentials remain provider-managed infrastructure. Application deployments do not own or delete that singleton store. Application keys no longer require Secrets Store reads or cross-stack references.
 
 ## Future automation
 

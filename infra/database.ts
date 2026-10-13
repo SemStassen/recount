@@ -3,9 +3,8 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import * as Neon from "alchemy/Neon";
 import { Effect } from "effect";
 
-import { deployment } from "./environment.ts";
+import { deployment, projectSettings } from "./config.ts";
 import { localDatabaseOrigin } from "./local-database.ts";
-import { projectSettings } from "./project-settings.ts";
 
 export const Database = Effect.gen(function* () {
   const target = yield* deployment;

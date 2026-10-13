@@ -14,14 +14,14 @@ import { Argument, Command, Prompt } from "effect/cli";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 
-import { deploymentAccount } from "./deployment-account.ts";
 import {
+  deploymentAccount,
+  projectSettings,
   previewNumber,
   previewOrigin,
   resolveDeployment,
   workerNames,
-} from "./environment.ts";
-import { projectSettings } from "./project-settings.ts";
+} from "./config.ts";
 
 class ReleaseError extends Schema.TaggedError<ReleaseError>()("ReleaseError", {
   message: Schema.String,
@@ -203,7 +203,7 @@ export const release = Effect.fn("release")(function* <E, R>(
 
   return yield* shouldRemove
     ? Console.log(
-        `Removed ${stage}. Shared application secrets and production remain intact.`
+        `Removed ${stage}, including its keys and database. Production remains intact.`
       )
     : verify(stage, commit);
 });

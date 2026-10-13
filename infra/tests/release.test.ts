@@ -8,7 +8,7 @@ import {
 } from "effect/process/ChildProcessSpawner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectSettings } from "../project-settings.ts";
+import { projectSettings } from "../config.ts";
 import { release } from "../release.ts";
 
 const harness = () => {

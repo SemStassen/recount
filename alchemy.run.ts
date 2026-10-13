@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import { BackendWorker } from "./apps/backend/deployment.ts";
 import BackendWorkerLayer from "./apps/backend/src/worker.ts";
 import { Web } from "./apps/web/deployment.ts";
-import { remoteState } from "./infra/deployment-account.ts";
+import { remoteState } from "./infra/config.ts";
 
 export default Alchemy.Stack(
   "Recount",
