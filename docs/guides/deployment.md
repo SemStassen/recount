@@ -12,11 +12,11 @@ Local development needs no provider credentials; follow [development setup](deve
 vp run setup:profile
 ```
 
-[Profile setup](../../infra/setup-profile.ts) connects missing Cloudflare and Neon providers and preserves existing connections. Choose Cloudflare OAuth or a scoped deployment token and a Neon API key. GitHub credentials are not needed to deploy. Profiles select credentials; stages select deployed infrastructure. Keep credentials out of commits, command arguments, and logs. Avoid exported provider credentials when using profiles: Alchemy gives environment credentials precedence.
+[Profile setup](../../infra/setup-profile.ts) connects missing Cloudflare and Neon providers and preserves existing connections. Choose Cloudflare OAuth or a scoped deployment token and a Neon API key. GitHub credentials are not needed to deploy. Profiles select credentials; stages select deployed infrastructure. Setup and releases verify the configured Cloudflare account and Neon organization before remote state access or provisioning. Keep credentials out of commits, command arguments, and logs. Avoid exported provider credentials when using profiles: Alchemy gives environment credentials precedence.
 
 On first remote setup, run `vp run setup` to prepare both application secrets stages using `default`, then `vp run deploy` to release production. Setup does not deploy the application. Each secrets deployment remains interactive and stops on failure; rerunning reconciles resources and preserves generated keys. It does not provision CI credentials. On another device, connect the same accounts; shared Cloudflare state preserves infrastructure and keys.
 
-The account's `recount.dev` zone and registered Workers subdomain must already exist; setup does not own them. Review conflicting DNS records before attaching custom domains. [Public project settings](../../infra/project-settings.ts) own the zone, Neon organization ID, and analytics configuration. `phc_xxx` is an intentional PostHog placeholder, so analytics remains unconfigured. Explicit environment settings override these defaults.
+The account's `recount.dev` zone and registered Workers subdomain must already exist; setup does not own them. Review conflicting DNS records before attaching custom domains. [Public project settings](../../infra/project-settings.ts) own the account ID, hostnames, zone, Workers subdomain, Neon organization ID, and analytics defaults. `phc_xxx` is an intentional PostHog placeholder, so analytics remains unconfigured. PostHog settings permit environment overrides; deployment identity is fixed to these settings. A different `NEON_ORG_ID` is rejected.
 
 Deployment credentials need Workers Scripts Write, Secrets Store Write, Hyperdrive Write, Workers Tail Read, and Zone Read/Workers Routes Write for `recount.dev`, including access to Alchemy's state resources. Worker edit permission alone is insufficient. Review the plan against the pinned Alchemy version before reducing permissions.
 
@@ -72,11 +72,9 @@ Secret names include their environment; all use the account's singleton Cloudfla
 
 Keep encrypted remote state and recovery copies intact. Never delete/replace Random source resources or initialize an existing secrets stage from empty state. Preserve the production encryption key across releases: replacing it without re-encrypting data makes stored values unreadable. Rotation requires a reviewed change. Cloudflare's management API and GitHub secrets do not return readable recovery copies. Secrets Store remains a beta dependency; confirm [account quota and billing](https://developers.cloudflare.com/secrets-store/manage-secrets/) and verify recovery before relying on production encryption. Four application keys plus Alchemy's state keys are used, independently of PR count.
 
-## Retained CI credentials
+## Future automation
 
-Actions remains disabled. The operator-only [CI stack](../../alchemy.ci.ts) and its `ci:plan`/`ci:provision` commands remain solely to manage already-provisioned provider credentials, GitHub environments, secrets, and variables. These are not part of normal setup or releases. The existing `admin` profile is for credential administration; everyday deployment uses `default`. No credentials were revoked by simplifying the local commands.
-
-If retiring CI credentials, review their stack and usage before destroying it; do not abandon managed remote resources merely by deleting their declarations. If restoring automation, use a runner to invoke the same release flow after deliberately adding noninteractive approval and concurrency handling. Git history contains the former workflows. Provider credentials remain privileged even when unused, and separate application keys do not isolate provisioning access.
+Actions remains disabled. The unused CI stack, deployment keys, GitHub secrets/environments/variables, and local bootstrap profile have been retired. Everyday deployment uses `default`. If restoring automation, use a runner to invoke the same release flow after deliberately adding noninteractive approval and concurrency handling. Git history contains the former workflows and provisioning declarations.
 
 ## Known application limits
 

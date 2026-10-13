@@ -1,6 +1,8 @@
 import * as Alchemy from "alchemy";
 import { Config, Effect, Schema } from "effect";
 
+import { projectSettings } from "./project-settings.ts";
+
 export const workerNames = { api: "recount-api", web: "recount-web" };
 
 export const previewNumber = (stage: string): number | undefined => {
@@ -49,9 +51,9 @@ export const resolveDeployment = (
     return {
       stage: "production",
       alchemyStage: stage,
-      webDomain: "app.recount.dev",
-      clientApiDomain: "client-api.recount.dev",
-      webOrigin: "https://app.recount.dev",
+      webDomain: projectSettings.webDomain,
+      clientApiDomain: projectSettings.clientApiDomain,
+      webOrigin: `https://${projectSettings.webDomain}`,
       workersDev: { enabled: false, previewsEnabled: true },
     } as const;
   }

@@ -8,6 +8,7 @@ import * as Layer from "effect/Layer";
 import { BackendWorker } from "./apps/backend/deployment.ts";
 import BackendWorkerLayer from "./apps/backend/src/worker.ts";
 import { Web } from "./apps/web/deployment.ts";
+import { remoteState } from "./infra/deployment-account.ts";
 
 export default Alchemy.Stack(
   "Recount",
@@ -29,7 +30,7 @@ export default Alchemy.Stack(
         : [Secrets.ProcessEnv()],
     state: Layer.unwrap(
       Alchemy.ALCHEMY_DEV.pipe(
-        Effect.map((dev) => (dev ? Alchemy.localState() : Cloudflare.state())),
+        Effect.map((dev) => (dev ? Alchemy.localState() : remoteState)),
         Effect.orDie
       )
     ),

@@ -1,8 +1,10 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { Config, Console, Effect } from "effect";
+import { Console, Effect, Redacted } from "effect";
 import { Command, Prompt } from "effect/cli";
 import * as Stdio from "effect/Stdio";
 import { Pool } from "pg";
+
+import { localDatabaseUrl } from "../../../infra/local-database.ts";
 
 const resetDatabase = Effect.fn("resetDatabase")(function* () {
   const stdio = yield* Stdio.Stdio;
@@ -17,7 +19,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     );
   }
 
-  const connectionString = yield* Config.String("DATABASE_URL");
+  const connectionString = Redacted.value(yield* localDatabaseUrl);
 
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new Pool({ connectionString })),
