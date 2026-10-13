@@ -24,10 +24,10 @@
     "deploy": "bun --no-env-file x --bun --no-install alchemy deploy --stage production",
     "secrets:plan": "bun --no-env-file x --bun --no-install alchemy plan --config alchemy.secrets.ts",
     "secrets:deploy": "bun --no-env-file x --bun --no-install alchemy deploy --config alchemy.secrets.ts",
-    "setup:profile": "bun --no-env-file x --bun --no-install alchemy profile edit --config alchemy.ci.ts --add Cloudflare --add GitHub --add Neon",
+    "setup:profile": "bun --no-env-file infra/setup-profile.ts",
     "setup": "bun --no-env-file infra/setup.ts",
-    "ci:plan": "bun --no-env-file x --bun --no-install alchemy plan --config alchemy.ci.ts --stage bootstrap",
-    "ci:provision": "bun --no-env-file x --bun --no-install alchemy deploy --config alchemy.ci.ts --stage bootstrap",
+    "ci:plan": "bun --no-env-file x --bun --no-install alchemy plan --config alchemy.ci.ts --stage bootstrap --profile admin",
+    "ci:provision": "bun --no-env-file x --bun --no-install alchemy deploy --config alchemy.ci.ts --stage bootstrap --profile admin",
     "ci:release": "bun --no-env-file infra/release.ts"
   },
   "dependencies": {
