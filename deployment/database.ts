@@ -1,10 +1,10 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Neon from "alchemy/Neon";
-import { Effect } from "effect";
+import { Config, Effect, Schema } from "effect";
 
-import { deployment, projectSettings } from "./config.ts";
 import { localDatabaseOrigin } from "./local-database.ts";
+import { deployment } from "./stage.ts";
 
 export const Database = Effect.gen(function* () {
   const target = yield* deployment;
@@ -15,7 +15,7 @@ export const Database = Effect.gen(function* () {
     region: "aws-eu-central-1",
     pgVersion: 18,
     historyRetentionSeconds: 21_600,
-    orgId: projectSettings.neonOrgId,
+    orgId: yield* Config.schema(Schema.NonEmptyString, "NEON_ORG_ID"),
   };
 
   const projectDeclaration = Neon.Project("database", projectProps);

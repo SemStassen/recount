@@ -7,11 +7,7 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
 import { Config, Effect, Schema } from "effect";
 
-import {
-  deployment,
-  workerNames,
-  projectSettings,
-} from "../../deployment/config.ts";
+import { deployment, workerNames } from "../../deployment/stage.ts";
 import { BackendWorker } from "../backend/deployment.ts";
 
 export const Web = Effect.gen(function* () {
@@ -19,12 +15,8 @@ export const Web = Effect.gen(function* () {
   const backend = yield* BackendWorker;
 
   const posthogValues = yield* Config.all({
-    VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY").pipe(
-      Config.withDefault(projectSettings.posthog.key)
-    ),
-    VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST").pipe(
-      Config.withDefault(projectSettings.posthog.host)
-    ),
+    VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY"),
+    VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST"),
   });
 
   const posthogConfig = yield* Schema.decodeEffect(PostHogConfig)(

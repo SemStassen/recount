@@ -1,8 +1,8 @@
-import { Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { previewOrigin, projectSettings, workerNames } from "../config.ts";
+import { previewOrigin, workerNames } from "../stage.ts";
 import { verifyDeployment } from "../verify.ts";
 
 describe("deployment verification", () => {
@@ -11,13 +11,13 @@ describe("deployment verification", () => {
     async (stage) => {
       const web =
         stage === "production"
-          ? `https://${projectSettings.webDomain}`
-          : previewOrigin(stage, workerNames.web);
+          ? `https://app.recount.dev`
+          : previewOrigin(stage, workerNames.web, "recount-test");
 
       const api =
         stage === "production"
-          ? `https://${projectSettings.clientApiDomain}`
-          : previewOrigin(stage, workerNames.api);
+          ? `https://client-api.recount.dev`
+          : previewOrigin(stage, workerNames.api, "recount-test");
 
       const fetch = vi
         .fn<typeof globalThis.fetch>()
@@ -39,8 +39,17 @@ describe("deployment verification", () => {
       await Effect.runPromise(
         verifyDeployment(stage).pipe(
           Effect.provide(
-            FetchHttpClient.layer.pipe(
-              Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch))
+            Layer.mergeAll(
+              ConfigProvider.layer(
+                ConfigProvider.fromEnvRecord({
+                  RECOUNT_WEB_DOMAIN: "app.recount.dev",
+                  RECOUNT_API_DOMAIN: "client-api.recount.dev",
+                  CLOUDFLARE_WORKERS_SUBDOMAIN: "recount-test",
+                })
+              ),
+              FetchHttpClient.layer.pipe(
+                Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch))
+              )
             )
           )
         )
