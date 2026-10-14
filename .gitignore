@@ -47,3 +47,6 @@ apps/desktop/resources/work-classifier/
 
 # Local deployment settings (native dotenv).
 .env
+
+.env.development
+.env.production

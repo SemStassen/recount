@@ -5,20 +5,18 @@ import * as Command from "alchemy/Command";
 import * as Docker from "alchemy/Docker";
 import * as Neon from "alchemy/Neon";
 import * as Secrets from "alchemy/Secrets";
-import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { BackendWorker } from "./apps/backend/deployment.ts";
-import BackendWorkerLayer from "./apps/backend/src/worker.ts";
-import { Web } from "./apps/web/deployment.ts";
-import { resolveStage } from "./deployment/stage.ts";
+import { ClientApiWorker } from "./apps/backend/deployment.ts";
+import ClientApiWorkerLayer from "./apps/backend/src/worker.ts";
+import { WebApplication } from "./apps/web/deployment.ts";
+import { validateDeploymentStage } from "./deployment/deployment.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
 
-/* oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers. */
-const providers = Layer.mergeAll(
+const deploymentProviders = Layer.mergeAll(
   Cloudflare.providers(),
   // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
   Neon.providers(),
@@ -29,48 +27,40 @@ const providers = Layer.mergeAll(
 export default Alchemy.Stack(
   "Recount",
   {
-    providers,
-    secrets: ({ alchemyContext }) => {
-      if (alchemyContext.dev) {
-        return [Secrets.DotEnv({ path: ".env.local" }), Secrets.ProcessEnv()];
-      }
-
-      return [Secrets.DotEnv(), Secrets.ProcessEnv()];
-    },
+    providers: deploymentProviders,
+    secrets: Secrets.DotEnv(({ alchemyContext }) => ({
+      path: alchemyContext.dev ? ".env.development" : ".env.production",
+    })),
     state: Layer.unwrap(
       Effect.gen(function* () {
-        const stage = yield* Alchemy.Stage;
-        const dev = yield* Alchemy.ALCHEMY_DEV;
-
-        const isPreviewOnly = yield* Config.Boolean(
-          "RECOUNT_PREVIEW_ONLY"
-        ).pipe(Config.withDefault(false));
+        const alchemyStage = yield* Alchemy.Stage;
+        const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
 
         // Native profile/provider inspection builds layers without deploying a stage.
-        if (stage === PLACEHOLDER_STAGE) {
+        if (alchemyStage === PLACEHOLDER_STAGE) {
           return Alchemy.localState();
         }
 
-        resolveStage(stage, dev, isPreviewOnly);
+        validateDeploymentStage(alchemyStage, isLocalDevelopment);
 
-        return dev ? Alchemy.localState() : Cloudflare.state();
+        return isLocalDevelopment ? Alchemy.localState() : Cloudflare.state();
       }).pipe(Effect.orDie)
     ),
   },
   Effect.gen(function* () {
-    const backendWorker = yield* BackendWorker;
+    const clientApiWorker = yield* ClientApiWorker;
 
-    const web = yield* Web;
+    const webApplication = yield* WebApplication;
 
     return {
-      backendWorker: {
-        url: backendWorker.url,
+      clientApi: {
+        url: clientApiWorker.url,
       },
-      web: { url: web.url },
+      webApp: { url: webApplication.url },
     };
   }).pipe(
     Effect.provide(
-      BackendWorkerLayer.pipe(
+      ClientApiWorkerLayer.pipe(
         Layer.provideMerge(Alchemy.RuntimeContext.phantom)
       )
     )

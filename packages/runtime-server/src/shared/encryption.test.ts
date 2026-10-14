@@ -1,16 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 
-import { EncryptionConfig } from "./encryption-config.ts";
 import { DecryptionError, EncryptedValue, Encryption } from "./encryption.ts";
 
-const encryptionLayer = Encryption.layer.pipe(
-  Layer.provide(
-    EncryptionConfig.layerFrom({
-      key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
-    })
-  )
-);
+const encryptionLayer = Encryption.layerFrom({
+  key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+});
 
 const runEncryption = async <A, E>(
   use: (encryption: typeof Encryption.Service) => Effect.Effect<A, E>

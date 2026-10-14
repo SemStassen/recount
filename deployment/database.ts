@@ -1,29 +1,29 @@
+import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect } from "effect";
 
 import { LocalDatabase } from "./local-database.ts";
-import { NeonDatabase } from "./neon-database.ts";
-import { deployment } from "./stage.ts";
+import { ProductionDatabase } from "./neon-database.ts";
 
-export const Hyperdrive = Cloudflare.Hyperdrive.Connection(
+export const DatabaseConnection = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
   Effect.gen(function* () {
-    const target = yield* deployment;
+    const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
 
-    if (target.stage === "local") {
-      const origin = yield* LocalDatabase;
+    if (isLocalDevelopment) {
+      const databaseOrigin = yield* LocalDatabase;
 
       return {
-        origin,
-        dev: origin,
+        origin: databaseOrigin,
+        dev: databaseOrigin,
         caching: { disabled: true },
       };
     }
 
-    const { branch } = yield* NeonDatabase;
+    const applicationBranch = yield* ProductionDatabase;
 
     return {
-      origin: branch.origin,
+      origin: applicationBranch.origin,
       caching: { disabled: true },
     };
   }).pipe(Effect.orDie)

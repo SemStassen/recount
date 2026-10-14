@@ -1,50 +1,31 @@
-import {
-  BackendConfig,
-  backendUrlName,
-  PostHogConfig,
-} from "@recount/interface/config";
+import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
-import * as Output from "alchemy/Output";
-import { Config, Effect, Schema } from "effect";
+import { Config, Effect } from "effect";
 
-import { deployment, workerNames } from "../../deployment/stage.ts";
-import { BackendWorker } from "../backend/deployment.ts";
+import { productionWebDomain } from "../../deployment/deployment.ts";
+import { ClientApiWorker } from "../backend/deployment.ts";
 
-export const Web = Effect.gen(function* () {
-  const target = yield* deployment;
-  const backend = yield* BackendWorker;
-
-  const posthogValues = yield* Config.all({
-    VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY"),
-    VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST"),
-  });
-
-  const posthogConfig = yield* Schema.decodeEffect(PostHogConfig)(
-    posthogValues
-  ).pipe(Effect.orDie);
+export const WebApplication = Effect.gen(function* () {
+  const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
+  const clientApiWorker = yield* ClientApiWorker;
 
   return yield* Cloudflare.Website.StaticSite("web", {
     cwd: "apps/web",
     command: "vp run build",
     outdir: "dist",
     memo: false,
-    ...(target.stage === "preview"
-      ? { preview: { of: workerNames.web, name: target.alchemyStage } }
-      : {
-          name: workerNames.web,
-          domain: target.webDomain,
-          workersDev: target.workersDev,
-        }),
+    name: "recount-web",
+    domain: isLocalDevelopment ? null : productionWebDomain,
+    workersDev: isLocalDevelopment
+      ? true
+      : { enabled: false, previewsEnabled: false },
     assets: { notFoundHandling: "single-page-application" },
     env: {
-      [backendUrlName]: backend.url.pipe(
-        Output.mapEffect((url) =>
-          Schema.decodeUnknownEffect(BackendConfig.fields[backendUrlName])(
-            url
-          ).pipe(Effect.orDie)
-        )
+      VITE_BACKEND_URL: clientApiWorker.url.as<string>(),
+      VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY").pipe(
+        Config.withDefault("")
       ),
-      ...posthogConfig,
+      VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST"),
     },
     dev: { command: "vp run dev" },
   });

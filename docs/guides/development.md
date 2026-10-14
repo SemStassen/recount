@@ -8,15 +8,14 @@ Run `bun install` after intentionally changing dependencies. The install hook pa
 
 The API runs in Alchemy's local Worker runtime. The stack owns local PostgreSQL through Alchemy's native Docker resources and applies checked-in migrations before the local Hyperdrive/API starts:
 
-Copy the root local example once. The working `.env.local` file is ignored; no cloud credentials or secret-generation step is needed:
+Copy the development env file once, then run:
 
 ```sh
-cp .env.local.example .env.local
-
+cp .env.development.example .env.development
 vp run dev
 ```
 
-[Local database declarations](../../deployment/local-database.ts) own PostgreSQL credentials and the fixed loopback port `127.0.0.1:15432`. Alchemy and manual Drizzle/reset commands use the same connection definition; `DATABASE_URL` is not local environment configuration. Local database connections require loopback and use no TLS. The stack's native Alchemy secrets provider loads only the root `.env.local` during local development, with process-environment overrides; the example auth secret, encryption key, trusted origins, and analytics settings are development-only presets. They are public local credentials, never suitable for production. Keep production credentials out of the examples and local development files. Web and desktop use Vite's native `envDir` pointed at the repository root; only `VITE_` values reach the frontend. Alchemy supplies the Worker auth URL and the deployed web app's backend URL. Development uses Alchemy's separate dev stage and local filesystem state under `.alchemy/`; it needs no Cloudflare or Neon credentials and does not create Neon resources. Production uses Neon and shared Cloudflare state. The API listens on `http://localhost:8004`, the web app on `http://localhost:3000`, and desktop on `http://localhost:3001`. Dev servers fail if their port is occupied so client URLs and trusted origins stay consistent.
+[Local database declarations](../../deployment/local-database.ts) own PostgreSQL credentials and the fixed loopback port `127.0.0.1:15432`. Alchemy and manual Drizzle/reset commands use the same connection definition; `DATABASE_URL` is not local environment configuration. Local database connections require loopback and use no TLS. The stack loads `.env.development` for local keys and trusted origins. Web and desktop use Vite's development mode to read the same file; only `VITE_` values reach the frontend. Alchemy supplies the web app's backend URL. Production uses `.env.production`; its auth and encryption keys are read from Secrets Store. Development uses Alchemy's separate dev stage and local filesystem state under `.alchemy/`; it needs no Cloudflare or Neon credentials and does not create Neon resources. Production uses Neon and shared Cloudflare state. The API listens on `http://localhost:8004`, the web app on `http://localhost:3000`, and desktop on `http://localhost:3001`. Dev servers fail if their port is occupied so client URLs and trusted origins stay consistent.
 
 `vp run @recount/backend#dev` starts only the Worker. Docker creates `recount_postgres-data` if absent and keeps it independently of Alchemy resource state; stopping the development server does not stop or reset PostgreSQL. The stable `recount-postgres-1` container is adopted through a scoped resource policy and reuses the existing named volume. Unlike Janitor's disposable migration-hashed containers, new migrations preserve local data. Local Hyperdrive does not reproduce production connection pooling.
 

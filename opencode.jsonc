@@ -17,7 +17,6 @@
     },
     "opencode": {
       "repository": "https://github.com/anomalyco/opencode",
-      "branch": "beta",
     },
     "overseer": {
       "repository": "https://github.com/dmmulroy/overseer",
