@@ -23,9 +23,10 @@ import {
   workerNames,
 } from "./config.ts";
 
-class ReleaseError extends Schema.TaggedError<ReleaseError>()("ReleaseError", {
-  message: Schema.String,
-}) {}
+class DeploymentVerificationError extends Schema.TaggedError<DeploymentVerificationError>()(
+  "DeploymentVerificationError",
+  { message: Schema.String }
+) {}
 
 const root = `${import.meta.dirname}/..`;
 
@@ -37,10 +38,11 @@ const checkout = Effect.gen(function* () {
   );
 
   if (status.trim() !== "") {
-    return yield* new ReleaseError({
-      message:
-        "Commit or stash your changes before deploying; releases must match a clean commit.",
-    });
+    return yield* Effect.die(
+      new Error(
+        "Commit or stash your changes before deploying; releases must match a clean commit."
+      )
+    );
   }
 
   return (yield* spawner.string(
@@ -56,9 +58,9 @@ const verify = Effect.fn("verifyDeployment")(function* (stage: string) {
   );
 
   if (target.stage === "local") {
-    return yield* new ReleaseError({
-      message: "Only remote deployments can be verified.",
-    });
+    return yield* Effect.die(
+      new Error("Only remote deployments can be verified.")
+    );
   }
 
   const web = target.webOrigin;
@@ -89,11 +91,13 @@ const verify = Effect.fn("verifyDeployment")(function* (stage: string) {
         health.headers.get("Access-Control-Allow-Origin") !== web ||
         health.headers.get("Access-Control-Allow-Credentials") !== "true"
       ) {
-        throw new ReleaseError({ message: "Deployment verification failed." });
+        throw new DeploymentVerificationError({
+          message: "Deployment verification failed.",
+        });
       }
     },
     catch: () =>
-      new ReleaseError({
+      new DeploymentVerificationError({
         message:
           "Could not verify database health, frontend, and CORS. Inspect the deployment before retrying; applied migrations are not rolled back.",
       }),
@@ -102,7 +106,8 @@ const verify = Effect.fn("verifyDeployment")(function* (stage: string) {
       Schedule.recurs(11).pipe(
         Schedule.addDelay(() => Effect.succeed("5 seconds"))
       )
-    )
+    ),
+    Effect.orDie
   );
 
   return yield* Console.log(
@@ -118,10 +123,11 @@ export const release = Effect.fn("release")(function* (
     (stage !== "production" && previewNumber(stage) === undefined) ||
     (shouldRemove && stage === "production")
   ) {
-    return yield* new ReleaseError({
-      message:
-        "Use production or a canonical pr-<number> stage; only PR previews can be removed.",
-    });
+    return yield* Effect.die(
+      new Error(
+        "Use production or a canonical pr-<number> stage; only PR previews can be removed."
+      )
+    );
   }
 
   const spawner = yield* ChildProcessSpawner;
@@ -150,9 +156,9 @@ export const release = Effect.fn("release")(function* (
     );
 
     if (code !== 0) {
-      return yield* new ReleaseError({
-        message: `${command} failed (${code}); release stopped.`,
-      });
+      return yield* Effect.die(
+        new Error(`${command} failed (${code}); release stopped.`)
+      );
     }
 
     return yield* Effect.void;
@@ -167,9 +173,9 @@ export const release = Effect.fn("release")(function* (
   }
 
   if (!shouldRemove && (yield* checkout) !== commit) {
-    return yield* new ReleaseError({
-      message: "Checkout changed after verification. Run the release again.",
-    });
+    return yield* Effect.die(
+      new Error("Checkout changed after verification. Run the release again.")
+    );
   }
 
   yield* run(process.execPath, [

@@ -17,11 +17,6 @@ export const projectSettings = {
   },
 };
 
-class DeploymentAccountError extends Schema.TaggedError<DeploymentAccountError>()(
-  "DeploymentAccountError",
-  { message: Schema.String }
-) {}
-
 export const deploymentAccount = Effect.gen(function* () {
   const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
 
@@ -30,15 +25,17 @@ export const deploymentAccount = Effect.gen(function* () {
   );
 
   if (accountId !== projectSettings.cloudflareAccountId) {
-    return yield* new DeploymentAccountError({
-      message: `Cloudflare account ${accountId} does not match Recount's configured account. Check the default profile and exported credentials.`,
-    });
+    return yield* Effect.die(
+      new Error(
+        `Cloudflare account ${accountId} does not match Recount's configured account. Check the default profile and exported credentials.`
+      )
+    );
   }
 
   if (orgId !== projectSettings.neonOrgId) {
-    return yield* new DeploymentAccountError({
-      message: "NEON_ORG_ID does not match Recount's configured organization.",
-    });
+    return yield* Effect.die(
+      new Error("NEON_ORG_ID does not match Recount's configured organization.")
+    );
   }
 
   return { accountId, orgId };
