@@ -2,8 +2,10 @@
 
 Recount records work performed by people in shared workspaces. It is pre-release.
 
+Install Bun, Vite+ (`vp`), and Docker first; start Docker. Local development uses checked-in development presets and needs no cloud accounts.
+
 ```sh
-bun install
+bun install --frozen-lockfile
 vp run dev:prepare # start local PostgreSQL and apply migrations
 vp run dev    # backend and web
 vp check      # formatting, lint, TypeScript, Effect diagnostics

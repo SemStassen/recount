@@ -2,7 +2,9 @@
 
 ## Install and run
 
-Run `bun install` first. The install hook patches TypeScript and Vite+'s Oxlint/type-aware engine with `@effect/tsgo`; keep their pinned versions compatible. Vite+ supplies Oxlint and Oxfmt; Vite/Vitest overrides keep transitive tooling aligned with that release. Desktop retains TypeScript 5 for `openapi-typescript`'s JavaScript compiler API, not for editor checking.
+Install Git, Docker with Compose, Bun, and [Vite+](https://viteplus.dev/guide/) (`vp`). Start Docker before preparing the database. The root `.node-version` and `devEngines.packageManager` pin the runtime versions; use `bun install --frozen-lockfile` for a fresh clone. No Cloudflare, Neon, or GitHub credentials are required for local web/API development.
+
+Run `bun install` after intentionally changing dependencies. The install hook patches TypeScript and Vite+'s Oxlint/type-aware engine with `@effect/tsgo`; keep their pinned versions compatible. Vite+ supplies Oxlint and Oxfmt; Vite/Vitest overrides keep transitive tooling aligned with that release. Desktop retains TypeScript 5 for `openapi-typescript`'s JavaScript compiler API, not for editor checking.
 
 The API runs in Alchemy's local Worker runtime, using the existing Docker PostgreSQL database through a local Hyperdrive binding. Docker and migrations remain outside Alchemy:
 
@@ -11,9 +13,11 @@ vp run dev:prepare
 vp run dev
 ```
 
-Configure `.env.local` with `DATABASE_URL` pointing at the Compose database on `localhost:15432` (credentials and database are declared in `docker-compose.yml`). Local database connections require loopback and use no TLS. The stack's native Alchemy secrets provider loads `.env.local`, `apps/backend/.env.local`, and `apps/web/.env.local` during local development, with process-environment overrides; auth secrets, encryption key, trusted origins, and analytics settings remain explicit. Alchemy supplies the Worker auth URL and the web app's backend URL. Development uses Alchemy's separate dev stage and local filesystem state under `.alchemy/`; it needs no Cloudflare or Neon credentials and does not create Neon resources. Production uses Neon and shared Cloudflare state. The API listens on `http://localhost:8004`, the web app on `http://localhost:3000`, and desktop on `http://localhost:3001`. Dev servers fail if their port is occupied so client URLs and trusted origins stay consistent.
+The checked-in `.env.local` already sets `DATABASE_URL` to the Compose database on `localhost:15432` (credentials and database are declared in `docker-compose.yml`). Local database connections require loopback and use no TLS. The stack's native Alchemy secrets provider loads `.env.local`, `apps/backend/.env.local`, and `apps/web/.env.local` during local development, with process-environment overrides; checked-in auth secrets, encryption key, trusted origins, and analytics settings are development-only presets. They are public local credentials, never suitable for production. Do not copy deployment credentials into these tracked files. Alchemy supplies the Worker auth URL and the web app's backend URL. Development uses Alchemy's separate dev stage and local filesystem state under `.alchemy/`; it needs no Cloudflare or Neon credentials and does not create Neon resources. Production uses Neon and shared Cloudflare state. The API listens on `http://localhost:8004`, the web app on `http://localhost:3000`, and desktop on `http://localhost:3001`. Dev servers fail if their port is occupied so client URLs and trusted origins stay consistent.
 
 `vp run @recount/backend#dev` starts only the Worker. Docker data persists in the Compose volume; stopping the development server does not stop or reset PostgreSQL. Local Hyperdrive does not reproduce production connection pooling.
+
+If preparation fails, check that Docker is running and port 15432 is available. If startup fails, check ports 8004 and 3000 and remove exported application configuration overrides from your shell. Local migration commands reject a remote `DATABASE_URL`; keep that guard rather than bypassing it. Local email delivery logs OTPs and invitation payloads in the backend terminal; use those values for login testing. Stopping development preserves database data. `vp run @recount/db#db:reset` is an explicit destructive reset, not a normal setup step.
 
 For production credentials and remote state bootstrap, see [deployment setup](deployment.md). Switching local development from an earlier remote-state setup starts fresh local resource state; the Docker database volume is independent.
 

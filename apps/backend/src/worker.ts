@@ -7,7 +7,7 @@ import { EncryptionConfig } from "@recount/runtime-server/encryption";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
-import { Config, Effect, Layer, Redacted, Schema } from "effect";
+import { Config, Effect, Layer, Match, Redacted, Schema } from "effect";
 import {
   HttpPlatform,
   HttpRouter,
@@ -17,6 +17,7 @@ import {
 
 import { deployment, workerNames } from "../../../infra/config.ts";
 import { Hyperdrive } from "../../../infra/database.ts";
+import { productionSecrets } from "../../../infra/production-secrets.ts";
 import { BackendWorker } from "../deployment.ts";
 import { BackendLayer } from "./composition.ts";
 
@@ -36,32 +37,38 @@ export default BackendWorker.make(
   Effect.gen(function* () {
     const target = yield* deployment;
 
-    const env =
-      target.stage === "preview"
-        ? yield* Effect.gen(function* () {
-            const auth = yield* Alchemy.Random("auth-secret-source", {
-              bytes: 48,
-            });
+    const env = yield* Match.value(target.stage).pipe(
+      Match.when("preview", () =>
+        Effect.gen(function* () {
+          const auth = yield* Alchemy.Random("auth-secret-source", {
+            bytes: 48,
+          });
 
-            const encryption = yield* Alchemy.Random("encryption-key-source", {
-              bytes: 32,
-            });
+          const encryption = yield* Alchemy.Random("encryption-key-source", {
+            bytes: 32,
+          });
 
-            return {
-              BETTER_AUTH_SECRET: auth.text,
-              ENCRYPTION_KEY: encryption.text.pipe(
-                Output.map((hex) =>
-                  Redacted.make(
-                    Buffer.from(Redacted.value(hex), "hex").toString("base64")
-                  )
+          return {
+            BETTER_AUTH_SECRET: auth.text,
+            ENCRYPTION_KEY: encryption.text.pipe(
+              Output.map((hex) =>
+                Redacted.make(
+                  Buffer.from(Redacted.value(hex), "hex").toString("base64")
                 )
-              ),
-            };
-          })
-        : {
-            BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
-            ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
+              )
+            ),
           };
+        })
+      ),
+      Match.when("production", () => productionSecrets.pipe(Effect.orDie)),
+      Match.when("local", () =>
+        Effect.succeed({
+          BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
+          ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
+        })
+      ),
+      Match.exhaustive
+    );
 
     return {
       main: import.meta.url,
