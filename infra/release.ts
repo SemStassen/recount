@@ -48,10 +48,7 @@ const checkout = Effect.gen(function* () {
   )).trim();
 });
 
-const verify = Effect.fn("verifyDeployment")(function* (
-  stage: string,
-  commit: string
-) {
+const verify = Effect.fn("verifyDeployment")(function* (stage: string) {
   const target = resolveDeployment(
     stage,
     false,
@@ -85,16 +82,12 @@ const verify = Effect.fn("verifyDeployment")(function* (
         Schema.Struct({ status: Schema.Literal("ok") })
       )(await health.json());
 
-      const html = await page.text();
-
       if (
         !hasHealthyDatabase ||
         !health.ok ||
         !page.ok ||
-        health.headers.get("X-Recount-Commit") !== commit ||
         health.headers.get("Access-Control-Allow-Origin") !== web ||
-        health.headers.get("Access-Control-Allow-Credentials") !== "true" ||
-        !html.includes(`name="recount-commit" content="${commit}"`)
+        health.headers.get("Access-Control-Allow-Credentials") !== "true"
       ) {
         throw new ReleaseError({ message: "Deployment verification failed." });
       }
@@ -102,7 +95,7 @@ const verify = Effect.fn("verifyDeployment")(function* (
     catch: () =>
       new ReleaseError({
         message:
-          "Could not verify database health, deployed commit, frontend, and CORS. Inspect the deployment before retrying; applied migrations are not rolled back.",
+          "Could not verify database health, frontend, and CORS. Inspect the deployment before retrying; applied migrations are not rolled back.",
       }),
   }).pipe(
     Effect.retry(
@@ -113,7 +106,7 @@ const verify = Effect.fn("verifyDeployment")(function* (
   );
 
   return yield* Console.log(
-    `Verified ${commit}\nWeb: ${web}\nAPI: ${api}/health`
+    `Verified ${stage}\nWeb: ${web}\nAPI: ${api}/health`
   );
 });
 
@@ -138,7 +131,6 @@ export const release = Effect.fn("release")(function* (
   yield* Console.log(`Cloudflare: ${accountId}\nNeon organization: ${orgId}`);
 
   const env = {
-    DEPLOYMENT_SHA: commit,
     CLOUDFLARE_WORKERS_SUBDOMAIN: projectSettings.workersSubdomain,
   };
 
@@ -190,7 +182,7 @@ export const release = Effect.fn("release")(function* (
     ? Console.log(
         `Removed ${stage}, including its keys and database. Production remains intact.`
       )
-    : verify(stage, commit);
+    : verify(stage);
 });
 
 const number = Argument.String("pr-number").pipe(

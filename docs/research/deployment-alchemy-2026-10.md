@@ -40,7 +40,7 @@ The dependency graph should remain migrations → Hyperdrive/API → web. Previo
 
 Known upstream constraint: pinned Neon migration/import connections use `ssl: { rejectUnauthorized: false }`. They encrypt traffic without authenticating the server certificate. The owner previously accepted this behavior; deployment restructuring does not fix it. Revisit the upstream API before dependency upgrades or adding a custom connection layer. Source: [Neon migration connection](https://github.com/alchemy-run/alchemy/blob/db20b54e8c55e8cede9ef66ad2dd25b7e74d35da/packages/alchemy/src/Neon/Migrations.ts), [recorded limitation](../guides/deployment.md).
 
-Recommendation: verify database health, web availability, both deployed commit markers, exact-origin credentialed CORS, and successful responses after route propagation. Browser login remains a separate smoke check; an HTTP health endpoint does not prove email or auth cookie behavior. Exact trusted origins should derive from deployment identity, avoiding wildcard origins or inherited local origin lists. Sources: [release verification](../../infra/release.ts), [Worker auth/origin construction](../../apps/backend/src/worker.ts).
+Recommendation: verify database health, web availability, exact-origin credentialed CORS, and successful responses after route propagation. Browser login remains a separate smoke check; an HTTP health endpoint does not prove email or auth cookie behavior. Exact trusted origins should derive from deployment identity, avoiding wildcard origins or inherited local origin lists. Sources: [release verification](../../infra/release.ts), [Worker auth/origin construction](../../apps/backend/src/worker.ts).
 
 ## Developer onboarding and remaining boundaries
 

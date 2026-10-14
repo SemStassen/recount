@@ -111,7 +111,7 @@ describe("manual release guards", () => {
   );
 
   it.each(["production", "pr-8"])(
-    "deploys and verifies the checked commit for %s",
+    "deploys and verifies health and CORS for %s",
     async (stage) => {
       const h = harness();
 
@@ -132,7 +132,6 @@ describe("manual release guards", () => {
             { status: "ok" },
             {
               headers: {
-                "X-Recount-Commit": h.state.commit,
                 "Access-Control-Allow-Origin": web,
                 "Access-Control-Allow-Credentials": "true",
               },
@@ -140,9 +139,7 @@ describe("manual release guards", () => {
           )
         )
         .mockResolvedValueOnce(
-          new Response(
-            `<meta name="recount-commit" content="${h.state.commit}">`
-          )
+          new Response("<!doctype html><title>Recount</title>")
         );
 
       await h.run(stage, false);
@@ -157,7 +154,6 @@ describe("manual release guards", () => {
         false
       );
       expect(deployment?.options.stdin).toBe("inherit");
-      expect(deployment?.options.env?.DEPLOYMENT_SHA).toBe(h.state.commit);
       expect(deployment?.options.env?.CLOUDFLARE_WORKERS_SUBDOMAIN).toBe(
         "semstassen"
       );

@@ -8,12 +8,7 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
 import { Config, Effect, Layer, Match, Redacted, Schema } from "effect";
-import {
-  HttpPlatform,
-  HttpRouter,
-  HttpServerError,
-  HttpServerResponse,
-} from "effect/http";
+import { HttpPlatform, HttpRouter, HttpServerError } from "effect/http";
 
 import { deployment, workerNames } from "../../../infra/config.ts";
 import { Hyperdrive } from "../../../infra/database.ts";
@@ -87,10 +82,6 @@ export default BackendWorker.make(
   Effect.gen(function* () {
     const target = yield* deployment;
 
-    const commit = yield* Config.String("DEPLOYMENT_SHA").pipe(
-      Config.withDefault("local")
-    );
-
     // Props explicitly bind these values. Read them in the event scope,
     // alongside the database and services that consume them.
     const applicationSecrets = Effect.all(
@@ -147,7 +138,6 @@ export default BackendWorker.make(
     return {
       fetch: HttpRouter.toHttpEffect(HttpApplicationLayer).pipe(
         Effect.flatten,
-        Effect.map(HttpServerResponse.setHeader("X-Recount-Commit", commit)),
         Effect.catchCause((cause) =>
           HttpServerError.causeResponse(cause).pipe(
             Effect.map(([response]) => response)
