@@ -1,6 +1,8 @@
 import * as Alchemy from "alchemy";
 import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Session";
 import * as Cloudflare from "alchemy/Cloudflare";
+import * as Command from "alchemy/Command";
+import * as Docker from "alchemy/Docker";
 import * as Neon from "alchemy/Neon";
 import * as Secrets from "alchemy/Secrets";
 import * as Config from "effect/Config";
@@ -15,11 +17,19 @@ import { resolveStage } from "./deployment/stage.ts";
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
 
+/* oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers. */
+const providers = Layer.mergeAll(
+  Cloudflare.providers(),
+  // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
+  Neon.providers(),
+  Docker.providers(),
+  Command.providers()
+);
+
 export default Alchemy.Stack(
   "Recount",
   {
-    // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to both provider layers.
-    providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
+    providers,
     secrets: ({ alchemyContext }) => {
       if (alchemyContext.dev) {
         return [Secrets.DotEnv({ path: ".env.local" }), Secrets.ProcessEnv()];

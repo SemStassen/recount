@@ -1,42 +1,9 @@
-import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
-import * as Neon from "alchemy/Neon";
 import { Effect } from "effect";
 
-import { localDatabaseOrigin } from "./local-database.ts";
+import { LocalDatabase } from "./local-database.ts";
+import { NeonDatabase } from "./neon-database.ts";
 import { deployment } from "./stage.ts";
-
-export const Database = Effect.gen(function* () {
-  const target = yield* deployment;
-  const { alchemyStage } = target;
-
-  const projectProps: Neon.Project["Props"] = {
-    name: `recount-${alchemyStage}`,
-    region: "aws-eu-central-1",
-    pgVersion: 18,
-    historyRetentionSeconds: 21_600,
-  };
-
-  const projectDeclaration = Neon.Project("database", projectProps);
-
-  const project = yield* target.stage === "production"
-    ? projectDeclaration.pipe(Alchemy.RemovalPolicy.retain())
-    : projectDeclaration;
-
-  const branchDeclaration = Neon.Branch("database-application-branch", {
-    project,
-    migrations: {
-      dir: "./packages/db/migrations",
-      table: "__drizzle_migrations__",
-    },
-  });
-
-  const branch = yield* target.stage === "production"
-    ? branchDeclaration.pipe(Alchemy.RemovalPolicy.retain())
-    : branchDeclaration;
-
-  return { project, branch };
-});
 
 export const Hyperdrive = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
@@ -44,7 +11,7 @@ export const Hyperdrive = Cloudflare.Hyperdrive.Connection(
     const target = yield* deployment;
 
     if (target.stage === "local") {
-      const origin = yield* localDatabaseOrigin;
+      const origin = yield* LocalDatabase;
 
       return {
         origin,
@@ -53,7 +20,7 @@ export const Hyperdrive = Cloudflare.Hyperdrive.Connection(
       };
     }
 
-    const { branch } = yield* Database;
+    const { branch } = yield* NeonDatabase;
 
     return {
       origin: branch.origin,

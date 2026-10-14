@@ -16,7 +16,6 @@
     "clean": "vp run @tools/scripts#clean",
     "alchemy": "bun --no-env-file x --bun --no-install alchemy",
     "dev": "bun --no-env-file x --bun --no-install alchemy dev",
-    "dev:prepare": "docker compose up -d --wait postgres && vp run @recount/db#db:migrate",
     "dev:all": "vp run --parallel --filter recount --filter @recount/desktop dev",
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
     "knip": "knip",
