@@ -1,6 +1,6 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
-import { Config, Effect, Schema } from "effect";
+import { Config, Effect } from "effect";
 
 // Public project settings. Provider credentials belong in Alchemy profiles.
 export const projectSettings = {
@@ -55,26 +55,23 @@ export const previewNumber = (stage: string): number | undefined => {
   return Number.isSafeInteger(number) ? number : undefined;
 };
 
-export const previewOrigin = (
-  stage: string,
-  subdomain: string,
-  worker: string
-) => {
-  if (
-    previewNumber(stage) === undefined ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(subdomain)
-  ) {
-    throw new Error("Invalid preview stage or Workers subdomain.");
+export const previewOrigin = (stage: string, worker: string) => {
+  if (previewNumber(stage) === undefined) {
+    throw new Error("Invalid preview stage.");
   }
 
-  return `https://${stage}-${worker}.${subdomain}.workers.dev`;
+  return `https://${stage}-${worker}.${projectSettings.workersSubdomain}.workers.dev`;
 };
 
 export const resolveDeployment = (
   stage: string,
   isDev: boolean,
-  subdomain?: string
+  isPreviewOnly = false
 ) => {
+  if (isPreviewOnly && (isDev || previewNumber(stage) === undefined)) {
+    throw new Error("Preview removal requires a canonical pr-<number> stage.");
+  }
+
   if (isDev && stage !== "production" && previewNumber(stage) === undefined) {
     return {
       stage: "local",
@@ -96,16 +93,11 @@ export const resolveDeployment = (
     } as const;
   }
 
-  if (
-    !isDev &&
-    previewNumber(stage) !== undefined &&
-    subdomain !== undefined &&
-    subdomain !== ""
-  ) {
+  if (!isDev && previewNumber(stage) !== undefined) {
     return {
       stage: "preview",
       alchemyStage: stage,
-      webOrigin: previewOrigin(stage, subdomain, workerNames.web),
+      webOrigin: previewOrigin(stage, workerNames.web),
     } as const;
   }
 
@@ -118,13 +110,5 @@ export const deployment = Effect.gen(function* () {
   const { stage } = yield* Alchemy.Stack;
   const isDev = yield* Alchemy.ALCHEMY_DEV;
 
-  const subdomain =
-    !isDev && previewNumber(stage) !== undefined
-      ? yield* Config.schema(
-          Schema.NonEmptyString,
-          "CLOUDFLARE_WORKERS_SUBDOMAIN"
-        )
-      : undefined;
-
-  return resolveDeployment(stage, isDev, subdomain);
+  return resolveDeployment(stage, isDev);
 });

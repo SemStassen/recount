@@ -21,9 +21,10 @@
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
     "knip": "knip",
     "test": "vp test run infra",
-    "deploy": "bun --no-env-file infra/release.ts deploy",
-    "preview": "bun --no-env-file infra/release.ts preview",
-    "preview:remove": "bun --no-env-file infra/release.ts remove"
+    "deploy": "vp run ready && vp run alchemy deploy --profile default",
+    "deploy:plan": "vp run alchemy plan --profile default",
+    "deploy:verify": "bun --no-env-file infra/verify.ts",
+    "preview:remove": "RECOUNT_PREVIEW_ONLY=true vp run alchemy destroy --profile default"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",
