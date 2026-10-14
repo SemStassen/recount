@@ -31,10 +31,6 @@ export const Web = Effect.gen(function* () {
     posthogValues
   ).pipe(Effect.orDie);
 
-  const commit = yield* Config.String("DEPLOYMENT_SHA").pipe(
-    Config.withDefault("local")
-  );
-
   return yield* Cloudflare.Website.StaticSite("web", {
     cwd: "apps/web",
     command: "vp run build",
@@ -49,7 +45,6 @@ export const Web = Effect.gen(function* () {
         }),
     assets: { notFoundHandling: "single-page-application" },
     env: {
-      DEPLOYMENT_SHA: commit,
       [backendUrlName]: backend.url.pipe(
         Output.mapEffect((url) =>
           Schema.decodeUnknownEffect(BackendConfig.fields[backendUrlName])(

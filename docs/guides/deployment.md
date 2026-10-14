@@ -43,7 +43,7 @@ vp run preview 8           # create or update pr-8
 vp run preview:remove 8    # remove pr-8 and its database
 ```
 
-Deployment captures HEAD, runs `vp run ready`, rechecks the checkout, then invokes Alchemy's interactive deployment. Alchemy computes the plan, asks for approval when changes exist, and applies that same plan. After success, Recount retries database health, frontend/API commit markers, and exact-origin credentialed CORS checks while routes propagate, then prints the URLs. The commands use the `default` profile and set the commit marker automatically. Do not edit the checkout during the checks or Alchemy prompt. Your selected commit can be released from any branch.
+Deployment captures HEAD, runs `vp run ready`, rechecks the checkout, then invokes Alchemy's interactive deployment. Alchemy computes the plan, asks for approval when changes exist, and applies that same plan. After success, Recount retries database health, frontend availability, and exact-origin credentialed CORS checks while routes propagate, then prints the URLs. The commands use the `default` profile. Health checks can pass against the previous healthy deployment while updates propagate; they do not identify the serving revision. Do not edit the checkout during the checks or Alchemy prompt. Your selected commit can be released from any branch.
 
 Alchemy planning can initialize or upgrade its shared state infrastructure and may prompt separately. Declining application deployment does not undo that provider setup. A declined or failed Alchemy command stops before health verification. For a standalone plan:
 
