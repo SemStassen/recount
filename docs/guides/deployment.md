@@ -12,7 +12,7 @@ Local development needs no cloud credentials; follow [development setup](develop
 vp run alchemy profile edit --profile default
 ```
 
-Prefer Cloudflare OAuth and a Neon API key. Profiles select credentials; stages select infrastructure. The Cloudflare account selected in the profile owns remote state and resources. `NEON_ORG_ID` selects the Neon organization. Exported provider credentials can override profiles, so avoid exporting them for everyday deployment.
+Use Cloudflare OAuth and an organization-wide Neon API key. Profiles select credentials; stages select infrastructure. The Cloudflare account selected in the profile owns remote state and resources. Neon infers the organization from the stored key; no `NEON_ORG_ID` setting is needed. A project-scoped key cannot create the separate projects required by PR previews. Exported provider credentials can override profiles, so avoid exporting them for everyday deployment.
 
 Copy [.env.example](../../.env.example) to the ignored root `.env` and fill in deployment settings, or export the same variables. Alchemy's native dotenv provider loads `.env`; shell values override it. Public settings do not require TypeScript edits. The selected account must have an active domain zone and Workers subdomain. Review conflicting DNS before attaching custom domains. `phc_xxx` is an intentional PostHog placeholder.
 
@@ -37,7 +37,7 @@ Provider credentials belong in Alchemy profiles, not these runtime secrets. Alch
 
 ## New Cloudflare account setup
 
-Connect the native Alchemy profile to the new account, activate its Workers subdomain, and ensure the `recount.dev` zone is active there before attaching application domains. In `.env`, set `CLOUDFLARE_WORKERS_SUBDOMAIN` from that account's dashboard. Alchemy's native Secrets Store resource discovers/reuses the account store; no store ID setting is needed. Review `NEON_ORG_ID`, `RECOUNT_WEB_DOMAIN`, `RECOUNT_API_DOMAIN`, and public analytics values in the example. Identifiers and domains are configuration, not secrets; there is no source-code account allowlist or custom bootstrap script.
+Connect the native Alchemy profile to the new account, activate its Workers subdomain, and ensure the `recount.dev` zone is active there before attaching application domains. In `.env`, set `CLOUDFLARE_WORKERS_SUBDOMAIN` from that account's dashboard. Alchemy's native Secrets Store resource discovers/reuses the account store; no store ID setting is needed. Review `RECOUNT_WEB_DOMAIN`, `RECOUNT_API_DOMAIN`, and public analytics values in the example. Identifiers and domains are configuration, not secrets; there is no source-code account allowlist or custom bootstrap script.
 
 Keep `CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` unset for normal manual deployment so the profile selects the account. For future GitHub automation, public settings can be environment variables and provider credentials can be GitHub secrets or supported OIDC authentication. GitHub configuration is not read by today's manual tasks.
 
@@ -82,6 +82,8 @@ After deployment, test browser login and reload; HTTP health checks do not prove
 ## Migrations and recovery
 
 [Database declarations](../../deployment/database.ts) create `recount-production` in EU Central with PostgreSQL 18 and six-hour recovery history. They do not import or copy another database. Migration generation remains manual: update the schema, run `vp run @recount/db#db:generate`, then review and commit SQL. Alchemy applies the checked-in migrations using `public.__drizzle_migrations__` in this order: migrations → Hyperdrive/API → web.
+
+If existing Alchemy state recorded an explicit Neon `orgId`, removing it can cause the pinned provider to plan project replacement. Inspect the next plan before approving; this configuration change does not migrate existing project ownership.
 
 Use forward-compatible migrations because the previous API serves while they apply. Deployment is ordered, not atomic; rollback of application code does not roll back SQL. Production projects and application branches are retained on stack removal, which does not protect against in-place destructive changes. Inspect state and the next plan before retrying a failed or interrupted deployment; applied migrations and resources remain applied.
 
