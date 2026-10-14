@@ -1,173 +1,180 @@
 import { Database, PgPool, sessionsTable } from "@recount/db";
-import { EmailAddress } from "@recount/kernel";
+import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications";
 import { betterAuth } from "better-auth";
 import { bearer, customSession, emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
-import { Layer, Context, Effect, Redacted } from "effect";
+import { Layer, Context, Effect, Redacted, Schema } from "effect";
 
-import { BetterAuthConfig } from "./better-auth-config.ts";
+import { HttpOrigin } from "./origins.ts";
 
-export { BetterAuthConfig } from "./better-auth-config.ts";
+const configuration = Schema.Struct({
+  secret: Schema.Redacted(Schema.NonEmptyString),
+  url: HttpUrlString,
+  trustedOrigins: Schema.Array(HttpOrigin),
+});
 
-export { HttpOrigin } from "./origins.ts";
+export type BetterAuthOptions = typeof configuration.Encoded;
 
-export class BetterAuth extends Context.Service<BetterAuth>()(
-  "@recount/auth/BetterAuth",
-  {
-    make: Effect.gen(function* () {
-      const config = yield* BetterAuthConfig;
-      const pool = yield* PgPool;
-      const database = yield* Database;
-      const mailer = yield* Mailer;
+const makeBetterAuth = (values: BetterAuthOptions) =>
+  Effect.gen(function* () {
+    const config = yield* Schema.decodeEffect(configuration)(values).pipe(
+      Effect.orDie
+    );
 
-      const services = yield* Effect.context<Database | Mailer>();
-      const runPromise = Effect.runPromiseWith(services);
+    const pool = yield* PgPool;
+    const database = yield* Database;
+    const mailer = yield* Mailer;
 
-      const betterAuthClient = betterAuth({
-        appName: "Recount",
-        secret: Redacted.value(config.secret),
-        baseURL: config.url,
-        database: pool,
-        trustedOrigins: [...config.trustedOrigins],
-        advanced: {
-          database: {
-            generateId: false,
-          },
-          // crossSubDomainCookies: {
-          //   enabled: true,
-          // },
-          cookiePrefix: "recount",
+    const services = yield* Effect.context<Database | Mailer>();
+    const runPromise = Effect.runPromiseWith(services);
+
+    const betterAuthClient = betterAuth({
+      appName: "Recount",
+      secret: Redacted.value(config.secret),
+      baseURL: config.url,
+      database: pool,
+      trustedOrigins: [...config.trustedOrigins],
+      advanced: {
+        database: {
+          generateId: false,
         },
-        emailAndPassword: {
-          enabled: true,
+        // crossSubDomainCookies: {
+        //   enabled: true,
+        // },
+        cookiePrefix: "recount",
+      },
+      emailAndPassword: {
+        enabled: true,
+      },
+      user: {
+        modelName: "users",
+        fields: {
+          createdAt: "created_at",
+          emailVerified: "email_verified",
+          image: "image_url",
+          name: "full_name",
+          updatedAt: "updated_at",
         },
-        user: {
-          modelName: "users",
-          fields: {
-            createdAt: "created_at",
-            emailVerified: "email_verified",
-            image: "image_url",
-            name: "full_name",
-            updatedAt: "updated_at",
-          },
+      },
+      session: {
+        modelName: "sessions",
+        fields: {
+          createdAt: "created_at",
+          expiresAt: "expires_at",
+          ipAddress: "ip_address",
+          token: "session_token",
+          updatedAt: "updated_at",
+          userAgent: "user_agent",
+          userId: "user_id",
         },
-        session: {
-          modelName: "sessions",
-          fields: {
-            createdAt: "created_at",
-            expiresAt: "expires_at",
-            ipAddress: "ip_address",
-            token: "session_token",
-            updatedAt: "updated_at",
-            userAgent: "user_agent",
-            userId: "user_id",
-          },
+      },
+      account: {
+        modelName: "accounts",
+        fields: {
+          accessToken: "access_token",
+          accessTokenExpiresAt: "access_token_expires_at",
+          accountId: "account_id",
+          createdAt: "created_at",
+          idToken: "id_token",
+          providerId: "provider_id",
+          refreshToken: "refresh_token",
+          refreshTokenExpiresAt: "refresh_token_expires_at",
+          updatedAt: "updated_at",
+          userId: "user_id",
         },
-        account: {
-          modelName: "accounts",
-          fields: {
-            accessToken: "access_token",
-            accessTokenExpiresAt: "access_token_expires_at",
-            accountId: "account_id",
-            createdAt: "created_at",
-            idToken: "id_token",
-            providerId: "provider_id",
-            refreshToken: "refresh_token",
-            refreshTokenExpiresAt: "refresh_token_expires_at",
-            updatedAt: "updated_at",
-            userId: "user_id",
-          },
+      },
+      verification: {
+        modelName: "verifications",
+        fields: {
+          expiresAt: "expires_at",
+          createdAt: "created_at",
+          updatedAt: "updated_at",
         },
-        verification: {
-          modelName: "verifications",
-          fields: {
-            expiresAt: "expires_at",
-            createdAt: "created_at",
-            updatedAt: "updated_at",
-          },
-        },
-        plugins: [
-          bearer({
-            requireSignature: true,
-          }),
-          customSession(async ({ user, session }) => {
-            const [storedSession] = await runPromise(
-              database.drizzle
-                .select({
-                  lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
-                })
-                .from(sessionsTable)
-                .where(eq(sessionsTable.id, session.id))
-                .limit(1)
-            );
+      },
+      plugins: [
+        bearer({
+          requireSignature: true,
+        }),
+        customSession(async ({ user, session }) => {
+          const [storedSession] = await runPromise(
+            database.drizzle
+              .select({
+                lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
+              })
+              .from(sessionsTable)
+              .where(eq(sessionsTable.id, session.id))
+              .limit(1)
+          );
 
-            return {
-              user,
-              session: {
-                ...session,
-                lastActiveWorkspaceId:
-                  storedSession?.lastActiveWorkspaceId ?? null,
-              },
-            };
-          }),
-          emailOTP({
-            disableSignUp: false,
-            sendVerificationOnSignUp: true,
-            sendVerificationOTP: async ({ email: plainEmail, otp, type }) => {
-              await runPromise(
-                Effect.gen(function* () {
-                  const email = yield* EmailAddress.makeEffect(plainEmail);
-
-                  switch (type) {
-                    case "sign-in": {
-                      return yield* mailer.sendSignInOtp({ email, otp });
-                    }
-
-                    case "email-verification": {
-                      return yield* mailer.sendEmailVerificationOtp({
-                        email,
-                        otp,
-                      });
-                    }
-
-                    case "change-email": {
-                      return yield* mailer.sendEmailVerificationOtp({
-                        email,
-                        otp,
-                      });
-                    }
-
-                    case "forget-password": {
-                      return yield* mailer.sendPasswordResetOtp({
-                        email,
-                        otp,
-                      });
-                    }
-
-                    default: {
-                      return yield* Effect.die(
-                        new Error("Unsupported OTP type")
-                      );
-                    }
-                  }
-                })
-              );
+          return {
+            user,
+            session: {
+              ...session,
+              lastActiveWorkspaceId:
+                storedSession?.lastActiveWorkspaceId ?? null,
             },
-          }),
-        ],
-      });
+          };
+        }),
+        emailOTP({
+          disableSignUp: false,
+          sendVerificationOnSignUp: true,
+          sendVerificationOTP: async ({ email: plainEmail, otp, type }) => {
+            await runPromise(
+              Effect.gen(function* () {
+                const email = yield* EmailAddress.makeEffect(plainEmail);
 
-      return {
-        use: Effect.fn("BetterAuth.use")(
-          <A>(
-            fn: (client: typeof betterAuthClient) => Promise<A>
-          ): Effect.Effect<A> =>
-            Effect.promise(async () => await fn(betterAuthClient))
-        ),
-      };
-    }),
-  }
-) {
-  static readonly layer = Layer.effect(BetterAuth, BetterAuth.make);
+                switch (type) {
+                  case "sign-in": {
+                    return yield* mailer.sendSignInOtp({ email, otp });
+                  }
+
+                  case "email-verification": {
+                    return yield* mailer.sendEmailVerificationOtp({
+                      email,
+                      otp,
+                    });
+                  }
+
+                  case "change-email": {
+                    return yield* mailer.sendEmailVerificationOtp({
+                      email,
+                      otp,
+                    });
+                  }
+
+                  case "forget-password": {
+                    return yield* mailer.sendPasswordResetOtp({
+                      email,
+                      otp,
+                    });
+                  }
+
+                  default: {
+                    return yield* Effect.die(new Error("Unsupported OTP type"));
+                  }
+                }
+              })
+            );
+          },
+        }),
+      ],
+    });
+
+    return {
+      use: Effect.fn("BetterAuth.use")(
+        <A>(
+          fn: (client: typeof betterAuthClient) => Promise<A>
+        ): Effect.Effect<A> =>
+          Effect.promise(async () => await fn(betterAuthClient))
+      ),
+    };
+  });
+
+export class BetterAuth extends Context.Service<
+  BetterAuth,
+  Effect.Success<ReturnType<typeof makeBetterAuth>>
+>()("@recount/auth/BetterAuth") {
+  static readonly layerFrom = (values: BetterAuthOptions) =>
+    Layer.effect(BetterAuth, makeBetterAuth(values));
 }

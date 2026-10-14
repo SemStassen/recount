@@ -1,54 +1,37 @@
 import * as Alchemy from "alchemy";
-import type * as Cloudflare from "alchemy/Cloudflare";
 import * as Command from "alchemy/Command";
 import * as Docker from "alchemy/Docker";
+import { parsePostgresOrigin } from "alchemy/Neon";
 import * as Output from "alchemy/Output";
 import { Effect, Redacted, Schedule } from "effect";
 
-export const localDatabaseOrigin: Cloudflare.Hyperdrive.DevOrigin = {
-  scheme: "postgres",
-  host: "127.0.0.1",
-  port: 15_432,
-  database: "recount",
-  user: "recount",
-  password: Redacted.make("password"),
-  sslmode: "disable",
-};
-
-const url = new URL(
-  `${localDatabaseOrigin.scheme}://${localDatabaseOrigin.host}`
+export const localDatabaseConnectionUrl = Redacted.make(
+  "postgres://recount:password@127.0.0.1:15432/recount?sslmode=disable"
 );
 
-url.port = String(localDatabaseOrigin.port);
-
-url.username = localDatabaseOrigin.user;
-
-url.password = Redacted.value(localDatabaseOrigin.password);
-
-url.pathname = localDatabaseOrigin.database;
-
-export const localDatabaseUrl = Redacted.make(url.href);
-
 export const LocalDatabase = Effect.gen(function* () {
-  const origin = localDatabaseOrigin;
+  const postgresOrigin = {
+    ...parsePostgresOrigin(Redacted.value(localDatabaseConnectionUrl)),
+    sslmode: "disable" as const,
+  };
 
-  const image = yield* Docker.RemoteImage("postgres-image", {
+  const postgresImage = yield* Docker.RemoteImage("postgres-image", {
     name: "postgres",
     tag: "18",
     alwaysPull: false,
   });
 
-  const container = yield* Docker.Container("postgres", {
+  const postgresContainer = yield* Docker.Container("postgres", {
     name: "recount-postgres-1",
-    image,
+    image: postgresImage,
     environment: {
-      POSTGRES_DB: origin.database,
-      POSTGRES_USER: origin.user,
-      POSTGRES_PASSWORD: origin.password,
+      POSTGRES_DB: postgresOrigin.database,
+      POSTGRES_USER: postgresOrigin.user,
+      POSTGRES_PASSWORD: postgresOrigin.password,
     },
     ports: [
       {
-        external: `${origin.host}:${origin.port}`,
+        external: `${postgresOrigin.host}:${postgresOrigin.port}`,
         internal: 5432,
       },
     ],
@@ -65,9 +48,9 @@ export const LocalDatabase = Effect.gen(function* () {
         "CMD",
         "pg_isready",
         "--username",
-        origin.user,
+        postgresOrigin.user,
         "--dbname",
-        origin.database,
+        postgresOrigin.database,
       ],
       interval: "5 seconds",
       timeout: "5 seconds",
@@ -79,33 +62,38 @@ export const LocalDatabase = Effect.gen(function* () {
 
   // The pinned container provider does not reconcile a manually stopped container
   // when its props are unchanged. Docker start is idempotent and runs each dev apply.
-  const start = yield* Command.Exec("postgres-start", {
-    command: Output.interpolate`docker start ${container.id}`,
+  const startPostgres = yield* Command.Exec("postgres-start", {
+    command: Output.interpolate`docker start ${postgresContainer.id}`,
     memo: false,
     timeout: "1 minute",
   });
 
-  const migrationCommand = Output.all(start.hash, container.id).pipe(
+  const applyMigrationsCommand = Output.all(
+    startPostgres.hash,
+    postgresContainer.id
+  ).pipe(
     Output.mapEffect(
-      Effect.fnUntraced(function* ([, id]) {
-        const docker = yield* Docker.Docker;
+      Effect.fnUntraced(function* ([, containerId]) {
+        const dockerClient = yield* Docker.Docker;
 
-        const healthy = yield* docker.container.inspect(id).pipe(
-          Effect.map(
-            (info) =>
-              info.State.Status === "running" &&
-              info.State.Health?.Status === "healthy"
-          ),
-          Effect.repeat({
-            while: (ready) => !ready,
-            schedule: Schedule.recurs(59).pipe(
-              Schedule.addDelay(() => Effect.succeed("1 second"))
+        const isHealthy = yield* dockerClient.container
+          .inspect(containerId)
+          .pipe(
+            Effect.map(
+              (containerDetails) =>
+                containerDetails.State.Status === "running" &&
+                containerDetails.State.Health?.Status === "healthy"
             ),
-          }),
-          Effect.orDie
-        );
+            Effect.repeat({
+              while: (isReady) => !isReady,
+              schedule: Schedule.recurs(59).pipe(
+                Schedule.addDelay(() => Effect.succeed("1 second"))
+              ),
+            }),
+            Effect.orDie
+          );
 
-        if (!healthy) {
+        if (!isHealthy) {
           return yield* Effect.die(
             new Error(
               "Local PostgreSQL did not become healthy. Inspect its Docker logs."
@@ -118,14 +106,14 @@ export const LocalDatabase = Effect.gen(function* () {
     )
   );
 
-  const migrations = yield* Command.Exec("database-migrations", {
-    command: migrationCommand,
+  const appliedMigrations = yield* Command.Exec("database-migrations", {
+    command: applyMigrationsCommand,
     memo: false,
     timeout: "2 minutes",
   });
 
   return {
-    ...origin,
-    port: migrations.hash.pipe(Output.map(() => origin.port)),
+    ...postgresOrigin,
+    port: appliedMigrations.hash.pipe(Output.map(() => postgresOrigin.port)),
   };
 });

@@ -7,7 +7,6 @@
   },
   "exports": {
     ".": "./src/main.tsx",
-    "./config": "./src/client-config.ts",
     "./platform": "./src/platform/index.ts",
     "./vite.config.ts": "./vite.config.ts"
   },

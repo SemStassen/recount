@@ -1,9 +1,9 @@
 import { defineConfig } from "drizzle-kit";
 import { Redacted } from "effect";
 
-import { localDatabaseUrl } from "../../deployment/local-database.ts";
+import { localDatabaseConnectionUrl } from "../../deployment/local-database.ts";
 
-const databaseUrl = Redacted.value(localDatabaseUrl);
+const databaseUrl = Redacted.value(localDatabaseConnectionUrl);
 
 export default defineConfig({
   out: "./migrations",

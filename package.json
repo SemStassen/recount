@@ -20,9 +20,9 @@
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
     "knip": "knip",
     "test": "vp test run deployment",
-    "deploy": "vp run ready && vp run alchemy deploy --profile default",
-    "deploy:plan": "vp run alchemy plan --profile default",
-    "preview:remove": "RECOUNT_PREVIEW_ONLY=true vp run alchemy destroy --profile default"
+    "deploy:check": "vp run docs:check && vp run lint:ast-grep && vp check",
+    "deploy:prod": "vp run deploy:check && vp run alchemy deploy --stage production --profile default",
+    "deploy:plan": "vp run alchemy plan --stage production --profile default"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",

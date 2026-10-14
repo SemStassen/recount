@@ -1,0 +1,58 @@
+import * as Alchemy from "alchemy";
+import * as Cloudflare from "alchemy/Cloudflare";
+import { Config, Effect, Redacted } from "effect";
+
+const secretNames = {
+  authSecret: "BETTER_AUTH_SECRET",
+  encryptionKey: "ENCRYPTION_KEY",
+};
+
+export const applicationSecrets = Effect.gen(function* () {
+  if (yield* Alchemy.ALCHEMY_DEV) {
+    const values = yield* Config.all({
+      authSecret: Config.Redacted(secretNames.authSecret),
+      encryptionKey: Config.Redacted(secretNames.encryptionKey),
+    });
+
+    return { read: Effect.succeed(values) };
+  }
+
+  if (globalThis.__ALCHEMY_RUNTIME__ !== true) {
+    const worker = yield* Cloudflare.Worker;
+
+    const store = yield* Cloudflare.SecretsStore.Store(
+      "production-secrets-store"
+    );
+
+    yield* worker.bind`production-secrets ${store}`({
+      bindings: Object.entries(secretNames).map(([name, secretName]) => ({
+        type: "secrets_store_secret" as const,
+        name,
+        secretName,
+        storeId: store.storeId,
+      })),
+    });
+  }
+
+  return {
+    read: Effect.gen(function* () {
+      // SAFETY: Cloudflare supplies the native bindings declared above.
+      const env = (yield* Cloudflare.WorkerEnvironment) as Record<
+        keyof typeof secretNames,
+        Effect.Success<Cloudflare.SecretsStore.ReadSecretClient["raw"]>
+      >;
+
+      return yield* Effect.promise(async () => {
+        const [authSecret, encryptionKey] = await Promise.all([
+          env.authSecret.get(),
+          env.encryptionKey.get(),
+        ]);
+
+        return {
+          authSecret: Redacted.make(authSecret),
+          encryptionKey: Redacted.make(encryptionKey),
+        };
+      });
+    }),
+  };
+}).pipe(Effect.orDie);

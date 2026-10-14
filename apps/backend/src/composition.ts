@@ -1,17 +1,9 @@
-import { BetterAuth, BetterAuthConfig } from "@recount/auth";
 import { Database } from "@recount/db";
-import { Mailer } from "@recount/notifications";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
-import { Encryption } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/modules/workspace-invitation";
-import { Effect, Layer, Path } from "effect";
-import {
-  Etag,
-  HttpMiddleware,
-  HttpRouter,
-  HttpServerResponse,
-} from "effect/http";
+import { Effect, Layer } from "effect";
+import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
@@ -87,33 +79,9 @@ const HttpRoutesLayer = Layer.mergeAll(
   HealthRoutesLayer
 );
 
-const ApplicationServicesLayer = Layer.mergeAll(
-  BackendErrorReporterLayer,
-  BetterAuth.layer,
-  WorkspaceActorResolver.layer
-);
-
-const RuntimeServicesLayer = Layer.mergeAll(
-  Encryption.layer,
-  Mailer.layerDev,
-  Etag.layer,
-  Path.layer,
-  Layer.succeed(
-    HttpMiddleware.TracerDisabledWhen,
-    (request) => request.method === "OPTIONS"
-  )
-);
-
-const CorsLayer = Layer.unwrap(
-  Effect.gen(function* () {
-    const { trustedOrigins } = yield* BetterAuthConfig;
-
-    return HttpRouter.cors({
-      allowedOrigins: [...trustedOrigins],
-      allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      credentials: true,
-    });
-  })
+const RuntimeServicesLayer = Layer.succeed(
+  HttpMiddleware.TracerDisabledWhen,
+  (request) => request.method === "OPTIONS"
 );
 
 const ErrorReportingMiddlewareLayer = HttpRouter.middleware(
@@ -125,10 +93,12 @@ const ErrorReportingMiddlewareLayer = HttpRouter.middleware(
   { global: true }
 );
 
-export const BackendLayer = Layer.mergeAll(
-  HttpRoutesLayer.pipe(
-    Layer.provide(CorsLayer),
-    Layer.provide(ApplicationServicesLayer)
-  ),
+const ApplicationServicesLayer = Layer.mergeAll(
+  BackendErrorReporterLayer,
+  WorkspaceActorResolver.layer
+);
+
+export const backendLayer = Layer.mergeAll(
+  HttpRoutesLayer.pipe(Layer.provide(ApplicationServicesLayer)),
   ErrorReportingMiddlewareLayer
 ).pipe(Layer.provide(RuntimeServicesLayer));
