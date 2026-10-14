@@ -22,7 +22,6 @@
     "knip": "knip",
     "test": "vp test run infra",
     "deploy": "bun --no-env-file infra/release.ts deploy",
-    "deploy:setup": "bun --no-env-file infra/setup.ts",
     "preview": "bun --no-env-file infra/release.ts preview",
     "preview:remove": "bun --no-env-file infra/release.ts remove"
   },

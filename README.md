@@ -20,7 +20,7 @@ vp run preview 8
 vp run preview:remove 8
 ```
 
-These commands use your connected Alchemy profile. Deployment runs checks, shows the plan, asks before applying it, and verifies the result. See [deployment setup](docs/guides/deployment.md).
+These commands use your connected Alchemy profile. Deployment runs checks, lets Alchemy show and confirm its plan, and verifies the result. See [deployment setup](docs/guides/deployment.md).
 
 Read [development setup](docs/guides/development.md) for editor configuration and desktop prerequisites. Use Bun for packages and `vp` for development and verification.
 
