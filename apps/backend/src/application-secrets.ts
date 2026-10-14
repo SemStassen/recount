@@ -7,6 +7,14 @@ const secretNames = {
   encryptionKey: "ENCRYPTION_KEY",
 };
 
+type ApplicationSecrets = Record<keyof typeof secretNames, Redacted.Redacted>;
+
+type ReadApplicationSecrets = Effect.Effect<
+  ApplicationSecrets,
+  never,
+  Alchemy.RuntimeContext | Cloudflare.WorkerEnvironment
+>;
+
 export const applicationSecrets = Effect.gen(function* () {
   if (yield* Alchemy.ALCHEMY_DEV) {
     const values = yield* Config.all({
@@ -14,7 +22,10 @@ export const applicationSecrets = Effect.gen(function* () {
       encryptionKey: Config.Redacted(secretNames.encryptionKey),
     });
 
-    return { read: Effect.succeed(values) };
+    const read: ReadApplicationSecrets = Effect.succeed(values);
+
+    // oxlint-disable-next-line effecttsgo/return-effect-in-gen -- Construction returns a deferred invocation-scoped reader.
+    return read;
   }
 
   if (globalThis.__ALCHEMY_RUNTIME__ !== true) {
@@ -34,25 +45,26 @@ export const applicationSecrets = Effect.gen(function* () {
     });
   }
 
-  return {
-    read: Effect.gen(function* () {
-      // SAFETY: Cloudflare supplies the native bindings declared above.
-      const env = (yield* Cloudflare.WorkerEnvironment) as Record<
-        keyof typeof secretNames,
-        Effect.Success<Cloudflare.SecretsStore.ReadSecretClient["raw"]>
-      >;
+  const read: ReadApplicationSecrets = Effect.gen(function* () {
+    // SAFETY: Cloudflare supplies the native bindings declared above.
+    const env = (yield* Cloudflare.WorkerEnvironment) as Record<
+      keyof typeof secretNames,
+      Effect.Success<Cloudflare.SecretsStore.ReadSecretClient["raw"]>
+    >;
 
-      return yield* Effect.promise(async () => {
-        const [authSecret, encryptionKey] = await Promise.all([
-          env.authSecret.get(),
-          env.encryptionKey.get(),
-        ]);
+    return yield* Effect.promise(async () => {
+      const [authSecret, encryptionKey] = await Promise.all([
+        env.authSecret.get(),
+        env.encryptionKey.get(),
+      ]);
 
-        return {
-          authSecret: Redacted.make(authSecret),
-          encryptionKey: Redacted.make(encryptionKey),
-        };
-      });
-    }),
-  };
+      return {
+        authSecret: Redacted.make(authSecret),
+        encryptionKey: Redacted.make(encryptionKey),
+      };
+    });
+  });
+
+  // oxlint-disable-next-line effecttsgo/return-effect-in-gen -- Production secret reads must not run during construction.
+  return read;
 }).pipe(Effect.orDie);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Redacted } from "effect";
+import { Base64 } from "effect/encoding";
 
 import { DecryptionError, EncryptedValue, Encryption } from "./encryption.ts";
 
@@ -25,6 +26,25 @@ const decryptFailure = async (value: EncryptedValue) =>
   );
 
 describe(Encryption, () => {
+  it.each([
+    { description: "invalid base64", key: "not base64" },
+    { description: "an empty key", key: "" },
+    { description: "line breaks", key: `${"A".repeat(43)}=\n` },
+    { description: "nonzero padding bits", key: `${"A".repeat(42)}B=` },
+    { description: "a 16-byte key", key: Base64.encode(new Uint8Array(16)) },
+    { description: "a 24-byte key", key: Base64.encode(new Uint8Array(24)) },
+    { description: "a 31-byte key", key: Base64.encode(new Uint8Array(31)) },
+    { description: "a 33-byte key", key: Base64.encode(new Uint8Array(33)) },
+  ])("rejects $description during construction", async ({ key }) => {
+    const construction = Encryption.pipe(
+      Effect.provide(Encryption.layerFrom({ key: Redacted.make(key) }))
+    );
+
+    await expect(Effect.runPromise(construction)).rejects.toThrow(
+      "Encryption key must be canonical base64 and decode to exactly 32 bytes for AES-256-GCM."
+    );
+  });
+
   it("round trips UTF-8 plaintext with fresh authenticated ciphertext", async () => {
     const first = await runEncryption((encryption) =>
       encryption.encrypt("secret ✅")

@@ -32,32 +32,39 @@ interface EncryptionShape {
   ) => Effect.Effect<string, DecryptionError>;
 }
 
+const encryptionKeySchema = Schema.String.check(
+  // The built-in codec accepts line breaks and nonzero padding bits.
+  Schema.makeFilter(
+    (value) =>
+      Result.match(Base64.decode(value), {
+        onFailure: () => false,
+        onSuccess: (bytes) => Base64.encode(bytes) === value,
+      }),
+    { expected: "canonical base64" }
+  )
+)
+  .pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64))
+  .check(
+    Schema.isBetweenLength(32, 32, {
+      expected: "exactly 32 bytes for AES-256-GCM",
+    })
+  );
+
+const EncryptionOptions = Schema.Struct({
+  key: Schema.Redacted(encryptionKeySchema),
+});
+
+export type EncryptionOptions = typeof EncryptionOptions.Encoded;
+
 export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
   "@recount/runtime-server/Encryption"
 ) {
-  static readonly layerFrom = (values: { readonly key: Redacted.Redacted }) =>
+  static readonly layerFrom = (options: EncryptionOptions) =>
     Layer.effect(
       Encryption,
       Effect.gen(function* () {
-        const configuredKey = values.key;
-
-        const keyBytes = yield* Effect.fromResult(
-          Base64.decode(Redacted.value(configuredKey))
-        );
-
-        if (Base64.encode(keyBytes) !== Redacted.value(configuredKey)) {
-          return yield* Effect.die(
-            new Error("Encryption key must be canonical base64.")
-          );
-        }
-
-        if (keyBytes.byteLength !== 32) {
-          return yield* Effect.die(
-            new Error(
-              "Encryption key must decode to exactly 32 bytes for AES-256-GCM."
-            )
-          );
-        }
+        const config = yield* Schema.decodeEffect(EncryptionOptions)(options);
+        const keyBytes = Redacted.value(config.key);
 
         const key = yield* Effect.tryPromise(
           async () =>
@@ -150,9 +157,13 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
         });
       }).pipe(
         Effect.catchTags({
-          // EncodingError includes its input; never retain the configured secret key.
-          EncodingError: () =>
-            Effect.die(new Error("Encryption key must be canonical base64.")),
+          // Never retain configuration validation errors that might contain key material.
+          SchemaError: () =>
+            Effect.die(
+              new Error(
+                "Encryption key must be canonical base64 and decode to exactly 32 bytes for AES-256-GCM."
+              )
+            ),
           UnknownError: () =>
             Effect.die(new Error("Failed to import encryption key.")),
         })
