@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import babel from "@rolldown/plugin-babel";
 import stylex from "@stylexjs/unplugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
@@ -38,6 +40,7 @@ const makePlugins = (): Array<PluginOption> => {
 };
 
 export default defineConfig({
+  envDir: fileURLToPath(new URL("../../", import.meta.url)),
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(makePlugins) ?? [],
 });

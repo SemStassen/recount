@@ -15,16 +15,22 @@ export const previewNumber = (stage: string): number | undefined => {
   return Number.isSafeInteger(number) ? number : undefined;
 };
 
-export const previewOrigin = (
-  stage: string,
-  worker: string,
-  subdomain: string
-) => {
-  if (previewNumber(stage) === undefined) {
-    throw new Error("Invalid preview stage.");
+export const previewWebOrigin = (stage: string, apiUrl: string) => {
+  const url = new URL(apiUrl);
+  const prefix = `${stage}-${workerNames.api}.`;
+
+  if (
+    previewNumber(stage) === undefined ||
+    url.protocol !== "https:" ||
+    !url.hostname.startsWith(prefix) ||
+    !url.hostname.endsWith(".workers.dev")
+  ) {
+    throw new Error("Invalid API preview URL for this stage.");
   }
 
-  return `https://${stage}-${worker}.${subdomain}.workers.dev`;
+  url.hostname = `${stage}-${workerNames.web}.${url.hostname.slice(prefix.length)}`;
+
+  return url.origin;
 };
 
 export const resolveStage = (
@@ -84,7 +90,7 @@ export const deploymentFor = Effect.fnUntraced(function* (
 
     const clientApiDomain = yield* Config.schema(
       Schema.NonEmptyString,
-      "RECOUNT_API_DOMAIN"
+      "RECOUNT_CLIENT_API_DOMAIN"
     );
 
     return {
@@ -92,20 +98,10 @@ export const deploymentFor = Effect.fnUntraced(function* (
       webDomain,
       clientApiDomain,
       webOrigin: `https://${webDomain}`,
-      apiOrigin: `https://${clientApiDomain}`,
     };
   }
 
-  const subdomain = yield* Config.schema(
-    Schema.NonEmptyString,
-    "CLOUDFLARE_WORKERS_SUBDOMAIN"
-  );
-
-  return {
-    ...target,
-    webOrigin: previewOrigin(stage, workerNames.web, subdomain),
-    apiOrigin: previewOrigin(stage, workerNames.api, subdomain),
-  };
+  return target;
 });
 
 export const deployment = Effect.gen(function* () {

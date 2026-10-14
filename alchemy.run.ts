@@ -1,4 +1,5 @@
 import * as Alchemy from "alchemy";
+import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Session";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Neon from "alchemy/Neon";
 import * as Secrets from "alchemy/Secrets";
@@ -21,16 +22,7 @@ export default Alchemy.Stack(
     providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
     secrets: ({ alchemyContext }) => {
       if (alchemyContext.dev) {
-        return [
-          Secrets.DotEnv({
-            path: [
-              ".env.local",
-              "apps/backend/.env.local",
-              "apps/web/.env.local",
-            ],
-          }),
-          Secrets.ProcessEnv(),
-        ];
+        return [Secrets.DotEnv({ path: ".env.local" }), Secrets.ProcessEnv()];
       }
 
       return [Secrets.DotEnv(), Secrets.ProcessEnv()];
@@ -43,6 +35,11 @@ export default Alchemy.Stack(
         const isPreviewOnly = yield* Config.Boolean(
           "RECOUNT_PREVIEW_ONLY"
         ).pipe(Config.withDefault(false));
+
+        // Native profile/provider inspection builds layers without deploying a stage.
+        if (stage === PLACEHOLDER_STAGE) {
+          return Alchemy.localState();
+        }
 
         resolveStage(stage, dev, isPreviewOnly);
 

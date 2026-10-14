@@ -23,7 +23,6 @@
     "test": "vp test run deployment",
     "deploy": "vp run ready && vp run alchemy deploy --profile default",
     "deploy:plan": "vp run alchemy plan --profile default",
-    "deploy:verify": "bun deployment/verify.ts",
     "preview:remove": "RECOUNT_PREVIEW_ONLY=true vp run alchemy destroy --profile default"
   },
   "dependencies": {
