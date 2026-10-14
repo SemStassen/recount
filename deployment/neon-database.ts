@@ -2,7 +2,7 @@ import * as Alchemy from "alchemy";
 import * as Neon from "alchemy/Neon";
 import { Effect } from "effect";
 
-export const ProductionDatabase = Effect.gen(function* () {
+export const NeonDatabase = Effect.gen(function* () {
   const databaseProject = yield* Neon.Project("database", {
     name: "recount-production",
     region: "aws-eu-central-1",

@@ -8,7 +8,7 @@ import { DatabaseConnection } from "../../../deployment/database.ts";
 import {
   productionClientApiDomain,
   productionWebDomain,
-} from "../../../deployment/deployment.ts";
+} from "../../../deployment/domains.ts";
 import { ClientApiWorker } from "../deployment.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 import { backendLayer } from "./composition.ts";

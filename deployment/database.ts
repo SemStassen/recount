@@ -3,7 +3,7 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect } from "effect";
 
 import { LocalDatabase } from "./local-database.ts";
-import { ProductionDatabase } from "./neon-database.ts";
+import { NeonDatabase } from "./neon-database.ts";
 
 export const DatabaseConnection = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
@@ -20,7 +20,7 @@ export const DatabaseConnection = Cloudflare.Hyperdrive.Connection(
       };
     }
 
-    const applicationBranch = yield* ProductionDatabase;
+    const applicationBranch = yield* NeonDatabase;
 
     return {
       origin: applicationBranch.origin,
