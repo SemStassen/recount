@@ -6,12 +6,11 @@ import {
   ConfigProvider,
   Console,
   Effect,
-  FileSystem,
   Layer,
   Schedule,
   Schema,
 } from "effect";
-import { Argument, Command, Prompt } from "effect/cli";
+import { Argument, Command } from "effect/cli";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 
@@ -118,10 +117,9 @@ const verify = Effect.fn("verifyDeployment")(function* (
   );
 });
 
-export const release = Effect.fn("release")(function* <E, R>(
+export const release = Effect.fn("release")(function* (
   stage: string,
-  shouldRemove: boolean,
-  confirm: (message: string) => Effect.Effect<boolean, E, R>
+  shouldRemove: boolean
 ) {
   if (
     (stage !== "production" && previewNumber(stage) === undefined) ||
@@ -134,29 +132,6 @@ export const release = Effect.fn("release")(function* <E, R>(
   }
 
   const spawner = yield* ChildProcessSpawner;
-  const fs = yield* FileSystem.FileSystem;
-
-  const gitDirectory = (yield* spawner.string(
-    ChildProcess.make(
-      "git",
-      ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-      { cwd: root }
-    )
-  )).trim();
-
-  const lock = `${gitDirectory}/recount-release.lock`;
-
-  yield* Effect.acquireRelease(
-    fs.makeDirectory(lock).pipe(
-      Effect.mapError(
-        () =>
-          new ReleaseError({
-            message: `Cannot acquire release lock ${lock}. Another release may be running. If a previous process crashed, confirm it has stopped before removing the lock directory.`,
-          })
-      )
-    ),
-    () => fs.remove(lock, { recursive: true }).pipe(Effect.orDie)
-  );
   const commit = shouldRemove ? "" : yield* checkout;
   const { accountId, orgId } = yield* deploymentAccount;
 
@@ -197,21 +172,6 @@ export const release = Effect.fn("release")(function* <E, R>(
   if (!shouldRemove) {
     yield* Console.log(`Checking ${commit} for ${stage} ...`);
     yield* run("vp", ["run", "ready"]);
-    yield* run(process.execPath, [...alchemy, "plan", ...target]);
-  }
-
-  if (
-    !(yield* confirm(
-      shouldRemove
-        ? `Remove ${stage}, including its preview database?`
-        : `Deploy checked commit ${commit.slice(0, 7)} to ${stage}?`
-    ))
-  ) {
-    yield* Console.log(
-      "Cancelled; application deployment was not applied. Alchemy may have initialized or upgraded its shared state during planning."
-    );
-
-    return yield* Effect.void;
   }
 
   if (!shouldRemove && (yield* checkout) !== commit) {
@@ -224,7 +184,6 @@ export const release = Effect.fn("release")(function* <E, R>(
     ...alchemy,
     shouldRemove ? "destroy" : "deploy",
     ...target,
-    "--yes",
   ]);
 
   return yield* shouldRemove
@@ -232,10 +191,7 @@ export const release = Effect.fn("release")(function* <E, R>(
         `Removed ${stage}, including its keys and database. Production remains intact.`
       )
     : verify(stage, commit);
-}, Effect.scoped);
-
-const confirm = (message: string) =>
-  Prompt.Confirm({ message, initial: false });
+});
 
 const number = Argument.String("pr-number").pipe(
   Argument.withSchema(
@@ -249,16 +205,16 @@ const number = Argument.String("pr-number").pipe(
 
 const cli = Command.make("release").pipe(
   Command.withSubcommands([
-    Command.make("deploy", {}, () =>
-      release("production", false, confirm)
-    ).pipe(
-      Command.withDescription("Check, plan, deploy, and verify production")
+    Command.make("deploy", {}, () => release("production", false)).pipe(
+      Command.withDescription(
+        "Check, deploy with Alchemy approval, and verify production"
+      )
     ),
     Command.make("preview", { number }, ({ number: pr }) =>
-      release(`pr-${pr}`, false, confirm)
+      release(`pr-${pr}`, false)
     ).pipe(Command.withDescription("Create or update an on-demand PR preview")),
     Command.make("remove", { number }, ({ number: pr }) =>
-      release(`pr-${pr}`, true, confirm)
+      release(`pr-${pr}`, true)
     ).pipe(Command.withDescription("Remove a PR preview and its database")),
   ])
 );
