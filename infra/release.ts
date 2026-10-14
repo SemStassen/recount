@@ -23,11 +23,6 @@ import {
   workerNames,
 } from "./config.ts";
 
-class DeploymentVerificationError extends Schema.TaggedError<DeploymentVerificationError>()(
-  "DeploymentVerificationError",
-  { message: Schema.String }
-) {}
-
 const root = `${import.meta.dirname}/..`;
 
 const checkout = Effect.gen(function* () {
@@ -84,30 +79,32 @@ const verify = Effect.fn("verifyDeployment")(function* (stage: string) {
         Schema.Struct({ status: Schema.Literal("ok") })
       )(await health.json());
 
-      if (
-        !hasHealthyDatabase ||
-        !health.ok ||
-        !page.ok ||
-        health.headers.get("Access-Control-Allow-Origin") !== web ||
-        health.headers.get("Access-Control-Allow-Credentials") !== "true"
-      ) {
-        throw new DeploymentVerificationError({
-          message: "Deployment verification failed.",
-        });
-      }
+      return (
+        hasHealthyDatabase &&
+        health.ok &&
+        page.ok &&
+        health.headers.get("Access-Control-Allow-Origin") === web &&
+        health.headers.get("Access-Control-Allow-Credentials") === "true"
+      );
     },
-    catch: () =>
-      new DeploymentVerificationError({
-        message:
-          "Could not verify database health, frontend, and CORS. Inspect the deployment before retrying; applied migrations are not rolled back.",
-      }),
+    catch: () => false,
   }).pipe(
+    Effect.filterOrFail(
+      (healthy) => healthy,
+      () => false
+    ),
     Effect.retry(
       Schedule.recurs(11).pipe(
         Schedule.addDelay(() => Effect.succeed("5 seconds"))
       )
     ),
-    Effect.orDie
+    Effect.catch(() =>
+      Effect.die(
+        new Error(
+          "Could not verify database health, frontend, and CORS. Inspect the deployment before retrying; applied migrations are not rolled back."
+        )
+      )
+    )
   );
 
   return yield* Console.log(
