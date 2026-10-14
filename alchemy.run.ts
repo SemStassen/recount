@@ -37,8 +37,8 @@ export default Alchemy.Stack(
 
       if (stage === "production") {
         return [
-          Secrets.DotEnv({ path: ".env.production.local" }),
           Secrets.ProcessEnv(),
+          Secrets.DotEnv({ path: ".env.production.local" }),
         ];
       }
 

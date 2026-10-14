@@ -65,7 +65,7 @@ BETTER_AUTH_SECRET=<strong random secret>
 ENCRYPTION_KEY=<base64 encoding of 32 random bytes>
 ```
 
-Alchemy loads this file only for production and binds both values as native Worker secrets. The file must exist; there is no generation fallback. Exported variables override file values, so avoid exporting these keys unless deliberately replacing them. Keep the file private (`chmod 600 .env.production.local`) and save both values in your password manager for recovery and deployment from another machine. Never commit the file or paste its contents into logs. For a new installation, create a random auth secret of at least 32 bytes and a random 32-byte encryption key; choose neither by hand.
+Alchemy loads this file only for production and binds both values as native Worker secrets. The file must exist; there is no generation fallback. Production file values take precedence over the process environment, including development values loaded by Bun. Keep the file private (`chmod 600 .env.production.local`) and save both values in your password manager for recovery and deployment from another machine. Never commit the file or paste its contents into logs. For a new installation, create a random auth secret of at least 32 bytes and a random 32-byte encryption key; choose neither by hand.
 
 The existing production values were copied into this file without rotation. Changing the auth secret can invalidate sessions; changing the encryption key without re-encrypting data makes stored integration credentials unreadable. Rotation requires a reviewed change. Cloudflare's management API cannot return Worker secret values.
 
