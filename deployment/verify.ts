@@ -4,12 +4,12 @@ import { Console, Effect, Layer, Schedule, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 
-import { previewOrigin, resolveDeployment, workerNames } from "./config.ts";
+import { deploymentFor } from "./stage.ts";
 
 export const verifyDeployment = Effect.fn("verifyDeployment")(function* (
   stage: string
 ) {
-  const target = resolveDeployment(stage, false);
+  const target = yield* deploymentFor(stage, false).pipe(Effect.orDie);
 
   if (target.stage === "local") {
     return yield* Effect.die(
@@ -19,10 +19,7 @@ export const verifyDeployment = Effect.fn("verifyDeployment")(function* (
 
   const web = target.webOrigin;
 
-  const api =
-    target.stage === "production"
-      ? `https://${target.clientApiDomain}`
-      : previewOrigin(stage, workerNames.api);
+  const api = target.apiOrigin;
 
   const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
 

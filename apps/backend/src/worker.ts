@@ -17,12 +17,8 @@ import {
 } from "effect";
 import { HttpPlatform, HttpRouter, HttpServerError } from "effect/http";
 
-import {
-  deployment,
-  projectSettings,
-  workerNames,
-} from "../../../deployment/config.ts";
 import { Hyperdrive } from "../../../deployment/database.ts";
+import { deployment, workerNames } from "../../../deployment/stage.ts";
 import { BackendWorker } from "../deployment.ts";
 import { BackendLayer } from "./composition.ts";
 
@@ -97,12 +93,16 @@ export default BackendWorker.make(
     ) {
       const worker = yield* Cloudflare.Worker;
 
-      yield* worker.bind("production-secrets", {
+      const store = yield* Cloudflare.SecretsStore.Store(
+        "production-secrets-store"
+      );
+
+      yield* worker.bind`production-secrets ${store}`({
         bindings: ["BETTER_AUTH_SECRET", "ENCRYPTION_KEY"].map((name) => ({
           type: "secrets_store_secret" as const,
           name,
           secretName: name,
-          storeId: projectSettings.secretsStoreId,
+          storeId: store.storeId,
         })),
       });
     }

@@ -21,7 +21,7 @@ vp run deploy --stage pr-8
 vp run preview:remove --stage pr-8
 ```
 
-These commands use your connected Alchemy profile. The deployment task runs checks and invokes Alchemy directly. Run health verification separately. See [deployment setup](docs/guides/deployment.md).
+Copy [.env.example](.env.example) to `.env` for public deployment settings. These commands use your connected Alchemy profile. The deployment task runs checks and invokes Alchemy directly. Run health verification separately. See [deployment setup](docs/guides/deployment.md).
 
 Read [development setup](docs/guides/development.md) for editor configuration and desktop prerequisites. Use Bun for packages and `vp` for development and verification.
 

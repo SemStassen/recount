@@ -9,13 +9,10 @@ import * as Layer from "effect/Layer";
 import { BackendWorker } from "./apps/backend/deployment.ts";
 import BackendWorkerLayer from "./apps/backend/src/worker.ts";
 import { Web } from "./apps/web/deployment.ts";
-import { deploymentAccount, resolveDeployment } from "./deployment/config.ts";
+import { resolveStage } from "./deployment/stage.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
-const remoteState = Layer.unwrap(
-  deploymentAccount.pipe(Effect.as(Cloudflare.state()), Effect.orDie)
-).pipe(Layer.provide(Cloudflare.CloudflareApiLive()), Layer.orDie);
 
 export default Alchemy.Stack(
   "Recount",
@@ -36,7 +33,7 @@ export default Alchemy.Stack(
         ];
       }
 
-      return [Secrets.ProcessEnv()];
+      return [Secrets.DotEnv(), Secrets.ProcessEnv()];
     },
     state: Layer.unwrap(
       Effect.gen(function* () {
@@ -47,9 +44,9 @@ export default Alchemy.Stack(
           "RECOUNT_PREVIEW_ONLY"
         ).pipe(Config.withDefault(false));
 
-        resolveDeployment(stage, dev, isPreviewOnly);
+        resolveStage(stage, dev, isPreviewOnly);
 
-        return dev ? Alchemy.localState() : remoteState;
+        return dev ? Alchemy.localState() : Cloudflare.state();
       }).pipe(Effect.orDie)
     ),
   },
