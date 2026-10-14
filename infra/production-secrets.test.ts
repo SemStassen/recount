@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect } from "effect";
+import { Cause, ConfigProvider, Effect, Exit } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { productionSecrets } from "./production-secrets.ts";
@@ -21,6 +21,14 @@ describe("production secret validation", () => {
     );
 
     expect(result._tag).toBe("Failure");
+
+    expect(
+      Exit.match(result, {
+        onFailure: Cause.hasDies,
+        onSuccess: () => false,
+      })
+    ).toBe(true);
+
     expect(String(result)).not.toContain(secrets.BETTER_AUTH_SECRET);
     expect(String(result)).not.toContain(secrets.ENCRYPTION_KEY);
   });
