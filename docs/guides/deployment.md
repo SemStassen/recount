@@ -10,12 +10,12 @@ Local development needs no cloud credentials; follow [development setup](develop
 
 ```sh
 cp .env.production.example .env.production
-vp run alchemy profile edit --profile default
+vpx alchemy profile edit --profile default
 ```
 
 Use Cloudflare OAuth and an organization-wide Neon API key. Profiles select credentials; stages select infrastructure. The Cloudflare account selected in the profile owns remote state and resources. Neon infers the organization from the stored key; no `NEON_ORG_ID` setting is needed. The organization-wide key can create the retained project on first deploy. Exported provider credentials can override profiles, so avoid exporting them for everyday deployment.
 
-Production domains are fixed in [deployment declarations](../../deployment/deployment.ts). The ignored root `.env.production`, copied above from [.env.production.example](../../.env.production.example), holds the production client URL and public analytics settings. Analytics stays disabled without a PostHog project key. Alchemy loads `.env.production`; shell values override it. The selected account must have an active `recount.dev` zone and Workers subdomain. Review conflicting DNS before attaching custom domains.
+Production domains are fixed in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production`, copied above from [.env.production.example](../../.env.production.example), holds the production client URL and public analytics settings. Analytics stays disabled without a PostHog project key. Alchemy loads `.env.production`; shell values override it. The selected account must have an active `recount.dev` zone and Workers subdomain. Review conflicting DNS before attaching custom domains.
 
 Credentials must cover Workers, Hyperdrive, custom domains, and Alchemy's shared state Worker, Durable Objects, and Secrets Store. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
 
@@ -52,7 +52,7 @@ Check and deploy production:
 vp run deploy:prod
 ```
 
-`deploy:prod` runs `vp run deploy:check` (documentation links, AST lint, and formatting/lint/types) followed by `alchemy deploy --stage production`. Alchemy builds the API and web as part of deployment. Deployment does not run tests or desktop builds; use `vp run ready` when full verification is wanted. Both deployment tasks select the production stage explicitly. Alchemy computes the plan, asks for approval when changes exist, and applies the same plan. The task uses the `default` profile. Release reviewed, committed code and leave the checkout unchanged during deployment; there is no custom Git cleanliness or commit-recheck machinery. Calling Alchemy directly skips the task's checks.
+`deploy:prod` runs `vp run deploy:check` (documentation links, AST lint, and formatting/lint/types) followed by `vpx alchemy deploy --stage production --profile default`. Alchemy builds the API and web as part of deployment. Deployment does not run tests or desktop builds; use `vp run ready` when full verification is wanted. Both deployment tasks select the production stage explicitly. Alchemy computes the plan, asks for approval when changes exist, and applies the same plan. The task uses the `default` profile. Release reviewed, committed code and leave the checkout unchanged during deployment; there is no custom Git cleanliness or commit-recheck machinery. Calling Alchemy directly skips the task's checks.
 
 The stack rejects every remote stage except `production` and prevents local development from using production state before selecting the state store. Production disables stable `workers.dev` and preview URLs. Keep the existing production stage name: `prod` would select a different state identity and is rejected.
 

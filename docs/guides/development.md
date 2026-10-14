@@ -31,7 +31,7 @@ vp run dev         # backend and web app
 vp run dev:all     # backend, web app, desktop app, and recorder
 ```
 
-Use Bun for packages and `vp` for development and verification. Alchemy, Drizzle, and repository TypeScript scripts explicitly use Vite+-managed Bun; Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
+Use Bun for packages and `vp` for development and verification. Alchemy uses its native CLI through `vpx`; Drizzle and repository TypeScript scripts explicitly use Vite+-managed Bun. Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
 
 Run `vp run dev` after pulling new migrations as well as on first setup. Alchemy starts PostgreSQL, waits for its healthcheck, runs the idempotent Drizzle migration command, then wires Hyperdrive and the API. Migration generation remains manual. Database inspection/schema/reset commands share the fixed local connection definition; exported `DATABASE_URL` values do not change their target. Run them while the local container is available. The fixed container, volume, and loopback port are shared by checkouts on the same Docker daemon; use one local dev stack at a time.
 

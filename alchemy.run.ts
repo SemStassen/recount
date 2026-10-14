@@ -11,7 +11,6 @@ import * as Layer from "effect/Layer";
 import { ClientApiWorker } from "./apps/backend/deployment.ts";
 import ClientApiWorkerLayer from "./apps/backend/src/worker.ts";
 import { WebApplication } from "./apps/web/deployment.ts";
-import { validateDeploymentStage } from "./deployment/deployment.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
@@ -41,7 +40,14 @@ export default Alchemy.Stack(
           return Alchemy.localState();
         }
 
-        validateDeploymentStage(alchemyStage, isLocalDevelopment);
+        if (
+          (isLocalDevelopment && alchemyStage === "production") ||
+          (!isLocalDevelopment && alchemyStage !== "production")
+        ) {
+          throw new Error(
+            "Remote deployment requires the production stage; dev must use a separate local stage."
+          );
+        }
 
         return isLocalDevelopment ? Alchemy.localState() : Cloudflare.state();
       }).pipe(Effect.orDie)

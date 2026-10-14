@@ -2,7 +2,7 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect } from "effect";
 
-import { productionWebDomain } from "../../deployment/deployment.ts";
+import { productionWebDomain } from "../../deployment/domains.ts";
 import { ClientApiWorker } from "../backend/deployment.ts";
 
 export const WebApplication = Effect.gen(function* () {
