@@ -7,8 +7,7 @@ Install Bun, Vite+ (`vp`), and Docker first; start Docker. Local development use
 ```sh
 bun install --frozen-lockfile
 cp .env.local.example .env.local
-vp run dev:prepare # start local PostgreSQL and apply migrations
-vp run dev    # backend and web
+vp run dev    # PostgreSQL, migrations, backend, and web
 vp check      # formatting, lint, TypeScript, Effect diagnostics
 vp run ready  # links, static checks, tests, builds
 ```

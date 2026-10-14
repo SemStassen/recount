@@ -7,11 +7,11 @@
     "./tests/harness/pglite": "./tests/harness/pglite.ts"
   },
   "scripts": {
-    "db:generate": "bun --env-file=../../.env.local run --bun drizzle-kit generate --config=drizzle-dev.config.ts",
-    "db:migrate": "bun --env-file=../../.env.local run --bun drizzle-kit migrate --config=drizzle-dev.config.ts",
-    "db:pull": "bun --env-file=../../.env.local run --bun drizzle-kit pull --config=drizzle-dev.config.ts",
-    "db:push": "bun --env-file=../../.env.local run --bun drizzle-kit push --config=drizzle-dev.config.ts",
-    "db:reset": "bun --env-file=../../.env.local scripts/reset-database.ts"
+    "db:generate": "bun --no-env-file run --bun drizzle-kit generate --config=drizzle-dev.config.ts",
+    "db:migrate": "bun --no-env-file run --bun drizzle-kit migrate --config=drizzle-dev.config.ts",
+    "db:pull": "bun --no-env-file run --bun drizzle-kit pull --config=drizzle-dev.config.ts",
+    "db:push": "bun --no-env-file run --bun drizzle-kit push --config=drizzle-dev.config.ts",
+    "db:reset": "bun --no-env-file scripts/reset-database.ts"
   },
   "dependencies": {
     "@effect/sql-pg": "catalog:effect",

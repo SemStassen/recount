@@ -1,6 +1,6 @@
 # Manual releases and PR previews
 
-The [Alchemy stack](../../alchemy.run.ts) owns the API at **https://client-api.recount.dev** (`recount-api`), web at **https://app.recount.dev** (`recount-web`), Neon database, and Hyperdrive. Each `pr-N` stage owns native Worker Previews, a fresh database with no production data, and its own keys.
+The [Alchemy stack](../../alchemy.run.ts) owns the API at **https://client-api.recount.dev** (`recount-api`), web at **https://app.recount.dev** (`recount-web`), Neon database, and Hyperdrive. The production stage owns a shared retained Neon project. Each remote stage owns its application branch; each `pr-N` stage also owns native Worker Previews and its own keys. Previews fork from the empty `main` branch and contain no production data.
 
 GitHub Actions is disabled. Releases and preview cleanup are manual; coordinate with other maintainers so deployments and removals do not overlap. There is no local or cross-machine deployment lock.
 
@@ -12,7 +12,7 @@ Local development needs no cloud credentials; follow [development setup](develop
 vp run alchemy profile edit --profile default
 ```
 
-Use Cloudflare OAuth and an organization-wide Neon API key. Profiles select credentials; stages select infrastructure. The Cloudflare account selected in the profile owns remote state and resources. Neon infers the organization from the stored key; no `NEON_ORG_ID` setting is needed. A project-scoped key cannot create the separate projects required by PR previews. Exported provider credentials can override profiles, so avoid exporting them for everyday deployment.
+Use Cloudflare OAuth and an organization-wide Neon API key. Profiles select credentials; stages select infrastructure. The Cloudflare account selected in the profile owns remote state and resources. Neon infers the organization from the stored key; no `NEON_ORG_ID` setting is needed. The organization-wide key can create the retained project on first deploy; preview deployments only create branches in it. Exported provider credentials can override profiles, so avoid exporting them for everyday deployment.
 
 Copy [.env.example](../../.env.example) to the ignored root `.env` and fill in deployment settings, or export the same variables. Alchemy's native dotenv provider loads `.env`; shell values override it. Public settings do not require TypeScript edits. The selected account must have an active domain zone and Workers subdomain. Review conflicting DNS before attaching custom domains. `phc_xxx` is an intentional PostHog placeholder.
 
@@ -67,17 +67,17 @@ vp run deploy:plan --stage production
 
 Alchemy planning can initialize or upgrade shared state infrastructure and may prompt separately. Declining application deployment does not undo that provider setup. Use `--yes` only when intentionally bypassing native confirmation.
 
-Deploy production parent Workers before previews. `preview:remove` passes `RECOUNT_PREVIEW_ONLY=true`; the stack then rejects production, local, and malformed stages before remote state access. The pinned Alchemy stack API does not expose the destroy operation, so this restriction belongs to the cleanup task's flag. Calling raw `alchemy destroy` without that flag bypasses the cleanup restriction; production database retention still applies, but other resources can be removed. Alchemy owns the destruction plan and confirmation.
+Deploy production first: previews reference its retained Neon project and parent Workers through native Alchemy references. `preview:remove` passes `RECOUNT_PREVIEW_ONLY=true`; the stack then rejects production, local, and malformed stages before remote state access. The pinned Alchemy stack API does not expose the destroy operation, so this restriction belongs to the cleanup task's flag. Calling raw `alchemy destroy` without that flag bypasses the cleanup restriction; production database retention still applies, but other resources can be removed. Alchemy owns the destruction plan and confirmation.
 
 The person creating a preview removes it when its PR closes. Previews remain until removed; PR status is not consulted and tasks do not post to GitHub.
 
 Each preview has separate assets, bindings, Hyperdrive, database, and exact browser origin. Production disables stable `workers.dev` URLs while enabling native previews. A native Preview's service binding calls the bound Worker's production deployment, so the frontend uses its API preview's explicit HTTP URL.
 
-After deployment, test browser login and reload; HTTP health checks do not prove authentication or email delivery. After removal, verify both previews, Hyperdrive, and the Neon project are gone while production remains. Check project quotas before creating multiple previews.
+After deployment, test browser login and reload; HTTP health checks do not prove authentication or email delivery. After removal, verify both previews, Hyperdrive, and the stage’s Neon branch are gone while the shared project and production branch remain. Check branch and compute quotas before creating multiple previews.
 
 ## Migrations and recovery
 
-[Database declarations](../../deployment/database.ts) create `recount-production` in EU Central with PostgreSQL 18 and six-hour recovery history. They do not import or copy another database. Migration generation remains manual: update the schema, run `vp run @recount/db#db:generate`, then review and commit SQL. Alchemy applies the checked-in migrations using `public.__drizzle_migrations__` in this order: migrations → Hyperdrive/API → web.
+[Neon declarations](../../deployment/neon-database.ts) create and retain one `recount-production` project in EU Central with PostgreSQL 18 and six-hour recovery history. Preview stages reference this project from production state instead of creating or owning it. Each remote stage creates its own branch from `main`, which must remain empty and must not be used by the application or made a copy of production. Migrations run only on application branches. Keep the existing production project and application-branch resource IDs; the production branch remains retained. If an existing application branch has a different parent, the provider may plan replacement: inspect the first plan before approving. Existing project-per-preview environments need their old resources removed and the preview recreated; this change does not move their data into the shared project. Migration generation remains manual: update the schema, run `vp run @recount/db#db:generate`, then review and commit SQL. Alchemy applies the checked-in migrations using `public.__drizzle_migrations__` in this order: migrations → Hyperdrive/API → web.
 
 If existing Alchemy state recorded an explicit Neon `orgId`, removing it can cause the pinned provider to plan project replacement. Inspect the next plan before approving; this configuration change does not migrate existing project ownership.
 

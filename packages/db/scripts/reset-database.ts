@@ -19,7 +19,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     );
   }
 
-  const connectionString = Redacted.value(yield* localDatabaseUrl);
+  const connectionString = Redacted.value(localDatabaseUrl);
 
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new Pool({ connectionString })),
