@@ -1,6 +1,12 @@
-import { Database } from "@recount/db";
+import { BetterAuth } from "@recount/auth";
+import type { BetterAuthOptions } from "@recount/auth";
+import type { DatabaseOptions } from "@recount/db";
+import { Database, DatabaseTransactionLayer, PgPool } from "@recount/db";
+import { Mailer } from "@recount/notifications";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
+import { Encryption } from "@recount/runtime-server/encryption";
+import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/modules/workspace-invitation";
 import { Effect, Layer } from "effect";
 import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
@@ -84,21 +90,42 @@ const RuntimeServicesLayer = Layer.succeed(
   (request) => request.method === "OPTIONS"
 );
 
-const ErrorReportingMiddlewareLayer = HttpRouter.middleware(
-  (request) =>
-    request.pipe(
-      Effect.withErrorReporting,
-      Effect.provide(BackendErrorReporterLayer)
-    ),
-  { global: true }
-);
-
 const ApplicationServicesLayer = Layer.mergeAll(
   BackendErrorReporterLayer,
   WorkspaceActorResolver.layer
 );
 
-export const backendLayer = Layer.mergeAll(
-  HttpRoutesLayer.pipe(Layer.provide(ApplicationServicesLayer)),
-  ErrorReportingMiddlewareLayer
-).pipe(Layer.provide(RuntimeServicesLayer));
+export const backendLayer = (config: {
+  readonly db: DatabaseOptions;
+  readonly auth: BetterAuthOptions;
+  readonly encryption: EncryptionOptions;
+}) => {
+  const DatabaseLayer = Layer.merge(
+    Database.layer(config.db),
+    PgPool.layer(config.db)
+  );
+
+  const DatabaseServicesLayer = DatabaseTransactionLayer.pipe(
+    Layer.provideMerge(DatabaseLayer)
+  );
+
+  const ConfiguredServicesLayer = Layer.merge(
+    BetterAuth.layerFrom(config.auth).pipe(Layer.provideMerge(Mailer.layerDev)),
+    Encryption.layerFrom(config.encryption)
+  );
+
+  return HttpRoutesLayer.pipe(
+    Layer.provide(ApplicationServicesLayer),
+    Layer.provide(
+      HttpRouter.cors({
+        allowedOrigins: config.auth.trustedOrigins,
+        allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        credentials: true,
+      })
+    ),
+    Layer.provide(RuntimeServicesLayer),
+    Layer.provide(ConfiguredServicesLayer),
+    Layer.provide(DatabaseServicesLayer),
+    Layer.orDie
+  );
+};

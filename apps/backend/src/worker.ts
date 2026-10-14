@@ -1,12 +1,8 @@
-import { BetterAuth } from "@recount/auth";
-import { Database, DatabaseTransactionLayer, PgPool } from "@recount/db";
-import { Mailer } from "@recount/notifications";
-import { Encryption } from "@recount/runtime-server/encryption";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer, Schema } from "effect";
-import { HttpRouter, HttpServerError } from "effect/http";
+import { HttpRouter } from "effect/http";
 
 import { DatabaseConnection } from "../../../deployment/database.ts";
 import {
@@ -19,6 +15,12 @@ import { backendLayer } from "./composition.ts";
 
 export default ClientApiWorker.make(
   Effect.gen(function* () {
+    // Props also run during Worker initialization. This guard lets the bundler
+    // remove deployment-only configuration and its dependencies from runtime code.
+    if (globalThis.__ALCHEMY_RUNTIME__ === true) {
+      return { main: import.meta.url };
+    }
+
     const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
 
     return {
@@ -35,7 +37,7 @@ export default ClientApiWorker.make(
   Effect.gen(function* () {
     const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
 
-    const secrets = yield* applicationSecrets;
+    const readApplicationSecrets = yield* applicationSecrets;
 
     const trustedOrigins = isLocalDevelopment
       ? yield* Config.Array(Schema.String, "TRUSTED_ORIGINS")
@@ -43,70 +45,28 @@ export default ClientApiWorker.make(
 
     const workerUrl = yield* Cloudflare.Worker.URL;
 
-    const databaseConnection =
-      yield* Cloudflare.Hyperdrive.Connect(DatabaseConnection);
-
-    // Built in the event scope, which remains alive through streamed responses.
-    const HttpApplicationLayer = Layer.unwrap(
-      Effect.gen(function* () {
-        const { authSecret, encryptionKey } = yield* secrets.read;
-
-        const connectionString = yield* databaseConnection.connectionString;
-        const url = yield* workerUrl;
-
-        const DatabaseLayer = Layer.merge(
-          Database.layer({ connectionString }),
-          PgPool.layer({ connectionString })
-        );
-
-        const DatabaseServicesLayer = DatabaseTransactionLayer.pipe(
-          Layer.provideMerge(DatabaseLayer)
-        );
-
-        const InfrastructureLayer = Layer.merge(
-          DatabaseServicesLayer,
-          Http.Platform
-        );
-
-        const ConfiguredServicesLayer = Layer.merge(
-          BetterAuth.layerFrom({
-            secret: authSecret,
-            url,
-            trustedOrigins,
-          }).pipe(Layer.provideMerge(Mailer.layerDev)),
-          Encryption.layerFrom({ key: encryptionKey })
-        );
-
-        return backendLayer.pipe(
-          Layer.provide(
-            HttpRouter.cors({
-              allowedOrigins: trustedOrigins,
-              allowedMethods: [
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS",
-              ],
-              credentials: true,
-            })
-          ),
-          Layer.provide(ConfiguredServicesLayer),
-          Layer.provide(InfrastructureLayer)
-        );
-      })
-    );
+    const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(DatabaseConnection);
 
     return {
-      fetch: HttpRouter.toHttpEffect(HttpApplicationLayer).pipe(
-        Effect.flatten,
-        Effect.catchCause((cause) =>
-          HttpServerError.causeResponse(cause).pipe(
-            Effect.map(([response]) => response)
-          )
+      // Build inside each invocation so pools share the request's lifetime.
+      fetch: HttpRouter.toHttpEffect(
+        Layer.unwrap(
+          Effect.gen(function* () {
+            const { authSecret, encryptionKey } = yield* readApplicationSecrets;
+
+            const connectionString = yield* hyperdrive.connectionString;
+            const url = yield* workerUrl;
+
+            return backendLayer({
+              db: { connectionString },
+              auth: { secret: authSecret, baseUrl: url, trustedOrigins },
+              encryption: {
+                key: encryptionKey,
+              },
+            }).pipe(Layer.provide(Http.Platform));
+          })
         )
-      ),
+      ).pipe(Effect.flatten),
     };
   }).pipe(Effect.provide(Cloudflare.Hyperdrive.ConnectBinding))
 );

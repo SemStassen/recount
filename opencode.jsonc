@@ -14,6 +14,7 @@
     },
     "executor": {
       "repository": "https://github.com/UsefulSoftwareCo/executor",
+      "branch": "v2",
     },
     "opencode": {
       "repository": "https://github.com/anomalyco/opencode",
