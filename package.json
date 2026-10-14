@@ -20,10 +20,10 @@
     "dev:all": "vp run --parallel --filter recount --filter @recount/desktop dev",
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
     "knip": "knip",
-    "test": "vp test run infra",
+    "test": "vp test run deployment",
     "deploy": "vp run ready && vp run alchemy deploy --profile default",
     "deploy:plan": "vp run alchemy plan --profile default",
-    "deploy:verify": "bun --no-env-file infra/verify.ts",
+    "deploy:verify": "bun --no-env-file deployment/verify.ts",
     "preview:remove": "RECOUNT_PREVIEW_ONLY=true vp run alchemy destroy --profile default"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 import { defineConfig } from "drizzle-kit";
 import { Effect, Redacted } from "effect";
 
-import { localDatabaseUrl } from "../../infra/local-database.ts";
+import { localDatabaseUrl } from "../../deployment/local-database.ts";
 
 const databaseUrl = Redacted.value(Effect.runSync(localDatabaseUrl));
 

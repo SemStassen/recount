@@ -4,11 +4,12 @@ import { Config, Effect } from "effect";
 
 // Public project settings. Provider credentials belong in Alchemy profiles.
 export const projectSettings = {
-  cloudflareAccountId: "326fc55663ac0a752f64985c585bbdb9",
+  cloudflareAccountId: "",
+  secretsStoreId: "",
   zone: "recount.dev",
   webDomain: "app.recount.dev",
   clientApiDomain: "client-api.recount.dev",
-  workersSubdomain: "semstassen",
+  workersSubdomain: "recount-account-not-configured",
   neonOrgId: "org-misty-truth-07225117",
   posthog: {
     // The owner requested keeping the placeholder until a project exists.
@@ -18,6 +19,18 @@ export const projectSettings = {
 };
 
 export const deploymentAccount = Effect.gen(function* () {
+  if (
+    !projectSettings.cloudflareAccountId ||
+    !projectSettings.secretsStoreId ||
+    projectSettings.workersSubdomain === "recount-account-not-configured"
+  ) {
+    return yield* Effect.die(
+      new Error(
+        "Configure Recount's new Cloudflare account ID, Workers subdomain, and Secrets Store ID in deployment/config.ts before deploying."
+      )
+    );
+  }
+
   const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
 
   const orgId = yield* Config.String("NEON_ORG_ID").pipe(

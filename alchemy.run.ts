@@ -9,7 +9,7 @@ import * as Layer from "effect/Layer";
 import { BackendWorker } from "./apps/backend/deployment.ts";
 import BackendWorkerLayer from "./apps/backend/src/worker.ts";
 import { Web } from "./apps/web/deployment.ts";
-import { deploymentAccount, resolveDeployment } from "./infra/config.ts";
+import { deploymentAccount, resolveDeployment } from "./deployment/config.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
@@ -22,7 +22,7 @@ export default Alchemy.Stack(
   {
     // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to both provider layers.
     providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
-    secrets: ({ alchemyContext, stage }) => {
+    secrets: ({ alchemyContext }) => {
       if (alchemyContext.dev) {
         return [
           Secrets.DotEnv({
@@ -33,13 +33,6 @@ export default Alchemy.Stack(
             ],
           }),
           Secrets.ProcessEnv(),
-        ];
-      }
-
-      if (stage === "production") {
-        return [
-          Secrets.ProcessEnv(),
-          Secrets.DotEnv({ path: ".env.production.local" }),
         ];
       }
 
