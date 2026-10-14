@@ -1,6 +1,10 @@
+import * as Cloudflare from "alchemy/Cloudflare";
+import { ConfigProvider, Effect, Redacted } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  deploymentAccount,
+  projectSettings,
   previewNumber,
   previewOrigin,
   resolveDeployment,
@@ -29,13 +33,13 @@ describe("deployment stage isolation", () => {
   });
 
   it("uses one canonical preview identity for URLs and state", () => {
-    expect(resolveDeployment("pr-123", false, "recount")).toStrictEqual({
+    expect(resolveDeployment("pr-123", false)).toStrictEqual({
       stage: "preview",
       alchemyStage: "pr-123",
-      webOrigin: "https://pr-123-recount-web.recount.workers.dev",
+      webOrigin: "https://pr-123-recount-web.semstassen.workers.dev",
     });
-    expect(previewOrigin("pr-123", "recount", workerNames.api)).toBe(
-      "https://pr-123-recount-api.recount.workers.dev"
+    expect(previewOrigin("pr-123", workerNames.api)).toBe(
+      "https://pr-123-recount-api.semstassen.workers.dev"
     );
   });
 
@@ -52,12 +56,53 @@ describe("deployment stage isolation", () => {
     expect(previewNumber(stage)).toBeUndefined();
   });
 
-  it("requires an explicit valid account subdomain", () => {
-    expect(() => resolveDeployment("pr-1", false)).toThrow(
-      "Remote stages must be production or pr-<number>"
+  it.each([
+    "production",
+    "staging",
+    "pr-0",
+    "pr-01",
+    "pr-8/production",
+    "pr-9007199254740992",
+  ])("rejects non-preview removal stage %s", (stage) => {
+    expect(() => resolveDeployment(stage, false, true)).toThrow(
+      "Preview removal requires a canonical pr-<number> stage."
     );
-    expect(() => previewOrigin("pr-1", "bad.example", workerNames.web)).toThrow(
-      "Invalid preview stage or Workers subdomain"
+  });
+
+  it("allows preview cleanup without injected subdomain configuration", () => {
+    expect(resolveDeployment("pr-8", false, true)).toMatchObject({
+      stage: "preview",
+    });
+    expect(() => resolveDeployment("dev_sem", true, true)).toThrow(
+      "Preview removal requires"
     );
+  });
+});
+
+describe("deployment account guards", () => {
+  it.each([
+    ["another-account", projectSettings.neonOrgId],
+    [projectSettings.cloudflareAccountId, "another-organization"],
+  ])("rejects incorrect provider identity", async (accountId, orgId) => {
+    await expect(
+      Effect.runPromise(
+        deploymentAccount.pipe(
+          Effect.provideService(
+            Cloudflare.CloudflareEnvironment,
+            Effect.succeed({
+              type: "apiToken" as const,
+              apiToken: Redacted.make("unused-test-token"),
+              accountId,
+              source: { type: "env" as const },
+            })
+          ),
+          Effect.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnvRecord({ NEON_ORG_ID: orgId })
+            )
+          )
+        )
+      )
+    ).rejects.toThrow("does not match Recount's configured");
   });
 });

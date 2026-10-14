@@ -12,15 +12,16 @@ vp check      # formatting, lint, TypeScript, Effect diagnostics
 vp run ready  # links, static checks, tests, builds
 ```
 
-Deploy a committed checkout or create an on-demand PR preview:
+Deploy reviewed code to an explicit Alchemy stage:
 
 ```sh
-vp run deploy
-vp run preview 8
-vp run preview:remove 8
+vp run deploy --stage production
+vp run deploy:verify --stage production
+vp run deploy --stage pr-8
+vp run preview:remove --stage pr-8
 ```
 
-These commands use your connected Alchemy profile. Deployment runs checks, lets Alchemy show and confirm its plan, and verifies the result. See [deployment setup](docs/guides/deployment.md).
+These commands use your connected Alchemy profile. The deployment task runs checks and invokes Alchemy directly. Run health verification separately. See [deployment setup](docs/guides/deployment.md).
 
 Read [development setup](docs/guides/development.md) for editor configuration and desktop prerequisites. Use Bun for packages and `vp` for development and verification.
 
