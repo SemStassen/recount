@@ -7,11 +7,22 @@ import { EncryptionConfig } from "@recount/runtime-server/encryption";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
-import { Config, Effect, Layer, Redacted, Schema } from "effect";
+import {
+  Config,
+  ConfigProvider,
+  Effect,
+  Layer,
+  Redacted,
+  Schema,
+} from "effect";
 import { HttpPlatform, HttpRouter, HttpServerError } from "effect/http";
 
-import { deployment, workerNames } from "../../../infra/config.ts";
-import { Hyperdrive } from "../../../infra/database.ts";
+import {
+  deployment,
+  projectSettings,
+  workerNames,
+} from "../../../deployment/config.ts";
+import { Hyperdrive } from "../../../deployment/database.ts";
 import { BackendWorker } from "../deployment.ts";
 import { BackendLayer } from "./composition.ts";
 
@@ -31,32 +42,37 @@ export default BackendWorker.make(
   Effect.gen(function* () {
     const target = yield* deployment;
 
-    const env =
-      target.stage === "preview"
-        ? yield* Effect.gen(function* () {
-            const auth = yield* Alchemy.Random("auth-secret-source", {
-              bytes: 48,
-            });
+    const env = yield* Effect.gen(function* () {
+      if (target.stage === "production") {
+        return {};
+      }
 
-            const encryption = yield* Alchemy.Random("encryption-key-source", {
-              bytes: 32,
-            });
+      if (target.stage === "preview") {
+        const auth = yield* Alchemy.Random("auth-secret-source", {
+          bytes: 48,
+        });
 
-            return {
-              BETTER_AUTH_SECRET: auth.text,
-              ENCRYPTION_KEY: encryption.text.pipe(
-                Output.map((hex) =>
-                  Redacted.make(
-                    Buffer.from(Redacted.value(hex), "hex").toString("base64")
-                  )
-                )
-              ),
-            };
-          })
-        : {
-            BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
-            ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
-          };
+        const encryption = yield* Alchemy.Random("encryption-key-source", {
+          bytes: 32,
+        });
+
+        return {
+          BETTER_AUTH_SECRET: auth.text,
+          ENCRYPTION_KEY: encryption.text.pipe(
+            Output.map((hex) =>
+              Redacted.make(
+                Buffer.from(Redacted.value(hex), "hex").toString("base64")
+              )
+            )
+          ),
+        };
+      }
+
+      return {
+        BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
+        ENCRYPTION_KEY: Config.Redacted("ENCRYPTION_KEY"),
+      };
+    });
 
     return {
       main: import.meta.url,
@@ -75,15 +91,55 @@ export default BackendWorker.make(
   Effect.gen(function* () {
     const target = yield* deployment;
 
-    // Props explicitly bind these values. Read them in the event scope,
-    // alongside the database and services that consume them.
-    const applicationSecrets = Effect.all(
-      {
-        secret: BetterAuthConfig.secretConfig,
-        encryptionConfig: EncryptionConfig.config,
-      },
-      { concurrency: 2 }
-    ).pipe(Effect.orDie);
+    if (
+      target.stage === "production" &&
+      globalThis.__ALCHEMY_RUNTIME__ !== true
+    ) {
+      const worker = yield* Cloudflare.Worker;
+
+      yield* worker.bind("production-secrets", {
+        bindings: ["BETTER_AUTH_SECRET", "ENCRYPTION_KEY"].map((name) => ({
+          type: "secrets_store_secret" as const,
+          name,
+          secretName: name,
+          storeId: projectSettings.secretsStoreId,
+        })),
+      });
+    }
+
+    // Read Secrets Store in the event scope; retain consumer-owned validation.
+    const applicationSecrets = Effect.gen(function* () {
+      const config = Effect.all(
+        {
+          secret: BetterAuthConfig.secretConfig,
+          encryptionConfig: EncryptionConfig.config,
+        },
+        { concurrency: 2 }
+      );
+
+      if (target.stage !== "production") {
+        return yield* config;
+      }
+
+      // SAFETY: production declares both names above as native Secrets Store bindings.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Alchemy's WorkerEnvironment is untyped; Cloudflare supplies the declared binding objects.
+      const env = (yield* Cloudflare.WorkerEnvironment) as Record<
+        "BETTER_AUTH_SECRET" | "ENCRYPTION_KEY",
+        Effect.Success<Cloudflare.SecretsStore.ReadSecretClient["raw"]>
+      >;
+
+      const values = yield* Effect.promise(async () => ({
+        BETTER_AUTH_SECRET: await env.BETTER_AUTH_SECRET.get(),
+        ENCRYPTION_KEY: await env.ENCRYPTION_KEY.get(),
+      }));
+
+      return yield* config.pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnvRecord(values)
+        )
+      );
+    }).pipe(Effect.orDie);
 
     const trustedOrigins =
       target.stage === "local"

@@ -11,7 +11,7 @@ import {
   deployment,
   workerNames,
   projectSettings,
-} from "../../infra/config.ts";
+} from "../../deployment/config.ts";
 import { BackendWorker } from "../backend/deployment.ts";
 
 export const Web = Effect.gen(function* () {

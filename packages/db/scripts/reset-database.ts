@@ -4,7 +4,7 @@ import { Command, Prompt } from "effect/cli";
 import * as Stdio from "effect/Stdio";
 import { Pool } from "pg";
 
-import { localDatabaseUrl } from "../../../infra/local-database.ts";
+import { localDatabaseUrl } from "../../../deployment/local-database.ts";
 
 const resetDatabase = Effect.fn("resetDatabase")(function* () {
   const stdio = yield* Stdio.Stdio;
