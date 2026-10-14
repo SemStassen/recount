@@ -6,6 +6,7 @@ import {
   ConfigProvider,
   Console,
   Effect,
+  FileSystem,
   Layer,
   Schedule,
   Schema,
@@ -133,6 +134,29 @@ export const release = Effect.fn("release")(function* <E, R>(
   }
 
   const spawner = yield* ChildProcessSpawner;
+  const fs = yield* FileSystem.FileSystem;
+
+  const gitDirectory = (yield* spawner.string(
+    ChildProcess.make(
+      "git",
+      ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+      { cwd: root }
+    )
+  )).trim();
+
+  const lock = `${gitDirectory}/recount-release.lock`;
+
+  yield* Effect.acquireRelease(
+    fs.makeDirectory(lock).pipe(
+      Effect.mapError(
+        () =>
+          new ReleaseError({
+            message: `Cannot acquire release lock ${lock}. Another release may be running. If a previous process crashed, confirm it has stopped before removing the lock directory.`,
+          })
+      )
+    ),
+    () => fs.remove(lock, { recursive: true }).pipe(Effect.orDie)
+  );
   const commit = shouldRemove ? "" : yield* checkout;
   const { accountId, orgId } = yield* deploymentAccount;
 
@@ -183,7 +207,9 @@ export const release = Effect.fn("release")(function* <E, R>(
         : `Deploy checked commit ${commit.slice(0, 7)} to ${stage}?`
     ))
   ) {
-    yield* Console.log("Cancelled; infrastructure unchanged.");
+    yield* Console.log(
+      "Cancelled; application deployment was not applied. Alchemy may have initialized or upgraded its shared state during planning."
+    );
 
     return yield* Effect.void;
   }
@@ -206,7 +232,7 @@ export const release = Effect.fn("release")(function* <E, R>(
         `Removed ${stage}, including its keys and database. Production remains intact.`
       )
     : verify(stage, commit);
-});
+}, Effect.scoped);
 
 const confirm = (message: string) =>
   Prompt.Confirm({ message, initial: false });

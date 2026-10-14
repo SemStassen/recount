@@ -1,3 +1,7 @@
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import * as BunServices from "@effect/platform-bun/BunServices";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { ConfigProvider, Effect, Layer, Predicate, Redacted } from "effect";
@@ -11,7 +15,12 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { projectSettings } from "../config.ts";
 import { release } from "../release.ts";
 
+const directories: Array<string> = [];
+
 const harness = () => {
+  const gitDirectory = mkdtempSync(path.join(tmpdir(), "recount-release-"));
+  directories.push(gitDirectory);
+
   const state = {
     dirty: false,
     commit: "a".repeat(40),
@@ -42,6 +51,10 @@ const harness = () => {
               return state.dirty ? " M file.ts" : "";
             }
 
+            if (command.args.includes("--git-common-dir")) {
+              return gitDirectory;
+            }
+
             return state.commit;
           }),
         exitCode: (command) =>
@@ -63,6 +76,7 @@ const harness = () => {
   return {
     state,
     commands,
+    lock: `${gitDirectory}/recount-release.lock`,
     run: async (
       stage: string,
       shouldRemove: boolean,
@@ -70,7 +84,7 @@ const harness = () => {
     ) => {
       await Effect.runPromise(
         release(stage, shouldRemove, confirm).pipe(
-          Effect.provide(layer),
+          Effect.provide(layer.pipe(Layer.provideMerge(BunServices.layer))),
           Effect.provideService(
             Cloudflare.CloudflareEnvironment,
             Effect.sync(() => ({
@@ -92,7 +106,31 @@ const harness = () => {
 };
 
 describe("manual release guards", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+
+    for (const directory of directories.splice(0)) {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("serializes releases across stages and releases the lock after cancellation", async () => {
+    const h = harness();
+    await h.run("production", false, () =>
+      Effect.promise(async () => {
+        expect(existsSync(h.lock)).toBe(true);
+        await expect(
+          h.run("pr-8", true, () => Effect.succeed(true))
+        ).rejects.toThrow("Cannot acquire release lock");
+        expect(existsSync(h.lock)).toBe(true);
+
+        return false;
+      })
+    );
+    expect(existsSync(h.lock)).toBe(false);
+    await h.run("pr-8", true, () => Effect.succeed(false));
+    expect(existsSync(h.lock)).toBe(false);
+  });
 
   it.each(["accountId", "orgId"] as const)(
     "rejects a different %s before checking or changing infrastructure",
@@ -174,6 +212,7 @@ describe("manual release guards", () => {
       h.run("production", false, () => Effect.succeed(true))
     ).rejects.toThrow("release stopped");
     expect(h.commands.map((command) => command.command)).toStrictEqual(["vp"]);
+    expect(existsSync(h.lock)).toBe(false);
   });
 
   it("does not deploy when the checked commit changes before confirmation", async () => {
