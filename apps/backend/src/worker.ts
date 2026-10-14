@@ -18,7 +18,11 @@ import {
 import { HttpPlatform, HttpRouter, HttpServerError } from "effect/http";
 
 import { Hyperdrive } from "../../../deployment/database.ts";
-import { deployment, workerNames } from "../../../deployment/stage.ts";
+import {
+  deployment,
+  previewWebOrigin,
+  workerNames,
+} from "../../../deployment/stage.ts";
 import { BackendWorker } from "../deployment.ts";
 import { BackendLayer } from "./composition.ts";
 
@@ -141,14 +145,10 @@ export default BackendWorker.make(
       );
     }).pipe(Effect.orDie);
 
-    const trustedOrigins =
+    const localTrustedOrigins =
       target.stage === "local"
         ? yield* BetterAuthConfig.trustedOriginsConfig
-        : [
-            yield* Schema.decodeEffect(HttpOrigin)(target.webOrigin).pipe(
-              Effect.orDie
-            ),
-          ];
+        : undefined;
 
     const workerUrl = yield* Cloudflare.Worker.URL;
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(Hyperdrive);
@@ -163,6 +163,14 @@ export default BackendWorker.make(
 
         const connectionString = yield* hyperdrive.connectionString;
         const url = yield* Schema.decodeEffect(HttpUrlString)(yield* workerUrl);
+
+        const trustedOrigins = localTrustedOrigins ?? [
+          yield* Schema.decodeEffect(HttpOrigin)(
+            target.stage === "production"
+              ? target.webOrigin
+              : previewWebOrigin(target.alchemyStage, url)
+          ).pipe(Effect.orDie),
+        ];
 
         const DatabaseLayer = Layer.merge(
           Database.layer({ connectionString }),
