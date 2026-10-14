@@ -1,6 +1,7 @@
 import * as BunServices from "@effect/platform-bun/BunServices";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { ConfigProvider, Effect, Layer, Predicate, Redacted } from "effect";
+import { FetchHttpClient } from "effect/http";
 import type * as ChildProcess from "effect/process/ChildProcess";
 import {
   ChildProcessSpawner,
@@ -74,7 +75,16 @@ const harness = () => {
     run: async (stage: string, shouldRemove: boolean) => {
       await Effect.runPromise(
         release(stage, shouldRemove).pipe(
-          Effect.provide(layer),
+          Effect.provide(
+            Layer.merge(
+              layer,
+              FetchHttpClient.layer.pipe(
+                Layer.provide(
+                  Layer.succeed(FetchHttpClient.Fetch, globalThis.fetch)
+                )
+              )
+            )
+          ),
           Effect.provideService(
             Cloudflare.CloudflareEnvironment,
             Effect.sync(() => ({
@@ -157,10 +167,11 @@ describe("manual release guards", () => {
       expect(deployment?.options.env?.CLOUDFLARE_WORKERS_SUBDOMAIN).toBe(
         "semstassen"
       );
-      expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
-        `${api}/health`,
-        web,
-      ]);
+      expect(
+        fetchMock.mock.calls.map(([url]) =>
+          url instanceof URL ? url.href : url
+        )
+      ).toStrictEqual([`${api}/health`, new URL(web).href]);
     }
   );
 

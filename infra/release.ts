@@ -11,6 +11,7 @@ import {
   Schema,
 } from "effect";
 import { Argument, Command } from "effect/cli";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 
@@ -65,34 +66,28 @@ const verify = Effect.fn("verifyDeployment")(function* (stage: string) {
       ? `https://${target.clientApiDomain}`
       : previewOrigin(stage, projectSettings.workersSubdomain, workerNames.api);
 
-  yield* Effect.tryPromise({
-    try: async () => {
-      const [health, page] = await Promise.all([
-        fetch(`${api}/health`, {
-          headers: { Origin: web },
-          signal: AbortSignal.timeout(10_000),
-        }),
-        fetch(web, { signal: AbortSignal.timeout(10_000) }),
-      ]);
+  const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
 
-      const hasHealthyDatabase = Schema.is(
-        Schema.Struct({ status: Schema.Literal("ok") })
-      )(await health.json());
-
-      return (
-        hasHealthyDatabase &&
-        health.ok &&
-        page.ok &&
-        health.headers.get("Access-Control-Allow-Origin") === web &&
-        health.headers.get("Access-Control-Allow-Credentials") === "true"
-      );
-    },
-    catch: () => false,
-  }).pipe(
-    Effect.filterOrFail(
-      (healthy) => healthy,
-      () => false
-    ),
+  yield* Effect.all(
+    [
+      client.get(`${api}/health`, { headers: { Origin: web } }).pipe(
+        Effect.flatMap(
+          HttpClientResponse.schemaJson(
+            Schema.Struct({
+              body: Schema.Struct({ status: Schema.Literal("ok") }),
+              headers: Schema.Struct({
+                "access-control-allow-origin": Schema.Literal(web),
+                "access-control-allow-credentials": Schema.Literal("true"),
+              }),
+            })
+          )
+        )
+      ),
+      client.get(web),
+    ],
+    { concurrency: 2, discard: true }
+  ).pipe(
+    Effect.timeout("10 seconds"),
     Effect.retry(
       Schedule.recurs(11).pipe(
         Schedule.addDelay(() => Effect.succeed("5 seconds"))
@@ -219,7 +214,9 @@ if (import.meta.main) {
     Command.run(cli, { version: "0.0.0" }).pipe(
       Effect.provide(
         Cloudflare.CloudflareApiLive().pipe(
-          Layer.provideMerge(BunServices.layer)
+          Layer.provideMerge(
+            Layer.merge(BunServices.layer, FetchHttpClient.layer)
+          )
         )
       ),
       Effect.provideService(AuthProviders, {}),
