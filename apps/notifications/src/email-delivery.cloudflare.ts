@@ -14,8 +14,8 @@ const ProviderErrorDetails = Schema.Struct({
 });
 
 export const emailDeliveryCloudflareLayer = (
-  binding: EmailSendClientBinding,
-  senderEmail: string
+  emailSendBinding: EmailSendClientBinding,
+  senderAddress: string
 ) =>
   Layer.succeed(
     EmailDelivery,
@@ -23,9 +23,9 @@ export const emailDeliveryCloudflareLayer = (
       send: (message) =>
         Effect.promise(
           async () =>
-            await binding.send({
+            await emailSendBinding.send({
               ...message,
-              from: { email: senderEmail, name: "Recount" },
+              from: { email: senderAddress, name: "Recount" },
             })
         ).pipe(
           Effect.tapCause((cause) => {

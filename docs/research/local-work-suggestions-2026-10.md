@@ -13,7 +13,7 @@
 - Captured evidence stays on-device. Approval sends only edited Time Entry fields through the existing server workflow; evidence references, captured text, and model outputs do not accompany it. Private Cloud Compute and hosted inference are not fallbacks.
 - The initial evaluation target is a 16 GB Apple Silicon Mac, not a demonstrated supported configuration. macOS/model eligibility and readiness must be checked. Recount remains usable without observation features.
 
-Calendar scope cleanup and keyed draft switching are implemented; [the calendar reference](../../packages/interface/src/features/time-tracking/calendar/README.md#suggestions-scope) owns those lifetimes. Generation-error feedback, detailed progress display, and post-approval removal remain incomplete: the host exposes progress, while controls display only generating/cancel state. Native process cancellation, packaging, and inference quality still need real-device verification.
+Calendar scope cleanup and keyed draft switching are implemented; [the calendar reference](../../packages/app-ui/src/features/time-tracking/calendar/README.md#suggestions-scope) owns those lifetimes. Generation-error feedback, detailed progress display, and post-approval removal remain incomplete: the host exposes progress, while controls display only generating/cancel state. Native process cancellation, packaging, and inference quality still need real-device verification.
 
 ## Model evidence
 

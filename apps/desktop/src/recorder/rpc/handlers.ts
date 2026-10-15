@@ -1,7 +1,7 @@
 import {
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import { Effect } from "effect";
 
 import { RecordedActivityEvidenceError } from "../../shared/recorded-activity-contracts.ts";

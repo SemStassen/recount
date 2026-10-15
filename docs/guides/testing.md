@@ -35,7 +35,7 @@ const harness = makeRuntimeTestHarness({
   database: pgliteDatabaseLayer,
   workspaces: [{ workspace, members: [alice, bob] }],
   services: Layer.merge(ActivityOperations.layer, ActivityQueries.layer).pipe(
-    Layer.provide(ActivityRepositoryLayer)
+    Layer.provide(ActivityRepositoryPgLayer)
   ),
 });
 
@@ -44,7 +44,7 @@ it.effect("activity behavior", () =>
 );
 ```
 
-This shares the **definition**, not a live database between tests. Capability-specific repositories, queries, and operations remain visible rather than hiding all capabilities and provider configuration in one app-wide test layer. Request-composition tests can use the real `WorkspaceExecutionLayer` via the existing backend wrapper and explicitly provide each request's actor; see [the backend example](../../apps/backend/src/rpc/with-workspace-execution.test.ts).
+This shares the **definition**, not a live database between tests. Capability-specific repositories, queries, and operations remain visible rather than hiding all capabilities and provider configuration in one app-wide test layer. Request-composition tests can use the real `WorkspaceExecutionLayer` via the existing backend wrapper and explicitly provide each request's actor; see [the backend example](../../apps/api/src/rpc/with-workspace-execution.test.ts).
 
 `harness.as(workspaceMember)` is an Effect transformer. It provides the same actor to service construction and the request body, preserves extra requirements, and reuses the caller's database/transaction services. It neither seeds identities nor creates another database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
 

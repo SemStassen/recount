@@ -2,7 +2,7 @@ import type {
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
   RecordedActivityStatus,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import type { Scope } from "effect";
 import { Cause, Context, Effect, Exit, Fiber, Layer, Semaphore } from "effect";
 

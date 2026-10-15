@@ -28,13 +28,12 @@
         "vite-plus": "catalog:",
       },
     },
-    "apps/backend": {
-      "name": "@recount/backend",
+    "apps/api": {
+      "name": "@recount/api",
       "dependencies": {
-        "@recount/auth": "workspace:*",
         "@recount/db": "workspace:*",
+        "@recount/domain": "workspace:*",
         "@recount/kernel": "workspace:*",
-        "@recount/modules": "workspace:*",
         "@recount/notifications-shared": "workspace:*",
         "@recount/protocol": "workspace:*",
         "@recount/runtime-server": "workspace:*",
@@ -48,7 +47,7 @@
       "name": "@recount/desktop",
       "dependencies": {
         "@effect/platform-node": "catalog:effect",
-        "@recount/interface": "workspace:*",
+        "@recount/app-ui": "workspace:*",
         "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
         "react": "catalog:react",
@@ -87,7 +86,7 @@
     "apps/web": {
       "name": "@recount/web",
       "dependencies": {
-        "@recount/interface": "workspace:*",
+        "@recount/app-ui": "workspace:*",
         "react": "catalog:react",
         "react-dom": "catalog:react",
       },
@@ -100,50 +99,15 @@
         "vite-plus": "catalog:",
       },
     },
-    "packages/auth": {
-      "name": "@recount/auth",
-      "dependencies": {
-        "@recount/db": "workspace:*",
-        "@recount/kernel": "workspace:*",
-        "@recount/notifications-shared": "workspace:*",
-        "better-auth": "catalog:",
-        "drizzle-orm": "catalog:",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/config": {
-      "name": "@recount/config",
-      "version": "0.0.0",
-    },
-    "packages/db": {
-      "name": "@recount/db",
-      "dependencies": {
-        "@effect/sql-pg": "catalog:effect",
-        "@recount/kernel": "workspace:*",
-        "drizzle-orm": "catalog:",
-        "effect": "catalog:effect",
-        "pg": "^8.23.1",
-      },
-      "devDependencies": {
-        "@effect/platform-bun": "catalog:effect",
-        "@effect/sql-pglite": "catalog:effect",
-        "@recount/config": "workspace:*",
-        "@types/pg": "^8.23.1",
-        "drizzle-kit": "catalog:",
-      },
-    },
-    "packages/interface": {
-      "name": "@recount/interface",
+    "packages/app-ui": {
+      "name": "@recount/app-ui",
       "dependencies": {
         "@effect/atom-react": "catalog:effect",
         "@fontsource-variable/geist": "^5.3.0",
         "@fontsource-variable/geist-mono": "^5.3.0",
         "@posthog/react": "^1.11.3",
+        "@recount/domain": "workspace:*",
         "@recount/kernel": "workspace:*",
-        "@recount/modules": "workspace:*",
         "@recount/protocol": "workspace:*",
         "@recount/ui": "workspace:*",
         "@stylexjs/stylex": "catalog:react",
@@ -186,6 +150,37 @@
         "vite-plus": "catalog:",
       },
     },
+    "packages/config": {
+      "name": "@recount/config",
+      "version": "0.0.0",
+    },
+    "packages/db": {
+      "name": "@recount/db",
+      "dependencies": {
+        "@effect/sql-pg": "catalog:effect",
+        "@recount/kernel": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "effect": "catalog:effect",
+        "pg": "^8.23.1",
+      },
+      "devDependencies": {
+        "@effect/platform-bun": "catalog:effect",
+        "@effect/sql-pglite": "catalog:effect",
+        "@recount/config": "workspace:*",
+        "@types/pg": "^8.23.1",
+        "drizzle-kit": "catalog:",
+      },
+    },
+    "packages/domain": {
+      "name": "@recount/domain",
+      "dependencies": {
+        "@recount/kernel": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@recount/config": "workspace:*",
+      },
+    },
     "packages/kernel": {
       "name": "@recount/kernel",
       "dependencies": {
@@ -194,16 +189,6 @@
       },
       "devDependencies": {
         "@effect/vitest": "catalog:effect",
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/modules": {
-      "name": "@recount/modules",
-      "dependencies": {
-        "@recount/kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
         "@recount/config": "workspace:*",
       },
     },
@@ -232,9 +217,10 @@
       "dependencies": {
         "@linear/sdk": "^97.1.0",
         "@recount/db": "workspace:*",
+        "@recount/domain": "workspace:*",
         "@recount/kernel": "workspace:*",
-        "@recount/modules": "workspace:*",
         "@recount/notifications-shared": "workspace:*",
+        "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:effect",
       },
@@ -1005,9 +991,9 @@
 
     "@react-grab/cli": ["@react-grab/cli@0.2.0", "", { "dependencies": { "agent-install": "^0.0.6", "commander": "^14.0.3", "ignore": "^7.0.5", "ora": "^9.4.0", "package-manager-detector": "^1.6.0", "picocolors": "^1.1.1", "prompts": "^2.4.2", "tinyexec": "^1.1.2" }, "bin": { "react-grab": "bin/cli.js" } }, "sha512-LVfA+j5cFT0Szd958WRD8W/B8ucCtz4ViiveDKWLqAwBkZFW9VRW1ZvwOUhp/M3SmVPtjDaRkW12GvAuTArP+Q=="],
 
-    "@recount/auth": ["@recount/auth@workspace:packages/auth"],
+    "@recount/api": ["@recount/api@workspace:apps/api"],
 
-    "@recount/backend": ["@recount/backend@workspace:apps/backend"],
+    "@recount/app-ui": ["@recount/app-ui@workspace:packages/app-ui"],
 
     "@recount/config": ["@recount/config@workspace:packages/config"],
 
@@ -1015,11 +1001,9 @@
 
     "@recount/desktop": ["@recount/desktop@workspace:apps/desktop"],
 
-    "@recount/interface": ["@recount/interface@workspace:packages/interface"],
+    "@recount/domain": ["@recount/domain@workspace:packages/domain"],
 
     "@recount/kernel": ["@recount/kernel@workspace:packages/kernel"],
-
-    "@recount/modules": ["@recount/modules@workspace:packages/modules"],
 
     "@recount/notifications": ["@recount/notifications@workspace:apps/notifications"],
 

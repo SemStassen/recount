@@ -30,7 +30,7 @@ In the selected Cloudflare account, open **Secrets Store**, create its account s
 
 Generate new installation keys with your password manager and save an independent recovery copy. If retaining existing database data, use its original keys without rotation. Changing the auth secret can invalidate sessions; replacing the encryption key makes existing integration credentials unreadable without re-encryption. Cloudflare does not reveal stored plaintext through its dashboard or management API. [Cloudflare Secrets Store](https://developers.cloudflare.com/secrets-store/manage-secrets/).
 
-The [API bindings](../../apps/backend/src/application-secrets.ts) reference these account-managed keys by name and read them inside each invocation. No production secret-value dotenv file or sync task is needed; application stack removal does not delete the keys. Local development reads `.env.development` without Cloudflare access.
+The [API bindings](../../apps/api/src/application-secrets.ts) reference these account-managed keys by name and read them inside each invocation. No production secret-value dotenv file or sync task is needed; application stack removal does not delete the keys. Local development reads `.env.development` without Cloudflare access.
 
 Provider credentials belong in Alchemy profiles, not these runtime secrets. Alchemy creates its own state-store secrets; do not create, rename, or replace them yourself.
 

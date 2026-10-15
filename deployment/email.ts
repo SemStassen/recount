@@ -5,19 +5,19 @@ import { Effect } from "effect";
 
 import { productionEmailDomain } from "./domains.ts";
 
-export const notificationEmailSender = `notifications@${productionEmailDomain}`;
+export const defaultNotificationSenderAddress = `notifications@${productionEmailDomain}`;
 
 export const NotificationEmail = Cloudflare.Email.SendEmail(
   "NotificationEmail",
-  { allowedSenderAddresses: [notificationEmailSender] }
+  { allowedSenderAddresses: [defaultNotificationSenderAddress] }
 );
 
-export const NotificationEmailSender = Effect.gen(function* () {
+export const notificationSenderAddress = Effect.gen(function* () {
   const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
   const stack = yield* Alchemy.Stack;
 
   if (isLocalDev || stack.stage !== "prod") {
-    return notificationEmailSender;
+    return defaultNotificationSenderAddress;
   }
 
   const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;

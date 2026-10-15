@@ -14,7 +14,7 @@ If automatic recovery becomes a requirement, choose its guarantee before adding 
 
 ## Pinned Alchemy binding findings
 
-The installed [`makeRpcStub`](https://github.com/alchemy-run/alchemy/blob/b489b10f52753677d9905528d721787845166cf2/packages/alchemy/src/Cloudflare/Workers/Rpc.ts#L35-L69) asserts the declared shape while converting rejected calls into typed `RpcCallError`. The [`WorkerBridge`](https://github.com/alchemy-run/alchemy/blob/b489b10f52753677d9905528d721787845166cf2/packages/alchemy/src/Cloudflare/Workers/WorkerBridge.ts#L445-L467) throws remote defects. Thus a declared `Effect<void, never>` can still fail in the caller's typed channel. The [backend adapter](../../apps/backend/src/mailer.via-worker.ts) normalizes each method with `Effect.orDie`; normalizing only Layer construction would not cover later calls.
+The installed [`makeRpcStub`](https://github.com/alchemy-run/alchemy/blob/b489b10f52753677d9905528d721787845166cf2/packages/alchemy/src/Cloudflare/Workers/Rpc.ts#L35-L69) asserts the declared shape while converting rejected calls into typed `RpcCallError`. The [`WorkerBridge`](https://github.com/alchemy-run/alchemy/blob/b489b10f52753677d9905528d721787845166cf2/packages/alchemy/src/Cloudflare/Workers/WorkerBridge.ts#L445-L467) throws remote defects. Thus a declared `Effect<void, never>` can still fail in the caller's typed channel. The [backend adapter](../../apps/api/src/adapters/mailer.via-worker.ts) normalizes each method with `Effect.orDie`; normalizing only Layer construction would not cover later calls.
 
 A disposable experiment connected two native `WorkerEntrypoint` services through workerd, using the pinned Alchemy RPC codec and the actual backend adapter:
 

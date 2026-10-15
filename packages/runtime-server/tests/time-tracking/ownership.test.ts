@@ -1,19 +1,19 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import type { Database } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import {
   AuthorizationError,
   generateUUID,
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
-import { TimeTrackingOperations } from "@recount/modules/time-tracking";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
-import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.pg.ts";
-import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.pg.ts";
-import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-entry-repository.pg.ts";
-import { TimeTrackingQueries } from "../../src/modules/time-tracking/time-tracking-queries.ts";
+import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
+import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
+import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
+import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
 import {
   makeWorkspaceFixture,
   makeUserFixture,
@@ -29,9 +29,9 @@ const services = Layer.merge(
   TimeTrackingOperations.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        ActivityLookupRepositoryLayer,
-        ProjectLookupRepositoryLayer,
-        TimeEntryRepositoryLayer
+        ActivityLookupRepositoryPgLayer,
+        ProjectLookupRepositoryPgLayer,
+        TimeEntryRepositoryPgLayer
       )
     )
   ),

@@ -8,12 +8,12 @@ Choose the task below. [Product vocabulary](../CONTEXT.md) defines terms; [archi
 | --- | --- | --- |
 | Setup, editor, or local development | [Development setup](guides/development.md), [desktop prerequisites](../apps/desktop/README.md#development-and-builds) | Bun and `vp`, patched compiler, environment-specific presets |
 | Production deployment | [Deployment setup](guides/deployment.md), [Alchemy stack](../alchemy.run.ts) | Production bootstrap, credentials, migration ordering, and health checks |
-| Entities, policy, Commands, or shared writes | [Capability modules](../packages/modules/README.md), [kernel](../packages/kernel/README.md) | [Architecture](architecture.md), [relevant ADR](adr/README.md) |
+| Entities, policy, Commands, or shared writes | [Capability modules](../packages/domain/README.md), [kernel](../packages/kernel/README.md) | [Architecture](architecture.md), [relevant ADR](adr/README.md) |
 | SQL adapters, read models, or external providers | [Server runtime](../packages/runtime-server/README.md) | [Architecture execution](architecture.md#server-execution), [Project import behavior](../packages/runtime-server/README.md#project-imports) |
-| Workspace creation, invitations, or membership | [Workspace access workflows](guides/workspace-access.md), [invitation runtime](../packages/runtime-server/src/modules/workspace-invitation/index.ts) | Authority, admission, atomicity, and delivery limits |
-| RPC contracts, authentication, or request scope | [Protocol](../packages/protocol/README.md), [backend](../apps/backend/README.md) | [Commands](architecture.md#commands), [request scope](architecture.md#server-execution) |
-| Forms, queries, routes, or UI composition | [Shared interface](../packages/interface/README.md), [UI primitives](../packages/ui/README.md) | [Frontend](guides/frontend.md), [StyleX](guides/stylex.md) |
-| Calendar layout or time semantics | [Calendar reference](../packages/interface/src/features/time-tracking/calendar/README.md) | [Time zones](guides/time-zones.md) |
+| Workspace creation, invitations, or membership | [Workspace access workflows](guides/workspace-access.md), [invitation runtime](../packages/runtime-server/src/capabilities/workspace-invitation/index.ts) | Authority, admission, atomicity, and delivery limits |
+| RPC contracts, authentication, or request scope | [Protocol](../packages/protocol/README.md), [API](../apps/api/README.md) | [Commands](architecture.md#commands), [request scope](architecture.md#server-execution) |
+| Forms, queries, routes, or UI composition | [Shared interface](../packages/app-ui/README.md), [UI primitives](../packages/ui/README.md) | [Frontend](guides/frontend.md), [StyleX](guides/stylex.md) |
+| Calendar layout or time semantics | [Calendar reference](../packages/app-ui/src/features/time-tracking/calendar/README.md) | [Time zones](guides/time-zones.md) |
 | Tables, constraints, or migrations | [Database](../packages/db/README.md) | [Schema instructions](../packages/db/src/schema/AGENTS.md) |
 | Capture, history, tray, IPC, or native lifetime | [Desktop](../apps/desktop/README.md), [web host](../apps/web/README.md) | [Local ownership decision](adr/0007-separate-capture-intent-from-history-availability.md) |
 | Screenpipe build or generated API types | [Pinned build pipeline](../apps/desktop/scripts/screenpipe/README.md) | [Licensing boundary](../AGENTS.md#screenpipe-licensing-constraint), [history findings](research/screenpipe-pause-and-history.md) |
@@ -24,6 +24,6 @@ Choose the task below. [Product vocabulary](../CONTEXT.md) defines terms; [archi
 
 ## Trace a capability
 
-Search by capability before technical layer. For Time Tracking, follow [domain operations](../packages/modules/src/time-tracking), [runtime adapters and queries](../packages/runtime-server/src/modules/time-tracking), [wire contract](../packages/protocol/src/rpc/v1/time-tracking.ts), [backend execution](../apps/backend/src/rpc/time-tracking.ts), [UI state](../packages/interface/src/atoms/time-tracking.ts), and [persistence](../packages/db/src/schema/time-tracking.ts).
+Search by capability before technical layer. For Time Tracking, follow [domain operations](../packages/domain/src/time-tracking), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-tracking), [wire contract](../packages/protocol/src/rpc/v1/time-tracking.ts), [API execution](../apps/api/src/rpc/time-tracking.ts), [UI state](../packages/app-ui/src/atoms/time-tracking.ts), and [persistence](../packages/db/src/schema/time-tracking.ts).
 
 Use `TimeEntry` / `time-entry` to navigate current entity symbols. `TimeTracking` / `time-tracking` names the capability; any persisted-record naming migration stays explicit.

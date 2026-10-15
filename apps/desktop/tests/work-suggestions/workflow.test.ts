@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { WorkSuggestionError } from "@recount/interface/platform";
+import { WorkSuggestionError } from "@recount/app-ui/host";
 import { Effect, Fiber, Deferred, Schema } from "effect";
 
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";

@@ -1,4 +1,4 @@
-import { RecordedActivitySummary } from "@recount/interface/platform";
+import { RecordedActivitySummary } from "@recount/app-ui/host";
 import { Schema } from "effect";
 
 /** Wire response from the pinned Screenpipe revision; stays native-only. */

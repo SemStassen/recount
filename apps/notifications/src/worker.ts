@@ -6,9 +6,9 @@ import { Config, Effect, Layer } from "effect";
 
 import {
   NotificationEmail,
-  NotificationEmailSender,
+  notificationSenderAddress,
 } from "../../../deployment/email.ts";
-import { WebAppWorker } from "../../web/deployment.ts";
+import { WebWorker } from "../../web/deployment.ts";
 import { NotificationsWorker } from "../deployment.ts";
 import { emailDeliveryCloudflareLayer } from "./email-delivery.cloudflare.ts";
 import { EmailDeliveryConsoleLayer } from "./email-delivery.console.ts";
@@ -28,11 +28,11 @@ export default NotificationsWorker.make(
       workersDev: { enabled: false, previewsEnabled: false },
       compatibility: { date: "2026-10-09" },
       env: {
-        NOTIFICATION_EMAIL_SENDER: NotificationEmailSender,
+        NOTIFICATION_EMAIL_SENDER: notificationSenderAddress,
         WEB_APP_ORIGIN: Effect.gen(function* () {
-          const webAppWorker = yield* WebAppWorker;
+          const webWorker = yield* WebWorker;
 
-          return webAppWorker.url.as<string>();
+          return webWorker.url.as<string>();
         }),
       },
     };

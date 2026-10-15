@@ -3,7 +3,8 @@ import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
 import { migrate } from "drizzle-orm/effect-pglite/migrator";
 import { Effect, Layer } from "effect";
 
-import { Database, DatabaseTransactionLayer } from "../../src/client.ts";
+import { Database } from "../../src/database.ts";
+import { TransactionPgLayer } from "../../src/transaction.pg.ts";
 
 const migrationsFolder = `${import.meta.dirname}/../../migrations`;
 
@@ -43,6 +44,6 @@ const databaseLayer = Database.layerFromDrizzle(
  * a suite-level `layer(...)` block deliberately shares the acquired database.
  * Acquisitions reuse immutable snapshot bytes, never a live connection.
  */
-export const pgliteDatabaseLayer = DatabaseTransactionLayer.pipe(
+export const pgliteDatabaseLayer = TransactionPgLayer.pipe(
   Layer.provideMerge(databaseLayer)
 );

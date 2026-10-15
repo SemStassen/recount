@@ -1,5 +1,5 @@
-import { WorkSuggestionError } from "@recount/interface/platform";
-import type { WorkSuggestionRequest } from "@recount/interface/platform";
+import { WorkSuggestionError } from "@recount/app-ui/host";
+import type { WorkSuggestionRequest } from "@recount/app-ui/host";
 import {
   Config,
   Deferred,

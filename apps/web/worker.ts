@@ -3,15 +3,15 @@ import type * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect } from "effect";
 
 import { productionWebDomain } from "../../deployment/domains.ts";
-import { ClientApiWorker } from "../backend/deployment.ts";
-import { WebAppWorker } from "./deployment.ts";
+import { ApiWorker } from "../api/deployment.ts";
+import { WebWorker } from "./deployment.ts";
 
 // Website.Vite wraps these Worker props but does not expose a .make Layer.
-export default WebAppWorker.make(
+export default WebWorker.make(
   Effect.gen(function* () {
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
-    const clientApiWorker = yield* ClientApiWorker;
+    const apiWorker = yield* ApiWorker;
 
     return {
       ...(stack.stage === "prod" && { name: "recount-web-app-prod" }),
@@ -23,7 +23,7 @@ export default WebAppWorker.make(
         : { enabled: false, previewsEnabled: false },
       assets: { notFoundHandling: "single-page-application" },
       env: {
-        VITE_BACKEND_URL: clientApiWorker.url.as<string>(),
+        VITE_BACKEND_URL: apiWorker.url.as<string>(),
         VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY").pipe(
           Config.withDefault("")
         ),

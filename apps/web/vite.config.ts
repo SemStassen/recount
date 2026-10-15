@@ -1,1 +1,1 @@
-export { default } from "@recount/interface/vite.config.ts";
+export { default } from "@recount/app-ui/vite.config.ts";

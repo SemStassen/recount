@@ -5,13 +5,13 @@ import { parsePostgresOrigin } from "alchemy/Neon";
 import * as Output from "alchemy/Output";
 import { Effect, Redacted, Schedule } from "effect";
 
-export const localDatabaseConnectionUrl = Redacted.make(
+export const localApplicationHyperdriveUrl = Redacted.make(
   "postgres://recount:password@127.0.0.1:15432/recount?sslmode=disable"
 );
 
 export const LocalDatabase = Effect.gen(function* () {
   const postgresOrigin = {
-    ...parsePostgresOrigin(Redacted.value(localDatabaseConnectionUrl)),
+    ...parsePostgresOrigin(Redacted.value(localApplicationHyperdriveUrl)),
     sslmode: "disable" as const,
   };
 

@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import {
   RecordedActivityFailedError,
   ScreenRecordingPermissionRequiredError,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import { Cause, Effect, Exit, Result, Schema } from "effect";
 import { afterEach, vi } from "vite-plus/test";
 
@@ -74,7 +74,7 @@ describe("application recorded-activity adapter", () => {
       applicationRecordedActivity.setCaptureEnabled(true).pipe(Effect.flip)
     );
 
-    expect(error._tag).toBe("platform/ScreenRecordingPermissionRequiredError");
+    expect(error._tag).toBe("host/ScreenRecordingPermissionRequiredError");
   });
 
   it("maps transport rejection to a generic expected failure", async () => {
@@ -92,6 +92,6 @@ describe("application recorded-activity adapter", () => {
       applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
-    expect(error._tag).toBe("platform/RecordedActivityFailedError");
+    expect(error._tag).toBe("host/RecordedActivityFailedError");
   });
 });

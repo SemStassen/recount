@@ -1,4 +1,4 @@
-import type { WorkSuggestions } from "@recount/interface/platform";
+import type { WorkSuggestions } from "@recount/app-ui/host";
 
 import { applicationIpc } from "../../bridge/application-bridge.ts";
 
