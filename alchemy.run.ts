@@ -10,7 +10,8 @@ import * as Layer from "effect/Layer";
 
 import { ClientApiWorker } from "./apps/backend/deployment.ts";
 import ClientApiWorkerLayer from "./apps/backend/src/worker.ts";
-import { WebApplication } from "./apps/web/deployment.ts";
+import { WebAppWorker } from "./apps/web/deployment.ts";
+import WebAppWorkerLayer from "./apps/web/worker.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
@@ -41,11 +42,11 @@ export default Alchemy.Stack(
         }
 
         if (
-          (isLocalDevelopment && alchemyStage === "production") ||
-          (!isLocalDevelopment && alchemyStage !== "production")
+          (isLocalDevelopment && alchemyStage === "prod") ||
+          (!isLocalDevelopment && alchemyStage !== "prod")
         ) {
           throw new Error(
-            "Remote deployment requires the production stage; dev must use a separate local stage."
+            "Remote deployment requires the prod stage; dev must use a separate local stage."
           );
         }
 
@@ -55,18 +56,17 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const clientApiWorker = yield* ClientApiWorker;
-
-    const webApplication = yield* WebApplication;
+    const webAppWorker = yield* WebAppWorker;
 
     return {
       clientApi: {
         url: clientApiWorker.url,
       },
-      webApp: { url: webApplication.url },
+      webApp: { url: webAppWorker.url },
     };
   }).pipe(
     Effect.provide(
-      ClientApiWorkerLayer.pipe(
+      Layer.mergeAll(ClientApiWorkerLayer, WebAppWorkerLayer).pipe(
         Layer.provideMerge(Alchemy.RuntimeContext.phantom)
       )
     )

@@ -15,13 +15,13 @@ cp .env.development.example .env.development
 vp run dev
 ```
 
-[Local database declarations](../../deployment/local-database.ts) own PostgreSQL credentials and the fixed loopback port `127.0.0.1:15432`. Alchemy and manual Drizzle/reset commands use the same connection definition; `DATABASE_URL` is not local environment configuration. Local database connections require loopback and use no TLS. The stack loads `.env.development` for local keys and trusted origins. Web and desktop use Vite's development mode to read the same file; only `VITE_` values reach the frontend. Alchemy supplies the web app's backend URL. Production uses `.env.production`; its auth and encryption keys are read from Secrets Store. Development uses Alchemy's separate dev stage and local filesystem state under `.alchemy/`; it needs no Cloudflare or Neon credentials and does not create Neon resources. Production uses Neon and shared Cloudflare state. The API listens on `http://localhost:8004`, the web app on `http://localhost:3000`, and desktop on `http://localhost:3001`. Dev servers fail if their port is occupied so client URLs and trusted origins stay consistent.
+[Local database declarations](../../deployment/local-database.ts) own PostgreSQL credentials and the fixed loopback port `127.0.0.1:15432`. Local Drizzle/reset commands use the same connection definition, independently of `DATABASE_URL`. Alchemy starts PostgreSQL, waits for health, and applies checked-in migrations before starting the API. The named volume `recount_postgres-data` persists across container replacement and server shutdown; only one local stack should use it at a time.
 
-`vp run @recount/backend#dev` starts only the Worker. Docker creates `recount_postgres-data` if absent and keeps it independently of Alchemy resource state; stopping the development server does not stop or reset PostgreSQL. The stable `recount-postgres-1` container is adopted through a scoped resource policy and reuses the existing named volume. Unlike Janitor's disposable migration-hashed containers, new migrations preserve local data. Local Hyperdrive does not reproduce production connection pooling.
+The stack loads `.env.development` for local keys and uses filesystem state under `.alchemy/`. Alchemy supplies the managed web app's API URL and binds its origin into the API automatically. Use the web URL printed at startup; the API listens on `http://localhost:8004`, and desktop development uses `http://localhost:3001`. `vp run @recount/backend#dev` selects the API and its dependencies, including the web Worker.
 
-If startup fails, check that Docker is running and ports 15432, 8004, and 3000 are available and remove exported application configuration overrides from your shell. Local database commands always target the declared Docker database, even if your shell exports `DATABASE_URL`. Local email delivery logs OTPs and invitation payloads in the backend terminal; use those values for login testing. Stopping development preserves database data. `vp run @recount/db#db:reset` is an explicit destructive reset, not a normal setup step.
+Standalone Vite runs, including desktop, read the same env file but do not receive Alchemy's URL binding. Set `VITE_BACKEND_URL=http://localhost:8004` in `.env.development` for those hosts; production desktop builds need the production API URL in `.env.production`. Only `VITE_` values reach the frontend.
 
-For production credentials and remote state bootstrap, see [deployment setup](deployment.md). Switching local development from an earlier remote-state setup starts fresh local resource state; the Docker database volume is independent.
+If startup fails, check Docker, port availability, and exported configuration overrides. Local email delivery logs OTPs and invitations in the backend terminal. `vp run @recount/db#db:reset` is destructive, not a normal setup step. Local Hyperdrive connects directly to PostgreSQL without TLS and does not reproduce production pooling. For production credentials and remote state, see [deployment setup](deployment.md).
 
 ```sh
 vp check           # formatting, lint rules, TypeScript, and Effect diagnostics
@@ -33,9 +33,7 @@ vp run dev:all     # backend, web app, desktop app, and recorder
 
 Use Bun for packages and `vp` for development and verification. Alchemy uses its native CLI through `vpx`; Drizzle and repository TypeScript scripts explicitly use Vite+-managed Bun. Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
 
-Run `vp run dev` after pulling new migrations as well as on first setup. Alchemy starts PostgreSQL, waits for its healthcheck, runs the idempotent Drizzle migration command, then wires Hyperdrive and the API. Migration generation remains manual. Database inspection/schema/reset commands share the fixed local connection definition; exported `DATABASE_URL` values do not change their target. Run them while the local container is available. The fixed container, volume, and loopback port are shared by checkouts on the same Docker daemon; use one local dev stack at a time.
-
-The root `.node-version` pins Node.js for Vite+; `devEngines.packageManager` pins Bun. After upgrading either runtime, run `vp run ready`. GitHub Actions is currently disabled.
+Run `vp run dev` after pulling new migrations. The root `.node-version` and `devEngines.packageManager` pin Node.js and Bun; after upgrading either, run `vp run ready`. GitHub Actions is currently disabled.
 
 ## Editor and compiler
 

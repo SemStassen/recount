@@ -7,7 +7,7 @@
   },
   "scripts": {
     "test": "vp test run",
-    "dev": "vp run -w dev --include @recount/BackendWorker"
+    "dev": "vp run -w dev --include ClientApi"
   },
   "dependencies": {
     "@recount/auth": "workspace:*",

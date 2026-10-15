@@ -1,0 +1,35 @@
+import * as Alchemy from "alchemy";
+import type * as Cloudflare from "alchemy/Cloudflare";
+import { Config, Effect } from "effect";
+
+import { productionWebDomain } from "../../deployment/domains.ts";
+import { ClientApiWorker } from "../backend/deployment.ts";
+import { WebAppWorker } from "./deployment.ts";
+
+// Website.Vite wraps these Worker props but does not expose a .make Layer.
+export default WebAppWorker.make(
+  Effect.gen(function* () {
+    const stack = yield* Alchemy.Stack;
+    const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
+    const clientApiWorker = yield* ClientApiWorker;
+
+    return {
+      ...(stack.stage === "prod" && { name: "recount-web-app-prod" }),
+      isExternal: true,
+      vite: { rootDir: "apps/web" },
+      domain: stack.stage === "prod" ? { name: productionWebDomain } : null,
+      workersDev: isLocalDev
+        ? true
+        : { enabled: false, previewsEnabled: false },
+      assets: { notFoundHandling: "single-page-application" },
+      env: {
+        VITE_BACKEND_URL: clientApiWorker.url.as<string>(),
+        VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY").pipe(
+          Config.withDefault("")
+        ),
+        VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST"),
+      },
+    } satisfies Cloudflare.WorkerProps;
+  }).pipe(Effect.orDie),
+  Effect.succeed({})
+);

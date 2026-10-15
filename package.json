@@ -20,8 +20,8 @@
     "knip": "knip",
     "test": "vp test run deployment",
     "deploy:check": "vp run docs:check && vp run lint:ast-grep && vp check",
-    "deploy:prod": "vp run deploy:check && vpx alchemy deploy --stage production --profile default",
-    "deploy:plan": "vpx alchemy plan --stage production --profile default"
+    "deploy:prod": "vp run deploy:check && vpx alchemy deploy --stage prod --profile default",
+    "deploy:plan": "vpx alchemy plan --stage prod --profile default"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",
