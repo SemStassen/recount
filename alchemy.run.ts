@@ -8,11 +8,11 @@ import * as Secrets from "alchemy/Secrets";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { ClientApiWorker } from "./apps/backend/deployment.ts";
-import ClientApiWorkerLayer from "./apps/backend/src/worker.ts";
+import { ApiWorker } from "./apps/api/deployment.ts";
+import ApiWorkerLayer from "./apps/api/src/worker.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
-import { WebAppWorker } from "./apps/web/deployment.ts";
-import WebAppWorkerLayer from "./apps/web/worker.ts";
+import { WebWorker } from "./apps/web/deployment.ts";
+import WebWorkerLayer from "./apps/web/worker.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
@@ -56,21 +56,21 @@ export default Alchemy.Stack(
     ),
   },
   Effect.gen(function* () {
-    const clientApiWorker = yield* ClientApiWorker;
-    const webAppWorker = yield* WebAppWorker;
+    const apiWorker = yield* ApiWorker;
+    const webWorker = yield* WebWorker;
 
     return {
       clientApi: {
-        url: clientApiWorker.url,
+        url: apiWorker.url,
       },
-      webApp: { url: webAppWorker.url },
+      webApp: { url: webWorker.url },
     };
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
-        ClientApiWorkerLayer,
+        ApiWorkerLayer,
         NotificationsWorkerLayer,
-        WebAppWorkerLayer
+        WebWorkerLayer
       ).pipe(Layer.provideMerge(Alchemy.RuntimeContext.phantom))
     )
   )

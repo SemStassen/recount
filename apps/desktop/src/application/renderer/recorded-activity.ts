@@ -1,8 +1,8 @@
-import { RecordedActivityFailedError } from "@recount/interface/platform";
+import { RecordedActivityFailedError } from "@recount/app-ui/host";
 import type {
   RecordedActivitySummaryQuery,
   RecordedActivity,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import { DateTime, Effect, Schema } from "effect";
 
 import type { ApplicationBridge } from "../bridge/application-bridge.ts";

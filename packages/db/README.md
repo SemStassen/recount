@@ -1,8 +1,8 @@
 # Database infrastructure
 
-`@recount/db` owns the database client, tables, migrations, and database testing support. Domain entities and command ports belong in [modules](../modules/README.md); their repository implementations and UI-facing queries belong in [runtime-server](../runtime-server/README.md).
+`@recount/db` owns the database client, tables, migrations, and database testing support. Domain entities and command ports belong in [modules](../domain/README.md); their repository implementations and UI-facing queries belong in [runtime-server](../runtime-server/README.md).
 
-Start with [client.ts](src/client.ts), [schema](src/schema/index.ts), and [PGlite test support](tests/harness/pglite.ts). Before changing tables or constraints, read [schema instructions](src/schema/AGENTS.md) for naming and Workspace isolation. Relationships between Workspace-owned tables preserve the Workspace partition in their foreign keys.
+Start with [Database](src/database.ts), [PgPool](src/pg-pool.ts), [PostgreSQL transactions](src/transaction.pg.ts), [schema](src/schema/index.ts), and [PGlite test support](tests/harness/pglite.ts). Before changing tables or constraints, read [schema instructions](src/schema/AGENTS.md) for naming and Workspace isolation. Relationships between Workspace-owned tables preserve the Workspace partition in their foreign keys.
 
 `Database.layer({ connectionString })` provides Effect Drizzle and owns its native pool. `PgPool.layer({ connectionString })` separately provides the node-postgres pool used by Better Auth. Composition roots resolve the redacted URL once and merge both layers; neither driver reads configuration from the other's pool.
 

@@ -1,0 +1,127 @@
+import { Database, workspaceInvitationsTable } from "@recount/db";
+import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
+import {
+  EmailAddress,
+  WorkspaceActor,
+  WorkspaceInvitationId,
+} from "@recount/kernel";
+import { and, eq } from "drizzle-orm";
+import { Context, Effect, Layer, Schema } from "effect";
+import { SqlSchema } from "effect/sql";
+
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
+
+import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
+
+interface WorkspaceInvitationRepositoryShape {
+  readonly getById: (
+    id: WorkspaceInvitationId
+  ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
+  readonly listPending: (params: {
+    email: EmailAddress;
+  }) => Effect.Effect<ReadonlyArray<WorkspaceInvitation>>;
+  readonly insert: (
+    invitation: WorkspaceInvitation
+  ) => Effect.Effect<WorkspaceInvitation>;
+  readonly update: (
+    invitation: WorkspaceInvitation
+  ) => Effect.Effect<WorkspaceInvitation>;
+}
+
+export class WorkspaceInvitationRepository extends Context.Service<
+  WorkspaceInvitationRepository,
+  WorkspaceInvitationRepositoryShape
+>()("@recount/runtime-server/WorkspaceInvitationRepository") {
+  static readonly make = Effect.gen(function* () {
+    const database = yield* Database;
+    const actor = yield* WorkspaceActor;
+
+    const getById = SqlSchema.findOne({
+      Request: WorkspaceInvitationId,
+      Result: WorkspaceInvitationRow,
+      execute: (id) =>
+        database.drizzle
+          .select()
+          .from(workspaceInvitationsTable)
+          .where(
+            and(
+              eq(workspaceInvitationsTable.id, id),
+              eq(workspaceInvitationsTable.workspaceId, actor.workspaceId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
+    const listPending = SqlSchema.findAll({
+      Request: Schema.Struct({ email: EmailAddress }),
+      Result: WorkspaceInvitationRow,
+      execute: (params) =>
+        database.drizzle
+          .select()
+          .from(workspaceInvitationsTable)
+          .where(
+            and(
+              eq(workspaceInvitationsTable.workspaceId, actor.workspaceId),
+              eq(workspaceInvitationsTable.email, params.email),
+              eq(workspaceInvitationsTable.status, "pending")
+            )
+          )
+          .execute(),
+    });
+
+    const update = SqlSchema.findOne({
+      Request: WorkspaceInvitationRow,
+      Result: WorkspaceInvitationRow,
+      execute: (invitation) =>
+        database.drizzle
+          .update(workspaceInvitationsTable)
+          .set({
+            email: invitation.email,
+            status: invitation.status,
+            expiresAt: invitation.expiresAt,
+          })
+          .where(
+            and(
+              eq(workspaceInvitationsTable.id, invitation.id),
+              eq(workspaceInvitationsTable.workspaceId, actor.workspaceId)
+            )
+          )
+          .returning()
+          .execute(),
+    });
+
+    const insert = SqlSchema.findOne({
+      Request: WorkspaceInvitationRow,
+      Result: WorkspaceInvitationRow,
+      execute: (invitation) =>
+        database.drizzle
+          .insert(workspaceInvitationsTable)
+          .values({ ...invitation, workspaceId: actor.workspaceId })
+          .returning()
+          .execute(),
+    });
+
+    return WorkspaceInvitationRepository.of({
+      getById: Effect.fn("WorkspaceInvitationRepository.getById")(
+        function* (id) {
+          return yield* getById(id).pipe(
+            mapFindOneErrors({
+              onEmptyResult: () =>
+                new WorkspaceInvitationNotFoundError({ invitationId: id }),
+            })
+          );
+        }
+      ),
+      listPending: (params) => listPending(params).pipe(Effect.orDie),
+      insert: (invitation) => insert(invitation).pipe(Effect.orDie),
+      update: (invitation) => update(invitation).pipe(Effect.orDie),
+    });
+  });
+
+  static readonly layer = Layer.effect(
+    WorkspaceInvitationRepository,
+    WorkspaceInvitationRepository.make
+  );
+}

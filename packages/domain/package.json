@@ -1,0 +1,36 @@
+{
+  "name": "@recount/domain",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#*": "./src/*",
+    "#activity": "./src/activity/index.ts",
+    "#client": "./src/client/index.ts",
+    "#project": "./src/project/index.ts",
+    "#time-tracking": "./src/time-tracking/index.ts"
+  },
+  "exports": {
+    "./activity": "./src/activity/index.ts",
+    "./activity/ports": "./src/activity/ports.ts",
+    "./client": "./src/client/index.ts",
+    "./client/ports": "./src/client/ports.ts",
+    "./identity": "./src/identity/index.ts",
+    "./integrations": "./src/integrations/index.ts",
+    "./project": "./src/project/index.ts",
+    "./project/ports": "./src/project/ports.ts",
+    "./time-tracking": "./src/time-tracking/index.ts",
+    "./time-tracking/ports": "./src/time-tracking/ports.ts",
+    "./workspace": "./src/workspace/index.ts",
+    "./workspace/ports": "./src/workspace/ports.ts",
+    "./workspace-invitation": "./src/workspace-invitation/index.ts",
+    "./workspace-member": "./src/workspace-member/index.ts",
+    "./workspace-member/ports": "./src/workspace-member/ports.ts"
+  },
+  "dependencies": {
+    "@recount/kernel": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

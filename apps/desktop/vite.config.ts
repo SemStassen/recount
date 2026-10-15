@@ -1,4 +1,4 @@
-import interfaceViteConfig from "@recount/interface/vite.config.ts";
+import interfaceViteConfig from "@recount/app-ui/vite.config.ts";
 import electron from "vite-plugin-electron/simple";
 import { defineConfig, mergeConfig } from "vite-plus";
 

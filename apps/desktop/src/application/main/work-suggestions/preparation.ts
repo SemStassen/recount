@@ -1,4 +1,4 @@
-import type { WorkEvidence } from "@recount/interface/platform";
+import type { WorkEvidence } from "@recount/app-ui/host";
 import { Array as EffectArray, Order } from "effect";
 
 import type { RecordedActivityEvidence } from "../../../shared/recorded-activity-contracts.ts";

@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { LocalDatabase } from "./local-database.ts";
 import { NeonDatabase } from "./neon-database.ts";
 
-export const DatabaseConnection = Cloudflare.Hyperdrive.Connection(
+export const ApplicationHyperdrive = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
   Effect.gen(function* () {
     const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;

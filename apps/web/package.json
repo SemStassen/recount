@@ -9,7 +9,7 @@
     "dev": "vp dev --port 3000 --strictPort"
   },
   "dependencies": {
-    "@recount/interface": "workspace:*",
+    "@recount/app-ui": "workspace:*",
     "react": "catalog:react",
     "react-dom": "catalog:react"
   },

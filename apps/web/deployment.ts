@@ -1,6 +1,7 @@
 import * as Cloudflare from "alchemy/Cloudflare";
 
-export class WebAppWorker extends Cloudflare.Worker<
-  WebAppWorker,
+// Keep the existing Alchemy resource ID so this naming change does not replace deployed resources.
+export class WebWorker extends Cloudflare.Worker<
+  WebWorker,
   Cloudflare.WorkerShape
 >()("WebApp") {}

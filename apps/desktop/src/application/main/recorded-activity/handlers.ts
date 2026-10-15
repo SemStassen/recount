@@ -1,4 +1,4 @@
-import { RecordedActivityFailedError } from "@recount/interface/platform";
+import { RecordedActivityFailedError } from "@recount/app-ui/host";
 import { Effect } from "effect";
 
 import type {

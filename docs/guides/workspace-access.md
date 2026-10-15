@@ -6,10 +6,10 @@ Use this reference for Workspace creation, membership self-updates, and invitati
 
 | Action | Trusted scope | Implementation |
 | --- | --- | --- |
-| Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/modules/workspace/index.ts) |
-| Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/modules/src/workspace/workspace-operations.ts) |
-| Update own username | Workspace Member; target derived from actor | [Shared membership operations](../../packages/modules/src/workspace-member/workspace-member-operations.ts) |
-| Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/modules/workspace-invitation/index.ts), member queries |
+| Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
+| Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
+| Update own username | Workspace Member; target derived from actor | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
+| Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts), member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with verified matching email; no existing membership required | Recipient operations via `withUserExecution` |
 

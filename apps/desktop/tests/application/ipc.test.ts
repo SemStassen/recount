@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import {
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import {
   Config,
   ConfigProvider,

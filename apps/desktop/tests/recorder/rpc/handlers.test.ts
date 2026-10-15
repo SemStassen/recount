@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { RecordedActivityHistoryUnavailableError } from "@recount/interface/platform";
+import { RecordedActivityHistoryUnavailableError } from "@recount/app-ui/host";
 import { Effect, Layer } from "effect";
 import type { Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";

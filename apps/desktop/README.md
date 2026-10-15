@@ -4,7 +4,7 @@ Read [ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availab
 
 One package contains two independently running Electron runtimes. [src/main.ts](src/main.ts) selects application mode by default or recorder mode with `--recorder`/macOS login launch. [startApplication](src/application/start.ts) starts the interactive runtime; [loadRecorder](src/load-recorder.ts) registers early listeners, loads the recorder bundle, and calls [startRecorder](src/recorder/start.ts). Importing an entry point alone does not start it.
 
-`src/application` owns the main process, preload, renderer, and Electron-free bridge contracts. `src/recorder` owns capture, history, and tray. `src/shared` owns cross-runtime desktop infrastructure and contracts and imports neither runtime. It may use Electron/Node; [interface platform](../../packages/interface/src/platform) remains browser-safe.
+`src/application` owns the main process, preload, renderer, and Electron-free bridge contracts. `src/recorder` owns capture, history, and tray. `src/shared` owns cross-runtime desktop infrastructure and contracts and imports neither runtime. It may use Electron/Node; [UI host contracts](../../packages/app-ui/src/host) remains browser-safe.
 
 The processes retain separate Electron profiles and singleton locks. Closing, quitting, or crashing the desktop app leaves Screen Capture running. The recorder tray offers **Quit Recount Completely**. Opening the desktop app from the tray starts another process from this same package.
 
@@ -14,7 +14,7 @@ The processes retain separate Electron profiles and singleton locks. Closing, qu
 | --- | --- |
 | **Application runtime** | Interactive application, including main process, preload, and renderer |
 | **Application main process** | Creates windows and owns native integrations |
-| **Renderer** | Runs the UI from `packages/interface` |
+| **Renderer** | Runs the UI from `packages/app-ui` |
 | **Preload** | Exposes the application bridge to the renderer; runs in the renderer process in an isolated context |
 | **Recorder process** | Independently owns capture and history |
 
@@ -67,7 +67,7 @@ The Recorded Activity summary interface exposes only product-shaped screen activ
 
 Work Suggestions return supporting evidence, including captured text, to the local renderer through Electron IPC. Recorded Activity and suggestion evidence stay on-device and are not sent to the backend or external services. Approving a suggestion sends only the edited Time Entry start/stop and Project/Activity fields to the authoritative server workflow.
 
-[shared/recorded-activity-contracts.ts](src/shared/recorded-activity-contracts.ts) defines each operation's payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/interface/platform`, and owns the native-only evidence schemas. The IPC and RPC declarations bind them explicitly to their transports. Both use the same request objects (`{ query }` and `{ enabled: boolean }`); operations without input declare `payload: Schema.Void` and take no arguments. The IPC helper handles Electron's argument tuples internally and encodes replies for structured clone. Effect RPC supplies its own transport encoding and additionally exposes evidence reads only to native clients. Each transport validates incoming data; the contracts themselves do not execute requests.
+[shared/recorded-activity-contracts.ts](src/shared/recorded-activity-contracts.ts) defines each operation's payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/app-ui/host`, and owns the native-only evidence schemas. The IPC and RPC declarations bind them explicitly to their transports. Both use the same request objects (`{ query }` and `{ enabled: boolean }`); operations without input declare `payload: Schema.Void` and take no arguments. The IPC helper handles Electron's argument tuples internally and encodes replies for structured clone. Effect RPC supplies its own transport encoding and additionally exposes evidence reads only to native clients. Each transport validates incoming data; the contracts themselves do not execute requests.
 
 In this codebase, `ipc` names Electron's renderer-to-main transport; `rpc` names Effect RPC over authenticated loopback HTTP to the independent recorder. RPC means invoking an operation across a communication seam, so the renderer's request/reply calls are also RPC in the general sense.
 
@@ -115,7 +115,7 @@ The Electron singleton lock is held until cleanup finishes. The capture-enabled 
 
 Both reset the recovery counter, reject shutdown-time mutations, and respect sleep/lock restrictions. Resetting the counter does not itself schedule recovery. Reconciliation starts only a stopped collector. Disable stops capture **before** saving; on storage failure the current process stays stopped but the saved preference may still be enabled.
 
-A successful request does not prove startup succeeded: reconciliation catches startup failures and returns `captureState: "failed"`, possibly with automatic recovery scheduled. UI callers must inspect returned status as well as request errors. Keep retry separate so recovery cannot accidentally enable capture or depend on preference storage. [Recorder implementation](src/recorder/recorder.ts), [capture controls](../../packages/interface/src/routes/_authenticated/_workspace/$workspaceSlug/settings/recorder/-components/capture-controls.tsx).
+A successful request does not prove startup succeeded: reconciliation catches startup failures and returns `captureState: "failed"`, possibly with automatic recovery scheduled. UI callers must inspect returned status as well as request errors. Keep retry separate so recovery cannot accidentally enable capture or depend on preference storage. [Recorder implementation](src/recorder/recorder.ts), [capture controls](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/settings/recorder/-components/capture-controls.tsx).
 
 Recorded Activity is queried through the running Screenpipe HTTP API. Disabling capture stops Screenpipe and temporarily makes history unavailable. Recount does not read the Screenpipe database directly. Keeping queries available while capture is disabled is deferred to a future change in the pinned Screenpipe fork.
 
@@ -125,7 +125,7 @@ Activity-summary queries require explicit start and end dates throughout the hos
 
 The calendar shows confirmed entries alongside a separate suggestion review column. Generation is explicit, scoped to the selected Workspace and calendar day/time zone, including already recorded periods. Suggestions and captured evidence remain in memory and are discarded on scope changes or leaving the calendar. Individual review seeds the existing editable Time Entry form. Approval sends only start/stop and Project/Activity fields to the authoritative server workflow; overlapping entries can be approved through the same create action and never replace existing records.
 
-Ownership starts at [the application host](src/application/main/work-suggestions/host.ts). The application runtime owns chronological history access, deterministic candidate preparation, native classification, validation, progress, cancellation, and classifier cleanup. Interface owns browser-safe [capability schemas](../../packages/interface/src/platform/work-suggestions.ts) and review UI/state only. Chronological observations use a native-only recorder RPC operation, not a new renderer history API. The recorder continues to own capture independently; generation never enables disabled capture.
+Ownership starts at [the application host](src/application/main/work-suggestions/host.ts). The application runtime owns chronological history access, deterministic candidate preparation, native classification, validation, progress, cancellation, and classifier cleanup. Interface owns browser-safe [capability schemas](../../packages/app-ui/src/host/work-suggestions.ts) and review UI/state only. Chronological observations use a native-only recorder RPC operation, not a new renderer history API. The recorder continues to own capture independently; generation never enables disabled capture.
 
 The pinned `/search` adapter explicitly disables cloud/frame inclusion, fixes UTC bounds, reads every OCR page, and verifies a second complete read agrees. Pagination drift, duplicate/missing rows, invalid responses, or limits fail the run rather than producing partial evidence. Requests accept any finite, positive-length interval without a range-length cap; the review UI defaults to a selected day. Bounds are exclusive at the upper edge. This is drift detection over offset pagination, not a transactional Screenpipe snapshot. Read limits are 100,000 rows/50 MB per pass; the recorder connection retains its 45-second deadline.
 

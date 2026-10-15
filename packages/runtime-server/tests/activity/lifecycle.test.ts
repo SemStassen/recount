@@ -1,19 +1,19 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, activitiesTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
-import { ActivityId, generateUUID } from "@recount/kernel";
 import {
   Activity,
   ActivityName,
   ActivityNotFoundError,
-} from "@recount/modules/activity";
-import { ActivityOperations } from "@recount/modules/activity/composition";
+  ActivityOperations,
+} from "@recount/domain/activity";
+import { ActivityId, generateUUID } from "@recount/kernel";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
-import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.pg.ts";
-import { ActivityQueries } from "../../src/modules/activity/activity-queries.ts";
-import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.pg.ts";
+import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
+import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
+import { ActivityRepositoryPgLayer } from "../../src/capabilities/activity/activity-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,
@@ -39,7 +39,7 @@ const harness = makeRuntimeTestHarness({
     ActivityQueries.layer
   ).pipe(
     Layer.provide(
-      Layer.mergeAll(ActivityRepositoryLayer, ActivityLookupRepositoryLayer)
+      Layer.mergeAll(ActivityRepositoryPgLayer, ActivityLookupRepositoryPgLayer)
     )
   ),
 });

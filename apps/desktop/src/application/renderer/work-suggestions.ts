@@ -1,5 +1,5 @@
-import { WorkSuggestionError } from "@recount/interface/platform";
-import type { WorkSuggestions } from "@recount/interface/platform";
+import { WorkSuggestionError } from "@recount/app-ui/host";
+import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Effect, Schema } from "effect";
 
 import type { ApplicationBridge } from "../bridge/application-bridge.ts";

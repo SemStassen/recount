@@ -1,0 +1,65 @@
+{
+  "name": "@recount/app-ui",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/main.tsx",
+    "./vite.config.ts": "./vite.config.ts",
+    "./host": "./src/host/index.ts"
+  },
+  "scripts": {
+    "generate-routes": "tsr generate",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@effect/atom-react": "catalog:effect",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@posthog/react": "^1.11.3",
+    "@recount/domain": "workspace:*",
+    "@recount/kernel": "workspace:*",
+    "@recount/protocol": "workspace:*",
+    "@recount/ui": "workspace:*",
+    "@stylexjs/stylex": "catalog:react",
+    "@t3-oss/env-core": "^0.13.11",
+    "@tanstack/devtools-client": "^0.0.8",
+    "@tanstack/match-sorter-utils": "^9.2.6",
+    "@tanstack/react-devtools": "^0.10.13",
+    "@tanstack/react-form": "^1.33.5",
+    "@tanstack/react-form-devtools": "^0.2.34",
+    "@tanstack/react-router": "^1.170.44",
+    "@tanstack/react-router-devtools": "^1.167.2",
+    "@tanstack/react-router-ssr-query": "^1.167.3",
+    "@tanstack/react-table": "^9.3.1",
+    "@zag-js/color-picker": "^1.46.0",
+    "@zag-js/react": "^1.46.0",
+    "better-auth": "catalog:",
+    "effect": "catalog:effect",
+    "motion": "^14.1.0",
+    "posthog-js": "^1.438.9",
+    "react": "catalog:react",
+    "react-dom": "catalog:react"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@rolldown/plugin-babel": "^0.2.4",
+    "@stylexjs/babel-plugin": "catalog:react",
+    "@stylexjs/unplugin": "catalog:react",
+    "@tanstack/devtools": "0.15.0",
+    "@tanstack/devtools-vite": "^0.8.5",
+    "@tanstack/router-cli": "^1.167.43",
+    "@tanstack/router-plugin": "^1.168.45",
+    "@tanstack/virtual-file-routes": "^1.162.0",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react",
+    "@vitejs/plugin-react": "^6.1.2",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "react-scan": "0.5.7",
+    "unplugin": "^2.3.11",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

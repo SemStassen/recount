@@ -3,7 +3,7 @@ import {
   WorkSuggestionResult,
   WorkSuggestionProgress,
   WorkSuggestionError,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import { Schema } from "effect";
 
 import { recordedActivityContracts } from "../../shared/recorded-activity-contracts.ts";

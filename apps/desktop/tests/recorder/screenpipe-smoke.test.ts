@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { RecordedActivitySummary } from "@recount/interface/platform";
+import { RecordedActivitySummary } from "@recount/app-ui/host";
 import {
   Context,
   DateTime,
