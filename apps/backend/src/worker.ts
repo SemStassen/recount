@@ -1,14 +1,12 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
-import { Config, Effect, Layer, Schema } from "effect";
+import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { DatabaseConnection } from "../../../deployment/database.ts";
-import {
-  productionClientApiDomain,
-  productionWebDomain,
-} from "../../../deployment/domains.ts";
+import { productionClientApiDomain } from "../../../deployment/domains.ts";
+import { WebAppWorker } from "../../web/deployment.ts";
 import { ClientApiWorker } from "../deployment.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 import { backendLayer } from "./composition.ts";
@@ -21,30 +19,34 @@ export default ClientApiWorker.make(
       return { main: import.meta.url };
     }
 
-    const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
+    const stack = yield* Alchemy.Stack;
+    const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
 
     return {
       main: import.meta.url,
-      name: "recount-client-api",
-      domain: isLocalDevelopment ? null : productionClientApiDomain,
-      workersDev: isLocalDevelopment
+      ...(stack.stage === "prod" && { name: "recount-client-api-prod" }),
+      domain:
+        stack.stage === "prod" ? { name: productionClientApiDomain } : null,
+      workersDev: isLocalDev
         ? true
         : { enabled: false, previewsEnabled: false },
       compatibility: { date: "2026-10-09" },
       dev: { port: 8004, strictPort: true },
+      env: {
+        WEB_APP_ORIGIN: Effect.gen(function* () {
+          const webAppWorker = yield* WebAppWorker;
+
+          // Return the Output to keep the reverse URL dependency late-bound.
+          return webAppWorker.url.as<string>();
+        }),
+      },
     };
   }),
   Effect.gen(function* () {
-    const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
+    const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
 
     const readApplicationSecrets = yield* applicationSecrets;
-
-    const trustedOrigins = isLocalDevelopment
-      ? yield* Config.Array(Schema.String, "TRUSTED_ORIGINS")
-      : [`https://${productionWebDomain}`];
-
     const workerUrl = yield* Cloudflare.Worker.URL;
-
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(DatabaseConnection);
 
     return {
@@ -56,6 +58,14 @@ export default ClientApiWorker.make(
 
             const connectionString = yield* hyperdrive.connectionString;
             const url = yield* workerUrl;
+
+            const trustedOrigins = [
+              yield* Config.String("WEB_APP_ORIGIN").pipe(Effect.orDie),
+            ];
+
+            if (isLocalDev) {
+              trustedOrigins.push("http://localhost:3001");
+            }
 
             return backendLayer({
               db: { connectionString },

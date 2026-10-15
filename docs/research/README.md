@@ -4,8 +4,6 @@ Keep only evidence for concrete unresolved questions. [The glossary](../../CONTE
 
 | Note | Unresolved question and evidence worth retaining |
 | --- | --- |
-| [Pinned Alchemy deployment boundaries](deployment-alchemy-2026-10.md) | Native Preview isolation, remote state bootstrap, migration guarantees, credentials, and the remaining live deployment checks. |
-| [Release patterns](release-patterns-2026-10.md) | Which checked-commit, deployment, preview-cleanup, and desktop-distribution practices fit Recount; commit-pinned T3 Code, Janitor, and Cafe workflows. |
 | [Account entry routing](account-entry-routing-2026-10.md) | How public invitations, account setup, workspace setup, access guards, and return URLs should fit together; commit-pinned reference implementations. |
 | [Rat Stack assessment](ratstack-assessment.md) | Whether executable architecture fences and adapter/lifetime patterns fit Recount; recent commit-pinned source comparison. |
 | [Work review and planning discovery](work-review-and-planning-2026-09.md) | Which contributor/team workflows warrant product validation; qualified firsthand evidence and competitive counterexamples. |
