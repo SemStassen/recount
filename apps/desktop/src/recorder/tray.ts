@@ -1,4 +1,4 @@
-import type { RecordedActivityStatus } from "@recount/interface/platform";
+import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import type { Context } from "effect";
 import { Effect, FiberSet, Layer } from "effect";
 import type { ChildProcessSpawner } from "effect/process";

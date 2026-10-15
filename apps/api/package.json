@@ -1,0 +1,24 @@
+{
+  "name": "@recount/api",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "dev": "vp run -w dev --include ClientApi"
+  },
+  "dependencies": {
+    "@recount/db": "workspace:*",
+    "@recount/domain": "workspace:*",
+    "@recount/kernel": "workspace:*",
+    "@recount/notifications-shared": "workspace:*",
+    "@recount/protocol": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*"
+  }
+}

@@ -1,0 +1,93 @@
+import { Database, projectsTable } from "@recount/db";
+import { Project, ProjectNotFoundError } from "@recount/domain/project";
+import { ProjectRepository } from "@recount/domain/project/ports";
+import { ProjectId, WorkspaceActor } from "@recount/kernel";
+import { and, eq } from "drizzle-orm";
+import { Effect, Layer, Schema } from "effect";
+import { SqlSchema } from "effect/sql";
+
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
+
+export const ProjectRepositoryPgLayer = Layer.effect(
+  ProjectRepository,
+  Effect.gen(function* () {
+    const database = yield* Database;
+    const workspaceActor = yield* WorkspaceActor;
+
+    const insertProject = SqlSchema.findOne({
+      Request: Project,
+      Result: Project,
+      execute: (project) =>
+        database.drizzle
+          .insert(projectsTable)
+          .values({
+            ...project,
+            workspaceId: workspaceActor.workspaceId,
+          })
+          .onConflictDoNothing({ target: projectsTable.id })
+          .returning()
+          .execute(),
+    });
+
+    const updateProject = SqlSchema.findOne({
+      Request: Schema.Struct({
+        projectId: ProjectId,
+        values: Schema.Struct({
+          clientId: Project.fields.clientId,
+          name: Project.fields.name,
+          isBillable: Project.fields.isBillable,
+          color: Project.fields.color,
+          summary: Project.fields.summary,
+        }),
+      }),
+      Result: Project,
+      execute: ({ projectId, values }) =>
+        database.drizzle
+          .update(projectsTable)
+          .set(values)
+          .where(
+            and(
+              eq(projectsTable.id, projectId),
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .returning()
+          .execute(),
+    });
+
+    const deleteProject = SqlSchema.void({
+      Request: ProjectId,
+      execute: (projectId) =>
+        database.drizzle
+          .delete(projectsTable)
+          .where(
+            and(
+              eq(projectsTable.id, projectId),
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .returning()
+          .execute(),
+    });
+
+    return ProjectRepository.of({
+      insert: Effect.fn("ProjectRepository.insert")(function* (project) {
+        return yield* insertProject(project).pipe(Effect.orDie);
+      }),
+      update: Effect.fn("ProjectRepository.update")(function* (project) {
+        return yield* updateProject({
+          projectId: project.id,
+          values: project,
+        }).pipe(
+          mapFindOneErrors({
+            onEmptyResult: () =>
+              new ProjectNotFoundError({ projectId: project.id }),
+          })
+        );
+      }),
+      delete: Effect.fn("ProjectRepository.delete")(function* (project) {
+        yield* deleteProject(project.id).pipe(Effect.orDie);
+      }),
+    });
+  })
+);

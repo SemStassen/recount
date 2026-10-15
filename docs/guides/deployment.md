@@ -1,0 +1,77 @@
+# Manual production deployment
+
+The [Alchemy stack](../../alchemy.run.ts) deploys separate API and web Workers at **https://client-api.recount.dev** and **https://app.recount.dev**, backed by Neon and Hyperdrive. Remote deployment uses the `prod` stage; previews and CI/CD are deferred.
+
+GitHub Actions is disabled. Releases are manual; coordinate with other maintainers so deployments do not overlap. There is no local or cross-machine deployment lock.
+
+## Deployment credentials
+
+Local development needs no cloud credentials; follow [development setup](development.md). For remote deployment, connect Cloudflare and Neon in Alchemy's native profile editor:
+
+```sh
+cp .env.production.example .env.production
+vpx alchemy profile edit --profile default
+```
+
+Use Cloudflare OAuth and an organization-wide Neon API key. The selected Cloudflare account must have an active `recount.dev` zone and Workers subdomain; Neon infers its organization from the key. Exported provider credentials can override profiles, so leave them unset for normal manual deployment.
+
+Production domains are fixed in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production` holds public analytics settings; analytics stays disabled without a PostHog project key. Alchemy supplies the web app's API URL. Shell values override dotenv values. Review conflicting DNS before attaching custom domains.
+
+Credentials must cover Workers, Hyperdrive, custom domains, Email Sending, and Alchemy's shared state Worker, Durable Objects, and Secrets Store. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
+
+## Production secrets
+
+In the selected Cloudflare account, open **Secrets Store**, create its account store if needed, and add these secrets with the **Workers** scope:
+
+| Secret name          | Value                                                |
+| -------------------- | ---------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | A strong random secret containing at least 32 bytes  |
+| `ENCRYPTION_KEY`     | Canonical base64 encoding of exactly 32 random bytes |
+
+Generate new installation keys with your password manager and save an independent recovery copy. If retaining existing database data, use its original keys without rotation. Changing the auth secret can invalidate sessions; replacing the encryption key makes existing integration credentials unreadable without re-encryption. Cloudflare does not reveal stored plaintext through its dashboard or management API. [Cloudflare Secrets Store](https://developers.cloudflare.com/secrets-store/manage-secrets/).
+
+The [API bindings](../../apps/api/src/application-secrets.ts) reference these account-managed keys by name and read them inside each invocation. No production secret-value dotenv file or sync task is needed; application stack removal does not delete the keys. Local development reads `.env.development` without Cloudflare access.
+
+Provider credentials belong in Alchemy profiles, not these runtime secrets. Alchemy creates its own state-store secrets; do not create, rename, or replace them yourself.
+
+## Release commands
+
+Check and deploy production:
+
+```sh
+vp run deploy:prod
+```
+
+The [task](../../package.json) runs documentation and static checks, then invokes native Alchemy deployment with the `default` profile. Alchemy builds the API and web, asks for approval, and applies that plan. Use `vp run ready` for tests and desktop builds too. Release reviewed, committed code and leave the checkout unchanged during deployment.
+
+The stack rejects remote stages other than `prod` and prevents local development from using production state. Production disables `workers.dev` and preview URLs.
+
+For a standalone native plan:
+
+```sh
+vp run deploy:plan
+```
+
+Alchemy planning can initialize or upgrade shared state infrastructure and may prompt separately. Declining application deployment does not undo that provider setup. Use `--yes` only when intentionally bypassing native confirmation.
+
+After deployment, test browser login and reload; HTTP health checks do not prove authentication or email delivery.
+
+## Migrations and recovery
+
+[Neon declarations](../../deployment/neon-database.ts) retain the project and application branch with six-hour recovery history. The application branch is forked from `main`; migrations run only on that branch. Generate migrations with `vp run @recount/db#db:generate`, then review and commit SQL. Alchemy applies them before starting Hyperdrive/API.
+
+Changing accounts or stages selects different state, not an automatic ownership transfer. Inspect creation, adoption, replacement, and migration plans before approving; preserve the existing Neon project, branch, and application keys when retaining data.
+
+Use forward-compatible migrations because the previous API serves while they apply. Deployment is ordered, not atomic; rollback of application code does not roll back SQL. Production projects and application branches are retained on stack removal, which does not protect against in-place destructive changes. Inspect state and the next plan before retrying a failed or interrupted deployment; applied migrations and resources remain applied.
+
+**Accepted TLS limitation:** pinned Alchemy `2.0.0-beta.83` encrypts Neon migration/import connections but disables certificate verification. The owner accepted this upstream behavior on 2026-10-13. Revisit when an upstream fix is available. [Pinned implementation](https://github.com/alchemy-run/alchemy/blob/db20b54e8c55e8cede9ef66ad2dd25b7e74d35da/packages/alchemy/src/Neon/Migrations.ts).
+
+## Email sending
+
+[Email declarations](../../deployment/email.ts) configure Cloudflare Email Sending for `recount.dev` and restrict the notifications Worker's binding to `notifications@recount.dev`. This requires the Workers Paid plan and Email Sending entitlement. Sending-domain onboarding manages outbound authentication and bounce DNS, not inbound routing or apex MX records. Review existing SPF, DKIM, and DMARC configuration before approving the plan. Existing sending domains require explicit Alchemy adoption; do not adopt unrelated resources.
+
+Message previews are disabled because emails contain OTPs and invitation links. The [notifications Worker](../../apps/notifications/src/worker.ts) owns rendering and delivery; the API implements the shared `Mailer` contract with an Alchemy-managed service binding. Notifications have no public domain, workers.dev URL, or preview URL. The notifications deployment depends on the sending-domain configuration; confirm that Cloudflare reports the domain enabled and test delivery to an address that is not a verified routing destination before public onboarding. DNS verification can lag deployment. No runtime email API token is needed: the Worker uses its native binding. Local development overrides delivery with the logging layer described in [development setup](development.md).
+
+## Application limits
+
+Authentication awaits email submission; invitation email remains best-effort after the current top-level mutation commits. Submission is not proof of inbox delivery. Durable delivery, automatic retries, and delivery tracking are not implemented. Desktop packaging, signing/notarization, and native sidecar releases remain separate work. The [Screenpipe licensing boundary](../../AGENTS.md#screenpipe-licensing-constraint) is unchanged.

@@ -1,0 +1,106 @@
+import { describe, expect, it } from "@effect/vitest";
+import {
+  EmailAddress,
+  WorkspaceId,
+  WorkspaceInvitationId,
+} from "@recount/kernel";
+import { Mailer } from "@recount/notifications-shared";
+import { Effect, Layer } from "effect";
+
+import { EmailDelivery } from "../src/email-delivery.ts";
+import type { EmailMessage } from "../src/email-delivery.ts";
+import { mailerLayer } from "../src/mailer.tsx";
+
+const makeMailerLayer = (
+  messages: Array<EmailMessage>,
+  webAppOrigin = "https://app.recount.dev"
+) =>
+  mailerLayer({ webAppOrigin }).pipe(
+    Layer.provide(
+      Layer.succeed(
+        EmailDelivery,
+        EmailDelivery.of({
+          send: (message) =>
+            Effect.sync(() => {
+              messages.push(message);
+            }),
+        })
+      )
+    )
+  );
+
+describe("notification email delivery", () => {
+  it.effect(
+    "sends each OTP with its purpose through the supplied delivery port",
+    () => {
+      const messages: Array<EmailMessage> = [];
+      const email = EmailAddress.make("recipient@example.com");
+
+      return Effect.gen(function* () {
+        const mailer = yield* Mailer;
+
+        yield* mailer.sendSignInOtp({ email, otp: "123456" });
+        yield* mailer.sendEmailVerificationOtp({ email, otp: "123456" });
+        yield* mailer.sendPasswordResetOtp({ email, otp: "123456" });
+
+        expect(messages.map((message) => message.subject)).toStrictEqual([
+          "Your Recount sign-in code",
+          "Verify your Recount email address",
+          "Reset your Recount password",
+        ]);
+
+        for (const message of messages) {
+          expect(message.to).toBe("recipient@example.com");
+          expect(message.text).toContain("123456");
+          expect(message.html).toContain("123456");
+        }
+      }).pipe(Effect.provide(makeMailerLayer(messages)));
+    }
+  );
+
+  it.effect(
+    "sends an invitation with safe HTML and the configured web origin",
+    () => {
+      const messages: Array<EmailMessage> = [];
+
+      return Effect.gen(function* () {
+        const mailer = yield* Mailer;
+
+        yield* mailer.sendWorkspaceInvitation({
+          email: EmailAddress.make("recipient@example.com"),
+          workspace: {
+            id: WorkspaceId.make("0195b0f2-8b61-7000-8000-000000000002"),
+            name: 'Design & <script>alert("x")</script>',
+          },
+          inviterName: "Alice <b>Admin</b>",
+          invitationId: WorkspaceInvitationId.make(
+            "0195b0f2-8b61-7000-8000-000000000001"
+          ),
+        });
+
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toMatchObject({
+          to: "recipient@example.com",
+          subject: "You're invited to a Recount workspace",
+        });
+        expect(messages[0]?.text).toContain("Alice <b>Admin</b>");
+        expect(messages[0]?.text).toContain(
+          'Design & <script>alert("x")</script>'
+        );
+        expect(messages[0]?.text).toContain(
+          "https://app.recount.dev/invite/0195b0f2-8b61-7000-8000-000000000001/accept"
+        );
+        expect(messages[0]?.html).toContain("Alice &lt;b&gt;Admin&lt;/b&gt;");
+        expect(messages[0]?.html).toContain(
+          "Design &amp; &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"
+        );
+        expect(messages[0]?.html).toContain(
+          'href="https://app.recount.dev/invite/0195b0f2-8b61-7000-8000-000000000001/accept"'
+        );
+        expect(messages[0]?.html).not.toContain("<script>");
+      }).pipe(
+        Effect.provide(makeMailerLayer(messages, "https://app.recount.dev/"))
+      );
+    }
+  );
+});

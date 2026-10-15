@@ -1,0 +1,93 @@
+import { Database, activitiesTable } from "@recount/db";
+import { ActivityNotFoundError } from "@recount/domain/activity";
+import {
+  ActivityRepository,
+  ActivityRow,
+} from "@recount/domain/activity/ports";
+import { WorkspaceActor } from "@recount/kernel";
+import { and, eq } from "drizzle-orm";
+import { Effect, Layer, Schema } from "effect";
+import { SqlSchema } from "effect/sql";
+
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
+
+export const ActivityRepositoryPgLayer = Layer.effect(
+  ActivityRepository,
+  Effect.gen(function* () {
+    const database = yield* Database;
+    const workspaceActor = yield* WorkspaceActor;
+
+    const insertActivity = SqlSchema.findOne({
+      Request: ActivityRow,
+      Result: ActivityRow,
+      execute: (activity) =>
+        database.drizzle
+          .insert(activitiesTable)
+          .values({
+            ...activity,
+            workspaceId: workspaceActor.workspaceId,
+          })
+          .onConflictDoNothing({ target: activitiesTable.id })
+          .returning()
+          .execute(),
+    });
+
+    const updateActivity = SqlSchema.findOne({
+      Request: Schema.Struct({
+        activityId: ActivityRow.fields.id,
+        values: Schema.Struct({
+          name: ActivityRow.fields.name,
+          archivedAt: ActivityRow.fields.archivedAt,
+        }),
+      }),
+      Result: ActivityRow,
+      execute: ({ activityId, values }) =>
+        database.drizzle
+          .update(activitiesTable)
+          .set(values)
+          .where(
+            and(
+              eq(activitiesTable.id, activityId),
+              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .returning()
+          .execute(),
+    });
+
+    const deleteActivity = SqlSchema.void({
+      Request: ActivityRow.fields.id,
+      execute: (activityId) =>
+        database.drizzle
+          .delete(activitiesTable)
+          .where(
+            and(
+              eq(activitiesTable.id, activityId),
+              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .returning()
+          .execute(),
+    });
+
+    return ActivityRepository.of({
+      insert: Effect.fn("ActivityRepository.insert")(function* (activity) {
+        return yield* insertActivity(activity).pipe(Effect.orDie);
+      }),
+      update: Effect.fn("ActivityRepository.update")(function* (activity) {
+        return yield* updateActivity({
+          activityId: activity.id,
+          values: activity,
+        }).pipe(
+          mapFindOneErrors({
+            onEmptyResult: () =>
+              new ActivityNotFoundError({ activityId: activity.id }),
+          })
+        );
+      }),
+      delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
+        yield* deleteActivity(activity.id).pipe(Effect.orDie);
+      }),
+    });
+  })
+);

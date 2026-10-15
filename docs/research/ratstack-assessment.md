@@ -74,7 +74,7 @@ This section assesses code patterns and general architecture, not product direct
 
 Ratstack's capability is a single named action. Its generic capability package owns contract metadata, handler binding, approval, and projections; core composes those into exposed actions. Recount's capability module owns a domain area, usually with several related operations. These are different levels of abstraction.
 
-[ProjectOperations](../../packages/modules/src/project/project-operations.ts) is a stronger fit for Recount's business behavior than a separate framework action for every internal call: it owns create/update/delete, reference checks, and atomic scope. Integration-derived creation can call the same operation without inventing a Command. [ADR-0008](../adr/0008-authoritative-capability-operations.md) explicitly removed forwarding-only command-handler layers.
+[ProjectOperations](../../packages/domain/src/project/project-operations.ts) is a stronger fit for Recount's business behavior than a separate framework action for every internal call: it owns create/update/delete, reference checks, and atomic scope. Integration-derived creation can call the same operation without inventing a Command. [ADR-0008](../adr/0008-authoritative-capability-operations.md) explicitly removed forwarding-only command-handler layers.
 
 Preserve the flow:
 
@@ -92,7 +92,7 @@ Ratstack's contract/action wrapper can inspire a transport binding abstraction i
 
 The valuable pattern is deriving representations from an owned contract, not insisting that every representation shares one schema.
 
-Recount's [Time Tracking protocol](../../packages/protocol/src/rpc/v1/time-tracking.ts) permits optional transport fields and exposes safe error variants. Its [handler](../../apps/backend/src/rpc/time-tracking.ts) materializes defaults/IDs once, adapts canonical values, and maps domain/infrastructure errors. The [operations](../../packages/modules/src/time-tracking/time-tracking-operations.ts) derive membership from a trusted actor and accept stronger canonical inputs. That boundary is useful design, even when fields overlap.
+Recount's [Time Tracking protocol](../../packages/protocol/src/rpc/v1/time-tracking.ts) permits optional transport fields and exposes safe error variants. Its [handler](../../apps/api/src/rpc/time-tracking.ts) materializes defaults/IDs once, adapts canonical values, and maps domain/infrastructure errors. The [operations](../../packages/domain/src/time-tracking/time-tracking-operations.ts) derive membership from a trusted actor and accept stronger canonical inputs. That boundary is useful design, even when fields overlap.
 
 Keep canonical leaf schemas shared where semantics agree. Generate descriptions/projections from a versioned wire contract if useful, but preserve intentional transport/domain adaptation. Ratstack's homogeneous registry centralizes type erasure and assertions; this is a legitimate boundary technique, not a reason to replace explicit typed handlers with a registry now.
 
@@ -100,7 +100,7 @@ Keep canonical leaf schemas shared where semantics agree. Generate descriptions/
 
 Ratstack's [subscriber-delivery composition](https://github.com/joelhooks/rat-stack/blob/4ff1dd01983bce3209e14f49ed9a2205dbf03fad/packages/subscriber-delivery/src/delivery.ts) exposes a configured Layer while privately providing its HTTP client and provider dependencies. That is a useful pattern: callers choose an implementation without rebuilding its internal graph.
 
-Recount already does this through service-local implementations and runtime composition. [WorkspaceExecutionLayer](../../packages/runtime-server/src/workspace-execution-layer.ts) provides repositories to operations and exposes the graph needed by callers. Keep narrow public services and private adapter composition. If this root grows difficult to understand, introduce capability-specific runtime composition Layers that expose the required services; do not add a second service merely to forward an existing one or move policy into the composition root.
+Recount already does this through service-local implementations and runtime composition. [WorkspaceExecutionLayer](../../packages/runtime-server/src/execution/workspace-execution-layer.ts) provides repositories to operations and exposes the graph needed by callers. Keep narrow public services and private adapter composition. If this root grows difficult to understand, introduce capability-specific runtime composition Layers that expose the required services; do not add a second service merely to forward an existing one or move policy into the composition root.
 
 The crucial invariant is **what a constructed service captures, and how long that captured value stays valid**. Ratstack's [RPC projection](https://github.com/joelhooks/rat-stack/blob/4ff1dd01983bce3209e14f49ed9a2205dbf03fad/packages/capability/src/to-rpc.ts) captures an Effect context when handlers are built and provides it when calls execute. That suits dependencies valid for that handler lifetime. It must not accidentally freeze request-specific authority into a global server graph.
 
@@ -108,14 +108,14 @@ Preserve Recount's explicit lifetimes:
 
 - Bun server infrastructure lives with the application.
 - Worker infrastructure lives with the invocation, including streamed-body cleanup.
-- WorkspaceActor-bound services are constructed for each request through [withWorkspaceExecution](../../apps/backend/src/rpc/with-workspace-execution.ts), with fresh Layer memoization.
+- WorkspaceActor-bound services are constructed for each request through [withWorkspaceExecution](../../apps/api/src/rpc/with-workspace-execution.ts), with fresh Layer memoization.
 - Desktop recorder resources live with the recorder; an inference request has its own bounded lifetime.
 
 A supplied Layer proves service availability. It does not establish correct authority, scope, or cleanup by itself. Test those properties at the composition boundary rather than assuming inferred requirements prove them.
 
 ### 4. Keep cloud-bearing Layers outside the runtime-agnostic core
 
-Ratstack's infrastructure-bearing packages offer a useful deployment composition pattern: an implementation can own the resources needed to run it. Recount already declares resources through [Alchemy](../../alchemy.run.ts) and [Neon/Hyperdrive composition](../../infra/database.ts).
+Ratstack's infrastructure-bearing packages offer a useful deployment composition pattern: an implementation can own the resources needed to run it. Recount already declares resources through [Alchemy](../../alchemy.run.ts) and [Neon/Hyperdrive composition](../../deployment/database.ts).
 
 Apply resource ownership at infrastructure/runtime adapter boundaries. Capability modules should remain unaware of Alchemy, Cloudflare bindings, SQL drivers, and Electron, so the same operation can later execute through another runtime's ports. A package that supplies an implementation and its cloud resources is a deployable adapter package, not automatically a runtime-agnostic domain capability.
 
@@ -133,7 +133,7 @@ Likewise an in-process machine is not a durable workflow engine. SQL atomicity, 
 
 ### 6. Treat observation and error handling as boundary policies
 
-Ratstack's default-noop CallWatch is an interesting optional execution hook: observation can be supplied by composition without forcing recording into every handler. Recount already uses `Effect.fn` and [ErrorReporter](../../apps/backend/src/error-reporter.ts). Add a small observer only if structured spans cannot answer the required execution question. Prefer runtime/entry-point integration so domain services do not need a dependency on a transport/devtools framework.
+Ratstack's default-noop CallWatch is an interesting optional execution hook: observation can be supplied by composition without forcing recording into every handler. Recount already uses `Effect.fn` and [ErrorReporter](../../apps/api/src/error-reporter.ts). Add a small observer only if structured spans cannot answer the required execution question. Prefer runtime/entry-point integration so domain services do not need a dependency on a transport/devtools framework.
 
 A notable source nuance: [joinInterest](https://github.com/joelhooks/rat-stack/blob/4ff1dd01983bce3209e14f49ed9a2205dbf03fad/packages/core/src/join-interest.ts) explicitly substitutes a masking CallWatch, preserves the real result separately, and refuses replay of masked input. Thus the generic recorder lacks an automatic redaction policy, but individual actions can supply one. Borrow the principle that the owner defines what can be observed. Recount should normally observe names, timings, correlation, and safe outcome tags, while keeping raw evidence and credentials out of generic logs.
 
@@ -157,14 +157,14 @@ Recount already implements that pattern on its shared write path:
 
 | Hexagonal responsibility | Recount implementation | Assessment |
 | --- | --- | --- |
-| Driving adapter | [Time Tracking RPC](../../apps/backend/src/rpc/time-tracking.ts) decodes/materializes intent and maps outward errors | Transport adapts into the application interface. |
-| Application interface and workflow | [TimeTrackingOperations](../../packages/modules/src/time-tracking/time-tracking-operations.ts) owns authorization, reference checks, and atomic writes | This service is the incoming application boundary; an additional forwarding handler is unnecessary. |
-| Driven ports | [TimeEntryRepository](../../packages/modules/src/time-tracking/time-entry-repository.ts) and [Transaction](../../packages/kernel/src/transaction.ts) | Core-owned contracts hide implementation technology. |
-| Concrete adapter | [SQL Time Entry repository](../../packages/runtime-server/src/modules/time-tracking/time-entry-repository.server.ts) | SQL, Drizzle, Workspace predicates, and database error translation stay outside modules. |
-| Composition root | [WorkspaceExecutionLayer](../../packages/runtime-server/src/workspace-execution-layer.ts) | Supplies repository implementations without moving shared policy into wiring. |
-| Host capability boundary | [AppPlatform](../../packages/interface/src/platform/app-platform.tsx) | Applies the same principle to shared UI and host-specific capabilities; this is separate from a client command executor. |
+| Driving adapter | [Time Tracking RPC](../../apps/api/src/rpc/time-tracking.ts) decodes/materializes intent and maps outward errors | Transport adapts into the application interface. |
+| Application interface and workflow | [TimeTrackingOperations](../../packages/domain/src/time-tracking/time-tracking-operations.ts) owns authorization, reference checks, and atomic writes | This service is the incoming application boundary; an additional forwarding handler is unnecessary. |
+| Driven ports | [TimeEntryRepository](../../packages/domain/src/time-tracking/time-entry-repository.ts) and [Transaction](../../packages/kernel/src/transaction.ts) | Core-owned contracts hide implementation technology. |
+| Concrete adapter | [SQL Time Entry repository](../../packages/runtime-server/src/capabilities/time-tracking/time-entry-repository.pg.ts) | SQL, Drizzle, Workspace predicates, and database error translation stay outside modules. |
+| Composition root | [WorkspaceExecutionLayer](../../packages/runtime-server/src/execution/workspace-execution-layer.ts) | Supplies repository implementations without moving shared policy into wiring. |
+| Host capability boundary | [AppHost](../../packages/app-ui/src/host/app-host.tsx) | Applies the same principle to shared UI and host-specific capabilities; this is separate from a client command executor. |
 
-Three differences qualify the alignment. First, [TimeTrackingQueries](../../packages/runtime-server/src/modules/time-tracking/time-tracking-queries.ts) combines a caller-facing read service with SQL execution in the server runtime. Recount applies its reusable core seam to writes and deliberately keeps read models runtime-owned; it does not claim a database-independent read application. Second, server-only invitation and integration workflows also remain in runtime-server, so that package contains application behavior as well as adapters. Third, separate protocol contracts intentionally preserve wire semantics and versioning rather than projecting every surface from one application contract.
+Three differences qualify the alignment. First, [TimeTrackingQueries](../../packages/runtime-server/src/capabilities/time-tracking/time-tracking-queries.ts) combines a caller-facing read service with SQL execution in the server runtime. Recount applies its reusable core seam to writes and deliberately keeps read models runtime-owned; it does not claim a database-independent read application. Second, server-only invitation and integration workflows also remain in runtime-server, so that package contains application behavior as well as adapters. Third, separate protocol contracts intentionally preserve wire semantics and versioning rather than projecting every surface from one application contract.
 
 The Time Entry port is technology-independent but persistence-shaped: it exposes `TimeEntryRow`, `findByIdForUpdate`, and row conversion inside operations. These are not direct SQL dependencies. They do make a future adapter satisfy a storage representation and protected-read behavior. Consider domain entities and behavior-named methods only if that boundary becomes awkward for a real second adapter; moving methods or renaming them without preserving concurrency guarantees would not improve the architecture.
 

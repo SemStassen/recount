@@ -42,7 +42,11 @@ apps/desktop/resources/work-suggestions/
 apps/desktop/resources/work-classifier/
 
 # Misc.
-!.env.local
-!**/.env.local
 .alchemy
 .tanstack
+
+# Local deployment settings (native dotenv).
+.env
+
+.env.development
+.env.production

@@ -1,7 +1,9 @@
 import { defineConfig } from "drizzle-kit";
-import { Config, Effect } from "effect";
+import { Redacted } from "effect";
 
-const databaseUrl = Effect.runSync(Config.String("DATABASE_URL"));
+import { localApplicationHyperdriveUrl } from "../../deployment/local-database.ts";
+
+const databaseUrl = Redacted.value(localApplicationHyperdriveUrl);
 
 export default defineConfig({
   out: "./migrations",

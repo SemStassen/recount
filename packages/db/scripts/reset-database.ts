@@ -1,8 +1,10 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { Config, Console, Effect } from "effect";
+import { Console, Effect, Redacted } from "effect";
 import { Command, Prompt } from "effect/cli";
 import * as Stdio from "effect/Stdio";
 import { Pool } from "pg";
+
+import { localApplicationHyperdriveUrl } from "../../../deployment/local-database.ts";
 
 const resetDatabase = Effect.fn("resetDatabase")(function* () {
   const stdio = yield* Stdio.Stdio;
@@ -17,7 +19,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     );
   }
 
-  const connectionString = yield* Config.String("DATABASE_URL");
+  const connectionString = Redacted.value(localApplicationHyperdriveUrl);
 
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new Pool({ connectionString })),
@@ -44,29 +46,31 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     return result;
   });
 
-  const [target] = rows;
+  const [connectedDatabase] = rows;
 
-  if (target === undefined) {
+  if (connectedDatabase === undefined) {
     return yield* Effect.die(
       new Error("Could not identify the connected database.")
     );
   }
 
-  const location = target.host ?? "local socket";
-  const port = target.port === null ? "" : `:${target.port}`;
+  const location = connectedDatabase.host ?? "local socket";
+
+  const port =
+    connectedDatabase.port === null ? "" : `:${connectedDatabase.port}`;
 
   yield* Console.error(
     "WARNING: This permanently deletes every object in the public schema."
   );
   yield* Console.error(
-    `Target database: ${target.database} at ${location}${port} as ${target.role}`
+    `Target database: ${connectedDatabase.database} at ${location}${port} as ${connectedDatabase.role}`
   );
   yield* Console.error(
     "This includes tables, enums, views, sequences, and migrations."
   );
 
   const confirmation = yield* Prompt.String({
-    message: `Type 'y' or 'yes' then press Enter to reset '${target.database}'`,
+    message: `Type 'y' or 'yes' then press Enter to reset '${connectedDatabase.database}'`,
   });
 
   const isConfirmed = confirmation === "y" || confirmation === "yes";
@@ -83,7 +87,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
   });
 
   return yield* Console.log(
-    `Reset public schema in database '${target.database}'.`
+    `Reset public schema in database '${connectedDatabase.database}'.`
   );
 });
 

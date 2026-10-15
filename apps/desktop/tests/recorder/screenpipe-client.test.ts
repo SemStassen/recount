@@ -1,5 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
-import type { RecordedActivitySummary } from "@recount/interface/platform";
+import type { RecordedActivitySummary } from "@recount/app-ui/host";
 import type { Schema } from "effect";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";

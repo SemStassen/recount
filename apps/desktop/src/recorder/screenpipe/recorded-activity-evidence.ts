@@ -1,4 +1,4 @@
-import { WorkEvidence } from "@recount/interface/platform";
+import { WorkEvidence } from "@recount/app-ui/host";
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 
 import { RecordedActivityEvidenceError } from "../../shared/recorded-activity-contracts.ts";

@@ -1,0 +1,23 @@
+{
+  "name": "@recount/notifications",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp run -w dev --include Notifications",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@recount/kernel": "workspace:*",
+    "@recount/notifications-shared": "workspace:*",
+    "effect": "catalog:effect",
+    "react": "catalog:react",
+    "react-dom": "catalog:react",
+    "react-email": "6.11.2"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect",
+    "@recount/config": "workspace:*",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react"
+  }
+}
