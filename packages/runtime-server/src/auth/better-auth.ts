@@ -40,6 +40,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         advanced: {
           database: {
             generateId: false,
+            // Migrations own the schema; request-scoped instances must not
+            // start a background schema check against a short-lived pool.
+            validateSchema: false,
           },
           // crossSubDomainCookies: {
           //   enabled: true,
