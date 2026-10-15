@@ -7,7 +7,7 @@ import {
 } from "@recount/modules/workspace";
 import { Effect, Layer, Schema } from "effect";
 
-import { WorkspaceRepositoryLayer } from "../../src/modules/workspace/workspace-repository.server.ts";
+import { WorkspaceRepositoryLayer } from "../../src/modules/workspace/workspace-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,

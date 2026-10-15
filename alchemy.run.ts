@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 
 import { ClientApiWorker } from "./apps/backend/deployment.ts";
 import ClientApiWorkerLayer from "./apps/backend/src/worker.ts";
+import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebAppWorker } from "./apps/web/deployment.ts";
 import WebAppWorkerLayer from "./apps/web/worker.ts";
 
@@ -66,9 +67,11 @@ export default Alchemy.Stack(
     };
   }).pipe(
     Effect.provide(
-      Layer.mergeAll(ClientApiWorkerLayer, WebAppWorkerLayer).pipe(
-        Layer.provideMerge(Alchemy.RuntimeContext.phantom)
-      )
+      Layer.mergeAll(
+        ClientApiWorkerLayer,
+        NotificationsWorkerLayer,
+        WebAppWorkerLayer
+      ).pipe(Layer.provideMerge(Alchemy.RuntimeContext.phantom))
     )
   )
 );

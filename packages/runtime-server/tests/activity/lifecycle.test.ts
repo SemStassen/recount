@@ -11,9 +11,9 @@ import { ActivityOperations } from "@recount/modules/activity/composition";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
-import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.server.ts";
+import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.pg.ts";
 import { ActivityQueries } from "../../src/modules/activity/activity-queries.ts";
-import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.server.ts";
+import { ActivityRepositoryLayer } from "../../src/modules/activity/activity-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,

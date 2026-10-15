@@ -2,7 +2,6 @@ import { BetterAuth } from "@recount/auth";
 import type { BetterAuthOptions } from "@recount/auth";
 import type { DatabaseOptions } from "@recount/db";
 import { Database, DatabaseTransactionLayer, PgPool } from "@recount/db";
-import { Mailer } from "@recount/notifications";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
@@ -110,7 +109,7 @@ export const backendLayer = (config: {
   );
 
   const ConfiguredServicesLayer = Layer.merge(
-    BetterAuth.layerFrom(config.auth).pipe(Layer.provideMerge(Mailer.layerDev)),
+    BetterAuth.layerFrom(config.auth),
     Encryption.layerFrom(config.encryption)
   );
 

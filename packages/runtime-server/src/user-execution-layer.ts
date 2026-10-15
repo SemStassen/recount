@@ -41,5 +41,3 @@ export const UserExecutionLayer = Layer.mergeAll(
   WorkspaceQueries.layer,
   operationsLayer
 );
-
-export type UserExecutionServices = Layer.Success<typeof UserExecutionLayer>;

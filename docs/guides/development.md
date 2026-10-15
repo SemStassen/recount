@@ -17,11 +17,11 @@ vp run dev
 
 [Local database declarations](../../deployment/local-database.ts) own PostgreSQL credentials and the fixed loopback port `127.0.0.1:15432`. Local Drizzle/reset commands use the same connection definition, independently of `DATABASE_URL`. Alchemy starts PostgreSQL, waits for health, and applies checked-in migrations before starting the API. The named volume `recount_postgres-data` persists across container replacement and server shutdown; only one local stack should use it at a time.
 
-The stack loads `.env.development` for local keys and uses filesystem state under `.alchemy/`. Alchemy supplies the managed web app's API URL and binds its origin into the API automatically. Use the web URL printed at startup; the API listens on `http://localhost:8004`, and desktop development uses `http://localhost:3001`. `vp run @recount/backend#dev` selects the API and its dependencies, including the web Worker.
+The stack loads `.env.development` for local keys and uses filesystem state under `.alchemy/`. Alchemy supplies the managed web app's API URL and binds its origin into the API automatically. Use the web URL printed at startup; the API listens on `http://localhost:8004`, and desktop development uses `http://localhost:3001`. `vp run @recount/backend#dev` selects the API and its dependencies, including the web and notifications Workers.
 
 Standalone Vite runs, including desktop, read the same env file but do not receive Alchemy's URL binding. Set `VITE_BACKEND_URL=http://localhost:8004` in `.env.development` for those hosts; production desktop builds need the production API URL in `.env.production`. Only `VITE_` values reach the frontend.
 
-If startup fails, check Docker, port availability, and exported configuration overrides. Local email delivery logs OTPs and invitations in the backend terminal. `vp run @recount/db#db:reset` is destructive, not a normal setup step. Local Hyperdrive connects directly to PostgreSQL without TLS and does not reproduce production pooling. For production credentials and remote state, see [deployment setup](deployment.md).
+If startup fails, check Docker, port availability, and exported configuration overrides. Local email delivery renders messages and logs recipients, subjects, OTPs, and invitation links in the notifications Worker output without sending mail. These logs contain authentication secrets. `vp run @recount/db#db:reset` is destructive, not a normal setup step. Local Hyperdrive connects directly to PostgreSQL without TLS and does not reproduce production pooling. For production credentials and remote state, see [deployment setup](deployment.md).
 
 ```sh
 vp check           # formatting, lint rules, TypeScript, and Effect diagnostics

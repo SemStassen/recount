@@ -98,7 +98,3 @@ export const WorkspaceExecutionLayer = Layer.mergeAll(
   Layer.provideMerge(operationsLayer),
   Layer.provideMerge(UserExecutionLayer)
 );
-
-export type WorkspaceExecutionServices = Layer.Success<
-  typeof WorkspaceExecutionLayer
->;

@@ -6,7 +6,7 @@ import {
   ClientName,
   CreateClientCommand,
 } from "@recount/modules/client";
-import { Mailer } from "@recount/notifications";
+import { Mailer } from "@recount/notifications-shared";
 import { Encryption } from "@recount/runtime-server/encryption";
 import { ClientQueries } from "@recount/runtime-server/modules/client";
 import {
@@ -30,6 +30,19 @@ const encryptionLayer = Layer.succeed(
   Encryption.of({
     encrypt: () => Effect.die(new Error("Client requests must not encrypt")),
     decrypt: () => Effect.die(new Error("Client requests must not decrypt")),
+  })
+);
+
+const deliveryLayer = Layer.succeed(
+  Mailer,
+  Mailer.of({
+    sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
+    sendEmailVerificationOtp: () =>
+      Effect.die(new Error("Unexpected verification OTP")),
+    sendPasswordResetOtp: () =>
+      Effect.die(new Error("Unexpected password reset OTP")),
+    sendWorkspaceInvitation: () =>
+      Effect.die(new Error("Unexpected workspace invitation")),
   })
 );
 
@@ -131,7 +144,7 @@ describe(withWorkspaceExecution, () => {
       }).pipe(
         Effect.provideService(UserActor, makeUserActorFixture(user)),
         Effect.provide(
-          Layer.mergeAll(harness.layer, encryptionLayer, Mailer.layerDev)
+          Layer.mergeAll(harness.layer, encryptionLayer, deliveryLayer)
         )
       )
     );

@@ -160,7 +160,7 @@ Recount already implements that pattern on its shared write path:
 | Driving adapter | [Time Tracking RPC](../../apps/backend/src/rpc/time-tracking.ts) decodes/materializes intent and maps outward errors | Transport adapts into the application interface. |
 | Application interface and workflow | [TimeTrackingOperations](../../packages/modules/src/time-tracking/time-tracking-operations.ts) owns authorization, reference checks, and atomic writes | This service is the incoming application boundary; an additional forwarding handler is unnecessary. |
 | Driven ports | [TimeEntryRepository](../../packages/modules/src/time-tracking/time-entry-repository.ts) and [Transaction](../../packages/kernel/src/transaction.ts) | Core-owned contracts hide implementation technology. |
-| Concrete adapter | [SQL Time Entry repository](../../packages/runtime-server/src/modules/time-tracking/time-entry-repository.server.ts) | SQL, Drizzle, Workspace predicates, and database error translation stay outside modules. |
+| Concrete adapter | [SQL Time Entry repository](../../packages/runtime-server/src/modules/time-tracking/time-entry-repository.pg.ts) | SQL, Drizzle, Workspace predicates, and database error translation stay outside modules. |
 | Composition root | [WorkspaceExecutionLayer](../../packages/runtime-server/src/workspace-execution-layer.ts) | Supplies repository implementations without moving shared policy into wiring. |
 | Host capability boundary | [AppPlatform](../../packages/interface/src/platform/app-platform.tsx) | Applies the same principle to shared UI and host-specific capabilities; this is separate from a client command executor. |
 

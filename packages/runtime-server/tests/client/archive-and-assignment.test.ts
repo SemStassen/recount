@@ -24,12 +24,12 @@ import { ProjectOperations } from "@recount/modules/project/composition";
 import { DateTime, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
-import { ClientLookupRepositoryLayer } from "../../src/modules/client/client-lookup-repository.server.ts";
+import { ClientLookupRepositoryLayer } from "../../src/modules/client/client-lookup-repository.pg.ts";
 import { ClientQueries } from "../../src/modules/client/client-queries.ts";
-import { ClientRepositoryLayer } from "../../src/modules/client/client-repository.server.ts";
-import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.server.ts";
+import { ClientRepositoryLayer } from "../../src/modules/client/client-repository.pg.ts";
+import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.pg.ts";
 import { ProjectQueries } from "../../src/modules/project/project-queries.ts";
-import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.server.ts";
+import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,

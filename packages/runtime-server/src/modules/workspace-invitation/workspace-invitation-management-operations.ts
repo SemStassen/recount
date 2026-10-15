@@ -8,7 +8,7 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "@recount/modules/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/modules/workspace-member";
-import { Mailer } from "@recount/notifications";
+import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";

@@ -17,7 +17,7 @@ Use Cloudflare OAuth and an organization-wide Neon API key. The selected Cloudfl
 
 Production domains are fixed in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production` holds public analytics settings; analytics stays disabled without a PostHog project key. Alchemy supplies the web app's API URL. Shell values override dotenv values. Review conflicting DNS before attaching custom domains.
 
-Credentials must cover Workers, Hyperdrive, custom domains, and Alchemy's shared state Worker, Durable Objects, and Secrets Store. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
+Credentials must cover Workers, Hyperdrive, custom domains, Email Sending, and Alchemy's shared state Worker, Durable Objects, and Secrets Store. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
 
 ## Production secrets
 
@@ -66,6 +66,12 @@ Use forward-compatible migrations because the previous API serves while they app
 
 **Accepted TLS limitation:** pinned Alchemy `2.0.0-beta.83` encrypts Neon migration/import connections but disables certificate verification. The owner accepted this upstream behavior on 2026-10-13. Revisit when an upstream fix is available. [Pinned implementation](https://github.com/alchemy-run/alchemy/blob/db20b54e8c55e8cede9ef66ad2dd25b7e74d35da/packages/alchemy/src/Neon/Migrations.ts).
 
+## Email sending
+
+[Email declarations](../../deployment/email.ts) configure Cloudflare Email Sending for `recount.dev` and restrict the notifications Worker's binding to `notifications@recount.dev`. This requires the Workers Paid plan and Email Sending entitlement. Sending-domain onboarding manages outbound authentication and bounce DNS, not inbound routing or apex MX records. Review existing SPF, DKIM, and DMARC configuration before approving the plan. Existing sending domains require explicit Alchemy adoption; do not adopt unrelated resources.
+
+Message previews are disabled because emails contain OTPs and invitation links. The [notifications Worker](../../apps/notifications/src/worker.ts) owns rendering and delivery; the API implements the shared `Mailer` contract with an Alchemy-managed service binding. Notifications have no public domain, workers.dev URL, or preview URL. The notifications deployment depends on the sending-domain configuration; confirm that Cloudflare reports the domain enabled and test delivery to an address that is not a verified routing destination before public onboarding. DNS verification can lag deployment. No runtime email API token is needed: the Worker uses its native binding. Local development overrides delivery with the logging layer described in [development setup](development.md).
+
 ## Application limits
 
-`Mailer.layerDev` logs OTPs and invitation payloads instead of sending email; invitation links point to localhost. Configure real delivery before public onboarding. Desktop packaging, signing/notarization, and native sidecar releases remain separate work. The [Screenpipe licensing boundary](../../AGENTS.md#screenpipe-licensing-constraint) is unchanged.
+Authentication awaits email submission; invitation email remains best-effort after the current top-level mutation commits. Submission is not proof of inbox delivery. Durable delivery, automatic retries, and delivery tracking are not implemented. Desktop packaging, signing/notarization, and native sidecar releases remain separate work. The [Screenpipe licensing boundary](../../AGENTS.md#screenpipe-licensing-constraint) is unchanged.
