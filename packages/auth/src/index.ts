@@ -1,6 +1,6 @@
 import { Database, PgPool, sessionsTable } from "@recount/db";
 import { EmailAddress, HttpUrlString } from "@recount/kernel";
-import { Mailer } from "@recount/notifications";
+import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
 import { bearer, customSession, emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
@@ -128,7 +128,10 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
                   switch (type) {
                     case "sign-in": {
-                      return yield* mailer.sendSignInOtp({ email, otp });
+                      return yield* mailer.sendSignInOtp({
+                        email,
+                        otp,
+                      });
                     }
 
                     case "email-verification": {

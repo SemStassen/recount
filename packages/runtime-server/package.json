@@ -45,7 +45,7 @@
     "@recount/db": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/modules": "workspace:*",
-    "@recount/notifications": "workspace:*",
+    "@recount/notifications-shared": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:effect"
   },

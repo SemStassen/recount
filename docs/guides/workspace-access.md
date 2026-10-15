@@ -35,6 +35,6 @@ Membership creation and marking acceptance are atomic. Sequential reacceptance s
 
 ## Delivery and concurrency limits
 
-Uniqueness constraints remain enforced, but serialization of acceptance, revocation, and replacement is deferred. Concurrent requests can fail rather than reconcile automatically. Email uses best-effort Mailer delivery after the current top-level mutation commits; durable delivery, delivery state, and automatic retries are deferred. This is not an outermost-commit guarantee for arbitrary nested callers.
+Uniqueness constraints remain enforced, but serialization of acceptance, revocation, and replacement is deferred. Concurrent requests can fail rather than reconcile automatically. Email uses best-effort `Mailer` after the current top-level mutation commits; durable delivery, delivery state, and automatic retries are deferred. This is not an outermost-commit guarantee for arbitrary nested callers.
 
 [Lifecycle tests](../../packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts) exercise sequential acceptance, replacement, and rollback. They do not establish native PostgreSQL race outcomes or durable delivery.

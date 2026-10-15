@@ -6,9 +6,9 @@ import { ProjectNotFoundError } from "@recount/modules/project";
 import { TimeTrackingOperations } from "@recount/modules/time-tracking";
 import { DateTime, Effect, Layer } from "effect";
 
-import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.server.ts";
-import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.server.ts";
-import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-entry-repository.server.ts";
+import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.pg.ts";
+import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.pg.ts";
+import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-entry-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,

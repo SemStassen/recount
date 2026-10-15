@@ -6,10 +6,12 @@ import { HttpRouter } from "effect/http";
 
 import { DatabaseConnection } from "../../../deployment/database.ts";
 import { productionClientApiDomain } from "../../../deployment/domains.ts";
+import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebAppWorker } from "../../web/deployment.ts";
 import { ClientApiWorker } from "../deployment.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 import { backendLayer } from "./composition.ts";
+import { mailerViaWorkerLayer } from "./mailer.via-worker.ts";
 
 export default ClientApiWorker.make(
   Effect.gen(function* () {
@@ -49,6 +51,11 @@ export default ClientApiWorker.make(
     const workerUrl = yield* Cloudflare.Worker.URL;
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(DatabaseConnection);
 
+    const notifications =
+      yield* Cloudflare.Workers.bindWorker(NotificationsWorker);
+
+    const mailerLayer = mailerViaWorkerLayer(notifications);
+
     return {
       // Build inside each invocation so pools share the request's lifetime.
       fetch: HttpRouter.toHttpEffect(
@@ -59,9 +66,11 @@ export default ClientApiWorker.make(
             const connectionString = yield* hyperdrive.connectionString;
             const url = yield* workerUrl;
 
-            const trustedOrigins = [
-              yield* Config.String("WEB_APP_ORIGIN").pipe(Effect.orDie),
-            ];
+            const webAppOrigin = yield* Config.String("WEB_APP_ORIGIN").pipe(
+              Effect.orDie
+            );
+
+            const trustedOrigins = [webAppOrigin];
 
             if (isLocalDev) {
               trustedOrigins.push("http://localhost:3001");
@@ -73,7 +82,7 @@ export default ClientApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
-            }).pipe(Layer.provide(Http.Platform));
+            }).pipe(Layer.provide(mailerLayer), Layer.provide(Http.Platform));
           })
         )
       ).pipe(Effect.flatten),

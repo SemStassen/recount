@@ -4,6 +4,7 @@ Keep only evidence for concrete unresolved questions. [The glossary](../../CONTE
 
 | Note | Unresolved question and evidence worth retaining |
 | --- | --- |
+| [Notification integration](cloudflare-invitation-evidence-2026-10.md) | Provider retry constraints and pinned Alchemy binding failure/cancellation probes to recheck before an upgrade or delivery change. |
 | [Account entry routing](account-entry-routing-2026-10.md) | How public invitations, account setup, workspace setup, access guards, and return URLs should fit together; commit-pinned reference implementations. |
 | [Rat Stack assessment](ratstack-assessment.md) | Whether executable architecture fences and adapter/lifetime patterns fit Recount; recent commit-pinned source comparison. |
 | [Work review and planning discovery](work-review-and-planning-2026-09.md) | Which contributor/team workflows warrant product validation; qualified firsthand evidence and competitive counterexamples. |

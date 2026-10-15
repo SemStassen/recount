@@ -18,7 +18,7 @@ import {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
 } from "@recount/modules/workspace-invitation";
-import { Mailer } from "@recount/notifications";
+import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Layer, Schema } from "effect";
 
@@ -53,12 +53,24 @@ const workspaceMemberCreationOperationsLayer =
     Layer.provide(WorkspaceMemberCreationRepository.layer)
   );
 
-const managementOperationsLayer = (mailer = Mailer.layerDev) =>
+const deliveryLayer = Layer.succeed(
+  Mailer,
+  Mailer.of({
+    sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
+    sendEmailVerificationOtp: () =>
+      Effect.die(new Error("Unexpected verification OTP")),
+    sendPasswordResetOtp: () =>
+      Effect.die(new Error("Unexpected password reset OTP")),
+    sendWorkspaceInvitation: () => Effect.void,
+  })
+);
+
+const managementOperationsLayer = (delivery = deliveryLayer) =>
   WorkspaceInvitationManagementOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRepository.layer),
     Layer.provide(WorkspaceLookupRepositoryLayer),
     Layer.provide(WorkspaceMemberLookupRepositoryLayer),
-    Layer.provide(mailer)
+    Layer.provide(delivery)
   );
 
 const makeRecipientOperationsLayer = (
@@ -75,10 +87,10 @@ const recipientOperationsLayer = makeRecipientOperationsLayer();
 
 function setup({
   inviterRole = "owner",
-  mailer = Mailer.layerDev,
+  delivery = deliveryLayer,
 }: {
   readonly inviterRole?: "owner" | "admin";
-  readonly mailer?: Layer.Layer<Mailer>;
+  readonly delivery?: Layer.Layer<Mailer>;
 } = {}) {
   const workspace = makeWorkspaceFixture();
   const otherWorkspace = makeWorkspaceFixture();
@@ -108,7 +120,7 @@ function setup({
       { workspace, members: [inviter, member] },
       { workspace: otherWorkspace, members: [otherOwner] },
     ],
-    services: managementOperationsLayer(mailer),
+    services: managementOperationsLayer(delivery),
   });
 
   const layer = Layer.effectDiscard(
@@ -279,7 +291,10 @@ it.effect(
       })
     );
 
-    const fixture = setup({ inviterRole: "admin", mailer: failingMailer });
+    const fixture = setup({
+      inviterRole: "admin",
+      delivery: failingMailer,
+    });
 
     return Effect.gen(function* () {
       const database = yield* Database;

@@ -1,3 +1,3 @@
-export { ClientRepositoryLayer } from "./client-repository.server.ts";
+export { ClientRepositoryLayer } from "./client-repository.pg.ts";
 
-export { ClientLookupRepositoryLayer } from "./client-lookup-repository.server.ts";
+export { ClientLookupRepositoryLayer } from "./client-lookup-repository.pg.ts";
