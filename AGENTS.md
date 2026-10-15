@@ -20,8 +20,8 @@ Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or cop
 
 - Use `vp`, not raw Vite, Vitest, Oxlint, or Oxfmt. Use Bun for packages.
 - Run `vp check` after code changes. Full verification is `vp run ready`.
-- Start development with `vp run dev`, or use `vp run @recount/backend#dev` and `vp run @recount/web#dev`.
-- Do not edit `packages/interface/src/routeTree.gen.ts`; regenerate it with `vp run @recount/interface#generate-routes` after route changes.
+- Start development with `vp run dev`, or use `vp run @recount/api#dev` and `vp run @recount/web#dev`.
+- Do not edit `packages/app-ui/src/routeTree.gen.ts`; regenerate it with `vp run @recount/app-ui#generate-routes` after route changes.
 
 ## Testing scope
 
@@ -34,15 +34,19 @@ Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or cop
 
 Use the [task map](docs/README.md) to find implementation, tests, and guides. Read [CONTEXT.md](CONTEXT.md) when working with domain terms. Before changing ownership, Commands, schema construction, ports, queries, transport, execution scope, or host interfaces, read [architecture](docs/architecture.md) and its relevant ADRs.
 
+**Vendor integrations.** Vendor lock-in is acceptable when it simplifies the system. Before building custom infrastructure, check for a dedicated Cloudflare product supported through the pinned Alchemy version, then Alchemy's support for other providers. Keep vendor SDKs and provider-specific integration details at application and infrastructure edges; core domain logic and shared workflows depend on narrow ports. Add portability abstractions only when a concrete requirement justifies them.
+
 **Preserve the future client/server seam.** Capability modules stay runtime-agnostic: shared command workflows depend on narrow ports supplied by a runtime. The server is the only executor today. Keep this design ready for a future client runtime; implement prediction, queues, retries, and reconciliation only after [ADR-0003's re-entry decisions](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md) are made.
 
 ## Conventions
 
 - Name operation service bindings `<entity>Operations`, such as `workspaceMemberOperations` or `workspaceInvitationOperations`, including management, recipient, and creation variants.
 - Name lookup service bindings `<entity>Lookup`, such as `workspaceLookup` or `workspaceMemberLookup`.
-- Wire concrete service dependencies in execution roots and test setup; service Layers expose their requirements. Capability `composition.ts` files contain explicit re-exports for assembly, with no dependency wiring.
+- Wire concrete service dependencies in execution roots and test setup; service Layers expose their requirements. Use `composition.ts` for dependency wiring. Capability `ports.ts` files export executor-supplied contracts and codecs; runtime `adapters.ts` files export concrete implementations for assembly.
+- Name Layer constants `<Token>[Implementation]Layer`, Layer factories `<token>[Implementation]Layer(...)`, and colocated defaults `.layer` or `.layer(options)`. PostgreSQL adapters use `PgLayer`; application packages match their directory names.
+- Packages depend on shared contracts rather than application implementations. Cross-capability imports use public entry points, `/ports`, or `/adapters`; production modules exclude test support. `recount/import-ownership` enforces these import rules.
 - Put distinct services in separately named files matching each service, including management and recipient variants. Keep each service's Shape and implementation together.
-- Name runtime-server implementations of shared service contracts `<service>.server.ts`, such as `project-repository.server.ts`; the shared contract keeps `project-repository.ts`.
+- Name PostgreSQL implementations of shared service contracts in runtime-server `<service>.pg.ts`, such as `project-repository.pg.ts`; the shared contract keeps `project-repository.ts`.
 - Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
 - `TimeTracking` / `time-tracking` names the capability. Use `TimeEntry` / `time-entry` for the entity and `timeEntries` for collections and persistence bindings.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.

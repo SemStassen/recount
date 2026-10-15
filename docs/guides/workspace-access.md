@@ -6,10 +6,10 @@ Use this reference for Workspace creation, membership self-updates, and invitati
 
 | Action | Trusted scope | Implementation |
 | --- | --- | --- |
-| Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/modules/workspace/index.ts) |
-| Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/modules/src/workspace/workspace-operations.ts) |
-| Update own username | Workspace Member; target derived from actor | [Shared membership operations](../../packages/modules/src/workspace-member/workspace-member-operations.ts) |
-| Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/modules/workspace-invitation/index.ts), member queries |
+| Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
+| Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
+| Update own username | Workspace Member; target derived from actor | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
+| Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts), member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with verified matching email; no existing membership required | Recipient operations via `withUserExecution` |
 
@@ -35,6 +35,6 @@ Membership creation and marking acceptance are atomic. Sequential reacceptance s
 
 ## Delivery and concurrency limits
 
-Uniqueness constraints remain enforced, but serialization of acceptance, revocation, and replacement is deferred. Concurrent requests can fail rather than reconcile automatically. Email uses best-effort Mailer delivery after the current top-level mutation commits; durable delivery, delivery state, and automatic retries are deferred. This is not an outermost-commit guarantee for arbitrary nested callers.
+Uniqueness constraints remain enforced, but serialization of acceptance, revocation, and replacement is deferred. Concurrent requests can fail rather than reconcile automatically. Email uses best-effort `Mailer` after the current top-level mutation commits; durable delivery, delivery state, and automatic retries are deferred. This is not an outermost-commit guarantee for arbitrary nested callers.
 
 [Lifecycle tests](../../packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts) exercise sequential acceptance, replacement, and rollback. They do not establish native PostgreSQL race outcomes or durable delivery.

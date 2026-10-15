@@ -6,6 +6,10 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import {
+  WorkspaceInvitationNotFoundError,
+  WorkspaceInvitationNotPendingError,
+} from "@recount/domain/workspace-invitation";
 import type { UserId } from "@recount/kernel";
 import {
   EmailAddress,
@@ -14,31 +18,27 @@ import {
   WorkspaceActor,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import {
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-} from "@recount/modules/workspace-invitation";
-import { Mailer } from "@recount/notifications";
+import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Layer, Schema } from "effect";
 
 import {
   WorkspaceInvitationRepository,
   WorkspaceInvitationRecipientRepository,
-} from "../../src/modules/workspace-invitation/composition.ts";
+} from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
   WorkspaceInvitationManagementQueries,
   WorkspaceInvitationRecipientQueries,
-} from "../../src/modules/workspace-invitation/index.ts";
-import { WorkspaceMemberLookupRepositoryLayer } from "../../src/modules/workspace-member/composition.ts";
+} from "../../src/capabilities/workspace-invitation/index.ts";
+import { WorkspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
 import {
   WorkspaceMemberCreationOperations,
   WorkspaceMemberQueries,
-} from "../../src/modules/workspace-member/index.ts";
-import { WorkspaceMemberCreationRepository } from "../../src/modules/workspace-member/workspace-member-creation-repository.ts";
-import { WorkspaceLookupRepositoryLayer } from "../../src/modules/workspace/composition.ts";
+} from "../../src/capabilities/workspace-member/index.ts";
+import { WorkspaceMemberCreationRepository } from "../../src/capabilities/workspace-member/workspace-member-creation-repository.ts";
+import { WorkspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
 import {
   makeUserActorFixture,
   makeUserFixture,
@@ -53,12 +53,24 @@ const workspaceMemberCreationOperationsLayer =
     Layer.provide(WorkspaceMemberCreationRepository.layer)
   );
 
-const managementOperationsLayer = (mailer = Mailer.layerDev) =>
+const deliveryLayer = Layer.succeed(
+  Mailer,
+  Mailer.of({
+    sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
+    sendEmailVerificationOtp: () =>
+      Effect.die(new Error("Unexpected verification OTP")),
+    sendPasswordResetOtp: () =>
+      Effect.die(new Error("Unexpected password reset OTP")),
+    sendWorkspaceInvitation: () => Effect.void,
+  })
+);
+
+const managementOperationsLayer = (delivery = deliveryLayer) =>
   WorkspaceInvitationManagementOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRepository.layer),
-    Layer.provide(WorkspaceLookupRepositoryLayer),
-    Layer.provide(WorkspaceMemberLookupRepositoryLayer),
-    Layer.provide(mailer)
+    Layer.provide(WorkspaceLookupRepositoryPgLayer),
+    Layer.provide(WorkspaceMemberLookupRepositoryPgLayer),
+    Layer.provide(delivery)
   );
 
 const makeRecipientOperationsLayer = (
@@ -67,18 +79,18 @@ const makeRecipientOperationsLayer = (
   WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(repository),
     Layer.provide(workspaceMemberCreationOperationsLayer),
-    Layer.provide(WorkspaceMemberLookupRepositoryLayer),
-    Layer.provide(WorkspaceLookupRepositoryLayer)
+    Layer.provide(WorkspaceMemberLookupRepositoryPgLayer),
+    Layer.provide(WorkspaceLookupRepositoryPgLayer)
   );
 
 const recipientOperationsLayer = makeRecipientOperationsLayer();
 
 function setup({
   inviterRole = "owner",
-  mailer = Mailer.layerDev,
+  delivery = deliveryLayer,
 }: {
   readonly inviterRole?: "owner" | "admin";
-  readonly mailer?: Layer.Layer<Mailer>;
+  readonly delivery?: Layer.Layer<Mailer>;
 } = {}) {
   const workspace = makeWorkspaceFixture();
   const otherWorkspace = makeWorkspaceFixture();
@@ -108,7 +120,7 @@ function setup({
       { workspace, members: [inviter, member] },
       { workspace: otherWorkspace, members: [otherOwner] },
     ],
-    services: managementOperationsLayer(mailer),
+    services: managementOperationsLayer(delivery),
   });
 
   const layer = Layer.effectDiscard(
@@ -279,7 +291,10 @@ it.effect(
       })
     );
 
-    const fixture = setup({ inviterRole: "admin", mailer: failingMailer });
+    const fixture = setup({
+      inviterRole: "admin",
+      delivery: failingMailer,
+    });
 
     return Effect.gen(function* () {
       const database = yield* Database;
@@ -607,20 +622,20 @@ it.effect(
 
       const defect = new Error("acceptance write failed");
 
-      const failingRepo = Layer.effect(
+      const failingRepository = Layer.effect(
         WorkspaceInvitationRecipientRepository,
         Effect.gen(function* () {
-          const workspaceInvitationRecipientRepo =
+          const workspaceInvitationRecipientRepository =
             yield* WorkspaceInvitationRecipientRepository.make;
 
           return {
-            ...workspaceInvitationRecipientRepo,
+            ...workspaceInvitationRecipientRepository,
             update: () => Effect.die(defect),
           };
         })
       );
 
-      const failingOperations = makeRecipientOperationsLayer(failingRepo);
+      const failingOperations = makeRecipientOperationsLayer(failingRepository);
 
       const exit = yield* accept(invitation.id).pipe(
         Effect.provide(failingOperations),

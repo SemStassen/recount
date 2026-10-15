@@ -2,34 +2,34 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import {
+  Client,
+  ClientName,
+  ClientNotFoundError,
+  ClientOperations,
+} from "@recount/domain/client";
+import {
+  ClientNotAssignableError,
+  CreateProjectCommand,
+  Project,
+  ProjectName,
+  ProjectOperations,
+} from "@recount/domain/project";
+import {
   ClientId,
   HexColor,
   ProjectId,
   Transaction,
   generateUUID,
 } from "@recount/kernel";
-import {
-  Client,
-  ClientName,
-  ClientNotFoundError,
-} from "@recount/modules/client";
-import { ClientOperations } from "@recount/modules/client/composition";
-import {
-  ClientNotAssignableError,
-  CreateProjectCommand,
-  Project,
-  ProjectName,
-} from "@recount/modules/project";
-import { ProjectOperations } from "@recount/modules/project/composition";
 import { DateTime, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
-import { ClientLookupRepositoryLayer } from "../../src/modules/client/client-lookup-repository.server.ts";
-import { ClientQueries } from "../../src/modules/client/client-queries.ts";
-import { ClientRepositoryLayer } from "../../src/modules/client/client-repository.server.ts";
-import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.server.ts";
-import { ProjectQueries } from "../../src/modules/project/project-queries.ts";
-import { ProjectRepositoryLayer } from "../../src/modules/project/project-repository.server.ts";
+import { ClientLookupRepositoryPgLayer } from "../../src/capabilities/client/client-lookup-repository.pg.ts";
+import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
+import { ClientRepositoryPgLayer } from "../../src/capabilities/client/client-repository.pg.ts";
+import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
+import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
+import { ProjectRepositoryPgLayer } from "../../src/capabilities/project/project-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,
@@ -58,10 +58,10 @@ const harness = makeRuntimeTestHarness({
   ).pipe(
     Layer.provide(
       Layer.mergeAll(
-        ClientRepositoryLayer,
-        ClientLookupRepositoryLayer,
-        ProjectRepositoryLayer,
-        ProjectLookupRepositoryLayer
+        ClientRepositoryPgLayer,
+        ClientLookupRepositoryPgLayer,
+        ProjectRepositoryPgLayer,
+        ProjectLookupRepositoryPgLayer
       )
     )
   ),

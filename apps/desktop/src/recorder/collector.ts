@@ -1,4 +1,4 @@
-import type { RecordedActivitySummaryQuery } from "@recount/interface/platform";
+import type { RecordedActivitySummaryQuery } from "@recount/app-ui/host";
 import { Effect, Exit, Fiber, Scope } from "effect";
 
 import type { RecordedActivityEvidenceQuery } from "../shared/recorded-activity-contracts.ts";

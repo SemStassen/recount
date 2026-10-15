@@ -1,17 +1,19 @@
 # Authoritative server runtime
 
-Consumer `index.ts` entry points expose Commands, operations, and queries; `composition.ts` entry points expose repository dependencies and SQL Layers for runtime assembly.
+Consumer `index.ts` entry points expose Commands, operations, and queries; `adapters.ts` entry points expose concrete dependencies and SQL Layers for runtime assembly.
 
-`@recount/runtime-server` supplies concrete server adapters and execution: database repositories, caller-facing queries, server-only operations, external providers, and runtime composition. It implements the contracts of [capability modules](../modules/README.md); database/provider behavior stays here so those modules remain agnostic to a future client executor.
+`@recount/runtime-server` supplies concrete server adapters and execution: database repositories, caller-facing queries, server-only operations, external providers, authentication, and runtime composition. It implements the contracts of [capability modules](../domain/README.md); database/provider behavior stays here so those modules remain agnostic to a future client executor.
+
+Authentication lives under `src/auth`; the API application owns its HTTP routes and middleware. Execution roots live under `src/execution`, and server capabilities live under `src/capabilities`.
 
 ## Start here
 
-- [UserExecutionLayer](src/user-execution-layer.ts) assembles authenticated-user services without requiring Workspace membership.
-- [WorkspaceExecutionLayer](src/workspace-execution-layer.ts) extends the user graph with Workspace-scoped services and keeps repository implementations private.
-- [Project repository](src/modules/project/project-repository.server.ts) implements a command port; [Project queries](src/modules/project/project-queries.ts) own caller-facing reads.
-- [Workspace runtime](src/modules/workspace/index.ts) owns Workspace creation Commands, user-authorized creation operations, and queries.
-- [Integration runtime](src/modules/integrations) owns provider execution and credential handling.
-- [Workspace Invitation runtime](src/modules/workspace-invitation/index.ts) owns server-only invitation Commands, management, and session-authorized acceptance. Domain schemas and pure rules are shared, not an optimistic executor.
+- [UserExecutionLayer](./src/execution/user-execution-layer.ts) assembles authenticated-user services without requiring Workspace membership.
+- [WorkspaceExecutionLayer](./src/execution/workspace-execution-layer.ts) extends the user graph with Workspace-scoped services and keeps repository implementations private.
+- [Project repository](./src/capabilities/project/project-repository.pg.ts) implements a command port; [Project queries](./src/capabilities/project/project-queries.ts) own caller-facing reads.
+- [Workspace runtime](./src/capabilities/workspace/index.ts) owns Workspace creation Commands, user-authorized creation operations, and queries.
+- [Integration runtime](./src/capabilities/integrations) owns provider execution and credential handling.
+- [Workspace Invitation runtime](./src/capabilities/workspace-invitation/index.ts) owns server-only invitation Commands, management, and session-authorized acceptance. Domain schemas and pure rules are shared, not an optimistic executor.
 
 ### Project imports
 

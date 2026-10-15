@@ -1,4 +1,4 @@
-import type { RecordedActivitySummary } from "@recount/interface/platform";
+import type { RecordedActivitySummary } from "@recount/app-ui/host";
 
 import { encodedRecordedActivityQuery } from "./recorded-activity-query.ts";
 

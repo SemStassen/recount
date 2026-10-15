@@ -1,10 +1,10 @@
-import { WorkSuggestionError } from "@recount/interface/platform";
+import { WorkSuggestionError } from "@recount/app-ui/host";
 import type {
   WorkSuggestion,
   WorkSuggestionRequest,
   WorkSuggestionResult,
   WorkSuggestionProgress,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import { Effect, Schema } from "effect";
 
 import type { RecordedActivityEvidence } from "../../../shared/recorded-activity-contracts.ts";

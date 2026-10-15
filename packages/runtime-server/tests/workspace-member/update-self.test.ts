@@ -6,13 +6,13 @@ import {
   WorkspaceMemberPatch,
   WorkspaceMemberNotFoundError,
   WorkspaceMemberUsername,
-} from "@recount/modules/workspace-member";
-import { WorkspaceMemberRepository } from "@recount/modules/workspace-member/composition";
+} from "@recount/domain/workspace-member";
+import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 
-import { WorkspaceMemberQueries } from "../../src/modules/workspace-member/workspace-member-queries.ts";
-import { WorkspaceMemberRepositoryLayer } from "../../src/modules/workspace-member/workspace-member-repository.server.ts";
+import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
+import { WorkspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,
@@ -52,7 +52,7 @@ it.effect("updates self while preserving Workspace isolation", () => {
     services: Layer.mergeAll(
       WorkspaceMemberQueries.layer,
       WorkspaceMemberOperations.layer.pipe(
-        Layer.provideMerge(WorkspaceMemberRepositoryLayer)
+        Layer.provideMerge(WorkspaceMemberRepositoryPgLayer)
       )
     ),
   });
@@ -60,7 +60,7 @@ it.effect("updates self while preserving Workspace isolation", () => {
   return Effect.gen(function* () {
     const workspaceMemberOperations = yield* WorkspaceMemberOperations;
     const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-    const workspaceMemberRepo = yield* WorkspaceMemberRepository;
+    const workspaceMemberRepository = yield* WorkspaceMemberRepository;
     const database = yield* Database;
 
     const patch = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
@@ -90,11 +90,11 @@ it.effect("updates self while preserving Workspace isolation", () => {
       .getById(other.member.id)
       .pipe(Effect.flip);
 
-    const readError = yield* workspaceMemberRepo
+    const readError = yield* workspaceMemberRepository
       .getById(other.member.id)
       .pipe(Effect.flip);
 
-    const updateError = yield* workspaceMemberRepo
+    const updateError = yield* workspaceMemberRepository
       .update({
         ...updated,
         id: other.member.id,

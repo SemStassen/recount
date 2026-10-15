@@ -1,14 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, projectsTable, timeEntriesTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import { ProjectNotFoundError } from "@recount/domain/project";
+import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import { generateUUID, ProjectId, TimeEntryId } from "@recount/kernel";
-import { ProjectNotFoundError } from "@recount/modules/project";
-import { TimeTrackingOperations } from "@recount/modules/time-tracking";
 import { DateTime, Effect, Layer } from "effect";
 
-import { ActivityLookupRepositoryLayer } from "../../src/modules/activity/activity-lookup-repository.server.ts";
-import { ProjectLookupRepositoryLayer } from "../../src/modules/project/project-lookup-repository.server.ts";
-import { TimeEntryRepositoryLayer } from "../../src/modules/time-tracking/time-entry-repository.server.ts";
+import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
+import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
+import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,
@@ -41,9 +41,9 @@ const harness = makeRuntimeTestHarness({
   services: TimeTrackingOperations.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        ActivityLookupRepositoryLayer,
-        ProjectLookupRepositoryLayer,
-        TimeEntryRepositoryLayer
+        ActivityLookupRepositoryPgLayer,
+        ProjectLookupRepositoryPgLayer,
+        TimeEntryRepositoryPgLayer
       )
     )
   ),

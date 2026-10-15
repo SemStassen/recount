@@ -1,10 +1,10 @@
-import { WorkSuggestionError } from "@recount/interface/platform";
+import { WorkSuggestionError } from "@recount/app-ui/host";
 import type {
   WorkSuggestions,
   WorkSuggestionProgress,
   WorkSuggestionRequest,
   WorkSuggestionResult,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import {
   Cause,
   ConfigProvider,
@@ -185,7 +185,7 @@ export class WorkSuggestionHost extends Context.Service<
                           if (
                             Predicate.isTagged(
                               error,
-                              "platform/RecordedActivityHistoryUnavailableError"
+                              "host/RecordedActivityHistoryUnavailableError"
                             ) &&
                             error.reason === "disabled"
                           ) {

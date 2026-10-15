@@ -6,7 +6,7 @@ import {
   RecordedActivityHistoryUnavailableError,
   ScreenRecordingPermissionRequiredError,
   WorkEvidence,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import { Schema } from "effect";
 
 /** Native-only chronological observation access, not a renderer capability. */

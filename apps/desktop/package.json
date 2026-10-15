@@ -7,7 +7,7 @@
     "build": "vp run build:application && vp run build:recorder",
     "build:application": "vp build",
     "build:recorder": "vp build --config vite.recorder.config.ts",
-    "dev": "vp run build && bun run --parallel dev:application start:recorder",
+    "dev": "vp run build && bun --no-env-file run --parallel dev:application start:recorder",
     "dev:application": "vp dev --port 3001 --strictPort",
     "dev:recorder": "vp run build && vp run start:recorder",
     "start:recorder": "electron . --recorder",
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:effect",
-    "@recount/interface": "workspace:*",
+    "@recount/app-ui": "workspace:*",
     "@recount/kernel": "workspace:*",
     "effect": "catalog:effect",
     "react": "catalog:react",

@@ -1,4 +1,4 @@
-import { RecordedActivitySummaryQuery } from "@recount/interface/platform";
+import { RecordedActivitySummaryQuery } from "@recount/app-ui/host";
 import { DateTime, Duration, Schema } from "effect";
 
 /** Fixed anchor keeps non-live tests deterministic; callers choose the duration. */

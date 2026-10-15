@@ -1,9 +1,9 @@
-import { App } from "@recount/interface";
-import type { AppPlatform } from "@recount/interface/platform";
+import { App } from "@recount/app-ui";
+import type { AppHost } from "@recount/app-ui/host";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
-const platform: AppPlatform = {
+const host: AppHost = {
   workSuggestions: { kind: "unsupported" },
   recordedActivity: { kind: "unsupported" },
 };
@@ -13,7 +13,7 @@ const rootElement = document.querySelector("#root");
 if (rootElement && !rootElement.innerHTML) {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
-      <App platform={platform} />
+      <App host={host} />
     </StrictMode>
   );
 }

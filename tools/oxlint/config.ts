@@ -48,6 +48,7 @@ export const lintConfig = {
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "warn",
+    "recount/import-ownership": "error",
     "recount/no-direct-env": "error",
     "recount/prefer-nullish-jsx-guard": "error",
     "@stylexjs/sort-keys": "error",
@@ -104,11 +105,11 @@ export const lintConfig = {
       rules: { "eslint/no-redeclare": "off" },
     },
     {
-      files: ["packages/interface/**", "packages/ui/**"],
+      files: ["packages/app-ui/**", "packages/ui/**"],
       ...reactLint,
     },
     ...scopeOverrides(
-      "packages/interface",
+      "packages/app-ui",
       ultraciteOxlintTanstack.overrides ?? []
     ),
     {

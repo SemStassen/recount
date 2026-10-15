@@ -1,7 +1,7 @@
 import type {
   RecordedActivitySummaryQuery,
   RecordedActivitySummary,
-} from "@recount/interface/platform";
+} from "@recount/app-ui/host";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 

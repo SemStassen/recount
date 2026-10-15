@@ -1,13 +1,10 @@
 import { expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
-import {
-  WorkspaceOperations,
-  WorkspacePatch,
-} from "@recount/modules/workspace";
+import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
 import { Effect, Layer, Schema } from "effect";
 
-import { WorkspaceRepositoryLayer } from "../../src/modules/workspace/workspace-repository.server.ts";
+import { WorkspaceRepositoryPgLayer } from "../../src/capabilities/workspace/workspace-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,
@@ -33,7 +30,7 @@ for (const role of ["owner", "admin", "member"] as const) {
         { workspace: otherWorkspace },
       ],
       services: WorkspaceOperations.layer.pipe(
-        Layer.provide(WorkspaceRepositoryLayer)
+        Layer.provide(WorkspaceRepositoryPgLayer)
       ),
     });
 
