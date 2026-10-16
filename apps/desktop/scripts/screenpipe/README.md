@@ -9,7 +9,7 @@ The desktop pipeline exposes these commands:
 | `vp run @recount/desktop#refresh-screenpipe-api` | Build, start a temporary Screenpipe process, capture OpenAPI, then generate TypeScript. |
 | `vp run @recount/desktop#generate-screenpipe-types` | Generate TypeScript from the checked-in OpenAPI snapshot. No Rust build or Screenpipe process is needed. |
 
-Run the development binary build before desktop development and after native changes. Both profiles stage the binary at the same recorder path; the last successful build selects which binary the recorder uses. Staging replaces the executable atomically so an existing collector can continue using its old executable. Restart the recorder after rebuilding to use the new binary. Build commands never start capture. The first build of a profile compiles its dependencies; later builds retain that profile’s Cargo artifacts. API refresh is an explicit maintenance step after HTTP contract changes, using the imported fork's `scripts/update-openapi.sh` as the original reference.
+Run the development binary build before desktop development and after native changes. Both profiles stage the binary at the same recorder path; the last successful build selects which binary the recorder uses. Staging replaces the executable atomically so an existing collector can continue using its old executable. Restart the recorder after rebuilding to use the new binary. Build commands never start capture. The first build of a profile compiles its dependencies; later builds retain that profile’s Cargo artifacts. API refresh is an explicit maintenance step after HTTP contract changes, using the desktop-owned capture and type generation scripts.
 
 ## Native tasks from the monorepo root
 
