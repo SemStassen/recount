@@ -19,8 +19,9 @@
     "build-screenpipe:dev": "bun scripts/screenpipe/build.ts release-dev",
     "check-work-classifier": "bun scripts/build-work-classifier.ts check",
     "check-screenpipe-integration": "bun scripts/screenpipe/check-integration.ts",
-    "package:macos": "bun scripts/package-macos.ts check && vp run build && vp run build-screenpipe && vp run build-work-classifier && bun scripts/package-macos.ts",
-    "smoke:packaged": "node scripts/smoke-packaged.ts"
+    "package:macos": "bun scripts/package-macos.ts check && vp run stage-ffmpeg && vp run build && vp run build-screenpipe && vp run build-work-classifier && bun scripts/package-macos.ts",
+    "smoke:packaged": "node scripts/smoke-packaged.ts",
+    "stage-ffmpeg": "bun scripts/screenpipe/stage-ffmpeg.ts"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:effect",

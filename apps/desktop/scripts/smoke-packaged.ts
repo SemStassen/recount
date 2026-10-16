@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -66,6 +66,9 @@ try {
       access(path.join(resources, "screenpipe/darwin/screenpipe")),
       access(path.join(resources, "screenpipe/licenses/LICENSE.md")),
       access(path.join(resources, "screenpipe/licenses/UPSTREAM.md")),
+      access(path.join(resources, "screenpipe/licenses/ffmpeg/LICENSE.md")),
+      access(path.join(resources, "screenpipe/licenses/ffmpeg/COPYING.GPLv2")),
+      access(path.join(resources, "screenpipe/licenses/ffmpeg/PROVENANCE.md")),
       access(path.join(resources, "work-classifier/recount-work-classifier")),
     ]);
 
@@ -76,6 +79,79 @@ try {
     );
 
     assert.match(collector, /screenpipe/iu);
+
+    // Exercise the same H.265 encoding and frame extraction dependencies as
+    // snapshot compaction, using synthetic pixels and no developer PATH/HOME.
+    const runMedia = (
+      name: "ffmpeg" | "ffprobe",
+      args: ReadonlyArray<string>
+    ) =>
+      execFileSync(path.join(resources, "screenpipe/darwin", name), args, {
+        env: { PATH: env.PATH },
+        encoding: "utf-8",
+        timeout: 30_000,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+
+    for (const name of ["ffmpeg", "ffprobe"] as const) {
+      assert.match(
+        runMedia(name, ["-version"]),
+        new RegExp(`^${name} version 8\\.0 `, "u")
+      );
+    }
+
+    const video = path.join(data, "synthetic.mp4");
+    runMedia("ffmpeg", [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-nostdin",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=blue:s=64x64:r=1",
+      "-frames:v",
+      "2",
+      "-c:v",
+      "libx265",
+      "-x265-params",
+      "pools=1:frame-threads=1",
+      "-tag:v",
+      "hvc1",
+      video,
+    ]);
+    assert.match(
+      runMedia("ffprobe", [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-count_frames",
+        "-show_entries",
+        "stream=width,height,nb_read_frames",
+        "-of",
+        "csv=p=0",
+        video,
+      ]),
+      /^64,64,2\s*$/u
+    );
+    const frame = path.join(data, "synthetic.jpg");
+    runMedia("ffmpeg", [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-nostdin",
+      "-y",
+      "-i",
+      video,
+      "-frames:v",
+      "1",
+      frame,
+    ]);
+    const jpeg = await readFile(frame);
+
+    assert.deepEqual(jpeg.subarray(0, 2), Buffer.from([0xff, 0xd8]));
 
     const dashboard = await electron.launch({
       executablePath,
@@ -134,5 +210,5 @@ try {
 }
 
 process.stdout.write(
-  "Packaged app smoke passed: Apple Silicon, native resources/notices, renderer/preload IPC, recorder HTTP RPC, and independent recorder lifetime. Capture remained disabled.\n"
+  "Packaged app smoke passed: Apple Silicon, native resources/notices, synthetic H.265 encode/probe/JPEG extraction, renderer/preload IPC, recorder HTTP RPC, and independent recorder lifetime. Capture remained disabled.\n"
 );

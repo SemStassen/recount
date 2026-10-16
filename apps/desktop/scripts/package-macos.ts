@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -64,6 +64,19 @@ if (process.argv[2] !== "check") {
         version: "0.0.0",
         type: "module",
         main: "dist/electron/main.js",
+      })
+    );
+
+    // Require the staged tools and notices even when invoking this script directly.
+    await Promise.all(
+      [
+        "darwin/ffmpeg",
+        "darwin/ffprobe",
+        "licenses/ffmpeg/LICENSE.md",
+        "licenses/ffmpeg/COPYING.GPLv2",
+        "licenses/ffmpeg/PROVENANCE.md",
+      ].map(async (filename) => {
+        await access(path.join(desktop, "resources/screenpipe", filename));
       })
     );
 
