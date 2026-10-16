@@ -50,3 +50,6 @@ apps/desktop/resources/work-classifier/
 
 .env.development
 .env.production
+
+# Native Screenpipe compilation and generated artifacts.
+native/screenpipe/target/

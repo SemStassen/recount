@@ -29,6 +29,8 @@ vp run ready       # check, test, and build
 vp run lint:ast-grep # test and scan all configured AST lint rules
 vp run dev         # backend and web app
 vp run dev:all     # backend, web app, desktop app, and recorder
+vp run native:check # Rust collector check and Swift typecheck (macOS)
+vp run native:build:dev # build/stage native tools for desktop development (macOS)
 ```
 
 Use Bun for packages and `vp` for development and verification. Alchemy uses its native CLI through `vpx`; Drizzle and repository TypeScript scripts explicitly use Vite+-managed Bun. Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
@@ -38,6 +40,10 @@ Run `vp run dev` after pulling new migrations. The root `.node-version` and `dev
 ## Editor and compiler
 
 Zed's [project settings](../../.zed/settings.json) use the patched workspace compiler. Install the **TypeScript Language Server** (`tsgo`) and **Oxc** extensions, then restart language servers after installing or upgrading dependencies. Oxfmt formats on save; Oxlint checks on save and inherits the repository's type-aware rules.
+
+Rust editor settings explicitly link [`native/screenpipe/Cargo.toml`](../../native/screenpipe/Cargo.toml), limit Cargo diagnostics to the edited package, and put language-server build artifacts under `target/rust-analyzer` so they do not contend with command-line builds. The fork’s pinned toolchain includes `rust-src` for standard-library navigation. Rust uses rustfmt; generated `target/` trees are excluded from editor scanning. VS Code recommends rust-analyzer and Swift extensions and selects their formatters per language.
+
+For Swift in Zed, install the **Swift** extension. Its SourceKit-LSP server and swift-format are launched through `xcrun`, using the selected Xcode toolchain. The root [SourceKit-LSP configuration](../../.sourcekit-lsp/config.json) supplies `-parse-as-library` for standalone helpers without introducing a Swift package. Use Xcode with the macOS 26 SDK for the classifier; restart the language server after changing Xcode selection. Native task scope and development/release profiles are documented in the [build guide](../../apps/desktop/scripts/screenpipe/README.md).
 
 Shared Effect options live in [the base config](../../packages/config/src/base.tsconfig.json). [Oxlint configuration](../../tools/oxlint/config.ts) owns lint rules and the Effect preset; [Oxfmt configuration](../../tools/oxfmt/config.ts) owns formatting. [vite.config.ts](../../vite.config.ts) composes both. Effect errors fail verification; warnings remain visible but non-blocking.
 

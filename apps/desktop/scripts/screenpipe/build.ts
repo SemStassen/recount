@@ -1,57 +1,17 @@
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path } from "effect";
-import { ChildProcess } from "effect/process";
 
+import { runCargo } from "./cargo.ts";
 import {
   buildStamp,
   executableName,
   screenpipePaths,
-  snapshotRevision,
+  sourceDirectory,
   upstreamRevision,
 } from "./config.ts";
 
-const repository = "https://github.com/SemStassen/recount-screenpipe.git";
-
-const run = (command: string, args: ReadonlyArray<string>, cwd: string) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const process = yield* ChildProcess.make(command, args, {
-        cwd,
-        stdout: "inherit",
-        stderr: "inherit",
-      });
-
-      const exitCode = yield* process.exitCode;
-
-      if (exitCode !== 0) {
-        return yield* Effect.die(
-          new Error(
-            `${command} ${args.join(" ")} exited with status ${exitCode}.`
-          )
-        );
-      }
-
-      return yield* Effect.void;
-    })
-  );
-
-const checkoutSnapshot = (sourceDirectory: string) =>
-  Effect.forEach(
-    [
-      ["init"],
-      ["config", "filter.lfs.process", ""],
-      ["config", "filter.lfs.required", "false"],
-      ["config", "filter.lfs.clean", "cat"],
-      ["config", "filter.lfs.smudge", "cat"],
-      ["remote", "add", "origin", repository],
-      ["fetch", "--depth=1", "origin", snapshotRevision],
-      ["checkout", "--detach", "FETCH_HEAD"],
-    ],
-    (args) => run("git", args, sourceDirectory),
-    { concurrency: 1, discard: true }
-  );
-
-const verifyProvenance = (sourceDirectory: string, path: Path.Path) =>
+const verifyProvenance = (path: Path.Path) =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
 
@@ -62,67 +22,105 @@ const verifyProvenance = (sourceDirectory: string, path: Path.Path) =>
     if (!provenance.includes(upstreamRevision)) {
       return yield* Effect.die(
         new Error(
-          `Screenpipe snapshot does not attest to upstream ${upstreamRevision}.`
+          `Screenpipe source does not attest to upstream ${upstreamRevision}.`
         )
+      );
+    }
+
+    if (yield* fileSystem.exists(path.join(sourceDirectory, "ee"))) {
+      return yield* Effect.die(
+        new Error("The Screenpipe enterprise directory must remain excluded.")
       );
     }
 
     return yield* Effect.void;
   });
 
-/** Ensures Recount has the executable built from the approved Screenpipe snapshot. */
+/** Build the local fork; Cargo owns freshness and retains its target cache. */
 const build = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { executablePath, buildStampPath } = yield* screenpipePaths;
 
+  yield* verifyProvenance(path);
+
+  const profile = process.argv[2] ?? "release";
+
   if (
-    (yield* fileSystem.exists(executablePath)) &&
-    (yield* fileSystem.exists(buildStampPath))
+    process.argv.length > 3 ||
+    (profile !== "release" && profile !== "release-dev")
   ) {
-    const previous = yield* fileSystem.readFileString(buildStampPath);
-
-    if (previous === buildStamp) {
-      yield* Effect.log(`Using pinned Screenpipe binary at ${executablePath}.`);
-
-      return;
-    }
+    return yield* Effect.die(
+      new Error("Usage: build.ts [release|release-dev]")
+    );
   }
 
-  const sourceDirectory = yield* fileSystem.makeTempDirectoryScoped({
-    prefix: "recount-screenpipe-",
-  });
+  const sourceStamp = yield* buildStamp(profile);
 
-  yield* checkoutSnapshot(sourceDirectory);
-  yield* verifyProvenance(sourceDirectory, path);
-  yield* run(
-    "cargo",
-    [
-      "build",
-      "--jobs",
-      "1",
-      "--locked",
-      "--release",
-      "--manifest-path",
-      "crates/screenpipe-engine/Cargo.toml",
-      "--bin",
-      "screenpipe",
-    ],
-    sourceDirectory
-  );
+  // Always consult Cargo: source, toolchain, flags, and dependency freshness
+  // cannot be represented safely by the former fixed snapshot cache key.
+  yield* runCargo([
+    "build",
+    "--jobs",
+    "1",
+    "--locked",
+    "--target-dir",
+    path.join(sourceDirectory, "target"),
+    "--profile",
+    profile,
+    "--manifest-path",
+    "crates/screenpipe-engine/Cargo.toml",
+    "--bin",
+    "screenpipe",
+  ]);
+
+  if ((yield* buildStamp(profile)) !== sourceStamp) {
+    return yield* Effect.die(
+      new Error(
+        "Screenpipe source changed during compilation. Run the build again."
+      )
+    );
+  }
+
   yield* fileSystem.makeDirectory(path.dirname(executablePath), {
     recursive: true,
   });
-  // Remove the stamp first so an interrupted copy cannot become a cache hit.
-  yield* fileSystem.remove(buildStampPath, { force: true });
+
+  const stagingDirectory = yield* fileSystem.makeTempDirectoryScoped({
+    directory: path.dirname(executablePath),
+    prefix: ".stage-",
+  });
+
+  const stagedExecutablePath = path.join(stagingDirectory, executableName);
+
   yield* fileSystem.copyFile(
-    path.join(sourceDirectory, "target/release", executableName),
-    executablePath
+    path.join(sourceDirectory, "target", profile, executableName),
+    stagedExecutablePath
   );
-  yield* fileSystem.writeFileString(buildStampPath, buildStamp);
+  // Replace the pathname atomically so a running collector keeps its old inode.
+  yield* fileSystem.remove(buildStampPath, { force: true });
+  yield* fileSystem.rename(stagedExecutablePath, executablePath);
+
+  const licensesDirectory = path.join(
+    path.dirname(path.dirname(executablePath)),
+    "licenses"
+  );
+
+  yield* fileSystem.makeDirectory(licensesDirectory, { recursive: true });
+
+  for (const filename of ["LICENSE.md", "UPSTREAM.md"]) {
+    yield* fileSystem.copyFile(
+      path.join(sourceDirectory, filename),
+      path.join(licensesDirectory, filename)
+    );
+  }
+
+  yield* fileSystem.writeFileString(buildStampPath, sourceStamp);
   yield* Effect.log(
-    `Built Screenpipe ${upstreamRevision} from snapshot ${snapshotRevision} at ${executablePath}.`
+    `Built local Screenpipe fork (${sourceStamp.trim()}) at ${executablePath}.`
   );
+
+  return yield* Effect.void;
 });
 
 NodeRuntime.runMain(

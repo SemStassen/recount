@@ -15,7 +15,9 @@
     "build-work-classifier": "bun scripts/build-work-classifier.ts",
     "test": "vp test run --no-file-parallelism",
     "refresh-screenpipe-api": "vp run build-screenpipe && bun scripts/screenpipe/capture-openapi.ts && vp run generate-screenpipe-types",
-    "generate-screenpipe-types": "bun scripts/screenpipe/generate-types.ts"
+    "generate-screenpipe-types": "bun scripts/screenpipe/generate-types.ts",
+    "build-screenpipe:dev": "bun scripts/screenpipe/build.ts release-dev",
+    "check-work-classifier": "bun scripts/build-work-classifier.ts check"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:effect",

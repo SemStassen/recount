@@ -2,11 +2,9 @@
 
 import { createServer } from "node:http";
 
-import {
-  NodeHttpServer,
-  NodeRuntime,
-  NodeServices,
-} from "@effect/platform-node";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Layer, Path } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 

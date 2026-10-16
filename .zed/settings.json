@@ -22,6 +22,27 @@
           "fmt.configPath": "./vite.config.ts"
         }
       }
+    },
+    "rust-analyzer": {
+      "initialization_options": {
+        "linkedProjects": ["native/screenpipe/Cargo.toml"],
+        "cargo": {
+          "allTargets": false,
+          "targetDir": true,
+          "extraEnv": {
+            "CARGO_BUILD_JOBS": "1"
+          }
+        },
+        "check": {
+          "workspace": false
+        }
+      }
+    },
+    "sourcekit-lsp": {
+      "binary": {
+        "path": "/usr/bin/xcrun",
+        "arguments": ["sourcekit-lsp"]
+      }
     }
   },
   "languages": {
@@ -147,6 +168,21 @@
           }
         }
       ]
+    },
+    "Rust": {
+      "language_servers": ["rust-analyzer"],
+      "format_on_save": "on",
+      "formatter": "language_server"
+    },
+    "Swift": {
+      "language_servers": ["sourcekit-lsp"],
+      "format_on_save": "on",
+      "formatter": {
+        "external": {
+          "command": "/usr/bin/xcrun",
+          "arguments": ["swift-format", "format"]
+        }
+      }
     }
   },
   "file_scan_exclusions": [
@@ -168,6 +204,7 @@
     "**/dist-ssr",
     "**/coverage",
     "apps/desktop/resources",
-    "**/routeTree.gen.ts"
+    "**/routeTree.gen.ts",
+    "**/target"
   ]
 }

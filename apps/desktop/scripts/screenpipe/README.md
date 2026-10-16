@@ -1,14 +1,30 @@
 # Screenpipe build and API types
 
-The pipeline has three explicit commands:
+The desktop pipeline exposes these commands:
 
 | Command | Purpose |
 | --- | --- |
-| `vp run @recount/desktop#build-screenpipe` | Build or reuse the pinned native binary. No Screenpipe process is started. |
+| `vp run @recount/desktop#build-screenpipe:dev` | Build and stage the local fork with its incremental `release-dev` profile. |
+| `vp run @recount/desktop#build-screenpipe` | Build and stage the full `release` profile for packaging and API refresh. |
 | `vp run @recount/desktop#refresh-screenpipe-api` | Build, start a temporary Screenpipe process, capture OpenAPI, then generate TypeScript. |
 | `vp run @recount/desktop#generate-screenpipe-types` | Generate TypeScript from the checked-in OpenAPI snapshot. No Rust build or Screenpipe process is needed. |
 
-Desktop development runs the binary build automatically. API refresh is an explicit maintenance step, as in the pinned upstream's `scripts/update-openapi.sh`.
+Run the development binary build before desktop development and after native changes. Both profiles stage the binary at the same recorder path; the last successful build selects which binary the recorder uses. Staging replaces the executable atomically so an existing collector can continue using its old executable. Restart the recorder after rebuilding to use the new binary. Build commands never start capture. The first build of a profile compiles its dependencies; later builds retain that profile’s Cargo artifacts. API refresh is an explicit maintenance step after HTTP contract changes, using the imported fork's `scripts/update-openapi.sh` as the original reference.
+
+## Native tasks from the monorepo root
+
+Run `vp run native:check` for the collector’s Rust check followed by Swift typechecking. Swift tasks and combined build/check tasks require macOS with Xcode and the macOS 26 SDK. Rust-only tasks work on the host platforms supported by the fork. No task here starts capture or runs the classifier.
+
+| Task | Scope |
+| --- | --- |
+| `native:check:rust` | Locked Cargo check for the collector binary and its dependencies |
+| `native:lint:rust` | Clippy for the collector binary; inherited warnings remain visible |
+| `native:test:events` | Existing `screenpipe-events` library and integration tests; does not cover capture hardware |
+| `native:check:swift` | Typecheck the Swift classifier with the same deployment target as its build |
+| `native:build:dev` | Stage the `release-dev` collector and build the Swift helper |
+| `native:build:release` | Stage the full release collector and build the Swift helper |
+
+`vp check` and `vp run ready` retain their JavaScript/TypeScript scope. `vp run ready:native` runs native checks, Clippy, the scoped events tests, and full release builds on macOS. `vp run ready:all` runs both verification sets. Run native checks explicitly after native changes. Rust checks/tests run from the nested Cargo workspace so its pinned toolchain and platform configuration apply. Use the desktop’s `build-screenpipe:dev` or `build-screenpipe` task directly for a Rust-only build. Rust formatting is supplied by rustfmt in the editor; avoid reformatting the entire imported snapshot as part of unrelated changes.
 
 ## Use the types
 
@@ -27,18 +43,23 @@ The desktop Screenpipe client uses the generated query type. Responses still ent
 
 ## Files and lifecycle
 
-- `config.ts` owns the approved revisions and artifact paths.
-- `build.ts` checks out the immutable snapshot and builds with locked Cargo dependencies. It stages the executable in `apps/desktop/resources/screenpipe/<platform>/` and writes a revision/platform/architecture stamp only after copying succeeds. Missing or mismatched stamps trigger a rebuild, including the first run after upgrading from the old cache. Delete the stamp to force a rebuild. The stamp is a local cache key, not a cryptographic attestation.
+- `config.ts` owns the MIT provenance/import baseline, local source path, and artifact paths. `snapshotRevision` records the one-time import baseline for existing API snapshots; it is not a binary cache key.
+- `build.ts` compiles the tracked source in [`native/screenpipe`](../../../../native/screenpipe/UPSTREAM.md) with locked Cargo dependencies. It runs Cargo from that workspace so its toolchain and `.cargo/config.toml` apply, retaining intermediate artifacts in `native/screenpipe/target/`. Root `clean` preserves this source tree and its Cargo cache, including imported tracked `dist/` assets. It always invokes Cargo; native edits, toolchain changes, and build flags are checked by Cargo rather than skipped using a fixed revision stamp. The pipeline builds for the current host.
+- After compilation, it stages the executable in `apps/desktop/resources/screenpipe/<platform>/` and copies `LICENSE.md` and `UPSTREAM.md` into the adjacent `licenses/` directory. Preserve these notices in distributions.
+- The `.revision` stamp identifies source bytes (including uncommitted/new files and notices), platform, architecture, and build profile. The release identity is checked before explicit API capture and written only after staging succeeds. Generated Cargo output is excluded from this digest. It is an informational source identity, not a hermetic-build attestation or permission to skip Cargo. Source changes during compilation fail the build; run it again after editing stops.
 - `capture-openapi.ts` uses temporary data and authentication, fetches `/openapi.json`, and stops the process. Vision, audio, keyboard and clipboard capture are disabled. The pinned CLI can still request accessibility permissions for its UI recorder.
-- `generate-types.ts` verifies the snapshot revision and gives route aliases unique `method /path` operation IDs before generating types.
+- Fresh API captures record the binary’s source identity as well as the import baseline; the existing checked-in contract still records its original snapshot provenance.
+- `generate-types.ts` verifies the import baseline and gives route aliases unique `method /path` operation IDs before generating types.
 - `../../src/recorder/screenpipe/generated/openapi.json` and `../../src/recorder/screenpipe/generated/api.gen.ts` are checked in. Refresh them through the commands above; do not edit them by hand.
 
 Desktop pins TypeScript 5 as a development dependency for the generator's compiler API; the repository root keeps TypeScript 7. Ordinary desktop builds consume the checked-in types. Native compilation requires Cargo and the platform prerequisites of the pinned Screenpipe source; this pipeline builds for the current host, not cross-compilation or installer packaging.
 
-Upstream remains pinned to the final MIT core revision `892199f742e46d0c5d9e8c06687b35ca7c2b6547`, snapshot `96ef0e24147fc8895281f0ae3c549b480dbf605e`. Do not update beyond the approved MIT revision.
+The fork was imported from Recount snapshot `96ef0e24147fc8895281f0ae3c549b480dbf605e`, based on the final MIT core revision `892199f742e46d0c5d9e8c06687b35ca7c2b6547`. Independently develop native behavior in `native/screenpipe/` alongside Recount changes. Preserve its [license and provenance](../../../../native/screenpipe/UPSTREAM.md) and follow the [upstream import boundary](../../../../AGENTS.md#screenpipe-licensing-constraint). No remote Screenpipe checkout or snapshot-pin update is required for local fork development.
+
+`native/screenpipe/` is outside Bun's workspace globs and excluded from Recount's JavaScript formatting, linting, and ast-grep checks. It retains a separate Cargo workspace and lockfile. The full source snapshot is retained because native build scripts reference files outside the engine crate; removing upstream applications or assets requires separate build validation.
 
 ## Deferred simplification to review
 
 Consider removing the whole-API OpenAPI capture/type-generation pipeline. The current client uses generated types for three endpoint-name checks and one search-query annotation; a test also types its summary fixture from the snapshot. Small request objects and the existing handwritten response decoders may be sufficient for the pinned binary.
 
-This is a proposal, not an approved deletion. Review the loss of compile-time upstream contract checks before removing `capture-openapi.ts`, `generate-types.ts`, generated artifacts, API-generation commands, and `openapi-typescript`. The summary query schema in `src/recorder/screenpipe/schema.ts` is currently used only as a type and could be retired at the same time. Keep the pinned binary build, immutable revisions, licensing checks, and build stamp.
+This is a proposal, not an approved deletion. Review the loss of compile-time upstream contract checks before removing `capture-openapi.ts`, `generate-types.ts`, generated artifacts, API-generation commands, and `openapi-typescript`. The summary query schema in `src/recorder/screenpipe/schema.ts` is currently used only as a type and could be retired at the same time. Keep the local native build, licensing checks, source identity, and provenance.

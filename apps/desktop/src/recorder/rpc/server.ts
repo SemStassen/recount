@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 
-import { NodeHttpServer } from "@effect/platform-node";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { generateUUID } from "@recount/kernel";
 import { ByteSize, Effect, FileSystem, Layer, Path, Predicate } from "effect";
 import {

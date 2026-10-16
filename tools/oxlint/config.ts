@@ -30,6 +30,7 @@ export const lintConfig = {
     ".roo/**",
     ".windsurf/**",
     "tools/oxlint/anti-slop/**",
+    "native/screenpipe/**",
   ],
   options: { typeAware: true, typeCheck: true },
   jsPlugins: [
