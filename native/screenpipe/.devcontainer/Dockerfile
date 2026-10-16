@@ -43,14 +43,11 @@ RUN sudo apt-get update && sudo apt-get install -y \
     libbz2-dev \
     zlib1g-dev \
     libonig-dev \
-    libayatana-appindicator3-dev \
     libsamplerate-dev \
     libwebrtc-audio-processing-dev \
     libgtk-3-dev \
-    libwebkit2gtk-4.1-dev \
     librsvg2-dev \
     patchelf \
-    webkit2gtk-driver \
     xvfb \
     x11-utils \
     x11-xserver-utils \
@@ -70,8 +67,4 @@ RUN sudo apt-get update && sudo apt-get install -y \
 # Install Bun
 RUN curl -fsSL https://bun.sh/install | bash
 
-# Install Tauri Driver
-ENV PATH="${HOME}/.cargo/bin:${PATH}"
-RUN cargo install tauri-driver
-
-EXPOSE 3000 3030
+EXPOSE 3030

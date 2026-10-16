@@ -97,9 +97,49 @@ const build = Effect.gen(function* () {
     path.join(sourceDirectory, "target", profile, executableName),
     stagedExecutablePath
   );
+  const runtimeDlls: Array<string> = [];
+  let windowsRuntimeDirectory: string | undefined;
+
+  if (process.platform === "win32") {
+    if (process.arch !== "x64" && process.arch !== "arm64") {
+      return yield* Effect.die(
+        new Error(`Unsupported Windows collector architecture: ${process.arch}`)
+      );
+    }
+
+    windowsRuntimeDirectory = path.join(
+      sourceDirectory,
+      "target/native-deps",
+      `onnxruntime-win-${process.arch === "arm64" ? "arm64" : "x64"}-1.22.0`
+    );
+    const libraryDirectory = path.join(windowsRuntimeDirectory, "lib");
+    const entries = yield* fileSystem.readDirectory(libraryDirectory);
+
+    if (!entries.includes("onnxruntime.dll")) {
+      return yield* Effect.die(
+        new Error(`Missing Windows ONNX Runtime in ${libraryDirectory}`)
+      );
+    }
+
+    for (const filename of entries.filter((entry) => entry.endsWith(".dll"))) {
+      yield* fileSystem.copyFile(
+        path.join(libraryDirectory, filename),
+        path.join(stagingDirectory, filename)
+      );
+      runtimeDlls.push(filename);
+    }
+  }
+
   // Replace the pathname atomically so a running collector keeps its old inode.
   yield* fileSystem.remove(buildStampPath, { force: true });
   yield* fileSystem.rename(stagedExecutablePath, executablePath);
+
+  for (const filename of runtimeDlls) {
+    yield* fileSystem.rename(
+      path.join(stagingDirectory, filename),
+      path.join(path.dirname(executablePath), filename)
+    );
+  }
 
   const licensesDirectory = path.join(
     path.dirname(path.dirname(executablePath)),
@@ -113,6 +153,21 @@ const build = Effect.gen(function* () {
       path.join(sourceDirectory, filename),
       path.join(licensesDirectory, filename)
     );
+  }
+
+  if (windowsRuntimeDirectory !== undefined) {
+    const runtimeNoticesDirectory = path.join(licensesDirectory, "onnxruntime");
+
+    yield* fileSystem.makeDirectory(runtimeNoticesDirectory, {
+      recursive: true,
+    });
+
+    for (const filename of ["LICENSE", "ThirdPartyNotices.txt"]) {
+      yield* fileSystem.copyFile(
+        path.join(windowsRuntimeDirectory, filename),
+        path.join(runtimeNoticesDirectory, filename)
+      );
+    }
   }
 
   yield* fileSystem.writeFileString(buildStampPath, sourceStamp);

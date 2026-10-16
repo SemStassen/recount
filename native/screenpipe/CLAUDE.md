@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+Recount’s root and local `AGENTS.md` govern this fork. Use the parent monorepo’s native build guide for current tasks; this file retains historical engine guidance. The inherited Tauri application has been removed.
+
 screenpipe captures accessibility trees, with OCR as fallback and conversations, and index them for AI consumption locally
 
 it provides the context layer to allow the upcoming singularity to maximize civilization economic growth  
@@ -29,19 +31,8 @@ Use `#` for Python, `//` for Rust/TS/JS/Swift. Keep it as the first comment in t
 ## Testing
 - `cargo test` for Rust
 - `bun test` for JS/TS
-- **Tauri TypeScript bindings** (from `apps/screenpipe-app-tauri/`):
-  - `bun run bindings:check` — fail if `lib/utils/tauri.ts` drifted from Rust surface
-  - `bun run bindings:generate` — regenerate `lib/utils/tauri.ts` after adding or changing commands
-  - Commands need **both** `#[tauri::command]` and `#[specta::specta]`; without the latter the command is silently excluded from `tauri.ts`
-  - Commands are auto-collected via the `tauri-helper` crate
 - **Regression checklist**: `TESTING.md` — must-read before changing window management, tray/dock, monitors, audio, or Apple Intelligence. Lists every edge case that has caused regressions with commit references.
 - regularly check ci/cd which runs automated tests to verify if we broke something or not
-
-## macOS Dev Builds
-- Dev builds are signed with a developer certificate for consistent permissions
-- Config: `apps/screenpipe-app-tauri/src-tauri/tauri.conf.json` → `bundle.macOS.signingIdentity`
-- This ensures macOS TCC recognizes the app across rebuilds (permissions persist)
-- Other devs without the cert will see permission issues - onboarding has "continue anyway" button after 5s
 
 ## git usage
 - make sure to understand there is always bunch of other agents working on the same codebase in parallel, never delete local code or use git reset or such

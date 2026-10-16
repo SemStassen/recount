@@ -10,7 +10,6 @@
  *   bun packages/e2e/src/runner.ts                    # run all suites
  *   bun packages/e2e/src/runner.ts --suite api        # API tests only
  *   bun packages/e2e/src/runner.ts --suite cli        # CLI tests only
- *   bun packages/e2e/src/runner.ts --suite app        # App UI tests (WebDriver)
  *   bun packages/e2e/src/runner.ts --base-url http://localhost:3030
  *   bun packages/e2e/src/runner.ts --binary ./target/release/screenpipe
  *
@@ -31,6 +30,9 @@ function getFlag(flag: string): string | undefined {
 }
 
 const suite = getFlag("--suite") ?? "all";
+if (!["all", "api", "cli"].includes(suite)) {
+  throw new Error(`Unknown suite: ${suite}. Expected all, api, or cli.`);
+}
 const baseUrl =
   getFlag("--base-url") ??
   process.env.SCREENPIPE_BASE_URL ??
@@ -83,17 +85,6 @@ if (suite === "cli" || suite === "all") {
   console.log("");
 }
 
-if (suite === "app") {
-  console.log("── App UI tests ──\n");
-  console.log(
-    "  App UI tests use WebdriverIO. Run from the app directory:"
-  );
-  console.log(
-    "  cd apps/screenpipe-app-tauri && bun run test:e2e\n"
-  );
-  // Could shell out to `bun run test:e2e` in the app dir here,
-  // but it requires the app built with --features e2e
-}
 
 console.log(`total: ${totalPassed} passed, ${totalFailed} failed`);
 process.exit(totalFailed > 0 ? 1 : 0);

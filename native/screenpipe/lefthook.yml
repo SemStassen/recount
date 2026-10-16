@@ -30,15 +30,3 @@ pre-commit:
         for c in $crates; do
           cargo clippy -p "screenpipe-$c" --all-targets -- -W clippy::all
         done
-
-    biome:
-      glob: "apps/screenpipe-app-tauri/**/*.{ts,tsx,js,jsx}"
-      run: bunx --bun @biomejs/biome check --no-errors-on-unmatched {staged_files}
-
-    typecheck:
-      # No way to typecheck only staged files reliably with project references —
-      # tsc --noEmit on the whole project is fast enough (~5s) once the build
-      # incremental cache is warm.
-      glob: "apps/screenpipe-app-tauri/**/*.{ts,tsx}"
-      root: "apps/screenpipe-app-tauri"
-      run: bunx tsc --noEmit

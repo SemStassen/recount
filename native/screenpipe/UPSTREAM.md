@@ -13,3 +13,9 @@ This fork intentionally excludes upstream's `ee/` directory, which is not covere
 Recount imported this source under `native/screenpipe/` from its own fork, https://github.com/SemStassen/recount-screenpipe, at snapshot `96ef0e24147fc8895281f0ae3c549b480dbf605e`. Native source changes are now tracked in the Recount monorepo. The snapshot identifies the import baseline, not a limit on independently developed changes. No later official Screenpipe code was imported.
 
 The import preserves the snapshot’s Git blobs, including historical Git LFS pointer files for some models, media, and test fixtures. Those external LFS payloads were not imported. The inherited LFS filters are disabled so a normal checkout does not attempt to download absent objects from Recount’s remote. The collector build and scoped event tests do not require hydrating these pointers; workflows that use those assets must first supply separately reviewed payloads matching their recorded SHA-256 identities.
+
+## Recount recorder scope
+
+Recount removed the inherited Tauri desktop application and its app-specific frontend checks, release automation, and development tooling. Capture, extraction, labelling/enrichment, local storage, and query implementations remain in the native crates. This is an independently developed fork change after the import, not an upstream synchronization.
+
+The Windows audio build now caches the same pinned Microsoft ONNX Runtime 1.22.0 under `target/native-deps/`, independently of any UI application directory. Recount’s collector build stages the runtime DLLs and its license/third-party notices alongside the collector distribution.

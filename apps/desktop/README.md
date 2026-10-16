@@ -1,5 +1,7 @@
 # Recount Desktop
 
+macOS is the primary desktop target for now. Windows is a secondary target: its native build paths are retained, but the collector has not been built or run on Windows during this integration. The Windows ONNX Runtime installer and artifact staging were checked with local fixtures on macOS; those checks do not establish Windows platform support.
+
 Read [ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md) for the accepted lifetime and local-ownership decision. This guide maps its current implementation and outstanding distribution work. Shared domain execution follows [the architecture guide](../../docs/architecture.md); the desktop recorder is separate from the deferred client command runtime.
 
 One package contains two independently running Electron runtimes. [src/main.ts](src/main.ts) selects application mode by default or recorder mode with `--recorder`/macOS login launch. [startApplication](src/application/start.ts) starts the interactive runtime; [loadRecorder](src/load-recorder.ts) registers early listeners, loads the recorder bundle, and calls [startRecorder](src/recorder/start.ts). Importing an entry point alone does not start it.
