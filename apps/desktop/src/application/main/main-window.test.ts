@@ -1,4 +1,4 @@
-import { NodePath } from "@effect/platform-node";
+import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import type { WebContents } from "electron";

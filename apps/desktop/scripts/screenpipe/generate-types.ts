@@ -1,9 +1,10 @@
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path } from "effect";
 import type { OpenAPI3 } from "openapi-typescript";
 import openapiTS, { astToString } from "openapi-typescript";
 
-import { snapshotRevision, screenpipePaths } from "./config.ts";
+import { screenpipePaths } from "./config.ts";
 
 const generateTypes = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -17,14 +18,6 @@ const generateTypes = Effect.gen(function* () {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: This build script trusts our captured OpenAPI snapshot; openapi-typescript handles OpenAPI processing.
       JSON.parse(contentsJson) as OpenAPI3
   );
-
-  if (spec["x-recount-screenpipe-snapshot-revision"] !== snapshotRevision) {
-    return yield* Effect.die(
-      new Error(
-        "OpenAPI snapshot is stale. Run the refresh-screenpipe-api command first."
-      )
-    );
-  }
 
   // Upstream route aliases share operation IDs. Use unique method/path IDs.
   const paths = { ...spec.paths };

@@ -1,9 +1,15 @@
+import { fileURLToPath } from "node:url";
+
 import { Effect, Path } from "effect";
 
-/** Final MIT-licensed upstream core and its immutable Recount snapshot. */
+import { sourceIdentity } from "./source-identity.ts";
+
+/** Immutable MIT provenance boundary; builds use desktop-owned local source. */
 export const upstreamRevision = "892199f742e46d0c5d9e8c06687b35ca7c2b6547";
 
-export const snapshotRevision = "96ef0e24147fc8895281f0ae3c549b480dbf605e";
+export const sourceDirectory = fileURLToPath(
+  new URL("../../native/screenpipe/", import.meta.url)
+);
 
 export const executableName =
   process.platform === "win32" ? "screenpipe.exe" : "screenpipe";
@@ -30,4 +36,11 @@ export const screenpipePaths = Effect.gen(function* () {
   };
 });
 
-export const buildStamp = `${snapshotRevision} ${process.platform} ${process.arch}\n`;
+/** Informational source identity, not a substitute for Cargo freshness checks. */
+export const buildStamp = (profile: "release" | "release-dev") =>
+  Effect.tryPromise(async () => await sourceIdentity(sourceDirectory)).pipe(
+    Effect.map(
+      (identity) =>
+        `${identity} ${process.platform} ${process.arch} ${profile}\n`
+    )
+  );

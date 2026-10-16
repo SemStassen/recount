@@ -34,6 +34,7 @@ interface RecorderState {
 }
 
 interface RecorderShape {
+  readonly start: Effect.Effect<void, RecorderError>;
   readonly getRecordedActivityEvidence: (
     query: RecordedActivityEvidenceQuery
   ) => Effect.Effect<
@@ -56,6 +57,11 @@ interface RecorderShape {
   ) => Effect.Effect<void, RecorderError>;
   readonly shutdown: Effect.Effect<void>;
 }
+
+// Intentional cancellation is a completed startup attempt, not a failure
+// of the caller or recorder runtime. Actual failures update state in the owner.
+const awaitStartup = (fiber: Fiber.Fiber<void> | null) =>
+  fiber === null ? Effect.void : Fiber.await(fiber).pipe(Effect.asVoid);
 
 const makeRecorder = <E>(options: RecorderOptions<E>) =>
   Effect.gen(function* () {
@@ -97,7 +103,10 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
       historyAvailability: historyAvailability(),
     });
 
+    let isStarted = false;
+
     const canCapture = () =>
+      isStarted &&
       !state.shuttingDown &&
       !state.sleeping &&
       !state.locked &&
@@ -110,6 +119,9 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
     const collector = yield* acquireCollector({
       acquireSession: options.acquireSession,
       serialize: (operation) => lock.withPermit(operation),
+      onReady: Effect.sync(() => {
+        state.screenpipeState = "running";
+      }),
       onExit: Effect.suspend(() => {
         if (state.shuttingDown) {
           return Effect.void;
@@ -130,12 +142,6 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
       state.screenpipeState = "stopped";
       yield* collector.stop;
     }).pipe(Effect.uninterruptible);
-
-    const startCollector = Effect.gen(function* () {
-      state.screenpipeState = "starting";
-      yield* collector.start;
-      state.screenpipeState = "running";
-    });
 
     // An unexpected exit marks capture failed. Recovery waits, rechecks eligibility,
     // and reconciles capture under the same lock as enable/disable and power changes.
@@ -166,6 +172,7 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
             })
           )
         ),
+        Effect.interruptible,
         Effect.forkIn(owner),
         Effect.tap((fiber) =>
           Effect.sync(() => {
@@ -180,56 +187,53 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
       if (!canCapture()) {
         yield* stopCollector;
       } else if (state.screenpipeState === "stopped") {
-        yield* startCollector.pipe(
-          Effect.catchCause((cause) =>
-            Effect.sync(() => {
-              state.screenpipeState = "failed";
-            }).pipe(
-              Effect.andThen(
-                Effect.logError("[recorder] failed to start Screenpipe.", cause)
-              ),
-              Effect.andThen(scheduleRecovery)
-            )
-          )
-        );
+        state.screenpipeState = "starting";
+
+        return yield* collector.start;
       }
+
+      return null;
     });
 
     const getCaptureStatus = lock.withPermit(Effect.sync(status));
 
     const setCaptureEnabled = (isEnabled: boolean) =>
-      lock.withPermit(
+      lock
+        .withPermit(
+          Effect.gen(function* () {
+            yield* ensureOpen;
+
+            // Disable takes effect even if saving fails. Enable must be saved first.
+            if (!isEnabled) {
+              state.captureEnabled = isEnabled;
+              yield* stopCollector;
+            }
+
+            yield* storage.save({ captureEnabled: isEnabled });
+            state.captureEnabled = isEnabled;
+            state.recoveryAttempts = 0;
+
+            return yield* reconcileCapture;
+          })
+        )
+        .pipe(Effect.flatMap(awaitStartup), Effect.andThen(getCaptureStatus));
+
+    const retryCapture = lock
+      .withPermit(
         Effect.gen(function* () {
           yield* ensureOpen;
+          state.recoveryAttempts = 0;
 
-          // Disable takes effect even if saving fails. Enable must be saved first.
-          if (!isEnabled) {
-            state.captureEnabled = isEnabled;
-            yield* stopCollector;
+          if (state.captureEnabled && state.screenpipeState === "failed") {
+            state.screenpipeState = "stopped";
+
+            return yield* reconcileCapture;
           }
 
-          yield* storage.save({ captureEnabled: isEnabled });
-          state.captureEnabled = isEnabled;
-          state.recoveryAttempts = 0;
-          yield* reconcileCapture;
-
-          return status();
+          return null;
         })
-      );
-
-    const retryCapture = lock.withPermit(
-      Effect.gen(function* () {
-        yield* ensureOpen;
-        state.recoveryAttempts = 0;
-
-        if (state.captureEnabled && state.screenpipeState === "failed") {
-          state.screenpipeState = "stopped";
-          yield* reconcileCapture;
-        }
-
-        return status();
-      })
-    );
+      )
+      .pipe(Effect.flatMap(awaitStartup), Effect.andThen(getCaptureStatus));
 
     const queryHistory = <A, QueryError, AcquisitionError>(
       fork: Effect.Effect<Fiber.Fiber<A, QueryError>, AcquisitionError>
@@ -302,34 +306,49 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
     );
 
     const handlePowerEvent: RecorderShape["handlePowerEvent"] = (event) =>
-      lock.withPermit(
-        Effect.gen(function* () {
-          yield* ensureOpen;
+      lock
+        .withPermit(
+          Effect.gen(function* () {
+            yield* ensureOpen;
 
-          if (event === "suspend") {
-            state.sleeping = true;
-          }
+            if (event === "suspend") {
+              state.sleeping = true;
+            }
 
-          if (event === "resume") {
-            state.sleeping = false;
-          }
+            if (event === "resume") {
+              state.sleeping = false;
+            }
 
-          if (event === "lock-screen") {
-            state.locked = true;
-          }
+            if (event === "lock-screen") {
+              state.locked = true;
+            }
 
-          if (event === "unlock-screen") {
-            state.locked = false;
-          }
+            if (event === "unlock-screen") {
+              state.locked = false;
+            }
 
-          yield* reconcileCapture;
-        })
-      );
+            return yield* reconcileCapture;
+          })
+        )
+        .pipe(Effect.flatMap(awaitStartup));
+
+    const start = yield* Effect.cached(
+      lock
+        .withPermit(
+          Effect.gen(function* () {
+            yield* ensureOpen;
+            isStarted = true;
+
+            return yield* reconcileCapture;
+          })
+        )
+        .pipe(Effect.flatMap(awaitStartup))
+    );
 
     yield* Effect.addFinalizer(() => shutdown);
-    yield* lock.withPermit(reconcileCapture);
 
     return {
+      start,
       handlePowerEvent,
       getCaptureStatus,
       setCaptureEnabled,

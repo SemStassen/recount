@@ -8,6 +8,11 @@ export default defineConfig(
     base: "./",
     build: { outDir: "dist/renderer" },
     test: {
+      include: [
+        "src/**/*.test.ts",
+        "tests/**/*.test.ts",
+        "scripts/**/*.test.ts",
+      ],
       // Bun creates a separate peer context for desktop's TypeScript 5 tooling.
       // Inline adapters so Vitest resolves their imports to the active runner.
       server: { deps: { inline: ["@effect/vitest", "vite-plus"] } },

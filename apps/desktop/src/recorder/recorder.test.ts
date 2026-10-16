@@ -29,6 +29,7 @@ interface HarnessOptions {
     ScreenpipeError,
     Scope.Scope
   >;
+  readonly start?: boolean;
   readonly recoveryAttempts?: number;
   readonly recoveryDelay?: number;
 }
@@ -75,6 +76,10 @@ const makeHarness = async (
       Effect.provideService(Scope.Scope, scope)
     )
   );
+
+  if (options.start !== false) {
+    await Effect.runPromise(capture.start);
+  }
 
   return {
     capture,
@@ -276,6 +281,7 @@ describe("capture recovery", () => {
 
     return Effect.gen(function* () {
       const capture = yield* Recorder;
+      yield* capture.start;
       expect(starts).toBe(1);
       yield* TestClock.adjust("1 second");
       expect(starts).toBe(2);
@@ -292,6 +298,55 @@ describe("capture recovery", () => {
       });
     }).pipe(Effect.provide(recorderLayer));
   });
+});
+
+describe("pending capture startup", () => {
+  it.each(["lock-screen", "disable", "shutdown"] as const)(
+    "%s cancels acquisition without waiting for readiness",
+    async (action) => {
+      const entered = Deferred.makeUnsafe<boolean>();
+
+      const harness = await makeHarness(
+        { captureEnabled: true },
+        {
+          start: false,
+          acquireSession: Deferred.succeed(entered, true).pipe(
+            Effect.andThen(Effect.never)
+          ),
+        }
+      );
+
+      try {
+        expect(harness.starts()).toBe(0);
+        const startup = Effect.runFork(harness.capture.start);
+        await Effect.runPromise(Deferred.await(entered));
+
+        const startingStatus = await Effect.runPromise(
+          harness.capture.getCaptureStatus
+        );
+
+        expect(startingStatus.captureState).toBe("starting");
+
+        const actions = {
+          disable: harness.capture.setCaptureEnabled(false),
+          shutdown: harness.capture.shutdown,
+          "lock-screen": harness.capture.handlePowerEvent("lock-screen"),
+        };
+
+        await Effect.runPromise(actions[action]);
+        await Effect.runPromise(Fiber.join(startup));
+        expect(harness.stops()).toBe(1);
+
+        const stoppedStatus = await Effect.runPromise(
+          harness.capture.getCaptureStatus
+        );
+
+        expect(stoppedStatus.captureState).toBe("stopped");
+      } finally {
+        await harness.close();
+      }
+    }
+  );
 });
 
 describe("local capture power events", () => {

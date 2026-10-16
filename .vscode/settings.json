@@ -18,5 +18,24 @@
   "editor.formatOnSaveMode": "file",
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
+  },
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer"
+  },
+  "[swift]": {
+    "editor.defaultFormatter": "swiftlang.swift-vscode"
+  },
+  "rust-analyzer.linkedProjects": ["apps/desktop/native/screenpipe/Cargo.toml"],
+  "rust-analyzer.cargo.allTargets": false,
+  "rust-analyzer.cargo.targetDir": true,
+  "rust-analyzer.cargo.extraEnv": {
+    "CARGO_BUILD_JOBS": "1"
+  },
+  "rust-analyzer.check.workspace": false,
+  "files.watcherExclude": {
+    "**/target/**": true
+  },
+  "search.exclude": {
+    "**/target/**": true
   }
 }

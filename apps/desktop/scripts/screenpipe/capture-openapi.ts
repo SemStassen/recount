@@ -1,8 +1,6 @@
-import {
-  NodeRuntime,
-  NodeServices,
-  NodeSocketServer,
-} from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { generateUUID } from "@recount/kernel";
 import {
   Effect,
@@ -16,7 +14,7 @@ import {
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcess } from "effect/process";
 
-import { buildStamp, screenpipePaths, snapshotRevision } from "./config.ts";
+import { buildStamp, screenpipePaths, upstreamRevision } from "./config.ts";
 
 const reservePort = Effect.scoped(
   Effect.gen(function* () {
@@ -39,7 +37,7 @@ const captureOpenapi = Effect.gen(function* () {
   const { executablePath, buildStampPath, specPath } = yield* screenpipePaths;
   const stamp = yield* fileSystem.readFileString(buildStampPath);
 
-  if (stamp !== buildStamp) {
+  if (stamp !== (yield* buildStamp("release"))) {
     return yield* Effect.die(
       new Error("Screenpipe build is stale. Run the build command first.")
     );
@@ -108,7 +106,8 @@ const captureOpenapi = Effect.gen(function* () {
     `${JSON.stringify(
       {
         ...spec,
-        "x-recount-screenpipe-snapshot-revision": snapshotRevision,
+        "x-recount-screenpipe-upstream-revision": upstreamRevision,
+        "x-recount-screenpipe-source": stamp.trim(),
       },
       null,
       2
