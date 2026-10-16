@@ -1,13 +1,13 @@
 // A headless process harness; production singleton and OS integration belong to Electron.
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, Context, Deferred, Effect, Layer, Path } from "effect";
+import { NodeServices } from "@effect/platform-node";
+import { Context, Config, Deferred, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
 import { Recorder } from "../../../src/recorder/recorder.ts";
 import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
 import { RecorderServerLayer } from "../../../src/recorder/rpc/server.ts";
-import { acquireScreenpipeSession } from "../../../src/recorder/screenpipe/session.ts";
+import { collectorSessionSourceScreenpipeLayer } from "../../../src/recorder/screenpipe/session.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
@@ -37,20 +37,27 @@ await Effect.runPromise(
 
     const path = yield* Path.Path;
 
-    const recorderLayer = Recorder.layer({
-      acquireSession: acquireScreenpipeSession({
-        executablePath,
-        dataDirectory: path.join(dataDirectory, "screenpipe"),
-      }).pipe(Effect.provide(dependencies)),
-    }).pipe(Layer.provide(RecorderPreferenceStore.layer(dataDirectory)));
-
-    yield* RecorderServerLayer(dataDirectory).pipe(
-      Layer.provide(RecorderRpcHandlersLayer),
-      Layer.provideMerge(recorderLayer),
-      Layer.build,
-      Effect.flatMap((context) => Context.get(context, Recorder).start)
+    const recorderLayer = Recorder.layer().pipe(
+      Layer.provide(
+        collectorSessionSourceScreenpipeLayer(
+          {
+            executablePath,
+            dataDirectory: path.join(dataDirectory, "screenpipe"),
+          },
+          () => Effect.void
+        )
+      ),
+      Layer.provide(RecorderPreferenceStore.layer(dataDirectory))
     );
 
-    yield* Deferred.await(stopping);
+    const context = yield* RecorderServerLayer(dataDirectory).pipe(
+      Layer.provide(RecorderRpcHandlersLayer),
+      Layer.provideMerge(recorderLayer),
+      Layer.build
+    );
+
+    yield* Context.get(context, Recorder).run.pipe(
+      Effect.raceFirst(Deferred.await(stopping))
+    );
   }).pipe(Effect.scoped, Effect.provide(dependencies))
 );

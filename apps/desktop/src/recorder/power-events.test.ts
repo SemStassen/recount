@@ -14,7 +14,7 @@ vi.mock(import("electron"), async (importOriginal) => {
     ...electron,
     // oxlint-disable-next-line unicorn/prefer-event-target -- Electron exposes an EventEmitter.
     powerMonitor: Object.assign(new EventEmitter(), electron.powerMonitor, {
-      getSystemIdleState: () => "active",
+      getSystemIdleState: () => "locked",
     }),
   };
 });
@@ -50,7 +50,7 @@ it.live("forwards power events and releases listeners", () =>
 
         yield* Effect.tryPromise(async () => {
           await vi.waitFor(() => {
-            expect(events).toStrictEqual(["unlock-screen", ...names]);
+            expect(events).toStrictEqual(["lock-screen", ...names]);
           });
         });
       })

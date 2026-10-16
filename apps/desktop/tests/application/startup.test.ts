@@ -41,6 +41,7 @@ vi.mock("../../src/application/main/composition.ts", async () => {
     ApplicationLayer: FxLayer.succeed(MainWindow, {
       openOrFocus: Fx.void,
       isTrustedSender: () => false,
+      withRenderer: (operation) => operation,
     }),
   };
 });

@@ -1,12 +1,21 @@
 import type { Schema } from "effect";
-import { Effect, FiberSet, Layer, Record } from "effect";
+import { Data, Effect, FiberSet, Layer, Record } from "effect";
 
 import { RecorderConnection } from "../../shared/recorder-connection/client.ts";
 import type { ApplicationIpcOperation } from "../bridge/application-bridge.ts";
+import {
+  createRecordedActivityIpcHandlers,
+  createWorkSuggestionIpcHandlers,
+} from "./ipc-handlers.ts";
+import type { ApplicationIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
-import { createRecordedActivityIpcHandlers } from "./recorded-activity/handlers.ts";
-import { createWorkSuggestionIpcHandlers } from "./work-suggestions/handlers.ts";
 import { WorkSuggestionHost } from "./work-suggestions/host.ts";
+
+class ApplicationIpcError extends Data.TaggedError(
+  "desktop/ApplicationIpcError"
+) {
+  override readonly message = "Application request failed.";
+}
 
 interface InvokeEvent {
   readonly sender: {
@@ -38,13 +47,13 @@ export const ApplicationIpcLayer = (registration: IpcRegistration) =>
       const handlers = {
         ...createRecordedActivityIpcHandlers(recorder),
         ...createWorkSuggestionIpcHandlers(suggestions),
-      };
+      } satisfies Record<
+        ApplicationIpcOperation["channel"],
+        ApplicationIpcHandler
+      >;
 
-      const register = <Channel extends ApplicationIpcOperation["channel"]>(
-        channel: Channel,
-        handler: (typeof handlers)[Channel]
-      ) =>
-        Effect.acquireRelease(
+      for (const [channel, handler] of Record.toEntries(handlers)) {
+        yield* Effect.acquireRelease(
           Effect.sync(() => {
             registration.handle(channel, async (event, ...args) => {
               if (!window.isTrustedSender(event.sender.id)) {
@@ -53,7 +62,20 @@ export const ApplicationIpcLayer = (registration: IpcRegistration) =>
                 );
               }
 
-              return await run(handler(...args));
+              const operation = handler.handle(...args);
+
+              return await run(
+                (handler.lifetime === "application"
+                  ? operation
+                  : window.withRenderer(operation)
+                ).pipe(
+                  Effect.catchDefect((cause) =>
+                    Effect.logError("[application] IPC defect.", cause).pipe(
+                      Effect.andThen(Effect.fail(new ApplicationIpcError()))
+                    )
+                  )
+                )
+              );
             });
           }),
           () =>
@@ -61,9 +83,6 @@ export const ApplicationIpcLayer = (registration: IpcRegistration) =>
               registration.removeHandler(channel);
             })
         );
-
-      for (const channel of Record.keys(handlers)) {
-        yield* register(channel, handlers[channel]);
       }
     })
   );

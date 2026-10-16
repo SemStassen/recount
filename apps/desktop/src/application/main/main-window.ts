@@ -7,10 +7,16 @@ import {
   Layer,
   Path,
   Semaphore,
+  Scope,
 } from "effect";
 import type { UnknownError } from "effect/Cause";
 import { app, BrowserWindow, shell } from "electron";
 
+import {
+  bundledRendererOrigin,
+  mountBundledRenderer,
+} from "./bundled-renderer.ts";
+import { acquireRendererRequestOwner } from "./renderer-request-owner.ts";
 import { safeExternalUrl } from "./window-security.ts";
 
 const openExternal = (url: string) =>
@@ -24,6 +30,9 @@ const openExternal = (url: string) =>
 
 interface MainWindowShape {
   readonly openOrFocus: Effect.Effect<void, UnknownError>;
+  readonly withRenderer: <A, E>(
+    operation: Effect.Effect<A, E>
+  ) => Effect.Effect<A, E>;
   readonly isTrustedSender: (id: number) => boolean;
 }
 
@@ -45,6 +54,8 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
       const developmentOrigin = developmentUrl?.origin;
 
       const run = yield* FiberSet.makeRuntime();
+      const requests = yield* acquireRendererRequestOwner;
+      const owner = yield* Effect.scope;
       const windowLock = yield* Semaphore.make(1);
 
       const launchExternal = (target: string) => {
@@ -56,6 +67,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
       };
 
       let mainWindow: BrowserWindow | undefined;
+      let hasMountedRenderer = false;
 
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
@@ -66,6 +78,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
       );
 
       return {
+        withRenderer: requests.run,
         openOrFocus: windowLock.withPermit(
           Effect.gen(function* () {
             if (mainWindow !== undefined && !mainWindow.isDestroyed()) {
@@ -79,6 +92,14 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
               return;
             }
 
+            if (app.isPackaged && !hasMountedRenderer) {
+              yield* mountBundledRenderer.pipe(
+                Effect.provideService(Scope.Scope, owner),
+                Effect.provideService(Path.Path, path)
+              );
+              hasMountedRenderer = true;
+            }
+
             const window = new BrowserWindow({
               width: 800,
               height: 600,
@@ -86,7 +107,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
                 contextIsolation: true,
                 nodeIntegration: false,
                 sandbox: true,
-                preload: path.join(import.meta.dirname, "preload.mjs"),
+                preload: path.join(import.meta.dirname, "preload.cjs"),
               },
             });
 
@@ -99,6 +120,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
             });
 
             const { webContents } = window;
+            requests.attach(webContents);
 
             webContents.session.setPermissionRequestHandler(
               (_contents, _permission, callback) => {
@@ -114,10 +136,14 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
             });
 
             webContents.on("will-navigate", (event, url) => {
-              // Keep Vite reloads inside the application window.
+              const applicationOrigin = app.isPackaged
+                ? bundledRendererOrigin
+                : developmentOrigin;
+
+              // Keep bundled routes and Vite reloads inside the application window.
               if (
-                developmentOrigin !== undefined &&
-                URL.parse(url)?.origin === developmentOrigin
+                applicationOrigin !== undefined &&
+                URL.parse(url)?.origin === applicationOrigin
               ) {
                 return;
               }
@@ -130,6 +156,12 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
               // Vite supplies a dev-server URL for live reload; built apps load the bundled HTML.
               if (developmentUrl !== null) {
                 await window.loadURL(developmentUrl.href);
+
+                return;
+              }
+
+              if (app.isPackaged) {
+                await window.loadURL(bundledRendererOrigin);
 
                 return;
               }

@@ -1,3 +1,5 @@
+import { EventEmitter } from "node:events";
+
 import { assert, describe, expect, it } from "@effect/vitest";
 import {
   RecordedActivityFailedError,
@@ -16,6 +18,8 @@ import { vi } from "vite-plus/test";
 
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
 import { ApplicationIpcLayer } from "../../src/application/main/register-ipc.ts";
+import { acquireRendererRequestOwner } from "../../src/application/main/renderer-request-owner.ts";
+import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/host.ts";
 import { RecorderTransportError } from "../../src/shared/recorder-connection/client.ts";
 import type { RecorderConnectionShape } from "../../src/shared/recorder-connection/client.ts";
 import {
@@ -278,6 +282,12 @@ describe("desktop IPC", () => {
       );
 
       expect(statusFailure).toBeInstanceOf(RecordedActivityFailedError);
+      recorder.getCaptureStatus.mockReturnValueOnce(
+        Effect.die(new Error("Private native adapter diagnostics"))
+      );
+      await expect(status(trusted)).rejects.toThrow(
+        "Application request failed."
+      );
     } finally {
       await Effect.runPromise(Scope.close(scope, Exit.void));
     }
@@ -291,3 +301,115 @@ describe("desktop IPC", () => {
     );
   });
 });
+
+it.effect(
+  "replaces document-owned generation after cleanup while preserving accepted capture mutations",
+  () =>
+    Effect.gen(function* () {
+      const requests = yield* acquireRendererRequestOwner;
+      // oxlint-disable-next-line unicorn/prefer-event-target -- Electron WebContents uses Node events.
+      const document = new EventEmitter();
+      requests.attach(document);
+      const entered = yield* Deferred.make<boolean>();
+      const mutationEntered = yield* Deferred.make<boolean>();
+      const save = yield* Deferred.make<boolean>();
+      let hasCleanedUp = false;
+      let generations = 0;
+
+      const host = yield* WorkSuggestionHost.make({
+        generate: (request) =>
+          Effect.suspend(() => {
+            generations += 1;
+
+            return generations === 1
+              ? Deferred.succeed(entered, true).pipe(
+                  Effect.andThen(Effect.never),
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      hasCleanedUp = true;
+                    })
+                  )
+                )
+              : Effect.succeed({
+                  runId: request.runId,
+                  start: request.start,
+                  end: request.end,
+                  suggestions: [],
+                  gaps: [],
+                  observationCount: 0,
+                });
+          }),
+      });
+
+      const registration = makeRegistration();
+      yield* Layer.build(
+        ApplicationIpcLayer(registration).pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              mainWindowStubLayer({
+                isTrustedSender: (id) => id === 1,
+                withRenderer: requests.run,
+              }),
+              Layer.succeed(WorkSuggestionHost, host),
+              RecorderConnectionSpy.layer({
+                setCaptureEnabled: () =>
+                  Deferred.succeed(mutationEntered, true).pipe(
+                    Effect.andThen(Deferred.await(save)),
+                    Effect.as(disabledStatus)
+                  ),
+              })
+            )
+          )
+        )
+      );
+
+      const generate = registration.handle.mock.calls.find(
+        ([channel]) => channel === "workSuggestions:generate"
+      )?.[1];
+
+      const mutate = registration.handle.mock.calls.find(
+        ([channel]) => channel === "recordedActivity:setCaptureEnabled"
+      )?.[1];
+
+      assert.ok(generate);
+      assert.ok(mutate);
+
+      const request = {
+        runId: "old",
+        start: 1,
+        end: 2,
+        projects: [],
+        activities: [],
+      };
+
+      const abandoned = generate({ sender: { id: 1 } }, request).then(
+        () => false,
+        () => true
+      );
+
+      const mutation = mutate({ sender: { id: 1 } }, { enabled: false });
+      yield* Deferred.await(entered);
+      yield* Deferred.await(mutationEntered);
+      document.emit("did-navigate");
+
+      const replacement = yield* Effect.promise(
+        async () =>
+          await generate({ sender: { id: 1 } }, { ...request, runId: "new" })
+      );
+
+      expect(hasCleanedUp).toBe(true);
+      expect(yield* Effect.promise(async () => await abandoned)).toBe(true);
+
+      const result =
+        yield* applicationIpc.workSuggestions.generate.decode(replacement);
+
+      expect(result.runId).toBe("new");
+      document.emit("destroyed");
+      expect(document.eventNames()).toHaveLength(0);
+      yield* Deferred.succeed(save, true);
+      const saved = yield* Effect.promise(async () => await mutation);
+      expect(
+        yield* recordedActivityIpc.setCaptureEnabled.decode(saved)
+      ).toStrictEqual(disabledStatus);
+    })
+);

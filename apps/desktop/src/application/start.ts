@@ -1,13 +1,18 @@
 import { Effect, FiberSet } from "effect";
+import type { ChildProcessSpawner } from "effect/process";
 import { app, Menu } from "electron";
 
-import { isApplicationQuitRequested } from "../shared/application-process.ts";
+import {
+  isApplicationQuitRequested,
+  launchRecorder,
+} from "../shared/application-process.ts";
 import { ApplicationLayer } from "./main/composition.ts";
 import { applicationLifecycle } from "./main/lifecycle.ts";
 
 export const startApplication = Effect.fn("desktop/startApplication")(
   function* () {
-    const run = yield* FiberSet.makeRuntime();
+    const run =
+      yield* FiberSet.makeRuntime<ChildProcessSpawner.ChildProcessSpawner>();
 
     const ready = () => {
       run(
@@ -36,6 +41,7 @@ export const startApplication = Effect.fn("desktop/startApplication")(
             ])
           );
         }).pipe(
+          Effect.andThen(app.isPackaged ? launchRecorder : Effect.void),
           Effect.catchCause((cause) =>
             Effect.logError("[application] menu setup failed.", cause)
           )

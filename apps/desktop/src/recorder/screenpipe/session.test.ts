@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { Cause, Deferred, Effect, Fiber, Layer, Path } from "effect";
+import { Config, Deferred, Effect, Fiber, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock } from "effect/testing";
@@ -38,6 +38,12 @@ const makeSessionHarness = (
         }
 
         expect(command.command).toBe(process.execPath);
+        expect(command.options.env?.PATH).toBe(
+          yield* Config.String("PATH").pipe(Effect.orDie)
+        );
+        expect(command.options.env?.SCREENPIPE_DATA_DIR).toBe(
+          "/test/screenpipe"
+        );
         const port = command.args.at(2);
         expect(port).toBeDefined();
         expect(Number(port)).toBeGreaterThan(0);
@@ -162,7 +168,7 @@ describe("Screenpipe session", () => {
         Effect.flip
       );
 
-      expect(timeoutError).toBeInstanceOf(Cause.TimeoutError);
+      expect(timeoutError).toMatchObject({ reason: "readinessTimeout" });
       expect(yield* child.isRunning).toBe(false);
     }).pipe(Effect.provide(dependencies))
   );
