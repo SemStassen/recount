@@ -21,7 +21,16 @@
     "check-screenpipe-integration": "bun scripts/screenpipe/check-integration.ts",
     "package:macos": "bun scripts/package-macos.ts check && vp run stage-ffmpeg && vp run build && vp run build-screenpipe && vp run build-work-classifier && bun scripts/package-macos.ts",
     "smoke:packaged": "node scripts/smoke-packaged.ts",
-    "stage-ffmpeg": "bun scripts/screenpipe/stage-ffmpeg.ts"
+    "stage-ffmpeg": "bun scripts/screenpipe/stage-ffmpeg.ts",
+    "native:check:rust": "bun scripts/screenpipe/verify.ts check",
+    "native:lint:rust": "bun scripts/screenpipe/verify.ts lint",
+    "native:test:events": "bun scripts/screenpipe/verify.ts test",
+    "native:check:swift": "vp run check-work-classifier",
+    "native:check": "vp run native:check:rust && vp run native:check:swift",
+    "native:build:dev": "vp run build-screenpipe:dev && vp run build-work-classifier",
+    "native:build:release": "vp run build-screenpipe && vp run build-work-classifier",
+    "ready:native": "vp run native:check && vp run native:lint:rust && vp run native:test:events && vp run native:build:release && vp run native:check:integration",
+    "native:check:integration": "vp run check-screenpipe-integration"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:effect",

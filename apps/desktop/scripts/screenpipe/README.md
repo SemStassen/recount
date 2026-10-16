@@ -11,9 +11,11 @@ The desktop pipeline exposes these commands:
 
 Run the development binary build before desktop development and after native changes. Both profiles stage the binary at the same recorder path; the last successful build selects which binary the recorder uses. Staging replaces the executable atomically so an existing collector can continue using its old executable. Restart the recorder after rebuilding to use the new binary. Build commands never start capture. The first build of a profile compiles its dependencies; later builds retain that profile’s Cargo artifacts. API refresh is an explicit maintenance step after HTTP contract changes, using the desktop-owned capture and type generation scripts.
 
-## Native tasks from the monorepo root
+## Desktop-owned native tasks
 
-Run `vp run native:check` for the collector’s Rust check followed by Swift typechecking. Swift tasks and combined build/check tasks require macOS with Xcode and the macOS 26 SDK. Rust-only tasks work on the host platforms supported by the fork. Collector integration checks start a temporary real process with all capture inputs disabled; no task here runs classifier inference.
+Invoke the tasks below from the monorepo root with `vp run @recount/desktop#<task>`, or from `apps/desktop` with `vp run <task>`.
+
+Run `vp run @recount/desktop#native:check` for the collector’s Rust check followed by Swift typechecking. Swift tasks and combined build/check tasks require macOS with Xcode and the macOS 26 SDK. Rust-only tasks work on the host platforms supported by the fork. Collector integration checks start a temporary real process with all capture inputs disabled; no task here runs classifier inference.
 
 | Task | Scope |
 | --- | --- |
@@ -24,7 +26,7 @@ Run `vp run native:check` for the collector’s Rust check followed by Swift typ
 | `native:build:dev` | Stage the `release-dev` collector and build the Swift helper |
 | `native:build:release` | Stage the full release collector and build the Swift helper |
 
-`vp check` and `vp run ready` retain their JavaScript/TypeScript scope. `vp run ready:native` runs native checks, Clippy, the scoped events tests, and full release builds on macOS. `vp run ready:all` runs both verification sets. Run native checks explicitly after native changes. Rust checks/tests run from the nested Cargo workspace so its pinned toolchain and platform configuration apply. Use the desktop’s `build-screenpipe:dev` or `build-screenpipe` task directly for a Rust-only build. Rust formatting is supplied by rustfmt in the editor; avoid reformatting the entire imported snapshot as part of unrelated changes.
+`vp check` and `vp run ready` retain their JavaScript/TypeScript scope. `vp run @recount/desktop#ready:native` runs native checks, Clippy, the scoped events tests, and full release builds on macOS. `vp run ready:all` runs both verification sets. Run native checks explicitly after native changes. Rust checks/tests run from the nested Cargo workspace so its pinned toolchain and platform configuration apply. Use the desktop’s `build-screenpipe:dev` or `build-screenpipe` task directly for a Rust-only build. Rust formatting is supplied by rustfmt in the editor; avoid reformatting the entire imported snapshot as part of unrelated changes.
 
 ## Use the types
 
@@ -86,7 +88,7 @@ Packaging first validates the required `VITE_BACKEND_URL` and `VITE_POSTHOG_HOST
 
 `vp run @recount/desktop#stage-ffmpeg` downloads the versioned Apple Silicon FFmpeg/ffprobe 8.0 static builds from [OSXExperts](https://www.osxexperts.net/), the provider already referenced by the engine. The staging script verifies archive and executable SHA-256 hashes, rejects non-system dylib dependencies and nonredistributable build flags, and reuses matching local executables. Both tools sit beside the collector in `screenpipe/darwin/`, where the engine discovers them before consulting PATH. The separate GPL license, build configuration, checksums and source/provider references are staged under `screenpipe/licenses/ffmpeg/`. These tools are not covered by the fork's MIT license. First staging needs network access; subsequent staging works offline with the verified binaries and notices present. Homebrew FFmpeg remains usable for development, but the packaged product requires neither Homebrew nor a runtime download. The local/CI ad-hoc signer disables hardened runtime because it has no Developer ID team, and packaging requires a successful `codesign --verify --deep --strict`. This prepares a local/CI app; publishing, Developer ID signing, notarization, and update delivery remain separate release work.
 
-`vp run native:check:integration` runs the real collector with vision, audio, keyboard, clipboard and meeting capture disabled in a scoped temporary directory. It exercises authenticated health, summary and search through the production response decoders and rejects unauthenticated search. This verifies process/HTTP compatibility, not live capture or model inference. It is included in `ready:native` and `ready:all`.
+`vp run @recount/desktop#native:check:integration` runs the real collector with vision, audio, keyboard, clipboard and meeting capture disabled in a scoped temporary directory. It exercises authenticated health, summary and search through the production response decoders and rejects unauthenticated search. This verifies process/HTTP compatibility, not live capture or model inference. It is included in `ready:native` and `ready:all`.
 
 `vp run @recount/desktop#smoke:packaged` launches the packaged recorder and dashboard with a fresh temporary profile explicitly seeded with `captureEnabled: false`. It checks native resources/notices and runs a synthetic H.265 encode, ffprobe inspection and JPEG frame extraction using the bundled tools with a minimal system PATH and no HOME. It also checks the real renderer/preload-to-main IPC and recorder HTTP RPC, disabled capture, and recorder survival after dashboard exit. It leaves the user's running product and data untouched. The Playwright harness runs on Node for supported Electron automation; Bun still owns workspace dependencies.
 

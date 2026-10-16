@@ -22,16 +22,7 @@
     "deploy:check": "vp run docs:check && vp run lint:ast-grep && vp check",
     "deploy:prod": "vp run deploy:check && vpx alchemy deploy --stage prod --profile default",
     "deploy:plan": "vpx alchemy plan --stage prod --profile default",
-    "native:check:rust": "bun apps/desktop/scripts/screenpipe/verify.ts check",
-    "native:lint:rust": "bun apps/desktop/scripts/screenpipe/verify.ts lint",
-    "native:test:events": "bun apps/desktop/scripts/screenpipe/verify.ts test",
-    "native:check:swift": "vp run @recount/desktop#check-work-classifier",
-    "native:check": "vp run native:check:rust && vp run native:check:swift",
-    "native:build:dev": "vp run @recount/desktop#build-screenpipe:dev && vp run @recount/desktop#build-work-classifier",
-    "native:build:release": "vp run @recount/desktop#build-screenpipe && vp run @recount/desktop#build-work-classifier",
-    "ready:native": "vp run native:check && vp run native:lint:rust && vp run native:test:events && vp run native:build:release && vp run native:check:integration",
-    "ready:all": "vp run ready && vp run ready:native",
-    "native:check:integration": "vp run @recount/desktop#check-screenpipe-integration"
+    "ready:all": "vp run ready && vp run @recount/desktop#ready:native"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",

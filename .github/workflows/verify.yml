@@ -64,6 +64,6 @@ jobs:
           key: macos-26-arm64-cargo-v1-${{ hashFiles('apps/desktop/native/screenpipe/Cargo.lock', 'apps/desktop/native/screenpipe/rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: |
             macos-26-arm64-cargo-v1-${{ hashFiles('apps/desktop/native/screenpipe/Cargo.lock', 'apps/desktop/native/screenpipe/rust-toolchain.toml') }}-
-      - run: vp run ready:native
+      - run: vp run @recount/desktop#ready:native
       - run: vp run @recount/desktop#package:macos
       - run: vp run @recount/desktop#smoke:packaged

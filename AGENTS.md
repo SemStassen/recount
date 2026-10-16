@@ -19,7 +19,7 @@ The immediately following upstream commit, `81e412ff5315dd7f6e270bed1911fadb2de5
 ## Tooling
 
 - Use `vp`, not raw Vite, Vitest, Oxlint, or Oxfmt. Use Bun for packages.
-- Run `vp check` after code changes. `vp run ready` verifies JavaScript/TypeScript; run relevant `native:*` tasks after native changes. `vp run ready:all` also runs native checks and release builds and requires macOS with the macOS 26 SDK.
+- Run `vp check` after code changes. `vp run ready` verifies JavaScript/TypeScript; run relevant desktop `@recount/desktop#native:*` tasks after native changes. `vp run ready:all` also runs native checks and release builds and requires macOS with the macOS 26 SDK.
 - Start development with `vp run dev`, or use `vp run @recount/api#dev` and `vp run @recount/web#dev`.
 - Do not edit `packages/app-ui/src/routeTree.gen.ts`; regenerate it with `vp run @recount/app-ui#generate-routes` after route changes.
 

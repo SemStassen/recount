@@ -29,8 +29,8 @@ vp run ready       # check, test, and build
 vp run lint:ast-grep # test and scan all configured AST lint rules
 vp run dev         # backend and web app
 vp run dev:all     # backend, web app, desktop app, and recorder
-vp run native:check # Rust collector check and Swift typecheck (macOS)
-vp run native:build:dev # build/stage native tools for desktop development (macOS)
+vp run @recount/desktop#native:check # Rust collector check and Swift typecheck (macOS)
+vp run @recount/desktop#native:build:dev # build/stage native tools for desktop development (macOS)
 ```
 
 Use Bun for packages and `vp` for development and verification. Alchemy uses its native CLI through `vpx`; Drizzle and repository TypeScript scripts explicitly use Vite+-managed Bun. Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
