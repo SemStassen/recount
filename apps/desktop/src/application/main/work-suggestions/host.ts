@@ -10,6 +10,7 @@ import {
   ConfigProvider,
   Context,
   DateTime,
+  Deferred,
   Effect,
   Exit,
   Fiber,
@@ -43,6 +44,7 @@ export class WorkSuggestionHost extends Context.Service<
         | {
             runId: string;
             fiber: Fiber.Fiber<WorkSuggestionResult, WorkSuggestionError>;
+            settled: Deferred.Deferred<boolean>;
           }
         | undefined;
 
@@ -76,12 +78,14 @@ export class WorkSuggestionHost extends Context.Service<
                   )
                 );
 
+              const settled = yield* Deferred.make<boolean>();
+
               const fiber = yield* operation.pipe(
                 Effect.interruptible,
                 Effect.forkIn(owner)
               );
 
-              active = { runId: request.runId, fiber };
+              active = { runId: request.runId, fiber, settled };
 
               return yield* restore(
                 Fiber.await(fiber).pipe(
@@ -105,7 +109,7 @@ export class WorkSuggestionHost extends Context.Service<
                     if (active?.fiber === fiber) {
                       active = undefined;
                     }
-                  })
+                  }).pipe(Effect.andThen(Deferred.succeed(settled, true)))
                 )
               );
             })
@@ -118,8 +122,12 @@ export class WorkSuggestionHost extends Context.Service<
           ),
         cancel: (runId) =>
           Effect.gen(function* () {
-            if (active?.runId === runId) {
-              yield* Fiber.interrupt(active.fiber);
+            const run = active;
+
+            if (run?.runId === runId) {
+              yield* Fiber.interrupt(run.fiber);
+              // Acknowledgement includes releasing the host's busy state.
+              yield* Deferred.await(run.settled);
             }
           }),
       });

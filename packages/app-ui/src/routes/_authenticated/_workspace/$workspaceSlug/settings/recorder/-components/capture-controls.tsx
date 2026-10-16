@@ -100,7 +100,8 @@ export function CaptureControls() {
                             <>
                               <StatusDot state="destructive" />
                               Capture could not start or stopped unexpectedly.
-                              Try again.
+                              Check screen capture permissions on this device,
+                              then try again.
                             </>
                           )),
                           Match.exhaustive

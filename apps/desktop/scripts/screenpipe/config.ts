@@ -24,14 +24,8 @@ export const screenpipePaths = Effect.gen(function* () {
     executableName
   );
 
-  const specPath = path.resolve(
-    import.meta.dirname,
-    "../../src/recorder/screenpipe/generated/openapi.json"
-  );
-
   return {
     executablePath,
-    specPath,
     buildStampPath: `${executablePath}.revision`,
   };
 });

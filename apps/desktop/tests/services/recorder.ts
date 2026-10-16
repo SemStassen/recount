@@ -7,7 +7,7 @@ type RecorderShape = Context.Service.Shape<typeof Recorder>;
 
 const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
   Recorder.of({
-    start: Effect.die(new Error("Unexpected Recorder.start")),
+    run: Effect.die(new Error("Unexpected Recorder.run")),
     getCaptureStatus: Effect.die(
       new Error("Unexpected Recorder.getCaptureStatus")
     ),
@@ -26,7 +26,7 @@ const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
 
 type RecorderCall =
   | {
-      readonly method: "getCaptureStatus" | "retryCapture" | "shutdown";
+      readonly method: "getCaptureStatus" | "retryCapture" | "shutdown" | "run";
     }
   | { readonly method: "setCaptureEnabled"; readonly enabled: boolean }
   | {
@@ -59,7 +59,7 @@ export class RecorderSpy extends Context.Service<
         const stub = makeRecorderStub(overrides);
 
         const recorder = Recorder.of({
-          start: stub.start,
+          run: observe({ method: "run" }, () => stub.run),
           getCaptureStatus: observe(
             { method: "getCaptureStatus" },
             () => stub.getCaptureStatus

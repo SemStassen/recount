@@ -15,12 +15,10 @@ import {
   toRecordedActivitySummary,
 } from "./activity-summary.ts";
 import { ScreenpipeError } from "./errors.ts";
-import type { paths } from "./generated/api.gen.ts";
 import {
   readRecordedActivityEvidence,
   evidenceLimits,
 } from "./recorded-activity-evidence.ts";
-import type { ScreenpipeActivitySummaryQuery } from "./schema.ts";
 
 const screenpipeHealth = Schema.Struct({
   frame_status: Schema.String,
@@ -59,7 +57,7 @@ export class ScreenpipeClient extends Context.Service<
 
         const getHealth = Effect.gen(function* () {
           const response = yield* httpClient.get(
-            new URL("/health" satisfies keyof paths, clientOptions.baseUrl),
+            new URL("/health", clientOptions.baseUrl),
             {
               headers: {
                 Authorization: `Bearer ${clientOptions.apiKey}`,
@@ -86,9 +84,7 @@ export class ScreenpipeClient extends Context.Service<
                   DateTime.makeUnsafe(query.end)
                 );
 
-                const urlParams: NonNullable<
-                  paths["/search"]["get"]["parameters"]["query"]
-                > = {
+                const urlParams = {
                   content_type: "ocr",
                   start_time: DateTime.formatIso(start),
                   end_time: DateTime.formatIso(end),
@@ -99,18 +95,12 @@ export class ScreenpipeClient extends Context.Service<
                 };
 
                 const response = yield* httpClient
-                  .get(
-                    new URL(
-                      "/search" satisfies keyof paths,
-                      clientOptions.baseUrl
-                    ),
-                    {
-                      urlParams,
-                      headers: {
-                        Authorization: `Bearer ${clientOptions.apiKey}`,
-                      },
-                    }
-                  )
+                  .get(new URL("/search", clientOptions.baseUrl), {
+                    urlParams,
+                    headers: {
+                      Authorization: `Bearer ${clientOptions.apiKey}`,
+                    },
+                  })
                   .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
                 return yield* response.json;
@@ -138,7 +128,7 @@ export class ScreenpipeClient extends Context.Service<
 
           getRecordedActivitySummary: (query) =>
             Effect.gen(function* () {
-              const urlParams: ScreenpipeActivitySummaryQuery = {
+              const urlParams = {
                 start_time: DateTime.formatIso(query.start),
                 end_time: DateTime.formatIso(query.end),
                 include_guidance: false,
@@ -148,18 +138,12 @@ export class ScreenpipeClient extends Context.Service<
               };
 
               const response = yield* httpClient
-                .get(
-                  new URL(
-                    "/activity-summary" satisfies keyof paths,
-                    clientOptions.baseUrl
-                  ),
-                  {
-                    urlParams,
-                    headers: {
-                      Authorization: `Bearer ${clientOptions.apiKey}`,
-                    },
-                  }
-                )
+                .get(new URL("/activity-summary", clientOptions.baseUrl), {
+                  urlParams,
+                  headers: {
+                    Authorization: `Bearer ${clientOptions.apiKey}`,
+                  },
+                })
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
               const result = yield* response.json;

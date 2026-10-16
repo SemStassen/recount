@@ -5,7 +5,6 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { ScreenpipeClient } from "../../src/recorder/screenpipe/client.ts";
-import type { paths } from "../../src/recorder/screenpipe/generated/api.gen.ts";
 import { evidenceLimits } from "../../src/recorder/screenpipe/recorded-activity-evidence.ts";
 import {
   recordedActivityQuery,
@@ -354,7 +353,7 @@ describe("activity summary responses", () => {
         window_name: "Planning",
       },
     ],
-  } satisfies paths["/activity-summary"]["get"]["responses"]["200"]["content"]["application/json"];
+  } satisfies Schema.Json;
 
   const expectedSummary = {
     apps: [
@@ -380,7 +379,7 @@ describe("activity summary responses", () => {
     frameCount: 120,
   } satisfies RecordedActivitySummary;
 
-  it("rejects a response that does not match the generated contract", async () => {
+  it("rejects a response that does not match the runtime decoder", async () => {
     const error = await Effect.runPromise(
       querySummary({ ...validSummary, total_frames: "120" }).pipe(Effect.flip)
     );

@@ -15,7 +15,6 @@ export const startRecorder = Effect.fn("desktop/startRecorder")(function* (
 
   yield* Effect.gen(function* () {
     const recorder = yield* Recorder;
-    yield* recorder.start;
-    yield* Deferred.await(stopping);
+    yield* recorder.run.pipe(Effect.raceFirst(Deferred.await(stopping)));
   }).pipe(Effect.provide(RecorderLayer));
 }, Effect.scoped);
