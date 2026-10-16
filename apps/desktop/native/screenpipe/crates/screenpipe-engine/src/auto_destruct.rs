@@ -66,6 +66,6 @@ pub async fn watch_pid(pid: u32) -> bool {
             }
         }
 
-        sleep(Duration::from_secs(5)).await;
+        sleep(Duration::from_secs(1)).await;
     }
 }

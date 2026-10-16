@@ -43,6 +43,7 @@ it.live("stops capture even when disabling cannot be persisted", () =>
 
     yield* Effect.gen(function* () {
       const recorder = yield* Recorder;
+      yield* recorder.start;
       expect((yield* recorder.getCaptureStatus).captureState).toBe("ready");
       // A directory at the destination makes the real atomic rename fail.
       yield* fs.remove(preferencesPath);

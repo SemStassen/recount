@@ -1,5 +1,5 @@
 import type { RecordedActivitySummaryQuery } from "@recount/app-ui/host";
-import { Effect, Exit, Fiber, Scope } from "effect";
+import { Cause, Effect, Exit, Fiber, Scope } from "effect";
 
 import type { RecordedActivityEvidenceQuery } from "../shared/recorded-activity-contracts.ts";
 import { ScreenpipeError } from "./screenpipe/errors.ts";
@@ -10,16 +10,23 @@ interface CollectorOptions<E> {
   readonly serialize: <A, E>(
     operation: Effect.Effect<A, E>
   ) => Effect.Effect<A, E>;
+  readonly onReady: Effect.Effect<void>;
   readonly onExit: Effect.Effect<void>;
 }
 
-/**
- * Private resource owner. The recorder serializes start, stop, and query acquisition.
- * Exit handling crosses that same serialization point before checking session identity.
- */
+/** Owns pending acquisition and the active session; only publication needs the recorder lock. */
 export const acquireCollector = Effect.fn("desktop/acquireCollector")(
-  function* <E>({ acquireSession, serialize, onExit }: CollectorOptions<E>) {
+  function* <E>({
+    acquireSession,
+    serialize,
+    onReady,
+    onExit,
+  }: CollectorOptions<E>) {
     const owner = yield* Effect.scope;
+
+    let pending:
+      | { readonly scope: Scope.Closeable; worker?: Fiber.Fiber<void> }
+      | undefined;
 
     let active:
       | {
@@ -30,8 +37,18 @@ export const acquireCollector = Effect.fn("desktop/acquireCollector")(
       | undefined;
 
     const stop = Effect.gen(function* () {
+      const starting = pending;
       const previous = active;
+      pending = undefined;
       active = undefined;
+
+      if (starting !== undefined) {
+        if (starting.worker !== undefined) {
+          yield* Fiber.interrupt(starting.worker);
+        }
+
+        yield* Scope.close(starting.scope, Exit.void);
+      }
 
       if (previous !== undefined) {
         yield* Fiber.interrupt(previous.monitor);
@@ -39,52 +56,93 @@ export const acquireCollector = Effect.fn("desktop/acquireCollector")(
       }
     }).pipe(Effect.uninterruptible);
 
-    const start = Effect.uninterruptibleMask((restore) =>
-      Effect.gen(function* () {
-        const sessionScope = yield* Scope.fork(owner);
+    // Called under the recorder lock. Acquisition runs outside it and remains
+    // cancellable even while readiness or a permission prompt is pending.
+    const start = Effect.gen(function* () {
+      const sessionScope = yield* Scope.fork(owner);
+      const attempt: NonNullable<typeof pending> = { scope: sessionScope };
+      pending = attempt;
 
-        const session = yield* restore(
-          acquireSession.pipe(Effect.provideService(Scope.Scope, sessionScope))
-        ).pipe(
-          Effect.mapError((cause) => new ScreenpipeError({ cause })),
-          Effect.onExit((exit) =>
-            Exit.isFailure(exit) ? Scope.close(sessionScope, exit) : Effect.void
-          )
-        );
+      const worker = yield* acquireSession.pipe(
+        Effect.provideService(Scope.Scope, sessionScope),
+        Effect.exit,
+        Effect.flatMap((result) => {
+          if (Exit.isFailure(result) && Cause.hasInterruptsOnly(result.cause)) {
+            return Effect.void;
+          }
 
-        const monitor = yield* session.waitForExit.pipe(
-          Effect.exit,
-          Effect.flatMap((exit) =>
-            serialize(
-              Effect.gen(function* () {
-                // An old child's exit must not affect its replacement or a deliberate stop.
-                if (active?.scope !== sessionScope) {
-                  return;
-                }
+          return serialize(
+            Effect.gen(function* () {
+              if (pending !== attempt) {
+                return;
+              }
 
-                active = undefined;
+              pending = undefined;
+
+              if (Exit.isFailure(result)) {
+                yield* Scope.close(sessionScope, result);
                 yield* Effect.logError(
-                  "[recorder] Screenpipe exited unexpectedly.",
-                  exit
+                  "[recorder] failed to start Screenpipe.",
+                  result.cause
                 );
-                yield* Scope.close(sessionScope, exit);
                 yield* onExit;
-              }).pipe(Effect.uninterruptible)
-            )
-          ),
-          Effect.catchCause((cause) =>
-            Effect.logError("[recorder] failed to clean up Screenpipe.", cause)
-          ),
-          Effect.interruptible,
-          Effect.forkIn(owner)
-        );
 
-        active = { scope: sessionScope, monitor, session };
-      })
-    );
+                return;
+              }
 
-    // Acquire under the recorder lock, then await outside it. Stopping closes
-    // the session scope and cancels its queries without waiting for their callers.
+              const session = result.value;
+
+              const monitor = yield* session.waitForExit.pipe(
+                Effect.exit,
+                Effect.flatMap((exit) =>
+                  serialize(
+                    Effect.gen(function* () {
+                      if (active?.scope !== sessionScope) {
+                        return;
+                      }
+
+                      active = undefined;
+                      yield* Effect.logError(
+                        "[recorder] Screenpipe exited unexpectedly.",
+                        exit
+                      );
+                      yield* Scope.close(sessionScope, exit);
+                      yield* onExit;
+                    }).pipe(Effect.uninterruptible)
+                  )
+                ),
+                Effect.catchCause((cause) =>
+                  Effect.logError(
+                    "[recorder] failed to clean up Screenpipe.",
+                    cause
+                  )
+                ),
+                Effect.interruptible,
+                Effect.forkIn(owner)
+              );
+
+              active = { scope: sessionScope, monitor, session };
+              yield* onReady;
+            }).pipe(Effect.uninterruptible)
+          );
+        }),
+        Effect.ensuring(
+          Effect.suspend(() =>
+            active?.scope === sessionScope
+              ? Effect.void
+              : Scope.close(sessionScope, Exit.void)
+          )
+        ),
+        Effect.interruptible,
+        Effect.forkIn(owner)
+      );
+
+      attempt.worker = worker;
+
+      return worker;
+    });
+
+    // Queries are acquired under the recorder lock and awaited outside it.
     const forkQuery = (query: RecordedActivitySummaryQuery) =>
       Effect.suspend(() =>
         active === undefined

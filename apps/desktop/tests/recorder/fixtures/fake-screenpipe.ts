@@ -71,7 +71,13 @@ const app = Effect.gen(function* () {
   }
 
   return HttpServerResponse.jsonUnsafe(
-    request.url.startsWith("/activity-summary") ? activitySummary : {}
+    request.url.startsWith("/activity-summary")
+      ? activitySummary
+      : {
+          frame_status: "ok",
+          vision_db_write_stalled: false,
+          audio_status: "disabled",
+        }
   );
 });
 

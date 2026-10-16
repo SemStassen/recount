@@ -50,5 +50,12 @@ export const RecorderPowerEventsLayer = Layer.effectDiscard(
           powerMonitor.removeListener("unlock-screen", unlock);
         })
     );
+
+    // Attach first, then sample, so startup cannot lose a lock transition.
+    yield* recorder.handlePowerEvent(
+      powerMonitor.getSystemIdleState(1) === "locked"
+        ? "lock-screen"
+        : "unlock-screen"
+    );
   })
 );

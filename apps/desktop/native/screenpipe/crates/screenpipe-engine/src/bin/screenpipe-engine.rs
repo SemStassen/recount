@@ -442,6 +442,22 @@ async fn main() -> anyhow::Result<()> {
         Command::Record(args) => args,
     };
 
+    // Establish ownership before permissions, models, or database initialization.
+    // Scope cleanup in the host cannot run after a crash or SIGKILL.
+    let (shutdown_tx, mut shutdown_rx) = broadcast::channel::<()>(1);
+    if let Some(pid) = record_args.auto_destruct_pid {
+        let shutdown = shutdown_tx.clone();
+        tokio::spawn(async move {
+            watch_pid(pid).await;
+            warn!("owner process ({}) exited; shutting down", pid);
+            let _ = shutdown.send(());
+            // Initialization or a native worker may be blocked. Do not leave an
+            // orphan collector alive indefinitely if graceful cleanup cannot run.
+            tokio::time::sleep(Duration::from_secs(3)).await;
+            std::process::exit(0);
+        });
+    }
+
     let local_data_dir = get_base_dir(&record_args.data_dir)?;
     let local_data_dir_clone = local_data_dir.clone();
 
@@ -941,8 +957,6 @@ async fn main() -> anyhow::Result<()> {
     };
 
     let languages = config.languages.clone();
-
-    let (shutdown_tx, _) = broadcast::channel::<()>(1);
 
     // Reset schedule pause flag before (optionally) starting the monitor.
     // Ensures a clean state on every startup.
@@ -2070,20 +2084,6 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Add auto-destruct watcher
-    if let Some(pid) = record_args.auto_destruct_pid {
-        info!("watching pid {} for auto-destruction", pid);
-        let shutdown_tx_clone = shutdown_tx.clone();
-        tokio::spawn(async move {
-            // sleep for 1 seconds
-            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-            if watch_pid(pid).await {
-                info!("Watched pid ({}) has stopped, initiating shutdown", pid);
-                let _ = shutdown_tx_clone.send(());
-            }
-        });
-    }
-
     let ctrl_c_future = signal::ctrl_c();
     pin_mut!(ctrl_c_future);
 
@@ -2095,21 +2095,18 @@ async fn main() -> anyhow::Result<()> {
                 Err(e) => error!("server stopped with error: {:?}", e),
             }
         }
-        _ = ctrl_c_future => {
-            info!("received ctrl+c, initiating shutdown");
-            audio_manager.shutdown().await?;
-            // Stop UI recorder if running
-            if let Some(ref handle) = ui_recorder_handle {
-                info!("stopping UI event capture");
-                handle.stop();
-            }
-            // Stop sync service if running
-            if let Some(ref handle) = sync_service_handle {
-                info!("stopping sync service");
-                let _ = handle.stop().await;
-            }
-            let _ = shutdown_tx.send(());
-        }
+        _ = ctrl_c_future => info!("received ctrl+c, initiating shutdown"),
+        _ = shutdown_rx.recv() => info!("received shutdown request"),
+    }
+
+    // All exit paths stop the same resources, including owner loss with vision disabled.
+    let _ = shutdown_tx.send(());
+    let audio_shutdown = audio_manager.shutdown().await;
+    if let Some(ref handle) = ui_recorder_handle {
+        handle.stop();
+    }
+    if let Some(ref handle) = sync_service_handle {
+        let _ = handle.stop().await;
     }
 
     // Wait for UI recorder to finish
@@ -2122,6 +2119,7 @@ async fn main() -> anyhow::Result<()> {
     });
 
     info!("shutdown complete");
+    audio_shutdown?;
 
     Ok(())
 }

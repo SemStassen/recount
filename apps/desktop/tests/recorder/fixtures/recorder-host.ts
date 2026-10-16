@@ -1,6 +1,6 @@
 // A headless process harness; production singleton and OS integration belong to Electron.
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, Deferred, Effect, Layer, Path } from "effect";
+import { Config, Context, Deferred, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
@@ -46,8 +46,9 @@ await Effect.runPromise(
 
     yield* RecorderServerLayer(dataDirectory).pipe(
       Layer.provide(RecorderRpcHandlersLayer),
-      Layer.provide(recorderLayer),
-      Layer.build
+      Layer.provideMerge(recorderLayer),
+      Layer.build,
+      Effect.flatMap((context) => Context.get(context, Recorder).start)
     );
 
     yield* Deferred.await(stopping);

@@ -51,6 +51,8 @@ const makeSessionHarness = (
           "--disable-telemetry",
           "--disable-keyboard-capture",
           "--disable-clipboard-capture",
+          "--auto-destruct-pid",
+          String(process.pid),
         ]);
         handle = yield* nativeSpawner.spawn(
           ChildProcess.make("bun", [fixturePath, ...command.args], {

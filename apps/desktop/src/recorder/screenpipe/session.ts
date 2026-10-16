@@ -30,6 +30,8 @@ const screenpipeArguments = (
   "--disable-telemetry",
   "--disable-keyboard-capture",
   "--disable-clipboard-capture",
+  "--auto-destruct-pid",
+  String(process.pid),
 ];
 
 interface ScreenpipeOptions {
@@ -102,7 +104,7 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
     );
 
     // Wait for readiness, failing if the child exits or startup takes too long.
-    yield* client.getHealth.pipe(
+    yield* client.checkCaptureReady.pipe(
       Effect.retry(Schedule.spaced("250 millis")),
       Effect.raceFirst(
         child.exitCode.pipe(
