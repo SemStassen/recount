@@ -1,4 +1,5 @@
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path } from "effect";
 import { ChildProcess } from "effect/process";
 
@@ -11,6 +12,14 @@ const program = Effect.gen(function* () {
     );
   }
 
+  const mode = process.argv[2] ?? "build";
+
+  if (process.argv.length > 3 || (mode !== "build" && mode !== "check")) {
+    return yield* Effect.die(
+      new Error("Usage: build-work-classifier.ts [build|check]")
+    );
+  }
+
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
 
@@ -19,19 +28,24 @@ const program = Effect.gen(function* () {
     "../resources/work-classifier"
   );
 
-  yield* fileSystem.makeDirectory(directory, { recursive: true });
+  if (mode === "build") {
+    yield* fileSystem.makeDirectory(directory, { recursive: true });
+  }
+
+  const modeArguments =
+    mode === "check"
+      ? ["-typecheck"]
+      : ["-O", "-o", path.join(directory, "recount-work-classifier")];
 
   const child = yield* ChildProcess.make(
     "xcrun",
     [
       "swiftc",
       "-parse-as-library",
-      "-O",
+      ...modeArguments,
       "-target",
       `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-macosx26.0`,
       path.resolve(import.meta.dirname, "../native/work-classifier.swift"),
-      "-o",
-      path.join(directory, "recount-work-classifier"),
     ],
     { stdout: "inherit", stderr: "inherit", extendEnv: true }
   );

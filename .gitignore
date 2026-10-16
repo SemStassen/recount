@@ -34,7 +34,7 @@ dist-ssr
 .agents
 .pi
 
-# Desktop build output and Screenpipe sidecar (rebuilt from the pinned revision).
+# Desktop build output and Screenpipe sidecar (rebuilt from desktop-owned local source).
 apps/desktop/dist-electron/
 apps/desktop/dist-recorder/
 apps/desktop/resources/screenpipe/
@@ -50,3 +50,6 @@ apps/desktop/resources/work-classifier/
 
 .env.development
 .env.production
+
+# Native Screenpipe compilation and generated artifacts.
+apps/desktop/native/screenpipe/target/

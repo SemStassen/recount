@@ -207,6 +207,53 @@ describe(ScreenpipeClient, () => {
       })
   );
 
+  it.effect(
+    "checks visual readiness without requiring intentionally disabled audio",
+    () =>
+      Effect.gen(function* () {
+        const ready = ScreenpipeClient.pipe(
+          Effect.flatMap((client) => client.checkCaptureReady)
+        );
+
+        yield* ready.pipe(
+          Effect.provide(
+            clientLayer(
+              async () =>
+                await Promise.resolve(
+                  Response.json({
+                    frame_status: "ok",
+                    vision_db_write_stalled: false,
+                    audio_status: "disabled",
+                  })
+                )
+            )
+          )
+        );
+
+        for (const body of [
+          {
+            frame_status: "not_started",
+            vision_db_write_stalled: false,
+            status_code: 503,
+          },
+          { frame_status: "stale", vision_db_write_stalled: false },
+          { frame_status: "ok", vision_db_write_stalled: true },
+          {},
+        ]) {
+          const error = yield* ready.pipe(
+            Effect.provide(
+              clientLayer(
+                async () => await Promise.resolve(Response.json(body))
+              )
+            ),
+            Effect.flip
+          );
+
+          expect(error._tag).toBe("desktop/ScreenpipeError");
+        }
+      })
+  );
+
   it("maps HTTP failures to the generic Screenpipe error", async () => {
     const layer = clientLayer(
       async () => await Promise.resolve(new Response(null, { status: 503 }))

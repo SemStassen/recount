@@ -8,18 +8,18 @@ Leave changes uncommitted unless the user explicitly authorizes a commit for the
 
 ## Screenpipe licensing constraint
 
-Recount currently uses Screenpipe code from the final MIT-licensed core revision:
+Recount maintains its own Screenpipe fork in `apps/desktop/native/screenpipe/`, based on the final MIT-licensed core revision:
 
 `892199f742e46d0c5d9e8c06687b35ca7c2b6547`
 
-Never update Screenpipe beyond this commit without explicit human approval and a licensing review. The immediately following commit, `81e412ff5315dd7f6e270bed1911fadb2de5dc44`, changed the core repository to the Screenpipe Commercial License.
+Recount may independently modify, fix, refactor, and extend this fork, and build those changes directly from the monorepo. Preserve the applicable MIT license and attribution notices. The upstream revision is a provenance boundary; it does not freeze development of our fork.
 
-Do not pull from Screenpipe main, use newer tags or releases, cherry-pick or copy later code, automatically update this dependency, or treat code under Screenpipe's `ee/` directory as MIT licensed. The pinned commit is a hard upper boundary.
+The immediately following upstream commit, `81e412ff5315dd7f6e270bed1911fadb2de5dc44`, changed the core repository to the Screenpipe Commercial License. Do not merge, cherry-pick, copy, or otherwise import official Screenpipe code after the MIT boundary, pull from upstream main, or use newer upstream tags or releases. Do not treat Screenpipe's `ee/` directory as MIT licensed. Any exception to this upstream boundary requires explicit human approval and a licensing review; independently developed changes to our fork do not require that exception.
 
 ## Tooling
 
 - Use `vp`, not raw Vite, Vitest, Oxlint, or Oxfmt. Use Bun for packages.
-- Run `vp check` after code changes. Full verification is `vp run ready`.
+- Run `vp check` after code changes. `vp run ready` verifies JavaScript/TypeScript; run relevant desktop `@recount/desktop#native:*` tasks after native changes. `vp run ready:all` also runs native checks and release builds and requires macOS with the macOS 26 SDK.
 - Start development with `vp run dev`, or use `vp run @recount/api#dev` and `vp run @recount/web#dev`.
 - Do not edit `packages/app-ui/src/routeTree.gen.ts`; regenerate it with `vp run @recount/app-ui#generate-routes` after route changes.
 

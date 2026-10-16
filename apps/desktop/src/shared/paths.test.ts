@@ -1,6 +1,6 @@
 import nodePath from "node:path";
 
-import { NodePath } from "@effect/platform-node";
+import * as NodePath from "@effect/platform-node/NodePath";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

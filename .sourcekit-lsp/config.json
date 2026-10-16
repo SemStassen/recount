@@ -1,0 +1,5 @@
+{
+  "fallbackBuildSystem": {
+    "swiftCompilerFlags": ["-parse-as-library"]
+  }
+}

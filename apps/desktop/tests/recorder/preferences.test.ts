@@ -1,4 +1,4 @@
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Path } from "effect";
 
@@ -43,6 +43,7 @@ it.live("stops capture even when disabling cannot be persisted", () =>
 
     yield* Effect.gen(function* () {
       const recorder = yield* Recorder;
+      yield* recorder.start;
       expect((yield* recorder.getCaptureStatus).captureState).toBe("ready");
       // A directory at the destination makes the real atomic rename fail.
       yield* fs.remove(preferencesPath);

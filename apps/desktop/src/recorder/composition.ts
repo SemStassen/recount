@@ -9,7 +9,7 @@ import {
 } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
-import { app, powerMonitor } from "electron";
+import { app } from "electron";
 
 import { recorderDataDirectory } from "../shared/paths.ts";
 import { RecorderPowerEventsLayer } from "./power-events.ts";
@@ -54,7 +54,6 @@ export const RecorderLayer = Layer.unwrap(
     const storage = RecorderPreferenceStore.layer(dataDirectory);
 
     const recorder = Recorder.layer({
-      initiallyLocked: powerMonitor.getSystemIdleState(1) === "locked",
       acquireSession: acquireScreenpipeSession({
         executablePath,
         dataDirectory: path.join(dataDirectory, "screenpipe"),
@@ -69,6 +68,6 @@ export const RecorderLayer = Layer.unwrap(
       server,
       RecorderTrayLayer,
       RecorderPowerEventsLayer
-    ).pipe(Layer.provide(recorder));
+    ).pipe(Layer.provideMerge(recorder));
   })
 ).pipe(Layer.provide(FetchHttpClient.layer));

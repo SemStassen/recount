@@ -30,7 +30,11 @@ async function collectMarkdown(
     entries.map(async (entry) => {
       const entryPath = path.join(directory, entry.name);
 
-      if (entry.isDirectory() && !skippedDirectories.has(entry.name)) {
+      if (
+        entry.isDirectory() &&
+        !skippedDirectories.has(entry.name) &&
+        entryPath !== path.join(root, "apps", "desktop", "native", "screenpipe")
+      ) {
         return await collectMarkdown(entryPath, shouldIncludeAllMarkdown);
       }
 

@@ -22,14 +22,23 @@ import {
 } from "./recorded-activity-evidence.ts";
 import type { ScreenpipeActivitySummaryQuery } from "./schema.ts";
 
+const screenpipeHealth = Schema.Struct({
+  frame_status: Schema.String,
+  vision_db_write_stalled: Schema.Boolean,
+});
+
 interface ScreenpipeClientShape {
+  readonly checkCaptureReady: Effect.Effect<void, ScreenpipeError>;
   readonly getRecordedActivityEvidence: (
     query: RecordedActivityEvidenceQuery
   ) => Effect.Effect<
     RecordedActivityEvidence,
     ScreenpipeError | RecordedActivityEvidenceError
   >;
-  readonly getHealth: Effect.Effect<void, ScreenpipeError>;
+  readonly getHealth: Effect.Effect<
+    typeof screenpipeHealth.Type,
+    ScreenpipeError
+  >;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
   ) => Effect.Effect<RecordedActivitySummary, ScreenpipeError>;
@@ -47,6 +56,23 @@ export class ScreenpipeClient extends Context.Service<
       ScreenpipeClient,
       Effect.gen(function* () {
         const httpClient = yield* HttpClient.HttpClient;
+
+        const getHealth = Effect.gen(function* () {
+          const response = yield* httpClient.get(
+            new URL("/health" satisfies keyof paths, clientOptions.baseUrl),
+            {
+              headers: {
+                Authorization: `Bearer ${clientOptions.apiKey}`,
+              },
+            }
+          );
+
+          yield* HttpClientResponse.filterStatusOk(response);
+
+          return yield* Schema.decodeUnknownEffect(screenpipeHealth)(
+            yield* response.json
+          );
+        }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause })));
 
         return ScreenpipeClient.of({
           getRecordedActivityEvidence: (query) =>
@@ -97,18 +123,18 @@ export class ScreenpipeClient extends Context.Service<
                 )
               )
             ),
-          getHealth: Effect.gen(function* () {
-            const response = yield* httpClient.get(
-              new URL("/health" satisfies keyof paths, clientOptions.baseUrl),
-              {
-                headers: {
-                  Authorization: `Bearer ${clientOptions.apiKey}`,
-                },
-              }
-            );
-
-            yield* HttpClientResponse.filterStatusOk(response);
-          }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause }))),
+          getHealth,
+          checkCaptureReady: getHealth.pipe(
+            Effect.flatMap((health) =>
+              health.frame_status === "ok" && !health.vision_db_write_stalled
+                ? Effect.void
+                : Effect.fail(
+                    new ScreenpipeError({
+                      cause: `Visual capture is not ready (${health.frame_status})`,
+                    })
+                  )
+            )
+          ),
 
           getRecordedActivitySummary: (query) =>
             Effect.gen(function* () {

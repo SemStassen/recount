@@ -2,6 +2,7 @@ import { Deferred, Effect } from "effect";
 import { app } from "electron";
 
 import { RecorderLayer } from "./composition.ts";
+import { Recorder } from "./recorder.ts";
 
 /** Starts the recorder runtime; the role launcher owns bundle loading and early listeners. */
 export const startRecorder = Effect.fn("desktop/startRecorder")(function* (
@@ -12,5 +13,9 @@ export const startRecorder = Effect.fn("desktop/startRecorder")(function* (
   });
   app.dock?.hide();
 
-  yield* Deferred.await(stopping).pipe(Effect.provide(RecorderLayer));
+  yield* Effect.gen(function* () {
+    const recorder = yield* Recorder;
+    yield* recorder.start;
+    yield* Deferred.await(stopping);
+  }).pipe(Effect.provide(RecorderLayer));
 }, Effect.scoped);

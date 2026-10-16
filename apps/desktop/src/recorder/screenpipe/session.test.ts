@@ -1,4 +1,4 @@
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Cause, Deferred, Effect, Fiber, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
@@ -51,6 +51,8 @@ const makeSessionHarness = (
           "--disable-telemetry",
           "--disable-keyboard-capture",
           "--disable-clipboard-capture",
+          "--auto-destruct-pid",
+          String(process.pid),
         ]);
         handle = yield* nativeSpawner.spawn(
           ChildProcess.make("bun", [fixturePath, ...command.args], {
