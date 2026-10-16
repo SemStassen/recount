@@ -17,6 +17,6 @@ export const fmtConfig = {
     ".roo/**",
     ".windsurf/**",
     "tools/oxlint/anti-slop/**",
-    "native/screenpipe/**",
+    "apps/desktop/native/screenpipe/**",
   ],
 } satisfies OxfmtConfig;

@@ -13,7 +13,7 @@ Run the development binary build before desktop development and after native cha
 
 ## Native tasks from the monorepo root
 
-Run `vp run native:check` for the collector’s Rust check followed by Swift typechecking. Swift tasks and combined build/check tasks require macOS with Xcode and the macOS 26 SDK. Rust-only tasks work on the host platforms supported by the fork. No task here starts capture or runs the classifier.
+Run `vp run native:check` for the collector’s Rust check followed by Swift typechecking. Swift tasks and combined build/check tasks require macOS with Xcode and the macOS 26 SDK. Rust-only tasks work on the host platforms supported by the fork. Collector integration checks start a temporary real process with all capture inputs disabled; no task here runs classifier inference.
 
 | Task | Scope |
 | --- | --- |
@@ -43,23 +43,49 @@ The desktop Screenpipe client uses the generated query type. Responses still ent
 
 ## Files and lifecycle
 
-- `config.ts` owns the MIT provenance/import baseline, local source path, and artifact paths. `snapshotRevision` records the one-time import baseline for existing API snapshots; it is not a binary cache key.
-- `build.ts` compiles the tracked source in [`native/screenpipe`](../../../../native/screenpipe/UPSTREAM.md) with locked Cargo dependencies. It runs Cargo from that workspace so its toolchain and `.cargo/config.toml` apply, retaining intermediate artifacts in `native/screenpipe/target/`. Root `clean` preserves this source tree and its Cargo cache, including imported tracked `dist/` assets. It always invokes Cargo; native edits, toolchain changes, and build flags are checked by Cargo rather than skipped using a fixed revision stamp. The pipeline builds for the current host.
+- `config.ts` owns the MIT provenance/import baseline, local source path, and artifact paths. Historical import identifiers remain provenance only; generation and builds have no snapshot revision gate.
+- `build.ts` compiles the tracked source in [`apps/desktop/native/screenpipe`](../../../../apps/desktop/native/screenpipe/UPSTREAM.md) with locked Cargo dependencies. It runs Cargo from that workspace so its toolchain and `.cargo/config.toml` apply, retaining intermediate artifacts in `apps/desktop/native/screenpipe/target/`. Root `clean` preserves this source tree and its Cargo cache, including imported tracked `dist/` assets. It always invokes Cargo; native edits, toolchain changes, and build flags are checked by Cargo rather than skipped using a fixed revision stamp. The pipeline builds for the current host.
 - After compilation, it stages the executable in `apps/desktop/resources/screenpipe/<platform>/` and copies `LICENSE.md` and `UPSTREAM.md` into the adjacent `licenses/` directory. Preserve these notices in distributions.
 - The `.revision` stamp identifies source bytes (including uncommitted/new files and notices), platform, architecture, and build profile. The release identity is checked before explicit API capture and written only after staging succeeds. Generated Cargo output is excluded from this digest. It is an informational source identity, not a hermetic-build attestation or permission to skip Cargo. Source changes during compilation fail the build; run it again after editing stops.
 - `capture-openapi.ts` uses temporary data and authentication, fetches `/openapi.json`, and stops the process. Vision, audio, keyboard and clipboard capture are disabled. The pinned CLI can still request accessibility permissions for its UI recorder.
-- Fresh API captures record the binary’s source identity as well as the import baseline; the existing checked-in contract still records its original snapshot provenance.
+- Fresh API captures record the binary’s source identity and MIT upstream boundary; the existing checked-in contract retains its historical import provenance.
 - `generate-types.ts` verifies the import baseline and gives route aliases unique `method /path` operation IDs before generating types.
 - `../../src/recorder/screenpipe/generated/openapi.json` and `../../src/recorder/screenpipe/generated/api.gen.ts` are checked in. Refresh them through the commands above; do not edit them by hand.
 
-Desktop pins TypeScript 5 as a development dependency for the generator's compiler API; the repository root keeps TypeScript 7. Ordinary desktop builds consume the checked-in types. On Windows, the audio build downloads pinned ONNX Runtime 1.22.0 using `curl` and Windows PowerShell into `native/screenpipe/target/native-deps/onnxruntime-win-<x64|arm64>-1.22.0/`. The desktop build stages its DLLs beside `screenpipe.exe` and its `LICENSE`/`ThirdPartyNotices.txt` under the adjacent `licenses/onnxruntime/` directory. Offline or download-disabled compilation can use a prepopulated cache; staging requires the runtime and notices to be present. These are runtime assets, not Tauri dependencies. Native compilation requires Cargo and the platform prerequisites of the pinned Screenpipe source; this pipeline builds for the current host, not cross-compilation or installer packaging.
+Desktop pins TypeScript 5 as a development dependency for the generator's compiler API; the repository root keeps TypeScript 7. Ordinary desktop builds consume the checked-in types. On Windows, the audio build downloads pinned ONNX Runtime 1.22.0 using `curl` and Windows PowerShell into `apps/desktop/native/screenpipe/target/native-deps/onnxruntime-win-<x64|arm64>-1.22.0/`. The desktop build stages its DLLs beside `screenpipe.exe` and its `LICENSE`/`ThirdPartyNotices.txt` under the adjacent `licenses/onnxruntime/` directory. Offline or download-disabled compilation can use a prepopulated cache; staging requires the runtime and notices to be present. These are runtime assets, not Tauri dependencies. Native compilation requires Cargo and the platform prerequisites of the pinned Screenpipe source; this pipeline builds for the current host, not cross-compilation.
 
-The fork was imported from Recount snapshot `96ef0e24147fc8895281f0ae3c549b480dbf605e`, based on the final MIT core revision `892199f742e46d0c5d9e8c06687b35ca7c2b6547`. Independently develop native behavior in `native/screenpipe/` alongside Recount changes. Preserve its [license and provenance](../../../../native/screenpipe/UPSTREAM.md) and follow the [upstream import boundary](../../../../AGENTS.md#screenpipe-licensing-constraint). No remote Screenpipe checkout or snapshot-pin update is required for local fork development.
+The fork was imported from Recount snapshot `96ef0e24147fc8895281f0ae3c549b480dbf605e`, based on the final MIT core revision `892199f742e46d0c5d9e8c06687b35ca7c2b6547`. Independently develop native behavior in `apps/desktop/native/screenpipe/` alongside Recount changes. Preserve its [license and provenance](../../../../apps/desktop/native/screenpipe/UPSTREAM.md) and follow the [upstream import boundary](../../../../AGENTS.md#screenpipe-licensing-constraint). No remote Screenpipe checkout or snapshot-pin update is required for local fork development.
 
-`native/screenpipe/` is outside Bun's workspace globs and excluded from Recount's JavaScript formatting, linting, and ast-grep checks. It retains a separate Cargo workspace and lockfile. The inherited Tauri application and its dedicated tooling have been removed. Native crates and their extraction, labelling/enrichment, storage, and query behavior remain; this cleanup does not narrow recorder functionality.
+`apps/desktop/native/screenpipe/` is outside Bun's workspace globs and excluded from Recount's JavaScript formatting, linting, and ast-grep checks. It retains a separate Cargo workspace and lockfile. The inherited Tauri application and its dedicated tooling have been removed. Native crates and their extraction, labelling/enrichment, storage, and query behavior remain; this cleanup does not narrow recorder functionality.
 
 ## Deferred simplification to review
 
 Consider removing the whole-API OpenAPI capture/type-generation pipeline. The current client uses generated types for three endpoint-name checks and one search-query annotation; a test also types its summary fixture from the snapshot. Small request objects and the existing handwritten response decoders may be sufficient for the pinned binary.
 
 This is a proposal, not an approved deletion. Review the loss of compile-time upstream contract checks before removing `capture-openapi.ts`, `generate-types.ts`, generated artifacts, API-generation commands, and `openapi-typescript`. The summary query schema in `src/recorder/screenpipe/schema.ts` is currently used only as a type and could be retired at the same time. Keep the local native build, licensing checks, source identity, and provenance.
+
+## Local CLI and MCP maintenance
+
+Set `SCREENPIPE_EXECUTABLE` to the absolute locally staged collector path for CLI commands. Recorder and pipe subprocesses receive that local path; the recorder also supplies its data directory. Upstream update checks and promotional reminders are retired. Pyannote model URLs are fixed to the approved MIT revision; no moving official Screenpipe source is used for setup.
+
+MCP is retained as local source under `apps/desktop/native/screenpipe/packages/screenpipe-mcp`. Build that package with its manifest, then configure an explicit local entry point:
+
+```sh
+"$SCREENPIPE_EXECUTABLE" mcp setup --server /absolute/path/to/recount/apps/desktop/native/screenpipe/packages/screenpipe-mcp/dist/cli.js --port 3030
+```
+
+Setup writes `config.json` and supplies this collector executable/data directory to the Node launcher. It does not install/update source or purge directories. Use explicit `SCREENPIPE_LOCAL_API_KEY` credentials where appropriate. See the [MCP guide](../../../../apps/desktop/native/screenpipe/packages/screenpipe-mcp/README.md). Calendar integration and the former notification/focus daemon remain separate [follow-ups](../../../../docs/research/screenpipe-desktop-cleanup-2026-10.md).
+
+## Packaging and CI
+
+Desktop owns native builds, staging, packaging, and release preparation. Bun manages TypeScript dependencies, Cargo owns Rust compilation and its persistent cache, and Vite+ orchestrates tasks; Nx is unnecessary for the current package graph. Outer task caching stays disabled (`run.cache.scripts: false`), so native tasks always consult Cargo. Development uses `release-dev`; packaging explicitly rebuilds `release` before including resources.
+
+Packaging first validates the required `VITE_BACKEND_URL` and `VITE_POSTHOG_HOST` from `.env.production` or the invoking environment; see [environment setup](../../../../docs/guides/development.md). CI uses loopback test URLs with no analytics key, which are not production release endpoints.
+
+`vp run @recount/desktop#package:macos` builds the application and recorder bundles, release collector and Swift helper, then creates an ad-hoc-signed Apple Silicon `.app` under `apps/desktop/dist/package/`. Native executables and notices live outside the application archive under `Contents/Resources/`. The local/CI ad-hoc signer disables hardened runtime because it has no Developer ID team, and packaging requires a successful `codesign --verify --deep --strict`. This prepares a local/CI app; publishing, Developer ID signing, notarization, and update delivery remain separate release work.
+
+`vp run native:check:integration` runs the real collector with vision, audio, keyboard, clipboard and meeting capture disabled in a scoped temporary directory. It exercises authenticated health, summary and search through the production response decoders and rejects unauthenticated search. This verifies process/HTTP compatibility, not live capture or model inference. It is included in `ready:native` and `ready:all`.
+
+`vp run @recount/desktop#smoke:packaged` launches the packaged recorder and dashboard with a fresh temporary profile explicitly seeded with `captureEnabled: false`. It checks native resources/notices, the real renderer/preload-to-main IPC and recorder HTTP RPC, disabled capture, and recorder survival after dashboard exit. It leaves the user's running product and data untouched. The Playwright harness runs on Node for supported Electron automation; Bun still owns workspace dependencies.
+
+[CI](../../../../.github/workflows/verify.yml) runs JavaScript verification separately from native verification, collector integration and packaged-app smoke on [Apple Silicon macOS 26](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). It restores Cargo compilation artifacts, not cached native task results. Packaging uses [Electron Packager](https://packages.electronjs.org/packager/v20.0.3/interfaces/Options.html).

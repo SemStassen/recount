@@ -1,0 +1,11 @@
+{
+  "name": "@screenpipe/cli-packages",
+  "private": true,
+  "scripts": {
+    "build": "bun ./npm-e2e/cli.ts build",
+    "stage": "bun ./npm-e2e/cli.ts stage",
+    "serve": "bun ./npm-e2e/cli.ts serve",
+    "screenpipe": "bun screenpipe/lib/cli.js",
+    "test": "bun ./npm-e2e/runner.ts"
+  }
+}

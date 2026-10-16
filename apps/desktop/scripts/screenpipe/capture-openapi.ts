@@ -14,7 +14,7 @@ import {
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcess } from "effect/process";
 
-import { buildStamp, screenpipePaths, snapshotRevision } from "./config.ts";
+import { buildStamp, screenpipePaths, upstreamRevision } from "./config.ts";
 
 const reservePort = Effect.scoped(
   Effect.gen(function* () {
@@ -106,7 +106,7 @@ const captureOpenapi = Effect.gen(function* () {
     `${JSON.stringify(
       {
         ...spec,
-        "x-recount-screenpipe-snapshot-revision": snapshotRevision,
+        "x-recount-screenpipe-upstream-revision": upstreamRevision,
         "x-recount-screenpipe-source": stamp.trim(),
       },
       null,

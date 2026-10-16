@@ -4,13 +4,11 @@ import { Effect, Path } from "effect";
 
 import { sourceIdentity } from "./source-identity.ts";
 
-/** Immutable MIT provenance and one-time import baseline; source now lives here. */
+/** Immutable MIT provenance boundary; builds use desktop-owned local source. */
 export const upstreamRevision = "892199f742e46d0c5d9e8c06687b35ca7c2b6547";
 
-export const snapshotRevision = "96ef0e24147fc8895281f0ae3c549b480dbf605e";
-
 export const sourceDirectory = fileURLToPath(
-  new URL("../../../../native/screenpipe/", import.meta.url)
+  new URL("../../native/screenpipe/", import.meta.url)
 );
 
 export const executableName =

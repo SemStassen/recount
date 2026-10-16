@@ -55,7 +55,14 @@ const clean = Effect.gen(function* () {
           if (entry.type === "Directory") {
             if (
               skippedDirectories.has(name) ||
-              entryPath === path.join(rootDirectory, "native", "screenpipe")
+              entryPath ===
+                path.join(
+                  rootDirectory,
+                  "apps",
+                  "desktop",
+                  "native",
+                  "screenpipe"
+                )
             ) {
               return;
             }

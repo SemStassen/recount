@@ -8,7 +8,7 @@ Leave changes uncommitted unless the user explicitly authorizes a commit for the
 
 ## Screenpipe licensing constraint
 
-Recount maintains its own Screenpipe fork in `native/screenpipe/`, based on the final MIT-licensed core revision:
+Recount maintains its own Screenpipe fork in `apps/desktop/native/screenpipe/`, based on the final MIT-licensed core revision:
 
 `892199f742e46d0c5d9e8c06687b35ca7c2b6547`
 

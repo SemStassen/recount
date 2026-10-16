@@ -88,6 +88,8 @@ export const acquireScreenpipeSession = (options: ScreenpipeOptions) =>
       {
         env: {
           SCREENPIPE_API_KEY: apiKey,
+          SCREENPIPE_EXECUTABLE: executablePath,
+          SCREENPIPE_DATA_DIR: options.dataDirectory,
           PATH: searchPath,
           SystemRoot: systemRoot,
         },

@@ -1,0 +1,16 @@
+---
+title: "Local MCP setup"
+description: "Configure the reviewed local Screenpipe MCP server."
+---
+
+Build `native/screenpipe/packages/screenpipe-mcp` from this monorepo. Set `SCREENPIPE_MCP_ENTRY` to its absolute `dist/cli.js` path and `SCREENPIPE_EXECUTABLE` to Recount's reviewed local collector.
+
+```sh
+"$SCREENPIPE_EXECUTABLE" mcp setup --server "$SCREENPIPE_MCP_ENTRY" --port 3030
+```
+
+Copy the generated `config.json` server entry into the intended MCP client's configuration. The entry runs Node with the local file and supplies the collector executable/data directory for credential discovery. Explicit `SCREENPIPE_LOCAL_API_KEY` or `SCREENPIPE_API_KEY` credentials take priority.
+
+Run stdio with `node "$SCREENPIPE_MCP_ENTRY"` or append `--http` for HTTP transport. See `native/screenpipe/packages/screenpipe-mcp/README.md` and its manifest for details. Setup does not fetch source or packages, update an installation, or purge directories.
+
+The original Tauri one-click installers and notification/focus daemon are not part of Recount. Their product integration is deferred.

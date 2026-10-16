@@ -1,63 +1,34 @@
-# Screenpipe desktop-shell cleanup
+# Screenpipe desktop integration follow-ups
 
-Date: 2026-10-16. Reviewed [PR #9](https://github.com/SemStassen/recount/pull/9), base `c4c982283179f2a5e57ca1514d27d0ef61b1307a`, head `2429d4b57ac6e21a33adbd9550de467dae32c02f`; Tauri removal comparison: `52bc4877302cbced4e8d36fb5d4ed8b7c4252753..2429d4b57ac6e21a33adbd9550de467dae32c02f`.
+Reviewed 2026-10-16 against [PR #9](https://github.com/SemStassen/recount/pull/9), head `2429d4b57ac6e21a33adbd9550de467dae32c02f`. Safe shell cleanup and local-source enforcement were subsequently authorized. Current behavior and commands belong in the [native build guide](../../apps/desktop/scripts/screenpipe/README.md) and [fork provenance](../../apps/desktop/native/screenpipe/UPSTREAM.md). This note retains the unresolved integration questions; proposals do not authorize their implementation.
 
-Research findings and proposals below do not authorize implementation or replace [architecture](../architecture.md) or [ADR-0007](../adr/0007-separate-capture-intent-from-history-availability.md). No application or native implementation was changed as part of this review.
+## Direction to preserve
 
-## User direction
+Keep useful engine features: capture, accessibility/OCR extraction, enrichment/labelling, audio, sync, agents, pipes, local storage, and queries. The cleanup concerns Screenpipe's former desktop shell. The review found no confirmed regression in Recount's existing macOS capture/extraction/local Swift classifier path; it did not execute capture or inference. [Architecture](../architecture.md) and [ADR-0007](../adr/0007-separate-capture-intent-from-history-availability.md) own runtime lifetime and local-data requirements.
 
-Keep useful engine features. Cleanup concerns leftovers from Screenpipe's desktop shell that can be removed or moved into Recount desktop; it does not mean broadly removing audio, sync, cloud, agents, or pipes.
+## Calendar integrations: defer implementation, use Effect
 
-The user prefers calendar integrations in Effect. Proposed ownership: fetching, polling, retries, normalization, and lifetime in the background recorder, with a thin native EventKit adapter only where necessary. Do not port Tauri `AppHandle`, plugin-store, or application-state machinery.
+The user prefers fetching, polling, retries, normalization, and lifetime in the Effect background recorder. Use a thin native EventKit adapter only where macOS calendar access requires it. Reuse useful reviewed behavior without porting Tauri `AppHandle`, plugin-store, or application-state machinery.
 
-## Review findings
+The deleted [Tauri startup at local commit 52bc487](https://github.com/SemStassen/recount/blob/52bc4877302cbced4e8d36fb5d4ed8b7c4252753/native/screenpipe/apps/screenpipe-app-tauri/src-tauri/src/main.rs#L1796-L1811) launched Apple Calendar, ICS, and Google Calendar publishers. Their implementations remain recoverable from that commit. The surviving [meeting detector](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/meeting_detector.rs) receives calendar events and uses overlapping event titles/attendees for enrichment.
 
-### Standards: one P2 licensing-boundary footgun
+Recount's prior CLI never started those publishers, so this is a feature to recover rather than a new recorder regression. Preserve the engine receiver while deciding the replacement event contract. Calendar work remains deferred.
 
-[CLI MCP setup/update](../../native/screenpipe/crates/screenpipe-engine/src/cli/mcp.rs), lines 137–145 and 280–283, downloads official Screenpipe `main`. Both the imported [.claude CLI skill](../../native/screenpipe/.claude/skills/screenpipe-cli/SKILL.md) and [bundled CLI skill](../../native/screenpipe/crates/screenpipe-core/assets/skills/screenpipe-cli/SKILL.md), line 8, recommend `screenpipe@latest`. These bypass the [MIT provenance boundary](../../AGENTS.md#screenpipe-licensing-constraint).
+## Notification/focus bridge: decide product behavior first
 
-Use local/reviewed immutable sources, or remove only the installer/update convenience path. This does not run during normal `record` startup and does not establish that later upstream code was fetched. No upstream fetches or installer execution occurred during review.
+The deleted [Tauri server](https://github.com/SemStassen/recount/blob/52bc4877302cbced4e8d36fb5d4ed8b7c4252753/native/screenpipe/apps/screenpipe-app-tauri/src-tauri/src/server.rs#L242-L265) handled `/notify` and `/focus` on port 11435. Surviving [pipe prompts](../../apps/desktop/native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), [MCP notification tools](../../apps/desktop/native/screenpipe/packages/screenpipe-mcp/src/index.ts), and browser-extension [options](../../apps/desktop/native/screenpipe/packages/browser-extension/src/options.ts)/[popup](../../apps/desktop/native/screenpipe/packages/browser-extension/src/popup.ts) still refer to it.
 
-### Spec: no confirmed current-path regression
+If these behaviors are wanted, Recount's Electron runtimes should own notification display and dashboard focus. Extend its existing [authenticated product RPC](../../apps/desktop/src/shared/recorder-connection/protocol.ts) where communication is needed, and decide how native/pipe callers enter that interface. Avoid copying the former unauthenticated daemon wholesale. Preserve pipes and event processing. This bridge was also absent from prior Recount CLI execution; migration is outside the safe-cleanup task.
 
-Capture, accessibility/OCR extraction, and app/window/browser metadata remain in the [engine pipeline](../../native/screenpipe/crates/screenpipe-engine/src/event_driven_capture.rs). Recount's [classifier adapter](../../apps/desktop/src/application/main/work-suggestions/apple-work-classifier.ts) and [Swift implementation](../../apps/desktop/native/work-classifier.swift) remain independent of Tauri. The inspected dependency graph contained 14 Screenpipe crates and no Tauri dependency.
+## Retained test fixtures and live persistence
 
-Runtime capture/inference was not run. Earlier verification reported `ready:all`, macOS release builds, and 30 event tests passing; opt-in capture smoke was skipped. Windows fixture checks do not establish a Windows native build or runtime. See the [verification guide](../../apps/desktop/scripts/screenpipe/README.md). Calendar and notification ownership caveats follow.
+The native core tests and [coverage map](../../apps/desktop/native/screenpipe/coverage/README.md) remain. Mixed `.github/scripts/e2e` capture/API/permissions/lifecycle fixtures still need adaptation to Recount; inspect them before manual execution, because some contain old desktop automation or process control. Removing shell-only suites does not establish real-Electron or hardware coverage.
 
-## Cleanup and migration proposals
+Keep `store.bin` support: [CLI login](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/cli/login.rs), [pipe presets](../../apps/desktop/native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), and [sync settings](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/sync_api.rs) still consume it. Recount's [Capture Enabled preference](../../apps/desktop/src/recorder/preference-store.ts) has separate ownership.
 
-### Calendar: recover useful behavior through Effect
+## Remaining verification
 
-Deleted [Tauri startup at 52bc487, lines 1796–1811](https://github.com/SemStassen/recount/blob/52bc4877302cbced4e8d36fb5d4ed8b7c4252753/native/screenpipe/apps/screenpipe-app-tauri/src-tauri/src/main.rs#L1796-L1811) launched Apple Calendar, ICS, and Google Calendar publishers. [The Apple module](https://github.com/SemStassen/recount/blob/52bc4877302cbced4e8d36fb5d4ed8b7c4252753/native/screenpipe/apps/screenpipe-app-tauri/src-tauri/src/calendar.rs#L5-L10) documents the background publisher for meeting detection. All three implementations remain recoverable from local `52bc487`.
-
-The surviving [meeting detector](../../native/screenpipe/crates/screenpipe-engine/src/meeting_detector.rs) subscribes at line 2629 and enriches overlapping meetings at line 3015. Publisher source capability was lost, but Recount's prior CLI never started those publishers: this is an inherited availability gap, not a current recorder regression. Preserve the receiver while implementing Effect replacements using reviewed local source.
-
-### Dead Tauri variants and origins
-
-Remove `check_screen_recording_tauri` variants and dedicated tests from [permissions](../../native/screenpipe/crates/screenpipe-core/src/permissions.rs), lines 232/246: no production caller remains. Keep the CLI `check_screen_recording` probe and accessibility checks. Remove obsolete `tauri://localhost` and `http://tauri.localhost` CORS origins from [server configuration](../../native/screenpipe/crates/screenpipe-engine/src/server.rs), lines 622–623; retain recording/query routes.
-
-### Notification/focus bridge
-
-The deleted [Tauri server](https://github.com/SemStassen/recount/blob/52bc4877302cbced4e8d36fb5d4ed8b7c4252753/native/screenpipe/apps/screenpipe-app-tauri/src-tauri/src/server.rs#L242-L265) handled `/notify` and `/focus`. Surviving callers target its absent port 11435: [pipe instructions](../../native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), line 4231; [MCP notification tool](../../native/screenpipe/packages/screenpipe-mcp/src/index.ts), lines 1458–1470; browser-extension [options](../../native/screenpipe/packages/browser-extension/src/options.ts), line 54, and [popup](../../native/screenpipe/packages/browser-extension/src/popup.ts), line 19.
-
-If retained, Recount's Electron runtimes should own notifications/dashboard focus, extending its [authenticated product RPC](../../apps/desktop/src/shared/recorder-connection/client.ts) and [private contracts](../../apps/desktop/src/shared/recorder-connection/protocol.ts) where needed. Decide the engine-to-product entry point rather than copying the old daemon. Keep pipes and engine events. This shell bridge was also absent from prior Recount CLI execution.
-
-### Shell-only tests, reports, and instructions
-
-The retained [tray test](../../native/screenpipe/.github/scripts/e2e/test-tray.ts) targets `screenpipe-app`; [onboarding](../../native/screenpipe/.github/scripts/e2e/test-onboarding.ts) drives its menus; the [runner](../../native/screenpipe/.github/scripts/e2e/run-all.ts) includes chat/tray suites. Remove or replace shell-specific tests; inspect mixed capture/API tests separately.
-
-[Unified coverage](../../native/screenpipe/coverage/scripts/generate-unified-coverage-report.ts), line 17, reads deleted Tauri coverage. [Coverage instructions](../../native/screenpipe/coverage/README.md), the [core report generator](../../native/screenpipe/coverage/scripts/generate-core-engine-coverage-report.ts), and [CONTRIBUTING](../../native/screenpipe/CONTRIBUTING.md), lines 51/89/128, still assume that app directory. Adapt useful engine coverage and stale product/contributor guidance, preserving license notices.
-
-### Store messages: keep live persistence
-
-[Store errors](../../native/screenpipe/crates/screenpipe-engine/src/cli/store_file.rs), lines 146–152, advise opening the removed app. Replace those recovery instructions. Keep `store.bin`: [CLI login](../../native/screenpipe/crates/screenpipe-engine/src/cli/login.rs), line 98, writes it; [pipe presets](../../native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), lines 932–975, create/read it; [sync settings](../../native/screenpipe/crates/screenpipe-engine/src/sync_api.rs), lines 1111–1130, consume it. Recount already owns a separate [capture preference](../../apps/desktop/src/recorder/preference-store.ts).
-
-## Prioritized follow-up
-
-- [ ] Replace official `main`/`@latest` installer paths with local/reviewed sources.
-- [ ] Remove dead shell variants, origins, tests/report inputs, and stale instructions while retaining engine contracts.
-- [ ] Decide notification/focus requirements and adapt needed clients to Recount-owned surfaces.
-- [ ] Implement Effect calendar integrations with a thin native boundary as needed; preserve meeting enrichment.
-- [ ] Validate changed behavior on hardware; establish Windows native build/runtime evidence separately.
-
-Only documentation was requested; this checklist is not approval to implement it.
+- [ ] Decide and implement notification/focus ownership if required.
+- [ ] Implement Effect calendar integrations when prioritized, preserving meeting enrichment.
+- [ ] Adapt retained manual fixtures and validate capture, extraction, labelling, and any new integrations on hardware.
+- [ ] Establish Windows native build/runtime evidence separately; fixture checks alone do not establish support.

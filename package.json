@@ -10,7 +10,7 @@
   ],
   "type": "module",
   "scripts": {
-    "lint:ast-grep": "ast-grep test && ast-grep scan --globs '!native/screenpipe/**'",
+    "lint:ast-grep": "ast-grep test && ast-grep scan --globs '!apps/desktop/native/screenpipe/**'",
     "ready": "vp run docs:check && vp run lint:ast-grep && vp check && vp run --concurrency-limit 1 -r test && vp run -r build",
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
@@ -29,8 +29,9 @@
     "native:check": "vp run native:check:rust && vp run native:check:swift",
     "native:build:dev": "vp run @recount/desktop#build-screenpipe:dev && vp run @recount/desktop#build-work-classifier",
     "native:build:release": "vp run @recount/desktop#build-screenpipe && vp run @recount/desktop#build-work-classifier",
-    "ready:native": "vp run native:check && vp run native:lint:rust && vp run native:test:events && vp run native:build:release",
-    "ready:all": "vp run ready && vp run ready:native"
+    "ready:native": "vp run native:check && vp run native:lint:rust && vp run native:test:events && vp run native:build:release && vp run native:check:integration",
+    "ready:all": "vp run ready && vp run ready:native",
+    "native:check:integration": "vp run @recount/desktop#check-screenpipe-integration"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:effect",

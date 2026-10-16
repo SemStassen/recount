@@ -25,7 +25,7 @@
     },
     "rust-analyzer": {
       "initialization_options": {
-        "linkedProjects": ["native/screenpipe/Cargo.toml"],
+        "linkedProjects": ["apps/desktop/native/screenpipe/Cargo.toml"],
         "cargo": {
           "allTargets": false,
           "targetDir": true,

@@ -25,7 +25,7 @@
   "[swift]": {
     "editor.defaultFormatter": "swiftlang.swift-vscode"
   },
-  "rust-analyzer.linkedProjects": ["native/screenpipe/Cargo.toml"],
+  "rust-analyzer.linkedProjects": ["apps/desktop/native/screenpipe/Cargo.toml"],
   "rust-analyzer.cargo.allTargets": false,
   "rust-analyzer.cargo.targetDir": true,
   "rust-analyzer.cargo.extraEnv": {
