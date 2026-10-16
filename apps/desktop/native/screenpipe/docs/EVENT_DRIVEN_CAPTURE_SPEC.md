@@ -253,7 +253,7 @@ Not phased. One PR per step, each shippable independently, but all ship in the s
 
 ### Step 6: Cleanup
 - Remove dead code: video encoding pipeline, OCR queues, frame comparison gatekeeper
-- Update TESTING.md with new test cases
+- Update native regression tests
 - Remove `adaptive-fps` feature flag from Cargo.toml
 
 ## 5. Testing Checklist
@@ -288,13 +288,13 @@ Not phased. One PR per step, each shippable independently, but all ship in the s
 - [ ] Keyword in old OCR data (pre-migration) → still works
 - [ ] Mixed results (old video frames + new snapshots) display correctly
 
-### Regression (from TESTING.md)
-- [ ] Section 3: Monitor plug/unplug — capture resumes on new/remaining monitors
-- [ ] Section 5: Static screen < 0.5% CPU. Active use < 5% CPU.
-- [ ] Section 6: Permissions — accessibility prompt on first launch
-- [ ] Section 8: Sleep/wake — capture resumes within 5s
-- [ ] Section 9: DB concurrent access — no "database is locked" errors
-- [ ] Section 12: Timeline navigation, search results, frame deep links all work
+### Engine regression checks
+- [ ] Monitor plug/unplug — capture resumes on new/remaining monitors
+- [ ] Static screen < 0.5% CPU. Active use < 5% CPU.
+- [ ] Permissions — accessibility prompt on first launch
+- [ ] Sleep/wake — capture resumes within 5s
+- [ ] DB concurrent access — no "database is locked" errors
+- [ ] Timeline navigation, search results, frame deep links all work
 
 ## 6. E2E Robot Testing
 

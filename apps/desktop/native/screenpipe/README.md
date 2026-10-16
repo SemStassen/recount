@@ -10,4 +10,6 @@ Use the parent monorepo’s [native build guide](../../scripts/screenpipe/README
 
 The native crates retain screen/accessibility capture, OCR, audio/transcription, extraction and enrichment, local persistence, redaction, and query implementations. This cleanup removes the upstream desktop shell without changing those implementations or selecting a smaller feature set.
 
-Other imported documentation and remaining `.github` workflows are historical upstream references; they are not Recount’s active build or release configuration. Recount’s root tasks own verification and its desktop product owns distribution.
+The upstream translations, repository workflows, issue/PR templates and PR media have been removed. Recount’s root CI owns verification and its desktop product owns distribution. Retained hardware/manual fixtures live under `scripts/legacy-verification`; they are historical references, not CI entry points. Development skills live in `.agents/skills`; the engine’s embedded skills remain under `crates/screenpipe-core/assets/skills`.
+
+Upstream contributor policies, product vision/design guides, `CLAUDE.md`, the old desktop regression checklist, standalone hooks and devcontainer scaffolding are removed. Recount’s root instructions, this directory’s `AGENTS.md`, and the desktop build guide own development guidance.

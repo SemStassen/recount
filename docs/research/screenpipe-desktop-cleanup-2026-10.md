@@ -22,7 +22,7 @@ If these behaviors are wanted, Recount's Electron runtimes should own notificati
 
 ## Retained test fixtures and live persistence
 
-The native core tests and [coverage map](../../apps/desktop/native/screenpipe/coverage/README.md) remain. Mixed `.github/scripts/e2e` capture/API/permissions/lifecycle fixtures still need adaptation to Recount; inspect them before manual execution, because some contain old desktop automation or process control. Removing shell-only suites does not establish real-Electron or hardware coverage.
+The native core tests and [coverage map](../../apps/desktop/native/screenpipe/coverage/README.md) remain. Mixed `scripts/legacy-verification/e2e` capture/API/permissions/lifecycle fixtures still need adaptation to Recount; inspect them before manual execution, because some contain old desktop automation or process control. Removing shell-only suites does not establish real-Electron or hardware coverage.
 
 Keep `store.bin` support: [CLI login](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/cli/login.rs), [pipe presets](../../apps/desktop/native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), and [sync settings](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/sync_api.rs) still consume it. Recount's [Capture Enabled preference](../../apps/desktop/src/recorder/preference-store.ts) has separate ownership.
 

@@ -76,3 +76,8 @@ crates/screenpipe-audio/openblas-0.3.31-woa64-dll.zip
 # Preserve assets tracked in the imported snapshot despite parent dist ignores.
 !packages/browser-extension/dist/
 !packages/browser-extension/dist/**
+
+# Keep native-scoped development skills tracked despite the parent agent-directory ignore.
+!.agents/
+!.agents/skills/
+!.agents/skills/**

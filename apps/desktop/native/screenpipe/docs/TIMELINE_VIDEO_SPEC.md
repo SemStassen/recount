@@ -631,7 +631,7 @@ interface ChunkIndex {
 - [ ] Custom data directory support
 - [ ] PostHog metrics (seek latency, chunk load time, fallback rate)
 - [ ] Cleanup: remove ffmpeg frame extraction from hot path (keep as fallback)
-- [ ] Update regression tests in TESTING.md
+- [ ] Update native regression tests
 
 ## 9. Open Questions
 
