@@ -16,7 +16,7 @@ Choose the task below. [Product vocabulary](../CONTEXT.md) defines terms; [archi
 | Calendar layout or time semantics | [Calendar reference](../packages/app-ui/src/features/time-tracking/calendar/README.md) | [Time zones](guides/time-zones.md) |
 | Tables, constraints, or migrations | [Database](../packages/db/README.md) | [Schema instructions](../packages/db/src/schema/AGENTS.md) |
 | Capture, history, tray, IPC, or native lifetime | [Desktop](../apps/desktop/README.md), [web host](../apps/web/README.md) | [Local ownership decision](adr/0007-separate-capture-intent-from-history-availability.md) |
-| Screenpipe build or generated API types | [Local fork build pipeline](../apps/desktop/scripts/screenpipe/README.md) | [Licensing boundary](../AGENTS.md#screenpipe-licensing-constraint), [history findings](research/screenpipe-pause-and-history.md) |
+| Screenpipe build, generated API types, or fork cleanup | [Local fork build pipeline](../apps/desktop/scripts/screenpipe/README.md) | [Licensing boundary](../AGENTS.md#screenpipe-licensing-constraint), [history findings](research/screenpipe-pause-and-history.md), [desktop cleanup review](research/screenpipe-desktop-cleanup-2026-10.md) |
 | Fixtures, substitutes, harnesses, or test lifetime | [Test support](guides/testing.md) | [Testing scope](../AGENTS.md#testing-scope), relevant existing package suite |
 | AST lint rules | [Configuration](../sgconfig.yml), [rules](../tools/ast-grep/rules), [rule cases](../tools/ast-grep/rule-tests) | `vp run lint:ast-grep` |
 | Product discovery or reference evidence | [Research](research/README.md) | Dated findings and unresolved proposals |
