@@ -8,10 +8,32 @@ import { FetchHttpClient, HttpClient, HttpBody } from "effect/http";
 import { acquireHeadlessScreenpipe } from "./headless.ts";
 
 const check = Effect.gen(function* () {
-  const { client, baseUrl, apiKey } = yield* acquireHeadlessScreenpipe;
-  assert.equal((yield* client.getHealth).frame_status, "disabled");
   const start = DateTime.makeUnsafe("2026-01-01T00:00:00Z");
   const end = DateTime.makeUnsafe("2026-01-02T00:00:00Z");
+
+  // Omit both the removed mode flag and --disable-vision: ordinary startup
+  // must serve history with capture stopped, without needing capture consent.
+  yield* Effect.scoped(
+    Effect.gen(function* () {
+      const { client } = yield* acquireHeadlessScreenpipe({
+        disableVision: false,
+      });
+
+      assert.equal((yield* client.getHealth).frame_status, "disabled");
+      assert.equal(
+        (yield* client.getRecordedActivitySummary({ start, end })).frameCount,
+        0
+      );
+      yield* client.setCaptureEnabled(false);
+      yield* client.checkHistoryReady;
+    })
+  );
+
+  const { client, baseUrl, apiKey } = yield* acquireHeadlessScreenpipe({
+    disableVision: true,
+  });
+
+  assert.equal((yield* client.getHealth).frame_status, "disabled");
   const summary = yield* client.getRecordedActivitySummary({ start, end });
   assert.equal(summary.frameCount, 0);
   assert.deepEqual(summary.apps, []);
@@ -51,7 +73,7 @@ const check = Effect.gen(function* () {
   // The collector auth middleware deliberately returns 403 for missing/invalid tokens.
   assert.equal(unauthorized.status, 403);
   yield* Effect.log(
-    "Local collector HTTP checks passed: history readiness, validated summary/search responses, authenticated capture control, repeated stop, and disabled-vision safety. No capture started."
+    "Local collector HTTP checks passed: default stopped startup, history readiness, validated summary/search responses, authenticated capture control, repeated stop, and disabled-vision safety. No capture started."
   );
 });
 

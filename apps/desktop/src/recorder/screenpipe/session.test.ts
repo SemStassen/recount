@@ -75,7 +75,6 @@ const makeSessionHarness = (
           port,
           "--data-dir",
           dataDirectory,
-          "--controlled-capture",
           "--disable-audio",
           "--disable-telemetry",
           "--disable-keyboard-capture",
@@ -290,6 +289,10 @@ describe("Screenpipe session", () => {
           Effect.gen(function* () {
             const collector = yield* session.acquire.pipe(TestClock.withLive);
 
+            const collectorObservation = yield* collector.waitForFailure.pipe(
+              Effect.forkChild
+            );
+
             const capture = yield* collector
               .acquireCapture("check")
               .pipe(TestClock.withLive);
@@ -312,6 +315,7 @@ describe("Screenpipe session", () => {
             expect(
               yield* Fiber.join(observation).pipe(Effect.flip)
             ).toMatchObject({ reason: "captureUnhealthy" });
+            expect(collectorObservation.pollUnsafe()).toBeUndefined();
           })
         );
         expect(yield* session.child().isRunning).toBe(false);

@@ -12,13 +12,14 @@
 //! Kept separate from `frame_linker.rs` so the pure state machine
 //! stays unit-testable without any tokio/sqlx/DB dependency.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use screenpipe_db::DatabaseManager;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
+use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use crate::frame_linker::{
@@ -117,13 +118,13 @@ pub fn next_correlation_id() -> CorrelationId {
     COUNTER.fetch_add(1, Ordering::Relaxed)
 }
 
-/// Spawn the linker actor. Runs until `stop_flag` is set or the
+/// Spawn the linker actor. Runs until `stop` is cancelled or the
 /// channel sender is dropped. Returns the join handle so the caller
 /// can await graceful shutdown.
 pub fn spawn_frame_linker(
     db: Arc<DatabaseManager>,
     mut rx: LinkerReceiver,
-    stop_flag: Arc<AtomicBool>,
+    stop: CancellationToken,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         let mut linker = FrameLinker::new(FrameLinkerConfig::default());
@@ -133,10 +134,8 @@ pub fn spawn_frame_linker(
         tick.tick().await;
 
         loop {
-            if stop_flag.load(Ordering::Relaxed) {
-                break;
-            }
             tokio::select! {
+                _ = stop.cancelled() => break,
                 msg = rx.recv() => {
                     match msg {
                         None => {

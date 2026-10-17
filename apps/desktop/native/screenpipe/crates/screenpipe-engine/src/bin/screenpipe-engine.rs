@@ -40,11 +40,8 @@ use screenpipe_engine::{
     high_fps_controller::HighFpsController,
     hot_frame_cache::HotFrameCache,
     start_meeting_watcher, start_power_manager, start_sleep_monitor, start_speaker_identification,
-    start_ui_recording,
-    vision_manager::{start_monitor_watcher, stop_monitor_watcher, VisionManager},
     watch_pid, ResourceMonitor, SCServer,
 };
-use screenpipe_screen::monitor::list_monitors;
 use serde_json::json;
 use std::{
     env, fs,
@@ -466,6 +463,10 @@ async fn main() -> anyhow::Result<()> {
         .clone()
         .into_recording_config(local_data_dir.clone(), &record_arg_sources)
         .await?;
+    anyhow::ensure!(
+        config.disable_audio,
+        "recorder capture control requires --disable-audio"
+    );
 
     // mDNS LAN discovery is opt-in (off by default) so we don't trigger the
     // macOS "Local Network" permission prompt unless the user wants it.
@@ -740,140 +741,12 @@ async fn main() -> anyhow::Result<()> {
         }));
     }
 
-    // Only require ffmpeg when audio recording is enabled. Vision-only recording
-    // should not attempt network installs (important for offline / locked-down
-    // Windows environments).
-    if !config.disable_audio {
-        let ffmpeg_path = find_ffmpeg_path();
-        if ffmpeg_path.is_none() {
-            // Try one more time, which might trigger the installation
-            let ffmpeg_path = find_ffmpeg_path();
-            if ffmpeg_path.is_none() {
-                eprintln!(
-                    "ffmpeg not found and installation failed. please install ffmpeg manually."
-                );
-                std::process::exit(1);
-            }
-        }
-    } else {
-        debug!("audio disabled; skipping ffmpeg preflight");
-    }
-
-    // Pre-flight permission check (macOS: trigger native prompts + poll until granted)
-    {
-        use screenpipe_core::permissions;
-
-        let need_screen = !config.disable_vision && !record_args.controlled_capture;
-        let need_audio = !config.disable_audio;
-
-        eprintln!("checking permissions...");
-
-        // On macOS, trigger native OS permission prompts and poll until granted
-        #[cfg(target_os = "macos")]
-        {
-            use cidre::av;
-
-            // Trigger native prompts for undetermined permissions
-            if need_screen {
-                #[link(name = "CoreGraphics", kind = "framework")]
-                extern "C" {
-                    fn CGRequestScreenCaptureAccess() -> bool;
-                }
-                unsafe {
-                    CGRequestScreenCaptureAccess();
-                }
-            }
-            if need_audio {
-                if let Ok(status) =
-                    av::CaptureDevice::authorization_status_for_media_type(av::MediaType::audio())
-                {
-                    if status == av::AuthorizationStatus::NotDetermined {
-                        // Fire-and-forget: triggers the native "Allow microphone" dialog
-                        let mut block = cidre::blocks::SendBlock::new1(|_granted: bool| {});
-                        let _ = av::CaptureDevice::request_access_for_media_type_ch(
-                            av::MediaType::audio(),
-                            &mut block,
-                        );
-                    }
-                }
-            }
-
-            // Poll until required permissions are granted (timeout 120s)
-            let start = std::time::Instant::now();
-            let timeout = std::time::Duration::from_secs(120);
-            let mut printed_waiting = false;
-
-            loop {
-                let perms = permissions::check_permissions();
-                let screen_ok = !need_screen || perms.screen_recording.is_granted();
-                let audio_ok = !need_audio || perms.microphone.is_granted();
-
-                if screen_ok && audio_ok {
-                    if need_screen {
-                        eprintln!("  screen recording: ok");
-                    }
-                    if need_audio {
-                        eprintln!("  microphone: ok");
-                    }
-                    if perms.accessibility.is_granted() {
-                        eprintln!("  accessibility: ok");
-                    } else {
-                        eprintln!("  accessibility: missing (input capture disabled)");
-                    }
-                    break;
-                }
-
-                if start.elapsed() > timeout {
-                    eprintln!("timed out waiting for permissions.");
-                    if !permissions::preflight_check(need_screen, need_audio) {
-                        std::process::exit(1);
-                    }
-                    break;
-                }
-
-                if !printed_waiting {
-                    printed_waiting = true;
-                    let terminal = permissions::detect_terminal();
-                    if !screen_ok {
-                        eprintln!(
-                            "  screen recording: waiting — grant access to \"{}\"",
-                            terminal
-                        );
-                    }
-                    if !audio_ok {
-                        eprintln!("  microphone: waiting — grant access to \"{}\"", terminal);
-                    }
-                    eprintln!("  (will continue automatically once permissions are granted)");
-                }
-
-                std::thread::sleep(std::time::Duration::from_secs(2));
-            }
-        }
-
-        // Non-macOS: just do the standard check
-        #[cfg(not(target_os = "macos"))]
-        {
-            if !permissions::preflight_check(need_screen, need_audio) {
-                std::process::exit(1);
-            }
-        }
-    }
-
     if !is_local_ipv4_port_free(config.port) {
         error!(
             "you're likely already running screenpipe instance in a different environment, e.g. terminal/ide, close it and restart or use different port"
         );
         return Err(anyhow::anyhow!("port already in use"));
     }
-
-    // Only enumerate monitors when vision is enabled — on macOS, calling
-    // SCK's ShareableContent::current() triggers the "Currently Sharing"
-    // indicator in Control Center even if we never capture a frame (#2897).
-    let all_monitors = if config.disable_vision || record_args.controlled_capture {
-        Vec::new()
-    } else {
-        list_monitors().await
-    };
 
     let audio_devices = if config.disable_audio {
         Vec::new()
@@ -943,19 +816,6 @@ async fn main() -> anyhow::Result<()> {
 
     let warning_audio_transcription_engine_clone =
         format!("{:?}", config.audio_transcription_engine);
-    let monitor_ids: Vec<u32> = if config.use_all_monitors || config.monitor_ids.is_empty() {
-        all_monitors.iter().map(|m| m.id()).collect::<Vec<_>>()
-    } else if config.monitor_ids == vec!["default"] {
-        // "default" means primary monitor only — show all for display, VisionManager filters
-        all_monitors.iter().map(|m| m.id()).collect::<Vec<_>>()
-    } else {
-        config
-            .monitor_ids
-            .iter()
-            .filter_map(|s| s.parse::<u32>().ok())
-            .collect()
-    };
-
     let languages = config.languages.clone();
 
     // Reset schedule pause flag before (optionally) starting the monitor.
@@ -973,18 +833,10 @@ async fn main() -> anyhow::Result<()> {
 
     let vision_handle = Handle::current();
 
-    let db_clone = Arc::clone(&db);
     let output_path_clone = Arc::new(local_data_dir.join("data").to_string_lossy().into_owned());
-    let shutdown_tx_clone = shutdown_tx.clone();
 
     let ignored_windows_clone = config.ignored_windows.clone();
     let included_windows_clone = config.included_windows.clone();
-    // Create UI recorder config early before cli is moved
-    let mut ui_recorder_config = config.to_ui_recorder_config();
-    if record_args.controlled_capture {
-        ui_recorder_config.enabled = false;
-    }
-
     // Meeting detection uses app focus + audio RMS only (no transcription needed).
     // It still needs audio capture enabled; otherwise the UI scanner has no useful
     // consumer and can add idle CPU.
@@ -1157,91 +1009,14 @@ async fn main() -> anyhow::Result<()> {
         });
     }
 
-    let capture_control = if record_args.controlled_capture {
-        anyhow::ensure!(
-            config.disable_audio,
-            "controlled capture requires --disable-audio"
-        );
-        Some(Arc::new(
-            screenpipe_engine::capture_control::CaptureControl::new(
-                config.clone(),
-                db.clone(),
-                vision_handle.clone(),
-                vision_metrics.clone(),
-                power_manager.clone(),
-            ),
-        ))
-    } else {
-        None
-    };
-
-    // Create VisionManager for event-driven capture on all monitors
-    let (handle, capture_trigger_tx, linker_tx) = if !config.disable_vision
-        && !record_args.controlled_capture
-    {
-        let vision_config =
-            config.to_vision_manager_config(output_path_clone.to_string(), vision_metrics.clone());
-        // Hot frame cache is only consumed by the timeline streaming endpoint;
-        // skip frame buffering when the timeline is disabled.
-        let hot_cache_for_capture = if config.disable_timeline {
-            None
-        } else {
-            Some(hot_frame_cache.clone())
-        };
-        let vision_manager = Arc::new(
-            VisionManager::new(vision_config, db_clone.clone(), vision_handle.clone())
-                .with_hot_frame_cache(hot_cache_for_capture)
-                .with_power_profile(power_manager.subscribe())
-                .with_high_fps_controller(high_fps_controller.clone()),
-        );
-
-        // Get the broadcast trigger sender BEFORE moving the VisionManager into
-        // the spawned task. This sender is passed to start_ui_recording so UI
-        // events (clicks, app switches, clipboard) trigger captures.
-        let trigger_tx = vision_manager.trigger_sender();
-        // Same idea for the frame-linker channel: shared between the
-        // recorder (sends EventPersisted after batch flush) and each
-        // capture loop (sends FrameCaptured after a successful capture).
-        let linker_tx = vision_manager.linker_sender();
-
-        let vm_clone = vision_manager.clone();
-        let audio_manager_for_drm = if !config.disable_audio {
-            Some((*audio_manager).clone())
-        } else {
-            None
-        };
-        let shutdown_tx_clone2 = shutdown_tx_clone.clone();
-        let runtime = &tokio::runtime::Handle::current();
-        let h = runtime.spawn(async move {
-            let mut shutdown_rx = shutdown_tx_clone2.subscribe();
-
-            // Start VisionManager
-            if let Err(e) = vm_clone.start().await {
-                error!("Failed to start VisionManager: {:?}", e);
-                return;
-            }
-
-            // Start MonitorWatcher for dynamic detection (with audio DRM pause support)
-            if let Err(e) = start_monitor_watcher(vm_clone.clone(), audio_manager_for_drm).await {
-                error!("Failed to start monitor watcher: {:?}", e);
-            }
-
-            // Wait for shutdown signal
-            let _ = shutdown_rx.recv().await;
-            info!("received shutdown signal for VisionManager");
-
-            // Stop monitor watcher and VisionManager
-            let _ = stop_monitor_watcher().await;
-            if let Err(e) = vm_clone.shutdown().await {
-                error!("Error shutting down VisionManager: {:?}", e);
-            }
-        });
-        (h, Some(trigger_tx), Some(linker_tx))
-    } else {
-        // Vision disabled — spawn a pending task so `handle` never completes
-        // (otherwise the no-op future wins the tokio::select! race and shuts down the server)
-        (tokio::spawn(std::future::pending::<()>()), None, None)
-    };
+    // The recorder owns capture intent; starting the collector only serves history.
+    let capture_control = Arc::new(screenpipe_engine::capture_control::CaptureControl::new(
+        config.clone(),
+        db.clone(),
+        vision_handle.clone(),
+        vision_metrics.clone(),
+        power_manager.clone(),
+    ));
 
     let local_data_dir_clone_2 = local_data_dir_clone.clone();
 
@@ -1286,7 +1061,7 @@ async fn main() -> anyhow::Result<()> {
         config.video_quality.clone(),
     );
     server.vision_metrics = vision_metrics;
-    server.capture_control = capture_control.clone();
+    server.capture_control = Some(capture_control.clone());
     server.audio_metrics = audio_manager.metrics.clone();
     server.hot_frame_cache = Some(hot_frame_cache);
     server.timeline_disabled = config.disable_timeline;
@@ -1666,29 +1441,12 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Add monitors section
+    // Capture starts only when the recorder explicitly enables it.
     println!("├────────────────────────┼────────────────────────────────────┤");
-    println!("│ monitors               │                                    │");
-
-    if config.disable_vision {
-        println!("│ {:<22} │ {:<34} │", "", "vision disabled");
-    } else if monitor_ids.is_empty() {
-        println!("│ {:<22} │ {:<34} │", "", "no monitors available");
-    } else {
-        let total_monitors = monitor_ids.len();
-        for (_, monitor) in monitor_ids.iter().enumerate().take(MAX_ITEMS_TO_DISPLAY) {
-            let monitor_str = format!("id: {}", monitor);
-            let formatted_monitor = format_cell(&monitor_str, VALUE_WIDTH);
-            println!("│ {:<22} │ {:<34} │", "", formatted_monitor);
-        }
-        if total_monitors > MAX_ITEMS_TO_DISPLAY {
-            println!(
-                "│ {:<22} │ {:<34} │",
-                "",
-                format!("... and {} more", total_monitors - MAX_ITEMS_TO_DISPLAY)
-            );
-        }
-    }
+    println!(
+        "│ capture                │ {:<34} │",
+        "stopped; recorder controlled"
+    );
 
     // Audio devices section
     println!("├────────────────────────┼────────────────────────────────────┤");
@@ -1757,50 +1515,6 @@ async fn main() -> anyhow::Result<()> {
             .bright_blue()
             .italic()
     );
-
-    // start recording after all this text
-    if !config.disable_audio {
-        let audio_manager_clone = audio_manager.clone();
-        let drm_pause = config.pause_on_drm_content;
-        tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_secs(10)).await;
-            audio_manager_clone.start().await.unwrap();
-            // If DRM content was already focused at launch, the DRM callback
-            // fired before audio was ready. Stop the output device now so we
-            // don't hold an SCK session while DRM is active.
-            if drm_pause && screenpipe_engine::drm_detector::drm_content_paused() {
-                if let Err(e) = audio_manager_clone.stop_output_devices().await {
-                    tracing::warn!("failed to stop SCK audio after late DRM detection: {:?}", e);
-                }
-            }
-        });
-    }
-
-    // Start UI event recording (database recording of accessibility events)
-    let ui_recorder_handle = {
-        if ui_recorder_config.enabled {
-            info!("starting UI event capture");
-            match start_ui_recording(
-                db.clone(),
-                ui_recorder_config,
-                capture_trigger_tx,
-                linker_tx,
-                config.ignored_windows.clone(),
-                true, // CLI: show native TCC dialogs for accessibility + input monitoring
-            )
-            .await
-            {
-                Ok(handle) => Some(handle),
-                Err(e) => {
-                    error!("failed to start UI event recording: {}", e);
-                    None
-                }
-            }
-        } else {
-            debug!("UI event capture is disabled");
-            None
-        }
-    };
 
     // Start v2 meeting detection (UI scanning for call controls) when audio is enabled.
     let _meeting_watcher_handle = if let Some(meeting_detector) = meeting_detector.clone() {
@@ -2112,7 +1826,6 @@ async fn main() -> anyhow::Result<()> {
     pin_mut!(ctrl_c_future);
 
     tokio::select! {
-        _ = handle => info!("recording completed"),
         result = &mut server_future => {
             match result {
                 Ok(_) => info!("server stopped normally"),
@@ -2125,20 +1838,10 @@ async fn main() -> anyhow::Result<()> {
 
     // All exit paths stop the same resources, including owner loss with vision disabled.
     let _ = shutdown_tx.send(());
-    if let Some(control) = capture_control {
-        control.shutdown().await?;
-    }
+    capture_control.shutdown().await?;
     let audio_shutdown = audio_manager.shutdown().await;
-    if let Some(ref handle) = ui_recorder_handle {
-        handle.stop();
-    }
     if let Some(ref handle) = sync_service_handle {
         let _ = handle.stop().await;
-    }
-
-    // Wait for UI recorder to finish
-    if let Some(handle) = ui_recorder_handle {
-        handle.join().await;
     }
 
     tokio::task::block_in_place(|| {

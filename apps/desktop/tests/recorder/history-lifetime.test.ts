@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
-import { Deferred, Effect, Fiber, Layer } from "effect";
+import { Cause, Deferred, Effect, Exit, Fiber, Layer } from "effect";
+import type { Context } from "effect";
 import { TestClock } from "effect/testing";
 
 import {
@@ -10,6 +11,208 @@ import { RecorderPreferenceStore } from "../../src/recorder/preference-store.ts"
 import { Recorder } from "../../src/recorder/recorder.ts";
 import type { RecordedActivityEvidenceQuery } from "../../src/shared/recorded-activity-contracts.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
+import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
+
+const queryOnlyRecorderLayer = (
+  open: Context.Service.Shape<typeof CollectorSessionSource>["open"],
+  options?: Parameters<typeof Recorder.layer>[0]
+) =>
+  Recorder.layer(options).pipe(
+    Layer.provide(Layer.succeed(CollectorSessionSource, { open })),
+    Layer.provide(
+      Layer.succeed(RecorderPreferenceStore, {
+        load: Effect.succeed({ captureEnabled: false }),
+        save: () =>
+          Effect.die("History recovery must not change capture intent"),
+      })
+    )
+  );
+
+for (const phase of ["acquisition", "cleanup"] as const) {
+  it.live(
+    `preserves collector defects alongside an operational failure during ${phase}`,
+    () =>
+      Effect.gen(function* () {
+        let opens = 0;
+        const defect = new Error("collector release defect");
+
+        const failure = Effect.fail(
+          new CollectorFailure({
+            reason: "unavailable",
+            cause: "fixture failed",
+          })
+        );
+
+        const open = Effect.gen(function* () {
+          opens += 1;
+
+          if (phase === "cleanup") {
+            yield* Effect.addFinalizer(() => Effect.die(defect));
+
+            return yield* failure;
+          }
+
+          return yield* failure.pipe(Effect.ensuring(Effect.die(defect)));
+        });
+
+        const exit = yield* Effect.gen(function* () {
+          const recorder = yield* Recorder;
+          yield* recorder.run;
+        }).pipe(
+          Effect.provide(queryOnlyRecorderLayer(open)),
+          Effect.timeout("1 second"),
+          Effect.exit
+        );
+
+        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+        expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
+          defect.message
+        );
+        expect(opens).toBe(1);
+      })
+  );
+}
+
+it.effect("joins the retiring collector before honoring a manual retry", () =>
+  Effect.gen(function* () {
+    const fail = yield* Deferred.make<boolean>();
+    const retiring = yield* Deferred.make<boolean>();
+    const release = yield* Deferred.make<boolean>();
+    let opens = 0;
+    let active = 0;
+    let maximum = 0;
+
+    const open = Effect.gen(function* () {
+      opens += 1;
+      active += 1;
+      maximum = Math.max(maximum, active);
+      const isFirst = opens === 1;
+      yield* Effect.addFinalizer(() =>
+        Effect.gen(function* () {
+          if (isFirst) {
+            yield* Deferred.succeed(retiring, true);
+            yield* Deferred.await(release);
+          }
+
+          active -= 1;
+        })
+      );
+
+      return {
+        acquireCapture: () => Effect.die("Capture must remain disabled"),
+        getRecordedActivitySummary: () =>
+          Effect.succeed(emptyRecordedActivitySummary),
+        getRecordedActivityEvidence: (query: RecordedActivityEvidenceQuery) =>
+          Effect.succeed({ ...query, observations: [] }),
+        waitForFailure: isFirst
+          ? Deferred.await(fail).pipe(
+              Effect.andThen(
+                Effect.fail(
+                  new CollectorFailure({
+                    reason: "processExited",
+                    cause: "lost",
+                  })
+                )
+              )
+            )
+          : Effect.never,
+      };
+    });
+
+    yield* Effect.gen(function* () {
+      const recorder = yield* Recorder;
+      yield* recorder.run.pipe(Effect.forkScoped);
+      yield* TestClock.adjust("0 millis");
+      yield* Deferred.succeed(fail, true);
+      yield* Deferred.await(retiring);
+      expect((yield* recorder.getCaptureStatus).historyAvailability).toBe(
+        "collectorUnavailable"
+      );
+      yield* recorder.retryCapture;
+      yield* TestClock.adjust("0 millis");
+      const opensBeforeRelease = opens;
+      yield* Deferred.succeed(release, true);
+      yield* recorder.getCaptureStatus.pipe(
+        Effect.repeat({
+          until: (status) => status.historyAvailability === "available",
+        })
+      );
+      expect(opensBeforeRelease).toBe(1);
+      expect(opens).toBe(2);
+      expect(maximum).toBe(1);
+      expect(
+        yield* recorder.getRecordedActivitySummary(recordedActivityQuery)
+      ).toStrictEqual(emptyRecordedActivitySummary);
+    }).pipe(
+      Effect.provide(queryOnlyRecorderLayer(open, { recoveryAttempts: 0 }))
+    );
+  })
+);
+
+it.effect("cancels collector recovery on shutdown", () =>
+  Effect.gen(function* () {
+    let opens = 0;
+
+    const open = Effect.suspend(() => {
+      opens += 1;
+
+      return Effect.fail(
+        new CollectorFailure({ reason: "spawnFailed", cause: "fixture failed" })
+      );
+    });
+
+    yield* Effect.gen(function* () {
+      const recorder = yield* Recorder;
+      yield* recorder.run.pipe(Effect.forkScoped);
+      yield* TestClock.adjust("0 millis");
+      expect(opens).toBe(1);
+      yield* recorder.shutdown;
+      yield* TestClock.adjust("1 minute");
+      expect(opens).toBe(1);
+      expect((yield* recorder.getCaptureStatus).historyAvailability).toBe(
+        "collectorUnavailable"
+      );
+    }).pipe(Effect.provide(queryOnlyRecorderLayer(open)));
+  })
+);
+
+it.live(
+  "observes collector cleanup defects when shutdown interrupts acquisition",
+  () =>
+    Effect.gen(function* () {
+      const entered = yield* Deferred.make<boolean>();
+      let stopped: Exit.Exit<void> | undefined;
+
+      const open = Effect.gen(function* () {
+        yield* Effect.addFinalizer(() =>
+          Effect.die(new Error("interrupted collector cleanup defect"))
+        );
+        yield* Deferred.succeed(entered, true);
+
+        return yield* Effect.never;
+      });
+
+      // Scope closure repeats the cached shutdown result. Observe it separately
+      // from the explicit shutdown call so neither can silently discard cleanup.
+      const closed = yield* Effect.gen(function* () {
+        const recorder = yield* Recorder;
+        yield* recorder.run.pipe(Effect.forkScoped);
+        yield* Deferred.await(entered);
+        stopped = yield* recorder.shutdown.pipe(Effect.exit);
+      }).pipe(
+        Effect.provide(queryOnlyRecorderLayer(open)),
+        Effect.timeout("1 second"),
+        Effect.exit
+      );
+
+      expect(
+        stopped && Exit.isFailure(stopped) && Cause.hasDies(stopped.cause)
+      ).toBe(true);
+      expect(Exit.isFailure(closed) && Cause.pretty(closed.cause)).toContain(
+        "interrupted collector cleanup defect"
+      );
+    })
+);
 
 it.effect(
   "recovers the query service while capture is disabled and cancels only its lost queries",

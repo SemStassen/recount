@@ -170,7 +170,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 #[allow(clippy::large_enum_variant)]
 pub enum Command {
-    /// Start recording screen, audio, and serve the API
+    /// Serve recorded history; the authenticated recorder controls screen capture
     Record(RecordArgs),
 
     /// Show screenpipe status (running state, data stats)
@@ -450,10 +450,6 @@ pub struct RecordArgs {
     /// Disable vision recording
     #[arg(long, default_value_t = false)]
     pub disable_vision: bool,
-
-    /// Start with capture stopped; the authenticated recorder controls its lifetime.
-    #[arg(long, default_value_t = false)]
-    pub controlled_capture: bool,
 
     /// Windows to ignore (case-insensitive contains). Use `App::Title` to
     /// scope to one window of one app (e.g. `Slack::#hr`). `::title` matches

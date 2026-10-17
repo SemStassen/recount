@@ -7,9 +7,10 @@ import { ChildProcess } from "effect/process";
 import { RecorderConnection } from "../../src/shared/recorder-connection/client.ts";
 
 // This exercises the real recorder/session launch path with an inert collector.
-// Native Screenpipe polling and capture cessation require on-device verification.
+// The fixture models the PID watcher: this covers owner-PID launch wiring,
+// not the Rust watcher implementation or native capture cessation.
 it.live(
-  "terminates its collector after abrupt recorder death",
+  "passes the owner PID so the fixture collector exits after recorder death",
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

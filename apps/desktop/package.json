@@ -23,11 +23,12 @@
     "native:check:rust": "bun scripts/screenpipe/verify.ts check",
     "native:lint:rust": "bun scripts/screenpipe/verify.ts lint",
     "native:test:events": "bun scripts/screenpipe/verify.ts test",
+    "native:test:lifecycle": "bun scripts/screenpipe/verify.ts test-lifecycle",
     "native:check:swift": "vp run check-work-classifier",
     "native:check": "vp run native:check:rust && vp run native:check:swift",
     "native:build:dev": "vp run build-screenpipe:dev && vp run build-work-classifier",
     "native:build:release": "vp run build-screenpipe && vp run build-work-classifier",
-    "ready:native": "vp run native:check && vp run native:lint:rust && vp run native:test:events && vp run native:build:release && vp run native:check:integration",
+    "ready:native": "vp run native:check && vp run native:lint:rust && vp run native:test:events && vp run native:build:release && vp run native:test:lifecycle && vp run native:check:integration",
     "native:check:integration": "vp run check-screenpipe-integration"
   },
   "dependencies": {
