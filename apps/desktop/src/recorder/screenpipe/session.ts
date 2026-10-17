@@ -28,7 +28,7 @@ import type {
 } from "../collector-session.ts";
 import { ScreenpipeClient } from "./client.ts";
 import { findAvailablePort } from "./find-available-port.ts";
-import { observeScreenpipeHealth } from "./health-observation.ts";
+import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
 
 const screenpipeLoopbackAddress = "127.0.0.1";
 
@@ -42,7 +42,6 @@ const screenpipeArguments = (
   String(port),
   "--data-dir",
   dataDirectory,
-  "--controlled-capture",
   "--disable-audio",
   "--disable-telemetry",
   "--disable-keyboard-capture",
@@ -192,6 +191,11 @@ export const acquireScreenpipeSession = (
       );
       yield* record({ event: "ready", pid: child.pid });
 
+      const health = yield* acquireScreenpipeHealthObservation(
+        client.getHealth,
+        record
+      );
+
       return {
         acquireCapture: (access) =>
           Effect.gen(function* () {
@@ -246,11 +250,10 @@ export const acquireScreenpipeSession = (
             );
             yield* record({ event: "ready", capture: "ready", pid: child.pid });
 
+            const captureHealth = yield* health.observeCapture;
+
             return {
-              waitForFailure: observeScreenpipeHealth(
-                client.getHealth,
-                record
-              ).pipe(
+              waitForFailure: captureHealth.waitForFailure.pipe(
                 Effect.raceFirst(exited),
                 Effect.tapError((error) =>
                   record({
@@ -288,11 +291,7 @@ export const acquireScreenpipeSession = (
             .pipe(
               Effect.mapError((cause) => new CollectorSessionError({ cause }))
             ),
-        waitForFailure: observeScreenpipeHealth(
-          client.getHealth,
-          record,
-          false
-        ).pipe(
+        waitForFailure: health.waitForFailure.pipe(
           Effect.raceFirst(exited),
           Effect.tapError((error) =>
             record({

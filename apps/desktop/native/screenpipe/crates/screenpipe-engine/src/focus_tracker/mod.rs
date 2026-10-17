@@ -66,6 +66,7 @@ pub enum FocusEvent {
     Unknown,
 }
 
+#[async_trait::async_trait]
 pub trait FocusTracker: Send + Sync {
     /// Current best-effort focused monitor. None if unknown.
     fn current(&self) -> Option<MonitorIdentity>;
@@ -73,6 +74,10 @@ pub trait FocusTracker: Send + Sync {
     fn subscribe(&self) -> broadcast::Receiver<FocusEvent>;
     /// Stop the tracker (idempotent). Called on shutdown.
     fn stop(&self);
+    /// Join adapter-owned asynchronous tasks after requesting stop.
+    async fn stop_and_join(&self) {
+        self.stop();
+    }
 }
 
 /// Construct a tracker for the current platform. Returns a Null tracker

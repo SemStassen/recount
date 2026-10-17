@@ -1,81 +1,141 @@
-import { Effect, Predicate } from "effect";
+import { Deferred, Effect, Predicate, Result } from "effect";
 import type { Context } from "effect";
 
 import type { CollectorDiagnostic } from "../collector-diagnostics.ts";
 import { CollectorFailure } from "../collector-session.ts";
 import type { ScreenpipeClient } from "./client.ts";
 
-/** Session-owned observation. Three consecutive failures tolerate brief collector contention. */
-export const observeScreenpipeHealth = (
+type HealthState =
+  | "healthy"
+  | "healthTimeout"
+  | "healthRequestFailed"
+  | "captureUnhealthy"
+  | "databaseWriteIdle";
+
+/** One collector-owned sampler. Capture observation exists only after fresh readiness. */
+export const acquireScreenpipeHealthObservation = (
   check: Context.Service.Shape<typeof ScreenpipeClient>["getHealth"],
-  record: (event: CollectorDiagnostic) => Effect.Effect<void>,
-  isCaptureRequired = true
+  record: (event: CollectorDiagnostic) => Effect.Effect<void>
 ) =>
-  Effect.gen(function* () {
-    let failures = 0;
+  Effect.sync(() => {
+    let processFailures = 0;
+    let previousProcess: HealthState = "healthy";
 
-    let previous:
-      | "healthy"
-      | "healthTimeout"
-      | "healthRequestFailed"
-      | "captureUnhealthy"
-      | "databaseWriteIdle" = "healthy";
+    interface CaptureObservation {
+      readonly failed: Deferred.Deferred<never, CollectorFailure>;
+      failures: number;
+      previous: HealthState;
+    }
 
-    return yield* Effect.gen(function* () {
+    let capture: CaptureObservation | undefined;
+
+    const report = (
+      subject: "collector" | "capture",
+      state: HealthState,
+      failures: number,
+      previous: HealthState
+    ) =>
+      state !== "healthy" || state !== previous
+        ? record(
+            state === "healthy"
+              ? { event: "healthRecovered", subject }
+              : {
+                  event: "healthWarning",
+                  subject,
+                  reason: state,
+                  consecutiveFailures: failures,
+                }
+          )
+        : Effect.void;
+
+    const sample = Effect.gen(function* () {
       yield* Effect.sleep("10 seconds");
 
-      const state = yield* check.pipe(
+      const observed = capture;
+
+      const health = yield* check.pipe(
         Effect.timeout("5 seconds"),
-        Effect.match({
-          onFailure: (error) =>
-            Predicate.isTagged(error, "TimeoutError")
-              ? ("healthTimeout" as const)
-              : ("healthRequestFailed" as const),
-          onSuccess: (health) => {
-            if (!isCaptureRequired) {
-              return "healthy" as const;
-            }
-
-            if (health.frame_status === "ok") {
-              return health.vision_db_write_stalled
-                ? ("databaseWriteIdle" as const)
-                : ("healthy" as const);
-            }
-
-            return "captureUnhealthy" as const;
-          },
-        })
+        Effect.result
       );
 
-      const isFailing =
-        state === "healthTimeout" ||
-        state === "healthRequestFailed" ||
-        state === "captureUnhealthy";
+      if (Result.isFailure(health)) {
+        const reason = Predicate.isTagged(health.failure, "TimeoutError")
+          ? "healthTimeout"
+          : "healthRequestFailed";
 
-      failures = isFailing ? failures + 1 : 0;
+        processFailures += 1;
+        yield* report("collector", reason, processFailures, previousProcess);
+        previousProcess = reason;
 
-      if (isFailing || state !== previous) {
-        yield* record(
-          state === "healthy"
-            ? { event: "healthRecovered" }
-            : {
-                event: "healthWarning",
-                reason: state,
-                consecutiveFailures: failures,
-              }
-        );
-        previous = state;
+        if (processFailures >= 3) {
+          return yield* new CollectorFailure({
+            reason,
+            cause: "Collector failed three consecutive health checks",
+          });
+        }
+
+        return yield* Effect.void;
       }
 
-      // No recent unique DB write can mean a static, deduplicated screen. Record it,
-      // but do not restart a collector whose capture heartbeat remains healthy.
-      if (isFailing && failures >= 3) {
-        return yield* new CollectorFailure({
-          reason: state,
-          cause: "Collector failed three consecutive health checks",
-        });
+      processFailures = 0;
+      yield* report("collector", "healthy", 0, previousProcess);
+      previousProcess = "healthy";
+
+      if (!observed || capture !== observed) {
+        return yield* Effect.void;
+      }
+
+      let state: HealthState = "captureUnhealthy";
+
+      if (health.success.frame_status === "ok") {
+        state = health.success.vision_db_write_stalled
+          ? "databaseWriteIdle"
+          : "healthy";
+      }
+
+      observed.failures =
+        state === "captureUnhealthy" ? observed.failures + 1 : 0;
+
+      // A static, deduplicated screen can have no unique DB writes despite a healthy heartbeat.
+      if (state !== observed.previous || state === "captureUnhealthy") {
+        yield* report("capture", state, observed.failures, observed.previous);
+      }
+
+      observed.previous = state;
+
+      if (observed.failures >= 3) {
+        yield* Deferred.fail(
+          observed.failed,
+          new CollectorFailure({
+            reason: "captureUnhealthy",
+            cause: "Capture failed three consecutive health checks",
+          })
+        );
       }
 
       return yield* Effect.void;
-    }).pipe(Effect.forever);
+    });
+
+    return {
+      // The collector owner runs this single observation alongside process exit.
+      waitForFailure: sample.pipe(Effect.forever),
+      observeCapture: Effect.gen(function* () {
+        const observed: CaptureObservation = {
+          failed: yield* Deferred.make<never, CollectorFailure>(),
+          failures: 0,
+          previous: "healthy",
+        };
+
+        capture = observed;
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            if (capture === observed) {
+              capture = undefined;
+            }
+          })
+        );
+
+        return { waitForFailure: Deferred.await(observed.failed) };
+      }),
+    };
   });

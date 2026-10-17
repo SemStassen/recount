@@ -5,29 +5,67 @@ import { Effect } from "effect";
 import { runCargo } from "./cargo.ts";
 
 const commands = {
-  check: ["check", "--package", "screenpipe-engine", "--bin", "screenpipe"],
+  check: [["check", "--package", "screenpipe-engine", "--bin", "screenpipe"]],
   lint: [
-    "clippy",
-    "--no-deps",
-    "--package",
-    "screenpipe-engine",
-    "--bin",
-    "screenpipe",
+    [
+      "clippy",
+      "--no-deps",
+      "--package",
+      "screenpipe-engine",
+      "--bin",
+      "screenpipe",
+    ],
   ],
-  test: ["test", "--package", "screenpipe-events", "--lib", "--tests"],
-};
+  test: [["test", "--package", "screenpipe-events", "--lib", "--tests"]],
+  "test-lifecycle": [
+    // Linker metrics are process-wide; serialize cases so each assertion observes its own actor.
+    [
+      "test",
+      "--release",
+      "--package",
+      "screenpipe-engine",
+      "--test",
+      "frame_linker_actor_integration",
+      "--",
+      "--test-threads=1",
+    ],
+    [
+      "test",
+      "--release",
+      "--package",
+      "screenpipe-engine",
+      "--lib",
+      "focus_aware_controller::tests::",
+    ],
+    [
+      "test",
+      "--release",
+      "--package",
+      "screenpipe-screen",
+      "--lib",
+      "monitor::tests::capture_stop_drains_a_canceled_blocking_screenshot",
+    ],
+  ],
+} satisfies Record<string, Array<[string, ...Array<string>]>>;
 
 const verify = Effect.gen(function* () {
   const command = process.argv.at(2);
 
   if (
     process.argv.length !== 3 ||
-    (command !== "check" && command !== "lint" && command !== "test")
+    (command !== "check" &&
+      command !== "lint" &&
+      command !== "test" &&
+      command !== "test-lifecycle")
   ) {
-    return yield* Effect.die(new Error("Usage: verify.ts check|lint|test"));
+    return yield* Effect.die(
+      new Error("Usage: verify.ts check|lint|test|test-lifecycle")
+    );
   }
 
-  yield* runCargo([...commands[command], "--locked", "--jobs", "1"]);
+  for (const [subcommand, ...args] of commands[command]) {
+    yield* runCargo([subcommand, "--locked", "--jobs", "1", ...args]);
+  }
 
   return yield* Effect.void;
 });

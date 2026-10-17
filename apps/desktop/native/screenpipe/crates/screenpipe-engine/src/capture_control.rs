@@ -18,12 +18,13 @@ use crate::{
     recording_config::RecordingConfig,
     server::AppState,
     ui_recorder::{start_ui_recording, UiRecorderHandle},
-    vision_manager::{start_monitor_watcher, stop_monitor_watcher, VisionManager},
+    vision_manager::{start_monitor_watcher, VisionManager},
 };
 
 struct CaptureWorkers {
     vision: Arc<VisionManager>,
     ui: Option<UiRecorderHandle>,
+    watcher: Option<tokio::task::JoinHandle<()>>,
 }
 
 pub struct CaptureControl {
@@ -96,6 +97,7 @@ impl CaptureControl {
             *workers = Some(CaptureWorkers {
                 vision: vision.clone(),
                 ui: None,
+                watcher: None,
             });
             if let Err(error) = vision.start().await {
                 vision.shutdown().await?;
@@ -119,18 +121,29 @@ impl CaptureControl {
                 }
             };
             workers.as_mut().expect("capture workers owned").ui = ui;
-            start_monitor_watcher(vision, None).await?;
+            workers.as_mut().expect("capture workers owned").watcher =
+                Some(start_monitor_watcher(vision, None));
             self.enabled.store(true, Ordering::SeqCst);
         } else {
             self.enabled.store(false, Ordering::SeqCst);
-            // Join the watcher before stopping workers: it may otherwise restart vision.
-            stop_monitor_watcher().await?;
             if let Some(active) = workers.as_mut() {
+                // The capture lifetime owns its watcher; join before stopping vision,
+                // otherwise topology reconciliation could restart recording.
+                let watcher_result = if let Some(watcher) = active.watcher.take() {
+                    watcher.abort();
+                    match watcher.await {
+                        Err(error) if !error.is_cancelled() => Err(error),
+                        _ => Ok(()),
+                    }
+                } else {
+                    Ok(())
+                };
                 if let Some(ui) = active.ui.take() {
                     ui.stop();
                     ui.join().await;
                 }
                 active.vision.shutdown().await?;
+                watcher_result?;
             }
             *workers = None;
         }

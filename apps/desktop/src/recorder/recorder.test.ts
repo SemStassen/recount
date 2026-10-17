@@ -27,70 +27,44 @@ import { RecorderError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";
 
-const session: CaptureSession & {
-  getRecordedActivitySummary: (
-    query: typeof recordedActivityQuery
-  ) => Effect.Effect<typeof emptyRecordedActivitySummary>;
-  getRecordedActivityEvidence: (query: {
-    start: number;
-    end: number;
-  }) => Effect.Effect<{ start: number; end: number; observations: [] }>;
-} = {
-  getRecordedActivitySummary: (_query: typeof recordedActivityQuery) =>
+const captureSession: CaptureSession = { waitForFailure: Effect.never };
+
+type RecordedHistory = Pick<
+  CollectorSession,
+  "getRecordedActivitySummary" | "getRecordedActivityEvidence"
+>;
+
+const recordedHistory: RecordedHistory = {
+  getRecordedActivitySummary: () =>
     Effect.succeed(emptyRecordedActivitySummary),
-  getRecordedActivityEvidence: (query: { start: number; end: number }) =>
+  getRecordedActivityEvidence: (query) =>
     Effect.succeed({ ...query, observations: [] }),
-  waitForFailure: Effect.never,
 };
 
 const captureSourceLayer = (
-  acquire: (
-    access: CaptureAccessMode
-  ) => Effect.Effect<
-    CaptureSession &
-      Pick<
-        typeof session,
-        "getRecordedActivitySummary" | "getRecordedActivityEvidence"
-      >,
-    CollectorFailure,
-    Scope.Scope
-  >
-) => {
-  let history = session;
-
-  return Layer.succeed(CollectorSessionSource, {
+  acquire: CollectorSession["acquireCapture"],
+  history: RecordedHistory = recordedHistory
+) =>
+  Layer.succeed(CollectorSessionSource, {
     open: Effect.succeed({
-      getRecordedActivitySummary: (query) =>
-        history.getRecordedActivitySummary(query),
-      getRecordedActivityEvidence: (query) =>
-        history.getRecordedActivityEvidence(query),
-      acquireCapture: (access) =>
-        acquire(access).pipe(
-          Effect.tap((current) =>
-            Effect.sync(() => {
-              history = current;
-            })
-          )
-        ),
+      ...history,
+      acquireCapture: acquire,
       waitForFailure: Effect.never,
-    } satisfies CollectorSession),
+    }),
   });
-};
 
 type PreferenceStore = Context.Service.Shape<typeof RecorderPreferenceStore>;
 
 type RecorderPreferences = Parameters<PreferenceStore["save"]>[0];
 
 interface HarnessOptions {
-  readonly acquireSession?: Effect.Effect<
-    CaptureSession &
-      Pick<
-        typeof session,
-        "getRecordedActivitySummary" | "getRecordedActivityEvidence"
-      >,
+  readonly save?: PreferenceStore["save"];
+  readonly acquireCapture?: Effect.Effect<
+    CaptureSession,
     CollectorFailure,
     Scope.Scope
   >;
+  readonly history?: Partial<RecordedHistory>;
   readonly recoveryAttempts?: number;
   readonly recoveryDelay?: number;
 }
@@ -115,27 +89,35 @@ const makeHarness = async (
       recoveryDelay: options.recoveryDelay ?? 1000,
     }).pipe(
       Layer.provide(
-        captureSourceLayer((access) =>
-          Effect.gen(function* () {
-            accessModes.push(access);
-            starts += 1;
-            yield* Effect.addFinalizer(() =>
-              Effect.sync(() => {
-                stops += 1;
-              })
-            );
+        captureSourceLayer(
+          (access) =>
+            Effect.gen(function* () {
+              accessModes.push(access);
+              starts += 1;
+              yield* Effect.addFinalizer(() =>
+                Effect.sync(() => {
+                  stops += 1;
+                })
+              );
 
-            return yield* options.acquireSession ?? Effect.succeed(session);
-          })
+              return yield* (
+                options.acquireCapture ?? Effect.succeed(captureSession)
+              );
+            }),
+          { ...recordedHistory, ...options.history }
         )
       ),
       Layer.provide(
         Layer.succeed(RecorderPreferenceStore, {
           load: Effect.sync(() => stored ?? null),
           save: (state) =>
-            Effect.sync(() => {
-              stored = state;
-            }),
+            (options.save?.(state) ?? Effect.void).pipe(
+              Effect.andThen(
+                Effect.sync(() => {
+                  stored = state;
+                })
+              )
+            ),
         })
       ),
       Layer.build,
@@ -222,14 +204,13 @@ describe("recorder capability", () => {
     const harness = await makeHarness(
       { captureEnabled: true },
       {
-        acquireSession: Effect.succeed({
-          ...session,
+        history: {
           getRecordedActivitySummary: () =>
             Deferred.succeed(queryStarted, true).pipe(
               Effect.andThen(Effect.never),
               Effect.ensuring(Effect.sync(queryCancelled))
             ),
-        }),
+        },
       }
     );
 
@@ -256,33 +237,32 @@ describe("recorder capability", () => {
     }
   });
 
-  it("preserves capture enablement across collector failure and manual retry", async () => {
+  it("preserves capture enablement across capture failure and manual retry", async () => {
     const exited = Deferred.makeUnsafe<boolean>();
     let acquisitions = 0;
 
     const harness = await makeHarness(
       { captureEnabled: true },
       {
-        acquireSession: Effect.suspend(() => {
+        acquireCapture: Effect.suspend(() => {
           acquisitions += 1;
 
           return Effect.succeed(
             acquisitions === 1
               ? {
-                  ...session,
+                  ...captureSession,
                   waitForFailure: Deferred.await(exited).pipe(
                     Effect.andThen(
                       Effect.fail(
                         new CollectorFailure({
-                          reason: "processExited",
-                          exitCode: 0,
-                          cause: "Fixture exited",
+                          reason: "captureUnhealthy",
+                          cause: "Fixture capture heartbeat stalled",
                         })
                       )
                     )
                   ),
                 }
-              : session
+              : captureSession
           );
         }),
       }
@@ -294,9 +274,17 @@ describe("recorder capability", () => {
       await Effect.runPromise(Deferred.succeed(exited, true));
       await vi.waitFor(async () => {
         const status = await Effect.runPromise(capture.getCaptureStatus);
-        expect(status.captureState).toBe("failed");
+        expect(status).toMatchObject({
+          captureState: "failed",
+          historyAvailability: "available",
+        });
       });
       expect(harness.stored()?.captureEnabled).toBe(true);
+      await expect(
+        Effect.runPromise(
+          capture.getRecordedActivitySummary(recordedActivityQuery)
+        )
+      ).resolves.toStrictEqual(emptyRecordedActivitySummary);
 
       await Effect.runPromise(capture.retryCapture);
       const retried = await harness.settled();
@@ -471,7 +459,7 @@ it.effect(
           Recorder.layer().pipe(
             Layer.provide(
               Layer.merge(
-                captureSourceLayer(() => Effect.succeed(session)),
+                captureSourceLayer(() => Effect.succeed(captureSession)),
                 Layer.succeed(RecorderPreferenceStore, {
                   load: Effect.succeed(null),
                   save: ({ captureEnabled }) =>
@@ -492,13 +480,13 @@ it.effect(
     })
 );
 
-describe("pending collector ownership", () => {
+describe("capture lifetime ownership", () => {
   it("cancels acquisition on suspend and keeps status and disable responsive", async () => {
     const entered = Deferred.makeUnsafe<boolean>();
     let hasCleanedUp = false;
 
     const harness = await makeHarness(undefined, {
-      acquireSession: Effect.gen(function* () {
+      acquireCapture: Effect.gen(function* () {
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
             hasCleanedUp = true;
@@ -540,12 +528,12 @@ describe("pending collector ownership", () => {
     const harness = await makeHarness(
       { captureEnabled: true },
       {
-        acquireSession: Effect.acquireRelease(
+        acquireCapture: Effect.acquireRelease(
           Effect.sync(() => {
             live += 1;
             maximum = Math.max(maximum, live);
 
-            return session;
+            return captureSession;
           }),
           () =>
             Deferred.succeed(retiring, true).pipe(
@@ -584,7 +572,7 @@ describe("pending collector ownership", () => {
     const entered = Deferred.makeUnsafe<boolean>();
 
     const harness = await makeHarness(undefined, {
-      acquireSession: Deferred.succeed(entered, true).pipe(
+      acquireCapture: Deferred.succeed(entered, true).pipe(
         Effect.andThen(Effect.never)
       ),
     });
@@ -708,7 +696,7 @@ describe("pending collector ownership", () => {
                       );
 
                       return {
-                        ...session,
+                        ...captureSession,
                         waitForFailure: Effect.fail(
                           new CollectorFailure({
                             reason: "captureUnhealthy",
@@ -756,13 +744,13 @@ describe("pending collector ownership", () => {
                 Layer.succeed(CollectorSessionSource, {
                   open: Deferred.await(ready).pipe(
                     Effect.as({
-                      ...session,
+                      ...recordedHistory,
                       waitForFailure: Effect.never,
                       acquireCapture: (access: CaptureAccessMode) =>
                         Effect.sync(() => {
                           accessModes.push(access);
 
-                          return session;
+                          return captureSession;
                         }),
                     })
                   ),
@@ -776,12 +764,12 @@ describe("pending collector ownership", () => {
   );
 
   it.each([false, true])(
-    "propagates collector defects without retrying (release failure: %s)",
+    "propagates capture defects without retrying (release failure: %s)",
     async (hasReleaseDefect) => {
       const harness = await makeHarness(undefined, {
         recoveryAttempts: 3,
         recoveryDelay: 1,
-        acquireSession: hasReleaseDefect
+        acquireCapture: hasReleaseDefect
           ? Effect.fail(
               new CollectorFailure({
                 reason: "unavailable",
@@ -797,8 +785,131 @@ describe("pending collector ownership", () => {
         expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
         expect(harness.starts()).toBe(1);
       } finally {
-        await harness.close();
+        await expect(harness.close()).rejects.toBeDefined();
       }
     }
   );
+});
+
+describe("capture intent persistence", () => {
+  it("inhibits capture and handles lock/history while an older Enable write is pending", async () => {
+    const entered = Deferred.makeUnsafe<boolean>();
+    const release = Deferred.makeUnsafe<boolean>();
+
+    const harness = await makeHarness(
+      { captureEnabled: true },
+      {
+        save: (preferences) =>
+          preferences.captureEnabled
+            ? Deferred.succeed(entered, true).pipe(
+                Effect.andThen(Deferred.await(release))
+              )
+            : Effect.void,
+      }
+    );
+
+    const enabling = Effect.runFork(harness.capture.setCaptureEnabled(true));
+
+    try {
+      await Effect.runPromise(Deferred.await(entered));
+
+      const disabling = Effect.runFork(
+        harness.capture.setCaptureEnabled(false)
+      );
+
+      await vi.waitFor(async () => {
+        const status = await Effect.runPromise(
+          harness.capture.getCaptureStatus
+        );
+
+        expect(status.captureEnabled).toBe(false);
+        expect(harness.stops()).toBe(1);
+      });
+      await Effect.runPromise(
+        harness.capture
+          .handlePowerEvent("lock-screen")
+          .pipe(Effect.timeout("1 second"))
+      );
+      await expect(
+        Effect.runPromise(
+          harness.capture.getRecordedActivitySummary(recordedActivityQuery)
+        )
+      ).resolves.toStrictEqual(emptyRecordedActivitySummary);
+      await Effect.runPromise(Deferred.succeed(release, true));
+      await Effect.runPromise(Fiber.join(enabling));
+      await Effect.runPromise(Fiber.join(disabling));
+      await Effect.runPromise(
+        harness.capture.handlePowerEvent("unlock-screen")
+      );
+      expect(harness.starts()).toBe(1);
+      expect(harness.stored()).toStrictEqual({ captureEnabled: false });
+      await expect(
+        Effect.runPromise(harness.capture.getCaptureStatus)
+      ).resolves.toStrictEqual({
+        captureEnabled: false,
+        captureState: "stopped",
+        historyAvailability: "available",
+      });
+    } finally {
+      await Effect.runPromise(Deferred.succeed(release, true));
+      await harness.close();
+    }
+  });
+
+  it("shuts down without waiting for disk and ignores a late Enable completion", async () => {
+    const entered = Deferred.makeUnsafe<boolean>();
+    const release = Deferred.makeUnsafe<boolean>();
+
+    const harness = await makeHarness(undefined, {
+      save: () =>
+        Deferred.succeed(entered, true).pipe(
+          Effect.andThen(Deferred.await(release))
+        ),
+    });
+
+    const enabling = Effect.runFork(harness.capture.setCaptureEnabled(true));
+
+    try {
+      await Effect.runPromise(Deferred.await(entered));
+      await Effect.runPromise(
+        harness.capture.shutdown.pipe(Effect.timeout("1 second"))
+      );
+      await Effect.runPromise(Deferred.succeed(release, true));
+      await Effect.runPromise(Fiber.join(enabling));
+      expect(harness.starts()).toBe(0);
+      const status = await Effect.runPromise(harness.capture.getCaptureStatus);
+      expect(status.captureState).toBe("stopped");
+    } finally {
+      await Effect.runPromise(Deferred.succeed(release, true));
+      await harness.close();
+    }
+  });
+
+  it("joins capture cleanup and surfaces its defect on Disable and at the root", async () => {
+    const defect = new Error("capture cleanup defect");
+
+    const harness = await makeHarness(
+      { captureEnabled: true },
+      {
+        acquireCapture: Effect.addFinalizer(() => Effect.die(defect)).pipe(
+          Effect.as(captureSession)
+        ),
+      }
+    );
+
+    const disabled = await Effect.runPromiseExit(
+      harness.capture.setCaptureEnabled(false)
+    );
+
+    const root = await Effect.runPromise(Fiber.await(harness.running));
+    expect(Exit.isFailure(disabled) && Cause.pretty(disabled.cause)).toContain(
+      defect.message
+    );
+    expect(Exit.isFailure(root) && Cause.pretty(root.cause)).toContain(
+      defect.message
+    );
+    expect(harness.stored()).toStrictEqual({ captureEnabled: false });
+    expect(harness.stops()).toBe(1);
+    await expect(harness.close()).rejects.toBeDefined();
+  });
 });

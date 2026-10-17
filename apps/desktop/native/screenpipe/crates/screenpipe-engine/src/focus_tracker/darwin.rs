@@ -197,8 +197,7 @@ impl Inner {
 
 pub struct DarwinFocusTracker {
     inner: Arc<Inner>,
-    _poll_handle: JoinHandle<()>,
-    seed_handle: JoinHandle<()>,
+    tasks: Mutex<Vec<JoinHandle<()>>>,
     observer: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
@@ -261,8 +260,7 @@ impl DarwinFocusTracker {
 
         Ok(Self {
             inner,
-            _poll_handle,
-            seed_handle,
+            tasks: Mutex::new(vec![_poll_handle, seed_handle]),
             observer: Mutex::new(Some(observer)),
         })
     }
@@ -346,6 +344,7 @@ fn run_workspace_observer(inner: Arc<Inner>) {
     }
 }
 
+#[async_trait::async_trait]
 impl FocusTracker for DarwinFocusTracker {
     fn current(&self) -> Option<MonitorIdentity> {
         self.inner.current.lock().ok()?.clone()
@@ -360,8 +359,14 @@ impl FocusTracker for DarwinFocusTracker {
         if !self.inner.stop_flag.swap(true, Ordering::Relaxed) {
             debug!("darwin focus tracker: stop requested");
         }
-        self._poll_handle.abort();
-        self.seed_handle.abort();
+        for task in self
+            .tasks
+            .lock()
+            .expect("focus tasks mutex poisoned")
+            .iter()
+        {
+            task.abort();
+        }
         if let Some(observer) = self
             .observer
             .lock()
@@ -371,6 +376,13 @@ impl FocusTracker for DarwinFocusTracker {
             if observer.join().is_err() {
                 warn!("darwin focus observer thread failed during shutdown");
             }
+        }
+    }
+    async fn stop_and_join(&self) {
+        self.stop();
+        let tasks = std::mem::take(&mut *self.tasks.lock().expect("focus tasks mutex poisoned"));
+        for task in tasks {
+            let _ = task.await;
         }
     }
 }

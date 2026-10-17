@@ -299,19 +299,20 @@ impl FocusAwareController {
 
     /// Shutdown. Stops the subscriber task and the underlying tracker.
     /// Idempotent.
-    pub fn shutdown(&self) {
+    pub async fn shutdown(&self) {
         if !self.stop_flag.swap(true, Ordering::Relaxed) {
             debug!("focus-aware controller shutdown requested");
         }
-        if let Some(subscriber) = self
+        let subscriber = self
             .subscriber
             .lock()
             .expect("focus subscriber mutex poisoned")
-            .take()
-        {
+            .take();
+        if let Some(subscriber) = subscriber {
             subscriber.abort();
+            let _ = subscriber.await;
         }
-        self.tracker.stop();
+        self.tracker.stop_and_join().await;
         // Wake any Cold loops so they observe shutdown via the stop_signal
         // they check on the next iteration.
         if let Ok(map) = self.monitor_notifies.lock() {

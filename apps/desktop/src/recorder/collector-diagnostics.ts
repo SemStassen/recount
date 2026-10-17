@@ -19,6 +19,7 @@ export interface CollectorDiagnostic {
     | "healthRecovered"
     | "failed"
     | "stopped";
+  readonly subject?: "collector" | "capture";
   readonly capture?: "starting" | "ready" | "failed" | "stopped";
   readonly reason?: CollectorFailure["reason"] | "databaseWriteIdle";
   readonly pid?: number;
@@ -60,6 +61,7 @@ export class CollectorDiagnostics extends Context.Service<
                   sessionId: event.sessionId,
                   event: event.event,
                   capture: event.capture,
+                  subject: event.subject,
                   reason: event.reason,
                   pid: event.pid,
                   exitCode: event.exitCode,
