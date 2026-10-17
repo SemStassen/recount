@@ -24,6 +24,35 @@ static CACHED_MONITOR_DESCRIPTIONS: Lazy<RwLock<Vec<String>>> =
 static MACOS_CAPTURE_SEMAPHORE: Lazy<tokio::sync::Semaphore> =
     Lazy::new(|| tokio::sync::Semaphore::new(1));
 
+#[cfg(target_os = "macos")]
+async fn run_macos_capture(
+    capture: impl FnOnce() -> Result<DynamicImage> + Send + 'static,
+) -> Result<DynamicImage> {
+    let permit = MACOS_CAPTURE_SEMAPHORE.acquire().await?;
+    tokio::task::spawn_blocking(move || {
+        // Cancellation drops the async waiter, but cannot stop blocking work.
+        // Keep ownership here until that work can no longer create a stream.
+        let _permit = permit;
+        capture()
+    })
+    .await
+    .map_err(|error| anyhow::anyhow!("capture task panicked: {}", error))?
+}
+
+/// Call after stopping capture producers. A canceled async waiter may leave its
+/// blocking screenshot operation alive; drain it before clearing persistent streams.
+#[cfg(target_os = "macos")]
+pub async fn stop_capture_streams() -> Result<()> {
+    let _permit = tokio::time::timeout(
+        std::time::Duration::from_secs(3),
+        MACOS_CAPTURE_SEMAPHORE.acquire(),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("blocking screenshot operation did not finish after stop"))??;
+    crate::stream_invalidation::invalidate_streams();
+    Ok(())
+}
+
 /// Get cached monitor descriptions without blocking system calls.
 /// Returns the list last updated by `list_monitors_detailed()`.
 pub fn get_cached_monitor_descriptions() -> Vec<String> {
@@ -256,16 +285,12 @@ impl SafeMonitor {
     /// If the cache is empty (shouldn't happen in normal flow), falls back to enumeration.
     #[cfg(target_os = "macos")]
     pub async fn capture_image(&self) -> Result<DynamicImage> {
-        let _permit = MACOS_CAPTURE_SEMAPHORE
-            .acquire()
-            .await
-            .map_err(|e| anyhow::anyhow!("macOS capture semaphore closed: {}", e))?;
         let monitor_id = self.monitor_id;
         let use_sck = self.use_sck;
         let cached_sck = self.cached_sck.clone();
         let cached_xcap = self.cached_xcap.clone();
 
-        let image = tokio::task::spawn_blocking(move || -> Result<DynamicImage> {
+        let image = run_macos_capture(move || -> Result<DynamicImage> {
             // Wrap in autorelease pool — sck-rs and xcap call CoreGraphics/
             // ScreenCaptureKit which create autoreleased ObjC objects. Without
             // this, those objects accumulate on the tokio blocking thread
@@ -335,8 +360,7 @@ impl SafeMonitor {
             })
             .map_err(|s| anyhow::anyhow!(s))
         })
-        .await
-        .map_err(|e| anyhow::anyhow!("capture task panicked: {}", e))??;
+        .await?;
 
         Ok(image)
     }
@@ -357,7 +381,7 @@ impl SafeMonitor {
         let cached_sck = self.cached_sck.clone();
         let ids = excluded_window_ids.to_vec();
 
-        let image = tokio::task::spawn_blocking(move || -> Result<DynamicImage> {
+        let image = run_macos_capture(move || -> Result<DynamicImage> {
             cidre::objc::ar_pool(|| -> Result<DynamicImage, String> {
                 if use_sck {
                     let monitor = match cached_sck {
@@ -389,8 +413,7 @@ impl SafeMonitor {
             })
             .map_err(|s| anyhow::anyhow!(s))
         })
-        .await
-        .map_err(|e| anyhow::anyhow!("capture task panicked: {}", e))??;
+        .await?;
 
         Ok(image)
     }
@@ -1150,6 +1173,39 @@ mod tests {
             #[cfg(target_os = "windows")]
             persistent_capture_failures: Arc::new(AtomicU32::new(0)),
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn capture_stop_drains_a_canceled_blocking_screenshot() {
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let capture = tokio::spawn(run_macos_capture(move || {
+            let _ = entered_tx.send(());
+            release_rx.recv_timeout(std::time::Duration::from_secs(10))?;
+            Ok(DynamicImage::new_rgba8(1, 1))
+        }));
+        entered_rx.await.unwrap();
+        capture.abort();
+        let _ = capture.await;
+
+        let stopped_early = tokio::time::timeout(
+            std::time::Duration::from_millis(100),
+            stop_capture_streams(),
+        )
+        .await;
+        let stalled = stop_capture_streams().await;
+        // Release the blocking job even if the assertion below fails.
+        release_tx.send(()).unwrap();
+        assert!(
+            stopped_early.is_err(),
+            "stop acknowledged while a blocking screenshot could still create a stream"
+        );
+        assert!(
+            stalled.is_err(),
+            "a stuck screenshot must fail the stop request"
+        );
+        stop_capture_streams().await.unwrap();
     }
 
     #[test]
