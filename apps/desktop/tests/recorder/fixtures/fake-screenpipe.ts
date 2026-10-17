@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Layer, Path } from "effect";
+import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { encodedRecordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
@@ -62,6 +62,10 @@ const activitySummary = {
   windows: [],
 };
 
+let isCaptureEnabled = false;
+
+let healthChecks = 0;
+
 const app = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
 
@@ -76,11 +80,36 @@ const app = Effect.gen(function* () {
     return HttpServerResponse.empty({ status: 503 });
   }
 
+  if (request.url === "/capture") {
+    if (request.method === "POST") {
+      const body = yield* Schema.decodeUnknownEffect(
+        Schema.Struct({ enabled: Schema.Boolean })
+      )(yield* request.json);
+
+      if (mode === "stop-rejected" && !body.enabled) {
+        return HttpServerResponse.empty({ status: 503 });
+      }
+
+      isCaptureEnabled = body.enabled;
+      healthChecks = 0;
+    }
+
+    return HttpServerResponse.jsonUnsafe({ enabled: isCaptureEnabled });
+  }
+
+  healthChecks += 1;
+
+  let frameStatus = "disabled";
+
+  if (isCaptureEnabled) {
+    frameStatus = mode === "stale" && healthChecks > 1 ? "stale" : "ok";
+  }
+
   return HttpServerResponse.jsonUnsafe(
     request.url.startsWith("/activity-summary")
       ? activitySummary
       : {
-          frame_status: "ok",
+          frame_status: frameStatus,
           vision_db_write_stalled: false,
           audio_status: "disabled",
         }

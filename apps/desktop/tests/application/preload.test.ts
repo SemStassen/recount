@@ -65,7 +65,7 @@ describe("desktop preload bridge", () => {
     const status = {
       captureEnabled: false,
       captureState: "stopped",
-      historyAvailability: "unavailableWhileDisabled",
+      historyAvailability: "collectorUnavailable",
     } as const;
 
     const summary = emptyRecordedActivitySummary;

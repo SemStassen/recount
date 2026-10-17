@@ -132,6 +132,7 @@ pub struct AppState {
     pub app_start_time: DateTime<Utc>,
     pub screenpipe_dir: PathBuf,
     pub vision_disabled: bool,
+    pub capture_control: Option<Arc<crate::capture_control::CaptureControl>>,
     pub audio_disabled: bool,
     pub frame_cache: Option<Arc<FrameCache>>,
     pub frame_image_cache: Option<Arc<Mutex<FrameImageCache>>>,
@@ -213,6 +214,7 @@ pub struct SCServer {
     audio_manager: Arc<AudioManager>,
     screenpipe_dir: PathBuf,
     vision_disabled: bool,
+    pub capture_control: Option<Arc<crate::capture_control::CaptureControl>>,
     audio_disabled: bool,
     use_pii_removal: bool,
     sync_handle: Option<Arc<SyncServiceHandle>>,
@@ -287,6 +289,7 @@ impl SCServer {
             addr,
             screenpipe_dir,
             vision_disabled,
+            capture_control: None,
             audio_disabled,
             audio_manager,
             use_pii_removal,
@@ -529,6 +532,7 @@ impl SCServer {
             app_start_time: Utc::now(),
             screenpipe_dir: self.screenpipe_dir.clone(),
             vision_disabled: self.vision_disabled,
+            capture_control: self.capture_control.clone(),
             audio_disabled: self.audio_disabled,
             frame_cache: match FrameCache::new(
                 self.screenpipe_dir.clone().join("data"),
@@ -735,6 +739,10 @@ impl SCServer {
             .merge(server.into_router())
             // Vision status endpoint (not in OpenAPI spec — no State param)
             .route("/vision/status", get(api_vision_status))
+            .route(
+                "/capture",
+                get(crate::capture_control::status).post(crate::capture_control::set),
+            )
             // Vision/audio pipeline metrics (not in OpenAPI spec — external types)
             .route("/vision/metrics", get(vision_metrics_handler))
             .route("/audio/metrics", get(audio_metrics_handler))

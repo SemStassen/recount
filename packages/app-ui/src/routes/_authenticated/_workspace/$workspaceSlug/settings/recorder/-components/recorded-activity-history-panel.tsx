@@ -148,10 +148,8 @@ export function RecordedActivityHistoryPanel() {
           {Match.valueTags(error, {
             "host/RecordedActivityFailedError": () =>
               "Recorded Activity could not be read from the local recorder.",
-            "host/RecordedActivityHistoryUnavailableError": ({ reason }) =>
-              reason === "disabled"
-                ? "Recorded Activity is unavailable while capture is disabled."
-                : "Recorded Activity could not be read from the local recorder.",
+            "host/RecordedActivityHistoryUnavailableError": () =>
+              "Recorded Activity could not be read from the local recorder.",
           })}
         </p>
         <Button variant="secondary" onClick={refresh}>

@@ -763,7 +763,7 @@ async fn main() -> anyhow::Result<()> {
     {
         use screenpipe_core::permissions;
 
-        let need_screen = !config.disable_vision;
+        let need_screen = !config.disable_vision && !record_args.controlled_capture;
         let need_audio = !config.disable_audio;
 
         eprintln!("checking permissions...");
@@ -869,7 +869,7 @@ async fn main() -> anyhow::Result<()> {
     // Only enumerate monitors when vision is enabled — on macOS, calling
     // SCK's ShareableContent::current() triggers the "Currently Sharing"
     // indicator in Control Center even if we never capture a frame (#2897).
-    let all_monitors = if config.disable_vision {
+    let all_monitors = if config.disable_vision || record_args.controlled_capture {
         Vec::new()
     } else {
         list_monitors().await
@@ -980,7 +980,10 @@ async fn main() -> anyhow::Result<()> {
     let ignored_windows_clone = config.ignored_windows.clone();
     let included_windows_clone = config.included_windows.clone();
     // Create UI recorder config early before cli is moved
-    let ui_recorder_config = config.to_ui_recorder_config();
+    let mut ui_recorder_config = config.to_ui_recorder_config();
+    if record_args.controlled_capture {
+        ui_recorder_config.enabled = false;
+    }
 
     // Meeting detection uses app focus + audio RMS only (no transcription needed).
     // It still needs audio capture enabled; otherwise the UI scanner has no useful
@@ -1154,8 +1157,28 @@ async fn main() -> anyhow::Result<()> {
         });
     }
 
+    let capture_control = if record_args.controlled_capture {
+        anyhow::ensure!(
+            config.disable_audio,
+            "controlled capture requires --disable-audio"
+        );
+        Some(Arc::new(
+            screenpipe_engine::capture_control::CaptureControl::new(
+                config.clone(),
+                db.clone(),
+                vision_handle.clone(),
+                vision_metrics.clone(),
+                power_manager.clone(),
+            ),
+        ))
+    } else {
+        None
+    };
+
     // Create VisionManager for event-driven capture on all monitors
-    let (handle, capture_trigger_tx, linker_tx) = if !config.disable_vision {
+    let (handle, capture_trigger_tx, linker_tx) = if !config.disable_vision
+        && !record_args.controlled_capture
+    {
         let vision_config =
             config.to_vision_manager_config(output_path_clone.to_string(), vision_metrics.clone());
         // Hot frame cache is only consumed by the timeline streaming endpoint;
@@ -1263,6 +1286,7 @@ async fn main() -> anyhow::Result<()> {
         config.video_quality.clone(),
     );
     server.vision_metrics = vision_metrics;
+    server.capture_control = capture_control.clone();
     server.audio_metrics = audio_manager.metrics.clone();
     server.hot_frame_cache = Some(hot_frame_cache);
     server.timeline_disabled = config.disable_timeline;
@@ -2101,6 +2125,9 @@ async fn main() -> anyhow::Result<()> {
 
     // All exit paths stop the same resources, including owner loss with vision disabled.
     let _ = shutdown_tx.send(());
+    if let Some(control) = capture_control {
+        control.shutdown().await?;
+    }
     let audio_shutdown = audio_manager.shutdown().await;
     if let Some(ref handle) = ui_recorder_handle {
         handle.stop();

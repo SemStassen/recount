@@ -80,7 +80,9 @@ const createTrayMenu = (
     },
     {
       label: "Retry startup",
-      enabled: status.captureState === "failed",
+      enabled:
+        status.captureState === "failed" ||
+        status.historyAvailability !== "available",
       click: () => {
         run(recorder.retryCapture);
       },

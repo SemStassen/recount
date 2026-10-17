@@ -28,7 +28,7 @@ Run `vp run @recount/desktop#native:check` for the collector’s Rust check foll
 
 ## Consumed HTTP contract
 
-The [recorder client](../../src/recorder/screenpipe/client.ts) uses `/health`, bounded `/activity-summary`, and paginated OCR `/search`. Request parameters stay beside those calls. Responses enter as `unknown` and pass through runtime schemas for visual health, summaries and evidence. The [HTTP contract tests](../../tests/recorder/screenpipe-client.test.ts) exercise authentication, readiness, query parameters, response projection, and pagination failures. The whole-API OpenAPI snapshot and type generator have been removed.
+The [recorder client](../../src/recorder/screenpipe/client.ts) uses authenticated `/capture` status/control, `/health`, bounded `/activity-summary`, and paginated OCR `/search`. Capture controls require the collector's `--controlled-capture` mode, which starts only the query service until explicitly enabled. Request parameters stay beside those calls. Responses enter as `unknown` and pass through runtime schemas for capture control, visual health, summaries and evidence. The [HTTP contract tests](../../tests/recorder/screenpipe-client.test.ts) exercise authentication, readiness, query parameters, response projection, and pagination failures. The whole-API OpenAPI snapshot and type generator have been removed.
 
 ## Files and lifecycle
 

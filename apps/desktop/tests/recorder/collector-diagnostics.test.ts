@@ -1,0 +1,74 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { expect, it } from "@effect/vitest";
+import { Effect, FileSystem, Path } from "effect";
+
+import { CollectorDiagnostics } from "../../src/recorder/collector-diagnostics.ts";
+
+it.live(
+  "rotates bounded owner-only lifecycle metadata and excludes extra payloads",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const filename = path.join(directory, "collector-diagnostics.jsonl");
+      yield* fs.writeFileString(filename, "x".repeat(128 * 1024), {
+        mode: 0o644,
+      });
+
+      yield* Effect.gen(function* () {
+        const diagnostics = yield* CollectorDiagnostics;
+
+        const event = {
+          event: "failed" as const,
+          sessionId: "session-1",
+          reason: "processExited" as const,
+          exitCode: 7,
+          cause: "secret OCR text and token",
+        };
+
+        yield* diagnostics.record(event);
+        const content = yield* fs.readFileString(filename);
+        expect(content).toContain('"exitCode":7');
+        expect(content).not.toContain("secret");
+        expect((yield* fs.stat(`${filename}.previous`)).size).toBe(
+          128n * 1024n
+        );
+
+        if (process.platform !== "win32") {
+          expect((yield* fs.stat(filename)).mode % 0o1000).toBe(0o600);
+          expect((yield* fs.stat(`${filename}.previous`)).mode % 0o1000).toBe(
+            0o600
+          );
+        }
+
+        // A new recorder session preserves the existing bounded log.
+        yield* diagnostics.record({
+          event: "starting",
+          sessionId: "session-2",
+        });
+        expect(
+          (yield* fs.readFileString(filename)).split("\n").filter(Boolean)
+        ).toHaveLength(2);
+      }).pipe(Effect.provide(CollectorDiagnostics.layer(directory)));
+    }).pipe(Effect.provide(NodeServices.layer))
+);
+
+it.live("diagnostic storage failures do not fail capture operations", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = yield* fs.makeTempDirectoryScoped();
+    const blocked = path.join(directory, "not-a-directory");
+    yield* fs.writeFileString(blocked, "blocked");
+    yield* Effect.gen(function* () {
+      const diagnostics = yield* CollectorDiagnostics;
+      yield* diagnostics.record({ event: "starting", sessionId: "session" });
+      yield* diagnostics.record({
+        event: "failed",
+        sessionId: "session",
+        reason: "spawnFailed",
+      });
+    }).pipe(Effect.provide(CollectorDiagnostics.layer(blocked)));
+  }).pipe(Effect.provide(NodeServices.layer))
+);

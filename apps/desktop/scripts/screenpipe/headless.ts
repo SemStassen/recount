@@ -57,6 +57,7 @@ export const acquireHeadlessScreenpipe = Effect.gen(function* () {
       String(port),
       "--data-dir",
       directory,
+      "--controlled-capture",
       "--disable-vision",
       "--disable-audio",
       "--disable-telemetry",
@@ -78,7 +79,7 @@ export const acquireHeadlessScreenpipe = Effect.gen(function* () {
   );
 
   const client = Context.get(context, ScreenpipeClient);
-  yield* client.getHealth.pipe(
+  yield* client.checkHistoryReady.pipe(
     Effect.retry(Schedule.spaced("250 millis")),
     Effect.timeout("30 seconds"),
     Effect.raceFirst(

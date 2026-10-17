@@ -3,6 +3,7 @@ import { FetchHttpClient } from "effect/http";
 import { app } from "electron";
 
 import { recorderDataDirectory } from "../shared/paths.ts";
+import { CollectorDiagnostics } from "./collector-diagnostics.ts";
 import { RecorderPowerEventsLayer } from "./power-events.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";
@@ -51,7 +52,7 @@ export const RecorderLayer = Layer.unwrap(
             access === "request"
               ? requestScreenCaptureAccess
               : checkScreenCaptureAccess
-        )
+        ).pipe(Layer.provide(CollectorDiagnostics.layer(dataDirectory)))
       )
     );
 

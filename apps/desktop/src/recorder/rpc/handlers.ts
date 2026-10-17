@@ -11,15 +11,9 @@ import { Recorder } from "../recorder.ts";
 
 const historyError = (error: RecorderError) => {
   switch (error.reason) {
-    case "historyUnavailableWhileDisabled": {
-      return new RecordedActivityHistoryUnavailableError({
-        reason: "disabled",
-      });
-    }
-
     case "screenpipeUnavailable": {
       return new RecordedActivityHistoryUnavailableError({
-        reason: "captureUnavailable",
+        reason: "collectorUnavailable",
       });
     }
 

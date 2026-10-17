@@ -94,21 +94,19 @@ it.live(
       });
       vi.mocked(collectorSessionSourceScreenpipeLayer).mockReturnValue(
         Layer.succeed(CollectorSessionSource, {
-          open: (access) =>
-            Effect.gen(function* () {
-              expect(access).toBe("check");
-              expect(isTrayInstalled).toBe(true);
-              expect(isRpcInstalled).toBe(true);
-              expect(powerMonitor.listenerCount("suspend")).toBe(1);
-              yield* Effect.addFinalizer(() =>
-                Effect.sync(() => {
-                  hasCleanedUp = true;
-                })
-              );
-              yield* Deferred.succeed(entered, true);
+          open: Effect.gen(function* () {
+            expect(isTrayInstalled).toBe(true);
+            expect(isRpcInstalled).toBe(true);
+            expect(powerMonitor.listenerCount("suspend")).toBe(1);
+            yield* Effect.addFinalizer(() =>
+              Effect.sync(() => {
+                hasCleanedUp = true;
+              })
+            );
+            yield* Deferred.succeed(entered, true);
 
-              return yield* Effect.never;
-            }),
+            return yield* Effect.never;
+          }),
         })
       );
 

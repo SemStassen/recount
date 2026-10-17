@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { DateTime, Effect, Layer } from "effect";
-import { FetchHttpClient, HttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpBody } from "effect/http";
 
 import { acquireHeadlessScreenpipe } from "./headless.ts";
 
 const check = Effect.gen(function* () {
-  const { client, baseUrl } = yield* acquireHeadlessScreenpipe;
+  const { client, baseUrl, apiKey } = yield* acquireHeadlessScreenpipe;
+  assert.equal((yield* client.getHealth).frame_status, "disabled");
   const start = DateTime.makeUnsafe("2026-01-01T00:00:00Z");
   const end = DateTime.makeUnsafe("2026-01-02T00:00:00Z");
   const summary = yield* client.getRecordedActivitySummary({ start, end });
@@ -21,11 +22,36 @@ const check = Effect.gen(function* () {
   });
 
   assert.equal(evidence.observations.length, 0);
+  // Repeated stops are acknowledged without stopping the database/query server.
+  yield* client.setCaptureEnabled(false);
+  yield* client.setCaptureEnabled(false);
+  assert.deepEqual(
+    yield* client.getRecordedActivitySummary({ start, end }),
+    summary
+  );
+  const control = yield* HttpClient.get(new URL("/capture", baseUrl));
+  assert.equal(control.status, 403);
+
+  const unauthorizedControl = yield* HttpClient.post(
+    new URL("/capture", baseUrl),
+    { body: HttpBody.jsonUnsafe({ enabled: true }) }
+  );
+
+  assert.equal(unauthorizedControl.status, 403);
+
+  // --disable-vision is an independent safety guard: this headless check cannot capture.
+  const blockedStart = yield* HttpClient.post(new URL("/capture", baseUrl), {
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: HttpBody.jsonUnsafe({ enabled: true }),
+  });
+
+  assert.equal(blockedStart.status, 503);
+  yield* client.checkHistoryReady;
   const unauthorized = yield* HttpClient.get(new URL("/search", baseUrl));
   // The collector auth middleware deliberately returns 403 for missing/invalid tokens.
   assert.equal(unauthorized.status, 403);
   yield* Effect.log(
-    "Local collector HTTP checks passed: health, validated summary/search responses, and authentication. Capture disabled."
+    "Local collector HTTP checks passed: history readiness, validated summary/search responses, authenticated capture control, repeated stop, and disabled-vision safety. No capture started."
   );
 });
 

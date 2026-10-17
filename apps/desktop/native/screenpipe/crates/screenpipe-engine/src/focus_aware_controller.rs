@@ -93,6 +93,7 @@ pub struct FocusAwareController {
     /// Per-monitor Notify used to wake Cold capture loops when focus returns.
     monitor_notifies: Mutex<HashMap<u32, Arc<Notify>>>,
     stop_flag: Arc<AtomicBool>,
+    subscriber: Mutex<Option<tokio::task::JoinHandle<()>>>,
 }
 
 impl FocusAwareController {
@@ -104,6 +105,7 @@ impl FocusAwareController {
             last_event_time: Mutex::new(Instant::now()),
             monitor_notifies: Mutex::new(HashMap::new()),
             stop_flag: Arc::new(AtomicBool::new(false)),
+            subscriber: Mutex::new(None),
         });
         ctrl.spawn_subscriber();
         ctrl
@@ -124,7 +126,7 @@ impl FocusAwareController {
             return;
         };
 
-        handle.spawn(async move {
+        let subscriber = handle.spawn(async move {
             loop {
                 if stop.load(Ordering::Relaxed) {
                     debug!("focus-aware controller subscriber stopping");
@@ -147,6 +149,10 @@ impl FocusAwareController {
                 }
             }
         });
+        *self
+            .subscriber
+            .lock()
+            .expect("focus subscriber mutex poisoned") = Some(subscriber);
     }
 
     fn apply_focus(&self, identity: MonitorIdentity) {
@@ -296,6 +302,14 @@ impl FocusAwareController {
     pub fn shutdown(&self) {
         if !self.stop_flag.swap(true, Ordering::Relaxed) {
             debug!("focus-aware controller shutdown requested");
+        }
+        if let Some(subscriber) = self
+            .subscriber
+            .lock()
+            .expect("focus subscriber mutex poisoned")
+            .take()
+        {
+            subscriber.abort();
         }
         self.tracker.stop();
         // Wake any Cold loops so they observe shutdown via the stop_signal
