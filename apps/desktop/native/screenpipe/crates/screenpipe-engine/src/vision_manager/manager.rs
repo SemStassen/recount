@@ -346,7 +346,7 @@ impl VisionManager {
         // Explicitly tear them down so macOS sees no active ScreenCaptureKit usage.
         #[cfg(target_os = "macos")]
         {
-            screenpipe_screen::stream_invalidation::invalidate_streams();
+            screenpipe_screen::monitor::stop_capture_streams().await?;
             // MonitorStream::drop spawns a detached thread to call stream.stop().
             // Give those threads time to complete so the OS tears down the SCK session
             // and the purple recording dot disappears.
