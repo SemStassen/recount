@@ -339,12 +339,7 @@ impl VisionManager {
             .map(|entry| *entry.key())
             .collect();
         for monitor_id in monitor_ids {
-            if let Err(e) = self.stop_monitor(monitor_id).await {
-                warn!(
-                    "Failed to stop recording on monitor {}: {:?}",
-                    monitor_id, e
-                );
-            }
+            self.stop_monitor(monitor_id).await?;
         }
 
         // Aborting capture tasks does NOT release sck_rs's global SCStream handles.
@@ -579,6 +574,7 @@ impl VisionManager {
         // sends EOF so ffmpeg finalizes the .mp4 (moov atom) on its own.
         if let Some((_, hd_handle)) = self.hd_recording_tasks.remove(&monitor_id) {
             hd_handle.abort();
+            let _ = hd_handle.await;
         }
         if let Some((_, handle)) = self.recording_tasks.remove(&monitor_id) {
             info!("Stopping vision recording for monitor {}", monitor_id);
@@ -591,8 +587,8 @@ impl VisionManager {
             match tokio::time::timeout(std::time::Duration::from_secs(3), handle).await {
                 Ok(_) => {}
                 Err(_) => {
-                    warn!(
-                        "monitor {} capture task did not finish within 3s after abort, moving on",
+                    anyhow::bail!(
+                        "monitor {} capture task did not finish after abort",
                         monitor_id
                     );
                 }
@@ -648,6 +644,7 @@ impl VisionManager {
     /// Shutdown the VisionManager
     pub async fn shutdown(&self) -> Result<()> {
         info!("Shutting down VisionManager");
+        self.focus_controller.shutdown();
         // Signal the frame-linker actor to stop. Drops of the cloned
         // senders held by recorder/capture loops will also close the
         // channel; either path exits the actor cleanly.

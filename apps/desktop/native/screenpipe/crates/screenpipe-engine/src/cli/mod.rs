@@ -451,6 +451,10 @@ pub struct RecordArgs {
     #[arg(long, default_value_t = false)]
     pub disable_vision: bool,
 
+    /// Start with capture stopped; the authenticated recorder controls its lifetime.
+    #[arg(long, default_value_t = false)]
+    pub controlled_capture: bool,
+
     /// Windows to ignore (case-insensitive contains). Use `App::Title` to
     /// scope to one window of one app (e.g. `Slack::#hr`). `::title` matches
     /// any app whose focused window title contains `title`. `App::` blocks

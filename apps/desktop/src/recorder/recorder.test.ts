@@ -16,22 +16,65 @@ import { recordedActivityQuery } from "../../tests/fixtures/recorded-activity-qu
 import { emptyRecordedActivitySummary } from "../../tests/fixtures/recorded-activity-summary.ts";
 import {
   CollectorSessionSource,
-  CollectorStartError,
+  CollectorFailure,
 } from "./collector-session.ts";
 import type {
   CaptureAccessMode,
+  CaptureSession,
   CollectorSession,
 } from "./collector-session.ts";
 import { RecorderError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";
 
-const session = {
-  getRecordedActivitySummary: () =>
+const session: CaptureSession & {
+  getRecordedActivitySummary: (
+    query: typeof recordedActivityQuery
+  ) => Effect.Effect<typeof emptyRecordedActivitySummary>;
+  getRecordedActivityEvidence: (query: {
+    start: number;
+    end: number;
+  }) => Effect.Effect<{ start: number; end: number; observations: [] }>;
+} = {
+  getRecordedActivitySummary: (_query: typeof recordedActivityQuery) =>
     Effect.succeed(emptyRecordedActivitySummary),
   getRecordedActivityEvidence: (query: { start: number; end: number }) =>
     Effect.succeed({ ...query, observations: [] }),
-  waitForExit: Effect.never,
+  waitForFailure: Effect.never,
+};
+
+const captureSourceLayer = (
+  acquire: (
+    access: CaptureAccessMode
+  ) => Effect.Effect<
+    CaptureSession &
+      Pick<
+        typeof session,
+        "getRecordedActivitySummary" | "getRecordedActivityEvidence"
+      >,
+    CollectorFailure,
+    Scope.Scope
+  >
+) => {
+  let history = session;
+
+  return Layer.succeed(CollectorSessionSource, {
+    open: Effect.succeed({
+      getRecordedActivitySummary: (query) =>
+        history.getRecordedActivitySummary(query),
+      getRecordedActivityEvidence: (query) =>
+        history.getRecordedActivityEvidence(query),
+      acquireCapture: (access) =>
+        acquire(access).pipe(
+          Effect.tap((current) =>
+            Effect.sync(() => {
+              history = current;
+            })
+          )
+        ),
+      waitForFailure: Effect.never,
+    } satisfies CollectorSession),
+  });
 };
 
 type PreferenceStore = Context.Service.Shape<typeof RecorderPreferenceStore>;
@@ -40,8 +83,12 @@ type RecorderPreferences = Parameters<PreferenceStore["save"]>[0];
 
 interface HarnessOptions {
   readonly acquireSession?: Effect.Effect<
-    CollectorSession,
-    CollectorStartError,
+    CaptureSession &
+      Pick<
+        typeof session,
+        "getRecordedActivitySummary" | "getRecordedActivityEvidence"
+      >,
+    CollectorFailure,
     Scope.Scope
   >;
   readonly recoveryAttempts?: number;
@@ -68,20 +115,19 @@ const makeHarness = async (
       recoveryDelay: options.recoveryDelay ?? 1000,
     }).pipe(
       Layer.provide(
-        Layer.succeed(CollectorSessionSource, {
-          open: (access) =>
-            Effect.gen(function* () {
-              accessModes.push(access);
-              starts += 1;
-              yield* Effect.addFinalizer(() =>
-                Effect.sync(() => {
-                  stops += 1;
-                })
-              );
+        captureSourceLayer((access) =>
+          Effect.gen(function* () {
+            accessModes.push(access);
+            starts += 1;
+            yield* Effect.addFinalizer(() =>
+              Effect.sync(() => {
+                stops += 1;
+              })
+            );
 
-              return yield* options.acquireSession ?? Effect.succeed(session);
-            }),
-        })
+            return yield* options.acquireSession ?? Effect.succeed(session);
+          })
+        )
       ),
       Layer.provide(
         Layer.succeed(RecorderPreferenceStore, {
@@ -101,6 +147,11 @@ const makeHarness = async (
   const running = await Effect.runPromise(
     capture.run.pipe(Effect.forkIn(scope, { startImmediately: true }))
   );
+
+  await vi.waitFor(async () => {
+    const status = await Effect.runPromise(capture.getCaptureStatus);
+    expect(status.historyAvailability).toBe("available");
+  });
 
   const settled = async () =>
     await vi.waitFor(async () => {
@@ -164,7 +215,7 @@ describe("recorder capability", () => {
     }
   });
 
-  it("cancels outstanding history queries when capture is disabled", async () => {
+  it("keeps history queries alive when capture is disabled and cancels them on shutdown", async () => {
     const queryStarted = Deferred.makeUnsafe<boolean>();
     const queryCancelled = vi.fn<() => void>();
 
@@ -191,9 +242,9 @@ describe("recorder capability", () => {
 
       await Effect.runPromise(Deferred.await(queryStarted));
       await Effect.runPromise(capture.setCaptureEnabled(false));
-      await vi.waitFor(() => {
-        expect(queryCancelled).toHaveBeenCalledOnce();
-      });
+      expect(queryCancelled).not.toHaveBeenCalled();
+      await Effect.runPromise(capture.shutdown);
+      expect(queryCancelled).toHaveBeenCalledOnce();
 
       const result = await Effect.runPromise(Fiber.await(query));
       expect(result._tag).toBe("Failure");
@@ -219,7 +270,17 @@ describe("recorder capability", () => {
             acquisitions === 1
               ? {
                   ...session,
-                  waitForExit: Deferred.await(exited).pipe(Effect.as(0)),
+                  waitForFailure: Deferred.await(exited).pipe(
+                    Effect.andThen(
+                      Effect.fail(
+                        new CollectorFailure({
+                          reason: "processExited",
+                          exitCode: 0,
+                          cause: "Fixture exited",
+                        })
+                      )
+                    )
+                  ),
                 }
               : session
           );
@@ -247,28 +308,25 @@ describe("recorder capability", () => {
     }
   });
 
-  it("states the disabled history limitation explicitly", async () => {
+  it("serves recorded history without enabling capture", async () => {
     const harness = await makeHarness({
       captureEnabled: false,
     });
 
     try {
       const status = await Effect.runPromise(harness.capture.getCaptureStatus);
-      expect(status.historyAvailability).toBe("unavailableWhileDisabled");
+      expect(status.historyAvailability).toBe("available");
 
       const retried = await Effect.runPromise(harness.capture.retryCapture);
       expect(retried).toStrictEqual(status);
       expect(harness.starts()).toBe(0);
       expect(harness.stored()).toStrictEqual({ captureEnabled: false });
 
-      const error = await Effect.runPromise(
-        harness.capture
-          .getRecordedActivitySummary(recordedActivityQuery)
-          .pipe(Effect.flip)
+      const history = await Effect.runPromise(
+        harness.capture.getRecordedActivitySummary(recordedActivityQuery)
       );
 
-      expect(error).toBeInstanceOf(RecorderError);
-      expect(error.reason).toBe("historyUnavailableWhileDisabled");
+      expect(history).toStrictEqual(emptyRecordedActivitySummary);
     } finally {
       await harness.close();
     }
@@ -305,20 +363,19 @@ describe("capture recovery", () => {
       recoveryDelay: 1000,
     }).pipe(
       Layer.provide(
-        Layer.succeed(CollectorSessionSource, {
-          open: (access) =>
-            Effect.suspend(() => {
-              accessModes.push(access);
-              starts += 1;
+        captureSourceLayer((access) =>
+          Effect.suspend(() => {
+            accessModes.push(access);
+            starts += 1;
 
-              return Effect.fail(
-                new CollectorStartError({
-                  reason: "unavailable",
-                  cause: "collector failed",
-                })
-              );
-            }),
-        })
+            return Effect.fail(
+              new CollectorFailure({
+                reason: "unavailable",
+                cause: "collector failed",
+              })
+            );
+          })
+        )
       ),
       Layer.provide(
         Layer.succeed(RecorderPreferenceStore, {
@@ -332,6 +389,11 @@ describe("capture recovery", () => {
     return Effect.gen(function* () {
       const capture = yield* Recorder;
       yield* capture.run.pipe(Effect.forkScoped);
+      yield* capture.getCaptureStatus.pipe(
+        Effect.repeat({
+          until: (status) => status.historyAvailability === "available",
+        })
+      );
       yield* TestClock.adjust("0 millis");
       expect(starts).toBe(1);
       yield* TestClock.adjust("1 second");
@@ -346,7 +408,7 @@ describe("capture recovery", () => {
       expect(yield* capture.getCaptureStatus).toStrictEqual({
         captureEnabled: true,
         captureState: "failed",
-        historyAvailability: "captureUnavailable",
+        historyAvailability: "available",
       });
     }).pipe(Effect.provide(recorderLayer));
   });
@@ -409,9 +471,7 @@ it.effect(
           Recorder.layer().pipe(
             Layer.provide(
               Layer.merge(
-                Layer.succeed(CollectorSessionSource, {
-                  open: () => Effect.succeed(session),
-                }),
+                captureSourceLayer(() => Effect.succeed(session)),
                 Layer.succeed(RecorderPreferenceStore, {
                   load: Effect.succeed(null),
                   save: ({ captureEnabled }) =>
@@ -553,6 +613,11 @@ describe("pending collector ownership", () => {
     return Effect.gen(function* () {
       const recorder = yield* Recorder;
       yield* recorder.run.pipe(Effect.forkScoped);
+      yield* recorder.getCaptureStatus.pipe(
+        Effect.repeat({
+          until: (status) => status.historyAvailability === "available",
+        })
+      );
       yield* TestClock.adjust("1 minute");
       expect(starts).toBe(1);
       expect(yield* recorder.getCaptureStatus).toMatchObject({
@@ -572,26 +637,143 @@ describe("pending collector ownership", () => {
                 load: Effect.succeed({ captureEnabled: true }),
                 save: () => Effect.void,
               }),
-              Layer.succeed(CollectorSessionSource, {
-                open: (access) =>
-                  Effect.suspend(() => {
-                    accessModes.push(access);
-                    starts += 1;
+              captureSourceLayer((access) =>
+                Effect.suspend(() => {
+                  accessModes.push(access);
+                  starts += 1;
 
-                    return Effect.fail(
-                      new CollectorStartError({
-                        reason: "permissionDenied",
-                        cause: "denied",
-                      })
-                    );
-                  }),
-              })
+                  return Effect.fail(
+                    new CollectorFailure({
+                      reason: "permissionDenied",
+                      cause: "denied",
+                    })
+                  );
+                })
+              )
             )
           )
         )
       )
     );
   });
+
+  it.effect(
+    "applies the existing recovery budget to runtime health failures",
+    () =>
+      Effect.gen(function* () {
+        let starts = 0;
+        let stops = 0;
+
+        yield* Effect.gen(function* () {
+          const recorder = yield* Recorder;
+          yield* recorder.run.pipe(Effect.forkScoped);
+          yield* recorder.getCaptureStatus.pipe(
+            Effect.repeat({
+              until: (status) => status.historyAvailability === "available",
+            })
+          );
+          yield* TestClock.adjust("0 millis");
+          yield* TestClock.adjust("1 second");
+          yield* TestClock.adjust("2 seconds");
+          yield* TestClock.adjust("3 seconds");
+          yield* TestClock.adjust("1 minute");
+          expect(starts).toBe(4);
+          expect(stops).toBe(4);
+          expect(yield* recorder.getCaptureStatus).toMatchObject({
+            captureEnabled: true,
+            captureState: "failed",
+          });
+          yield* recorder.setCaptureEnabled(false);
+          yield* TestClock.adjust("1 minute");
+          expect(starts).toBe(4);
+          expect((yield* recorder.getCaptureStatus).captureState).toBe(
+            "stopped"
+          );
+        }).pipe(
+          Effect.provide(
+            Recorder.layer().pipe(
+              Layer.provide(
+                Layer.merge(
+                  Layer.succeed(RecorderPreferenceStore, {
+                    load: Effect.succeed({ captureEnabled: true }),
+                    save: () => Effect.void,
+                  }),
+                  captureSourceLayer(() =>
+                    Effect.gen(function* () {
+                      starts += 1;
+                      yield* Effect.addFinalizer(() =>
+                        Effect.sync(() => {
+                          stops += 1;
+                        })
+                      );
+
+                      return {
+                        ...session,
+                        waitForFailure: Effect.fail(
+                          new CollectorFailure({
+                            reason: "captureUnhealthy",
+                            cause: "Capture heartbeat stalled",
+                          })
+                        ),
+                      };
+                    })
+                  )
+                )
+              )
+            )
+          )
+        );
+      })
+  );
+
+  it.effect("preserves explicit consent intent while history is starting", () =>
+    Effect.gen(function* () {
+      const ready = yield* Deferred.make<boolean>();
+      const accessModes: Array<CaptureAccessMode> = [];
+
+      yield* Effect.gen(function* () {
+        const recorder = yield* Recorder;
+        yield* recorder.run.pipe(Effect.forkScoped);
+        yield* TestClock.adjust("0 millis");
+        yield* recorder.setCaptureEnabled(true);
+        expect((yield* recorder.getCaptureStatus).historyAvailability).toBe(
+          "collectorUnavailable"
+        );
+        yield* Deferred.succeed(ready, true);
+        yield* recorder.getCaptureStatus.pipe(
+          Effect.repeat({ until: (status) => status.captureState === "ready" })
+        );
+        expect(accessModes).toStrictEqual(["request"]);
+      }).pipe(
+        Effect.provide(
+          Recorder.layer().pipe(
+            Layer.provide(
+              Layer.merge(
+                Layer.succeed(RecorderPreferenceStore, {
+                  load: Effect.succeed({ captureEnabled: false }),
+                  save: () => Effect.void,
+                }),
+                Layer.succeed(CollectorSessionSource, {
+                  open: Deferred.await(ready).pipe(
+                    Effect.as({
+                      ...session,
+                      waitForFailure: Effect.never,
+                      acquireCapture: (access: CaptureAccessMode) =>
+                        Effect.sync(() => {
+                          accessModes.push(access);
+
+                          return session;
+                        }),
+                    })
+                  ),
+                })
+              )
+            )
+          )
+        )
+      );
+    })
+  );
 
   it.each([false, true])(
     "propagates collector defects without retrying (release failure: %s)",
@@ -601,7 +783,7 @@ describe("pending collector ownership", () => {
         recoveryDelay: 1,
         acquireSession: hasReleaseDefect
           ? Effect.fail(
-              new CollectorStartError({
+              new CollectorFailure({
                 reason: "unavailable",
                 cause: "acquisition failed",
               })

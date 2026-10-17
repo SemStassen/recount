@@ -108,9 +108,8 @@ const workSuggestionFailureMessages: Record<
   string
 > = {
   unavailable: "Work suggestions are unavailable on this device.",
-  disabled: "Enable Screen Capture before generating suggestions.",
   historyUnavailable:
-    "Recorded activity is unavailable. Check Screen Capture and try again.",
+    "Recorded activity is unavailable. Check the local recorder and try again.",
   evidenceChanged: "Recorded activity changed during generation. Try again.",
   limitExceeded: "There is too much activity to process for this day.",
   invalidResult: "Suggestions could not be validated. Try again.",

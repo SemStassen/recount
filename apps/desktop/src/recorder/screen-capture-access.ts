@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { desktopCapturer, systemPreferences } from "electron";
 
-import { CollectorStartError } from "./collector-session.ts";
+import { CollectorFailure } from "./collector-session.ts";
 
 /** Background acquisition checks access without initiating a consent request. */
 export const checkScreenCaptureAccess = Effect.gen(function* () {
@@ -12,7 +12,7 @@ export const checkScreenCaptureAccess = Effect.gen(function* () {
   const currentStatus = systemPreferences.getMediaAccessStatus("screen");
 
   if (currentStatus !== "granted") {
-    return yield* new CollectorStartError({
+    return yield* new CollectorFailure({
       reason: "permissionDenied",
       cause: `Screen Recording access is ${currentStatus}. Allow Recount in System Settings > Privacy & Security > Screen & System Audio Recording, then quit both the dashboard and recorder and reopen Recount.`,
     });
@@ -37,8 +37,7 @@ export const requestScreenCaptureAccess = Effect.gen(function* () {
     }).pipe(
       Effect.timeout("30 seconds"),
       Effect.mapError(
-        (cause) =>
-          new CollectorStartError({ reason: "permissionDenied", cause })
+        (cause) => new CollectorFailure({ reason: "permissionDenied", cause })
       )
     );
   }

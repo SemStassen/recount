@@ -11,9 +11,9 @@ import type {
   RecordedActivityEvidenceQuery,
 } from "../shared/recorded-activity-contracts.ts";
 
-/** Local acquisition failures; only transient failures spend the recovery budget. */
-export class CollectorStartError extends Schema.TaggedError<CollectorStartError>()(
-  "desktop/CollectorStartError",
+/** Local startup and runtime failures; only transient failures spend the recovery budget. */
+export class CollectorFailure extends Schema.TaggedError<CollectorFailure>()(
+  "desktop/CollectorFailure",
   {
     reason: Schema.Literals([
       "permissionDenied",
@@ -23,8 +23,12 @@ export class CollectorStartError extends Schema.TaggedError<CollectorStartError>
       "readinessTimeout",
       "processExited",
       "unavailable",
+      "captureUnhealthy",
+      "healthTimeout",
+      "healthRequestFailed",
     ]),
     cause: Schema.Unknown,
+    exitCode: Schema.optionalKey(Schema.Finite),
   }
 ) {
   get retryable(): boolean {
@@ -45,7 +49,15 @@ export class CollectorSessionError extends Schema.TaggedError<CollectorSessionEr
 export type CaptureAccessMode = "check" | "request";
 
 /** The recorder owns this interface; native collectors implement it. */
+export interface CaptureSession {
+  readonly waitForFailure: Effect.Effect<never, CollectorFailure>;
+}
+
 export interface CollectorSession {
+  /** Starts capture within the caller's scope; releasing it stops capture, not history. */
+  readonly acquireCapture: (
+    access: CaptureAccessMode
+  ) => Effect.Effect<CaptureSession, CollectorFailure, Scope.Scope>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
   ) => Effect.Effect<RecordedActivitySummary, CollectorSessionError>;
@@ -55,14 +67,17 @@ export interface CollectorSession {
     RecordedActivityEvidence,
     CollectorSessionError | RecordedActivityEvidenceError
   >;
-  readonly waitForExit: Effect.Effect<number, CollectorSessionError>;
+  /** Observes query-service availability and process exit independently of capture. */
+  readonly waitForFailure: Effect.Effect<never, CollectorFailure>;
 }
 
 export class CollectorSessionSource extends Context.Service<
   CollectorSessionSource,
   {
-    readonly open: (
-      access: CaptureAccessMode
-    ) => Effect.Effect<CollectorSession, CollectorStartError, Scope.Scope>;
+    readonly open: Effect.Effect<
+      CollectorSession,
+      CollectorFailure,
+      Scope.Scope
+    >;
   }
 >()("@recount/desktop/CollectorSessionSource") {}

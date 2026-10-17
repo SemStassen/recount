@@ -4,7 +4,6 @@ export class RecorderError extends Schema.TaggedError<RecorderError>()(
   "desktop/RecorderError",
   {
     reason: Schema.Literals([
-      "historyUnavailableWhileDisabled",
       "screenpipeUnavailable",
       "queryCancelled",
       "shuttingDown",

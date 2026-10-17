@@ -26,6 +26,45 @@ const health = ScreenpipeClient.pipe(
 
 describe(ScreenpipeClient, () => {
   it.effect(
+    "requests native permission prompts only for an explicit capture start",
+    () =>
+      Effect.gen(function* () {
+        for (const [enabled, requestPermissions] of [
+          [true, true],
+          [true, false],
+          [false, true],
+        ] as const) {
+          yield* ScreenpipeClient.pipe(
+            Effect.flatMap((client) =>
+              client.setCaptureEnabled(enabled, requestPermissions)
+            ),
+            Effect.provide(
+              clientLayer(async (input, init) => {
+                const url = new URL(
+                  input instanceof Request ? input.url : input
+                );
+
+                expect(url.pathname).toBe("/capture");
+                expect(init?.method).toBe("POST");
+                expect(new Headers(init?.headers).get("Authorization")).toBe(
+                  "Bearer test-screenpipe-key"
+                );
+                await expect(new Response(init?.body).text()).resolves.toBe(
+                  JSON.stringify({
+                    enabled,
+                    request_permissions: enabled && requestPermissions,
+                  })
+                );
+
+                return await Promise.resolve(Response.json({ enabled }));
+              })
+            )
+          );
+        }
+      })
+  );
+
+  it.effect(
     "pages through a multi-day interval rather than silently keeping only the first page",
     () =>
       Effect.gen(function* () {
@@ -221,7 +260,7 @@ describe(ScreenpipeClient, () => {
                 await Promise.resolve(
                   Response.json({
                     frame_status: "ok",
-                    vision_db_write_stalled: false,
+                    vision_db_write_stalled: true,
                     audio_status: "disabled",
                   })
                 )
@@ -236,7 +275,6 @@ describe(ScreenpipeClient, () => {
             status_code: 503,
           },
           { frame_status: "stale", vision_db_write_stalled: false },
-          { frame_status: "ok", vision_db_write_stalled: true },
           {},
         ]) {
           const error = yield* ready.pipe(
@@ -251,6 +289,26 @@ describe(ScreenpipeClient, () => {
           expect(error._tag).toBe("desktop/ScreenpipeError");
         }
       })
+  );
+
+  it.effect("decodes capture health from a degraded HTTP response", () =>
+    Effect.gen(function* () {
+      const result = yield* health.pipe(
+        Effect.provide(
+          clientLayer(
+            async () =>
+              await Promise.resolve(
+                Response.json(
+                  { frame_status: "stale", vision_db_write_stalled: false },
+                  { status: 503 }
+                )
+              )
+          )
+        )
+      );
+
+      expect(result.frame_status).toBe("stale");
+    })
   );
 
   it("maps HTTP failures to the generic Screenpipe error", async () => {

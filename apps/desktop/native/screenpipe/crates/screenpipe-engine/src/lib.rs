@@ -9,6 +9,7 @@ pub mod archive;
 pub mod auth_key;
 mod auto_destruct;
 pub mod calendar_speaker_id;
+pub mod capture_control;
 pub mod cli;
 pub mod cloud_search;
 pub mod connections_api;

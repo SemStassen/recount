@@ -397,6 +397,7 @@ pub async fn stop_monitor_watcher() -> anyhow::Result<()> {
     if let Some(handle) = MONITOR_WATCHER.lock().await.take() {
         debug!("Stopping monitor watcher");
         handle.abort();
+        let _ = handle.await;
     }
     Ok(())
 }

@@ -80,8 +80,7 @@ export function CaptureControls() {
                           Match.when("stopped", () => (
                             <>
                               <StatusDot state="neutral" />
-                              Capture is stopped. Recorded Activity is currently
-                              unavailable.
+                              Capture is stopped.
                             </>
                           )),
                           Match.when("starting", () => (
