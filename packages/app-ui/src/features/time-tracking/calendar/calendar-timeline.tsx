@@ -51,7 +51,7 @@ export function CalendarTimeline() {
         body: (
           <CalendarLane key={key} day={day}>
             {isRecorded ? (
-              <CalendarTimeEntriesLane day={day} interaction={interaction} />
+              <CalendarTimeEntriesLane day={day} />
             ) : (
               <WorkSuggestionsLane />
             )}
@@ -65,8 +65,8 @@ export function CalendarTimeline() {
   return (
     <section
       {...interaction.rootProps}
-      aria-busy={interaction.draft?.phase === "saving"}
-      data-calendar-interaction={interaction.draft?.phase}
+      aria-busy={interaction.phase === "saving"}
+      data-calendar-interaction={interaction.phase}
       {...stylex.props(
         styles.root,
         styles.columns(lanes.map((lane) => lane.track).join(" "))

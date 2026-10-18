@@ -1,39 +1,33 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { projectsByIdAtom } from "#atoms/projects.ts";
+import {
+  useWorkspaceAtomSuspense,
+  useWorkspaceId,
+} from "#hooks/workspace-atoms.ts";
 
 import { timeEntryEditorActionAtom } from "../time-entry-editor/time-entry-editor-state.ts";
 import { CalendarEntry } from "./calendar-entry.tsx";
+import { calendarInteractionAtoms } from "./calendar-interaction-atoms.ts";
 import { CalendarResizeHandles } from "./calendar-resize-handles.tsx";
 import { calendarScaleAtom } from "./calendar-state.ts";
-import type { CalendarInteraction } from "./use-calendar-interaction.ts";
 
 interface CalendarTimeEntriesLaneProps {
   readonly day: DateTime.Zoned;
-  readonly interaction: CalendarInteraction;
 }
 
 /** Completed entries fill their column's body. */
-export function CalendarTimeEntriesLane({
-  day,
-  interaction,
-}: CalendarTimeEntriesLaneProps) {
+export function CalendarTimeEntriesLane({ day }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
   const setPanel = useAtomSet(timeEntryEditorActionAtom);
 
-  const { timeEntries } = interaction;
-
-  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
+  const { timeEntries, draft, isBusy } = useAtomValue(
+    calendarInteractionAtoms(useWorkspaceId()).view
   );
 
-  const projectsById = new Map(
-    projects.map((project) => [project.id, project])
-  );
+  const projectsById = useWorkspaceAtomSuspense(projectsByIdAtom);
 
   const layoutPiecesByEntryId = scale.layout(timeEntries);
 
@@ -42,8 +36,6 @@ export function CalendarTimeEntriesLane({
     .toSorted(
       (a, b) => a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
     );
-
-  const { draft } = interaction;
 
   const previewPieces = draft
     ? scale
@@ -94,7 +86,7 @@ export function CalendarTimeEntriesLane({
             <CalendarEntry
               entryId={entry.id}
               variant="recorded"
-              disabled={interaction.isBusy}
+              disabled={isBusy}
               isDragSource={draft?.id === entry.id}
               zone={day.zone}
               entry={{
@@ -109,7 +101,7 @@ export function CalendarTimeEntriesLane({
               id={entry.id}
               interval={entry}
               layoutPieces={layoutPieces}
-              disabled={interaction.isBusy}
+              disabled={isBusy}
               onClick={openEditor}
             />
           </div>
@@ -123,7 +115,7 @@ export function CalendarTimeEntriesLane({
                 ? draft.id
                 : undefined
             }
-            disabled={interaction.isBusy}
+            disabled={isBusy}
             variant="preview"
             zone={day.zone}
             entry={{
@@ -138,7 +130,7 @@ export function CalendarTimeEntriesLane({
               id={draft.id}
               interval={draft}
               layoutPieces={previewPieces}
-              disabled={interaction.isBusy}
+              disabled={isBusy}
             />
           )}
         </>

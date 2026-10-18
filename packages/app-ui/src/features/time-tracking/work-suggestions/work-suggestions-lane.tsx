@@ -1,10 +1,12 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { projectsByIdAtom } from "#atoms/projects.ts";
+import {
+  useWorkspaceAtomSuspense,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
 
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
 import {
@@ -25,13 +27,7 @@ export function WorkSuggestionsLane() {
   const isPending =
     generation.kind === "generating" || generation.kind === "cancelling";
 
-  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
-
-  const projectsById = new Map(
-    projects.map((project) => [String(project.id), project])
-  );
+  const projectsById = useWorkspaceAtomSuspense(projectsByIdAtom);
 
   const scale = useAtomValue(calendarScaleAtom(day));
 
