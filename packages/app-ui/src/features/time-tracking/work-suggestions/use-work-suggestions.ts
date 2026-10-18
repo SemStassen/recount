@@ -7,6 +7,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
+import type { WorkSuggestionError } from "#host/work-suggestions.ts";
 import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
@@ -42,8 +43,19 @@ export function useWorkSuggestionActions() {
     [registry, host, startMillis, endMillis, zone, view]
   );
 
-  const { runId } = useAtomValue(workSuggestionsAtom);
-  const isGenerating = runId !== null;
+  const { generation } = useAtomValue(workSuggestionsAtom);
+  const isGenerating = generation.kind === "generating";
+  const isCancelling = generation.kind === "cancelling";
+  let error: string | null = null;
+
+  if (generation.kind === "failed") {
+    error = workSuggestionFailureMessages[generation.reason];
+  }
+
+  if (generation.kind === "cancelling" && generation.error !== null) {
+    error = "Could not cancel suggestion generation. Retry cancellation.";
+  }
+
   const projects = useWorkspaceAtomValue(listProjectsQuery);
   const activities = useWorkspaceAtomValue(listActivitiesQuery);
 
@@ -72,17 +84,37 @@ export function useWorkSuggestionActions() {
 
   return {
     isGenerating,
+    isCancelling,
+    canCancel: isGenerating || (isCancelling && generation.error !== null),
+    error,
     canGenerate:
       host !== null &&
       view === "day" &&
       !isGenerating &&
+      !isCancelling &&
       AsyncResult.isSuccess(projects) &&
       AsyncResult.isSuccess(activities),
     generate,
     cancel: () => {
       if (host !== null) {
-        cancelWorkSuggestions(registry, host);
+        void cancelWorkSuggestions(registry, host);
       }
     },
   };
 }
+
+const workSuggestionFailureMessages: Record<
+  WorkSuggestionError["reason"],
+  string
+> = {
+  unavailable: "Work suggestions are unavailable on this device.",
+  disabled: "Enable Screen Capture before generating suggestions.",
+  historyUnavailable:
+    "Recorded activity is unavailable. Check Screen Capture and try again.",
+  evidenceChanged: "Recorded activity changed during generation. Try again.",
+  limitExceeded: "There is too much activity to process for this day.",
+  invalidResult: "Suggestions could not be validated. Try again.",
+  cancelled: "Suggestion generation was cancelled.",
+  busy: "Another suggestion run is still finishing. Try again shortly.",
+  failed: "Could not generate suggestions. Try again.",
+};

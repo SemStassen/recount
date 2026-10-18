@@ -19,13 +19,19 @@ const dataDirectory = args[args.indexOf("--data-dir") + 1];
 // oxlint-disable-next-line recount/no-direct-env -- The subprocess fixture selects its behavior through the test runner's environment.
 const mode = process.env.FAKE_SCREENPIPE_MODE ?? "healthy";
 
-const parentPid = process.ppid;
+const watchedPid = Number(args[args.indexOf("--auto-destruct-pid") + 1]);
+
+if (!Number.isInteger(watchedPid) || watchedPid <= 0) {
+  throw new Error("Expected --auto-destruct-pid for the recorder owner.");
+}
 
 // A timed-out test runner cannot run Effect finalizers. Do not leave its fake
 // sidecar alive indefinitely and exhaust the host's process table.
 const parentWatch = setInterval(() => {
   try {
-    process.kill(parentPid, 0);
+    // Model the pinned collector's explicit PID watcher, rather than silently
+    // providing owner-death cleanup even when the production flag is missing.
+    process.kill(watchedPid, 0);
   } catch {
     process.exit(1);
   }

@@ -6,28 +6,54 @@ import * as stylex from "@stylexjs/stylex";
 import { useWorkSuggestionActions } from "./use-work-suggestions.ts";
 
 export function WorkSuggestionsControls() {
-  const { isGenerating, canGenerate, generate, cancel } =
-    useWorkSuggestionActions();
+  const {
+    isGenerating,
+    isCancelling,
+    canCancel,
+    canGenerate,
+    error,
+    generate,
+    cancel,
+  } = useWorkSuggestionActions();
+
+  let generateLabel = "Generate";
+
+  if (isGenerating) {
+    generateLabel = "Generating…";
+  }
+
+  if (isCancelling) {
+    generateLabel = "Cancelling…";
+  }
 
   return (
-    <div {...stylex.props(styles.actions)}>
-      {isGenerating && (
-        <Button variant="ghost" size="sm" onClick={cancel}>
-          Cancel
+    <div {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.actions)}>
+        {canCancel && (
+          <Button variant="ghost" size="sm" onClick={cancel}>
+            {isCancelling ? "Retry cancellation" : "Cancel"}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!canGenerate}
+          onClick={generate}
+        >
+          <Icons.CursorMagicSelect /> {generateLabel}
         </Button>
-      )}
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={!canGenerate}
-        onClick={generate}
-      >
-        <Icons.CursorMagicSelect /> {isGenerating ? "Generating…" : "Generate"}
-      </Button>
+      </div>
+      {error != null && <span role="alert">{error}</span>}
     </div>
   );
 }
 
 const styles = stylex.create({
+  root: {
+    gap: $spacing[2],
+    display: "flex",
+    flexDirection: "column",
+    minWidth: 0,
+  },
   actions: { gap: $spacing[2], alignItems: "center", display: "flex" },
 });

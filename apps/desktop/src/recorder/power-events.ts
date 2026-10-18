@@ -51,7 +51,7 @@ export const RecorderPowerEventsLayer = Layer.effectDiscard(
         })
     );
 
-    // Attach first, then sample, so startup cannot lose a lock transition.
+    // Subscribe first, then sample the current state before the root starts capture.
     yield* recorder.handlePowerEvent(
       powerMonitor.getSystemIdleState(1) === "locked"
         ? "lock-screen"

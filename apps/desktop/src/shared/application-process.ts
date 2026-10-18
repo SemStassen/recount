@@ -2,6 +2,8 @@ import { Effect } from "effect";
 import { ChildProcess } from "effect/process";
 import { app } from "electron";
 
+import { recorderArgument } from "./process-arguments.ts";
+
 // Electron forwards these arguments to the existing application main process through its singleton lock.
 // Keep encoding and detection together so callers never need the wire flag.
 const quitApplicationArgument = "--quit-application";
@@ -32,6 +34,9 @@ const launchApplicationProcess = Effect.fn("desktop/launchApplicationProcess")(
 );
 
 export const launchApplication = launchApplicationProcess([]);
+
+/** The recorder owns its lifetime after the dashboard launches it. */
+export const launchRecorder = launchApplicationProcess([recorderArgument]);
 
 /** Ask the application main process to quit; its existing instance handles the singleton message. */
 export const quitApplication = launchApplicationProcess([

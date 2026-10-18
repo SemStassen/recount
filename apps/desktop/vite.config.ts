@@ -21,7 +21,7 @@ export default defineConfig(
       electron({
         main: {
           entry: "src/main.ts",
-          vite: { build: { outDir: "dist/electron", emptyOutDir: false } },
+          vite: { build: { outDir: "dist/electron", emptyOutDir: true } },
         },
         preload: {
           input: "src/application/preload/main.ts",
@@ -30,7 +30,7 @@ export default defineConfig(
               outDir: "dist/electron",
               emptyOutDir: false,
               rollupOptions: {
-                output: { entryFileNames: "preload.mjs" },
+                output: { entryFileNames: "preload.cjs" },
               },
             },
           },

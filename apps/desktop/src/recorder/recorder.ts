@@ -3,38 +3,69 @@ import type {
   RecordedActivitySummaryQuery,
   RecordedActivityStatus,
 } from "@recount/app-ui/host";
-import type { Scope } from "effect";
-import { Cause, Context, Effect, Exit, Fiber, Layer, Semaphore } from "effect";
+import {
+  Cause,
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Semaphore,
+  Scope,
+} from "effect";
 
 import { RecordedActivityEvidenceError } from "../shared/recorded-activity-contracts.ts";
 import type {
   RecordedActivityEvidence,
   RecordedActivityEvidenceQuery,
 } from "../shared/recorded-activity-contracts.ts";
-import { acquireCollector } from "./collector.ts";
+import {
+  CollectorSessionSource,
+  CollectorStartError,
+} from "./collector-session.ts";
+import type {
+  CaptureAccessMode,
+  CollectorSession,
+} from "./collector-session.ts";
 import { RecorderError } from "./errors.ts";
 import type { RecorderPreferenceStoreError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
-import type { ScreenpipeSession } from "./screenpipe/session.ts";
 
-interface RecorderOptions<E> {
-  readonly acquireSession: Effect.Effect<ScreenpipeSession, E, Scope.Scope>;
-  readonly initiallyLocked?: boolean;
+interface RecorderOptions {
   readonly recoveryAttempts?: number;
   readonly recoveryDelay?: number;
 }
 
 interface RecorderState {
   captureEnabled: boolean;
-  screenpipeState: "stopped" | "starting" | "running" | "failed";
   shuttingDown: boolean;
   sleeping: boolean;
   locked: boolean;
   recoveryAttempts: number;
 }
 
+interface CaptureAttempt {
+  readonly scope: Scope.Closeable;
+  readonly worker: Fiber.Fiber<void>;
+}
+
+/**
+ * stopped → starting → running; acquisition failure or exit → failed.
+ * Disable, sleep, lock, and shutdown retire an attempt to stopped.
+ * Running capture always carries the session that owns its history queries.
+ */
+type CaptureState =
+  | { readonly phase: "stopped" | "failed" }
+  | { readonly phase: "starting"; readonly attempt: CaptureAttempt }
+  | {
+      readonly phase: "running";
+      readonly attempt: CaptureAttempt;
+      readonly session: CollectorSession;
+    };
+
 interface RecorderShape {
-  readonly start: Effect.Effect<void, RecorderError>;
+  readonly run: Effect.Effect<void>;
   readonly getRecordedActivityEvidence: (
     query: RecordedActivityEvidenceQuery
   ) => Effect.Effect<
@@ -58,26 +89,39 @@ interface RecorderShape {
   readonly shutdown: Effect.Effect<void>;
 }
 
-// Intentional cancellation is a completed startup attempt, not a failure
-// of the caller or recorder runtime. Actual failures update state in the owner.
-const awaitStartup = (fiber: Fiber.Fiber<void> | null) =>
-  fiber === null ? Effect.void : Fiber.await(fiber).pipe(Effect.asVoid);
+const awaitStopped = (retired: {
+  readonly recovery: Fiber.Fiber<void> | undefined;
+  readonly close: Effect.Effect<void>;
+}) =>
+  Effect.gen(function* () {
+    if (retired.recovery) {
+      yield* Fiber.interrupt(retired.recovery);
+    }
 
-const makeRecorder = <E>(options: RecorderOptions<E>) =>
+    yield* retired.close;
+  });
+
+const makeRecorder = (options: RecorderOptions) =>
   Effect.gen(function* () {
     const storage = yield* RecorderPreferenceStore;
+    const sessions = yield* CollectorSessionSource;
     const owner = yield* Effect.scope;
     const lock = yield* Semaphore.make(1);
+    const intentLock = yield* Semaphore.make(1);
+    const fatal = yield* Deferred.make<never>();
+    let isRunning = false;
 
     // Capture belongs to this OS user and is independent of UI authentication.
     const state: RecorderState = {
       captureEnabled: (yield* storage.load)?.captureEnabled ?? false,
-      screenpipeState: "stopped",
       shuttingDown: false,
       sleeping: false,
-      locked: options.initiallyLocked ?? false,
+      locked: false,
       recoveryAttempts: 0,
     };
+
+    let capture: CaptureState = { phase: "stopped" };
+    let closing = Effect.void;
 
     const ensureOpen = Effect.suspend(() =>
       state.shuttingDown
@@ -91,57 +135,151 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
           return "unavailableWhileDisabled";
         }
 
-        return state.screenpipeState === "running"
-          ? "available"
-          : "captureUnavailable";
+        return capture.phase === "running" ? "available" : "captureUnavailable";
       };
 
     const status = (): RecordedActivityStatus => ({
       captureEnabled: state.captureEnabled,
-      captureState:
-        state.screenpipeState === "running" ? "ready" : state.screenpipeState,
+      captureState: capture.phase === "running" ? "ready" : capture.phase,
       historyAvailability: historyAvailability(),
     });
 
-    let isStarted = false;
-
     const canCapture = () =>
-      isStarted &&
       !state.shuttingDown &&
       !state.sleeping &&
       !state.locked &&
       state.captureEnabled;
 
-    const canRecover = () => canCapture() && state.screenpipeState === "failed";
+    const canRecover = () => canCapture() && capture.phase === "failed";
 
     let recoveryFiber: Fiber.Fiber<void> | undefined;
+    let recoveryGeneration = 0;
 
-    const collector = yield* acquireCollector({
-      acquireSession: options.acquireSession,
-      serialize: (operation) => lock.withPermit(operation),
-      onReady: Effect.sync(() => {
-        state.screenpipeState = "running";
-      }),
-      onExit: Effect.suspend(() => {
-        if (state.shuttingDown) {
-          return Effect.void;
-        }
+    const onDefect = (cause: Cause.Cause<unknown>) =>
+      Cause.hasDies(cause)
+        ? Deferred.failCause(
+            fatal,
+            Cause.fromReasons(cause.reasons.filter(Cause.isDieReason))
+          ).pipe(
+            Effect.flatMap((isFirst) =>
+              isFirst
+                ? Effect.logError("[recorder] fatal collector defect.", cause)
+                : Effect.void
+            )
+          )
+        : Effect.void;
 
-        state.screenpipeState = "failed";
+    // Transitions happen under lock. Slow acquisition, queries, and release run
+    // outside it; attempt identity prevents retired work from publishing state.
+    const startCapture = (access: CaptureAccessMode) =>
+      Effect.gen(function* () {
+        const scope = yield* Scope.fork(owner);
+        const preceding = closing;
 
-        return scheduleRecovery;
-      }),
-    });
+        const failed = (error: CollectorStartError) =>
+          lock.withPermit(
+            Effect.gen(function* () {
+              if (!("attempt" in capture) || capture.attempt.scope !== scope) {
+                return;
+              }
 
-    const stopCollector = Effect.gen(function* () {
-      if (recoveryFiber !== undefined) {
-        yield* Fiber.interrupt(recoveryFiber);
-        recoveryFiber = undefined;
+              capture = { phase: "failed" };
+              yield* Effect.logError("[recorder] collector failed.", error);
+
+              if (error.retryable) {
+                yield* scheduleRecovery;
+              }
+            })
+          );
+
+        const worker = yield* Effect.gen(function* () {
+          yield* preceding;
+
+          const session = yield* sessions
+            .open(access)
+            .pipe(Effect.provideService(Scope.Scope, scope));
+
+          yield* lock.withPermit(
+            Effect.sync(() => {
+              if (
+                capture.phase === "starting" &&
+                capture.attempt.scope === scope
+              ) {
+                capture = {
+                  phase: "running",
+                  attempt: capture.attempt,
+                  session,
+                };
+              }
+            })
+          );
+
+          return yield* session.waitForExit;
+        }).pipe(
+          Effect.onExit((exit) => Scope.close(scope, exit)),
+          // A release defect can accompany a typed failure. Preserve the defect
+          // for the root owner instead of treating it as an operational failure.
+          Effect.catchCauseIf(Cause.hasDies, (cause) =>
+            onDefect(cause).pipe(
+              Effect.andThen(
+                Effect.failCause(
+                  Cause.fromReasons<never>(
+                    cause.reasons.filter(
+                      (reason) => !Cause.isFailReason(reason)
+                    )
+                  )
+                )
+              )
+            )
+          ),
+          Effect.matchEffect({
+            onFailure: (error) =>
+              failed(
+                error instanceof CollectorStartError
+                  ? error
+                  : new CollectorStartError({
+                      reason: "processExited",
+                      cause: error,
+                    })
+              ),
+            onSuccess: (code) =>
+              failed(
+                new CollectorStartError({
+                  reason: "processExited",
+                  cause: `Collector exited unexpectedly (${code}).`,
+                })
+              ),
+          }),
+          Effect.tapCause(onDefect),
+          Effect.interruptible,
+          Effect.forkIn(owner)
+        );
+
+        capture = { phase: "starting", attempt: { scope, worker } };
+      });
+
+    // Invalidate immediately under lock, then join cleanup outside it. A new
+    // attempt waits for the same cleanup before acquiring another session.
+    const stopCapture = Effect.gen(function* () {
+      const recovery = recoveryFiber;
+      recoveryGeneration += 1;
+      recoveryFiber = undefined;
+      const previous = capture;
+      capture = { phase: "stopped" };
+
+      if ("attempt" in previous) {
+        const preceding = closing;
+        closing = yield* Effect.cached(
+          Effect.gen(function* () {
+            yield* preceding;
+            yield* Fiber.interrupt(previous.attempt.worker);
+            yield* Scope.close(previous.attempt.scope, Exit.void);
+          }).pipe(Effect.tapCause(onDefect), Effect.uninterruptible)
+        );
       }
 
-      state.screenpipeState = "stopped";
-      yield* collector.stop;
-    }).pipe(Effect.uninterruptible);
+      return { recovery, close: closing };
+    });
 
     // An unexpected exit marks capture failed. Recovery waits, rechecks eligibility,
     // and reconciles capture under the same lock as enable/disable and power changes.
@@ -154,6 +292,7 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
       }
 
       state.recoveryAttempts += 1;
+      const generation = recoveryGeneration;
 
       return Effect.sleep(
         (options.recoveryDelay ?? 1000) * state.recoveryAttempts
@@ -161,17 +300,22 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
         Effect.andThen(
           lock.withPermit(
             Effect.gen(function* () {
+              if (generation !== recoveryGeneration) {
+                return;
+              }
+
               recoveryFiber = undefined;
 
               if (!canRecover()) {
                 return;
               }
 
-              state.screenpipeState = "stopped";
-              yield* reconcileCapture;
+              capture = { phase: "stopped" };
+              yield* reconcileCapture();
             })
           )
         ),
+        Effect.tapCause(onDefect),
         Effect.interruptible,
         Effect.forkIn(owner),
         Effect.tap((fiber) =>
@@ -183,60 +327,72 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
       );
     });
 
-    const reconcileCapture = Effect.gen(function* () {
-      if (!canCapture()) {
-        yield* stopCollector;
-      } else if (state.screenpipeState === "stopped") {
-        state.screenpipeState = "starting";
-
-        return yield* collector.start;
-      }
-
-      return null;
-    });
+    const reconcileCapture = (access: CaptureAccessMode = "check") =>
+      Effect.gen(function* () {
+        if (isRunning && canCapture() && capture.phase === "stopped") {
+          yield* startCapture(access);
+        }
+      });
 
     const getCaptureStatus = lock.withPermit(Effect.sync(status));
 
     const setCaptureEnabled = (isEnabled: boolean) =>
-      lock
+      intentLock
         .withPermit(
           Effect.gen(function* () {
-            yield* ensureOpen;
-
-            // Disable takes effect even if saving fails. Enable must be saved first.
+            // Serialize intent changes across stop/save, without blocking status or power events.
+            // Once accepted, a setting change finishes even if its RPC caller disconnects.
             if (!isEnabled) {
-              state.captureEnabled = isEnabled;
-              yield* stopCollector;
+              const retired = yield* lock.withPermit(
+                Effect.gen(function* () {
+                  yield* ensureOpen;
+                  state.captureEnabled = false;
+
+                  return yield* stopCapture;
+                })
+              );
+
+              yield* awaitStopped(retired);
             }
 
-            yield* storage.save({ captureEnabled: isEnabled });
-            state.captureEnabled = isEnabled;
-            state.recoveryAttempts = 0;
+            yield* lock.withPermit(
+              Effect.gen(function* () {
+                if (isEnabled) {
+                  yield* ensureOpen;
+                }
 
-            return yield* reconcileCapture;
+                yield* storage.save({ captureEnabled: isEnabled });
+                state.captureEnabled = isEnabled;
+                state.recoveryAttempts = 0;
+                yield* reconcileCapture("request");
+              })
+            );
+
+            return yield* getCaptureStatus;
           })
         )
-        .pipe(Effect.flatMap(awaitStartup), Effect.andThen(getCaptureStatus));
+        .pipe(Effect.uninterruptible);
 
-    const retryCapture = lock
-      .withPermit(
+    const retryCapture = Effect.gen(function* () {
+      let cleanup = Effect.void;
+      yield* lock.withPermit(
         Effect.gen(function* () {
           yield* ensureOpen;
           state.recoveryAttempts = 0;
 
-          if (state.captureEnabled && state.screenpipeState === "failed") {
-            state.screenpipeState = "stopped";
-
-            return yield* reconcileCapture;
+          if (state.captureEnabled && capture.phase === "failed") {
+            cleanup = awaitStopped(yield* stopCapture);
+            yield* reconcileCapture("request");
           }
-
-          return null;
         })
-      )
-      .pipe(Effect.flatMap(awaitStartup), Effect.andThen(getCaptureStatus));
+      );
+      yield* cleanup;
 
-    const queryHistory = <A, QueryError, AcquisitionError>(
-      fork: Effect.Effect<Fiber.Fiber<A, QueryError>, AcquisitionError>
+      return yield* getCaptureStatus;
+    }).pipe(Effect.uninterruptible);
+
+    const queryHistory = <A, QueryError>(
+      query: (session: CollectorSession) => Effect.Effect<A, QueryError>
     ): Effect.Effect<A, RecorderError | RecordedActivityEvidenceError> =>
       Effect.acquireUseRelease(
         lock.withPermit(
@@ -253,16 +409,14 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
               );
             }
 
-            if (state.screenpipeState !== "running") {
+            if (capture.phase !== "running") {
               return Effect.fail(
                 new RecorderError({ reason: "screenpipeUnavailable" })
               );
             }
 
-            return fork.pipe(
-              Effect.mapError(
-                () => new RecorderError({ reason: "screenpipeUnavailable" })
-              )
+            return query(capture.session).pipe(
+              Effect.forkIn(capture.attempt.scope)
             );
           })
         ),
@@ -286,7 +440,7 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
     const getRecordedActivitySummary = (
       query: RecordedActivitySummaryQuery
     ): Effect.Effect<RecordedActivitySummary, RecorderError> =>
-      queryHistory(collector.forkQuery(query)).pipe(
+      queryHistory((session) => session.getRecordedActivitySummary(query)).pipe(
         Effect.mapError((error) =>
           error instanceof RecordedActivityEvidenceError
             ? new RecorderError({ reason: "screenpipeUnavailable" })
@@ -296,18 +450,20 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
 
     const getRecordedActivityEvidence = (
       query: RecordedActivityEvidenceQuery
-    ) => queryHistory(collector.forkEvidenceQuery(query));
+    ) => queryHistory((session) => session.getRecordedActivityEvidence(query));
 
     const shutdown = yield* Effect.cached(
       Effect.gen(function* () {
         state.shuttingDown = true;
-        yield* lock.withPermit(stopCollector);
+        const retired = yield* lock.withPermit(stopCapture);
+        yield* awaitStopped(retired);
       }).pipe(Effect.uninterruptible)
     );
 
     const handlePowerEvent: RecorderShape["handlePowerEvent"] = (event) =>
-      lock
-        .withPermit(
+      Effect.gen(function* () {
+        let cleanup = Effect.void;
+        yield* lock.withPermit(
           Effect.gen(function* () {
             yield* ensureOpen;
 
@@ -327,28 +483,39 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
               state.locked = false;
             }
 
-            return yield* reconcileCapture;
+            if (canCapture()) {
+              yield* reconcileCapture();
+            } else {
+              cleanup = awaitStopped(yield* stopCapture);
+            }
           })
-        )
-        .pipe(Effect.flatMap(awaitStartup));
+        );
+        yield* cleanup;
+      }).pipe(Effect.uninterruptible);
 
-    const start = yield* Effect.cached(
-      lock
-        .withPermit(
-          Effect.gen(function* () {
-            yield* ensureOpen;
-            isStarted = true;
+    const run = Effect.gen(function* () {
+      yield* lock.withPermit(
+        Effect.gen(function* () {
+          if (isRunning) {
+            return yield* Effect.die(
+              new Error("Recorder.run already has an owner.")
+            );
+          }
 
-            return yield* reconcileCapture;
-          })
-        )
-        .pipe(Effect.flatMap(awaitStartup))
-    );
+          isRunning = true;
+
+          return yield* reconcileCapture();
+        })
+      );
+
+      // The execution root observes worker defects; operational failures stay in status.
+      return yield* Deferred.await(fatal);
+    });
 
     yield* Effect.addFinalizer(() => shutdown);
 
     return {
-      start,
+      run,
       handlePowerEvent,
       getCaptureStatus,
       setCaptureEnabled,
@@ -363,6 +530,6 @@ const makeRecorder = <E>(options: RecorderOptions<E>) =>
 export class Recorder extends Context.Service<Recorder, RecorderShape>()(
   "@recount/desktop/RecorderCoordinator"
 ) {
-  static readonly layer = <E>(options: RecorderOptions<E>) =>
+  static readonly layer = (options: RecorderOptions = {}) =>
     Layer.effect(Recorder, makeRecorder(options));
 }

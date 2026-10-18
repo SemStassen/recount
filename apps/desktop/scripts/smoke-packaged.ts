@@ -16,7 +16,7 @@ if (process.platform !== "darwin" || process.arch !== "arm64") {
 
 const executablePath = path.resolve(
   import.meta.dirname,
-  "../dist/package/Recount-darwin-arm64/Recount.app/Contents/MacOS/Recount"
+  "../dist/package/mac-arm64/Recount.app/Contents/MacOS/Recount"
 );
 
 // Custom packaged executables need the same loader Playwright adds automatically

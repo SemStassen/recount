@@ -62,19 +62,29 @@ export class RecorderPreferenceStore extends Context.Service<
                 `.recorder-preferences-${generateUUID()}.json`
               );
 
-              yield* fs.writeFileString(
-                temporaryPath,
-                JSON.stringify({ captureEnabled }),
-                { mode: 0o600 }
+              yield* Effect.acquireUseRelease(
+                Effect.succeed(temporaryPath),
+                (temporary) =>
+                  fs
+                    .writeFileString(
+                      temporary,
+                      JSON.stringify({ captureEnabled }),
+                      { mode: 0o600 }
+                    )
+                    .pipe(Effect.andThen(fs.rename(temporary, statePath))),
+                (temporary) =>
+                  fs
+                    .remove(temporary, { force: true })
+                    .pipe(
+                      Effect.catch((error) =>
+                        Effect.logWarning(
+                          "[recorder] could not remove preference temporary file.",
+                          temporary,
+                          error
+                        )
+                      )
+                    )
               );
-
-              yield* fs
-                .rename(temporaryPath, statePath)
-                .pipe(
-                  Effect.ensuring(
-                    fs.remove(temporaryPath, { force: true }).pipe(Effect.orDie)
-                  )
-                );
             }).pipe(
               Effect.mapError(
                 (cause) => new RecorderPreferenceStoreError({ cause })
