@@ -1,0 +1,2 @@
+# Exclude the imported Screenpipe fork from GitHub language statistics.
+apps/desktop/native/screenpipe/** linguist-vendored
