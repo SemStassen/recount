@@ -6,11 +6,11 @@ import { ChildProcess } from "effect/process";
 
 import { RecorderConnection } from "../../src/shared/recorder-connection/client.ts";
 
-// This exercises the real recorder/session launch path with an inert collector.
+// This exercises the real recorder/session launch path with an inert recording engine.
 // The fixture models the PID watcher: this covers owner-PID launch wiring,
 // not the Rust watcher implementation or native capture cessation.
 it.live(
-  "passes the owner PID so the fixture collector exits after recorder death",
+  "passes the owner PID so the fixture recording engine exits after recorder death",
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -25,14 +25,14 @@ it.live(
         new URL("fixtures/recorder-host.ts", import.meta.url)
       );
 
-      const collectorEntry = yield* path.fromFileUrl(
+      const recordingEngineEntry = yield* path.fromFileUrl(
         new URL("fixtures/fake-screenpipe.ts", import.meta.url)
       );
 
       const recorder = yield* ChildProcess.make("bun", [recorderEntry], {
         env: {
           RECOUNT_DESKTOP_DATA_DIR: directory,
-          SCREENPIPE_EXECUTABLE: collectorEntry,
+          SCREENPIPE_EXECUTABLE: recordingEngineEntry,
         },
         extendEnv: true,
         stdout: "ignore",
@@ -51,22 +51,24 @@ it.live(
         Effect.timeout("10 seconds")
       );
 
-      const collectorPid = Number(
+      const recordingEnginePid = Number(
         (yield* fs.readFileString(
-          path.join(directory, "collector-starts.txt")
+          path.join(directory, "recording-engine-starts.txt")
         )).trim()
       );
 
-      expect(Number.isInteger(collectorPid) && collectorPid > 0).toBe(true);
+      expect(
+        Number.isInteger(recordingEnginePid) && recordingEnginePid > 0
+      ).toBe(true);
 
       // The recorder is deliberately killed without finalizers. Keep an independent
-      // test finalizer so a regression cannot leak its known collector process.
+      // test finalizer so a regression cannot leak its known recording engine process.
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
           try {
-            process.kill(collectorPid, "SIGKILL");
+            process.kill(recordingEnginePid, "SIGKILL");
           } catch {
-            // The expected path: the collector already exited.
+            // The expected path: the recording engine already exited.
           }
         })
       );
@@ -77,9 +79,9 @@ it.live(
       yield* recorder.exitCode.pipe(Effect.ignore);
       expect(yield* recorder.isRunning).toBe(false);
 
-      const isCollectorAlive = Effect.sync(() => {
+      const isRecordingEngineAlive = Effect.sync(() => {
         try {
-          process.kill(collectorPid, 0);
+          process.kill(recordingEnginePid, 0);
 
           return true;
         } catch {
@@ -87,7 +89,7 @@ it.live(
         }
       });
 
-      const isAlive = yield* isCollectorAlive.pipe(
+      const isAlive = yield* isRecordingEngineAlive.pipe(
         Effect.repeat({
           schedule: Schedule.spaced("25 millis"),
           until: (alive) => !alive,
@@ -100,6 +102,6 @@ it.live(
       Effect.scoped,
       Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
     ),
-  // Allow cold recorder startup; the collector exit assertion still has a 3s bound.
+  // Allow cold recorder startup; the recording engine exit assertion still has a 3s bound.
   15_000
 );

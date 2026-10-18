@@ -3,17 +3,17 @@ import { FetchHttpClient } from "effect/http";
 import { app } from "electron";
 
 import { recorderDataDirectory } from "../shared/paths.ts";
-import { CollectorDiagnostics } from "./collector-diagnostics.ts";
 import { RecorderPowerEventsLayer } from "./power-events.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";
+import { RecordingEngineDiagnostics } from "./recording-engine-diagnostics.ts";
 import { RecorderRpcHandlersLayer } from "./rpc/handlers.ts";
 import { RecorderServerLayer } from "./rpc/server.ts";
 import {
   checkScreenCaptureAccess,
   requestScreenCaptureAccess,
 } from "./screen-capture-access.ts";
-import { collectorSessionSourceScreenpipeLayer } from "./screenpipe/session.ts";
+import { recordingEngineScreenpipeLayer } from "./screenpipe/session.ts";
 import { RecorderTrayLayer } from "./tray.ts";
 
 export const RecorderLayer = Layer.unwrap(
@@ -39,7 +39,7 @@ export const RecorderLayer = Layer.unwrap(
     const recorder = Recorder.layer().pipe(
       Layer.provide(storage),
       Layer.provide(
-        collectorSessionSourceScreenpipeLayer(
+        recordingEngineScreenpipeLayer(
           {
             executablePath,
             dataDirectory: path.join(dataDirectory, "screenpipe"),
@@ -52,7 +52,7 @@ export const RecorderLayer = Layer.unwrap(
             access === "request"
               ? requestScreenCaptureAccess
               : checkScreenCaptureAccess
-        ).pipe(Layer.provide(CollectorDiagnostics.layer(dataDirectory)))
+        ).pipe(Layer.provide(RecordingEngineDiagnostics.layer(dataDirectory)))
       )
     );
 

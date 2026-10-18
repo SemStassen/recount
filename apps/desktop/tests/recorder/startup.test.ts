@@ -12,8 +12,8 @@ import {
 import { powerMonitor } from "electron";
 import { vi } from "vite-plus/test";
 
-import { CollectorSessionSource } from "../../src/recorder/collector-session.ts";
-import { collectorSessionSourceScreenpipeLayer } from "../../src/recorder/screenpipe/session.ts";
+import { RecordingEngine } from "../../src/recorder/recording-engine.ts";
+import { recordingEngineScreenpipeLayer } from "../../src/recorder/screenpipe/session.ts";
 import { startRecorder } from "../../src/recorder/start.ts";
 
 const controls = vi.hoisted(() => ({
@@ -66,8 +66,8 @@ vi.mock(import("../../src/recorder/rpc/server.ts"), async () => {
 });
 
 vi.mock(import("../../src/recorder/screenpipe/session.ts"), () => ({
-  collectorSessionSourceScreenpipeLayer:
-    vi.fn<typeof collectorSessionSourceScreenpipeLayer>(),
+  recordingEngineScreenpipeLayer:
+    vi.fn<typeof recordingEngineScreenpipeLayer>(),
 }));
 
 it.live(
@@ -92,8 +92,8 @@ it.live(
       controls.rpc.mockImplementation(() => {
         isRpcInstalled = true;
       });
-      vi.mocked(collectorSessionSourceScreenpipeLayer).mockReturnValue(
-        Layer.succeed(CollectorSessionSource, {
+      vi.mocked(recordingEngineScreenpipeLayer).mockReturnValue(
+        Layer.succeed(RecordingEngine, {
           open: Effect.gen(function* () {
             expect(isTrayInstalled).toBe(true);
             expect(isRpcInstalled).toBe(true);

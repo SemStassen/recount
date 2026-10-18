@@ -14,23 +14,20 @@ import { vi } from "vite-plus/test";
 
 import { recordedActivityQuery } from "../../tests/fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../../tests/fixtures/recorded-activity-summary.ts";
-import {
-  CollectorSessionSource,
-  CollectorFailure,
-} from "./collector-session.ts";
-import type {
-  CaptureAccessMode,
-  CaptureSession,
-  CollectorSession,
-} from "./collector-session.ts";
 import { RecorderError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";
+import { RecordingEngine, RecordingEngineFailure } from "./recording-engine.ts";
+import type {
+  CaptureAccessMode,
+  CaptureSession,
+  RecordingEngineSession,
+} from "./recording-engine.ts";
 
 const captureSession: CaptureSession = { waitForFailure: Effect.never };
 
 type RecordedHistory = Pick<
-  CollectorSession,
+  RecordingEngineSession,
   "getRecordedActivitySummary" | "getRecordedActivityEvidence"
 >;
 
@@ -42,10 +39,10 @@ const recordedHistory: RecordedHistory = {
 };
 
 const captureSourceLayer = (
-  acquire: CollectorSession["acquireCapture"],
+  acquire: RecordingEngineSession["acquireCapture"],
   history: RecordedHistory = recordedHistory
 ) =>
-  Layer.succeed(CollectorSessionSource, {
+  Layer.succeed(RecordingEngine, {
     open: Effect.succeed({
       ...history,
       acquireCapture: acquire,
@@ -61,7 +58,7 @@ interface HarnessOptions {
   readonly save?: PreferenceStore["save"];
   readonly acquireCapture?: Effect.Effect<
     CaptureSession,
-    CollectorFailure,
+    RecordingEngineFailure,
     Scope.Scope
   >;
   readonly history?: Partial<RecordedHistory>;
@@ -254,7 +251,7 @@ describe("recorder capability", () => {
                   waitForFailure: Deferred.await(exited).pipe(
                     Effect.andThen(
                       Effect.fail(
-                        new CollectorFailure({
+                        new RecordingEngineFailure({
                           reason: "captureUnhealthy",
                           cause: "Fixture capture heartbeat stalled",
                         })
@@ -357,9 +354,9 @@ describe("capture recovery", () => {
             starts += 1;
 
             return Effect.fail(
-              new CollectorFailure({
+              new RecordingEngineFailure({
                 reason: "unavailable",
-                cause: "collector failed",
+                cause: "recording engine failed",
               })
             );
           })
@@ -631,7 +628,7 @@ describe("capture lifetime ownership", () => {
                   starts += 1;
 
                   return Effect.fail(
-                    new CollectorFailure({
+                    new RecordingEngineFailure({
                       reason: "permissionDenied",
                       cause: "denied",
                     })
@@ -698,7 +695,7 @@ describe("capture lifetime ownership", () => {
                       return {
                         ...captureSession,
                         waitForFailure: Effect.fail(
-                          new CollectorFailure({
+                          new RecordingEngineFailure({
                             reason: "captureUnhealthy",
                             cause: "Capture heartbeat stalled",
                           })
@@ -725,7 +722,7 @@ describe("capture lifetime ownership", () => {
         yield* TestClock.adjust("0 millis");
         yield* recorder.setCaptureEnabled(true);
         expect((yield* recorder.getCaptureStatus).historyAvailability).toBe(
-          "collectorUnavailable"
+          "recordingEngineUnavailable"
         );
         yield* Deferred.succeed(ready, true);
         yield* recorder.getCaptureStatus.pipe(
@@ -741,7 +738,7 @@ describe("capture lifetime ownership", () => {
                   load: Effect.succeed({ captureEnabled: false }),
                   save: () => Effect.void,
                 }),
-                Layer.succeed(CollectorSessionSource, {
+                Layer.succeed(RecordingEngine, {
                   open: Deferred.await(ready).pipe(
                     Effect.as({
                       ...recordedHistory,
@@ -771,7 +768,7 @@ describe("capture lifetime ownership", () => {
         recoveryDelay: 1,
         acquireCapture: hasReleaseDefect
           ? Effect.fail(
-              new CollectorFailure({
+              new RecordingEngineFailure({
                 reason: "unavailable",
                 cause: "acquisition failed",
               })

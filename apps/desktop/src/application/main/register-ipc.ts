@@ -9,7 +9,7 @@ import {
 } from "./ipc-handlers.ts";
 import type { ApplicationIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
-import { WorkSuggestionHost } from "./work-suggestions/host.ts";
+import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 
 class ApplicationIpcError extends Data.TaggedError(
   "desktop/ApplicationIpcError"

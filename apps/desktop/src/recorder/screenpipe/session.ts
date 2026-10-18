@@ -15,17 +15,17 @@ import {
 import { HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { CollectorDiagnostics } from "../collector-diagnostics.ts";
-import type { CollectorDiagnostic } from "../collector-diagnostics.ts";
+import { RecordingEngineDiagnostics } from "../recording-engine-diagnostics.ts";
+import type { RecordingEngineDiagnostic } from "../recording-engine-diagnostics.ts";
 import {
-  CollectorSessionSource,
-  CollectorSessionError,
-  CollectorFailure,
-} from "../collector-session.ts";
+  RecordingEngine,
+  RecordingEngineSessionError,
+  RecordingEngineFailure,
+} from "../recording-engine.ts";
 import type {
   CaptureAccessMode,
-  CollectorSession,
-} from "../collector-session.ts";
+  RecordingEngineSession,
+} from "../recording-engine.ts";
 import { ScreenpipeClient } from "./client.ts";
 import { findAvailablePort } from "./find-available-port.ts";
 import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
@@ -62,13 +62,13 @@ export const acquireScreenpipeSession = (
   options: ScreenpipeOptions,
   requireAccess: (
     access: CaptureAccessMode
-  ) => Effect.Effect<void, CollectorFailure> = () => Effect.void
+  ) => Effect.Effect<void, RecordingEngineFailure> = () => Effect.void
 ) =>
   Effect.gen(function* () {
-    const diagnostics = yield* CollectorDiagnostics;
+    const diagnostics = yield* RecordingEngineDiagnostics;
     const sessionId = generateUUID();
 
-    const record = (event: CollectorDiagnostic) =>
+    const record = (event: RecordingEngineDiagnostic) =>
       diagnostics.record({ ...event, sessionId });
 
     yield* record({ event: "starting" });
@@ -81,12 +81,13 @@ export const acquireScreenpipeSession = (
         .exists(executablePath)
         .pipe(
           Effect.mapError(
-            (cause) => new CollectorFailure({ reason: "configuration", cause })
+            (cause) =>
+              new RecordingEngineFailure({ reason: "configuration", cause })
           )
         );
 
       if (!executableExists) {
-        return yield* new CollectorFailure({
+        return yield* new RecordingEngineFailure({
           reason: "missingExecutable",
           cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#build-screenpipe\`.`,
         });
@@ -94,7 +95,8 @@ export const acquireScreenpipeSession = (
 
       const port = yield* findAvailablePort(screenpipeLoopbackAddress).pipe(
         Effect.mapError(
-          (cause) => new CollectorFailure({ reason: "unavailable", cause })
+          (cause) =>
+            new RecordingEngineFailure({ reason: "unavailable", cause })
         )
       );
 
@@ -103,7 +105,8 @@ export const acquireScreenpipeSession = (
       const searchPath = Option.getOrUndefined(
         yield* Config.option(Config.String("PATH")).pipe(
           Effect.mapError(
-            (cause) => new CollectorFailure({ reason: "configuration", cause })
+            (cause) =>
+              new RecordingEngineFailure({ reason: "configuration", cause })
           )
         )
       );
@@ -111,12 +114,13 @@ export const acquireScreenpipeSession = (
       const systemRoot = Option.getOrUndefined(
         yield* Config.option(Config.String("SystemRoot")).pipe(
           Effect.mapError(
-            (cause) => new CollectorFailure({ reason: "configuration", cause })
+            (cause) =>
+              new RecordingEngineFailure({ reason: "configuration", cause })
           )
         )
       );
 
-      // The endpoint, token, and client belong to the persistent collector session.
+      // The endpoint, token, and client belong to the persistent recording engine session.
       const clientContext = yield* Layer.build(
         ScreenpipeClient.layer({
           baseUrl: new URL(`http://${screenpipeLoopbackAddress}:${port}/`),
@@ -148,7 +152,8 @@ export const acquireScreenpipeSession = (
         }
       ).pipe(
         Effect.mapError(
-          (cause) => new CollectorFailure({ reason: "spawnFailed", cause })
+          (cause) =>
+            new RecordingEngineFailure({ reason: "spawnFailed", cause })
         )
       );
 
@@ -157,17 +162,17 @@ export const acquireScreenpipeSession = (
       const exited = child.exitCode.pipe(
         Effect.mapError(
           () =>
-            new CollectorFailure({
+            new RecordingEngineFailure({
               reason: "unavailable",
-              cause: "Could not observe collector process",
+              cause: "Could not observe recording engine process",
             })
         ),
         Effect.flatMap((exitCode) =>
           Effect.fail(
-            new CollectorFailure({
+            new RecordingEngineFailure({
               reason: "processExited",
               exitCode,
-              cause: "Collector exited unexpectedly",
+              cause: "Recording engine exited unexpectedly",
             })
           )
         )
@@ -179,9 +184,9 @@ export const acquireScreenpipeSession = (
         Effect.raceFirst(exited),
         Effect.timeout("30 seconds"),
         Effect.mapError((cause) =>
-          cause instanceof CollectorFailure
+          cause instanceof RecordingEngineFailure
             ? cause
-            : new CollectorFailure({
+            : new RecordingEngineFailure({
                 reason: Predicate.isTagged(cause, "TimeoutError")
                   ? "readinessTimeout"
                   : "processExited",
@@ -235,7 +240,7 @@ export const acquireScreenpipeSession = (
               .pipe(
                 Effect.mapError(
                   (cause) =>
-                    new CollectorFailure({ reason: "unavailable", cause })
+                    new RecordingEngineFailure({ reason: "unavailable", cause })
                 )
               );
             yield* client.checkCaptureReady.pipe(
@@ -243,9 +248,12 @@ export const acquireScreenpipeSession = (
               Effect.timeout("30 seconds"),
               Effect.raceFirst(exited),
               Effect.mapError((cause) =>
-                cause instanceof CollectorFailure
+                cause instanceof RecordingEngineFailure
                   ? cause
-                  : new CollectorFailure({ reason: "readinessTimeout", cause })
+                  : new RecordingEngineFailure({
+                      reason: "readinessTimeout",
+                      cause,
+                    })
               )
             );
             yield* record({ event: "ready", capture: "ready", pid: child.pid });
@@ -282,14 +290,16 @@ export const acquireScreenpipeSession = (
             .getRecordedActivityEvidence(query)
             .pipe(
               Effect.catchTag("desktop/ScreenpipeError", (cause) =>
-                Effect.fail(new CollectorSessionError({ cause }))
+                Effect.fail(new RecordingEngineSessionError({ cause }))
               )
             ),
         getRecordedActivitySummary: (query) =>
           client
             .getRecordedActivitySummary(query)
             .pipe(
-              Effect.mapError((cause) => new CollectorSessionError({ cause }))
+              Effect.mapError(
+                (cause) => new RecordingEngineSessionError({ cause })
+              )
             ),
         waitForFailure: health.waitForFailure.pipe(
           Effect.raceFirst(exited),
@@ -302,7 +312,7 @@ export const acquireScreenpipeSession = (
             })
           )
         ),
-      } satisfies CollectorSession;
+      } satisfies RecordingEngineSession;
     }).pipe(
       Effect.tapError((error) =>
         record({
@@ -315,23 +325,23 @@ export const acquireScreenpipeSession = (
   });
 
 /** Capture native dependencies once; each open still owns its token, client and child scope. */
-export const collectorSessionSourceScreenpipeLayer = (
+export const recordingEngineScreenpipeLayer = (
   options: ScreenpipeOptions,
   requireAccess: (
     access: CaptureAccessMode
-  ) => Effect.Effect<void, CollectorFailure>
+  ) => Effect.Effect<void, RecordingEngineFailure>
 ) =>
   Layer.effect(
-    CollectorSessionSource,
+    RecordingEngine,
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const httpClient = yield* HttpClient.HttpClient;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const config = yield* ConfigProvider.ConfigProvider;
       const path = yield* Path.Path;
-      const diagnostics = yield* CollectorDiagnostics;
+      const diagnostics = yield* RecordingEngineDiagnostics;
 
-      return CollectorSessionSource.of({
+      return RecordingEngine.of({
         open: acquireScreenpipeSession(options, requireAccess).pipe(
           Effect.provideService(FileSystem.FileSystem, fileSystem),
           Effect.provideService(HttpClient.HttpClient, httpClient),
@@ -341,7 +351,7 @@ export const collectorSessionSourceScreenpipeLayer = (
           ),
           Effect.provideService(ConfigProvider.ConfigProvider, config),
           Effect.provideService(Path.Path, path),
-          Effect.provideService(CollectorDiagnostics, diagnostics)
+          Effect.provideService(RecordingEngineDiagnostics, diagnostics)
         ),
       });
     })

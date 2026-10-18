@@ -3,12 +3,12 @@ import { NodeServices } from "@effect/platform-node";
 import { Context, Config, Deferred, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { CollectorDiagnostics } from "../../../src/recorder/collector-diagnostics.ts";
 import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
 import { Recorder } from "../../../src/recorder/recorder.ts";
+import { RecordingEngineDiagnostics } from "../../../src/recorder/recording-engine-diagnostics.ts";
 import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
 import { RecorderServerLayer } from "../../../src/recorder/rpc/server.ts";
-import { collectorSessionSourceScreenpipeLayer } from "../../../src/recorder/screenpipe/session.ts";
+import { recordingEngineScreenpipeLayer } from "../../../src/recorder/screenpipe/session.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
@@ -40,13 +40,13 @@ await Effect.runPromise(
 
     const recorderLayer = Recorder.layer().pipe(
       Layer.provide(
-        collectorSessionSourceScreenpipeLayer(
+        recordingEngineScreenpipeLayer(
           {
             executablePath,
             dataDirectory: path.join(dataDirectory, "screenpipe"),
           },
           () => Effect.void
-        ).pipe(Layer.provide(CollectorDiagnostics.layer(dataDirectory)))
+        ).pipe(Layer.provide(RecordingEngineDiagnostics.layer(dataDirectory)))
       ),
       Layer.provide(RecorderPreferenceStore.layer(dataDirectory))
     );

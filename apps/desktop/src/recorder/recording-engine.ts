@@ -12,8 +12,8 @@ import type {
 } from "../shared/recorded-activity-contracts.ts";
 
 /** Local startup and runtime failures; only transient failures spend the recovery budget. */
-export class CollectorFailure extends Schema.TaggedError<CollectorFailure>()(
-  "desktop/CollectorFailure",
+export class RecordingEngineFailure extends Schema.TaggedError<RecordingEngineFailure>()(
+  "desktop/RecordingEngineFailure",
   {
     reason: Schema.Literals([
       "permissionDenied",
@@ -40,44 +40,46 @@ export class CollectorFailure extends Schema.TaggedError<CollectorFailure>()(
   }
 }
 
-export class CollectorSessionError extends Schema.TaggedError<CollectorSessionError>()(
-  "desktop/CollectorSessionError",
+export class RecordingEngineSessionError extends Schema.TaggedError<RecordingEngineSessionError>()(
+  "desktop/RecordingEngineSessionError",
   { cause: Schema.Unknown }
 ) {}
 
 /** Only explicit capture actions may request consent during acquisition. */
 export type CaptureAccessMode = "check" | "request";
 
-/** The recorder owns this interface; native collectors implement it. */
+/** The recorder owns this interface; native recording engines implement it. */
 export interface CaptureSession {
-  readonly waitForFailure: Effect.Effect<never, CollectorFailure>;
+  readonly waitForFailure: Effect.Effect<never, RecordingEngineFailure>;
 }
 
-export interface CollectorSession {
+/** One acquired engine lifetime, serving history even while capture is stopped. */
+export interface RecordingEngineSession {
   /** Starts capture within the caller's scope; releasing it stops capture, not history. */
   readonly acquireCapture: (
     access: CaptureAccessMode
-  ) => Effect.Effect<CaptureSession, CollectorFailure, Scope.Scope>;
+  ) => Effect.Effect<CaptureSession, RecordingEngineFailure, Scope.Scope>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
-  ) => Effect.Effect<RecordedActivitySummary, CollectorSessionError>;
+  ) => Effect.Effect<RecordedActivitySummary, RecordingEngineSessionError>;
   readonly getRecordedActivityEvidence: (
     query: RecordedActivityEvidenceQuery
   ) => Effect.Effect<
     RecordedActivityEvidence,
-    CollectorSessionError | RecordedActivityEvidenceError
+    RecordingEngineSessionError | RecordedActivityEvidenceError
   >;
   /** Observes query-service availability and process exit independently of capture. */
-  readonly waitForFailure: Effect.Effect<never, CollectorFailure>;
+  readonly waitForFailure: Effect.Effect<never, RecordingEngineFailure>;
 }
 
-export class CollectorSessionSource extends Context.Service<
-  CollectorSessionSource,
+/** Recorder-owned port for acquiring the capture and local-history engine. */
+export class RecordingEngine extends Context.Service<
+  RecordingEngine,
   {
     readonly open: Effect.Effect<
-      CollectorSession,
-      CollectorFailure,
+      RecordingEngineSession,
+      RecordingEngineFailure,
       Scope.Scope
     >;
   }
->()("@recount/desktop/CollectorSessionSource") {}
+>()("@recount/desktop/RecordingEngine") {}

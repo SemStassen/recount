@@ -1,12 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
-import { Effect, Fiber, Deferred, Schema } from "effect";
+import { Context, Effect, Fiber, Deferred, Schema, Layer } from "effect";
 
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
 import { createWorkSuggestionIpcHandlers } from "../../src/application/main/ipc-handlers.ts";
-import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/host.ts";
-import { compactEvidence } from "../../src/application/main/work-suggestions/preparation.ts";
-import { generateWorkSuggestions } from "../../src/application/main/work-suggestions/workflow.ts";
+import { WorkSuggestionGeneration } from "../../src/application/main/work-suggestions/ports.ts";
+import { generateWorkSuggestions } from "../../src/application/main/work-suggestions/work-suggestion-generation.ts";
+import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/work-suggestion-host.ts";
+import { compactEvidence } from "../../src/application/main/work-suggestions/work-suggestion-preparation.ts";
 
 const start = Date.parse("2026-10-02T08:00:00Z");
 
@@ -49,7 +50,7 @@ function generate(
     readEvidence: () =>
       Effect.succeed({ start: scope.start, end: scope.end, observations }),
     classify,
-    progress: () => {},
+    reportProgress: () => {},
   });
 }
 
@@ -195,27 +196,35 @@ describe("local interval to suggestions", () => {
         const entered = yield* Deferred.make<boolean>();
         let hasCleanedUp = false;
 
-        const host = yield* WorkSuggestionHost.make({
-          generate: (scope, progress) =>
-            generateWorkSuggestions(scope, {
-              readEvidence: () =>
-                Effect.succeed({
-                  start: scope.start,
-                  end: scope.end,
-                  observations: [observation(0), observation(1)],
-                }),
-              classify: () =>
-                Deferred.succeed(entered, true).pipe(
-                  Effect.andThen(Effect.never),
-                  Effect.ensuring(
-                    Effect.sync(() => {
-                      hasCleanedUp = true;
-                    })
-                  )
-                ),
-              progress,
-            }),
-        });
+        const hostContext = yield* Layer.build(
+          WorkSuggestionHost.layer.pipe(
+            Layer.provide(
+              Layer.succeed(WorkSuggestionGeneration, {
+                generate: (scope, progress) =>
+                  generateWorkSuggestions(scope, {
+                    readEvidence: () =>
+                      Effect.succeed({
+                        start: scope.start,
+                        end: scope.end,
+                        observations: [observation(0), observation(1)],
+                      }),
+                    classify: () =>
+                      Deferred.succeed(entered, true).pipe(
+                        Effect.andThen(Effect.never),
+                        Effect.ensuring(
+                          Effect.sync(() => {
+                            hasCleanedUp = true;
+                          })
+                        )
+                      ),
+                    reportProgress: progress,
+                  }),
+              })
+            )
+          )
+        );
+
+        const host = Context.get(hostContext, WorkSuggestionHost);
 
         const handlers = createWorkSuggestionIpcHandlers(host);
 

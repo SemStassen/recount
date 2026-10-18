@@ -11,9 +11,9 @@ import {
 } from "effect";
 import { ChildProcess } from "effect/process";
 
-import { compactEvidence } from "./preparation.ts";
-import type { Candidate } from "./preparation.ts";
-import { Classification } from "./workflow.ts";
+import { Classification } from "./work-suggestion-generation.ts";
+import { compactEvidence } from "./work-suggestion-preparation.ts";
+import type { Candidate } from "./work-suggestion-preparation.ts";
 
 const nativeReply = Schema.Union([
   Schema.Struct({

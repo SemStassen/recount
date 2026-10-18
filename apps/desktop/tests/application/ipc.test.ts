@@ -6,6 +6,7 @@ import {
   RecordedActivityHistoryUnavailableError,
 } from "@recount/app-ui/host";
 import {
+  Context,
   Config,
   ConfigProvider,
   Deferred,
@@ -19,7 +20,8 @@ import { vi } from "vite-plus/test";
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
 import { ApplicationIpcLayer } from "../../src/application/main/register-ipc.ts";
 import { acquireRendererRequestOwner } from "../../src/application/main/renderer-request-owner.ts";
-import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/host.ts";
+import { WorkSuggestionGeneration } from "../../src/application/main/work-suggestions/ports.ts";
+import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/work-suggestion-host.ts";
 import { RecorderTransportError } from "../../src/shared/recorder-connection/client.ts";
 import type { RecorderConnectionShape } from "../../src/shared/recorder-connection/client.ts";
 import {
@@ -36,7 +38,7 @@ const { recordedActivity: recordedActivityIpc } = applicationIpc;
 const disabledStatus = {
   captureEnabled: false,
   captureState: "stopped",
-  historyAvailability: "collectorUnavailable",
+  historyAvailability: "recordingEngineUnavailable",
 } as const;
 
 type IpcRegistration = Parameters<typeof ApplicationIpcLayer>[0];
@@ -252,7 +254,7 @@ describe("desktop IPC", () => {
       recorder.getRecordedActivitySummary.mockReturnValueOnce(
         Effect.fail(
           new RecordedActivityHistoryUnavailableError({
-            reason: "collectorUnavailable",
+            reason: "recordingEngineUnavailable",
           })
         )
       );
@@ -270,7 +272,7 @@ describe("desktop IPC", () => {
       assert.ok(
         historyFailure instanceof RecordedActivityHistoryUnavailableError
       );
-      expect(historyFailure.reason).toBe("collectorUnavailable");
+      expect(historyFailure.reason).toBe("recordingEngineUnavailable");
       recorder.getCaptureStatus.mockReturnValueOnce(
         Effect.fail(new RecorderTransportError({ cause: "disconnected" }))
       );
@@ -316,30 +318,38 @@ it.effect(
       let hasCleanedUp = false;
       let generations = 0;
 
-      const host = yield* WorkSuggestionHost.make({
-        generate: (request) =>
-          Effect.suspend(() => {
-            generations += 1;
+      const hostContext = yield* Layer.build(
+        WorkSuggestionHost.layer.pipe(
+          Layer.provide(
+            Layer.succeed(WorkSuggestionGeneration, {
+              generate: (request) =>
+                Effect.suspend(() => {
+                  generations += 1;
 
-            return generations === 1
-              ? Deferred.succeed(entered, true).pipe(
-                  Effect.andThen(Effect.never),
-                  Effect.ensuring(
-                    Effect.sync(() => {
-                      hasCleanedUp = true;
-                    })
-                  )
-                )
-              : Effect.succeed({
-                  runId: request.runId,
-                  start: request.start,
-                  end: request.end,
-                  suggestions: [],
-                  gaps: [],
-                  observationCount: 0,
-                });
-          }),
-      });
+                  return generations === 1
+                    ? Deferred.succeed(entered, true).pipe(
+                        Effect.andThen(Effect.never),
+                        Effect.ensuring(
+                          Effect.sync(() => {
+                            hasCleanedUp = true;
+                          })
+                        )
+                      )
+                    : Effect.succeed({
+                        runId: request.runId,
+                        start: request.start,
+                        end: request.end,
+                        suggestions: [],
+                        gaps: [],
+                        observationCount: 0,
+                      });
+                }),
+            })
+          )
+        )
+      );
+
+      const host = Context.get(hostContext, WorkSuggestionHost);
 
       const registration = makeRegistration();
       yield* Layer.build(

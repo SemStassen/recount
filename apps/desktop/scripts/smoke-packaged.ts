@@ -73,13 +73,13 @@ try {
       access(path.join(resources, "work-classifier/recount-work-classifier")),
     ]);
 
-    const collector = execFileSync(
+    const recordingEngine = execFileSync(
       path.join(resources, "screenpipe/darwin/screenpipe"),
       ["--version"],
       { timeout: 15_000, encoding: "utf-8" }
     );
 
-    assert.match(collector, /screenpipe/iu);
+    assert.match(recordingEngine, /screenpipe/iu);
 
     // Exercise the same H.265 encoding and frame extraction dependencies as
     // snapshot compaction, using synthetic pixels and no developer PATH/HOME.

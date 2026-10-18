@@ -1,8 +1,8 @@
 import { Deferred, Effect, Predicate, Result } from "effect";
 import type { Context } from "effect";
 
-import type { CollectorDiagnostic } from "../collector-diagnostics.ts";
-import { CollectorFailure } from "../collector-session.ts";
+import type { RecordingEngineDiagnostic } from "../recording-engine-diagnostics.ts";
+import { RecordingEngineFailure } from "../recording-engine.ts";
 import type { ScreenpipeClient } from "./client.ts";
 
 type HealthState =
@@ -12,17 +12,17 @@ type HealthState =
   | "captureUnhealthy"
   | "databaseWriteIdle";
 
-/** One collector-owned sampler. Capture observation exists only after fresh readiness. */
+/** One recording engine-owned sampler. Capture observation exists only after fresh readiness. */
 export const acquireScreenpipeHealthObservation = (
   check: Context.Service.Shape<typeof ScreenpipeClient>["getHealth"],
-  record: (event: CollectorDiagnostic) => Effect.Effect<void>
+  record: (event: RecordingEngineDiagnostic) => Effect.Effect<void>
 ) =>
   Effect.sync(() => {
     let processFailures = 0;
     let previousProcess: HealthState = "healthy";
 
     interface CaptureObservation {
-      readonly failed: Deferred.Deferred<never, CollectorFailure>;
+      readonly failed: Deferred.Deferred<never, RecordingEngineFailure>;
       failures: number;
       previous: HealthState;
     }
@@ -30,7 +30,7 @@ export const acquireScreenpipeHealthObservation = (
     let capture: CaptureObservation | undefined;
 
     const report = (
-      subject: "collector" | "capture",
+      subject: "recordingEngine" | "capture",
       state: HealthState,
       failures: number,
       previous: HealthState
@@ -64,13 +64,18 @@ export const acquireScreenpipeHealthObservation = (
           : "healthRequestFailed";
 
         processFailures += 1;
-        yield* report("collector", reason, processFailures, previousProcess);
+        yield* report(
+          "recordingEngine",
+          reason,
+          processFailures,
+          previousProcess
+        );
         previousProcess = reason;
 
         if (processFailures >= 3) {
-          return yield* new CollectorFailure({
+          return yield* new RecordingEngineFailure({
             reason,
-            cause: "Collector failed three consecutive health checks",
+            cause: "Recording engine failed three consecutive health checks",
           });
         }
 
@@ -78,7 +83,7 @@ export const acquireScreenpipeHealthObservation = (
       }
 
       processFailures = 0;
-      yield* report("collector", "healthy", 0, previousProcess);
+      yield* report("recordingEngine", "healthy", 0, previousProcess);
       previousProcess = "healthy";
 
       if (!observed || capture !== observed) {
@@ -106,7 +111,7 @@ export const acquireScreenpipeHealthObservation = (
       if (observed.failures >= 3) {
         yield* Deferred.fail(
           observed.failed,
-          new CollectorFailure({
+          new RecordingEngineFailure({
             reason: "captureUnhealthy",
             cause: "Capture failed three consecutive health checks",
           })
@@ -117,11 +122,11 @@ export const acquireScreenpipeHealthObservation = (
     });
 
     return {
-      // The collector owner runs this single observation alongside process exit.
+      // The recording engine owner runs this single observation alongside process exit.
       waitForFailure: sample.pipe(Effect.forever),
       observeCapture: Effect.gen(function* () {
         const observed: CaptureObservation = {
-          failed: yield* Deferred.make<never, CollectorFailure>(),
+          failed: yield* Deferred.make<never, RecordingEngineFailure>(),
           failures: 0,
           previous: "healthy",
         };

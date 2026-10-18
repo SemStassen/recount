@@ -101,7 +101,7 @@ try {
   const provenance: Array<string> = [
     "# FFmpeg and ffprobe 8.0 — Apple Silicon",
     "",
-    "Static CLI tools from https://www.osxexperts.net/, used as separate collector subprocesses.",
+    "Static CLI tools from https://www.osxexperts.net/, used as separate recording engine subprocesses.",
     "The engine discovers this pair beside its executable; no Homebrew dylibs or runtime download is required.",
     "These GPL tools have separate licensing from the MIT Screenpipe fork. See LICENSE.md and COPYING.GPLv2.",
     "FFmpeg source: https://github.com/FFmpeg/FFmpeg/tree/n8.0",
@@ -202,5 +202,5 @@ try {
 }
 
 process.stdout.write(
-  "Staged checksum-verified static FFmpeg/ffprobe 8.0 and notices beside the collector.\n"
+  "Staged checksum-verified static FFmpeg/ffprobe 8.0 and notices beside the recording engine.\n"
 );
