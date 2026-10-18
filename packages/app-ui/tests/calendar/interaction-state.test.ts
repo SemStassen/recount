@@ -338,6 +338,10 @@ describe("calendar editing through atom transitions", () => {
     const c = setup();
 
     try {
+      c.registry.set(timeEntryEditorActionAtom, {
+        type: "open",
+        panel: { kind: "update", timeEntry: entry, zone },
+      });
       c.actions.begin(
         { mode: "move", entryId: entry.id },
         hit("2026-10-16T08:30:00Z")
@@ -356,6 +360,14 @@ describe("calendar editing through atom transitions", () => {
       await c.actions.release(hit("2026-10-16T10:30:00Z"));
       expect(c.save).not.toHaveBeenCalled();
       expect(c.view().status).toContain("calendar changed");
+      expect(c.registry.get(timeEntryPanelAtom)).toMatchObject({
+        kind: "update",
+        timeEntry: { stoppedAt: utc("2026-10-16T11:00:00Z") },
+        previewInterval: encoded(
+          "2026-10-16T08:00:00Z",
+          "2026-10-16T11:00:00Z"
+        ),
+      });
     } finally {
       c.dispose();
     }

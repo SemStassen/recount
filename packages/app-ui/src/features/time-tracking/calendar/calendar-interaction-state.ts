@@ -221,16 +221,17 @@ function createCalendarInteraction(
       return;
     }
 
+    // Reconciliation must see the rollback before adopting a refreshed baseline.
+    if (current.isActive && (current.previewId || current.source)) {
+      setInterval(current, current.original);
+    }
+
     registry.update(interactionState, (previous): InteractionState => ({
       ...previous,
       gesture: null,
       draft: null,
       status: current.isActive ? status : previous.status,
     }));
-
-    if (current.isActive && (current.previewId || current.source)) {
-      setInterval(current, current.original);
-    }
   }
 
   function hasCurrentSource(current: CalendarGesture) {
