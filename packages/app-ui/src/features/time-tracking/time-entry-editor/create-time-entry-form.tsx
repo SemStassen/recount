@@ -2,6 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Duration, Exit, Schema } from "effect";
+import { useRef } from "react";
 
 import { createTimeEntryMutation } from "#atoms/time-tracking.ts";
 import { useAppForm } from "#components/app-form.tsx";
@@ -13,20 +14,38 @@ import {
   timeEntryFieldsSchema,
   TimeEntryFormFields,
 } from "./time-entry-form-fields.tsx";
+import { useTimeEntryFormInterval } from "./use-time-entry-form-interval.ts";
+import { useTimeEntryWritePending } from "./use-time-entry-write-pending.ts";
 
 interface CreateTimeEntryFormProps {
   readonly day: DateTime.Zoned;
-  readonly initialValues?: typeof timeEntryFieldsSchema.Encoded;
+  readonly onSuccess?: () => void;
+  readonly interval?:
+    | {
+        readonly startedAt: number;
+        readonly stoppedAt: number;
+      }
+    | undefined;
+  readonly onIntervalChange?: (interval: {
+    readonly startedAt: number;
+    readonly stoppedAt: number;
+  }) => void;
+  readonly initialValues?: typeof timeEntryFieldsSchema.Encoded | undefined;
 }
 
 export function CreateTimeEntryForm({
   day,
   initialValues,
+  onSuccess,
+  onIntervalChange,
+  interval,
 }: CreateTimeEntryFormProps) {
   const createTimeEntry = useWorkspaceAtomSet(createTimeEntryMutation, {
     mode: "promiseExit",
   });
 
+  const isWriteBlocked = useTimeEntryWritePending();
+  const syncingInterval = useRef(false);
   const { start } = zonedDayBounds(day);
 
   const defaultValues: typeof timeEntryFieldsSchema.Encoded = initialValues ?? {
@@ -41,11 +60,27 @@ export function CreateTimeEntryForm({
   const form = useAppForm({
     formId: "create-time-entry",
     defaultValues,
+    listeners: {
+      onChange: ({ formApi }) => {
+        if (syncingInterval.current) {
+          return;
+        }
+
+        onIntervalChange?.({
+          startedAt: formApi.state.values.startedAt,
+          stoppedAt: formApi.state.values.stoppedAt,
+        });
+      },
+    },
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(timeEntryFieldsSchema),
     },
     onSubmit: async ({ value }) => {
+      if (isWriteBlocked) {
+        return;
+      }
+
       // Only editable entry fields cross the server boundary.
       const input = await appRuntime.runPromise(
         Schema.decodeEffect(timeEntryFieldsSchema)(value)
@@ -55,13 +90,17 @@ export function CreateTimeEntryForm({
 
       Exit.match(exit, {
         onSuccess: () => {
-          console.log("Create time entry success");
+          onSuccess?.();
         },
         onFailure: () => {
           console.error("Create time entry failure");
         },
       });
     },
+  });
+
+  useTimeEntryFormInterval(form, interval, (isSyncing) => {
+    syncingInterval.current = isSyncing;
   });
 
   return (
@@ -71,12 +110,18 @@ export function CreateTimeEntryForm({
         void form.handleSubmit();
       }}
     >
-      <TimeEntryFormFields form={form} selectedDayZoned={day} />
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Creating…" : "Create time entry"}
-          </Button>
+          <>
+            <TimeEntryFormFields
+              form={form}
+              selectedDayZoned={day}
+              disabled={isSubmitting || isWriteBlocked}
+            />
+            <Button type="submit" disabled={isSubmitting || isWriteBlocked}>
+              {isSubmitting ? "Creating…" : "Create time entry"}
+            </Button>
+          </>
         )}
       </form.Subscribe>
     </Form>

@@ -11,11 +11,13 @@ import {
   calendarSelectionAtom,
   calendarScaleAtom,
 } from "../calendar/calendar-state.ts";
-import { timeEntryPanelAtom } from "../time-entry-editor/time-entry-panel.tsx";
+import { timeEntryPanelAtom } from "../time-entry-editor/time-entry-panel-state.ts";
+import { useTimeEntryWritePending } from "../time-entry-editor/use-time-entry-write-pending.ts";
 import { workSuggestionsAtom } from "./work-suggestions-state.ts";
 
 export function WorkSuggestionsLane() {
   const setPanel = useAtomSet(timeEntryPanelAtom);
+  const isWritePending = useTimeEntryWritePending();
 
   const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
   const { generation, suggestions } = useAtomValue(workSuggestionsAtom);
@@ -63,7 +65,7 @@ export function WorkSuggestionsLane() {
               entry={entry}
               layoutPieces={layoutPieces}
               zone={day.zone}
-              disabled={isPending}
+              disabled={isPending || isWritePending}
               onClick={() => {
                 setPanel({
                   kind: "suggestion",

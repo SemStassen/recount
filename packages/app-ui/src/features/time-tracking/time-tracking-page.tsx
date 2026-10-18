@@ -4,6 +4,7 @@ import { Icons } from "@recount/ui/icons";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
+import { useEffect } from "react";
 
 import {
   AppPage,
@@ -16,14 +17,22 @@ import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
 import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
 import { CalendarTimeline } from "./calendar/calendar-timeline.tsx";
 import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
-import {
-  TimeEntryPanel,
-  timeEntryPanelAtom,
-} from "./time-entry-editor/time-entry-panel.tsx";
+import { timeEntryPanelAtom } from "./time-entry-editor/time-entry-panel-state.ts";
+import { TimeEntryPanel } from "./time-entry-editor/time-entry-panel.tsx";
+import { useTimeEntryWritePending } from "./time-entry-editor/use-time-entry-write-pending.ts";
 
 export function TimeTrackingPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
+  const isWritePending = useTimeEntryWritePending();
   const setPanel = useAtomSet(timeEntryPanelAtom);
+
+  // The page is remounted for Workspace changes; registry atoms outlive that mount.
+  useEffect(
+    () => () => {
+      setPanel({ kind: "closed" });
+    },
+    [setPanel]
+  );
 
   return (
     <AppPage>
@@ -39,6 +48,7 @@ export function TimeTrackingPage() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
+            disabled={isWritePending}
             onClick={() => {
               setPanel({
                 kind: "create",

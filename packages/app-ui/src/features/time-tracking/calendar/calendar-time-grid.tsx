@@ -25,6 +25,7 @@ export function CalendarTimeGrid({ children }: CalendarTimeGridProps) {
 
   return (
     <div
+      data-calendar-scroll={true}
       {...stylex.props(
         styles.root,
         styles.rows((scale.totalScaleMinutes / 60) * CALENDAR_MIN_HOUR_HEIGHT)
@@ -62,7 +63,7 @@ const styles = stylex.create({
     gridRow: 2,
     display: "grid",
     gridTemplateColumns: "subgrid",
-    scrollBehavior: "smooth",
+    scrollBehavior: "auto",
     minHeight: 0,
     minWidth: 0,
     overflowX: "hidden",

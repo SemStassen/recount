@@ -1,3 +1,4 @@
+import type { TimeEntryId } from "@recount/kernel";
 import { HexColor } from "@recount/kernel";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import {
@@ -24,7 +25,9 @@ import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts"
 const entryGapPropertyName = "--calendar-entry-gap";
 
 interface CalendarEntryProps {
-  readonly variant: "recorded" | "suggested";
+  readonly variant: "recorded" | "suggested" | "preview";
+  readonly entryId?: TimeEntryId | undefined;
+  readonly isDragSource?: boolean;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly entry: {
     readonly startedAt: DateTime.Utc;
@@ -36,12 +39,14 @@ interface CalendarEntryProps {
   };
   readonly zone: DateTime.TimeZone;
   readonly disabled?: boolean;
-  readonly onClick: () => void;
+  readonly onClick?: () => void;
 }
 
 /** One entry identity and action, even when its visual interval has several pieces. */
 export function CalendarEntry({
   variant,
+  entryId,
+  isDragSource,
   layoutPieces,
   entry: { startedAt, stoppedAt, project },
   zone,
@@ -80,11 +85,13 @@ export function CalendarEntry({
     };
   }, []);
 
-  const [firstLayoutPiece] = layoutPieces;
+  const geometry = getEntryGeometry(layoutPieces, surfaceSize);
 
-  if (!firstLayoutPiece) {
+  if (!geometry) {
     return null;
   }
+
+  const { surface, position } = geometry;
 
   const startZoned = DateTime.setZone(startedAt, zone);
   const endZoned = DateTime.setZone(stoppedAt, zone);
@@ -92,27 +99,9 @@ export function CalendarEntry({
   const endTime = formatTimeWithMinutes(endZoned);
   const projectName = project?.name ?? "Unassigned";
   const isSuggested = variant === "suggested";
+  const isPreview = variant === "preview";
+  const isInertPreview = isPreview && entryId === undefined;
   const isSplit = layoutPieces.length > 1;
-
-  const joinedSurface = isSplit
-    ? createCalendarEntrySurface(
-        layoutPieces,
-        surfaceSize.width > 0 ? (surfaceSize.gap / surfaceSize.width) * 100 : 0,
-        {
-          x:
-            surfaceSize.width > 0
-              ? (surfaceSize.radius / surfaceSize.width) * 100
-              : 0,
-          y:
-            surfaceSize.height > 0
-              ? (surfaceSize.radius / surfaceSize.height) * 100
-              : 0,
-        }
-      )
-    : null;
-
-  const surface = joinedSurface?.isRectangle === true ? null : joinedSurface;
-  const position = joinedSurface ?? firstLayoutPiece;
 
   const duration = formatDuration(startedAt, stoppedAt);
 
@@ -136,11 +125,18 @@ export function CalendarEntry({
       ref={surface ? measureSurface : undefined}
       type="button"
       disabled={disabled}
+      inert={isInertPreview}
+      tabIndex={isPreview ? -1 : undefined}
+      aria-hidden={isInertPreview || undefined}
+      data-calendar-entry={entryId}
+      data-calendar-action={entryId ? "move" : undefined}
       onClick={onClick}
       aria-label={`${isSuggested ? "Review suggested time entry" : "Edit time entry"}: ${description}`}
       title={description}
       {...stylex.props(
         styles.root,
+        entryId !== undefined && styles.draggable,
+        isDragSource === true && styles.dragSource,
         styles.position(
           position.topPercent,
           position.heightPercent,
@@ -149,7 +145,8 @@ export function CalendarEntry({
         ),
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
-        surface && stylex.defaultMarker()
+        surface && stylex.defaultMarker(),
+        ...getPreviewStyles(isPreview, isInertPreview)
       )}
     >
       <EntrySurface
@@ -169,6 +166,47 @@ export function CalendarEntry({
       />
     </button>
   );
+}
+
+function getPreviewStyles(isPreview: boolean, isInert: boolean) {
+  return [
+    isPreview && styles.preview,
+    isInert && styles.inertPreview,
+    isPreview && !isInert && styles.interactivePreview,
+  ];
+}
+
+interface CalendarSurfaceSize {
+  readonly width: number;
+  readonly height: number;
+  readonly radius: number;
+  readonly gap: number;
+}
+
+function getEntryGeometry(
+  pieces: ReadonlyArray<CalendarIntervalLayoutPiece>,
+  size: CalendarSurfaceSize
+) {
+  const [first] = pieces;
+
+  if (!first) {
+    return null;
+  }
+
+  if (pieces.length === 1) {
+    return { surface: null, position: first };
+  }
+
+  const joined = createCalendarEntrySurface(
+    pieces,
+    size.width > 0 ? (size.gap / size.width) * 100 : 0,
+    {
+      x: size.width > 0 ? (size.radius / size.width) * 100 : 0,
+      y: size.height > 0 ? (size.radius / size.height) * 100 : 0,
+    }
+  );
+
+  return { surface: joined.isRectangle ? null : joined, position: joined };
 }
 
 type CalendarEntrySurface = ReturnType<typeof createCalendarEntrySurface>;
@@ -320,6 +358,23 @@ const styles = stylex.create({
     right: `calc(100% - ${leftPercent}% - ${widthPercent}%)`,
     top: `${topPercent}%`,
   }),
+  draggable: {
+    cursor: "grab",
+    touchAction: "pan-y",
+  },
+  dragSource: {
+    opacity: 0.25,
+  },
+  preview: {
+    opacity: 0.85,
+    zIndex: 5,
+  },
+  inertPreview: {
+    pointerEvents: "none",
+  },
+  interactivePreview: {
+    zIndex: 3,
+  },
   suggested: {
     borderColor: $color.mutedForeground,
     borderStyle: "dashed",

@@ -1,5 +1,4 @@
 import { useAtom } from "@effect/atom-react";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { TimeEntryId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -13,37 +12,20 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Exit } from "effect";
-import { Atom } from "effect/reactivity";
 
 import { deleteTimeEntryMutation } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
-import type { WorkSuggestion } from "#host/work-suggestions.ts";
 
 import { CreateTimeEntryForm } from "./create-time-entry-form.tsx";
+import { timeEntryPanelAtom } from "./time-entry-panel-state.ts";
 import { UpdateTimeEntryForm } from "./update-time-entry-form.tsx";
-
-type TimeEntryPanelState =
-  | { readonly kind: "closed" }
-  | { readonly kind: "create"; readonly day: DateTime.Zoned }
-  | {
-      readonly kind: "update";
-      readonly timeEntry: CompletedTimeEntry;
-      readonly zone: DateTime.TimeZone;
-    }
-  | {
-      readonly kind: "suggestion";
-      readonly suggestion: WorkSuggestion;
-      readonly zone: DateTime.TimeZone;
-    };
-
-export const timeEntryPanelAtom = Atom.make<TimeEntryPanelState>({
-  kind: "closed",
-});
+import { useTimeEntryWritePending } from "./use-time-entry-write-pending.ts";
 
 export function TimeEntryPanel() {
   const toastManager = useToastManager();
 
   const [panel, setPanel] = useAtom(timeEntryPanelAtom);
+  const isWritePending = useTimeEntryWritePending();
 
   const deleteTimeEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
     mode: "promiseExit",
@@ -54,6 +36,10 @@ export function TimeEntryPanel() {
   }
 
   const handleDelete = async (id: TimeEntryId) => {
+    if (isWritePending) {
+      return;
+    }
+
     const exit = await deleteTimeEntry({ payload: { id } });
 
     Exit.match(exit, {
@@ -102,6 +88,7 @@ export function TimeEntryPanel() {
             </MenuItem>
             {panel.kind === "update" && (
               <MenuItem
+                disabled={isWritePending}
                 onClick={() => {
                   void handleDelete(panel.timeEntry.id);
                 }}
@@ -112,12 +99,84 @@ export function TimeEntryPanel() {
           </MenuContent>
         </Menu>
       </div>
-      {panel.kind === "create" && <CreateTimeEntryForm day={panel.day} />}
+      {panel.kind === "create" && (
+        <CreateTimeEntryForm
+          key={
+            panel.selectionId ??
+            `${panel.day.epochMilliseconds}:${panel.initialValues?.startedAt ?? ""}:${panel.initialValues?.stoppedAt ?? ""}`
+          }
+          day={
+            panel.previewInterval
+              ? DateTime.setZone(
+                  DateTime.makeUnsafe(panel.previewInterval.startedAt),
+                  panel.day.zone
+                )
+              : panel.day
+          }
+          initialValues={panel.initialValues}
+          interval={panel.previewInterval}
+          onIntervalChange={(previewInterval) => {
+            setPanel((current) =>
+              current.kind === "create" &&
+              current.initialValues === panel.initialValues &&
+              current.day === panel.day &&
+              current.previewId &&
+              (current.previewInterval?.startedAt !==
+                previewInterval.startedAt ||
+                current.previewInterval?.stoppedAt !==
+                  previewInterval.stoppedAt)
+                ? { ...current, previewInterval }
+                : current
+            );
+          }}
+          onSuccess={() => {
+            setPanel((current) =>
+              current.kind === "create" &&
+              current.initialValues === panel.initialValues &&
+              current.day === panel.day
+                ? { ...current, previewId: null }
+                : current
+            );
+          }}
+        />
+      )}
       {panel.kind === "update" && (
         <UpdateTimeEntryForm
           key={panel.timeEntry.id}
-          day={DateTime.setZone(panel.timeEntry.startedAt, panel.zone)}
+          day={DateTime.setZone(
+            panel.previewInterval
+              ? DateTime.makeUnsafe(panel.previewInterval.startedAt)
+              : panel.timeEntry.startedAt,
+            panel.zone
+          )}
           timeEntry={panel.timeEntry}
+          interval={panel.previewInterval}
+          onIntervalChange={(previewInterval) => {
+            setPanel((current) =>
+              current.kind === "update" &&
+              current.timeEntry.id === panel.timeEntry.id &&
+              (current.previewInterval?.startedAt !==
+                previewInterval.startedAt ||
+                current.previewInterval?.stoppedAt !==
+                  previewInterval.stoppedAt)
+                ? { ...current, previewInterval }
+                : current
+            );
+          }}
+          onSuccess={(timeEntry) => {
+            setPanel((current) =>
+              current.kind === "update" && current.timeEntry.id === timeEntry.id
+                ? {
+                    ...current,
+                    timeEntry,
+                    previewInterval: {
+                      startedAt: timeEntry.startedAt.epochMilliseconds,
+                      stoppedAt: timeEntry.stoppedAt.epochMilliseconds,
+                    },
+                  }
+                : current
+            );
+          }}
         />
       )}
       {panel.kind === "suggestion" && (

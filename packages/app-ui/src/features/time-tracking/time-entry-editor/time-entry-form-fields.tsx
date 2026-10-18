@@ -93,13 +93,14 @@ function getStoppedAtChoices(
 export const TimeEntryFormFields = withForm({
   defaultValues,
   props: {
+    disabled: false,
     selectedDayZoned: DateTime.setZone(
       DateTime.nowUnsafe(),
       DateTime.zoneMakeLocal()
     ),
   },
   // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
-  render: function Render({ form, selectedDayZoned }) {
+  render: function Render({ form, selectedDayZoned, disabled }) {
     const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
       AsyncResult.getOrElse(() => [])
     );
@@ -132,6 +133,7 @@ export const TimeEntryFormFields = withForm({
                   xstyle: a11yStyles.visuallyHidden,
                 }}
                 combobox={{
+                  disabled,
                   items: getStartedAtChoices(
                     field.state.value,
                     selectedDayZoned
@@ -161,6 +163,7 @@ export const TimeEntryFormFields = withForm({
                       xstyle: a11yStyles.visuallyHidden,
                     }}
                     combobox={{
+                      disabled,
                       items: getStoppedAtChoices(
                         field.state.value,
                         startedAt,
@@ -195,6 +198,7 @@ export const TimeEntryFormFields = withForm({
                 xstyle: a11yStyles.visuallyHidden,
               }}
               combobox={{
+                disabled,
                 items: [
                   { label: "No project", value: null },
                   ...projects.map((project) => ({
@@ -215,6 +219,7 @@ export const TimeEntryFormFields = withForm({
                 xstyle: a11yStyles.visuallyHidden,
               }}
               combobox={{
+                disabled,
                 items: [
                   { label: "No activity", value: null },
                   ...activities.map((activity) => ({

@@ -20,3 +20,6 @@ export const calendarSelectionAtom = Atom.make<CalendarSelection>({
 export const calendarScaleAtom = Atom.family((day: DateTime.Zoned) =>
   Atom.make((get) => createCalendarScale(day, get(calendarSelectionAtom).view))
 );
+
+/** Prevent another Time Entry UI write while a drag submission is in flight. */
+export const calendarWritePendingAtom = Atom.make(false);
