@@ -20,6 +20,8 @@ import {
   evidenceLimits,
 } from "./recorded-activity-evidence.ts";
 
+const screenpipeCaptureStatus = Schema.Struct({ enabled: Schema.Boolean });
+
 const screenpipeHealth = Schema.Struct({
   frame_status: Schema.String,
   vision_db_write_stalled: Schema.Boolean,
@@ -70,7 +72,7 @@ export class ScreenpipeClient extends Context.Service<
             }
           );
 
-          // A degraded collector returns a structured health body with HTTP 503.
+          // A degraded recording engine returns a structured health body with HTTP 503.
           if (response.status !== 200 && response.status !== 503) {
             return yield* new ScreenpipeError({
               cause: "Health endpoint rejected the request",
@@ -90,9 +92,9 @@ export class ScreenpipeClient extends Context.Service<
             );
 
             yield* HttpClientResponse.filterStatusOk(response);
-            yield* Schema.decodeUnknownEffect(
-              Schema.Struct({ enabled: Schema.Boolean })
-            )(yield* response.json);
+            yield* Schema.decodeUnknownEffect(screenpipeCaptureStatus)(
+              yield* response.json
+            );
           }).pipe(
             Effect.mapError(
               () =>
@@ -115,7 +117,7 @@ export class ScreenpipeClient extends Context.Service<
               yield* HttpClientResponse.filterStatusOk(response);
 
               const result = yield* Schema.decodeUnknownEffect(
-                Schema.Struct({ enabled: Schema.Boolean })
+                screenpipeCaptureStatus
               )(yield* response.json);
 
               if (result.enabled !== isEnabled) {

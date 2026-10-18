@@ -8,9 +8,9 @@ import {
   Semaphore,
 } from "effect";
 
-import type { CollectorFailure } from "./collector-session.ts";
+import type { RecordingEngineFailure } from "./recording-engine.ts";
 
-export interface CollectorDiagnostic {
+export interface RecordingEngineDiagnostic {
   readonly event:
     | "starting"
     | "spawned"
@@ -19,38 +19,43 @@ export interface CollectorDiagnostic {
     | "healthRecovered"
     | "failed"
     | "stopped";
-  readonly subject?: "collector" | "capture";
+  readonly subject?: "recordingEngine" | "capture";
   readonly capture?: "starting" | "ready" | "failed" | "stopped";
-  readonly reason?: CollectorFailure["reason"] | "databaseWriteIdle";
+  readonly reason?: RecordingEngineFailure["reason"] | "databaseWriteIdle";
   readonly pid?: number;
   readonly exitCode?: number | undefined;
   readonly consecutiveFailures?: number;
 }
 
-// Lifecycle metadata only. Raw collector output can contain captured text and credentials.
+// Lifecycle metadata only. Raw recording engine output can contain captured text and credentials.
 // Keep at most two 128 KiB files, including across recorder launches.
-export class CollectorDiagnostics extends Context.Service<
-  CollectorDiagnostics,
+export class RecordingEngineDiagnostics extends Context.Service<
+  RecordingEngineDiagnostics,
   {
     readonly record: (
-      event: CollectorDiagnostic & { readonly sessionId: string }
+      event: RecordingEngineDiagnostic & { readonly sessionId: string }
     ) => Effect.Effect<void>;
   }
->()("@recount/desktop/CollectorDiagnostics") {
+>()("@recount/desktop/RecordingEngineDiagnostics") {
   static readonly layer = (directory: string) =>
     Layer.effect(
-      CollectorDiagnostics,
+      RecordingEngineDiagnostics,
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const lock = yield* Semaphore.make(1);
-        const filename = path.join(directory, "collector-diagnostics.jsonl");
+
+        const filename = path.join(
+          directory,
+          "recording-engine-diagnostics.jsonl"
+        );
+
         const previous = `${filename}.previous`;
         let hasWarned = false;
 
         return {
           record: (
-            event: CollectorDiagnostic & { readonly sessionId: string }
+            event: RecordingEngineDiagnostic & { readonly sessionId: string }
           ) =>
             lock.withPermit(
               Effect.gen(function* () {
@@ -103,7 +108,7 @@ export class CollectorDiagnostics extends Context.Service<
                       hasWarned = true;
 
                       return Effect.logWarning(
-                        "[recorder] collector diagnostics could not be written."
+                        "[recorder] recording engine diagnostics could not be written."
                       );
                     }),
                 })

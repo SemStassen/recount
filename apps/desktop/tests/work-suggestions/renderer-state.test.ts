@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { Deferred, Effect } from "effect";
+import { Context, Deferred, Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import {
@@ -7,7 +7,8 @@ import {
   generateWorkSuggestions,
   workSuggestionsAtom,
 } from "../../../../packages/app-ui/src/features/time-tracking/work-suggestions/work-suggestions-state.ts";
-import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/host.ts";
+import { WorkSuggestionGeneration } from "../../src/application/main/work-suggestions/ports.ts";
+import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/work-suggestion-host.ts";
 
 it.live(
   "waits for real host cleanup before admitting replacement generation",
@@ -24,31 +25,39 @@ it.live(
       const release = yield* Deferred.make<boolean>();
       let attempts = 0;
 
-      const host = yield* WorkSuggestionHost.make({
-        generate: (request) => {
-          attempts += 1;
+      const hostContext = yield* Layer.build(
+        WorkSuggestionHost.layer.pipe(
+          Layer.provide(
+            Layer.succeed(WorkSuggestionGeneration, {
+              generate: (request) => {
+                attempts += 1;
 
-          if (attempts > 1) {
-            return Effect.succeed({
-              runId: request.runId,
-              start: request.start,
-              end: request.end,
-              suggestions: [],
-              gaps: [],
-              observationCount: 0,
-            });
-          }
+                if (attempts > 1) {
+                  return Effect.succeed({
+                    runId: request.runId,
+                    start: request.start,
+                    end: request.end,
+                    suggestions: [],
+                    gaps: [],
+                    observationCount: 0,
+                  });
+                }
 
-          return Deferred.succeed(entered, true).pipe(
-            Effect.andThen(Effect.never),
-            Effect.ensuring(
-              Deferred.succeed(cleaning, true).pipe(
-                Effect.andThen(Deferred.await(release))
-              )
-            )
-          );
-        },
-      });
+                return Deferred.succeed(entered, true).pipe(
+                  Effect.andThen(Effect.never),
+                  Effect.ensuring(
+                    Deferred.succeed(cleaning, true).pipe(
+                      Effect.andThen(Deferred.await(release))
+                    )
+                  )
+                );
+              },
+            })
+          )
+        )
+      );
+
+      const host = Context.get(hostContext, WorkSuggestionHost);
 
       const request = { start: 0, end: 1000, projects: [], activities: [] };
       const first = generateWorkSuggestions(registry, host, request);

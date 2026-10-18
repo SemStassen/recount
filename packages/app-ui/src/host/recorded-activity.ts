@@ -14,7 +14,7 @@ export class ScreenRecordingPermissionRequiredError extends Schema.TaggedError<S
 export class RecordedActivityHistoryUnavailableError extends Schema.TaggedError<RecordedActivityHistoryUnavailableError>()(
   "host/RecordedActivityHistoryUnavailableError",
   {
-    reason: Schema.Literals(["collectorUnavailable"]),
+    reason: Schema.Literals(["recordingEngineUnavailable"]),
   }
 ) {}
 
@@ -22,7 +22,10 @@ export const RecordedActivityStatus = Schema.Struct({
   captureEnabled: Schema.Boolean,
   /** Readiness of local capture, not proof that new observations are arriving. */
   captureState: Schema.Literals(["stopped", "starting", "ready", "failed"]),
-  historyAvailability: Schema.Literals(["available", "collectorUnavailable"]),
+  historyAvailability: Schema.Literals([
+    "available",
+    "recordingEngineUnavailable",
+  ]),
 });
 
 export type RecordedActivityStatus = typeof RecordedActivityStatus.Type;
@@ -35,7 +38,7 @@ export const RecordedActivitySummaryQuery = Schema.Struct({
 export type RecordedActivitySummaryQuery =
   typeof RecordedActivitySummaryQuery.Type;
 
-/** Recorded screen activity needed for review, independent of the collector. */
+/** Recorded screen activity needed for review, independent of the recording engine. */
 export const RecordedActivitySummary = Schema.Struct({
   apps: Schema.Array(
     Schema.Struct({

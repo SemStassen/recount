@@ -8,8 +8,11 @@ import type {
 import { Effect, Schema } from "effect";
 
 import type { RecordedActivityEvidence } from "../../../shared/recorded-activity-contracts.ts";
-import { prepareCandidates, preparationLimits } from "./preparation.ts";
-import type { Candidate } from "./preparation.ts";
+import {
+  prepareCandidates,
+  preparationLimits,
+} from "./work-suggestion-preparation.ts";
+import type { Candidate } from "./work-suggestion-preparation.ts";
 
 const MINIMUM_SUGGESTION_DURATION = 10 * 60_000;
 
@@ -19,7 +22,7 @@ export const Classification = Schema.Struct({
   activityId: Schema.NullOr(Schema.String),
 });
 
-interface Adapters {
+interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<RecordedActivityEvidence, WorkSuggestionError>;
@@ -27,7 +30,7 @@ interface Adapters {
     candidate: Candidate,
     request: WorkSuggestionRequest
   ) => Effect.Effect<unknown, WorkSuggestionError>;
-  readonly progress: (progress: WorkSuggestionProgress) => void;
+  readonly reportProgress: (progress: WorkSuggestionProgress) => void;
 }
 
 function validSnapshot(
@@ -92,7 +95,7 @@ export const generateWorkSuggestions = Effect.fn(
   "desktop/generateWorkSuggestions"
 )(function* (
   request: WorkSuggestionRequest,
-  adapters: Adapters
+  dependencies: WorkSuggestionGenerationDependencies
 ): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError> {
   if (
     !Number.isFinite(request.start) ||
@@ -102,13 +105,13 @@ export const generateWorkSuggestions = Effect.fn(
     return yield* new WorkSuggestionError({ reason: "invalidResult" });
   }
 
-  adapters.progress({
+  dependencies.reportProgress({
     runId: request.runId,
     phase: "reading",
     completed: 0,
     total: 0,
   });
-  const snapshot = yield* adapters.readEvidence(request);
+  const snapshot = yield* dependencies.readEvidence(request);
 
   if (!validSnapshot(request, snapshot)) {
     return yield* new WorkSuggestionError({ reason: "invalidResult" });
@@ -118,7 +121,7 @@ export const generateWorkSuggestions = Effect.fn(
   const proposals: Array<WorkSuggestion> = [];
 
   for (const [index, candidate] of candidates.entries()) {
-    adapters.progress({
+    dependencies.reportProgress({
       runId: request.runId,
       phase: "classifying",
       completed: index,
@@ -126,7 +129,7 @@ export const generateWorkSuggestions = Effect.fn(
     });
 
     const classification = yield* Schema.decodeUnknownEffect(Classification)(
-      yield* adapters.classify(candidate, request)
+      yield* dependencies.classify(candidate, request)
     ).pipe(
       Effect.mapError(
         () => new WorkSuggestionError({ reason: "invalidResult" })
@@ -172,7 +175,7 @@ export const generateWorkSuggestions = Effect.fn(
       suggestion.end - suggestion.start >= MINIMUM_SUGGESTION_DURATION
   );
 
-  const gaps: Array<{ start: number; end: number }> = [];
+  const gaps: Array<WorkSuggestionResult["gaps"][number]> = [];
   let cursor = request.start;
 
   for (const suggestion of suggestions) {
@@ -187,7 +190,7 @@ export const generateWorkSuggestions = Effect.fn(
     gaps.push({ start: cursor, end: request.end });
   }
 
-  adapters.progress({
+  dependencies.reportProgress({
     runId: request.runId,
     phase: "complete",
     completed: candidates.length,

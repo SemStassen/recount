@@ -2,10 +2,10 @@ import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { Deferred, Effect, FileSystem, Layer, Path } from "effect";
 
-import { CollectorSessionSource } from "../../src/recorder/collector-session.ts";
 import { RecorderPreferenceStoreError } from "../../src/recorder/errors.ts";
 import { RecorderPreferenceStore } from "../../src/recorder/preference-store.ts";
 import { Recorder } from "../../src/recorder/recorder.ts";
+import { RecordingEngine } from "../../src/recorder/recording-engine.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
 it.live("stops capture even when disabling cannot be persisted", () =>
@@ -24,7 +24,7 @@ it.live("stops capture even when disabling cannot be persisted", () =>
 
     const recorderLayer = Recorder.layer({ recoveryAttempts: 0 }).pipe(
       Layer.provide(
-        Layer.succeed(CollectorSessionSource, {
+        Layer.succeed(RecordingEngine, {
           open: Effect.succeed({
             acquireCapture: () =>
               Effect.gen(function* () {

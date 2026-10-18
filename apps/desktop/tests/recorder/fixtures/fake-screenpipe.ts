@@ -29,7 +29,7 @@ if (!Number.isInteger(watchedPid) || watchedPid <= 0) {
 // sidecar alive indefinitely and exhaust the host's process table.
 const parentWatch = setInterval(() => {
   try {
-    // Model the pinned collector's explicit PID watcher, rather than silently
+    // Model the pinned recording engine's explicit PID watcher, rather than silently
     // providing owner-death cleanup even when the production flag is missing.
     process.kill(watchedPid, 0);
   } catch {
@@ -120,12 +120,12 @@ const program = Effect.gen(function* () {
   const path = yield* Path.Path;
 
   const startsPath =
-    // oxlint-disable-next-line recount/no-direct-env -- The test runner supplies the fixture's collector-start log path.
+    // oxlint-disable-next-line recount/no-direct-env -- The test runner supplies the fixture's recording engine-start log path.
     process.env.FAKE_SCREENPIPE_STARTS_PATH ??
     // oxlint-disable-next-line recount/no-direct-env -- Preserve the default log path only when no fixture mode was explicitly supplied.
     (process.env.FAKE_SCREENPIPE_MODE === undefined &&
     dataDirectory !== undefined
-      ? path.join(dataDirectory, "..", "collector-starts.txt")
+      ? path.join(dataDirectory, "..", "recording-engine-starts.txt")
       : undefined);
 
   if (startsPath !== undefined) {

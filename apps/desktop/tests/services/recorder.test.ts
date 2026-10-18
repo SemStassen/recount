@@ -14,7 +14,7 @@ import { RecorderSpy } from "./recorder.ts";
 const status = {
   captureEnabled: false,
   captureState: "stopped",
-  historyAvailability: "collectorUnavailable",
+  historyAvailability: "recordingEngineUnavailable",
 } as const;
 
 describe("recorder test services", () => {
@@ -57,7 +57,7 @@ describe("recorder test services", () => {
     "preserves expected failures and defects on unconfigured operations",
     () => {
       const failure = new RecorderError({
-        reason: "screenpipeUnavailable",
+        reason: "recordingEngineUnavailable",
       });
 
       return Effect.gen(function* () {

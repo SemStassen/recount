@@ -2,7 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Path } from "effect";
 
-import { CollectorDiagnostics } from "../../src/recorder/collector-diagnostics.ts";
+import { RecordingEngineDiagnostics } from "../../src/recorder/recording-engine-diagnostics.ts";
 
 it.live(
   "rotates bounded owner-only lifecycle metadata and excludes extra payloads",
@@ -11,13 +11,18 @@ it.live(
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped();
-      const filename = path.join(directory, "collector-diagnostics.jsonl");
+
+      const filename = path.join(
+        directory,
+        "recording-engine-diagnostics.jsonl"
+      );
+
       yield* fs.writeFileString(filename, "x".repeat(128 * 1024), {
         mode: 0o644,
       });
 
       yield* Effect.gen(function* () {
-        const diagnostics = yield* CollectorDiagnostics;
+        const diagnostics = yield* RecordingEngineDiagnostics;
 
         const event = {
           event: "failed" as const,
@@ -50,7 +55,7 @@ it.live(
         expect(
           (yield* fs.readFileString(filename)).split("\n").filter(Boolean)
         ).toHaveLength(2);
-      }).pipe(Effect.provide(CollectorDiagnostics.layer(directory)));
+      }).pipe(Effect.provide(RecordingEngineDiagnostics.layer(directory)));
     }).pipe(Effect.provide(NodeServices.layer))
 );
 
@@ -62,13 +67,13 @@ it.live("diagnostic storage failures do not fail capture operations", () =>
     const blocked = path.join(directory, "not-a-directory");
     yield* fs.writeFileString(blocked, "blocked");
     yield* Effect.gen(function* () {
-      const diagnostics = yield* CollectorDiagnostics;
+      const diagnostics = yield* RecordingEngineDiagnostics;
       yield* diagnostics.record({ event: "starting", sessionId: "session" });
       yield* diagnostics.record({
         event: "failed",
         sessionId: "session",
         reason: "spawnFailed",
       });
-    }).pipe(Effect.provide(CollectorDiagnostics.layer(blocked)));
+    }).pipe(Effect.provide(RecordingEngineDiagnostics.layer(blocked)));
   }).pipe(Effect.provide(NodeServices.layer))
 );

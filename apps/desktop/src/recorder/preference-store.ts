@@ -5,13 +5,11 @@ import { RecorderPreferenceStoreError } from "./errors.ts";
 
 const recorderPreferencesFilename = "recorder-preferences.json";
 
-interface RecorderPreferences {
-  readonly captureEnabled: boolean;
-}
-
 const RecorderPreferencesSchema = Schema.Struct({
   captureEnabled: Schema.Boolean,
 });
+
+type RecorderPreferences = typeof RecorderPreferencesSchema.Type;
 
 /** Persists capture intent for the local OS user on this device. */
 export class RecorderPreferenceStore extends Context.Service<

@@ -2,42 +2,21 @@ import { WorkSuggestionError } from "@recount/app-ui/host";
 import type {
   WorkSuggestions,
   WorkSuggestionProgress,
-  WorkSuggestionRequest,
   WorkSuggestionResult,
 } from "@recount/app-ui/host";
-import {
-  Cause,
-  ConfigProvider,
-  Context,
-  DateTime,
-  Deferred,
-  Effect,
-  Exit,
-  Fiber,
-  FileSystem,
-  Layer,
-  Predicate,
-} from "effect";
-import { ChildProcessSpawner } from "effect/process";
+import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer } from "effect";
 
-import { RecorderConnection } from "../../../shared/recorder-connection/client.ts";
-import { acquireAppleWorkClassifier } from "./apple-work-classifier.ts";
-import { generateWorkSuggestions } from "./workflow.ts";
-
-interface LocalGenerationAdapter {
-  readonly generate: (
-    request: WorkSuggestionRequest,
-    progress: (value: WorkSuggestionProgress) => void
-  ) => Effect.Effect<WorkSuggestionResult, WorkSuggestionError>;
-}
+import { WorkSuggestionGeneration } from "./ports.ts";
 
 export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHost,
   WorkSuggestions
 >()("@recount/desktop/WorkSuggestionHost") {
   /** One generation owner; adapters supply local work, never a client command executor. */
-  static readonly make = (adapter: LocalGenerationAdapter) =>
+  static readonly layer = Layer.effect(
+    WorkSuggestionHost,
     Effect.gen(function* () {
+      const generation = yield* WorkSuggestionGeneration;
       const owner = yield* Effect.scope;
 
       let active:
@@ -65,7 +44,7 @@ export class WorkSuggestionHost extends Context.Service<
                 total: 0,
               };
 
-              const operation = adapter
+              const operation = generation
                 .generate(request, (value) => {
                   progress = value;
                 })
@@ -131,77 +110,6 @@ export class WorkSuggestionHost extends Context.Service<
             }
           }),
       });
-    });
-
-  static readonly layer = (classifierPath: string) =>
-    Layer.effect(
-      WorkSuggestionHost,
-      Effect.gen(function* () {
-        const recorder = yield* RecorderConnection;
-
-        const classifierContext = (yield* Effect.context<
-          FileSystem.FileSystem | ChildProcessSpawner.ChildProcessSpawner
-        >()).pipe(
-          Context.pick(
-            FileSystem.FileSystem,
-            ChildProcessSpawner.ChildProcessSpawner,
-            ConfigProvider.ConfigProvider
-          )
-        );
-
-        return yield* WorkSuggestionHost.make({
-          generate: (request, progress) =>
-            Effect.gen(function* () {
-              const classifier = yield* acquireAppleWorkClassifier(
-                classifierPath
-              ).pipe(Effect.provideContext(classifierContext));
-
-              return yield* generateWorkSuggestions(request, {
-                readEvidence: () =>
-                  Effect.gen(function* () {
-                    // Freeze today's snapshot at run start; never infer the future tail of a day.
-                    const end = Math.min(
-                      request.end,
-                      DateTime.toEpochMillis(yield* DateTime.now)
-                    );
-
-                    if (end <= request.start) {
-                      return {
-                        start: request.start,
-                        end: request.start,
-                        observations: [],
-                      };
-                    }
-
-                    return yield* recorder
-                      .getRecordedActivityEvidence({
-                        query: { start: request.start, end },
-                      })
-                      .pipe(
-                        Effect.mapError((error) => {
-                          if (
-                            Predicate.isTagged(
-                              error,
-                              "desktop/RecordedActivityEvidenceError"
-                            )
-                          ) {
-                            return new WorkSuggestionError({
-                              reason: error.reason,
-                            });
-                          }
-
-                          return new WorkSuggestionError({
-                            reason: "historyUnavailable",
-                          });
-                        })
-                      );
-                  }),
-                classify: (candidate, scope) =>
-                  classifier.classify(candidate, scope),
-                progress,
-              });
-            }).pipe(Effect.scoped),
-        });
-      })
-    );
+    })
+  );
 }

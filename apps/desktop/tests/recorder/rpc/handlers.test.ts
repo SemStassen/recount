@@ -15,7 +15,7 @@ import { RecorderSpy } from "../../services/recorder.ts";
 const status = {
   captureEnabled: false,
   captureState: "stopped",
-  historyAvailability: "collectorUnavailable",
+  historyAvailability: "recordingEngineUnavailable",
 } as const;
 
 const setup = Effect.gen(function* () {
@@ -61,7 +61,7 @@ const dependencies = Layer.merge(
     getCaptureStatus: Effect.succeed(status),
     setCaptureEnabled: () => Effect.succeed(status),
     getRecordedActivitySummary: () =>
-      Effect.fail(new RecorderError({ reason: "screenpipeUnavailable" })),
+      Effect.fail(new RecorderError({ reason: "recordingEngineUnavailable" })),
   })
 );
 

@@ -83,13 +83,14 @@ Keep runtime, evidence, and derived proposals distinct:
 | **Desktop product** (`apps/desktop`) | One build and distribution package containing the application and recorder runtimes |
 | **Application runtime** (`apps/desktop/src/application`) | Interactive application: main process, preload, renderer, native integrations, and on-demand classification |
 | **Recorder** (`apps/desktop/src/recorder`) | Independent background runtime owning Screen Capture and local history access |
+| **RecordingEngine** (`apps/desktop/src/recorder/recording-engine.ts`) | Recorder-owned port for capture and local history; one RecordingEngineSession serves history and acquires scoped CaptureSessions |
 | **Recorded Activity** (`packages/app-ui/src/host/recorded-activity.ts`) | Browser-safe host capability for capture controls and captured history; distinct from the Workspace's Activity classification |
 | **Work Suggestions** (`apps/desktop/src/application/main/work-suggestions`) | Evidence preparation, bounded interval construction, classification validation, and reviewable proposals |
 | **Work Classifier** (`native/work-classifier.swift`, `apple-work-classifier.ts`) | Private model adapter selecting existing Project/Activity IDs or unknown; not interval construction or approval |
 
 Time Tracking owns accepted Time Entries and timers, not capture or inference. The classifier remains replaceable at the workflow's injected `classify` operation; provider-specific prompts, budgets, and process protocols stay behind that boundary.
 
-Shared interface code depends on browser-safe contracts in `packages/app-ui/src/host`; web and desktop supply adapters. Environment-free Effects expose recovery-relevant tagged errors. Electron IPC, OS access, local recorder RPC, and collector wire decoding stay in desktop. [The desktop guide](../apps/desktop/README.md) traces those requests and owns capture/retry behavior; [ADR-0007](adr/0007-separate-capture-intent-from-history-availability.md) records local ownership and independent lifetime.
+Shared interface code depends on browser-safe contracts in `packages/app-ui/src/host`; web and desktop supply adapters. Environment-free Effects expose recovery-relevant tagged errors. Electron IPC, OS access, local recorder RPC, and recording engine wire decoding stay in desktop. [The desktop guide](../apps/desktop/README.md) traces those requests and owns capture/retry behavior; [ADR-0007](adr/0007-separate-capture-intent-from-history-availability.md) records local ownership and independent lifetime.
 
 ## Local Work Suggestions
 

@@ -70,10 +70,10 @@ const check = Effect.gen(function* () {
   assert.equal(blockedStart.status, 503);
   yield* client.checkHistoryReady;
   const unauthorized = yield* HttpClient.get(new URL("/search", baseUrl));
-  // The collector auth middleware deliberately returns 403 for missing/invalid tokens.
+  // The recording engine auth middleware deliberately returns 403 for missing/invalid tokens.
   assert.equal(unauthorized.status, 403);
   yield* Effect.log(
-    "Local collector HTTP checks passed: default stopped startup, history readiness, validated summary/search responses, authenticated capture control, repeated stop, and disabled-vision safety. No capture started."
+    "Local recording engine HTTP checks passed: default stopped startup, history readiness, validated summary/search responses, authenticated capture control, repeated stop, and disabled-vision safety. No capture started."
   );
 });
 

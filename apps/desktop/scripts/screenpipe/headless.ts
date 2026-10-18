@@ -13,7 +13,7 @@ import { ChildProcess } from "effect/process";
 import { ScreenpipeClient } from "../../src/recorder/screenpipe/client.ts";
 import { buildStamp, screenpipePaths } from "./config.ts";
 
-/** Scoped real collector for contract checks; capture is never enabled. */
+/** Scoped real recording engine for contract checks; capture is never enabled. */
 export const acquireHeadlessScreenpipe = (options: {
   readonly disableVision: boolean;
 }) =>
@@ -26,12 +26,12 @@ export const acquireHeadlessScreenpipe = (options: {
       (yield* buildStamp("release"))
     ) {
       return yield* Effect.die(
-        new Error("Build the local release collector first.")
+        new Error("Build the local release recording engine first.")
       );
     }
 
     const directory = yield* fs.makeTempDirectoryScoped({
-      prefix: "recount-collector-check-",
+      prefix: "recount-recording-engine-check-",
     });
 
     const port = yield* Effect.scoped(
@@ -88,7 +88,9 @@ export const acquireHeadlessScreenpipe = (options: {
         child.exitCode.pipe(
           Effect.flatMap((code) =>
             Effect.die(
-              new Error(`Headless collector exited during startup (${code}).`)
+              new Error(
+                `Headless recording engine exited during startup (${code}).`
+              )
             )
           )
         )

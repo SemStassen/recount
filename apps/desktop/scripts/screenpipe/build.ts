@@ -103,7 +103,9 @@ const build = Effect.gen(function* () {
   if (process.platform === "win32") {
     if (process.arch !== "x64" && process.arch !== "arm64") {
       return yield* Effect.die(
-        new Error(`Unsupported Windows collector architecture: ${process.arch}`)
+        new Error(
+          `Unsupported Windows recording engine architecture: ${process.arch}`
+        )
       );
     }
 
@@ -130,7 +132,7 @@ const build = Effect.gen(function* () {
     }
   }
 
-  // Replace the pathname atomically so a running collector keeps its old inode.
+  // Replace the pathname atomically so a running recording engine keeps its old inode.
   yield* fileSystem.remove(buildStampPath, { force: true });
   yield* fileSystem.rename(stagedExecutablePath, executablePath);
 

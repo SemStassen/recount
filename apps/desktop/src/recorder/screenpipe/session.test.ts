@@ -15,9 +15,9 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock } from "effect/testing";
 
 import { recordedActivityQuery } from "../../../tests/fixtures/recorded-activity-query.ts";
-import { CollectorDiagnostics } from "../collector-diagnostics.ts";
-import type { CollectorDiagnostic } from "../collector-diagnostics.ts";
-import type { CaptureAccessMode } from "../collector-session.ts";
+import { RecordingEngineDiagnostics } from "../recording-engine-diagnostics.ts";
+import type { RecordingEngineDiagnostic } from "../recording-engine-diagnostics.ts";
+import type { CaptureAccessMode } from "../recording-engine.ts";
 import { acquireScreenpipeSession } from "./session.ts";
 
 const makeSessionHarness = (
@@ -35,9 +35,9 @@ const makeSessionHarness = (
     const fs = yield* FileSystem.FileSystem;
     const directory = yield* fs.makeTempDirectoryScoped();
     const dataDirectory = path.join(directory, "screenpipe");
-    const events: Array<CollectorDiagnostic> = [];
+    const events: Array<RecordingEngineDiagnostic> = [];
     const accessModes: Array<CaptureAccessMode> = [];
-    const warnings = yield* Queue.unbounded<CollectorDiagnostic>();
+    const warnings = yield* Queue.unbounded<RecordingEngineDiagnostic>();
 
     const fixturePath = yield* path.fromFileUrl(
       new URL(
@@ -110,7 +110,7 @@ const makeSessionHarness = (
         })
     ).pipe(
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-      Effect.provideService(CollectorDiagnostics, {
+      Effect.provideService(RecordingEngineDiagnostics, {
         record: (event) =>
           Effect.sync(() => {
             events.push(event);
@@ -223,20 +223,22 @@ describe("Screenpipe session", () => {
         const session = yield* makeSessionHarness("healthy");
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const collector = yield* session.acquire;
+            const recordingEngine = yield* session.acquire;
             const { pid } = session.child();
 
-            const before = yield* collector.getRecordedActivitySummary(
+            const before = yield* recordingEngine.getRecordedActivitySummary(
               recordedActivityQuery
             );
 
             expect(session.accessModes).toStrictEqual([]);
-            yield* Effect.scoped(collector.acquireCapture("request"));
+            yield* Effect.scoped(recordingEngine.acquireCapture("request"));
             expect(session.accessModes).toStrictEqual(["request"]);
             expect(session.child().pid).toBe(pid);
             expect(yield* session.child().isRunning).toBe(true);
             expect(
-              yield* collector.getRecordedActivitySummary(recordedActivityQuery)
+              yield* recordingEngine.getRecordedActivitySummary(
+                recordedActivityQuery
+              )
             ).toStrictEqual(before);
             expect(session.events).toStrictEqual(
               expect.arrayContaining([
@@ -249,17 +251,19 @@ describe("Screenpipe session", () => {
       }).pipe(Effect.provide(dependencies))
   );
 
-  it.live("kills the collector if capture stop is not acknowledged", () =>
-    Effect.gen(function* () {
-      const session = yield* makeSessionHarness("stop-rejected");
-      yield* Effect.scoped(
-        Effect.gen(function* () {
-          const collector = yield* session.acquire;
-          yield* Effect.scoped(collector.acquireCapture("request"));
-          expect(yield* session.child().isRunning).toBe(false);
-        })
-      );
-    }).pipe(Effect.provide(dependencies))
+  it.live(
+    "kills the recording engine if capture stop is not acknowledged",
+    () =>
+      Effect.gen(function* () {
+        const session = yield* makeSessionHarness("stop-rejected");
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const recordingEngine = yield* session.acquire;
+            yield* Effect.scoped(recordingEngine.acquireCapture("request"));
+            expect(yield* session.child().isRunning).toBe(false);
+          })
+        );
+      }).pipe(Effect.provide(dependencies))
   );
 
   it.live("fails acquisition when the child exits during startup", () =>
@@ -287,13 +291,14 @@ describe("Screenpipe session", () => {
         const session = yield* makeSessionHarness("stale");
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const collector = yield* session.acquire.pipe(TestClock.withLive);
-
-            const collectorObservation = yield* collector.waitForFailure.pipe(
-              Effect.forkChild
+            const recordingEngine = yield* session.acquire.pipe(
+              TestClock.withLive
             );
 
-            const capture = yield* collector
+            const recordingEngineObservation =
+              yield* recordingEngine.waitForFailure.pipe(Effect.forkChild);
+
+            const capture = yield* recordingEngine
               .acquireCapture("check")
               .pipe(TestClock.withLive);
 
@@ -315,7 +320,7 @@ describe("Screenpipe session", () => {
             expect(
               yield* Fiber.join(observation).pipe(Effect.flip)
             ).toMatchObject({ reason: "captureUnhealthy" });
-            expect(collectorObservation.pollUnsafe()).toBeUndefined();
+            expect(recordingEngineObservation.pollUnsafe()).toBeUndefined();
           })
         );
         expect(yield* session.child().isRunning).toBe(false);
