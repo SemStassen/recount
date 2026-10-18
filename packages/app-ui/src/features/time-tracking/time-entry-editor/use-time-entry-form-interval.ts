@@ -1,12 +1,9 @@
 import { useEffect, useEffectEvent } from "react";
 
-export interface TimeEntryFormInterval {
-  readonly startedAt: number;
-  readonly stoppedAt: number;
-}
+import type { TimeEntryEditorInterval } from "./time-entry-editor-interval.ts";
 
 interface IntervalForm {
-  readonly state: { readonly values: TimeEntryFormInterval };
+  readonly state: { readonly values: TimeEntryEditorInterval };
   readonly setFieldValue: (
     field: "startedAt" | "stoppedAt",
     value: number
@@ -16,10 +13,10 @@ interface IntervalForm {
 /** Apply calendar edits without echoing them back through form-change listeners. */
 export function useTimeEntryFormInterval(
   form: IntervalForm,
-  interval: TimeEntryFormInterval | undefined,
+  interval: TimeEntryEditorInterval | undefined,
   onSyncingChange: (isSyncing: boolean) => void
 ) {
-  const syncInterval = useEffectEvent((next: TimeEntryFormInterval) => {
+  const syncInterval = useEffectEvent((next: TimeEntryEditorInterval) => {
     onSyncingChange(true);
 
     try {

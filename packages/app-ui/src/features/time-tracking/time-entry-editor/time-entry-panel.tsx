@@ -1,4 +1,4 @@
-import { useAtom } from "@effect/atom-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { TimeEntryId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -14,18 +14,25 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime, Exit } from "effect";
 
 import { deleteTimeEntryMutation } from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
 
 import { CreateTimeEntryForm } from "./create-time-entry-form.tsx";
-import { timeEntryPanelAtom } from "./time-entry-panel-state.ts";
+import {
+  timeEntryPanelAtom,
+  timeEntryEditorActionAtom,
+} from "./time-entry-editor-state.ts";
+import { timeEntryWritePendingAtom } from "./time-entry-write-state.ts";
 import { UpdateTimeEntryForm } from "./update-time-entry-form.tsx";
-import { useTimeEntryWritePending } from "./use-time-entry-write-pending.ts";
 
 export function TimeEntryPanel() {
   const toastManager = useToastManager();
 
-  const [panel, setPanel] = useAtom(timeEntryPanelAtom);
-  const isWritePending = useTimeEntryWritePending();
+  const panel = useAtomValue(timeEntryPanelAtom);
+  const edit = useAtomSet(timeEntryEditorActionAtom);
+  const isWritePending = useWorkspaceAtomValue(timeEntryWritePendingAtom);
 
   const deleteTimeEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
     mode: "promiseExit",
@@ -44,9 +51,7 @@ export function TimeEntryPanel() {
 
     Exit.match(exit, {
       onSuccess: () => {
-        setPanel((current) =>
-          current === panel ? { kind: "closed" } : current
-        );
+        edit({ type: "close", owner: panel });
       },
       onFailure: () => {
         toastManager.add({
@@ -80,7 +85,7 @@ export function TimeEntryPanel() {
           <MenuContent>
             <MenuItem
               onClick={() => {
-                setPanel({ kind: "closed" });
+                edit({ type: "close" });
               }}
             >
               <Icons.Close />
@@ -115,28 +120,11 @@ export function TimeEntryPanel() {
           }
           initialValues={panel.initialValues}
           interval={panel.previewInterval}
-          onIntervalChange={(previewInterval) => {
-            setPanel((current) =>
-              current.kind === "create" &&
-              current.initialValues === panel.initialValues &&
-              current.day === panel.day &&
-              current.previewId &&
-              (current.previewInterval?.startedAt !==
-                previewInterval.startedAt ||
-                current.previewInterval?.stoppedAt !==
-                  previewInterval.stoppedAt)
-                ? { ...current, previewInterval }
-                : current
-            );
+          onIntervalChange={(interval) => {
+            edit({ type: "interval", owner: panel, interval });
           }}
           onSuccess={() => {
-            setPanel((current) =>
-              current.kind === "create" &&
-              current.initialValues === panel.initialValues &&
-              current.day === panel.day
-                ? { ...current, previewId: null }
-                : current
-            );
+            edit({ type: "created", owner: panel });
           }}
         />
       )}
@@ -151,31 +139,11 @@ export function TimeEntryPanel() {
           )}
           timeEntry={panel.timeEntry}
           interval={panel.previewInterval}
-          onIntervalChange={(previewInterval) => {
-            setPanel((current) =>
-              current.kind === "update" &&
-              current.timeEntry.id === panel.timeEntry.id &&
-              (current.previewInterval?.startedAt !==
-                previewInterval.startedAt ||
-                current.previewInterval?.stoppedAt !==
-                  previewInterval.stoppedAt)
-                ? { ...current, previewInterval }
-                : current
-            );
+          onIntervalChange={(interval) => {
+            edit({ type: "interval", owner: panel, interval });
           }}
-          onSuccess={(timeEntry) => {
-            setPanel((current) =>
-              current.kind === "update" && current.timeEntry.id === timeEntry.id
-                ? {
-                    ...current,
-                    timeEntry,
-                    previewInterval: {
-                      startedAt: timeEntry.startedAt.epochMilliseconds,
-                      stoppedAt: timeEntry.stoppedAt.epochMilliseconds,
-                    },
-                  }
-                : current
-            );
+          onSuccess={(entry) => {
+            edit({ type: "updated", entry });
           }}
         />
       )}

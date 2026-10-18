@@ -1,25 +1,25 @@
-export interface CalendarPointerEvent extends Event {
+export interface DragPointerEvent extends Event {
   readonly pointerId: number;
   readonly buttons: number;
   readonly clientX: number;
   readonly clientY: number;
 }
 
-function isPointerEvent(event: Event): event is CalendarPointerEvent {
+function isPointerEvent(event: Event): event is DragPointerEvent {
   return event instanceof PointerEvent;
 }
 
-interface CalendarPointerHandlers {
-  readonly move: (event: CalendarPointerEvent) => void;
-  readonly release: (event: CalendarPointerEvent) => void;
+interface PointerHandlers {
+  readonly move: (event: DragPointerEvent) => void;
+  readonly release: (event: DragPointerEvent) => void;
   readonly cancel: () => void;
 }
 
 /** Own one pointer's native stream, independently of any element's capture. */
-export function trackCalendarPointer(
+export function trackPointer(
   target: EventTarget,
   pointerId: number,
-  handlers: CalendarPointerHandlers
+  handlers: PointerHandlers
 ) {
   let isTracking = true;
   const options = { capture: true, passive: false };

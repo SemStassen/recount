@@ -7,8 +7,8 @@ import {
   vi,
 } from "vite-plus/test";
 
-import type { CalendarPointerEvent } from "./calendar-pointer-session.ts";
-import { trackCalendarPointer } from "./calendar-pointer-session.ts";
+import type { DragPointerEvent } from "./pointer-session.ts";
+import { trackPointer } from "./pointer-session.ts";
 
 class TestPointerEvent extends Event {
   readonly pointerId: number;
@@ -31,12 +31,12 @@ function setup() {
   const target = new EventTarget();
 
   const handlers = {
-    move: vi.fn<(event: CalendarPointerEvent) => void>(),
-    release: vi.fn<(event: CalendarPointerEvent) => void>(),
+    move: vi.fn<(event: DragPointerEvent) => void>(),
+    release: vi.fn<(event: DragPointerEvent) => void>(),
     cancel: vi.fn<() => void>(),
   };
 
-  const stop = trackCalendarPointer(target, 1, handlers);
+  const stop = trackPointer(target, 1, handlers);
 
   return { target, handlers, stop };
 }

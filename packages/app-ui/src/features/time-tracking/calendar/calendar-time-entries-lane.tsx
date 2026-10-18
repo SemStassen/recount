@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
-import { timeEntryPanelAtom } from "../time-entry-editor/time-entry-panel-state.ts";
+import { timeEntryEditorActionAtom } from "../time-entry-editor/time-entry-editor-state.ts";
 import { CalendarEntry } from "./calendar-entry.tsx";
 import { CalendarResizeHandles } from "./calendar-resize-handles.tsx";
 import { calendarScaleAtom } from "./calendar-state.ts";
@@ -23,7 +23,7 @@ export function CalendarTimeEntriesLane({
   interaction,
 }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
-  const setPanel = useAtomSet(timeEntryPanelAtom);
+  const setPanel = useAtomSet(timeEntryEditorActionAtom);
 
   const { timeEntries } = interaction;
 
@@ -83,7 +83,10 @@ export function CalendarTimeEntriesLane({
             : (projectsById.get(entry.projectId) ?? null);
 
         const openEditor = () => {
-          setPanel({ kind: "update", timeEntry: entry, zone: day.zone });
+          setPanel({
+            type: "open",
+            panel: { kind: "update", timeEntry: entry, zone: day.zone },
+          });
         };
 
         return (

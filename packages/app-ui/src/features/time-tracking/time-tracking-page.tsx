@@ -12,24 +12,25 @@ import {
   AppPageHeaderEnd,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
 import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
 import { CalendarTimeline } from "./calendar/calendar-timeline.tsx";
 import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
-import { timeEntryPanelAtom } from "./time-entry-editor/time-entry-panel-state.ts";
+import { timeEntryEditorActionAtom } from "./time-entry-editor/time-entry-editor-state.ts";
 import { TimeEntryPanel } from "./time-entry-editor/time-entry-panel.tsx";
-import { useTimeEntryWritePending } from "./time-entry-editor/use-time-entry-write-pending.ts";
+import { timeEntryWritePendingAtom } from "./time-entry-editor/time-entry-write-state.ts";
 
 export function TimeTrackingPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
-  const isWritePending = useTimeEntryWritePending();
-  const setPanel = useAtomSet(timeEntryPanelAtom);
+  const isWritePending = useWorkspaceAtomValue(timeEntryWritePendingAtom);
+  const setPanel = useAtomSet(timeEntryEditorActionAtom);
 
   // The page is remounted for Workspace changes; registry atoms outlive that mount.
   useEffect(
     () => () => {
-      setPanel({ kind: "closed" });
+      setPanel({ type: "close" });
     },
     [setPanel]
   );
@@ -51,8 +52,8 @@ export function TimeTrackingPage() {
             disabled={isWritePending}
             onClick={() => {
               setPanel({
-                kind: "create",
-                day: focusedDay,
+                type: "open",
+                panel: { kind: "create", day: focusedDay },
               });
             }}
           >
