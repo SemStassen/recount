@@ -6,7 +6,7 @@ import { Effect } from "effect";
 
 import { RecordedActivityEvidenceError } from "../../shared/recorded-activity-contracts.ts";
 import { RecorderRpc } from "../../shared/recorder-connection/protocol.ts";
-import type { RecorderError } from "../errors.ts";
+import type { RecorderError, RecorderPreferenceStoreError } from "../errors.ts";
 import { Recorder } from "../recorder.ts";
 
 const historyError = (error: RecorderError) => {
@@ -34,10 +34,23 @@ const historyError = (error: RecorderError) => {
   }
 };
 
-const recover = <A, E>(operation: Effect.Effect<A, E>) =>
+const recover = <A>(
+  operation: Effect.Effect<A, RecorderError | RecorderPreferenceStoreError>
+) =>
   operation.pipe(
-    Effect.catchCause((cause) =>
-      Effect.logError("[recorder] RPC operation failed.", cause).pipe(
+    Effect.matchEffect({
+      onSuccess: Effect.succeed,
+      onFailure: (error) =>
+        Effect.logError("[recorder] RPC operation failed.", error).pipe(
+          Effect.andThen(Effect.fail(new RecordedActivityFailedError()))
+        ),
+    })
+  );
+
+const recoverDefects = <A, E>(operation: Effect.Effect<A, E>) =>
+  operation.pipe(
+    Effect.catchDefect((cause) =>
+      Effect.logError("[recorder] RPC defect.", cause).pipe(
         Effect.andThen(Effect.fail(new RecordedActivityFailedError()))
       )
     )
@@ -49,23 +62,23 @@ export const RecorderRpcHandlersLayer = RecorderRpc.toLayer(
 
     return {
       getRecordedActivityEvidence: ({ query }) =>
-        recorder
-          .getRecordedActivityEvidence(query)
-          .pipe(
-            Effect.mapError((error) =>
-              error instanceof RecordedActivityEvidenceError
-                ? error
-                : historyError(error)
-            )
+        recorder.getRecordedActivityEvidence(query).pipe(
+          Effect.mapError((error) =>
+            error instanceof RecordedActivityEvidenceError
+              ? error
+              : historyError(error)
           ),
-      getCaptureStatus: () => recover(recorder.getCaptureStatus),
+          recoverDefects
+        ),
+      getCaptureStatus: () =>
+        recoverDefects(recover(recorder.getCaptureStatus)),
       setCaptureEnabled: ({ enabled }) =>
-        recover(recorder.setCaptureEnabled(enabled)),
-      retryCapture: () => recover(recorder.retryCapture),
+        recoverDefects(recover(recorder.setCaptureEnabled(enabled))),
+      retryCapture: () => recoverDefects(recover(recorder.retryCapture)),
       getRecordedActivitySummary: ({ query }) =>
         recorder
           .getRecordedActivitySummary(query)
-          .pipe(Effect.mapError(historyError)),
+          .pipe(Effect.mapError(historyError), recoverDefects),
     };
   })
 );

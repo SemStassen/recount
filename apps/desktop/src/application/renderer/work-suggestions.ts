@@ -13,25 +13,30 @@ const invoke = <A, E>(
     ) => Effect.Effect<A, E | Schema.SchemaError>;
   }
 ) =>
-  Effect.tryPromise({
-    try: async () => {
-      const bridge = globalThis.window?.recount;
+  Effect.gen(function* () {
+    const bridge = globalThis.window?.recount;
 
-      if (!bridge) {
-        throw new Error("Application bridge unavailable");
-      }
+    if (!bridge) {
+      return yield* Effect.die(
+        new Error("The application preload bridge is missing.")
+      );
+    }
 
-      return await call(bridge.workSuggestions);
-    },
-    catch: () => new WorkSuggestionError({ reason: "failed" }),
-  }).pipe(
-    Effect.flatMap(contract.decode),
-    Effect.mapError((error) =>
-      Schema.isSchemaError(error)
-        ? new WorkSuggestionError({ reason: "failed" })
-        : error
-    )
-  );
+    const raw = yield* Effect.tryPromise({
+      try: async () => await call(bridge.workSuggestions),
+      catch: () => new WorkSuggestionError({ reason: "failed" }),
+    });
+
+    return yield* contract
+      .decode(raw)
+      .pipe(
+        Effect.mapError((error) =>
+          Schema.isSchemaError(error)
+            ? new WorkSuggestionError({ reason: "failed" })
+            : error
+        )
+      );
+  });
 
 export const applicationWorkSuggestions: WorkSuggestions = {
   generate: (request) =>

@@ -18,8 +18,10 @@ export function WorkSuggestionsLane() {
   const setPanel = useAtomSet(timeEntryPanelAtom);
 
   const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
-  const { runId, suggestions } = useAtomValue(workSuggestionsAtom);
-  const isGenerating = runId !== null;
+  const { generation, suggestions } = useAtomValue(workSuggestionsAtom);
+
+  const isPending =
+    generation.kind === "generating" || generation.kind === "cancelling";
 
   const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
     AsyncResult.getOrElse(() => [])
@@ -61,7 +63,7 @@ export function WorkSuggestionsLane() {
               entry={entry}
               layoutPieces={layoutPieces}
               zone={day.zone}
-              disabled={isGenerating}
+              disabled={isPending}
               onClick={() => {
                 setPanel({
                   kind: "suggestion",

@@ -1,15 +1,30 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
+import {
+  Cause,
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Scope,
+} from "effect";
 import { TestClock } from "effect/testing";
 import { vi } from "vite-plus/test";
 
 import { recordedActivityQuery } from "../../tests/fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../../tests/fixtures/recorded-activity-summary.ts";
+import {
+  CollectorSessionSource,
+  CollectorStartError,
+} from "./collector-session.ts";
+import type {
+  CaptureAccessMode,
+  CollectorSession,
+} from "./collector-session.ts";
 import { RecorderError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";
-import { ScreenpipeError } from "./screenpipe/errors.ts";
-import type { ScreenpipeSession } from "./screenpipe/session.ts";
 
 const session = {
   getRecordedActivitySummary: () =>
@@ -25,11 +40,10 @@ type RecorderPreferences = Parameters<PreferenceStore["save"]>[0];
 
 interface HarnessOptions {
   readonly acquireSession?: Effect.Effect<
-    ScreenpipeSession,
-    ScreenpipeError,
+    CollectorSession,
+    CollectorStartError,
     Scope.Scope
   >;
-  readonly start?: boolean;
   readonly recoveryAttempts?: number;
   readonly recoveryDelay?: number;
 }
@@ -45,23 +59,30 @@ const makeHarness = async (
 
   let starts = 0;
   let stops = 0;
+  const accessModes: Array<CaptureAccessMode> = [];
   const scope = Scope.makeUnsafe();
 
   const capture = await Effect.runPromise(
     Recorder.layer({
       recoveryAttempts: options.recoveryAttempts ?? 0,
       recoveryDelay: options.recoveryDelay ?? 1000,
-      acquireSession: Effect.gen(function* () {
-        starts += 1;
-        yield* Effect.addFinalizer(() =>
-          Effect.sync(() => {
-            stops += 1;
-          })
-        );
-
-        return yield* options.acquireSession ?? Effect.succeed(session);
-      }),
     }).pipe(
+      Layer.provide(
+        Layer.succeed(CollectorSessionSource, {
+          open: (access) =>
+            Effect.gen(function* () {
+              accessModes.push(access);
+              starts += 1;
+              yield* Effect.addFinalizer(() =>
+                Effect.sync(() => {
+                  stops += 1;
+                })
+              );
+
+              return yield* options.acquireSession ?? Effect.succeed(session);
+            }),
+        })
+      ),
       Layer.provide(
         Layer.succeed(RecorderPreferenceStore, {
           load: Effect.sync(() => stored ?? null),
@@ -77,14 +98,29 @@ const makeHarness = async (
     )
   );
 
-  if (options.start !== false) {
-    await Effect.runPromise(capture.start);
+  const running = await Effect.runPromise(
+    capture.run.pipe(Effect.forkIn(scope, { startImmediately: true }))
+  );
+
+  const settled = async () =>
+    await vi.waitFor(async () => {
+      const status = await Effect.runPromise(capture.getCaptureStatus);
+      expect(status.captureState).not.toBe("starting");
+
+      return status;
+    });
+
+  if (initial?.captureEnabled === true) {
+    await settled();
   }
 
   return {
     capture,
+    running,
+    settled,
     starts: () => starts,
     stops: () => stops,
+    accessModes: () => [...accessModes],
     stored: () => stored,
     close: async () => {
       await Effect.runPromise(
@@ -105,9 +141,8 @@ describe("recorder capability", () => {
 
       expect(initialStatus.captureState).toBe("stopped");
 
-      const enabled = await Effect.runPromise(
-        harness.capture.setCaptureEnabled(true)
-      );
+      await Effect.runPromise(harness.capture.setCaptureEnabled(true));
+      const enabled = await harness.settled();
 
       expect(enabled).toStrictEqual({
         captureEnabled: true,
@@ -120,6 +155,7 @@ describe("recorder capability", () => {
         )
       ).resolves.toStrictEqual(emptyRecordedActivitySummary);
       expect(harness.starts()).toBe(1);
+      expect(harness.accessModes()).toStrictEqual(["request"]);
       await Effect.runPromise(harness.capture.setCaptureEnabled(false));
       expect(harness.stops()).toBe(1);
       expect(harness.stored()).toStrictEqual({ captureEnabled: false });
@@ -183,7 +219,7 @@ describe("recorder capability", () => {
             acquisitions === 1
               ? {
                   ...session,
-                  waitForExit: Deferred.await(exited).pipe(Effect.asVoid),
+                  waitForExit: Deferred.await(exited).pipe(Effect.as(0)),
                 }
               : session
           );
@@ -201,9 +237,11 @@ describe("recorder capability", () => {
       });
       expect(harness.stored()?.captureEnabled).toBe(true);
 
-      const retried = await Effect.runPromise(capture.retryCapture);
+      await Effect.runPromise(capture.retryCapture);
+      const retried = await harness.settled();
       expect(retried.captureState).toBe("ready");
       expect(harness.starts()).toBe(2);
+      expect(harness.accessModes()).toStrictEqual(["check", "request"]);
     } finally {
       await harness.close();
     }
@@ -260,16 +298,28 @@ describe("recorder shutdown invariants", () => {
 describe("capture recovery", () => {
   it.effect("bounds automatic recovery", () => {
     let starts = 0;
+    const accessModes: Array<CaptureAccessMode> = [];
 
     const recorderLayer = Recorder.layer({
       recoveryAttempts: 2,
       recoveryDelay: 1000,
-      acquireSession: Effect.suspend(() => {
-        starts += 1;
-
-        return Effect.fail(new ScreenpipeError({ cause: "collector failed" }));
-      }),
     }).pipe(
+      Layer.provide(
+        Layer.succeed(CollectorSessionSource, {
+          open: (access) =>
+            Effect.suspend(() => {
+              accessModes.push(access);
+              starts += 1;
+
+              return Effect.fail(
+                new CollectorStartError({
+                  reason: "unavailable",
+                  cause: "collector failed",
+                })
+              );
+            }),
+        })
+      ),
       Layer.provide(
         Layer.succeed(RecorderPreferenceStore, {
           load: Effect.succeed({ captureEnabled: true }),
@@ -281,7 +331,8 @@ describe("capture recovery", () => {
 
     return Effect.gen(function* () {
       const capture = yield* Recorder;
-      yield* capture.start;
+      yield* capture.run.pipe(Effect.forkScoped);
+      yield* TestClock.adjust("0 millis");
       expect(starts).toBe(1);
       yield* TestClock.adjust("1 second");
       expect(starts).toBe(2);
@@ -291,6 +342,7 @@ describe("capture recovery", () => {
       // Exceed the next possible retry delay without stopping the Recorder first.
       yield* TestClock.adjust("1 minute");
       expect(starts).toBe(3);
+      expect(accessModes).toStrictEqual(["check", "check", "check"]);
       expect(yield* capture.getCaptureStatus).toStrictEqual({
         captureEnabled: true,
         captureState: "failed",
@@ -298,55 +350,6 @@ describe("capture recovery", () => {
       });
     }).pipe(Effect.provide(recorderLayer));
   });
-});
-
-describe("pending capture startup", () => {
-  it.each(["lock-screen", "disable", "shutdown"] as const)(
-    "%s cancels acquisition without waiting for readiness",
-    async (action) => {
-      const entered = Deferred.makeUnsafe<boolean>();
-
-      const harness = await makeHarness(
-        { captureEnabled: true },
-        {
-          start: false,
-          acquireSession: Deferred.succeed(entered, true).pipe(
-            Effect.andThen(Effect.never)
-          ),
-        }
-      );
-
-      try {
-        expect(harness.starts()).toBe(0);
-        const startup = Effect.runFork(harness.capture.start);
-        await Effect.runPromise(Deferred.await(entered));
-
-        const startingStatus = await Effect.runPromise(
-          harness.capture.getCaptureStatus
-        );
-
-        expect(startingStatus.captureState).toBe("starting");
-
-        const actions = {
-          disable: harness.capture.setCaptureEnabled(false),
-          shutdown: harness.capture.shutdown,
-          "lock-screen": harness.capture.handlePowerEvent("lock-screen"),
-        };
-
-        await Effect.runPromise(actions[action]);
-        await Effect.runPromise(Fiber.join(startup));
-        expect(harness.stops()).toBe(1);
-
-        const stoppedStatus = await Effect.runPromise(
-          harness.capture.getCaptureStatus
-        );
-
-        expect(stoppedStatus.captureState).toBe("stopped");
-      } finally {
-        await harness.close();
-      }
-    }
-  );
 });
 
 describe("local capture power events", () => {
@@ -363,7 +366,9 @@ describe("local capture power events", () => {
       await Effect.runPromise(
         harness.capture.handlePowerEvent("unlock-screen")
       );
+      await harness.settled();
       expect(harness.starts()).toBe(2);
+      expect(harness.accessModes()).toStrictEqual(["check", "check"]);
       await Effect.runPromise(harness.capture.setCaptureEnabled(false));
       await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
       await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
@@ -372,4 +377,246 @@ describe("local capture power events", () => {
       await harness.close();
     }
   });
+});
+
+it.effect(
+  "finishes an accepted capture setting when its caller is interrupted",
+  () =>
+    Effect.gen(function* () {
+      const entered = yield* Deferred.make<boolean>();
+      const save = yield* Deferred.make<boolean>();
+      let isStored = false;
+      yield* Effect.gen(function* () {
+        const recorder = yield* Recorder;
+
+        const mutation = yield* recorder
+          .setCaptureEnabled(true)
+          .pipe(Effect.forkScoped);
+
+        yield* Deferred.await(entered);
+
+        const cancelled = yield* Fiber.interrupt(mutation).pipe(
+          Effect.forkScoped
+        );
+
+        yield* Effect.yieldNow;
+        yield* Deferred.succeed(save, true);
+        yield* Fiber.join(cancelled);
+        expect(isStored).toBe(true);
+        expect((yield* recorder.getCaptureStatus).captureEnabled).toBe(true);
+      }).pipe(
+        Effect.provide(
+          Recorder.layer().pipe(
+            Layer.provide(
+              Layer.merge(
+                Layer.succeed(CollectorSessionSource, {
+                  open: () => Effect.succeed(session),
+                }),
+                Layer.succeed(RecorderPreferenceStore, {
+                  load: Effect.succeed(null),
+                  save: ({ captureEnabled }) =>
+                    Deferred.succeed(entered, true).pipe(
+                      Effect.andThen(Deferred.await(save)),
+                      Effect.andThen(
+                        Effect.sync(() => {
+                          isStored = captureEnabled;
+                        })
+                      )
+                    ),
+                })
+              )
+            )
+          )
+        )
+      );
+    })
+);
+
+describe("pending collector ownership", () => {
+  it("cancels acquisition on suspend and keeps status and disable responsive", async () => {
+    const entered = Deferred.makeUnsafe<boolean>();
+    let hasCleanedUp = false;
+
+    const harness = await makeHarness(undefined, {
+      acquireSession: Effect.gen(function* () {
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            hasCleanedUp = true;
+          })
+        );
+        yield* Deferred.succeed(entered, true);
+
+        return yield* Effect.never;
+      }),
+    });
+
+    try {
+      const status = await Effect.runPromise(
+        harness.capture.setCaptureEnabled(true)
+      );
+
+      expect(status.captureState).toBe("starting");
+      await Effect.runPromise(Deferred.await(entered));
+      const pending = await Effect.runPromise(harness.capture.getCaptureStatus);
+      expect(pending.captureState).toBe("starting");
+      await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
+      expect(hasCleanedUp).toBe(true);
+      await Effect.runPromise(harness.capture.setCaptureEnabled(false));
+      await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
+      expect(harness.starts()).toBe(1);
+      const stopped = await Effect.runPromise(harness.capture.getCaptureStatus);
+      expect(stopped.captureState).toBe("stopped");
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("waits for retiring capture before publishing a replacement", async () => {
+    const retiring = Deferred.makeUnsafe<boolean>();
+    const release = Deferred.makeUnsafe<boolean>();
+    let live = 0;
+    let maximum = 0;
+
+    const harness = await makeHarness(
+      { captureEnabled: true },
+      {
+        acquireSession: Effect.acquireRelease(
+          Effect.sync(() => {
+            live += 1;
+            maximum = Math.max(maximum, live);
+
+            return session;
+          }),
+          () =>
+            Deferred.succeed(retiring, true).pipe(
+              Effect.andThen(Deferred.await(release)),
+              Effect.andThen(
+                Effect.sync(() => {
+                  live -= 1;
+                })
+              )
+            )
+        ),
+      }
+    );
+
+    const suspension = Effect.runFork(
+      harness.capture.handlePowerEvent("suspend")
+    );
+
+    try {
+      await Effect.runPromise(Deferred.await(retiring));
+      await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
+      expect(harness.starts()).toBe(1);
+      await Effect.runPromise(Deferred.succeed(release, true));
+      await Effect.runPromise(Fiber.join(suspension));
+      const status = await harness.settled();
+      expect(status.captureState).toBe("ready");
+      expect(harness.starts()).toBe(2);
+      expect(maximum).toBe(1);
+    } finally {
+      await Effect.runPromise(Deferred.succeed(release, true));
+      await harness.close();
+    }
+  });
+
+  it("joins pending acquisition on shutdown and rejects a restart", async () => {
+    const entered = Deferred.makeUnsafe<boolean>();
+
+    const harness = await makeHarness(undefined, {
+      acquireSession: Deferred.succeed(entered, true).pipe(
+        Effect.andThen(Effect.never)
+      ),
+    });
+
+    try {
+      await Effect.runPromise(harness.capture.setCaptureEnabled(true));
+      await Effect.runPromise(Deferred.await(entered));
+      await Effect.runPromise(harness.capture.shutdown);
+      expect(harness.stops()).toBe(1);
+
+      const error = await Effect.runPromise(
+        harness.capture.retryCapture.pipe(Effect.flip)
+      );
+
+      expect(error.reason).toBe("shuttingDown");
+      expect(harness.starts()).toBe(1);
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it.effect("does not automatically retry denied permission", () => {
+    let starts = 0;
+    const accessModes: Array<CaptureAccessMode> = [];
+
+    return Effect.gen(function* () {
+      const recorder = yield* Recorder;
+      yield* recorder.run.pipe(Effect.forkScoped);
+      yield* TestClock.adjust("1 minute");
+      expect(starts).toBe(1);
+      expect(yield* recorder.getCaptureStatus).toMatchObject({
+        captureEnabled: true,
+        captureState: "failed",
+      });
+      yield* recorder.retryCapture;
+      yield* TestClock.adjust("1 minute");
+      expect(starts).toBe(2);
+      expect(accessModes).toStrictEqual(["check", "request"]);
+    }).pipe(
+      Effect.provide(
+        Recorder.layer().pipe(
+          Layer.provide(
+            Layer.merge(
+              Layer.succeed(RecorderPreferenceStore, {
+                load: Effect.succeed({ captureEnabled: true }),
+                save: () => Effect.void,
+              }),
+              Layer.succeed(CollectorSessionSource, {
+                open: (access) =>
+                  Effect.suspend(() => {
+                    accessModes.push(access);
+                    starts += 1;
+
+                    return Effect.fail(
+                      new CollectorStartError({
+                        reason: "permissionDenied",
+                        cause: "denied",
+                      })
+                    );
+                  }),
+              })
+            )
+          )
+        )
+      )
+    );
+  });
+
+  it.each([false, true])(
+    "propagates collector defects without retrying (release failure: %s)",
+    async (hasReleaseDefect) => {
+      const harness = await makeHarness(undefined, {
+        recoveryAttempts: 3,
+        recoveryDelay: 1,
+        acquireSession: hasReleaseDefect
+          ? Effect.fail(
+              new CollectorStartError({
+                reason: "unavailable",
+                cause: "acquisition failed",
+              })
+            ).pipe(Effect.ensuring(Effect.die(new Error("release defect"))))
+          : Effect.die(new Error("acquisition defect")),
+      });
+
+      try {
+        await Effect.runPromise(harness.capture.setCaptureEnabled(true));
+        const exit = await Effect.runPromise(Fiber.await(harness.running));
+        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+        expect(harness.starts()).toBe(1);
+      } finally {
+        await harness.close();
+      }
+    }
+  );
 });

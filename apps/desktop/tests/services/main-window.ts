@@ -11,6 +11,7 @@ export const mainWindowStubLayer = (
     MainWindow.of({
       openOrFocus: Effect.die(new Error("Unexpected MainWindow.openOrFocus")),
       isTrustedSender: () => false,
+      withRenderer: (operation) => operation,
       ...overrides,
     })
   );

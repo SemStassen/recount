@@ -3,7 +3,7 @@ import { WorkSuggestionError } from "@recount/app-ui/host";
 import { Effect, Fiber, Deferred, Schema } from "effect";
 
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
-import { createWorkSuggestionIpcHandlers } from "../../src/application/main/work-suggestions/handlers.ts";
+import { createWorkSuggestionIpcHandlers } from "../../src/application/main/ipc-handlers.ts";
 import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/host.ts";
 import { compactEvidence } from "../../src/application/main/work-suggestions/preparation.ts";
 import { generateWorkSuggestions } from "../../src/application/main/work-suggestions/workflow.ts";
@@ -219,14 +219,16 @@ describe("local interval to suggestions", () => {
 
         const handlers = createWorkSuggestionIpcHandlers(host);
 
-        const response = yield* handlers["workSuggestions:generate"](
-          request
-        ).pipe(Effect.forkChild);
+        const response = yield* handlers["workSuggestions:generate"]
+          .handle(request)
+          .pipe(Effect.forkChild);
 
         yield* Deferred.await(entered);
         const progress = yield* host.progress(request.runId);
         expect(progress.phase).toBe("classifying");
-        yield* handlers["workSuggestions:cancel"]({ runId: request.runId });
+        yield* handlers["workSuggestions:cancel"].handle({
+          runId: request.runId,
+        });
 
         const error = yield* Fiber.join(response).pipe(
           Effect.flatMap((raw) =>
