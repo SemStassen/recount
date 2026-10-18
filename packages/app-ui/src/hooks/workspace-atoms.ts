@@ -1,4 +1,9 @@
-import { useAtomSet, useAtomSuspense, useAtomValue } from "@effect/atom-react";
+import {
+  useAtomRefresh,
+  useAtomSet,
+  useAtomSuspense,
+  useAtomValue,
+} from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
 import { getRouteApi } from "@tanstack/react-router";
 import type { AsyncResult, Atom } from "effect/reactivity";
@@ -42,4 +47,8 @@ export function useWorkspaceAtomSet<
   options?: Parameters<typeof useAtomSet<R, W, Mode>>[1]
 ): ReturnType<typeof useAtomSet<R, W, Mode>> {
   return useAtomSet(useScopedAtom(atom), options);
+}
+
+export function useWorkspaceAtomRefresh<A>(atom: WorkspaceAtom<Atom.Atom<A>>) {
+  return useAtomRefresh(useScopedAtom(atom));
 }

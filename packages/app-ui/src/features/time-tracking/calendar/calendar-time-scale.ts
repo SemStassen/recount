@@ -118,9 +118,82 @@ export function createCalendarScale(day: DateTime.Zoned, view: CalendarView) {
         ];
 
   return {
+    startUtc: DateTime.toUtc(start),
+    endUtc,
     totalScaleMinutes,
     ticks,
     clockChangeBands,
+    /** Inverse of this day's projection. Repeated clock rows use occurrence columns. */
+    getInstantAtPosition(
+      topPercent: number,
+      leftPercent: number,
+      stepMinutes = 0,
+      rounding: "floor" | "nearest" = "nearest"
+    ): DateTime.Utc | null {
+      if (
+        !Number.isFinite(topPercent) ||
+        !Number.isFinite(leftPercent) ||
+        topPercent < 0 ||
+        topPercent > 100 ||
+        leftPercent < 0 ||
+        leftPercent > 100
+      ) {
+        return null;
+      }
+
+      const minute = (topPercent / 100) * totalScaleMinutes;
+
+      const snap = (value: number) =>
+        stepMinutes === 0
+          ? value
+          : (rounding === "floor"
+              ? Math.floor(value / stepMinutes)
+              : Math.round(value / stepMinutes)) * stepMinutes;
+
+      if (view === "day") {
+        return DateTime.makeUnsafe(
+          start.epochMilliseconds +
+            Math.max(0, Math.min(totalScaleMinutes, snap(minute))) * 60_000
+        );
+      }
+
+      if (topPercent === 100) {
+        return endUtc;
+      }
+
+      const band = bands.find(
+        (candidate) =>
+          minute >= candidate.startMinute && minute < candidate.endMinute
+      );
+
+      if (!band || band.occurrences.length === 0) {
+        return null;
+      }
+
+      const occurrence =
+        band.occurrences[
+          Math.min(
+            band.occurrences.length - 1,
+            Math.floor((leftPercent / 100) * band.occurrences.length)
+          )
+        ];
+
+      if (!occurrence) {
+        return null;
+      }
+
+      // Snap within the selected occurrence, including its exclusive end as a boundary.
+      // Never turn a gap hit into an available time or switch to the other repeated hour.
+      const snappedMinute = Math.max(
+        band.startMinute,
+        Math.min(band.endMinute, snap(minute))
+      );
+
+      return DateTime.makeUnsafe(
+        occurrence.startUtc.epochMilliseconds +
+          (snappedMinute - band.startMinute) * 60_000
+      );
+    },
     getInstantPosition(instant: DateTime.Utc): CalendarInstantPosition {
       const containsInstant = (occurrence: CalendarWallTimeOccurrence) =>
         DateTime.isGreaterThanOrEqualTo(instant, occurrence.startUtc) &&
