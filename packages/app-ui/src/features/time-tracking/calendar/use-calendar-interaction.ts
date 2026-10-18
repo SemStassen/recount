@@ -28,7 +28,9 @@ export function useCalendarInteraction() {
   const registry = use(RegistryContext);
   const workspaceId = useWorkspaceId();
   const model = calendarInteractionAtoms(workspaceId);
-  const snapshot = useAtomValue(model.view);
+  const scope = useAtomValue(model.view, (state) => state.scope);
+  const phase = useAtomValue(model.view, (state) => state.draft?.phase);
+  const status = useAtomValue(model.view, (state) => state.status);
   const projections = useAtomValue(calendarProjectionsAtom);
 
   const updateEntry = useWorkspaceAtomSet(updateTimeEntryMutation, {
@@ -58,13 +60,13 @@ export function useCalendarInteraction() {
 
   const stopFromEffect = useEffectEvent(stop);
   useLayoutEffect(() => {
-    const unmount = actions.mount(snapshot.scope);
+    const unmount = actions.mount(scope);
 
     return () => {
       stopFromEffect();
       unmount();
     };
-  }, [actions, snapshot.scope]);
+  }, [actions, scope]);
 
   function hit(next: { readonly clientX: number; readonly clientY: number }) {
     return readCalendarHit(root.current, projections, next);
@@ -172,9 +174,8 @@ export function useCalendarInteraction() {
   }
 
   return {
-    ...snapshot,
+    phase,
+    status,
     rootProps: { ref: root, onPointerDown, onClickCapture },
   };
 }
-
-export type CalendarInteraction = ReturnType<typeof useCalendarInteraction>;

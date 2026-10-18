@@ -1,6 +1,8 @@
 import { ProjectIntegration } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
+import type { WorkspaceId } from "@recount/kernel";
 import { Duration, Schema } from "effect";
+import { AsyncResult, Atom } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
@@ -46,3 +48,15 @@ export const listProjectsQuery = workspaceQuery("v1/project/list", {
 export const getProjectQuery = workspaceQuery("v1/project/get", {
   schema: ProjectView,
 });
+
+/** One read-only project index per Workspace, shared by catalog consumers. */
+export const projectsByIdAtom = Atom.family((workspaceId: WorkspaceId) =>
+  Atom.make((get) =>
+    get(listProjectsQuery(workspaceId)).pipe(
+      AsyncResult.map(
+        (projects): ReadonlyMap<string, ProjectView> =>
+          new Map(projects.map((project) => [project.id, project]))
+      )
+    )
+  )
+);
