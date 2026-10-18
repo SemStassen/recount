@@ -7,24 +7,27 @@ import { useEffect, useEffectEvent, useRef } from "react";
 
 import { updateTimeEntryMutation } from "#atoms/time-tracking.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+import type { TimeEntryEditorInterval } from "./time-entry-editor-interval.ts";
 import { refreshTimeEntryAssignments } from "./time-entry-form-assignments.ts";
 import {
   timeEntryFieldsSchema,
   TimeEntryFormFields,
 } from "./time-entry-form-fields.tsx";
+import { timeEntryWritePendingAtom } from "./time-entry-write-state.ts";
 import { useTimeEntryFormInterval } from "./use-time-entry-form-interval.ts";
-import type { TimeEntryFormInterval } from "./use-time-entry-form-interval.ts";
-import { useTimeEntryWritePending } from "./use-time-entry-write-pending.ts";
 
 interface UpdateTimeEntryFormProps {
   readonly day: DateTime.Zoned;
   readonly timeEntry: CompletedTimeEntry;
-  readonly interval?: TimeEntryFormInterval | undefined;
-  readonly onIntervalChange?: (interval: TimeEntryFormInterval) => void;
+  readonly interval?: TimeEntryEditorInterval | undefined;
+  readonly onIntervalChange?: (interval: TimeEntryEditorInterval) => void;
   readonly onSuccess?: (entry: CompletedTimeEntry) => void;
 }
 
@@ -39,7 +42,7 @@ export function UpdateTimeEntryForm({
     mode: "promiseExit",
   });
 
-  const isWriteBlocked = useTimeEntryWritePending();
+  const isWriteBlocked = useWorkspaceAtomValue(timeEntryWritePendingAtom);
   const syncingInterval = useRef(false);
   const assignmentBaseline = useRef(timeEntry);
 

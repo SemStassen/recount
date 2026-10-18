@@ -1,3 +1,5 @@
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntryId } from "@recount/kernel";
 import { DateTime } from "effect";
 
 import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
@@ -114,3 +116,11 @@ export function getCalendarResizePieces(
 const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
   piece.startUtc.epochMilliseconds <= millis &&
   piece.endUtc.epochMilliseconds > millis;
+
+export interface CalendarInteractionDraft extends CalendarInteractionInterval {
+  readonly id: TimeEntryId;
+  readonly scope: string;
+  readonly source: CompletedTimeEntry | null;
+  readonly phase: "dragging" | "selected" | "editing" | "saving" | "confirmed";
+  readonly readBaseline: ReadonlyArray<CompletedTimeEntry>;
+}

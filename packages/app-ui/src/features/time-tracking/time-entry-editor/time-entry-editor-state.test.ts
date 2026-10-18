@@ -1,10 +1,30 @@
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime } from "effect";
+import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
-import { refreshTimeEntryPanel } from "./time-entry-panel-state.ts";
-import type { TimeEntryPanelState } from "./time-entry-panel-state.ts";
+import {
+  timeEntryEditorActionAtom,
+  timeEntryPanelAtom,
+} from "./time-entry-editor-state.ts";
+import type { TimeEntryPanelState } from "./time-entry-editor-state.ts";
+
+function refreshTimeEntryPanel(
+  panel: TimeEntryPanelState,
+  entries: ReadonlyArray<CompletedTimeEntry>
+) {
+  const registry = AtomRegistry.make();
+
+  try {
+    registry.set(timeEntryEditorActionAtom, { type: "open", panel });
+    registry.set(timeEntryEditorActionAtom, { type: "refresh", entries });
+
+    return registry.get(timeEntryPanelAtom);
+  } finally {
+    registry.dispose();
+  }
+}
 
 const entry = CompletedTimeEntry.make({
   id: TimeEntryId.make("00000000-0000-7000-8000-000000000001"),

@@ -6,30 +6,26 @@ import { useRef } from "react";
 
 import { createTimeEntryMutation } from "#atoms/time-tracking.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
 import { zonedDayBounds } from "#lib/utils/date-time.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+import type { TimeEntryEditorInterval } from "./time-entry-editor-interval.ts";
 import {
   timeEntryFieldsSchema,
   TimeEntryFormFields,
 } from "./time-entry-form-fields.tsx";
+import { timeEntryWritePendingAtom } from "./time-entry-write-state.ts";
 import { useTimeEntryFormInterval } from "./use-time-entry-form-interval.ts";
-import { useTimeEntryWritePending } from "./use-time-entry-write-pending.ts";
 
 interface CreateTimeEntryFormProps {
   readonly day: DateTime.Zoned;
   readonly onSuccess?: () => void;
-  readonly interval?:
-    | {
-        readonly startedAt: number;
-        readonly stoppedAt: number;
-      }
-    | undefined;
-  readonly onIntervalChange?: (interval: {
-    readonly startedAt: number;
-    readonly stoppedAt: number;
-  }) => void;
+  readonly interval?: TimeEntryEditorInterval | undefined;
+  readonly onIntervalChange?: (interval: TimeEntryEditorInterval) => void;
   readonly initialValues?: typeof timeEntryFieldsSchema.Encoded | undefined;
 }
 
@@ -44,7 +40,7 @@ export function CreateTimeEntryForm({
     mode: "promiseExit",
   });
 
-  const isWriteBlocked = useTimeEntryWritePending();
+  const isWriteBlocked = useWorkspaceAtomValue(timeEntryWritePendingAtom);
   const syncingInterval = useRef(false);
   const { start } = zonedDayBounds(day);
 
