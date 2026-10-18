@@ -27,13 +27,9 @@
 //! bounds check `[x, x+width) × [y, y+height)` works.
 //!
 //! # Lifetime
-//! The CF run-loop thread is a `std::thread` (no tokio); it outlives the
-//! tracker on purpose — CFRunLoop teardown mid-observation is brittle. The
-//! tracker's `stop_flag` stops the tokio safety-net poll and blocks the
-//! notification callback from spraying events; the CF thread itself leaks
-//! for the process lifetime (one per feature-enable cycle — bounded in
-//! practice because the controller is only torn down on settings change
-//! and the leak is a few KB).
+//! Capture owns the observer thread. Stop cancels the safety-net poll and
+//! joins the observer after its run-loop slice finishes; observer guards
+//! are removed on that same thread. Callbacks check stop before querying displays.
 
 use super::{FocusEvent, FocusTracker, MonitorIdentity};
 use anyhow::Result;
@@ -201,7 +197,8 @@ impl Inner {
 
 pub struct DarwinFocusTracker {
     inner: Arc<Inner>,
-    _poll_handle: JoinHandle<()>,
+    tasks: Mutex<Vec<JoinHandle<()>>>,
+    observer: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
 impl DarwinFocusTracker {
@@ -221,10 +218,8 @@ impl DarwinFocusTracker {
 
         // Spawn the CF run-loop observer thread. This is a plain std::thread
         // because NSWorkspace notifications require a CFRunLoop, not tokio.
-        // The thread is intentionally detached and lives for the process
-        // lifetime — see module docstring for rationale.
         let observer_inner = Arc::clone(&inner);
-        std::thread::Builder::new()
+        let observer = std::thread::Builder::new()
             .name("screenpipe-focus-tracker".into())
             .spawn(move || {
                 run_workspace_observer(observer_inner);
@@ -243,6 +238,9 @@ impl DarwinFocusTracker {
                     break;
                 }
                 tokio::time::sleep(poll_interval).await;
+                if poll_inner.stop_flag.load(Ordering::Relaxed) {
+                    break;
+                }
                 let monitors = screenpipe_screen::monitor::list_monitors().await;
                 poll_inner.resolve_and_emit(&monitors);
             }
@@ -252,20 +250,23 @@ impl DarwinFocusTracker {
         // before the first notification fires. Also runs through a tokio
         // spawn to avoid blocking start() on the async monitor list call.
         let seed_inner = Arc::clone(&inner);
-        handle.spawn(async move {
+        let seed_handle = handle.spawn(async move {
+            if seed_inner.stop_flag.load(Ordering::Relaxed) {
+                return;
+            }
             let monitors = screenpipe_screen::monitor::list_monitors().await;
             seed_inner.resolve_and_emit(&monitors);
         });
 
         Ok(Self {
             inner,
-            _poll_handle,
+            tasks: Mutex::new(vec![_poll_handle, seed_handle]),
+            observer: Mutex::new(Some(observer)),
         })
     }
 }
 
-/// Run the NSWorkspace observer loop on the calling thread. Blocks forever
-/// (CFRunLoopRun). Called from a dedicated std::thread.
+/// Run NSWorkspace observers on their owning thread until capture stops.
 fn run_workspace_observer(inner: Arc<Inner>) {
     // cidre's ns::Workspace + NotificationCenter is the blessed API. Mirrors
     // the pattern in `sleep_monitor.rs`.
@@ -281,6 +282,9 @@ fn run_workspace_observer(inner: Arc<Inner>) {
         // does a cheap CG call + a monitor list lookup.
         let inner_activate = Arc::clone(&inner);
         let activate_cb = move |_note: &ns::Notification| {
+            if inner_activate.stop_flag.load(Ordering::Relaxed) {
+                return;
+            }
             // Wrap in autorelease pool — this callback runs on a custom
             // std::thread driven by CFRunLoopRun, which does NOT drain the
             // per-thread autorelease pool between iterations (unlike the
@@ -306,6 +310,9 @@ fn run_workspace_observer(inner: Arc<Inner>) {
 
         let inner_space = Arc::clone(&inner);
         let space_cb = move |_note: &ns::Notification| {
+            if inner_space.stop_flag.load(Ordering::Relaxed) {
+                return;
+            }
             // Same autorelease-pool wrap as activate_cb above.
             cidre::objc::ar_pool(|| {
                 let monitors =
@@ -322,12 +329,14 @@ fn run_workspace_observer(inner: Arc<Inner>) {
 
         debug!("focus tracker: NSWorkspace observers registered");
 
-        // Run the run loop — blocks forever, delivers notifications.
-        // Safety: CFRunLoopRun drives the current thread's run loop to
-        // dispatch Objective-C notifications onto our registered blocks.
-        // Called with no arguments; never returns unless the run loop is
-        // explicitly stopped (we don't).
-        ns::RunLoop::current().run();
+        // Bounded slices let this thread remove its observers and exit on stop.
+        // CFRunLoopRunInMode may return immediately if it has no sources.
+        while !inner.stop_flag.load(Ordering::Relaxed) {
+            let result = cidre::cf::RunLoop::run_in_mode(Default::default(), 0.25, false);
+            if result == cidre::cf::RunLoopRunResult::Finished {
+                std::thread::sleep(Duration::from_millis(250));
+            }
+        }
     }));
 
     if let Err(e) = result {
@@ -335,6 +344,7 @@ fn run_workspace_observer(inner: Arc<Inner>) {
     }
 }
 
+#[async_trait::async_trait]
 impl FocusTracker for DarwinFocusTracker {
     fn current(&self) -> Option<MonitorIdentity> {
         self.inner.current.lock().ok()?.clone()
@@ -349,12 +359,37 @@ impl FocusTracker for DarwinFocusTracker {
         if !self.inner.stop_flag.swap(true, Ordering::Relaxed) {
             debug!("darwin focus tracker: stop requested");
         }
+        for task in self
+            .tasks
+            .lock()
+            .expect("focus tasks mutex poisoned")
+            .iter()
+        {
+            task.abort();
+        }
+        if let Some(observer) = self
+            .observer
+            .lock()
+            .expect("focus observer mutex poisoned")
+            .take()
+        {
+            if observer.join().is_err() {
+                warn!("darwin focus observer thread failed during shutdown");
+            }
+        }
+    }
+    async fn stop_and_join(&self) {
+        self.stop();
+        let tasks = std::mem::take(&mut *self.tasks.lock().expect("focus tasks mutex poisoned"));
+        for task in tasks {
+            let _ = task.await;
+        }
     }
 }
 
 impl Drop for DarwinFocusTracker {
     fn drop(&mut self) {
-        self.inner.stop_flag.store(true, Ordering::Relaxed);
+        self.stop();
     }
 }
 

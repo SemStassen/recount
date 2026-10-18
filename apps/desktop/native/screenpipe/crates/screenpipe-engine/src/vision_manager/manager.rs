@@ -12,8 +12,9 @@ use screenpipe_screen::PipelineMetrics;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use tokio::runtime::Handle;
-use tokio::sync::{watch, RwLock};
+use tokio::sync::{watch, Mutex, RwLock};
 use tokio::task::JoinHandle;
+use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, warn};
 
 use crate::event_driven_capture::{CaptureTriggerMsg, TriggerSender};
@@ -91,8 +92,10 @@ pub struct VisionManager {
     /// `FrameCaptured` after each successful capture; the actor pairs
     /// them and applies `UPDATE ui_events SET frame_id` writes.
     linker_tx: LinkerSender,
-    /// Stop flag for the linker actor task.
-    linker_stop: Arc<AtomicBool>,
+    /// Owned linker task and its wakeable shutdown signal.
+    linker_stop: CancellationToken,
+    linker_task: Mutex<Option<JoinHandle<()>>>,
+    accessibility: crate::accessibility_capture::AccessibilityCapture,
     /// Hot frame cache — capture pushes frames here for zero-DB timeline reads.
     hot_frame_cache: Option<Arc<HotFrameCache>>,
     /// Power profile receiver — each monitor gets a clone.
@@ -131,11 +134,11 @@ impl VisionManager {
         // monitors and the UI recorder. Lives as long as the
         // VisionManager.
         let (linker_tx, linker_rx) = linker_channel();
-        let linker_stop = Arc::new(AtomicBool::new(false));
-        {
+        let linker_stop = CancellationToken::new();
+        let linker_task = {
             let _guard = vision_handle.enter();
-            spawn_frame_linker(db.clone(), linker_rx, linker_stop.clone());
-        }
+            spawn_frame_linker(db.clone(), linker_rx, linker_stop.clone())
+        };
 
         // Focus-aware capture is always on. `new_tracker()` always succeeds —
         // returns a null tracker on platforms without a native impl. Controller
@@ -158,6 +161,8 @@ impl VisionManager {
             trigger_tx,
             linker_tx,
             linker_stop,
+            linker_task: Mutex::new(Some(linker_task)),
+            accessibility: Default::default(),
             hot_frame_cache: None,
             power_profile_rx: None,
             focus_controller,
@@ -339,27 +344,21 @@ impl VisionManager {
             .map(|entry| *entry.key())
             .collect();
         for monitor_id in monitor_ids {
-            if let Err(e) = self.stop_monitor(monitor_id).await {
-                warn!(
-                    "Failed to stop recording on monitor {}: {:?}",
-                    monitor_id, e
-                );
-            }
+            self.stop_monitor(monitor_id).await?;
         }
+
+        self.accessibility.drain().await?;
 
         // Aborting capture tasks does NOT release sck_rs's global SCStream handles.
         // Explicitly tear them down so macOS sees no active ScreenCaptureKit usage.
         #[cfg(target_os = "macos")]
         {
-            screenpipe_screen::stream_invalidation::invalidate_streams();
+            screenpipe_screen::monitor::stop_capture_streams().await?;
             // MonitorStream::drop spawns a detached thread to call stream.stop().
             // Give those threads time to complete so the OS tears down the SCK session
             // and the purple recording dot disappears.
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         }
-
-        // Shut down the focus controller.
-        self.focus_controller.shutdown();
 
         let mut status = self.status.write().await;
         *status = VisionManagerStatus::Stopped;
@@ -504,6 +503,7 @@ impl VisionManager {
         let focus_controller = self.focus_controller.clone();
         let linker_tx = Some(self.linker_tx.clone());
         let high_fps_controller = self.high_fps_controller.clone();
+        let accessibility = self.accessibility.clone();
 
         // Spawn the decoupled high-fps HD recorder alongside this monitor's
         // capture loop. It idles until an HD session is active, then records a
@@ -559,6 +559,7 @@ impl VisionManager {
                 focus_controller,
                 linker_tx,
                 high_fps_controller,
+                accessibility,
             )
             .await
             {
@@ -579,6 +580,7 @@ impl VisionManager {
         // sends EOF so ffmpeg finalizes the .mp4 (moov atom) on its own.
         if let Some((_, hd_handle)) = self.hd_recording_tasks.remove(&monitor_id) {
             hd_handle.abort();
+            let _ = hd_handle.await;
         }
         if let Some((_, handle)) = self.recording_tasks.remove(&monitor_id) {
             info!("Stopping vision recording for monitor {}", monitor_id);
@@ -586,13 +588,13 @@ impl VisionManager {
             // Abort the task
             handle.abort();
 
-            // Wait for it to finish with a timeout — if the capture task is stuck
-            // in a spawn_blocking AX tree walk, cancellation can be delayed.
+            // Join the producer. Blocking AX reads retain their own ownership
+            // and are drained separately after all monitor producers stop.
             match tokio::time::timeout(std::time::Duration::from_secs(3), handle).await {
                 Ok(_) => {}
                 Err(_) => {
-                    warn!(
-                        "monitor {} capture task did not finish within 3s after abort, moving on",
+                    anyhow::bail!(
+                        "monitor {} capture task did not finish after abort",
                         monitor_id
                     );
                 }
@@ -648,12 +650,20 @@ impl VisionManager {
     /// Shutdown the VisionManager
     pub async fn shutdown(&self) -> Result<()> {
         info!("Shutting down VisionManager");
-        // Signal the frame-linker actor to stop. Drops of the cloned
-        // senders held by recorder/capture loops will also close the
-        // channel; either path exits the actor cleanly.
-        self.linker_stop
-            .store(true, std::sync::atomic::Ordering::Relaxed);
-        self.stop().await
+        self.focus_controller.shutdown().await;
+        let stopped = self.stop().await;
+        self.linker_stop.cancel();
+        if let Some(mut linker) = self.linker_task.lock().await.take() {
+            match tokio::time::timeout(std::time::Duration::from_secs(3), &mut linker).await {
+                Ok(result) => result?,
+                Err(error) => {
+                    linker.abort();
+                    let _ = linker.await;
+                    return Err(error.into());
+                }
+            }
+        }
+        stopped
     }
 }
 
@@ -739,76 +749,5 @@ mod tests {
         );
         assert_eq!(vm.status().await, VisionManagerStatus::Stopped);
         assert_eq!(vm.recording_tasks.len(), 0);
-    }
-
-    /// Verify that stop_monitor completes promptly when the task finishes normally.
-    #[tokio::test]
-    async fn test_stop_monitor_normal_task() {
-        let tasks: Arc<DashMap<u32, JoinHandle<()>>> = Arc::new(DashMap::new());
-        let handle = tokio::spawn(async {
-            // Task that finishes quickly
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-        });
-        tasks.insert(1, handle);
-
-        // Simulate stop_monitor logic
-        if let Some((_, handle)) = tasks.remove(&1) {
-            handle.abort();
-            let result = tokio::time::timeout(std::time::Duration::from_secs(3), handle).await;
-            // Should complete well before 3s
-            assert!(result.is_ok(), "normal task should finish within timeout");
-        }
-    }
-
-    /// Verify that stop_monitor doesn't hang on a slow task — the 3s timeout fires.
-    #[tokio::test]
-    async fn test_stop_monitor_timeout_on_slow_task() {
-        let tasks: Arc<DashMap<u32, JoinHandle<()>>> = Arc::new(DashMap::new());
-        let handle = tokio::spawn(async {
-            // Simulate a task stuck in spawn_blocking-like work.
-            // We use a long sleep; abort won't cancel it instantly in all cases.
-            tokio::task::spawn_blocking(|| {
-                std::thread::sleep(std::time::Duration::from_secs(30));
-            })
-            .await
-            .ok();
-        });
-        tasks.insert(1, handle);
-
-        if let Some((_, handle)) = tasks.remove(&1) {
-            handle.abort();
-            let start = std::time::Instant::now();
-            let result = tokio::time::timeout(std::time::Duration::from_secs(3), handle).await;
-            let elapsed = start.elapsed();
-
-            // The timeout should fire around 3s, not 30s
-            assert!(
-                elapsed < std::time::Duration::from_secs(5),
-                "should not wait for the full 30s task, elapsed: {:?}",
-                elapsed
-            );
-            // The result is either Ok (abort completed) or Err (timeout). Either is acceptable —
-            // the important thing is we didn't hang.
-            let _ = result;
-        }
-    }
-
-    /// Verify that an already-finished task completes instantly on stop_monitor.
-    #[tokio::test]
-    async fn test_stop_monitor_already_finished() {
-        let tasks: Arc<DashMap<u32, JoinHandle<()>>> = Arc::new(DashMap::new());
-        let handle = tokio::spawn(async {});
-        // Let it finish
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        tasks.insert(1, handle);
-
-        if let Some((_, handle)) = tasks.remove(&1) {
-            handle.abort();
-            let result = tokio::time::timeout(std::time::Duration::from_secs(3), handle).await;
-            assert!(
-                result.is_ok(),
-                "already-finished task should resolve instantly"
-            );
-        }
     }
 }

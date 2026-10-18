@@ -4,11 +4,9 @@
 
 //! Monitor Watcher - Polls for monitor connect/disconnect events
 
-use once_cell::sync::Lazy;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::Mutex;
 use tokio::task::JoinHandle;
 use tracing::{debug, info, warn};
 
@@ -19,18 +17,13 @@ use super::manager::{VisionManager, VisionManagerStatus};
 use crate::drm_detector;
 use crate::permission_monitor;
 
-static MONITOR_WATCHER: Lazy<Mutex<Option<JoinHandle<()>>>> = Lazy::new(|| Mutex::new(None));
-
 /// Start the monitor watcher that polls for monitor changes.
 /// When `audio_manager` is provided, SCK-based (output) audio devices are also
 /// stopped/restarted alongside vision during DRM pause/resume.
-pub async fn start_monitor_watcher(
+pub fn start_monitor_watcher(
     vision_manager: Arc<VisionManager>,
     audio_manager: Option<screenpipe_audio::audio_manager::AudioManager>,
-) -> anyhow::Result<()> {
-    // Stop existing watcher if any
-    stop_monitor_watcher().await?;
-
+) -> JoinHandle<()> {
     #[cfg(target_os = "macos")]
     info!(
         "Starting monitor watcher (event-driven via CGDisplayRegisterReconfigurationCallback, 60s backstop poll)"
@@ -38,7 +31,7 @@ pub async fn start_monitor_watcher(
     #[cfg(not(target_os = "macos"))]
     info!("Starting monitor watcher (polling every 5 seconds)");
 
-    let handle = tokio::spawn(async move {
+    tokio::spawn(async move {
         // Track monitors that were disconnected (for reconnection detection).
         // Value is the human-readable display name at the time we last saw it,
         // so the topology-changed event for a disconnect can carry a name even
@@ -385,18 +378,5 @@ pub async fn start_monitor_watcher(
                 tokio::time::sleep(Duration::from_secs(5)).await;
             }
         }
-    });
-
-    *MONITOR_WATCHER.lock().await = Some(handle);
-
-    Ok(())
-}
-
-/// Stop the monitor watcher
-pub async fn stop_monitor_watcher() -> anyhow::Result<()> {
-    if let Some(handle) = MONITOR_WATCHER.lock().await.take() {
-        debug!("Stopping monitor watcher");
-        handle.abort();
-    }
-    Ok(())
+    })
 }

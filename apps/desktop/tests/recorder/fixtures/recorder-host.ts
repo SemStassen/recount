@@ -3,6 +3,7 @@ import { NodeServices } from "@effect/platform-node";
 import { Context, Config, Deferred, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+import { CollectorDiagnostics } from "../../../src/recorder/collector-diagnostics.ts";
 import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
 import { Recorder } from "../../../src/recorder/recorder.ts";
 import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
@@ -45,7 +46,7 @@ await Effect.runPromise(
             dataDirectory: path.join(dataDirectory, "screenpipe"),
           },
           () => Effect.void
-        )
+        ).pipe(Layer.provide(CollectorDiagnostics.layer(dataDirectory)))
       ),
       Layer.provide(RecorderPreferenceStore.layer(dataDirectory))
     );

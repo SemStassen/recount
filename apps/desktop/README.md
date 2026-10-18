@@ -65,7 +65,7 @@ Shared UI
 
 For example, `getCaptureStatus` calls `window.recount.recordedActivity.getCaptureStatus()` through the renderer adapter. Preload invokes the channel, the application main process validates the sender and forwards the request, and the recorder produces its status. `captureEnabled` is the saved on/off choice; `captureState` describes local capture readiness, not proof that new observations are arriving. `retryCapture` retries eligible capture without changing that choice, including leaving disabled capture disabled. The application main process owns discovery, authentication, and transport-error translation through [the rediscovering recorder client](src/shared/recorder-connection/client.ts). RPC uses buffered JSON over loopback HTTP and reads discovery on each call after recorder restarts. The renderer does not connect directly to the recorder. Restart the recorder after contract changes.
 
-The Recorded Activity summary interface exposes only product-shaped screen activity summaries: app/window metadata, frame counts, estimated active time, and the requested range. [The native Screenpipe adapter](src/recorder/screenpipe/activity-summary.ts) owns the pinned response decoder and explicit mapping; audio, captured text, memories, guidance, and provider status fields are excluded from summary responses. Unavailable history reports `disabled` or `captureUnavailable`, without exposing collector-specific failure names.
+The Recorded Activity summary interface exposes only product-shaped screen activity summaries: app/window metadata, frame counts, estimated active time, and the requested range. [The native Screenpipe adapter](src/recorder/screenpipe/activity-summary.ts) owns the pinned response decoder and explicit mapping; audio, captured text, memories, guidance, and provider status fields are excluded from summary responses. Unavailable history reports `collectorUnavailable`, without exposing collector-specific failure names.
 
 Work Suggestions return supporting evidence, including captured text, to the local renderer through Electron IPC. Recorded Activity and suggestion evidence stay on-device and are not sent to the backend or external services. Approving a suggestion sends only the edited Time Entry start/stop and Project/Activity fields to the authoritative server workflow.
 
@@ -111,16 +111,17 @@ The Electron singleton lock is held until cleanup finishes. The capture-enabled 
 | Situation | Enable capture | Retry capture |
 | --- | --- | --- |
 | Saved preference | Saves `true` before reconciliation; storage failure prevents enabling/startup | Leaves storage untouched |
-| Stopped, eligible collector | Attempts startup | Does not start it |
-| Failed, enabled, eligible collector | Leaves it failed; a previously scheduled recovery may still run | Moves it to stopped, then attempts startup |
-| Capture disabled | Enables it, then attempts startup if stopped | Leaves it disabled |
+| Stopped capture, enabled and eligible, history available | Attempts capture startup | Attempts capture startup |
+| Failed capture, enabled and eligible, history available | Resets capture to stopped, then attempts startup | Resets capture to stopped, then attempts startup |
+| Failed history service | Does not restart the collector | Requests a fresh collector attempt, even while capture is disabled |
+| Capture disabled | Enables it, then attempts capture startup when eligible | Leaves capture disabled; may recover the history service |
 | Already running and eligible | Leaves it running | Leaves it running |
 
-Both reset the recovery counter, reject shutdown-time mutations, and respect sleep/lock restrictions. Resetting the counter does not itself schedule recovery. Reconciliation starts only a stopped collector. Disable stops capture **before** saving; on storage failure the current process stays stopped but the saved preference may still be enabled.
+Both reset the capture recovery counter, reject shutdown-time mutations, and respect sleep/lock restrictions. Capture reconciliation starts only stopped capture; it waits for the preceding capture lifetime to finish cleanup. Retry also resets the collector recovery budget when it requests recovery of a failed history service. Disable inhibits capture immediately, independently of pending preference writes; it waits for capture cleanup before returning. On storage failure the current process stays stopped but the saved preference may still be enabled.
 
 A successful request does not prove startup succeeded: enable/retry initiates asynchronous acquisition and can return `captureState: "starting"`; status polling observes subsequent readiness or `failed`, possibly with automatic recovery scheduled for transient failures. UI callers must inspect returned status as well as request errors. Keep retry separate so recovery cannot accidentally enable capture or depend on preference storage. [Recorder implementation](src/recorder/recorder.ts), [capture controls](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/settings/recorder/-components/capture-controls.tsx).
 
-Recorded Activity is queried through the running Screenpipe HTTP API. Disabling capture stops Screenpipe and temporarily makes history unavailable. Recount does not read the Screenpipe database directly. Keeping queries available while capture is disabled is deferred to a future change in the local Screenpipe fork.
+Recorded Activity is queried through the running Screenpipe HTTP API. The collector starts with capture stopped and serves history without capture permissions. Enabling capture acquires scoped vision and UI workers through authenticated control; disabling, sleep, and lock stop those workers while leaving the database and history server running. Failed capture also leaves history available. Query-service failures recover separately with a bounded budget, even while capture is disabled. Complete quit stops both lifetimes. Recount does not read the Screenpipe database directly.
 
 Activity-summary queries require explicit start and end dates throughout the host contract, IPC, and recorder RPC. The UI requests the last 24 hours; the Screenpipe client forwards those bounds without defaults.
 

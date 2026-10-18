@@ -3,7 +3,7 @@ import type {
   RecordedActivitySummary,
 } from "@recount/app-ui/host";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 
 import type {
   RecordedActivityEvidence,
@@ -26,6 +26,11 @@ const screenpipeHealth = Schema.Struct({
 });
 
 interface ScreenpipeClientShape {
+  readonly setCaptureEnabled: (
+    isEnabled: boolean,
+    shouldRequestPermissions?: boolean
+  ) => Effect.Effect<void, ScreenpipeError>;
+  readonly checkHistoryReady: Effect.Effect<void, ScreenpipeError>;
   readonly checkCaptureReady: Effect.Effect<void, ScreenpipeError>;
   readonly getRecordedActivityEvidence: (
     query: RecordedActivityEvidenceQuery
@@ -65,7 +70,12 @@ export class ScreenpipeClient extends Context.Service<
             }
           );
 
-          yield* HttpClientResponse.filterStatusOk(response);
+          // A degraded collector returns a structured health body with HTTP 503.
+          if (response.status !== 200 && response.status !== 503) {
+            return yield* new ScreenpipeError({
+              cause: "Health endpoint rejected the request",
+            });
+          }
 
           return yield* Schema.decodeUnknownEffect(screenpipeHealth)(
             yield* response.json
@@ -73,6 +83,55 @@ export class ScreenpipeClient extends Context.Service<
         }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause })));
 
         return ScreenpipeClient.of({
+          checkHistoryReady: Effect.gen(function* () {
+            const response = yield* httpClient.get(
+              new URL("/capture", clientOptions.baseUrl),
+              { headers: { Authorization: `Bearer ${clientOptions.apiKey}` } }
+            );
+
+            yield* HttpClientResponse.filterStatusOk(response);
+            yield* Schema.decodeUnknownEffect(
+              Schema.Struct({ enabled: Schema.Boolean })
+            )(yield* response.json);
+          }).pipe(
+            Effect.mapError(
+              () =>
+                new ScreenpipeError({ cause: "History service is unavailable" })
+            )
+          ),
+          setCaptureEnabled: (isEnabled, shouldRequestPermissions = false) =>
+            Effect.gen(function* () {
+              const response = yield* httpClient.post(
+                new URL("/capture", clientOptions.baseUrl),
+                {
+                  headers: { Authorization: `Bearer ${clientOptions.apiKey}` },
+                  body: HttpBody.jsonUnsafe({
+                    enabled: isEnabled,
+                    request_permissions: isEnabled && shouldRequestPermissions,
+                  }),
+                }
+              );
+
+              yield* HttpClientResponse.filterStatusOk(response);
+
+              const result = yield* Schema.decodeUnknownEffect(
+                Schema.Struct({ enabled: Schema.Boolean })
+              )(yield* response.json);
+
+              if (result.enabled !== isEnabled) {
+                return yield* new ScreenpipeError({
+                  cause: "Capture transition was not acknowledged",
+                });
+              }
+
+              return yield* Effect.void;
+            }).pipe(
+              Effect.timeout("15 seconds"),
+              Effect.mapError(
+                () =>
+                  new ScreenpipeError({ cause: "Capture transition failed" })
+              )
+            ),
           getRecordedActivityEvidence: (query) =>
             readRecordedActivityEvidence(query, (offset) =>
               Effect.gen(function* () {
@@ -116,7 +175,7 @@ export class ScreenpipeClient extends Context.Service<
           getHealth,
           checkCaptureReady: getHealth.pipe(
             Effect.flatMap((health) =>
-              health.frame_status === "ok" && !health.vision_db_write_stalled
+              health.frame_status === "ok"
                 ? Effect.void
                 : Effect.fail(
                     new ScreenpipeError({

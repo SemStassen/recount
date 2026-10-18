@@ -80,12 +80,7 @@ function createHost() {
 }
 
 describe("in-memory Work Suggestions", () => {
-  it.each([
-    "disabled",
-    "historyUnavailable",
-    "unavailable",
-    "invalidResult",
-  ] as const)(
+  it.each(["historyUnavailable", "unavailable", "invalidResult"] as const)(
     "retains the last suggestions and exposes %s failures",
     async (reason) => {
       const registry = AtomRegistry.make();

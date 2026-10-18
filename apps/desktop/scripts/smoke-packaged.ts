@@ -9,6 +9,7 @@ import { Effect, Schedule } from "effect";
 import { _electron as electron } from "playwright";
 
 import { applicationIpc } from "../src/application/bridge/application-bridge.ts";
+import { RecorderTransportError } from "../src/shared/recorder-connection/protocol.ts";
 
 if (process.platform !== "darwin" || process.arch !== "arm64") {
   throw new Error("The packaged smoke test requires Apple Silicon macOS.");
@@ -186,6 +187,13 @@ try {
           Effect.flatMap(
             applicationIpc.recordedActivity.getCaptureStatus.decode
           ),
+          Effect.filterOrFail(
+            (value) => value.historyAvailability === "available",
+            () =>
+              new RecorderTransportError({
+                cause: "History service is still starting",
+              })
+          ),
           Effect.retry(Schedule.spaced("100 millis")),
           Effect.timeout("15 seconds")
         )
@@ -194,7 +202,7 @@ try {
       assert.deepEqual(rendererErrors, []);
       assert.equal(status.captureEnabled, false);
       assert.equal(status.captureState, "stopped");
-      assert.equal(status.historyAvailability, "unavailableWhileDisabled");
+      assert.equal(status.historyAvailability, "available");
       await dashboard.close();
       assert.equal(recorder.process().exitCode, null);
     } finally {

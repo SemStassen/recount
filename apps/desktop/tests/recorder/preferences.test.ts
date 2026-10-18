@@ -25,26 +25,27 @@ it.live("stops capture even when disabling cannot be persisted", () =>
     const recorderLayer = Recorder.layer({ recoveryAttempts: 0 }).pipe(
       Layer.provide(
         Layer.succeed(CollectorSessionSource, {
-          open: () =>
-            Effect.gen(function* () {
-              yield* Effect.addFinalizer(() =>
-                Effect.sync(() => {
-                  isStopped = true;
-                })
-              );
+          open: Effect.succeed({
+            acquireCapture: () =>
+              Effect.gen(function* () {
+                yield* Effect.addFinalizer(() =>
+                  Effect.sync(() => {
+                    isStopped = true;
+                  })
+                );
 
-              yield* Deferred.succeed(acquired, true);
+                yield* Deferred.succeed(acquired, true);
 
-              return {
-                getRecordedActivitySummary: () =>
-                  Effect.succeed(emptyRecordedActivitySummary),
-                getRecordedActivityEvidence: (query: {
-                  start: number;
-                  end: number;
-                }) => Effect.succeed({ ...query, observations: [] }),
-                waitForExit: Effect.never,
-              };
-            }),
+                return { waitForFailure: Effect.never };
+              }),
+            getRecordedActivitySummary: () =>
+              Effect.succeed(emptyRecordedActivitySummary),
+            getRecordedActivityEvidence: (query: {
+              start: number;
+              end: number;
+            }) => Effect.succeed({ ...query, observations: [] }),
+            waitForFailure: Effect.never,
+          }),
         })
       ),
       Layer.provide(RecorderPreferenceStore.layer(directory))

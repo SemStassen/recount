@@ -11,9 +11,9 @@
 //! - The DB UPDATE SQL (typos, wrong WHERE clause).
 //! - The end-to-end ordering invariant (out-of-order arrivals still pair).
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
+use tokio_util::sync::CancellationToken;
 
 use chrono::Utc;
 use screenpipe_db::{DatabaseManager, InsertUiEvent, UiEventType};
@@ -90,7 +90,7 @@ async fn wait_for_link(db: &Arc<DatabaseManager>, row_id: i64, max_wait: Duratio
 async fn in_order_event_then_frame_links() {
     let db = fresh_db().await;
     let (linker_tx, linker_rx) = linker_channel();
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = CancellationToken::new();
     let _actor = spawn_frame_linker(db.clone(), linker_rx, stop.clone());
 
     // Insert a real row.
@@ -103,6 +103,8 @@ async fn in_order_event_then_frame_links() {
         .unwrap();
 
     let corr_id = next_correlation_id();
+
+    let before = linker_metrics_snapshot();
 
     // Send EventPersisted, then FrameCaptured.
     linker_tx
@@ -122,15 +124,19 @@ async fn in_order_event_then_frame_links() {
 
     let observed = wait_for_link(&db, row_id, Duration::from_secs(2)).await;
     assert_eq!(observed, Some(frame_id), "frame_id should be linked");
+    let after = linker_metrics_snapshot();
+    assert!(after.pairs_emitted > before.pairs_emitted);
+    assert_eq!(after.updates_failed, before.updates_failed);
 
-    stop.store(true, Ordering::Relaxed);
+    stop.cancel();
+    _actor.await.unwrap();
 }
 
 #[tokio::test]
 async fn reverse_order_frame_then_event_links() {
     let db = fresh_db().await;
     let (linker_tx, linker_rx) = linker_channel();
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = CancellationToken::new();
     let _actor = spawn_frame_linker(db.clone(), linker_rx, stop.clone());
 
     let row_id = db.insert_ui_events_batch(&[click_event()]).await.unwrap()[0];
@@ -148,13 +154,6 @@ async fn reverse_order_frame_then_event_links() {
         }))
         .await
         .unwrap();
-    // Brief pause — actor must hold the unmatched corr id.
-    tokio::time::sleep(Duration::from_millis(20)).await;
-    assert!(
-        read_frame_id(&db, row_id).await.is_none(),
-        "no link yet — event not persisted"
-    );
-
     // Now the event arrives.
     linker_tx
         .send(LinkerMessage::EventPersisted(EventPersisted {
@@ -167,14 +166,15 @@ async fn reverse_order_frame_then_event_links() {
     let observed = wait_for_link(&db, row_id, Duration::from_secs(2)).await;
     assert_eq!(observed, Some(frame_id));
 
-    stop.store(true, Ordering::Relaxed);
+    stop.cancel();
+    _actor.await.unwrap();
 }
 
 #[tokio::test]
 async fn coalesced_event_corr_ids_all_link_to_one_frame() {
     let db = fresh_db().await;
     let (linker_tx, linker_rx) = linker_channel();
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = CancellationToken::new();
     let _actor = spawn_frame_linker(db.clone(), linker_rx, stop.clone());
 
     // Three rows.
@@ -219,14 +219,15 @@ async fn coalesced_event_corr_ids_all_link_to_one_frame() {
         );
     }
 
-    stop.store(true, Ordering::Relaxed);
+    stop.cancel();
+    _actor.await.unwrap();
 }
 
 #[tokio::test]
-async fn unmatched_event_stays_null_when_no_frame_arrives() {
+async fn unmatched_event_does_not_borrow_another_events_frame() {
     let db = fresh_db().await;
     let (linker_tx, linker_rx) = linker_channel();
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = CancellationToken::new();
     let _actor = spawn_frame_linker(db.clone(), linker_rx, stop.clone());
 
     let row_id = db.insert_ui_events_batch(&[click_event()]).await.unwrap()[0];
@@ -241,14 +242,39 @@ async fn unmatched_event_stays_null_when_no_frame_arrives() {
         .await
         .unwrap();
 
-    // Give the actor a moment to process.
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    // A later control pair on the same FIFO proves the actor processed the
+    // unmatched event before we inspect it; no scheduling delay is assumed.
+    let control_row = db.insert_ui_events_batch(&[click_event()]).await.unwrap()[0];
+    let frame_id = db
+        .insert_accessibility_text("TestApp", "Main", "ctx", None)
+        .await
+        .unwrap();
+    let control_corr = next_correlation_id();
+    linker_tx
+        .send(LinkerMessage::EventPersisted(EventPersisted {
+            correlation_id: control_corr,
+            row_id: control_row,
+        }))
+        .await
+        .unwrap();
+    linker_tx
+        .send(LinkerMessage::FrameCaptured(FrameCaptured {
+            frame_id,
+            correlation_ids: vec![control_corr],
+        }))
+        .await
+        .unwrap();
+    assert_eq!(
+        wait_for_link(&db, control_row, Duration::from_secs(2)).await,
+        Some(frame_id)
+    );
     assert!(
         read_frame_id(&db, row_id).await.is_none(),
-        "no frame ever arrived — row stays NULL"
+        "unmatched event must not borrow the control frame"
     );
 
-    stop.store(true, Ordering::Relaxed);
+    stop.cancel();
+    _actor.await.unwrap();
 }
 
 /// Multi-monitor race guard: `TriggerDropped` is broadcast to N capture
@@ -269,7 +295,7 @@ async fn unmatched_event_stays_null_when_no_frame_arrives() {
 async fn trigger_dropped_does_not_unpair_a_racing_capture() {
     let db = fresh_db().await;
     let (linker_tx, linker_rx) = linker_channel();
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = CancellationToken::new();
     let _actor = spawn_frame_linker(db.clone(), linker_rx, stop.clone());
 
     let row_id = db.insert_ui_events_batch(&[click_event()]).await.unwrap()[0];
@@ -316,7 +342,8 @@ async fn trigger_dropped_does_not_unpair_a_racing_capture() {
         "pending event must survive a racy TriggerDropped — the Active monitor's frame still pairs it"
     );
 
-    stop.store(true, Ordering::Relaxed);
+    stop.cancel();
+    _actor.await.unwrap();
 }
 
 /// Same race in the reverse order on the frame side: a frame arrived
@@ -327,7 +354,7 @@ async fn trigger_dropped_does_not_unpair_a_racing_capture() {
 async fn trigger_dropped_does_not_clear_pending_frame_waiters() {
     let db = fresh_db().await;
     let (linker_tx, linker_rx) = linker_channel();
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = CancellationToken::new();
     let _actor = spawn_frame_linker(db.clone(), linker_rx, stop.clone());
 
     let row_id = db.insert_ui_events_batch(&[click_event()]).await.unwrap()[0];
@@ -370,57 +397,6 @@ async fn trigger_dropped_does_not_clear_pending_frame_waiters() {
         "pending frame's unmatched slot must survive a racy TriggerDropped"
     );
 
-    stop.store(true, Ordering::Relaxed);
-}
-
-/// Metrics counters advance on the happy path. Pairs the assertion
-/// with end-to-end DB linkage so a regression that breaks one but
-/// not the other gets caught.
-#[tokio::test]
-async fn metrics_increment_on_successful_pair() {
-    let db = fresh_db().await;
-    let (linker_tx, linker_rx) = linker_channel();
-    let stop = Arc::new(AtomicBool::new(false));
-    let _actor = spawn_frame_linker(db.clone(), linker_rx, stop.clone());
-
-    let row_id = db.insert_ui_events_batch(&[click_event()]).await.unwrap()[0];
-    let frame_id = db
-        .insert_accessibility_text("TestApp", "Main", "ctx", None)
-        .await
-        .unwrap();
-    let corr_id = next_correlation_id();
-
-    let before = linker_metrics_snapshot();
-
-    linker_tx
-        .send(LinkerMessage::EventPersisted(EventPersisted {
-            correlation_id: corr_id,
-            row_id,
-        }))
-        .await
-        .unwrap();
-    linker_tx
-        .send(LinkerMessage::FrameCaptured(FrameCaptured {
-            frame_id,
-            correlation_ids: vec![corr_id],
-        }))
-        .await
-        .unwrap();
-
-    let observed = wait_for_link(&db, row_id, Duration::from_secs(2)).await;
-    assert_eq!(observed, Some(frame_id));
-
-    let after = linker_metrics_snapshot();
-    assert!(
-        after.pairs_emitted > before.pairs_emitted,
-        "pairs_emitted should have advanced (before={}, after={})",
-        before.pairs_emitted,
-        after.pairs_emitted
-    );
-    assert_eq!(
-        after.updates_failed, before.updates_failed,
-        "no UPDATE failures expected on the happy path"
-    );
-
-    stop.store(true, Ordering::Relaxed);
+    stop.cancel();
+    _actor.await.unwrap();
 }

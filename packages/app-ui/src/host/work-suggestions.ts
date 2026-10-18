@@ -57,7 +57,6 @@ export class WorkSuggestionError extends Schema.TaggedError<WorkSuggestionError>
   {
     reason: Schema.Literals([
       "unavailable",
-      "disabled",
       "historyUnavailable",
       "evidenceChanged",
       "limitExceeded",

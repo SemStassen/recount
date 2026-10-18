@@ -292,7 +292,14 @@ impl UiRecorder {
                 let app_p = current_app.clone();
                 let window_p = current_window.clone();
                 threads.push(thread::spawn(move || {
-                    run_clipboard_poller(stop_p, tx_p, config_p, start_time, app_p, window_p);
+                    run_clipboard_poller(
+                        EventTapStop::new(stop_p),
+                        tx_p,
+                        config_p,
+                        start_time,
+                        app_p,
+                        window_p,
+                    );
                 }));
             }
         }
@@ -387,44 +394,42 @@ pub fn request_input_monitoring() -> bool {
 /// thread (the worker hops to the main queue itself) and bounds the
 /// in-flight read count.
 fn spawn_clipboard_worker_thread(
+    workers: &mut EventTapWorkers,
     current_app: Arc<ArcSwap<Option<String>>>,
     current_window: Arc<ArcSwap<Option<String>>>,
 ) -> Sender<ClipboardRequest> {
-    let (clipboard_tx, clipboard_rx) = bounded::<ClipboardRequest>(4);
-    thread::Builder::new()
-        .name("clipboard-capture".into())
-        .spawn(move || {
-            while let Ok(req) = clipboard_rx.recv() {
-                if req.delay_ms > 0 {
-                    std::thread::sleep(std::time::Duration::from_millis(req.delay_ms));
-                }
-                let content = if req.capture_content {
-                    let _pool = cidre::objc::AutoreleasePoolPage::push();
-                    get_clipboard().map(|s| {
-                        let truncated = truncate(&s, 1000);
-                        if req.apply_pii {
-                            remove_pii(&truncated)
-                        } else {
-                            truncated
-                        }
-                    })
+    let stop = workers.stop.clone();
+    workers.requests("clipboard-capture", move |req: ClipboardRequest| {
+        if req.delay_ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(req.delay_ms));
+        }
+        if stop.is_stopped() {
+            return;
+        }
+        let content = if req.capture_content {
+            let _pool = cidre::objc::AutoreleasePoolPage::push();
+            get_clipboard().map(|s| {
+                let truncated = truncate(&s, 1000);
+                if req.apply_pii {
+                    remove_pii(&truncated)
                 } else {
-                    None
-                };
-                let event = clipboard_event(
-                    req.operation,
-                    content,
-                    req.start,
-                    &current_app,
-                    &current_window,
-                );
-                if let Err(err) = req.tx.try_send(event) {
-                    debug!(?err, "clipboard worker dropped event");
+                    truncated
                 }
-            }
-        })
-        .ok();
-    clipboard_tx
+            })
+        } else {
+            None
+        };
+        let event = clipboard_event(
+            req.operation,
+            content,
+            req.start,
+            &current_app,
+            &current_window,
+        );
+        if let Err(err) = req.tx.try_send(event) {
+            debug!(?err, "clipboard worker dropped event");
+        }
+    })
 }
 
 fn clipboard_event(
@@ -477,7 +482,7 @@ const CLIPBOARD_OP_POLLED: char = 'p';
 /// That is what we want for workflow capture: the user's clipboard action
 /// is a semantic checkpoint even if the bytes are identical.
 fn run_clipboard_poller(
-    stop: Arc<AtomicBool>,
+    stop: EventTapStop,
     tx: Sender<UiEvent>,
     config: UiCaptureConfig,
     start: Instant,
@@ -487,7 +492,7 @@ fn run_clipboard_poller(
     // Seed with the current pasteboard generation so we don't fire an event for
     // pre-existing content copied before launching the recorder.
     let mut last_seen = get_clipboard_change_count();
-    while !stop.load(Ordering::Acquire) {
+    while !stop.is_stopped() {
         // Interruptible sleep: bounded by CLIPBOARD_STOP_CHECK_GRANULARITY_MS
         // so a stop signal mid-interval doesn't strand the thread for the
         // full poll interval. Worst-case shutdown latency = granularity.
@@ -495,7 +500,7 @@ fn run_clipboard_poller(
         let slice = std::time::Duration::from_millis(CLIPBOARD_STOP_CHECK_GRANULARITY_MS);
         let mut waited = std::time::Duration::ZERO;
         while waited < interval {
-            if stop.load(Ordering::Acquire) {
+            if stop.is_stopped() {
                 return;
             }
             let remaining = interval - waited;
@@ -503,7 +508,7 @@ fn run_clipboard_poller(
             thread::sleep(nap);
             waited += nap;
         }
-        if stop.load(Ordering::Acquire) {
+        if stop.is_stopped() {
             return;
         }
         let Some(current) = get_clipboard_change_count() else {
@@ -730,6 +735,78 @@ impl Drop for InstalledTap {
     }
 }
 
+/// A failed tap may cancel its own workers without stopping sibling observers.
+/// Session shutdown still inhibits every nested read immediately.
+#[derive(Clone)]
+struct EventTapStop {
+    session: Arc<AtomicBool>,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl EventTapStop {
+    fn new(session: Arc<AtomicBool>) -> Self {
+        Self {
+            session,
+            cancelled: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    fn is_stopped(&self) -> bool {
+        self.session.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire)
+    }
+}
+
+/// Nested capture workers must finish before their owning tap thread can join.
+/// Stop discards queued requests rather than starting fresh reads during teardown.
+struct EventTapWorkers {
+    stop: EventTapStop,
+    threads: Vec<thread::JoinHandle<()>>,
+}
+
+impl EventTapWorkers {
+    fn new(session_stop: Arc<AtomicBool>) -> Self {
+        Self {
+            stop: EventTapStop::new(session_stop),
+            threads: Vec::new(),
+        }
+    }
+
+    fn requests<T: Send + 'static>(
+        &mut self,
+        name: &str,
+        mut read: impl FnMut(T) + Send + 'static,
+    ) -> Sender<T> {
+        let (tx, rx) = bounded(4);
+        let stop = self.stop.clone();
+        if let Ok(worker) = thread::Builder::new().name(name.into()).spawn(move || {
+            while !stop.is_stopped() {
+                match rx.recv_timeout(std::time::Duration::from_millis(100)) {
+                    Ok(request) => {
+                        if stop.is_stopped() {
+                            break;
+                        }
+                        read(request);
+                    }
+                    Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
+                    Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
+                }
+            }
+        }) {
+            self.threads.push(worker);
+        }
+        tx
+    }
+}
+
+impl Drop for EventTapWorkers {
+    fn drop(&mut self) {
+        self.stop.cancelled.store(true, Ordering::SeqCst);
+        for worker in self.threads.drain(..) {
+            let _ = worker.join();
+        }
+    }
+}
+
 fn run_event_tap(
     tx: Sender<UiEvent>,
     stop: Arc<AtomicBool>,
@@ -755,45 +832,41 @@ fn run_event_tap(
     }
 
     // Single worker thread for context capture — avoids spawning a thread per click
-    let (context_tx, context_rx) = bounded::<ContextCaptureRequest>(4);
-    thread::Builder::new()
-        .name("ctx-capture".into())
-        .spawn(move || {
-            while let Ok(req) = context_rx.recv() {
-                if let Some(element) = get_element_at_position(req.x, req.y, &req.config) {
-                    let ctx_event = UiEvent {
-                        id: None,
-                        timestamp: Utc::now(),
-                        relative_ms: req.start.elapsed().as_millis() as u64,
-                        data: EventData::Click {
-                            x: req.x as i32,
-                            y: req.y as i32,
-                            button: 0,
-                            click_count: 0,
-                            modifiers: 0,
-                        },
-                        app_name: req.app_name,
-                        window_title: req.window_title,
-                        browser_url: None,
-                        element: Some(element),
-                        frame_id: None,
-                    };
-                    let _ = req.tx.try_send(ctx_event);
-                }
-            }
-        })
-        .ok();
+    let mut workers = EventTapWorkers::new(stop.clone());
+    let context_tx = workers.requests("ctx-capture", move |req: ContextCaptureRequest| {
+        if let Some(element) = get_element_at_position(req.x, req.y, &req.config) {
+            let ctx_event = UiEvent {
+                id: None,
+                timestamp: Utc::now(),
+                relative_ms: req.start.elapsed().as_millis() as u64,
+                data: EventData::Click {
+                    x: req.x as i32,
+                    y: req.y as i32,
+                    button: 0,
+                    click_count: 0,
+                    modifiers: 0,
+                },
+                app_name: req.app_name,
+                window_title: req.window_title,
+                browser_url: None,
+                element: Some(element),
+                frame_id: None,
+            };
+            let _ = req.tx.try_send(ctx_event);
+        }
+    });
 
     // Single worker thread for clipboard capture — avoids spawning a thread per
     // Cmd+C/X and avoids blocking the event tap callback on Cmd+V.
-    let clipboard_tx = spawn_clipboard_worker_thread(current_app.clone(), current_window.clone());
+    let clipboard_tx =
+        spawn_clipboard_worker_thread(&mut workers, current_app.clone(), current_window.clone());
     if config.capture_clipboard {
-        let poller_stop = stop.clone();
+        let poller_stop = workers.stop.clone();
         let poller_tx = tx.clone();
         let poller_config = config.clone();
         let poller_app = current_app.clone();
         let poller_window = current_window.clone();
-        thread::Builder::new()
+        if let Ok(poller) = thread::Builder::new()
             .name("clipboard-poller".into())
             .spawn(move || {
                 run_clipboard_poller(
@@ -805,7 +878,9 @@ fn run_event_tap(
                     poller_window,
                 );
             })
-            .ok();
+        {
+            workers.threads.push(poller);
+        }
     }
 
     let state = Box::leak(Box::new(TapState {
@@ -2213,6 +2288,97 @@ extern "C" fn activity_only_callback(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn event_tap_stop_failed_start_preserves_session() {
+        let session_stop = Arc::new(AtomicBool::new(false));
+        let mut workers = EventTapWorkers::new(session_stop.clone());
+        let requests = workers.requests("ctx-failed-start-test", |()| {});
+
+        // Installation failed before callbacks could run. The tap owns its
+        // nested workers, but the sibling app observer still owns this session.
+        drop(workers);
+        assert!(matches!(
+            requests.try_send(()),
+            Err(crossbeam_channel::TrySendError::Disconnected(()))
+        ));
+        assert!(
+            !session_stop.load(Ordering::Acquire),
+            "failed input-tap cleanup stopped the sibling app observer"
+        );
+    }
+
+    #[test]
+    fn event_tap_stop_session_shutdown_stops_idle_workers() {
+        let session_stop = Arc::new(AtomicBool::new(false));
+        let mut workers = EventTapWorkers::new(session_stop.clone());
+        let (worker_alive, worker_finished) = std::sync::mpsc::channel();
+        let requests = workers.requests("ctx-session-stop-test", move |()| {
+            worker_alive.send(()).unwrap();
+        });
+
+        session_stop.store(true, Ordering::SeqCst);
+        // The closure's sender is dropped when the worker exits. Keep the
+        // owner and request sender alive to prove session shutdown is enough.
+        let finished = worker_finished.recv_timeout(std::time::Duration::from_secs(1));
+        drop(workers);
+        assert!(matches!(
+            finished,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+        ));
+        assert!(matches!(
+            requests.try_send(()),
+            Err(crossbeam_channel::TrySendError::Disconnected(()))
+        ));
+    }
+
+    #[test]
+    fn event_tap_stop_joins_context_read_and_discards_queue() {
+        let stop = Arc::new(AtomicBool::new(false));
+        let reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let worker_reads = reads.clone();
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let mut workers = EventTapWorkers::new(stop.clone());
+        let cancelled = workers.stop.cancelled.clone();
+        let requests = workers.requests("ctx-capture-test", move |()| {
+            worker_reads.fetch_add(1, Ordering::SeqCst);
+            entered_tx.send(()).unwrap();
+            release_rx
+                .recv_timeout(std::time::Duration::from_secs(10))
+                .unwrap();
+        });
+        requests.send(()).unwrap();
+        entered_rx
+            .recv_timeout(std::time::Duration::from_secs(1))
+            .unwrap();
+        requests.send(()).unwrap();
+
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let owner = thread::spawn(move || {
+            drop(workers);
+            done_tx.send(()).unwrap();
+        });
+        let deadline = Instant::now() + std::time::Duration::from_secs(1);
+        while !cancelled.load(Ordering::Acquire) && Instant::now() < deadline {
+            thread::yield_now();
+        }
+        let stopped_early = done_rx.recv_timeout(std::time::Duration::from_millis(100));
+        // Release even when the assertions below fail.
+        release_tx.send(()).unwrap();
+        owner.join().unwrap();
+        assert!(cancelled.load(Ordering::Acquire));
+        assert!(!stop.load(Ordering::Acquire));
+        assert!(
+            stopped_early.is_err(),
+            "tap stopped before its AX read finished"
+        );
+        assert_eq!(
+            reads.load(Ordering::SeqCst),
+            1,
+            "queued AX read ran after stop"
+        );
+    }
 
     #[test]
     fn test_permission_check() {
