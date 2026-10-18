@@ -170,7 +170,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 #[allow(clippy::large_enum_variant)]
 pub enum Command {
-    /// Start recording screen, audio, and serve the API
+    /// Serve recorded history; the authenticated recorder controls screen capture
     Record(RecordArgs),
 
     /// Show screenpipe status (running state, data stats)

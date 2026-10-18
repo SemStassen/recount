@@ -1,19 +1,43 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { Config, Deferred, Effect, Fiber, Layer, Path } from "effect";
+import {
+  Config,
+  Deferred,
+  Effect,
+  Fiber,
+  FileSystem,
+  Layer,
+  Path,
+  Queue,
+} from "effect";
 import { FetchHttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock } from "effect/testing";
 
 import { recordedActivityQuery } from "../../../tests/fixtures/recorded-activity-query.ts";
+import { CollectorDiagnostics } from "../collector-diagnostics.ts";
+import type { CollectorDiagnostic } from "../collector-diagnostics.ts";
+import type { CaptureAccessMode } from "../collector-session.ts";
 import { acquireScreenpipeSession } from "./session.ts";
 
 const makeSessionHarness = (
-  mode: "healthy" | "stubborn" | "unhealthy" | "exit"
+  mode:
+    | "healthy"
+    | "stubborn"
+    | "unhealthy"
+    | "exit"
+    | "stale"
+    | "stop-rejected"
 ) =>
   Effect.gen(function* () {
     const nativeSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const path = yield* Path.Path;
+    const fs = yield* FileSystem.FileSystem;
+    const directory = yield* fs.makeTempDirectoryScoped();
+    const dataDirectory = path.join(directory, "screenpipe");
+    const events: Array<CollectorDiagnostic> = [];
+    const accessModes: Array<CaptureAccessMode> = [];
+    const warnings = yield* Queue.unbounded<CollectorDiagnostic>();
 
     const fixturePath = yield* path.fromFileUrl(
       new URL(
@@ -41,9 +65,7 @@ const makeSessionHarness = (
         expect(command.options.env?.PATH).toBe(
           yield* Config.String("PATH").pipe(Effect.orDie)
         );
-        expect(command.options.env?.SCREENPIPE_DATA_DIR).toBe(
-          "/test/screenpipe"
-        );
+        expect(command.options.env?.SCREENPIPE_DATA_DIR).toBe(dataDirectory);
         const port = command.args.at(2);
         expect(port).toBeDefined();
         expect(Number(port)).toBeGreaterThan(0);
@@ -52,7 +74,7 @@ const makeSessionHarness = (
           "--port",
           port,
           "--data-dir",
-          "/test/screenpipe",
+          dataDirectory,
           "--disable-audio",
           "--disable-telemetry",
           "--disable-keyboard-capture",
@@ -77,15 +99,36 @@ const makeSessionHarness = (
       })
     );
 
-    const acquire = acquireScreenpipeSession({
-      executablePath: process.execPath,
-      dataDirectory: "/test/screenpipe",
-    }).pipe(
-      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner)
+    const acquire = acquireScreenpipeSession(
+      {
+        executablePath: process.execPath,
+        dataDirectory,
+      },
+      (access) =>
+        Effect.sync(() => {
+          accessModes.push(access);
+        })
+    ).pipe(
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      Effect.provideService(CollectorDiagnostics, {
+        record: (event) =>
+          Effect.sync(() => {
+            events.push(event);
+          }).pipe(
+            Effect.andThen(
+              event.event === "healthWarning"
+                ? Queue.offer(warnings, event).pipe(Effect.asVoid)
+                : Effect.void
+            )
+          ),
+      })
     );
 
     return {
       acquire,
+      events,
+      accessModes,
+      nextHealthWarning: Queue.take(warnings),
       waitForChild: Deferred.await(childSpawned),
       child: () => {
         assert.ok(handle);
@@ -143,7 +186,7 @@ describe("Screenpipe session", () => {
               "Session cleanup exceeded its grace period."
             ).toBe(false);
             expect(yield* session.child().isRunning).toBe(false);
-          }).pipe(Effect.provide(dependencies))
+          }).pipe(Effect.scoped, Effect.provide(dependencies))
         );
       } finally {
         clearTimeout(watchdog);
@@ -173,12 +216,118 @@ describe("Screenpipe session", () => {
     }).pipe(Effect.provide(dependencies))
   );
 
+  it.live(
+    "keeps the same history service across capture enable and disable without background consent",
+    () =>
+      Effect.gen(function* () {
+        const session = yield* makeSessionHarness("healthy");
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const collector = yield* session.acquire;
+            const { pid } = session.child();
+
+            const before = yield* collector.getRecordedActivitySummary(
+              recordedActivityQuery
+            );
+
+            expect(session.accessModes).toStrictEqual([]);
+            yield* Effect.scoped(collector.acquireCapture("request"));
+            expect(session.accessModes).toStrictEqual(["request"]);
+            expect(session.child().pid).toBe(pid);
+            expect(yield* session.child().isRunning).toBe(true);
+            expect(
+              yield* collector.getRecordedActivitySummary(recordedActivityQuery)
+            ).toStrictEqual(before);
+            expect(session.events).toStrictEqual(
+              expect.arrayContaining([
+                expect.objectContaining({ capture: "stopped" }),
+              ])
+            );
+          })
+        );
+        expect(yield* session.child().isRunning).toBe(false);
+      }).pipe(Effect.provide(dependencies))
+  );
+
+  it.live("kills the collector if capture stop is not acknowledged", () =>
+    Effect.gen(function* () {
+      const session = yield* makeSessionHarness("stop-rejected");
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const collector = yield* session.acquire;
+          yield* Effect.scoped(collector.acquireCapture("request"));
+          expect(yield* session.child().isRunning).toBe(false);
+        })
+      );
+    }).pipe(Effect.provide(dependencies))
+  );
+
   it.live("fails acquisition when the child exits during startup", () =>
     Effect.gen(function* () {
       const session = yield* makeSessionHarness("exit");
-      const exit = yield* Effect.scoped(session.acquire).pipe(Effect.exit);
-      expect(exit._tag).toBe("Failure");
+      const error = yield* Effect.scoped(session.acquire).pipe(Effect.flip);
+      expect(error).toMatchObject({ reason: "processExited", exitCode: 1 });
+      expect(session.events).toStrictEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            event: "failed",
+            reason: "processExited",
+            exitCode: 1,
+          }),
+        ])
+      );
       expect(yield* session.child().isRunning).toBe(false);
     }).pipe(Effect.provide(dependencies))
+  );
+
+  it.effect(
+    "reports sustained unhealthy capture and retains the failure reason through shutdown",
+    () =>
+      Effect.gen(function* () {
+        const session = yield* makeSessionHarness("stale");
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const collector = yield* session.acquire.pipe(TestClock.withLive);
+
+            const collectorObservation = yield* collector.waitForFailure.pipe(
+              Effect.forkChild
+            );
+
+            const capture = yield* collector
+              .acquireCapture("check")
+              .pipe(TestClock.withLive);
+
+            expect(yield* session.child().isRunning).toBe(true);
+
+            const observation = yield* capture.waitForFailure.pipe(
+              Effect.forkChild
+            );
+
+            yield* TestClock.adjust("10 seconds");
+            expect((yield* session.nextHealthWarning).consecutiveFailures).toBe(
+              1
+            );
+            yield* TestClock.adjust("10 seconds");
+            expect((yield* session.nextHealthWarning).consecutiveFailures).toBe(
+              2
+            );
+            yield* TestClock.adjust("10 seconds");
+            expect(
+              yield* Fiber.join(observation).pipe(Effect.flip)
+            ).toMatchObject({ reason: "captureUnhealthy" });
+            expect(collectorObservation.pollUnsafe()).toBeUndefined();
+          })
+        );
+        expect(yield* session.child().isRunning).toBe(false);
+        expect(session.events).toStrictEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              event: "failed",
+              reason: "captureUnhealthy",
+            }),
+            expect.objectContaining({ event: "stopped" }),
+          ])
+        );
+      }).pipe(Effect.provide(dependencies))
   );
 });

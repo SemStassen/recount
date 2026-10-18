@@ -1,0 +1,115 @@
+import {
+  Clock,
+  Context,
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Semaphore,
+} from "effect";
+
+import type { CollectorFailure } from "./collector-session.ts";
+
+export interface CollectorDiagnostic {
+  readonly event:
+    | "starting"
+    | "spawned"
+    | "ready"
+    | "healthWarning"
+    | "healthRecovered"
+    | "failed"
+    | "stopped";
+  readonly subject?: "collector" | "capture";
+  readonly capture?: "starting" | "ready" | "failed" | "stopped";
+  readonly reason?: CollectorFailure["reason"] | "databaseWriteIdle";
+  readonly pid?: number;
+  readonly exitCode?: number | undefined;
+  readonly consecutiveFailures?: number;
+}
+
+// Lifecycle metadata only. Raw collector output can contain captured text and credentials.
+// Keep at most two 128 KiB files, including across recorder launches.
+export class CollectorDiagnostics extends Context.Service<
+  CollectorDiagnostics,
+  {
+    readonly record: (
+      event: CollectorDiagnostic & { readonly sessionId: string }
+    ) => Effect.Effect<void>;
+  }
+>()("@recount/desktop/CollectorDiagnostics") {
+  static readonly layer = (directory: string) =>
+    Layer.effect(
+      CollectorDiagnostics,
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const lock = yield* Semaphore.make(1);
+        const filename = path.join(directory, "collector-diagnostics.jsonl");
+        const previous = `${filename}.previous`;
+        let hasWarned = false;
+
+        return {
+          record: (
+            event: CollectorDiagnostic & { readonly sessionId: string }
+          ) =>
+            lock.withPermit(
+              Effect.gen(function* () {
+                const timestamp = yield* Clock.currentTimeMillis;
+
+                const line = `${JSON.stringify({
+                  timestamp,
+                  sessionId: event.sessionId,
+                  event: event.event,
+                  capture: event.capture,
+                  subject: event.subject,
+                  reason: event.reason,
+                  pid: event.pid,
+                  exitCode: event.exitCode,
+                  consecutiveFailures: event.consecutiveFailures,
+                })}\n`;
+
+                yield* fs.makeDirectory(directory, {
+                  recursive: true,
+                  mode: 0o700,
+                });
+
+                if (yield* fs.exists(filename)) {
+                  yield* fs.chmod(filename, 0o600);
+
+                  if (
+                    (yield* fs.stat(filename)).size +
+                      BigInt(Buffer.byteLength(line)) >
+                    128n * 1024n
+                  ) {
+                    yield* fs.remove(previous, { force: true });
+                    yield* fs.rename(filename, previous);
+                  }
+                }
+
+                yield* fs.writeFileString(filename, line, {
+                  flag: "a",
+                  mode: 0o600,
+                });
+              }).pipe(
+                Effect.timeout("1 second"),
+                Effect.matchEffect({
+                  onSuccess: () => Effect.void,
+                  onFailure: () =>
+                    Effect.suspend(() => {
+                      if (hasWarned) {
+                        return Effect.void;
+                      }
+
+                      hasWarned = true;
+
+                      return Effect.logWarning(
+                        "[recorder] collector diagnostics could not be written."
+                      );
+                    }),
+                })
+              )
+            ),
+        };
+      })
+    );
+}

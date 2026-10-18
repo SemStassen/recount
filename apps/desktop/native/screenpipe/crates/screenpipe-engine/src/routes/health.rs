@@ -575,7 +575,12 @@ async fn health_check_inner(state: &Arc<AppState>) -> HealthCheckResponse {
         false
     };
 
-    let frame_status = if state.vision_disabled {
+    let frame_status = if state.vision_disabled
+        || state
+            .capture_control
+            .as_ref()
+            .is_some_and(|control| !control.enabled())
+    {
         "disabled"
     } else if crate::sleep_monitor::screen_is_locked() {
         "ok" // screen locked — no captures expected, not a real stall

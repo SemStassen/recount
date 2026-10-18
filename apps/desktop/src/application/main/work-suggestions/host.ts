@@ -190,18 +190,6 @@ export class WorkSuggestionHost extends Context.Service<
                             });
                           }
 
-                          if (
-                            Predicate.isTagged(
-                              error,
-                              "host/RecordedActivityHistoryUnavailableError"
-                            ) &&
-                            error.reason === "disabled"
-                          ) {
-                            return new WorkSuggestionError({
-                              reason: "disabled",
-                            });
-                          }
-
                           return new WorkSuggestionError({
                             reason: "historyUnavailable",
                           });

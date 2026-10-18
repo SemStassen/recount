@@ -36,7 +36,7 @@ const { recordedActivity: recordedActivityIpc } = applicationIpc;
 const disabledStatus = {
   captureEnabled: false,
   captureState: "stopped",
-  historyAvailability: "unavailableWhileDisabled",
+  historyAvailability: "collectorUnavailable",
 } as const;
 
 type IpcRegistration = Parameters<typeof ApplicationIpcLayer>[0];
@@ -252,7 +252,7 @@ describe("desktop IPC", () => {
       recorder.getRecordedActivitySummary.mockReturnValueOnce(
         Effect.fail(
           new RecordedActivityHistoryUnavailableError({
-            reason: "captureUnavailable",
+            reason: "collectorUnavailable",
           })
         )
       );
@@ -270,7 +270,7 @@ describe("desktop IPC", () => {
       assert.ok(
         historyFailure instanceof RecordedActivityHistoryUnavailableError
       );
-      expect(historyFailure.reason).toBe("captureUnavailable");
+      expect(historyFailure.reason).toBe("collectorUnavailable");
       recorder.getCaptureStatus.mockReturnValueOnce(
         Effect.fail(new RecorderTransportError({ cause: "disconnected" }))
       );
