@@ -95,6 +95,7 @@ pub struct VisionManager {
     /// Owned linker task and its wakeable shutdown signal.
     linker_stop: CancellationToken,
     linker_task: Mutex<Option<JoinHandle<()>>>,
+    accessibility: crate::accessibility_capture::AccessibilityCapture,
     /// Hot frame cache — capture pushes frames here for zero-DB timeline reads.
     hot_frame_cache: Option<Arc<HotFrameCache>>,
     /// Power profile receiver — each monitor gets a clone.
@@ -161,6 +162,7 @@ impl VisionManager {
             linker_tx,
             linker_stop,
             linker_task: Mutex::new(Some(linker_task)),
+            accessibility: Default::default(),
             hot_frame_cache: None,
             power_profile_rx: None,
             focus_controller,
@@ -345,6 +347,8 @@ impl VisionManager {
             self.stop_monitor(monitor_id).await?;
         }
 
+        self.accessibility.drain().await?;
+
         // Aborting capture tasks does NOT release sck_rs's global SCStream handles.
         // Explicitly tear them down so macOS sees no active ScreenCaptureKit usage.
         #[cfg(target_os = "macos")]
@@ -499,6 +503,7 @@ impl VisionManager {
         let focus_controller = self.focus_controller.clone();
         let linker_tx = Some(self.linker_tx.clone());
         let high_fps_controller = self.high_fps_controller.clone();
+        let accessibility = self.accessibility.clone();
 
         // Spawn the decoupled high-fps HD recorder alongside this monitor's
         // capture loop. It idles until an HD session is active, then records a
@@ -554,6 +559,7 @@ impl VisionManager {
                 focus_controller,
                 linker_tx,
                 high_fps_controller,
+                accessibility,
             )
             .await
             {
@@ -582,8 +588,8 @@ impl VisionManager {
             // Abort the task
             handle.abort();
 
-            // Wait for it to finish with a timeout — if the capture task is stuck
-            // in a spawn_blocking AX tree walk, cancellation can be delayed.
+            // Join the producer. Blocking AX reads retain their own ownership
+            // and are drained separately after all monitor producers stop.
             match tokio::time::timeout(std::time::Duration::from_secs(3), handle).await {
                 Ok(_) => {}
                 Err(_) => {

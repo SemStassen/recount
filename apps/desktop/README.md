@@ -111,12 +111,13 @@ The Electron singleton lock is held until cleanup finishes. The capture-enabled 
 | Situation | Enable capture | Retry capture |
 | --- | --- | --- |
 | Saved preference | Saves `true` before reconciliation; storage failure prevents enabling/startup | Leaves storage untouched |
-| Stopped, eligible collector | Attempts startup | Does not start it |
-| Failed, enabled, eligible collector | Leaves it failed; a previously scheduled recovery may still run | Moves it to stopped, then attempts startup |
-| Capture disabled | Enables it, then attempts startup if stopped | Leaves it disabled |
+| Stopped capture, enabled and eligible, history available | Attempts capture startup | Attempts capture startup |
+| Failed capture, enabled and eligible, history available | Resets capture to stopped, then attempts startup | Resets capture to stopped, then attempts startup |
+| Failed history service | Does not restart the collector | Requests a fresh collector attempt, even while capture is disabled |
+| Capture disabled | Enables it, then attempts capture startup when eligible | Leaves capture disabled; may recover the history service |
 | Already running and eligible | Leaves it running | Leaves it running |
 
-Both reset the recovery counter, reject shutdown-time mutations, and respect sleep/lock restrictions. Resetting the counter does not itself schedule recovery. Reconciliation starts only a stopped collector. Disable stops capture **before** saving; on storage failure the current process stays stopped but the saved preference may still be enabled.
+Both reset the capture recovery counter, reject shutdown-time mutations, and respect sleep/lock restrictions. Capture reconciliation starts only stopped capture; it waits for the preceding capture lifetime to finish cleanup. Retry also resets the collector recovery budget when it requests recovery of a failed history service. Disable inhibits capture immediately, independently of pending preference writes; it waits for capture cleanup before returning. On storage failure the current process stays stopped but the saved preference may still be enabled.
 
 A successful request does not prove startup succeeded: enable/retry initiates asynchronous acquisition and can return `captureState: "starting"`; status polling observes subsequent readiness or `failed`, possibly with automatic recovery scheduled for transient failures. UI callers must inspect returned status as well as request errors. Keep retry separate so recovery cannot accidentally enable capture or depend on preference storage. [Recorder implementation](src/recorder/recorder.ts), [capture controls](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/settings/recorder/-components/capture-controls.tsx).
 
