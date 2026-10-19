@@ -4,7 +4,7 @@ import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Cause, Exit, Schema } from "effect";
+import { Cause, Effect, Exit, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import {
@@ -18,6 +18,7 @@ import {
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
+import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
@@ -53,9 +54,44 @@ function RouteComponent() {
               },
             })}
           </SettingsSection>
+          <SettingsSection title="Session">
+            <SettingsGroup>
+              <SettingsGroupRow>
+                <SignOutButton />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
         </SettingsContent>
       </AppPageContent>
     </AppPage>
+  );
+}
+
+function SignOutButton() {
+  const navigate = Route.useNavigate();
+  const toastManager = useToastManager();
+
+  const signOut = async () => {
+    const exit = await appRuntime.runPromiseExit(
+      Effect.gen(function* () {
+        const auth = yield* BetterAuthClient;
+        yield* auth.use(async (client) => await client.signOut());
+      })
+    );
+
+    if (Exit.isFailure(exit)) {
+      toastManager.add({ type: "error", title: "Couldn't sign out" });
+
+      return;
+    }
+
+    await navigate({ to: "/login", reloadDocument: true });
+  };
+
+  return (
+    <Button variant="outline" onClick={signOut}>
+      Sign out
+    </Button>
   );
 }
 
