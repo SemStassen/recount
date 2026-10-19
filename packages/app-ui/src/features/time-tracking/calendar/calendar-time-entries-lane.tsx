@@ -3,8 +3,9 @@ import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId } from "@recount/kernel";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
-import { projectsByIdAtom } from "#atoms/projects.ts";
+import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import type {
@@ -34,7 +35,16 @@ export function CalendarTimeEntriesLane({
   onEdit,
 }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
-  const projectsById = useWorkspaceAtomValue(projectsByIdAtom);
+
+  // Projects only label entries, so a pending or failed catalog leaves them unlabeled.
+  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
+    AsyncResult.getOrElse(() => [])
+  );
+
+  const projectsById = new Map(
+    projects.map((project) => [project.id, project])
+  );
+
   const previewIds = new Set(previews.map((preview) => preview.id));
 
   const laneEntries: ReadonlyArray<LaneEntry> = [
