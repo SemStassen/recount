@@ -31,6 +31,10 @@ Run `vp run @recount/desktop#native:check` for the recording engine’s Rust che
 
 The [recorder client](../../src/recorder/screenpipe/client.ts) uses authenticated `/capture` status/control, `/health`, bounded `/activity-summary`, and paginated OCR `/search`. The recording engine always starts with capture stopped and serves history until the recorder explicitly enables capture; there is no automatic capture startup mode. The screen/UI controller currently requires `--disable-audio`. Request parameters stay beside those calls. Responses enter as `unknown` and pass through runtime schemas for capture control, visual health, summaries and evidence. The [HTTP contract tests](../../tests/recorder/screenpipe-client.test.ts) exercise authentication, readiness, query parameters, response projection, and pagination failures. The whole-API OpenAPI snapshot and type generator have been removed.
 
+## Recording engine entry point
+
+`screenpipe record` runs [`recording_engine`](../../native/screenpipe/crates/screenpipe-engine/src/recording_engine/mod.rs), which starts only what the recorder uses: the database, capture control, the authenticated HTTP server, retention (14 days by default), and shutdown on owner loss, SIGTERM, or Ctrl-C. Telemetry, cloud sync, pipes and agents, meeting detection, speaker identification, PII workers, and the timeline cache are not started, and `record` accepts no options for them. The engine builds with no default Cargo features, so ASR engines and the ONNX PII redactor are not compiled. Other subcommands remain local maintenance tools.
+
 ## Files and lifecycle
 
 - `config.ts` owns the MIT provenance/import baseline, local source path, and artifact paths. Historical import identifiers remain provenance only; generation and builds have no snapshot revision gate.
@@ -46,7 +50,7 @@ The fork was imported from Recount snapshot `96ef0e24147fc8895281f0ae3c549b480db
 
 ## Local CLI and MCP maintenance
 
-Set `SCREENPIPE_EXECUTABLE` to the absolute locally staged recording engine path for CLI commands. Recorder and pipe subprocesses receive that local path; the recorder also supplies its data directory. Upstream update checks and promotional reminders are retired. Pyannote model URLs are fixed to the approved MIT revision; no moving official Screenpipe source is used for setup.
+Set `SCREENPIPE_EXECUTABLE` to the absolute locally staged recording engine path for CLI commands. The recorder also supplies its data directory. Upstream update checks and promotional reminders are retired. Pyannote model URLs are fixed to the approved MIT revision; no moving official Screenpipe source is used for setup.
 
 MCP is retained as local source under `apps/desktop/native/screenpipe/packages/screenpipe-mcp`. Build that package with its manifest, then configure an explicit local entry point:
 

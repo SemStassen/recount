@@ -3,7 +3,7 @@ import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { RecorderRpcHandlersLayer } from "../../src/recorder/rpc/handlers.ts";
-import { RecorderServerLayer } from "../../src/recorder/rpc/server.ts";
+import { recorderServerLayer } from "../../src/recorder/rpc/server.ts";
 import { RecorderConnection } from "../../src/shared/recorder-connection/client.ts";
 import {
   RecorderDescriptor,
@@ -27,7 +27,7 @@ export const acquireRecorderRpcHarness = Effect.fnUntraced(function* () {
   const context = yield* Layer.build(RecorderConnection.layer(directory));
 
   const startServer = Effect.fnUntraced(function* () {
-    yield* RecorderServerLayer(directory).pipe(
+    yield* recorderServerLayer(directory).pipe(
       Layer.provide(RecorderRpcHandlersLayer),
       Layer.build
     );

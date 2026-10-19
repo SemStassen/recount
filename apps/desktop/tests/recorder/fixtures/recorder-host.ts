@@ -7,7 +7,7 @@ import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.
 import { Recorder } from "../../../src/recorder/recorder.ts";
 import { RecordingEngineDiagnostics } from "../../../src/recorder/recording-engine-diagnostics.ts";
 import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
-import { RecorderServerLayer } from "../../../src/recorder/rpc/server.ts";
+import { recorderServerLayer } from "../../../src/recorder/rpc/server.ts";
 import { recordingEngineScreenpipeLayer } from "../../../src/recorder/screenpipe/session.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
@@ -51,7 +51,7 @@ await Effect.runPromise(
       Layer.provide(RecorderPreferenceStore.layer(dataDirectory))
     );
 
-    const context = yield* RecorderServerLayer(dataDirectory).pipe(
+    const context = yield* recorderServerLayer(dataDirectory).pipe(
       Layer.provide(RecorderRpcHandlersLayer),
       Layer.provideMerge(recorderLayer),
       Layer.build

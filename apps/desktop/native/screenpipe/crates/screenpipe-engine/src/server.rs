@@ -1058,11 +1058,8 @@ impl SCServer {
                             // - /connections/oauth/callback and
                             //   /mcp-servers/:id/oauth/callback: browser redirect from
                             //   OAuth providers (no bearer token in redirect)
-                            // - /pipes/store/*: onboarding can fire pipe install before
-                            //   the frontend's IPC key-fetch completes on cold start /
-                            //   reinstall. Install/list/detail/update proxy the public
-                            //   registry; publish/unpublish/review enforce their own
-                            //   Bearer check inside the handler (see pipe_store.rs).
+                            // Recount: /frames/* (screenshots and OCR text) and
+                            // /pipes/store/* (registry installs) require auth.
                             let path = req.uri().path();
                             if path == "/health"
                                 || path == "/ws/health"
@@ -1072,9 +1069,7 @@ impl SCServer {
                                     && path.ends_with("/oauth/callback"))
                                 || path == "/connections/browser/pair/start"
                                 || path == "/connections/browser/pair/status"
-                                || path.starts_with("/frames/")
                                 || path == "/notify"
-                                || path.starts_with("/pipes/store")
                             {
                                 return next.run(req).await;
                             }

@@ -3,6 +3,7 @@ import {
   ConfigProvider,
   Context,
   DateTime,
+  Duration,
   Effect,
   FileSystem,
   Layer,
@@ -14,6 +15,9 @@ import { RecorderConnection } from "../../../shared/recorder-connection/client.t
 import { acquireAppleWorkClassifier } from "./apple-work-classifier.ts";
 import { WorkSuggestionGeneration } from "./ports.ts";
 import { generateWorkSuggestions } from "./work-suggestion-generation.ts";
+
+/** Captured frames reach Screenpipe's database a few seconds after their timestamp. */
+const evidenceSettleMargin = Duration.seconds(30);
 
 /** Local generation adapter; each run owns its classifier and evidence snapshot. */
 export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
@@ -43,9 +47,11 @@ export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
               readEvidence: () =>
                 Effect.gen(function* () {
                   // Freeze today's snapshot at run start; never infer the future tail of a day.
+                  // Stop short of now so frames still being written cannot change the read.
                   const end = Math.min(
                     request.end,
-                    DateTime.toEpochMillis(yield* DateTime.now)
+                    DateTime.toEpochMillis(yield* DateTime.now) -
+                      Duration.toMillis(evidenceSettleMargin)
                   );
 
                   if (end <= request.start) {

@@ -16,8 +16,8 @@ import {
   Semaphore,
 } from "effect";
 
-import { RecordedActivityEvidenceError } from "../shared/recorded-activity-contracts.ts";
 import type {
+  RecordedActivityEvidenceError,
   RecordedActivityEvidence,
   RecordedActivityEvidenceQuery,
 } from "../shared/recorded-activity-contracts.ts";
@@ -28,6 +28,7 @@ import { RecordingEngine } from "./recording-engine.ts";
 import type {
   CaptureAccessMode,
   RecordingEngineSession,
+  RecordingEngineSessionError,
   RecordingEngineFailure,
 } from "./recording-engine.ts";
 
@@ -602,11 +603,13 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           )
           .pipe(Effect.uninterruptible);
 
+        // Queries run in the session scope so closing the session cancels them;
+        // engine failures surface as unavailability, other typed errors pass through.
         const queryRecordingEngineHistory = <A, QueryError>(
           query: (
             session: RecordingEngineSession
-          ) => Effect.Effect<A, QueryError>
-        ): Effect.Effect<A, RecorderError | RecordedActivityEvidenceError> =>
+          ) => Effect.Effect<A, RecordingEngineSessionError | QueryError>
+        ) =>
           Effect.acquireUseRelease(
             stateTransitionLock.withPermit(
               Effect.suspend(() => {
@@ -623,6 +626,13 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                 }
 
                 return query(recordingEngineLifetime.sessionState.session).pipe(
+                  Effect.catchTag("desktop/RecordingEngineSessionError", () =>
+                    Effect.fail(
+                      new RecorderError({
+                        reason: "recordingEngineUnavailable",
+                      })
+                    )
+                  ),
                   Effect.forkIn(recordingEngineLifetime.sessionState.scope)
                 );
               })
@@ -634,15 +644,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                     ? Effect.fail(
                         new RecorderError({ reason: "queryCancelled" })
                       )
-                    : exit.pipe(
-                        Effect.mapError((error) =>
-                          error instanceof RecordedActivityEvidenceError
-                            ? error
-                            : new RecorderError({
-                                reason: "recordingEngineUnavailable",
-                              })
-                        )
-                      )
+                    : exit
                 )
               ),
             Fiber.interrupt
@@ -650,15 +652,9 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
         const getRecordedActivitySummary = (
           query: RecordedActivitySummaryQuery
-        ): Effect.Effect<RecordedActivitySummary, RecorderError> =>
+        ) =>
           queryRecordingEngineHistory((session) =>
             session.getRecordedActivitySummary(query)
-          ).pipe(
-            Effect.mapError((error) =>
-              error instanceof RecordedActivityEvidenceError
-                ? new RecorderError({ reason: "recordingEngineUnavailable" })
-                : error
-            )
           );
 
         const getRecordedActivityEvidence = (

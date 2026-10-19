@@ -9,6 +9,7 @@ export function WorkSuggestionsControls() {
   const {
     isGenerating,
     isCancelling,
+    progress,
     canCancel,
     canGenerate,
     error,
@@ -20,6 +21,18 @@ export function WorkSuggestionsControls() {
 
   if (isGenerating) {
     generateLabel = "Generating…";
+  }
+
+  if (progress?.phase === "reading") {
+    generateLabel = "Reading activity…";
+  }
+
+  if (progress?.phase === "classifying") {
+    generateLabel = `Classifying ${progress.completed} of ${progress.total}…`;
+  }
+
+  if (progress?.phase === "complete") {
+    generateLabel = "Finishing…";
   }
 
   if (isCancelling) {
@@ -50,10 +63,16 @@ export function WorkSuggestionsControls() {
 
 const styles = stylex.create({
   root: {
+    flex: 1,
     gap: $spacing[2],
     display: "flex",
     flexDirection: "column",
     minWidth: 0,
   },
-  actions: { gap: $spacing[2], alignItems: "center", display: "flex" },
+  actions: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "flex-end",
+  },
 });

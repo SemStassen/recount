@@ -115,55 +115,46 @@ describe(ScreenpipeClient, () => {
         );
 
         expect(result.observations).toHaveLength(total);
-        // Both complete reads must visit the second page to verify stability.
-        expect(offsets).toStrictEqual([
-          0,
-          evidenceLimits.pageSize,
-          0,
-          evidenceLimits.pageSize,
-        ]);
+        expect(offsets).toStrictEqual([0, evidenceLimits.pageSize]);
       })
   );
   it.effect(
-    "rejects unstable, excessive, and malformed evidence rather than accepting partial coverage",
+    "rejects unstable and malformed evidence rather than accepting partial coverage",
     () =>
       Effect.gen(function* () {
         const start = Date.parse("2026-10-02T08:00:00Z");
         const end = start + 60_000;
 
-        for (const scenario of ["changed", "limit", "malformed"] as const) {
-          let calls = 0;
-
-          const layer = clientLayer(async () => {
-            calls += 1;
+        for (const scenario of ["changed", "malformed"] as const) {
+          const layer = clientLayer(async (input) => {
+            const url = new URL(input instanceof Request ? input.url : input);
+            const offset = Number(url.searchParams.get("offset"));
 
             return await Promise.resolve(
               Response.json({
-                data:
-                  scenario === "limit"
-                    ? []
-                    : [
-                        {
-                          type: "OCR",
-                          content: {
-                            frame_id: calls,
-                            timestamp:
-                              scenario === "malformed"
-                                ? "bad"
-                                : new Date(start).toISOString(),
-                            app_name: "Editor",
-                            window_name: "Recount",
-                            browser_url: null,
-                            text: "Source",
-                            focused: true,
-                            device_name: "display-1",
-                          },
-                        },
-                      ],
+                data: [
+                  {
+                    type: "OCR",
+                    content: {
+                      frame_id: offset,
+                      timestamp:
+                        scenario === "malformed"
+                          ? "bad"
+                          : new Date(start).toISOString(),
+                      app_name: "Editor",
+                      window_name: "Recount",
+                      browser_url: null,
+                      text: "Source",
+                      focused: true,
+                      device_name: "display-1",
+                    },
+                  },
+                ],
+                // A row arriving mid-read moves the total between pages.
                 pagination: {
-                  offset: 0,
+                  offset,
                   limit: evidenceLimits.pageSize,
-                  total: scenario === "limit" ? evidenceLimits.records + 1 : 1,
+                  total: scenario === "changed" ? offset + 2 : 1,
                 },
               })
             );
@@ -183,7 +174,6 @@ describe(ScreenpipeClient, () => {
             expect(error.reason).toBe(
               {
                 changed: "evidenceChanged",
-                limit: "limitExceeded",
                 malformed: "invalidResult",
               }[scenario]
             );
@@ -238,7 +228,7 @@ describe(ScreenpipeClient, () => {
           Effect.provide(layer)
         );
 
-        expect(calls).toBe(2);
+        expect(calls).toBe(1);
         expect(result.observations.map((e) => e.timestamp)).toStrictEqual([
           start,
         ]);

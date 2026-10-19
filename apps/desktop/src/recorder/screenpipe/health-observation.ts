@@ -12,6 +12,10 @@ type HealthState =
   | "captureUnhealthy"
   | "databaseWriteIdle";
 
+export type ScreenpipeHealthObservation = Effect.Success<
+  ReturnType<typeof acquireScreenpipeHealthObservation>
+>;
+
 /** One recording engine-owned sampler. Capture observation exists only after fresh readiness. */
 export const acquireScreenpipeHealthObservation = (
   check: Context.Service.Shape<typeof ScreenpipeClient>["getHealth"],
