@@ -1,7 +1,7 @@
 import { DateTime } from "effect";
 
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
-import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
+import type { TimeEntryInterval } from "../../time-entry-interval.ts";
+import type { CalendarIntervalLayoutPiece } from "../layout/calendar-interval-layout.ts";
 
 export const CALENDAR_TIME_STEP_MINUTES = 15;
 

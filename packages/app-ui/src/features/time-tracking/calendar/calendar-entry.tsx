@@ -19,9 +19,9 @@ import {
   formatTimeWithMinutes,
 } from "#lib/utils/date-time-format.ts";
 
-import { calendarEntryProps } from "./calendar-dom.ts";
-import { createCalendarEntrySurface } from "./calendar-entry-surface.ts";
-import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
+import { calendarEntryProps } from "./interaction/calendar-dom.ts";
+import { createCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
+import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 const entryGapPropertyName = "--calendar-entry-gap";
 

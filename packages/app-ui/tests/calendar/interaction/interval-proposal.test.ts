@@ -4,13 +4,13 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   getCalendarResizePieces,
   proposeCalendarInterval,
-} from "../../src/features/time-tracking/calendar/calendar-interval-proposal.ts";
+} from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
 import type {
   CalendarHit,
   CalendarProposalIntent,
-} from "../../src/features/time-tracking/calendar/calendar-interval-proposal.ts";
-import { createCalendarScale } from "../../src/features/time-tracking/calendar/calendar-time-scale.ts";
-import { startOfDayInZone } from "../../src/lib/utils/date-time.ts";
+} from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
+import { createCalendarScale } from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
+import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
 
 const utc = DateTime.makeUnsafe;
 

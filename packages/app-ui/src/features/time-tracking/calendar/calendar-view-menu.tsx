@@ -10,7 +10,7 @@ import {
 } from "@recount/ui/menu";
 
 import { calendarSelectionAtom } from "./calendar-state.ts";
-import type { CalendarView } from "./calendar-time-scale.ts";
+import type { CalendarView } from "./layout/calendar-time-scale.ts";
 
 export function CalendarViewMenu() {
   const [{ view }, setSelection] = useAtom(calendarSelectionAtom);

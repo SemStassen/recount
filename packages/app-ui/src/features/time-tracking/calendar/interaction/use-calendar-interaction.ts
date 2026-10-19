@@ -3,9 +3,11 @@ import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 
-import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
-import { useTimeEntryPreview } from "../time-entry-editor/use-time-entry-preview.ts";
-import type { TimeEntryPreview } from "../time-entry-interval.ts";
+import type { TimeEntryEditor } from "../../time-entry-editor/use-time-entry-editor.ts";
+import { useTimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
+import type { TimeEntryPreview } from "../../time-entry-interval.ts";
+import { calendarSelectionAtom, calendarScaleAtom } from "../calendar-state.ts";
+import { getCalendarDays } from "../layout/calendar-time-scale.ts";
 import { startCalendarGesture } from "./calendar-gesture.ts";
 import type {
   CalendarGesture,
@@ -18,8 +20,6 @@ import {
   readCalendarHit,
 } from "./calendar-hit-test.ts";
 import type { CalendarPointerTarget } from "./calendar-hit-test.ts";
-import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
-import { getCalendarDays } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
 /** The editor members the calendar uses: it reads the draft and opens, moves, or closes it, never saves. */
