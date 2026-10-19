@@ -79,13 +79,14 @@ function SignOutButton() {
       })
     );
 
-    if (Exit.isFailure(exit)) {
-      toastManager.add({ type: "error", title: "Couldn't sign out" });
-
-      return;
-    }
-
-    await navigate({ to: "/login", reloadDocument: true });
+    Exit.match(exit, {
+      onSuccess: () => {
+        void navigate({ to: "/login", reloadDocument: true });
+      },
+      onFailure: () => {
+        toastManager.add({ type: "error", title: "Couldn't sign out" });
+      },
+    });
   };
 
   return (
