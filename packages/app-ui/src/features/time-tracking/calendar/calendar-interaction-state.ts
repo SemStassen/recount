@@ -53,13 +53,6 @@ const interactionState = Atom.make<InteractionState>({
   status: "",
 }).pipe(Atom.keepAlive);
 
-const scopeOf = (selection: ReturnType<typeof readSelection>) =>
-  `${selection.focusedDay.epochMilliseconds}:${DateTime.zoneToString(selection.focusedDay.zone)}:${selection.view}`;
-
-function readSelection(registry: AtomRegistry.AtomRegistry) {
-  return registry.get(calendarSelectionAtom);
-}
-
 export const calendarProjectionsAtom = Atom.make((get) => {
   const selection = get(calendarSelectionAtom);
 
@@ -111,7 +104,7 @@ export interface CalendarInteractionSnapshot {
 export function createCalendarInteractionModel(reads: CalendarReads) {
   const view = Atom.make<CalendarInteractionSnapshot>((get) => {
     const selection = get(calendarSelectionAtom);
-    const scope = scopeOf(selection);
+    const scope = `${selection.focusedDay.epochMilliseconds}:${DateTime.zoneToString(selection.focusedDay.zone)}:${selection.view}`;
     const result = get(reads.entries);
     const timeEntries = result.pipe(AsyncResult.getOrElse(() => []));
     const state = get(interactionState);
@@ -273,7 +266,7 @@ function createCalendarInteraction(
       panel: {
         kind: "update",
         timeEntry: current.source,
-        zone: readSelection(registry).focusedDay.zone,
+        zone: registry.get(calendarSelectionAtom).focusedDay.zone,
         previewInterval: encodeTimeEntryInterval(current.proposal),
       },
     });
@@ -532,7 +525,7 @@ function createCalendarInteraction(
       return undefined;
     }
 
-    if (!current.hasHit || !hasCurrentSource(current)) {
+    if (!current.hasHit) {
       cancel("Drag cancelled; no change was sent.");
 
       return undefined;
@@ -556,7 +549,7 @@ function createCalendarInteraction(
           previewInterval: interval,
           day: DateTime.setZone(
             current.proposal.startedAt,
-            readSelection(registry).focusedDay.zone
+            registry.get(calendarSelectionAtom).focusedDay.zone
           ),
           initialValues: { ...interval, projectId: null, activityId: null },
         },

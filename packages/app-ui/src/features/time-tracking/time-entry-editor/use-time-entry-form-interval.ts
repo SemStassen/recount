@@ -6,30 +6,27 @@ interface IntervalForm {
   readonly state: { readonly values: TimeEntryEditorInterval };
   readonly setFieldValue: (
     field: "startedAt" | "stoppedAt",
-    value: number
+    value: number,
+    options?: { readonly dontRunListeners?: boolean }
   ) => void;
 }
 
 /** Apply calendar edits without echoing them back through form-change listeners. */
 export function useTimeEntryFormInterval(
   form: IntervalForm,
-  interval: TimeEntryEditorInterval | undefined,
-  onSyncingChange: (isSyncing: boolean) => void
+  interval: TimeEntryEditorInterval | undefined
 ) {
   const syncInterval = useEffectEvent((next: TimeEntryEditorInterval) => {
-    onSyncingChange(true);
+    if (form.state.values.startedAt !== next.startedAt) {
+      form.setFieldValue("startedAt", next.startedAt, {
+        dontRunListeners: true,
+      });
+    }
 
-    try {
-      if (form.state.values.startedAt !== next.startedAt) {
-        // The start field listener also updates its duration baseline.
-        form.setFieldValue("startedAt", next.startedAt);
-      }
-
-      if (form.state.values.stoppedAt !== next.stoppedAt) {
-        form.setFieldValue("stoppedAt", next.stoppedAt);
-      }
-    } finally {
-      onSyncingChange(false);
+    if (form.state.values.stoppedAt !== next.stoppedAt) {
+      form.setFieldValue("stoppedAt", next.stoppedAt, {
+        dontRunListeners: true,
+      });
     }
   });
 
