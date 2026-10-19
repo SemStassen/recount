@@ -43,7 +43,6 @@ export function UpdateTimeEntryForm({
   });
 
   const isWriteBlocked = useWorkspaceAtomValue(timeEntryWritePendingAtom);
-  const syncingInterval = useRef(false);
   const assignmentBaseline = useRef(timeEntry);
 
   const defaultValues: typeof timeEntryFieldsSchema.Encoded = {
@@ -58,12 +57,10 @@ export function UpdateTimeEntryForm({
     defaultValues,
     listeners: {
       onChange: ({ formApi }) => {
-        if (!syncingInterval.current) {
-          onIntervalChange?.({
-            startedAt: formApi.state.values.startedAt,
-            stoppedAt: formApi.state.values.stoppedAt,
-          });
-        }
+        onIntervalChange?.({
+          startedAt: formApi.state.values.startedAt,
+          stoppedAt: formApi.state.values.stoppedAt,
+        });
       },
     },
     validationLogic: revalidateLogic(),
@@ -107,30 +104,26 @@ export function UpdateTimeEntryForm({
       latest
     );
 
-    syncingInterval.current = true;
-
-    try {
-      if (form.state.values.projectId !== assignments.projectId) {
-        form.setFieldValue("projectId", assignments.projectId);
-      }
-
-      if (form.state.values.activityId !== assignments.activityId) {
-        form.setFieldValue("activityId", assignments.activityId);
-      }
-
-      assignmentBaseline.current = latest;
-    } finally {
-      syncingInterval.current = false;
+    if (form.state.values.projectId !== assignments.projectId) {
+      form.setFieldValue("projectId", assignments.projectId, {
+        dontRunListeners: true,
+      });
     }
+
+    if (form.state.values.activityId !== assignments.activityId) {
+      form.setFieldValue("activityId", assignments.activityId, {
+        dontRunListeners: true,
+      });
+    }
+
+    assignmentBaseline.current = latest;
   });
 
   useEffect(() => {
     refreshAssignments(timeEntry);
   }, [timeEntry]);
 
-  useTimeEntryFormInterval(form, interval, (isSyncing) => {
-    syncingInterval.current = isSyncing;
-  });
+  useTimeEntryFormInterval(form, interval);
 
   return (
     <Form

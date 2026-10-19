@@ -2,7 +2,6 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Duration, Exit, Schema } from "effect";
-import { useRef } from "react";
 
 import { createTimeEntryMutation } from "#atoms/time-tracking.ts";
 import { useAppForm } from "#components/app-form.tsx";
@@ -41,7 +40,6 @@ export function CreateTimeEntryForm({
   });
 
   const isWriteBlocked = useWorkspaceAtomValue(timeEntryWritePendingAtom);
-  const syncingInterval = useRef(false);
   const { start } = zonedDayBounds(day);
 
   const defaultValues: typeof timeEntryFieldsSchema.Encoded = initialValues ?? {
@@ -58,10 +56,6 @@ export function CreateTimeEntryForm({
     defaultValues,
     listeners: {
       onChange: ({ formApi }) => {
-        if (syncingInterval.current) {
-          return;
-        }
-
         onIntervalChange?.({
           startedAt: formApi.state.values.startedAt,
           stoppedAt: formApi.state.values.stoppedAt,
@@ -95,9 +89,7 @@ export function CreateTimeEntryForm({
     },
   });
 
-  useTimeEntryFormInterval(form, interval, (isSyncing) => {
-    syncingInterval.current = isSyncing;
-  });
+  useTimeEntryFormInterval(form, interval);
 
   return (
     <Form

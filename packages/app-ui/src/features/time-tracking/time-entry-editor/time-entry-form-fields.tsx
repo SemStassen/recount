@@ -3,9 +3,9 @@ import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { useStore } from "@tanstack/react-form";
 import { DateTime, Duration, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useRef } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -109,7 +109,10 @@ export const TimeEntryFormFields = withForm({
       AsyncResult.getOrElse(() => [])
     );
 
-    const previousStartedAtMillis = useRef(form.state.values.startedAt);
+    const durationMillis = useStore(
+      form.store,
+      (state) => state.values.stoppedAt - state.values.startedAt
+    );
 
     return (
       <div {...stylex.props(styles.root)}>
@@ -118,10 +121,6 @@ export const TimeEntryFormFields = withForm({
             name="startedAt"
             listeners={{
               onChange: ({ value }) => {
-                const durationMillis =
-                  form.state.values.stoppedAt - previousStartedAtMillis.current;
-
-                previousStartedAtMillis.current = value;
                 form.setFieldValue("stoppedAt", value + durationMillis);
               },
             }}

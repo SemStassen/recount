@@ -146,7 +146,10 @@ export function CalendarEntry({
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
         surface && stylex.defaultMarker(),
-        ...getPreviewStyles(isPreview, isInertPreview)
+        isPreview && [
+          styles.preview,
+          isInertPreview ? styles.inertPreview : styles.interactivePreview,
+        ]
       )}
     >
       <EntrySurface
@@ -166,14 +169,6 @@ export function CalendarEntry({
       />
     </button>
   );
-}
-
-function getPreviewStyles(isPreview: boolean, isInert: boolean) {
-  return [
-    isPreview && styles.preview,
-    isInert && styles.inertPreview,
-    isPreview && !isInert && styles.interactivePreview,
-  ];
 }
 
 interface CalendarSurfaceSize {
