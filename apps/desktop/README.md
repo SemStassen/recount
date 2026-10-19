@@ -164,8 +164,9 @@ The recorder generates a random token each time it starts Screenpipe, passes it 
 This does not protect every endpoint or keep the token exclusively in memory:
 
 - Screenpipe mirrors the supplied token into its SQLite secret store, normally in plaintext unless encryption is enabled.
-- The pinned server exempts `/frames/*` from authentication, alongside `/health` and other routes. Frame handlers can return captured screenshots without a token.
+- The fork still exempts `/health` and a few other routes from authentication. `/frames/*` and `/pipes/store/*` now require the token.
+- CORS accepts any origin that starts with `http://localhost`, including hosts such as `localhost.example.com`.
 
-Before distributing Recount, require authentication for sensitive frame endpoints in the pinned fork, audit the remaining exemptions, and verify access permissions on the recording directory.
+Before distributing Recount, audit the remaining exemptions and the CORS policy, and verify access permissions on the recording directory.
 
 These findings were checked against snapshot `96ef0e24147fc8895281f0ae3c549b480dbf605e`, based on the final approved MIT core revision `892199f742e46d0c5d9e8c06687b35ca7c2b6547`. Develop hardening independently in the local fork, following the [build guide](scripts/screenpipe/README.md). The [licensing constraint](../../AGENTS.md#screenpipe-licensing-constraint) governs imports of later official Screenpipe code.

@@ -610,9 +610,9 @@ pub struct RecordArgs {
     #[arg(long, default_value_t = false)]
     pub disable_keyboard_capture: bool,
 
-    /// Require authentication for remote API access. When enabled, non-localhost
-    /// requests must include Authorization: Bearer <SCREENPIPE_API_KEY>.
-    /// Localhost requests are always allowed.
+    /// Require authentication for API access. When enabled, every request,
+    /// including from localhost, must include Authorization: Bearer
+    /// <SCREENPIPE_API_KEY>; only a few routes such as /health are exempt.
     #[arg(long, default_value_t = true)]
     pub api_auth: bool,
 

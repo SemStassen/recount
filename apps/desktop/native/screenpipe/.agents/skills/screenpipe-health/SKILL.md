@@ -15,8 +15,8 @@ curl --fail --silent --show-error --max-time 5 \
   "$SCREENPIPE_BASE_URL/health" | jq '{status, frame_status, audio_status}'
 ```
 
-Distinguish persisted Capture Enabled intent, collector process liveness and capture readiness. Disabled capture intentionally makes history unavailable today. Recount's ordinary collector session disables audio, keyboard and clipboard capture; an inactive audio pipeline does not establish a regression.
+Distinguish persisted Capture Enabled intent, collector process liveness and capture readiness. History stays available while capture is disabled; the engine starts with capture stopped and serves history until the recorder enables capture. Recount's ordinary collector session disables audio, keyboard and clipboard capture; an inactive audio pipeline does not establish a regression.
 
-For native logs, use the sibling `screenpipe-logs` skill. For response fields, use the checked-in OpenAPI description and local Rust routes rather than newer upstream documentation. Check macOS permission state through the owning runtime or System Settings when relevant.
+For native logs, use the sibling `screenpipe-logs` skill. For response fields, use the local Rust routes rather than newer upstream documentation. Check macOS permission state through the owning runtime or System Settings when relevant.
 
 Keep diagnosis observational unless the user requests recovery or capture changes. Starting a second collector, enabling capture, changing permissions, or killing a running product is not a health probe. Never print credentials or raw recorded content merely to establish health.

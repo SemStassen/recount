@@ -50,7 +50,6 @@ async-trait = "0.1"
 moka = { version = "0.12", features = ["future"] }
 
 #opentelemetry
-sentry = { workspace = true }
 
 # Server
 axum = { version = "0.7.5", features = ["ws", "multipart"] }
@@ -149,11 +148,9 @@ tower = { version = "0.4", features = ["util"] }
 criterion = { workspace = true }
 
 [features]
-# redact-onnx-cpu is in defaults because screenpipe-engine.rs unconditionally
-# imports `screenpipe_redact::adapters::onnx` for the async PII worker. Without
-# it, `cargo {check,clippy,build} -p screenpipe-engine` (no --features) fails
-# to compile. Mac/Win release builds layer redact-onnx-{coreml,directml} on top.
-default = ["qwen3-asr", "parakeet", "redact-onnx-cpu"]
+# Recount runs visual capture only (`record --disable-audio`), so no ASR
+# engines or ONNX PII redactor are compiled by default. Opt in explicitly.
+default = []
 metal = ["screenpipe-audio/metal"]
 heap-prof = ["dhat"]
 cuda = ["screenpipe-audio/cuda"]
