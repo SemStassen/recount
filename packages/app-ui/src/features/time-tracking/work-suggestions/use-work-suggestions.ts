@@ -85,6 +85,7 @@ export function useWorkSuggestionActions() {
   return {
     isGenerating,
     isCancelling,
+    progress: generation.kind === "generating" ? generation.progress : null,
     canCancel: isGenerating || (isCancelling && generation.error !== null),
     error,
     canGenerate:
