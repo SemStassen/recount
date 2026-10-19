@@ -1,29 +1,21 @@
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
-import { useToastManager } from "@recount/ui/toast";
-import { revalidateLogic, useStore } from "@tanstack/react-form";
-import { DateTime, Duration, Exit, Schema } from "effect";
+import { revalidateLogic } from "@tanstack/react-form";
+import { DateTime, Duration, Schema } from "effect";
 import { useState } from "react";
 
-import {
-  createTimeEntryMutation,
-  deleteTimeEntryMutation,
-  updateTimeEntryMutation,
-} from "#atoms/time-tracking.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { zonedDayBounds } from "#lib/utils/date-time.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-export const timeEntryFieldsSchema = Schema.Struct({
-  startedAt: Schema.DateTimeUtcFromMillis,
-  stoppedAt: Schema.DateTimeUtcFromMillis,
-  projectId: CompletedTimeEntry.fields.projectId,
-  activityId: CompletedTimeEntry.fields.activityId,
-});
-
-export type TimeEntryFormValues = typeof timeEntryFieldsSchema.Encoded;
+import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import {
+  emptyTimeEntryFormValues,
+  timeEntryFieldsSchema,
+} from "./time-entry-form-schema.ts";
+import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
+import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
 
 export interface TimeEntryEditorSelection {
   readonly id: TimeEntryId;
@@ -32,50 +24,21 @@ export interface TimeEntryEditorSelection {
   readonly initialValues: TimeEntryFormValues;
 }
 
-export interface TimeEntryPreview {
-  readonly id: TimeEntryId;
-  readonly startedAt: DateTime.Utc;
-  readonly stoppedAt: DateTime.Utc;
-  readonly projectId: string | null;
-}
-
-export interface TimeEntryInterval {
-  readonly startedAt: DateTime.Utc;
-  readonly stoppedAt: DateTime.Utc;
-}
-
-export const emptyTimeEntryFormValues: TimeEntryFormValues = {
-  startedAt: 0,
-  stoppedAt: 0,
-  projectId: null,
-  activityId: null,
-};
-
 /** One page-local form owns every editable value; selection retains its opening baseline. */
 export function useTimeEntryEditor() {
   const [selection, setSelection] = useState<TimeEntryEditorSelection | null>(
     null
   );
 
-  // Each write RPC shares one mutation atom, so a second write would interrupt a pending one.
-  const [isWriting, setIsWriting] = useState(false);
-
-  const toast = useToastManager();
-
-  const createEntry = useWorkspaceAtomSet(createTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  const updateEntry = useWorkspaceAtomSet(updateTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  const deleteEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
-    mode: "promiseExit",
-  });
+  const writes = useTimeEntryWrites();
 
   function handleClose() {
     setSelection(null);
+  }
+
+  /** Closes the panel unless another item was opened while the write was in flight. */
+  function closeIfStillOpen(written: TimeEntryEditorSelection) {
+    setSelection((current) => (current === written ? null : current));
   }
 
   const form = useAppForm({
@@ -94,55 +57,30 @@ export function useTimeEntryEditor() {
         Schema.decodeEffect(timeEntryFieldsSchema)(value)
       );
 
-      const patch = selection.entry
-        ? changedValues(selection.entry, input)
-        : {};
+      if (!selection.entry) {
+        if (await writes.create(input)) {
+          closeIfStillOpen(selection);
+        }
 
-      if (selection.entry && Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const patch = changedValues(selection.entry, input);
+
+      if (Object.keys(patch).length === 0) {
         handleClose();
 
         return;
       }
 
-      setIsWriting(true);
-
-      const exit = await (
-        selection.entry
-          ? updateEntry({
-              payload: {
-                id: selection.id,
-                patch,
-              },
-            })
-          : createEntry({ payload: input })
-      ).finally(() => {
-        setIsWriting(false);
-      });
-
-      if (Exit.isSuccess(exit)) {
-        setSelection((current) => (current === selection ? null : current));
-      } else {
-        toast.add({ type: "error", title: "Couldn't save time entry" });
+      if (await writes.update(selection.id, patch)) {
+        closeIfStillOpen(selection);
       }
     },
   });
 
-  // Subscribe to primitives only, so unrelated form state does not re-render the calendar.
-  const startedAt = useStore(form.store, (state) => state.values.startedAt);
-  const stoppedAt = useStore(form.store, (state) => state.values.stoppedAt);
-  const projectId = useStore(form.store, (state) => state.values.projectId);
-
-  const preview: TimeEntryPreview | null = selection
-    ? {
-        id: selection.id,
-        startedAt: DateTime.makeUnsafe(startedAt),
-        stoppedAt: DateTime.makeUnsafe(stoppedAt),
-        projectId,
-      }
-    : null;
-
   function open(next: TimeEntryEditorSelection) {
-    if (isWriting) {
+    if (writes.isWriting) {
       return;
     }
 
@@ -150,22 +88,29 @@ export function useTimeEntryEditor() {
     setSelection(next);
   }
 
-  function handleCreate(
-    day: DateTime.Zoned,
-    initialValues?: TimeEntryFormValues
-  ) {
+  /** Opens a new entry for the first 15 minutes of `day`. */
+  function handleCreate(day: DateTime.Zoned) {
     const { start } = zonedDayBounds(day);
+
+    handleCreateFrom(day.zone, {
+      startedAt: start.epochMilliseconds,
+      stoppedAt: DateTime.addDuration(start, Duration.minutes(15))
+        .epochMilliseconds,
+      projectId: null,
+      activityId: null,
+    });
+  }
+
+  /** Opens a new entry seeded with values, such as a gesture's interval or a Work Suggestion. */
+  function handleCreateFrom(
+    zone: DateTime.TimeZone,
+    initialValues: TimeEntryFormValues
+  ) {
     open({
       id: TimeEntryId.make(generateUUID()),
       entry: null,
-      zone: day.zone,
-      initialValues: initialValues ?? {
-        startedAt: start.epochMilliseconds,
-        stoppedAt: DateTime.addDuration(start, Duration.minutes(15))
-          .epochMilliseconds,
-        projectId: null,
-        activityId: null,
-      },
+      zone,
+      initialValues,
     });
   }
 
@@ -202,31 +147,21 @@ export function useTimeEntryEditor() {
   }
 
   async function handleDelete() {
-    if (!selection?.entry || isWriting) {
+    if (!selection?.entry || writes.isWriting) {
       return;
     }
 
-    setIsWriting(true);
-
-    const exit = await deleteEntry({ payload: { id: selection.id } }).finally(
-      () => {
-        setIsWriting(false);
-      }
-    );
-
-    if (Exit.isSuccess(exit)) {
-      setSelection((current) => (current === selection ? null : current));
-    } else {
-      toast.add({ type: "error", title: "Couldn't delete time entry" });
+    if (await writes.remove(selection.id)) {
+      closeIfStillOpen(selection);
     }
   }
 
   return {
     form,
     selection,
-    preview,
-    isWriting,
+    isWriting: writes.isWriting,
     handleCreate,
+    handleCreateFrom,
     handleEdit,
     handleClose,
     handleIntervalChange,

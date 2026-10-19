@@ -8,10 +8,9 @@ import { AsyncResult } from "effect/reactivity";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
-import type {
-  TimeEntryEditor,
-  TimeEntryPreview,
-} from "../time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryPreview } from "../time-entry-interval.ts";
+import { calendarDayProps } from "./calendar-dom.ts";
 import { CalendarEntry } from "./calendar-entry.tsx";
 import { CalendarResizeHandles } from "./calendar-resize-handles.tsx";
 import { calendarScaleAtom } from "./calendar-state.ts";
@@ -59,10 +58,7 @@ export function CalendarTimeEntriesLane({
   );
 
   return (
-    <div
-      data-calendar-day={day.epochMilliseconds}
-      {...stylex.props(styles.root)}
-    >
+    <div {...calendarDayProps(day)} {...stylex.props(styles.root)}>
       {laneEntries
         .toSorted(
           (a, b) =>

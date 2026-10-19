@@ -1,13 +1,11 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { DateTime } from "effect";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 
-import type {
-  TimeEntryEditor,
-  TimeEntryPreview,
-} from "../time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
+import { useTimeEntryPreview } from "../time-entry-editor/use-time-entry-preview.ts";
+import type { TimeEntryPreview } from "../time-entry-interval.ts";
 import { startCalendarGesture } from "./calendar-gesture.ts";
 import type {
   CalendarGesture,
@@ -21,11 +19,13 @@ import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
+/** The editor members the calendar uses: it reads the draft and opens or moves it, never saves. */
 export type CalendarEditor = Pick<
   TimeEntryEditor,
-  | "preview"
+  | "form"
+  | "selection"
   | "isWriting"
-  | "handleCreate"
+  | "handleCreateFrom"
   | "handleEdit"
   | "handleIntervalChange"
 >;
@@ -41,6 +41,7 @@ export function useCalendarInteraction({
   editor,
 }: CalendarInteractionProps) {
   const registry = use(RegistryContext);
+  const draft = useTimeEntryPreview(editor);
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
   const days = getCalendarDays(focusedDay, view);
   const root = useRef<HTMLElement>(null);
@@ -71,15 +72,12 @@ export function useCalendarInteraction({
 
   function commit(next: CalendarGestureCommit) {
     if (next.kind === "create") {
-      editor.handleCreate(
-        DateTime.setZone(next.interval.startedAt, focusedDay.zone),
-        {
-          startedAt: next.interval.startedAt.epochMilliseconds,
-          stoppedAt: next.interval.stoppedAt.epochMilliseconds,
-          projectId: null,
-          activityId: null,
-        }
-      );
+      editor.handleCreateFrom(focusedDay.zone, {
+        startedAt: next.interval.startedAt.epochMilliseconds,
+        stoppedAt: next.interval.stoppedAt.epochMilliseconds,
+        projectId: null,
+        activityId: null,
+      });
     } else {
       editor.handleEdit(next.entry, focusedDay.zone, next.interval);
     }
@@ -114,7 +112,7 @@ export function useCalendarInteraction({
     if (
       target.entryId !== undefined &&
       !source &&
-      target.entryId !== editor.preview?.id
+      target.entryId !== draft?.id
     ) {
       return;
     }
@@ -126,7 +124,7 @@ export function useCalendarInteraction({
       firstHit,
       entryId: target.entryId,
       source,
-      draft: editor.preview,
+      draft,
       range: { start: first.scale.startUtc, end: last.scale.endUtc },
       hit,
       onActivate: () => {
@@ -150,11 +148,12 @@ export function useCalendarInteraction({
   }
 
   // The open draft and a gesture on another entry can be visible at the same time.
-  const previews = [editor.preview, gesturePreview].filter(
+  const previews = [draft, gesturePreview].filter(
     (preview): preview is TimeEntryPreview => preview !== null
   );
 
   return {
+    draft,
     previews,
     rootProps: { ref: root, onPointerDown, onClickCapture },
   };

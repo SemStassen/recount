@@ -17,7 +17,7 @@ import { workSuggestionsAtom } from "./work-suggestions-state.ts";
 export function WorkSuggestionsLane({
   onCreate,
 }: {
-  readonly onCreate: TimeEntryEditor["handleCreate"];
+  readonly onCreate: TimeEntryEditor["handleCreateFrom"];
 }) {
   const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
   const { generation, suggestions } = useAtomValue(workSuggestionsAtom);
@@ -67,7 +67,7 @@ export function WorkSuggestionsLane({
               zone={day.zone}
               disabled={isPending}
               onClick={() => {
-                onCreate(day, {
+                onCreate(day.zone, {
                   startedAt: entry.suggestion.start,
                   stoppedAt: entry.suggestion.end,
                   projectId: entry.suggestion.projectId,

@@ -66,7 +66,7 @@ export function CalendarTimeline({ editor }: CalendarTimelineProps) {
                 onEdit={editor.handleEdit}
               />
             ) : (
-              <WorkSuggestionsLane onCreate={editor.handleCreate} />
+              <WorkSuggestionsLane onCreate={editor.handleCreateFrom} />
             )}
             <CalendarNowIndicator day={day} />
           </CalendarLane>

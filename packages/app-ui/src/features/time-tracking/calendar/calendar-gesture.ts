@@ -5,7 +5,8 @@ import type { DateTime } from "effect";
 import type {
   TimeEntryInterval,
   TimeEntryPreview,
-} from "../time-entry-editor/use-time-entry-editor.ts";
+} from "../time-entry-interval.ts";
+import { findCalendarScroller } from "./calendar-dom.ts";
 import { proposeCalendarInterval } from "./calendar-interaction.ts";
 import type {
   CalendarInteractionHit,
@@ -181,8 +182,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
 
       autoscroll = startDragAutoscroll({
         startedAt: event.timeStamp,
-        scroller: () =>
-          options.root.querySelector<HTMLElement>("[data-calendar-scroll]"),
+        scroller: () => findCalendarScroller(options.root),
         point: () => point,
         canScroll: (position) => options.hit(position) !== null,
         onFrame: proposeAt,
