@@ -27,6 +27,12 @@ export interface RecordingEngineDiagnostic {
   readonly consecutiveFailures?: number;
 }
 
+/** The diagnostic fields of a failure; its cause stays out of the log. */
+export const failureDiagnostic = (failure: RecordingEngineFailure) => ({
+  reason: failure.reason,
+  exitCode: failure.exitCode,
+});
+
 // Lifecycle metadata only. Raw recording engine output can contain captured text and credentials.
 // Keep at most two 128 KiB files, including across recorder launches.
 export class RecordingEngineDiagnostics extends Context.Service<

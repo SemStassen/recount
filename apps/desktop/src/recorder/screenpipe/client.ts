@@ -3,7 +3,12 @@ import type {
   RecordedActivitySummary,
 } from "@recount/app-ui/host";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
-import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
+import {
+  HttpBody,
+  HttpClient,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 
 import type {
   RecordedActivityEvidence,
@@ -20,201 +25,193 @@ import {
   evidenceLimits,
 } from "./recorded-activity-evidence.ts";
 
-const screenpipeCaptureStatus = Schema.Struct({ enabled: Schema.Boolean });
+const ScreenpipeCaptureStatus = Schema.Struct({ enabled: Schema.Boolean });
 
-const screenpipeHealth = Schema.Struct({
+const ScreenpipeHealth = Schema.Struct({
   frame_status: Schema.String,
   vision_db_write_stalled: Schema.Boolean,
 });
+
+export type ScreenpipeHealth = typeof ScreenpipeHealth.Type;
 
 interface ScreenpipeClientShape {
   readonly setCaptureEnabled: (
     isEnabled: boolean,
     shouldRequestPermissions?: boolean
   ) => Effect.Effect<void, ScreenpipeError>;
+  /** The capture status route is served by the history server, so it doubles as its readiness probe. */
   readonly checkHistoryReady: Effect.Effect<void, ScreenpipeError>;
   readonly checkCaptureReady: Effect.Effect<void, ScreenpipeError>;
+  readonly getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>;
   readonly getRecordedActivityEvidence: (
     query: RecordedActivityEvidenceQuery
   ) => Effect.Effect<
     RecordedActivityEvidence,
     ScreenpipeError | RecordedActivityEvidenceError
   >;
-  readonly getHealth: Effect.Effect<
-    typeof screenpipeHealth.Type,
-    ScreenpipeError
-  >;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
   ) => Effect.Effect<RecordedActivitySummary, ScreenpipeError>;
 }
 
+interface ScreenpipeClientOptions {
+  readonly baseUrl: URL;
+  readonly apiKey: string;
+}
+
+/** Authenticated HTTP access to one running recording engine. Responses enter as `unknown` and are decoded here. */
 export class ScreenpipeClient extends Context.Service<
   ScreenpipeClient,
   ScreenpipeClientShape
 >()("@recount/desktop/ScreenpipeClient") {
-  static readonly layer = (clientOptions: {
-    readonly baseUrl: URL;
-    readonly apiKey: string;
-  }) =>
+  static readonly layer = (options: ScreenpipeClientOptions) =>
     Layer.effect(
       ScreenpipeClient,
       Effect.gen(function* () {
-        const httpClient = yield* HttpClient.HttpClient;
+        const httpClient = (yield* HttpClient.HttpClient).pipe(
+          HttpClient.mapRequest((request) =>
+            request.pipe(
+              HttpClientRequest.prependUrl(options.baseUrl.href),
+              HttpClientRequest.bearerToken(options.apiKey)
+            )
+          )
+        );
 
         const getHealth = Effect.gen(function* () {
-          const response = yield* httpClient.get(
-            new URL("/health", clientOptions.baseUrl),
-            {
-              headers: {
-                Authorization: `Bearer ${clientOptions.apiKey}`,
-              },
-            }
-          );
+          const response = yield* httpClient.get("/health");
 
           // A degraded recording engine returns a structured health body with HTTP 503.
           if (response.status !== 200 && response.status !== 503) {
             return yield* new ScreenpipeError({
-              cause: "Health endpoint rejected the request",
+              cause: `Health endpoint responded with HTTP ${response.status}`,
             });
           }
 
-          return yield* Schema.decodeUnknownEffect(screenpipeHealth)(
+          return yield* Schema.decodeUnknownEffect(ScreenpipeHealth)(
+            yield* response.json
+          );
+        }).pipe(
+          Effect.mapError((cause) =>
+            cause instanceof ScreenpipeError
+              ? cause
+              : new ScreenpipeError({ cause })
+          )
+        );
+
+        const checkHistoryReady = Effect.gen(function* () {
+          const response = yield* httpClient
+            .get("/capture")
+            .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+
+          yield* Schema.decodeUnknownEffect(ScreenpipeCaptureStatus)(
             yield* response.json
           );
         }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause })));
 
-        return ScreenpipeClient.of({
-          checkHistoryReady: Effect.gen(function* () {
-            const response = yield* httpClient.get(
-              new URL("/capture", clientOptions.baseUrl),
-              { headers: { Authorization: `Bearer ${clientOptions.apiKey}` } }
-            );
-
-            yield* HttpClientResponse.filterStatusOk(response);
-            yield* Schema.decodeUnknownEffect(screenpipeCaptureStatus)(
-              yield* response.json
-            );
-          }).pipe(
-            Effect.mapError(
-              () =>
-                new ScreenpipeError({ cause: "History service is unavailable" })
-            )
-          ),
-          setCaptureEnabled: (isEnabled, shouldRequestPermissions = false) =>
-            Effect.gen(function* () {
-              const response = yield* httpClient.post(
-                new URL("/capture", clientOptions.baseUrl),
-                {
-                  headers: { Authorization: `Bearer ${clientOptions.apiKey}` },
-                  body: HttpBody.jsonUnsafe({
-                    enabled: isEnabled,
-                    request_permissions: isEnabled && shouldRequestPermissions,
-                  }),
-                }
-              );
-
-              yield* HttpClientResponse.filterStatusOk(response);
-
-              const result = yield* Schema.decodeUnknownEffect(
-                screenpipeCaptureStatus
-              )(yield* response.json);
-
-              if (result.enabled !== isEnabled) {
-                return yield* new ScreenpipeError({
-                  cause: "Capture transition was not acknowledged",
-                });
-              }
-
-              return yield* Effect.void;
-            }).pipe(
-              Effect.timeout("15 seconds"),
-              Effect.mapError(
-                () =>
-                  new ScreenpipeError({ cause: "Capture transition failed" })
-              )
-            ),
-          getRecordedActivityEvidence: (query) =>
-            readRecordedActivityEvidence(query, (offset) =>
-              Effect.gen(function* () {
-                const start = yield* Effect.try(() =>
-                  DateTime.makeUnsafe(query.start)
-                );
-
-                const end = yield* Effect.try(() =>
-                  DateTime.makeUnsafe(query.end)
-                );
-
-                const urlParams = {
-                  content_type: "ocr",
-                  start_time: DateTime.formatIso(start),
-                  end_time: DateTime.formatIso(end),
-                  include_cloud: false,
-                  include_frames: false,
-                  limit: evidenceLimits.pageSize,
-                  offset,
-                };
-
-                const response = yield* httpClient
-                  .get(new URL("/search", clientOptions.baseUrl), {
-                    urlParams,
-                    headers: {
-                      Authorization: `Bearer ${clientOptions.apiKey}`,
-                    },
+        const checkCaptureReady = getHealth.pipe(
+          Effect.flatMap((health) =>
+            health.frame_status === "ok"
+              ? Effect.void
+              : Effect.fail(
+                  new ScreenpipeError({
+                    cause: `Visual capture is not ready (${health.frame_status})`,
                   })
-                  .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
-
-                return yield* response.json;
-              }).pipe(
-                Effect.mapError(
-                  () =>
-                    new ScreenpipeError({
-                      cause: "Local evidence request failed",
-                    })
                 )
-              )
-            ),
-          getHealth,
-          checkCaptureReady: getHealth.pipe(
-            Effect.flatMap((health) =>
-              health.frame_status === "ok"
-                ? Effect.void
-                : Effect.fail(
-                    new ScreenpipeError({
-                      cause: `Visual capture is not ready (${health.frame_status})`,
-                    })
-                  )
+          )
+        );
+
+        const setCaptureEnabled = (
+          isEnabled: boolean,
+          shouldRequestPermissions = false
+        ) =>
+          Effect.gen(function* () {
+            const response = yield* httpClient
+              .post("/capture", {
+                body: HttpBody.jsonUnsafe({
+                  enabled: isEnabled,
+                  request_permissions: isEnabled && shouldRequestPermissions,
+                }),
+              })
+              .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+
+            const status = yield* Schema.decodeUnknownEffect(
+              ScreenpipeCaptureStatus
+            )(yield* response.json);
+
+            if (status.enabled !== isEnabled) {
+              return yield* new ScreenpipeError({
+                cause: "Capture transition was not acknowledged",
+              });
+            }
+
+            return yield* Effect.void;
+          }).pipe(
+            Effect.timeout("15 seconds"),
+            Effect.mapError((cause) =>
+              cause instanceof ScreenpipeError
+                ? cause
+                : new ScreenpipeError({ cause })
             )
-          ),
+          );
 
-          getRecordedActivitySummary: (query) =>
+        const getRecordedActivityEvidence = (
+          query: RecordedActivityEvidenceQuery
+        ) =>
+          readRecordedActivityEvidence(query, (offset) =>
             Effect.gen(function* () {
-              const urlParams = {
-                start_time: DateTime.formatIso(query.start),
-                end_time: DateTime.formatIso(query.end),
-                include_guidance: false,
-                include_memories: false,
-                include_recording: false,
-                include_snippets: false,
-              };
-
               const response = yield* httpClient
-                .get(new URL("/activity-summary", clientOptions.baseUrl), {
-                  urlParams,
-                  headers: {
-                    Authorization: `Bearer ${clientOptions.apiKey}`,
+                .get("/search", {
+                  urlParams: {
+                    content_type: "ocr",
+                    start_time: DateTime.formatIso(
+                      DateTime.makeUnsafe(query.start)
+                    ),
+                    end_time: DateTime.formatIso(
+                      DateTime.makeUnsafe(query.end)
+                    ),
+                    include_cloud: false,
+                    include_frames: false,
+                    limit: evidenceLimits.pageSize,
+                    offset,
                   },
                 })
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-              const result = yield* response.json;
+              return yield* response.json;
+            }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause })))
+          );
 
-              const summary = yield* Schema.decodeUnknownEffect(
-                ScreenpipeActivitySummary
-              )(result);
+        const getRecordedActivitySummary = (
+          query: RecordedActivitySummaryQuery
+        ) =>
+          Effect.gen(function* () {
+            const response = yield* httpClient
+              .get("/activity-summary", {
+                urlParams: {
+                  start_time: DateTime.formatIso(query.start),
+                  end_time: DateTime.formatIso(query.end),
+                  include_guidance: false,
+                  include_memories: false,
+                  include_recording: false,
+                  include_snippets: false,
+                },
+              })
+              .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-              return toRecordedActivitySummary(summary);
-            }).pipe(Effect.mapError((e) => new ScreenpipeError({ cause: e }))),
+            const summary = yield* Schema.decodeUnknownEffect(
+              ScreenpipeActivitySummary
+            )(yield* response.json);
+
+            return toRecordedActivitySummary(summary);
+          }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause })));
+
+        return ScreenpipeClient.of({
+          setCaptureEnabled,
+          checkHistoryReady,
+          checkCaptureReady,
+          getHealth,
+          getRecordedActivityEvidence,
+          getRecordedActivitySummary,
         });
       })
     );

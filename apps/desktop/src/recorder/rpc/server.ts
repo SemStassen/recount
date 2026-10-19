@@ -20,7 +20,7 @@ import {
 const recorderHost = "127.0.0.1";
 
 /** Owns authenticated loopback RPC and its discovery file for the recorder lifetime. */
-export const RecorderServerLayer = (dataDirectory: string) =>
+export const recorderServerLayer = (dataDirectory: string) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
