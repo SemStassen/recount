@@ -2,15 +2,10 @@ import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import type { EffectActor } from "@xstate/effect";
+import { useSelector } from "@xstate/react";
 import { Cause, Exit, ManagedRuntime } from "effect";
 import type { Layer, DateTime } from "effect";
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { initialTransition } from "xstate";
 
 import { timeEntryEditorLayer } from "./composition.ts";
@@ -80,28 +75,9 @@ export function useTimeEntryEditor(
     };
   }, [operations]);
 
-  const subscribe = useCallback(
-    (notify: () => void) => {
-      const subscription = actor?.subscribe({
-        next: notify,
-        error: notify,
-        complete: notify,
-      });
-
-      return () => subscription?.unsubscribe();
-    },
-    [actor]
-  );
-
-  const getSnapshot = useCallback(
-    () => actor?.getSnapshot() ?? initialSnapshot,
-    [actor]
-  );
-
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    () => initialSnapshot
+  const snapshot = useSelector(
+    actor ?? undefined,
+    (current) => current ?? initialSnapshot
   );
 
   if (failure) {
