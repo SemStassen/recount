@@ -35,9 +35,9 @@ const searchPage = Schema.Struct({
 });
 
 export const evidenceLimits = {
-  pageSize: 500,
-  records: 100_000,
-  bytes: 50_000_000,
+  pageSize: 10_000,
+  // Provisional serialized-evidence budget per pass; it does not cap peak RAM.
+  bytes: 250_000_000,
 };
 
 /** Offset pagination has no snapshot token. Two identical complete reads or no result. */
@@ -61,6 +61,7 @@ export const readRecordedActivityEvidence = (
       let expected: number | undefined;
       let offset = 0;
       let bytes = 0;
+      const encoder = new TextEncoder();
 
       while (true) {
         const page = yield* Schema.decodeUnknownEffect(searchPage)(
@@ -82,12 +83,6 @@ export const readRecordedActivityEvidence = (
         }
 
         expected = page.pagination.total;
-
-        if (expected > evidenceLimits.records) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "limitExceeded",
-          });
-        }
 
         if (
           page.data.length > evidenceLimits.pageSize ||
@@ -125,7 +120,7 @@ export const readRecordedActivityEvidence = (
             });
           }
 
-          bytes += new TextEncoder().encode(JSON.stringify(observation)).length;
+          bytes += encoder.encode(JSON.stringify(observation)).length;
 
           if (bytes > evidenceLimits.bytes) {
             return yield* new RecordedActivityEvidenceError({

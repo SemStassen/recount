@@ -90,6 +90,9 @@ pub(crate) struct SearchQuery {
     frame_name: Option<String>,
     #[serde(default, deserialize_with = "deserialize_flexible_bool")]
     include_frames: bool,
+    /// Skip the response cache so repeated reads observe current data.
+    #[serde(default, deserialize_with = "deserialize_flexible_bool")]
+    no_cache: bool,
     #[serde(default)]
     min_length: Option<usize>,
     #[serde(default)]
@@ -406,7 +409,7 @@ pub(crate) async fn search(
 
     // Check cache first (only for queries without frame extraction)
     let cache_key = compute_search_cache_key(&query);
-    if !query.include_frames {
+    if !query.include_frames && !query.no_cache {
         if let Some(cached) = state.search_cache.get(&cache_key).await {
             debug!("search cache hit for key {}", cache_key);
             return Ok(JsonResponse((*cached).clone()));
@@ -686,7 +689,7 @@ pub(crate) async fn search(
     };
 
     // Cache the result (only for queries without frame extraction)
-    if !query.include_frames {
+    if !query.include_frames && !query.no_cache {
         state
             .search_cache
             .insert(cache_key, Arc::new(response.clone()))
@@ -889,6 +892,7 @@ mod tests {
             window_name: None,
             frame_name: None,
             include_frames: false,
+            no_cache: false,
             min_length: None,
             max_length: None,
             speaker_ids: None,
@@ -917,6 +921,7 @@ mod tests {
             window_name: None,
             frame_name: None,
             include_frames: false,
+            no_cache: false,
             min_length: None,
             max_length: None,
             speaker_ids: None,
@@ -953,6 +958,7 @@ mod tests {
             window_name: None,
             frame_name: None,
             include_frames: false,
+            no_cache: false,
             min_length: None,
             max_length: None,
             speaker_ids: None,
@@ -981,6 +987,7 @@ mod tests {
             window_name: None,
             frame_name: None,
             include_frames: false,
+            no_cache: false,
             min_length: None,
             max_length: None,
             speaker_ids: None,
@@ -1024,6 +1031,7 @@ mod tests {
             window_name: None,
             frame_name: None,
             include_frames: false,
+            no_cache: false,
             min_length: None,
             max_length: None,
             speaker_ids: None,

@@ -171,6 +171,8 @@ export class ScreenpipeClient extends Context.Service<
                     ),
                     include_cloud: false,
                     include_frames: false,
+                    // Read the database, not a response cached by an earlier run.
+                    no_cache: true,
                     limit: evidenceLimits.pageSize,
                     offset,
                   },
@@ -178,7 +180,11 @@ export class ScreenpipeClient extends Context.Service<
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
               return yield* response.json;
-            }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause })))
+            }).pipe(
+              // Bound each page so a stuck request fails instead of hanging the run.
+              Effect.timeout("60 seconds"),
+              Effect.mapError((cause) => new ScreenpipeError({ cause }))
+            )
           );
 
         const getRecordedActivitySummary = (
