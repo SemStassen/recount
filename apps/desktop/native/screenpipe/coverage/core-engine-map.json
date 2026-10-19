@@ -127,6 +127,7 @@
       "label": "Engine capture, frame linking, HD, and timeline cache",
       "crate": "screenpipe-engine",
       "files": [
+        "src/accessibility_capture.rs",
         "src/event_driven_capture.rs",
         "src/focus_aware_controller.rs",
         "src/frame_linker.rs",
@@ -236,8 +237,7 @@
         "src/privacy_filter.rs",
         "src/sync_api.rs",
         "src/sync_provider.rs",
-        "src/ui_recorder.rs",
-        "src/workflow_classifier.rs"
+        "src/ui_recorder.rs"
       ],
       "platforms": ["windows", "macos", "linux"],
       "layers": ["meeting", "privacy", "ui-events", "pipes", "sync"],

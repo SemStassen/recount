@@ -8,11 +8,12 @@ import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";
 import { RecordingEngineDiagnostics } from "./recording-engine-diagnostics.ts";
 import { RecorderRpcHandlersLayer } from "./rpc/handlers.ts";
-import { RecorderServerLayer } from "./rpc/server.ts";
+import { recorderServerLayer } from "./rpc/server.ts";
 import {
   checkScreenCaptureAccess,
   requestScreenCaptureAccess,
 } from "./screen-capture-access.ts";
+import { screenpipeExecutablePath } from "./screenpipe/process.ts";
 import { recordingEngineScreenpipeLayer } from "./screenpipe/session.ts";
 import { RecorderTrayLayer } from "./tray.ts";
 
@@ -21,17 +22,12 @@ export const RecorderLayer = Layer.unwrap(
     const path = yield* Path.Path;
     const dataDirectory = yield* recorderDataDirectory(app.getPath("appData"));
 
+    const resourcesDirectory = app.isPackaged
+      ? process.resourcesPath
+      : path.join(app.getAppPath(), "resources");
+
     const executablePath = yield* Config.String("SCREENPIPE_EXECUTABLE").pipe(
-      Config.withDefault(
-        path.join(
-          app.isPackaged
-            ? process.resourcesPath
-            : path.join(app.getAppPath(), "resources"),
-          "screenpipe",
-          process.platform,
-          process.platform === "win32" ? "screenpipe.exe" : "screenpipe"
-        )
-      )
+      Config.withDefault(screenpipeExecutablePath(path, resourcesDirectory))
     );
 
     const storage = RecorderPreferenceStore.layer(dataDirectory);
@@ -45,7 +41,7 @@ export const RecorderLayer = Layer.unwrap(
             dataDirectory: path.join(dataDirectory, "screenpipe"),
             searchPath:
               app.isPackaged && process.platform === "darwin"
-                ? `${path.join(process.resourcesPath, "screenpipe/darwin")}:/usr/bin:/bin:/usr/sbin:/sbin`
+                ? `${path.join(resourcesDirectory, "screenpipe/darwin")}:/usr/bin:/bin:/usr/sbin:/sbin`
                 : undefined,
           },
           (access) =>
@@ -56,7 +52,7 @@ export const RecorderLayer = Layer.unwrap(
       )
     );
 
-    const server = RecorderServerLayer(dataDirectory).pipe(
+    const server = recorderServerLayer(dataDirectory).pipe(
       Layer.provide(RecorderRpcHandlersLayer)
     );
 

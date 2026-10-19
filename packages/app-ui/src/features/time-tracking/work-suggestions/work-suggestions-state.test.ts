@@ -156,6 +156,7 @@ describe("in-memory Work Suggestions", () => {
       expect(registry.get(workSuggestionsAtom).generation).toStrictEqual({
         kind: "generating",
         runId: nextRunId,
+        progress: null,
       });
       host.complete(nextRunId);
       await replacement;
@@ -270,7 +271,7 @@ describe("in-memory Work Suggestions", () => {
       host.complete(firstRunId);
       await firstPending;
       expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-        generation: { kind: "generating", runId: nextRunId },
+        generation: { kind: "generating", runId: nextRunId, progress: null },
         suggestions: [],
       });
 

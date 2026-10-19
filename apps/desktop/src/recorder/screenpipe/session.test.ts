@@ -76,7 +76,6 @@ const makeSessionHarness = (
           "--data-dir",
           dataDirectory,
           "--disable-audio",
-          "--disable-telemetry",
           "--disable-keyboard-capture",
           "--disable-clipboard-capture",
           "--auto-destruct-pid",
