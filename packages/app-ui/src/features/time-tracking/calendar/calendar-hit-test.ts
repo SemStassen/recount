@@ -6,7 +6,7 @@ import type {
   CalendarInteractionMode,
 } from "./calendar-interaction.ts";
 import type { createCalendarScale } from "./calendar-time-scale.ts";
-import type { DragPoint } from "./drag/autoscroll.ts";
+import type { DragPoint } from "./drag/drag-point.ts";
 
 function readAction(action = ""): CalendarInteractionMode | null {
   switch (action) {
@@ -53,19 +53,23 @@ export function readCalendarHit(
     readonly day: DateTime.Zoned;
     readonly scale: ReturnType<typeof createCalendarScale>;
   }>,
-  { clientX, clientY }: DragPoint
+  point: DragPoint
 ): CalendarInteractionHit | null {
+  const { clientX } = point;
   const scroller = root?.querySelector<HTMLElement>("[data-calendar-scroll]");
 
   if (!root || !scroller) {
     return null;
   }
 
+  // Past the scroller's top or bottom edge, hit its visible boundary so autoscroll keeps
+  // running; only leaving the lanes horizontally makes a position invalid.
   const viewport = scroller.getBoundingClientRect();
 
-  if (clientY < viewport.top || clientY > viewport.bottom) {
-    return null;
-  }
+  const clientY = Math.max(
+    viewport.top,
+    Math.min(viewport.bottom, point.clientY)
+  );
 
   for (const element of root.querySelectorAll<HTMLElement>(
     "[data-calendar-day]"

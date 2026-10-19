@@ -13,7 +13,11 @@ interface CalendarResizeHandlesProps {
   readonly onClick?: (() => void) | undefined;
 }
 
-/** Siblings of the entry button: no nested controls or artificial continuation endpoints. */
+/**
+ * Siblings of the entry button: no nested controls or artificial continuation endpoints.
+ * Resizing is pointer-only, so handles stay out of the tab order and accessibility tree;
+ * the entry button remains the keyboard and screen-reader target.
+ */
 export function CalendarResizeHandles({
   id,
   interval,
@@ -40,10 +44,10 @@ export function CalendarResizeHandles({
       <button
         key={endpoint}
         type="button"
-        tabIndex={onClick ? undefined : -1}
+        tabIndex={-1}
+        aria-hidden={true}
         data-calendar-entry={id}
         data-calendar-action={endpoint}
-        aria-label={`Change time entry ${endpoint === "start" ? "start" : "end"} time`}
         title={`Drag to change ${endpoint === "start" ? "start" : "end"} time; click to edit`}
         onClick={onClick}
         {...stylex.props(

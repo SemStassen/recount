@@ -111,13 +111,7 @@ interface HarnessProps {
 function Harness({ entries, onRender }: HarnessProps) {
   const editor = useTimeEntryEditor();
 
-  const interaction = useCalendarInteraction({
-    timeEntries: entries,
-    preview: editor.preview,
-    onCreate: editor.handleCreate,
-    onEdit: editor.handleEdit,
-    onIntervalChange: editor.handleIntervalChange,
-  });
+  const interaction = useCalendarInteraction({ timeEntries: entries, editor });
 
   useLayoutEffect(() => {
     onRender(editor);
@@ -348,7 +342,7 @@ describe("form-owned calendar editing", () => {
     expect(mutations.create).not.toHaveBeenCalled();
   });
 
-  it("restores the existing draft when a new empty-space selection is cancelled", () => {
+  it("previews an empty-space selection beside the open draft and leaves it untouched on cancellation", () => {
     const c = setup();
     act(() => {
       c.editor.handleEdit(entry, zone);
@@ -362,7 +356,7 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
     expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z")
+      encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
     );
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));

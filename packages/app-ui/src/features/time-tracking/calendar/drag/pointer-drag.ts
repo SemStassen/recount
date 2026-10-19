@@ -1,8 +1,8 @@
-export interface DragPointerEvent extends Event {
+import type { DragPoint } from "./drag-point.ts";
+
+export interface DragPointerEvent extends Event, DragPoint {
   readonly pointerId: number;
   readonly buttons: number;
-  readonly clientX: number;
-  readonly clientY: number;
 }
 
 interface PointerDragOptions {

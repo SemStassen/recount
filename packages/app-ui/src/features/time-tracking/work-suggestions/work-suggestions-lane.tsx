@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { projectsByIdAtom } from "#atoms/projects.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
 import {
@@ -24,7 +24,7 @@ export function WorkSuggestionsLane({
   const isPending =
     generation.kind === "generating" || generation.kind === "cancelling";
 
-  const projectsById = useWorkspaceAtomSuspense(projectsByIdAtom);
+  const projectsById = useWorkspaceAtomValue(projectsByIdAtom);
 
   const scale = useAtomValue(calendarScaleAtom(day));
 

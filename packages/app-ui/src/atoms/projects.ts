@@ -49,14 +49,16 @@ export const getProjectQuery = workspaceQuery("v1/project/get", {
   schema: ProjectView,
 });
 
-/** One read-only project index per Workspace, shared by catalog consumers. */
+/**
+ * One read-only project index per Workspace, shared by catalog consumers.
+ * Projects only label entries, so the index stays empty while the catalog loads or fails.
+ */
 export const projectsByIdAtom = Atom.family((workspaceId: WorkspaceId) =>
-  Atom.make((get) =>
-    get(listProjectsQuery(workspaceId)).pipe(
-      AsyncResult.map(
-        (projects): ReadonlyMap<string, ProjectView> =>
-          new Map(projects.map((project) => [project.id, project]))
-      )
-    )
-  )
+  Atom.make((get): ReadonlyMap<string, ProjectView> => {
+    const projects = get(listProjectsQuery(workspaceId)).pipe(
+      AsyncResult.getOrElse(() => [])
+    );
+
+    return new Map(projects.map((project) => [project.id, project]));
+  })
 );

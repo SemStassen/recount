@@ -48,12 +48,7 @@ export function TimeTrackingPage() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <div {...stylex.props(styles.content)}>
-        <CalendarTimeline
-          preview={editor.preview}
-          onCreate={editor.handleCreate}
-          onEdit={editor.handleEdit}
-          onIntervalChange={editor.handleIntervalChange}
-        />
+        <CalendarTimeline editor={editor} />
         <TimeEntryPanel
           form={editor.form}
           selection={editor.selection}
