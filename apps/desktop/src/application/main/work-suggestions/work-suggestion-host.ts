@@ -44,18 +44,9 @@ export class WorkSuggestionHost extends Context.Service<
                 total: 0,
               };
 
-              const operation = generation
-                .generate(request, (value) => {
-                  progress = value;
-                })
-                .pipe(
-                  Effect.timeout("5 minutes"),
-                  Effect.mapError((error) =>
-                    error instanceof WorkSuggestionError
-                      ? error
-                      : new WorkSuggestionError({ reason: "failed" })
-                  )
-                );
+              const operation = generation.generate(request, (value) => {
+                progress = value;
+              });
 
               const settled = yield* Deferred.make<boolean>();
 
