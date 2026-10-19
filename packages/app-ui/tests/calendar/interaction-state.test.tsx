@@ -3,7 +3,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
-import { DateTime, Exit } from "effect";
+import { DateTime, Deferred, Effect, Exit } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -77,9 +77,9 @@ vi.mock("@recount/ui/toast", () => ({
 }));
 
 vi.mock("#runtime/runtime.ts", async () => {
-  const { Effect } = await import("effect");
+  const effect = await import("effect");
 
-  return { appRuntime: { runPromise: Effect.runPromise } };
+  return { appRuntime: { runPromise: effect.Effect.runPromise } };
 });
 
 const utc = DateTime.makeUnsafe;
@@ -215,6 +215,20 @@ function setup() {
     });
   }
 
+  function click(selector: string) {
+    const target = container.querySelector(selector);
+
+    if (!target) {
+      throw new Error("Calendar click target is missing");
+    }
+
+    act(() => {
+      target.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, detail: 1 })
+      );
+    });
+  }
+
   disposals.push(() => {
     act(() => {
       root.unmount();
@@ -239,6 +253,7 @@ function setup() {
       return rendered.draft;
     },
     pointer,
+    click,
     registry,
     render,
   };
@@ -443,9 +458,9 @@ describe("form-owned calendar editing", () => {
   it("previews button and suggestion creation through the same form, and replaces unsaved values", () => {
     const c = setup();
     act(() => {
-      c.editor.handleCreate(day);
+      c.editor.handleCreate(day, []);
     });
-    expect(c.draft?.startedAt.epochMilliseconds).toBe(day.epochMilliseconds);
+    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T09:00:00Z"));
     act(() => {
       c.editor.handleCreateFrom(zone, {
         ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
@@ -469,5 +484,59 @@ describe("form-owned calendar editing", () => {
       c.editor.handleClose();
     });
     expect(c.draft).toBeNull();
+  });
+
+  it("closes the panel on a background click but not on an entry click", () => {
+    const c = setup();
+    act(() => {
+      c.editor.handleEdit(entry, zone);
+    });
+    c.click("button");
+    expect(c.editor.selection?.id).toBe(entry.id);
+    c.click("[data-calendar-day]");
+    expect(c.editor.selection).toBeNull();
+  });
+
+  it("ignores gestures, opening, and deleting while a save is in flight", async () => {
+    const c = setup();
+
+    const saveGate = Deferred.makeUnsafe<boolean>();
+    mutations.update.mockImplementation(async () => {
+      await Effect.runPromise(Deferred.await(saveGate));
+
+      return Exit.succeed(entry);
+    });
+    act(() => {
+      c.editor.handleEdit(entry, zone);
+    });
+    act(() => {
+      c.editor.handleIntervalChange(
+        interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
+      );
+    });
+    let save: Promise<void> = Promise.resolve();
+    await act(async () => {
+      save = c.editor.form.handleSubmit();
+      await Promise.resolve();
+    });
+    expect(c.editor.isWriting).toBe(true);
+    c.pointer("pointerdown", 61, 50, true);
+    c.pointer("pointermove", 120);
+    c.pointer("pointerup", 120);
+    act(() => {
+      c.editor.handleCreate(day, []);
+    });
+    await act(async () => {
+      await c.editor.handleDelete();
+    });
+    expect(c.editor.selection?.id).toBe(entry.id);
+    expect(mutations.create).not.toHaveBeenCalled();
+    expect(mutations.delete).not.toHaveBeenCalled();
+    await act(async () => {
+      Effect.runSync(Deferred.succeed(saveGate, true));
+      await save;
+    });
+    expect(mutations.update).toHaveBeenCalledOnce();
+    expect(c.editor.selection).toBeNull();
   });
 });

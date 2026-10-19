@@ -12,6 +12,8 @@ import type { CalendarHit } from "./calendar-interval-proposal.ts";
 import type { createCalendarScale } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
+const INTERACTIVE_SELECTOR = "button, a, input, select, textarea";
+
 /** What a press landed on inside a recorded lane. */
 export type CalendarPointerTarget =
   | { readonly kind: "empty" }
@@ -42,11 +44,25 @@ export function getCalendarPointerTarget(
   }
 
   // Other controls inside a lane keep their own behavior.
-  if (target.closest("button, a, input, select, textarea")) {
+  if (target.closest(INTERACTIVE_SELECTOR)) {
     return null;
   }
 
   return { kind: "empty" };
+}
+
+/** Whether a click landed on the time grid itself rather than on a card or control. */
+export function isCalendarBackground(
+  target: EventTarget | null,
+  root: HTMLElement
+) {
+  if (!(target instanceof Element) || target.closest(INTERACTIVE_SELECTOR)) {
+    return false;
+  }
+
+  const scroller = findCalendarScroller(root);
+
+  return scroller !== null && scroller.contains(target);
 }
 
 export function readCalendarHit(

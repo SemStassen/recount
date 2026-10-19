@@ -423,3 +423,100 @@ describe("shared calendar scale", () => {
     }
   });
 });
+
+describe("calendar inverse projection", () => {
+  it.each(["day", "week"] as const)(
+    "round-trips instants through %s layout on ordinary and transition days",
+    (view) => {
+      for (const iso of [
+        "2026-03-29T12:00:00Z",
+        "2026-10-25T12:00:00Z",
+        "2026-10-26T12:00:00Z",
+      ]) {
+        const scale = createCalendarScale(day(iso), view);
+
+        for (
+          let millis = scale.startUtc.epochMilliseconds;
+          millis < scale.endUtc.epochMilliseconds;
+          millis += 13 * 60_000
+        ) {
+          const position = scale.getInstantPosition(
+            DateTime.makeUnsafe(millis)
+          );
+
+          const resolved = scale.getInstantAtPosition(
+            position.topPercent,
+            position.leftPercent + position.widthPercent / 2
+          );
+
+          expect(resolved).not.toBeNull();
+          expect(
+            Math.abs((resolved?.epochMilliseconds ?? 0) - millis)
+          ).toBeLessThan(1);
+        }
+      }
+    }
+  );
+
+  it("uses horizontal occurrence lanes to disambiguate the repeated hour", () => {
+    const scale = createCalendarScale(day("2026-10-25T12:00:00Z"), "week");
+    expect(scale.getInstantAtPosition((135 / 1440) * 100, 25)).toStrictEqual(
+      DateTime.makeUnsafe("2026-10-25T00:15:00Z")
+    );
+    expect(scale.getInstantAtPosition((135 / 1440) * 100, 75)).toStrictEqual(
+      DateTime.makeUnsafe("2026-10-25T01:15:00Z")
+    );
+  });
+
+  it("rejects a skipped clock time even when snapping could reach an available time", () => {
+    const scale = createCalendarScale(day("2026-03-29T12:00:00Z"), "week");
+    expect(scale.getInstantAtPosition((179 / 1440) * 100, 50, 15)).toBeNull();
+    expect(scale.getInstantAtPosition((180 / 1440) * 100, 50)).toStrictEqual(
+      DateTime.makeUnsafe("2026-03-29T01:00:00Z")
+    );
+  });
+
+  it("keeps rounding at the end of the first repeated occurrence on its boundary", () => {
+    const scale = createCalendarScale(day("2026-10-25T12:00:00Z"), "week");
+    expect(
+      scale.getInstantAtPosition((179 / 1440) * 100, 25, 15)
+    ).toStrictEqual(DateTime.makeUnsafe("2026-10-25T01:00:00Z"));
+    expect(
+      scale.getInstantAtPosition((179 / 1440) * 100, 75, 15)
+    ).toStrictEqual(DateTime.makeUnsafe("2026-10-25T02:00:00Z"));
+  });
+
+  it("handles a half-hour clock change and the exclusive day end", () => {
+    const lordHowe = startOfDayInZone(
+      DateTime.makeUnsafe("2026-04-05T12:00:00Z"),
+      DateTime.zoneMakeNamedUnsafe("Australia/Lord_Howe")
+    );
+
+    const scale = createCalendarScale(lordHowe, "week");
+    const first = scale.getInstantAtPosition((105 / 1440) * 100, 25);
+    const second = scale.getInstantAtPosition((105 / 1440) * 100, 75);
+    expect(
+      (second?.epochMilliseconds ?? 0) - (first?.epochMilliseconds ?? 0)
+    ).toBe(30 * 60_000);
+    expect(scale.getInstantAtPosition(100, 50)).toStrictEqual(scale.endUtc);
+    expect(scale.getInstantAtPosition(-1, 50)).toBeNull();
+    expect(scale.getInstantAtPosition(50, Number.NaN)).toBeNull();
+  });
+
+  it("uses calendar bounds for Cairo's repeated final hour", () => {
+    const cairo = startOfDayInZone(
+      DateTime.makeUnsafe("2026-10-29T12:00:00Z"),
+      DateTime.zoneMakeNamedUnsafe("Africa/Cairo")
+    );
+
+    const scale = createCalendarScale(cairo, "week");
+    const first = scale.getInstantAtPosition((1410 / 1440) * 100, 25);
+    const second = scale.getInstantAtPosition((1410 / 1440) * 100, 75);
+    expect(
+      (second?.epochMilliseconds ?? 0) - (first?.epochMilliseconds ?? 0)
+    ).toBe(60 * 60_000);
+    expect(scale.getInstantAtPosition(100, 50)).toStrictEqual(
+      DateTime.makeUnsafe("2026-10-29T22:00:00Z")
+    );
+  });
+});
