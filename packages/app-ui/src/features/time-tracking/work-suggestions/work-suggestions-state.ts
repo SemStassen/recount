@@ -1,10 +1,11 @@
-import { Cause, Effect, Exit, Option } from "effect";
+import { Cause, Effect, Exit, Fiber, Option, Schedule } from "effect";
 import { Atom } from "effect/reactivity";
 import type { AtomRegistry } from "effect/reactivity";
 
 import type {
   WorkSuggestion,
   WorkSuggestionError,
+  WorkSuggestionProgress,
   WorkSuggestionRequest,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
@@ -13,7 +14,11 @@ type FailureReason = WorkSuggestionError["reason"];
 
 type Generation =
   | { readonly kind: "idle" }
-  | { readonly kind: "generating"; readonly runId: string }
+  | {
+      readonly kind: "generating";
+      readonly runId: string;
+      readonly progress: WorkSuggestionProgress | null;
+    }
   | {
       readonly kind: "cancelling";
       readonly runId: string;
@@ -52,12 +57,46 @@ export async function generateWorkSuggestions(
 
   registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => ({
     ...current,
-    generation: { kind: "generating", runId },
+    generation: { kind: "generating", runId, progress: null },
   }));
+
+  // Progress is best-effort; a failed poll leaves the last known value.
+  const progressPolling = Effect.runFork(
+    host.progress(runId).pipe(
+      Effect.tap((progress) =>
+        Effect.sync(() => {
+          registry.update(
+            workSuggestionsAtom,
+            (current): WorkSuggestionsState => {
+              const pending = current.generation;
+
+              if (
+                pending.kind !== "generating" ||
+                pending.runId !== runId ||
+                progress.runId !== runId ||
+                // Keep the same state object while progress stands still to avoid re-renders.
+                (pending.progress?.phase === progress.phase &&
+                  pending.progress.completed === progress.completed &&
+                  pending.progress.total === progress.total)
+              ) {
+                return current;
+              }
+
+              return { ...current, generation: { ...pending, progress } };
+            }
+          );
+        })
+      ),
+      Effect.ignore,
+      Effect.repeat(Schedule.spaced("1 second"))
+    )
+  );
 
   const exit = await Effect.runPromiseExit(
     host.generate({ ...request, runId })
   );
+
+  await Effect.runPromise(Fiber.interrupt(progressPolling));
 
   registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => {
     const pending = current.generation;

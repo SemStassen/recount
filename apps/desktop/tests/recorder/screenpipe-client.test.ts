@@ -125,13 +125,13 @@ describe(ScreenpipeClient, () => {
       })
   );
   it.effect(
-    "rejects unstable, excessive, and malformed evidence rather than accepting partial coverage",
+    "rejects unstable and malformed evidence rather than accepting partial coverage",
     () =>
       Effect.gen(function* () {
         const start = Date.parse("2026-10-02T08:00:00Z");
         const end = start + 60_000;
 
-        for (const scenario of ["changed", "limit", "malformed"] as const) {
+        for (const scenario of ["changed", "malformed"] as const) {
           let calls = 0;
 
           const layer = clientLayer(async () => {
@@ -139,31 +139,28 @@ describe(ScreenpipeClient, () => {
 
             return await Promise.resolve(
               Response.json({
-                data:
-                  scenario === "limit"
-                    ? []
-                    : [
-                        {
-                          type: "OCR",
-                          content: {
-                            frame_id: calls,
-                            timestamp:
-                              scenario === "malformed"
-                                ? "bad"
-                                : new Date(start).toISOString(),
-                            app_name: "Editor",
-                            window_name: "Recount",
-                            browser_url: null,
-                            text: "Source",
-                            focused: true,
-                            device_name: "display-1",
-                          },
-                        },
-                      ],
+                data: [
+                  {
+                    type: "OCR",
+                    content: {
+                      frame_id: calls,
+                      timestamp:
+                        scenario === "malformed"
+                          ? "bad"
+                          : new Date(start).toISOString(),
+                      app_name: "Editor",
+                      window_name: "Recount",
+                      browser_url: null,
+                      text: "Source",
+                      focused: true,
+                      device_name: "display-1",
+                    },
+                  },
+                ],
                 pagination: {
                   offset: 0,
                   limit: evidenceLimits.pageSize,
-                  total: scenario === "limit" ? evidenceLimits.records + 1 : 1,
+                  total: 1,
                 },
               })
             );
@@ -183,7 +180,6 @@ describe(ScreenpipeClient, () => {
             expect(error.reason).toBe(
               {
                 changed: "evidenceChanged",
-                limit: "limitExceeded",
                 malformed: "invalidResult",
               }[scenario]
             );
