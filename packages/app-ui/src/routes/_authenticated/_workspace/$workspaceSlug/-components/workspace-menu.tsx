@@ -12,7 +12,7 @@ import {
 } from "@recount/ui/menu";
 import { getRouteApi, Link } from "@tanstack/react-router";
 
-import { useSignOut } from "#lib/sign-out.ts";
+import { useSignOut } from "#hooks/use-sign-out.ts";
 
 const routeApi = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
