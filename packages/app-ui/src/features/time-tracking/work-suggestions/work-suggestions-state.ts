@@ -67,15 +67,23 @@ export async function generateWorkSuggestions(
         Effect.sync(() => {
           registry.update(
             workSuggestionsAtom,
-            (current): WorkSuggestionsState =>
-              current.generation.kind === "generating" &&
-              current.generation.runId === runId &&
-              progress.runId === runId
-                ? {
-                    ...current,
-                    generation: { ...current.generation, progress },
-                  }
-                : current
+            (current): WorkSuggestionsState => {
+              const pending = current.generation;
+
+              if (
+                pending.kind !== "generating" ||
+                pending.runId !== runId ||
+                progress.runId !== runId ||
+                // Keep the same state object while progress stands still to avoid re-renders.
+                (pending.progress?.phase === progress.phase &&
+                  pending.progress.completed === progress.completed &&
+                  pending.progress.total === progress.total)
+              ) {
+                return current;
+              }
+
+              return { ...current, generation: { ...pending, progress } };
+            }
           );
         })
       ),
