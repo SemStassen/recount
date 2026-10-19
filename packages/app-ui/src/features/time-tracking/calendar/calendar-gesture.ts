@@ -7,10 +7,11 @@ import type {
   TimeEntryPreview,
 } from "../time-entry-interval.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
+import type { CalendarEntryAction } from "./calendar-dom.ts";
 import { proposeCalendarInterval } from "./calendar-interaction.ts";
 import type {
   CalendarInteractionHit,
-  CalendarInteractionMode,
+  CalendarInteractionIntent,
 } from "./calendar-interaction.ts";
 import { startDragAutoscroll } from "./drag/autoscroll.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
@@ -29,17 +30,25 @@ export type CalendarGestureCommit =
       readonly interval: TimeEntryInterval;
     };
 
+/** What the pointer pressed: empty space, a saved entry, or the editor's open draft. */
+export type CalendarGestureSubject =
+  | { readonly kind: "empty" }
+  | {
+      readonly kind: "entry";
+      readonly entry: CompletedTimeEntry;
+      readonly action: CalendarEntryAction;
+    }
+  | {
+      readonly kind: "draft";
+      readonly draft: TimeEntryPreview;
+      readonly action: CalendarEntryAction;
+    };
+
 export interface CalendarGestureOptions {
   readonly root: HTMLElement;
   readonly press: DragPointerEvent;
-  readonly mode: CalendarInteractionMode;
+  readonly subject: CalendarGestureSubject;
   readonly firstHit: CalendarInteractionHit;
-  /** The entry card under the pointer; undefined for empty space. */
-  readonly entryId: string | undefined;
-  /** The saved entry under the pointer, or null for empty space or an unsaved draft. */
-  readonly source: CompletedTimeEntry | null;
-  /** The editor's open draft, if any. */
-  readonly draft: TimeEntryPreview | null;
   readonly range: {
     readonly start: DateTime.Utc;
     readonly end: DateTime.Utc;
@@ -64,17 +73,17 @@ export interface CalendarGestureOptions {
  * opens the editor with the proposed interval.
  */
 export function startCalendarGesture(options: CalendarGestureOptions) {
-  const { draft, source, mode, firstHit } = options;
+  const { subject, firstHit } = options;
+  const isDraggingDraft = subject.kind === "draft";
+  const source = subject.kind === "entry" ? subject.entry : null;
 
-  const isDraggingDraft =
-    draft !== null && mode !== "create" && options.entryId === draft.id;
+  const original: TimeEntryInterval =
+    subject.kind === "draft"
+      ? subject.draft
+      : (source ?? { startedAt: firstHit.floor, stoppedAt: firstHit.floor });
 
-  const original: TimeEntryInterval = isDraggingDraft
-    ? draft
-    : (source ?? { startedAt: firstHit.floor, stoppedAt: firstHit.floor });
-
-  const intent = {
-    mode,
+  const intent: CalendarInteractionIntent = {
+    mode: subject.kind === "empty" ? "create" : subject.action,
     original,
     anchor: firstHit.instant,
     rangeStart: options.range.start,
@@ -160,14 +169,11 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     const interval = propose(hit);
     end();
 
-    if (isDraggingDraft) {
-      return;
-    }
-
-    if (mode === "create") {
+    // A dragged draft was already edited live, so only the other subjects open the editor.
+    if (subject.kind === "empty") {
       options.onCommit({ kind: "create", interval });
-    } else if (source) {
-      options.onCommit({ kind: "edit", entry: source, interval });
+    } else if (subject.kind === "entry") {
+      options.onCommit({ kind: "edit", entry: subject.entry, interval });
     }
   }
 

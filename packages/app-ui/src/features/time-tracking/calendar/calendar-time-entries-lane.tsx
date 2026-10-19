@@ -1,9 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { ProjectId } from "@recount/kernel";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Fragment } from "react";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
@@ -40,8 +40,9 @@ export function CalendarTimeEntriesLane({
     AsyncResult.getOrElse(() => [])
   );
 
+  // Keyed by plain string: draft previews carry the form's unbranded Project ID.
   const projectsById = new Map(
-    projects.map((project) => [project.id, project])
+    projects.map((project) => [String(project.id), project])
   );
 
   const previewIds = new Set(previews.map((preview) => preview.id));
@@ -76,7 +77,7 @@ export function CalendarTimeEntriesLane({
           const project =
             entry.projectId === null
               ? null
-              : (projectsById.get(ProjectId.make(entry.projectId)) ?? null);
+              : (projectsById.get(entry.projectId) ?? null);
 
           const openEditor =
             laneEntry.kind === "recorded"
@@ -86,7 +87,7 @@ export function CalendarTimeEntriesLane({
               : undefined;
 
           return (
-            <div key={entry.id}>
+            <Fragment key={entry.id}>
               <CalendarEntry
                 entryId={entry.id}
                 variant={laneEntry.kind}
@@ -105,7 +106,7 @@ export function CalendarTimeEntriesLane({
                 layoutPieces={layoutPieces}
                 onClick={openEditor}
               />
-            </div>
+            </Fragment>
           );
         })}
     </div>

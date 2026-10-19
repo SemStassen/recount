@@ -5,6 +5,9 @@ export interface DragPointerEvent extends Event, DragPoint {
   readonly buttons: number;
 }
 
+/** Movement before a press becomes a drag, so a click stays a click. */
+const DRAG_THRESHOLD_PIXELS = 5;
+
 interface PointerDragOptions {
   readonly target: EventTarget;
   readonly capture: Pick<
@@ -54,7 +57,7 @@ export function startPointerDrag(options: PointerDragOptions) {
     if (
       isActive ||
       Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <
-        5
+        DRAG_THRESHOLD_PIXELS
     ) {
       return;
     }
