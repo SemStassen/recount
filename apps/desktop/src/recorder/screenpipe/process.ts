@@ -63,7 +63,6 @@ export const screenpipeRecordArguments = (
   options.dataDirectory,
   ...(options.disableVision === true ? ["--disable-vision"] : []),
   "--disable-audio",
-  "--disable-telemetry",
   "--disable-keyboard-capture",
   "--disable-clipboard-capture",
   ...(options.ownerPid === undefined

@@ -13,7 +13,8 @@
 //! Upstream services that `record` used to start (telemetry, cloud sync,
 //! pipes and agents, meeting detection, the high-FPS controller, speaker
 //! identification, PII workers, the timeline cache, the startup banner) are
-//! not started here. Their flags are still parsed but have no effect.
+//! not started here, and `record` accepts no options for them. Telemetry is
+//! always off.
 
 mod crash_report;
 mod logging;

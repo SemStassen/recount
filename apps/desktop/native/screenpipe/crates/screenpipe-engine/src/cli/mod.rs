@@ -26,119 +26,8 @@ pub mod vision;
 use clap::parser::ValueSource;
 use clap::{ArgMatches, ValueEnum};
 use clap::{Parser, Subcommand, ValueHint};
-use screenpipe_audio::{
-    audio_manager::builder::TranscriptionMode,
-    core::engine::AudioTranscriptionEngine as CoreAudioTranscriptionEngine,
-};
 use screenpipe_core::Language;
 use std::path::{Path, PathBuf};
-
-#[derive(Clone, Debug, ValueEnum, PartialEq)]
-pub enum CliAudioTranscriptionEngine {
-    #[clap(name = "deepgram")]
-    Deepgram,
-    #[clap(name = "whisper-tiny")]
-    WhisperTiny,
-    #[clap(name = "whisper-tiny-quantized")]
-    WhisperTinyQuantized,
-    #[clap(name = "whisper-large")]
-    WhisperLargeV3,
-    #[clap(name = "whisper-large-quantized")]
-    WhisperLargeV3Quantized,
-    #[clap(name = "whisper-large-v3-turbo")]
-    WhisperLargeV3Turbo,
-    #[clap(name = "whisper-large-v3-turbo-quantized")]
-    WhisperLargeV3TurboQuantized,
-    #[clap(name = "openai-compatible")]
-    OpenAICompatible,
-    #[clap(name = "qwen3-asr")]
-    Qwen3Asr,
-    #[clap(name = "parakeet")]
-    Parakeet,
-    /// Disable transcription (audio capture only, no speech-to-text)
-    #[clap(name = "disabled")]
-    Disabled,
-}
-
-/// Default audio engine based on hardware tier.
-///
-/// - Low tier (≤8GB): WhisperTiny (parakeet-mlx would OOM)
-/// - Mid/High tier: Parakeet (auto-upgrades to MLX GPU when compiled in)
-fn default_audio_engine() -> CliAudioTranscriptionEngine {
-    let tier = screenpipe_config::detect_tier();
-    if matches!(tier, screenpipe_config::DeviceTier::Low) {
-        CliAudioTranscriptionEngine::WhisperTiny
-    } else {
-        CliAudioTranscriptionEngine::Parakeet
-    }
-}
-
-fn cli_engine_to_str(engine: &CliAudioTranscriptionEngine) -> &'static str {
-    match engine {
-        CliAudioTranscriptionEngine::Deepgram => "deepgram",
-        CliAudioTranscriptionEngine::WhisperTiny => "whisper-tiny",
-        CliAudioTranscriptionEngine::WhisperTinyQuantized => "whisper-tiny-quantized",
-        CliAudioTranscriptionEngine::WhisperLargeV3 => "whisper-large",
-        CliAudioTranscriptionEngine::WhisperLargeV3Quantized => "whisper-large-quantized",
-        CliAudioTranscriptionEngine::WhisperLargeV3Turbo => "whisper-large-v3-turbo",
-        CliAudioTranscriptionEngine::WhisperLargeV3TurboQuantized => {
-            "whisper-large-v3-turbo-quantized"
-        }
-        CliAudioTranscriptionEngine::OpenAICompatible => "openai-compatible",
-        CliAudioTranscriptionEngine::Qwen3Asr => "qwen3-asr",
-        CliAudioTranscriptionEngine::Parakeet => "parakeet",
-        CliAudioTranscriptionEngine::Disabled => "disabled",
-    }
-}
-
-impl From<CliAudioTranscriptionEngine> for CoreAudioTranscriptionEngine {
-    fn from(cli_engine: CliAudioTranscriptionEngine) -> Self {
-        match cli_engine {
-            CliAudioTranscriptionEngine::Deepgram => CoreAudioTranscriptionEngine::Deepgram,
-            CliAudioTranscriptionEngine::WhisperTiny => CoreAudioTranscriptionEngine::WhisperTiny,
-            CliAudioTranscriptionEngine::WhisperTinyQuantized => {
-                CoreAudioTranscriptionEngine::WhisperTinyQuantized
-            }
-            CliAudioTranscriptionEngine::WhisperLargeV3 => {
-                CoreAudioTranscriptionEngine::WhisperLargeV3
-            }
-            CliAudioTranscriptionEngine::WhisperLargeV3Quantized => {
-                CoreAudioTranscriptionEngine::WhisperLargeV3Quantized
-            }
-            CliAudioTranscriptionEngine::WhisperLargeV3Turbo => {
-                CoreAudioTranscriptionEngine::WhisperLargeV3Turbo
-            }
-            CliAudioTranscriptionEngine::WhisperLargeV3TurboQuantized => {
-                CoreAudioTranscriptionEngine::WhisperLargeV3TurboQuantized
-            }
-            CliAudioTranscriptionEngine::OpenAICompatible => {
-                CoreAudioTranscriptionEngine::OpenAICompatible
-            }
-            CliAudioTranscriptionEngine::Qwen3Asr => CoreAudioTranscriptionEngine::Qwen3Asr,
-            CliAudioTranscriptionEngine::Parakeet => CoreAudioTranscriptionEngine::Parakeet,
-            CliAudioTranscriptionEngine::Disabled => CoreAudioTranscriptionEngine::Disabled,
-        }
-    }
-}
-
-#[derive(Clone, Debug, ValueEnum, PartialEq)]
-pub enum CliTranscriptionMode {
-    /// Transcribe immediately as audio is captured
-    #[clap(name = "realtime")]
-    Realtime,
-    /// Accumulate longer audio batches for better transcription quality (default)
-    #[clap(name = "batch", alias = "smart")]
-    Batch,
-}
-
-impl From<CliTranscriptionMode> for TranscriptionMode {
-    fn from(cli_mode: CliTranscriptionMode) -> Self {
-        match cli_mode {
-            CliTranscriptionMode::Realtime => TranscriptionMode::Realtime,
-            CliTranscriptionMode::Batch => TranscriptionMode::Batch,
-        }
-    }
-}
 
 #[derive(Clone, Debug, ValueEnum, PartialEq)]
 pub enum OutputFormat {
@@ -339,10 +228,6 @@ pub struct ExportArgs {
 
 #[derive(Parser, Clone)]
 pub struct RecordArgs {
-    /// Audio chunk duration in seconds
-    #[arg(short = 'd', long, default_value_t = 30)]
-    pub audio_chunk_duration: u64,
-
     /// Port to run the server on
     #[arg(short = 'p', long, default_value_t = 3030)]
     pub port: u16,
@@ -351,30 +236,6 @@ pub struct RecordArgs {
     #[arg(long, default_value_t = false)]
     pub disable_audio: bool,
 
-    /// Audio devices to use (can be specified multiple times)
-    #[arg(short = 'i', long)]
-    pub audio_device: Vec<String>,
-
-    /// Follow system default audio devices
-    #[arg(long, default_value_t = true)]
-    pub use_system_default_audio: bool,
-
-    /// [experimental, macOS 14.4+] Capture System Audio via CoreAudio Process
-    /// Tap instead of ScreenCaptureKit. Off by default; ignored on older macOS
-    /// and non-macOS.
-    #[arg(long, default_value_t = false)]
-    pub experimental_coreaudio_system_audio: bool,
-
-    /// [experimental, Windows] Request WASAPI microphone AEC when supported.
-    /// Ignored on non-Windows platforms and unsupported endpoints.
-    #[arg(long, default_value_t = false)]
-    pub windows_input_aec_enabled: bool,
-
-    /// [experimental, macOS] Request VoiceProcessingIO AEC on the default microphone.
-    /// Ignored on non-macOS platforms and non-default input devices.
-    #[arg(long, default_value_t = false)]
-    pub macos_input_vpio_enabled: bool,
-
     /// Data directory. Default to $HOME/.screenpipe
     #[arg(long, value_hint = ValueHint::DirPath)]
     pub data_dir: Option<String>,
@@ -382,10 +243,6 @@ pub struct RecordArgs {
     /// Enable debug logging for screenpipe modules
     #[arg(long)]
     pub debug: bool,
-
-    /// Audio transcription engine to use
-    #[arg(short = 'a', long, value_enum, default_value_t = default_audio_engine())]
-    pub audio_transcription_engine: CliAudioTranscriptionEngine,
 
     /// Monitor IDs to record. May be specified multiple times.
     /// When set, only the listed monitors are recorded (implies
@@ -404,48 +261,6 @@ pub struct RecordArgs {
     /// Enable PII removal
     #[arg(long, default_value_t = true)]
     pub use_pii_removal: bool,
-
-    /// Enable the async PII reconciliation worker. Runs a background
-    /// task after capture that OVERWRITES PII in the source columns
-    /// of ocr_text, audio_transcriptions, frames.accessibility_text,
-    /// and ui_events.text_content. Raw secrets are gone after the
-    /// worker processes the row. Off by default — capture path is
-    /// unaffected either way.
-    #[arg(long, default_value_t = false)]
-    pub async_pii_redaction: bool,
-
-    /// Enable the async IMAGE-PII reconciliation worker. Independent
-    /// of `--async-pii-redaction` (text). Runs the rfdetr_v11 detector
-    /// over each captured frame, blacks out detected PII regions in
-    /// the JPG (atomic overwrite of the source file). Requires
-    /// `rfdetr_v11.onnx` at `~/.screenpipe/models/` and the binary
-    /// built with one of the `onnx-*` cargo features. Off by default.
-    #[arg(long, default_value_t = false)]
-    pub async_image_pii_redaction: bool,
-
-    /// Backend for the AI PII workers — `local` (on-device ONNX,
-    /// privacy by construction, slower on weak hardware) or
-    /// `tinfoil` (screenpipe-hosted confidential-compute enclave on
-    /// H200, fast everywhere, requires network). Single flag for
-    /// both text + image — flipping it swaps the inner adapter for
-    /// both worker types.
-    #[arg(long, default_value = "local")]
-    pub pii_backend: String,
-
-    /// Which PII classes the AI redaction workers rewrite when enabled.
-    /// Comma-separated canonical labels: secret, person, email, phone,
-    /// address, sensitive, url, company, repo, handle, channel, id,
-    /// date. Also accepts fine-grained structured-ID sub-types handled by
-    /// the deterministic detector: us_ssn, credit_card, iban, spain_dni,
-    /// brazil_cpf, india_aadhaar, canada_sin, imei (enable one without
-    /// turning on the whole `id` class). `secret` is always included
-    /// regardless. Default: secret.
-    #[arg(long, value_delimiter = ',', default_value = "secret")]
-    pub pii_redaction_labels: Vec<String>,
-
-    /// Filter music-dominant audio before transcription (reduces Spotify/YouTube music noise)
-    #[arg(long, default_value_t = false)]
-    pub filter_music: bool,
 
     /// Disable vision recording
     #[arg(long, default_value_t = false)]
@@ -469,29 +284,9 @@ pub struct RecordArgs {
     #[arg(long)]
     pub ignored_urls: Vec<String>,
 
-    /// Apps / meeting services to exclude from automatic meeting detection
-    /// (case-insensitive contains). Matches the running app's name/process or
-    /// the matched detection profile's identifiers, so an entry can be the app
-    /// (e.g. `discord`, `zoom.us`) or the service/domain (e.g. `google meet`,
-    /// `meet.google.com`). Repeatable. Other meeting apps stay detected.
-    #[arg(long)]
-    pub ignored_meeting_apps: Vec<String>,
-
-    /// Deepgram API Key for audio transcription
-    #[arg(long = "deepgram-api-key")]
-    pub deepgram_api_key: Option<String>,
-
     /// PID to watch for auto-destruction
     #[arg(long, hide = true)]
     pub auto_destruct_pid: Option<u32>,
-
-    /// Audio transcription scheduling mode: batch (default, longer chunks for quality) or realtime
-    #[arg(long, value_enum, default_value_t = CliTranscriptionMode::Batch)]
-    pub transcription_mode: CliTranscriptionMode,
-
-    /// Disable telemetry
-    #[arg(long, default_value_t = false)]
-    pub disable_telemetry: bool,
 
     /// Video quality preset: low, balanced, high, max
     #[arg(long, default_value = "balanced")]
@@ -563,32 +358,6 @@ pub struct RecordArgs {
     #[arg(long, default_value_t = 150)]
     pub pause_extraction_on_input_ms: u64,
 
-    /// Enable cloud sync
-    #[arg(long, default_value_t = false)]
-    pub enable_sync: bool,
-
-    /// Enable mDNS LAN discovery (advertise this instance + browse for peers).
-    /// Off by default: it opens a multicast socket, which triggers the macOS
-    /// "Local Network" permission prompt. Opt in for multi-device sync.
-    #[arg(long, env = "SCREENPIPE_ENABLE_MDNS", default_value_t = false)]
-    pub enable_mdns: bool,
-
-    /// API token for cloud sync
-    #[arg(long, env = "SCREENPIPE_SYNC_TOKEN")]
-    pub sync_token: Option<String>,
-
-    /// Password for encrypting synced data
-    #[arg(long, env = "SCREENPIPE_SYNC_PASSWORD")]
-    pub sync_password: Option<String>,
-
-    /// Interval between sync cycles in seconds
-    #[arg(long, default_value_t = 300)]
-    pub sync_interval_secs: u64,
-
-    /// Override the machine ID for this device
-    #[arg(long)]
-    pub sync_machine_id: Option<String>,
-
     /// Pause screen and audio capture when a DRM-protected streaming app
     /// (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware
     /// Horizon) is focused — these blank their windows while any app is
@@ -647,58 +416,20 @@ pub struct RecordArgs {
     /// Side effect: JPEGs stay uncompacted, so disk usage depends on retention.
     #[arg(long, default_value_t = false)]
     pub disable_snapshot_compaction: bool,
-
-    /// Skip the v2 meeting detector watcher (5s-interval process / AX scan).
-    /// Use when meeting detection is not consumed (task-mining, headless analysis) —
-    /// avoids the constant process enumeration + AX tree walk cost.
-    /// Side effect: meeting-related DB rows are not generated; the audio pipeline's
-    /// in_meeting override flag stays false.
-    #[arg(long, default_value_t = false)]
-    pub disable_meeting_detector: bool,
-
-    /// Enable the work-hours recording schedule. When set, capture runs only
-    /// inside the windows defined by `--schedule-rule` and pauses (without
-    /// exiting the process) outside them. Off by default (records 24/7).
-    /// Passing any `--schedule-rule` implies this.
-    #[arg(long, default_value_t = false)]
-    pub schedule_enabled: bool,
-
-    /// A work-hours schedule rule. Repeatable. Format: `day,start,end,mode`
-    /// where day is 0-6 (0=Monday), start/end are local 24h "HH:MM", and mode
-    /// is `all`, `audio_only`, or `screen_only`. Example:
-    /// `--schedule-rule 0,09:00,18:00,all --schedule-rule 1,09:00,18:00,all`.
-    #[arg(long = "schedule-rule", value_parser = parse_schedule_rule)]
-    pub schedule_rules: Vec<screenpipe_config::ScheduleRule>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct RecordArgSources {
-    pub audio_chunk_duration: bool,
     pub port: bool,
     pub disable_audio: bool,
-    pub audio_device: bool,
-    pub use_system_default_audio: bool,
-    pub experimental_coreaudio_system_audio: bool,
-    pub windows_input_aec_enabled: bool,
-    pub macos_input_vpio_enabled: bool,
-    pub audio_transcription_engine: bool,
     pub monitor_id: bool,
     pub use_all_monitors: bool,
     pub language: bool,
     pub use_pii_removal: bool,
-    pub async_pii_redaction: bool,
-    pub async_image_pii_redaction: bool,
-    pub pii_backend: bool,
-    pub pii_redaction_labels: bool,
-    pub filter_music: bool,
     pub disable_vision: bool,
     pub ignored_windows: bool,
     pub included_windows: bool,
     pub ignored_urls: bool,
-    pub ignored_meeting_apps: bool,
-    pub deepgram_api_key: bool,
-    pub transcription_mode: bool,
-    pub disable_telemetry: bool,
     pub video_quality: bool,
     pub pause_on_drm_content: bool,
     pub disable_clipboard_capture: bool,
@@ -707,9 +438,6 @@ pub struct RecordArgSources {
     pub listen_on_lan: bool,
     pub encrypt_secrets: bool,
     pub disable_snapshot_compaction: bool,
-    pub disable_meeting_detector: bool,
-    pub schedule_enabled: bool,
-    pub schedule_rules: bool,
 }
 
 impl RecordArgSources {
@@ -719,35 +447,16 @@ impl RecordArgSources {
         };
 
         Self {
-            audio_chunk_duration: from_command_line(record, "audio_chunk_duration"),
             port: from_command_line(record, "port"),
             disable_audio: from_command_line(record, "disable_audio"),
-            audio_device: from_command_line(record, "audio_device"),
-            use_system_default_audio: from_command_line(record, "use_system_default_audio"),
-            experimental_coreaudio_system_audio: from_command_line(
-                record,
-                "experimental_coreaudio_system_audio",
-            ),
-            windows_input_aec_enabled: from_command_line(record, "windows_input_aec_enabled"),
-            macos_input_vpio_enabled: from_command_line(record, "macos_input_vpio_enabled"),
-            audio_transcription_engine: from_command_line(record, "audio_transcription_engine"),
             monitor_id: from_command_line(record, "monitor_id"),
             use_all_monitors: from_command_line(record, "use_all_monitors"),
             language: from_command_line(record, "language"),
             use_pii_removal: from_command_line(record, "use_pii_removal"),
-            async_pii_redaction: from_command_line(record, "async_pii_redaction"),
-            async_image_pii_redaction: from_command_line(record, "async_image_pii_redaction"),
-            pii_backend: from_command_line(record, "pii_backend"),
-            pii_redaction_labels: from_command_line(record, "pii_redaction_labels"),
-            filter_music: from_command_line(record, "filter_music"),
             disable_vision: from_command_line(record, "disable_vision"),
             ignored_windows: from_command_line(record, "ignored_windows"),
             included_windows: from_command_line(record, "included_windows"),
             ignored_urls: from_command_line(record, "ignored_urls"),
-            ignored_meeting_apps: from_command_line(record, "ignored_meeting_apps"),
-            deepgram_api_key: from_command_line(record, "deepgram_api_key"),
-            transcription_mode: from_command_line(record, "transcription_mode"),
-            disable_telemetry: from_command_line(record, "disable_telemetry"),
             video_quality: from_command_line(record, "video_quality"),
             pause_on_drm_content: from_command_line(record, "pause_on_drm_content"),
             disable_clipboard_capture: from_command_line(record, "disable_clipboard_capture"),
@@ -756,39 +465,20 @@ impl RecordArgSources {
             listen_on_lan: from_command_line(record, "listen_on_lan"),
             encrypt_secrets: from_command_line(record, "encrypt_secrets"),
             disable_snapshot_compaction: from_command_line(record, "disable_snapshot_compaction"),
-            disable_meeting_detector: from_command_line(record, "disable_meeting_detector"),
-            schedule_enabled: from_command_line(record, "schedule_enabled"),
-            schedule_rules: from_command_line(record, "schedule_rules"),
         }
     }
 
     fn has_recording_override(&self) -> bool {
-        self.audio_chunk_duration
-            || self.port
+        self.port
             || self.disable_audio
-            || self.audio_device
-            || self.use_system_default_audio
-            || self.experimental_coreaudio_system_audio
-            || self.windows_input_aec_enabled
-            || self.macos_input_vpio_enabled
-            || self.audio_transcription_engine
             || self.monitor_id
             || self.use_all_monitors
             || self.language
             || self.use_pii_removal
-            || self.async_pii_redaction
-            || self.async_image_pii_redaction
-            || self.pii_backend
-            || self.pii_redaction_labels
-            || self.filter_music
             || self.disable_vision
             || self.ignored_windows
             || self.included_windows
             || self.ignored_urls
-            || self.ignored_meeting_apps
-            || self.deepgram_api_key
-            || self.transcription_mode
-            || self.disable_telemetry
             || self.video_quality
             || self.pause_on_drm_content
             || self.disable_clipboard_capture
@@ -797,60 +487,11 @@ impl RecordArgSources {
             || self.listen_on_lan
             || self.encrypt_secrets
             || self.disable_snapshot_compaction
-            || self.disable_meeting_detector
-            || self.schedule_enabled
-            || self.schedule_rules
     }
 }
 
 fn from_command_line(matches: &ArgMatches, id: &str) -> bool {
     matches.value_source(id) == Some(ValueSource::CommandLine)
-}
-
-/// Parse a `--schedule-rule` value: `day,start,end,mode`.
-/// day = 0-6 (0=Monday), start/end = local 24h "HH:MM",
-/// mode = `all` | `audio_only` | `screen_only`.
-fn parse_schedule_rule(s: &str) -> Result<screenpipe_config::ScheduleRule, String> {
-    let parts: Vec<&str> = s.split(',').map(|p| p.trim()).collect();
-    if parts.len() != 4 {
-        return Err(format!(
-            "expected `day,start,end,mode` (4 comma-separated fields), got {} in '{s}'",
-            parts.len()
-        ));
-    }
-    let day_of_week: u8 = parts[0]
-        .parse()
-        .map_err(|_| format!("day must be 0-6 (0=Monday), got '{}'", parts[0]))?;
-    if day_of_week > 6 {
-        return Err(format!("day must be 0-6 (0=Monday), got '{}'", parts[0]));
-    }
-    let parse_hhmm = |t: &str| -> Result<String, String> {
-        let (h, m) = t
-            .split_once(':')
-            .ok_or_else(|| format!("time must be HH:MM, got '{t}'"))?;
-        let hh: u8 = h.parse().map_err(|_| format!("invalid hour in '{t}'"))?;
-        let mm: u8 = m.parse().map_err(|_| format!("invalid minute in '{t}'"))?;
-        if hh > 23 || mm > 59 {
-            return Err(format!("time out of range, got '{t}'"));
-        }
-        Ok(format!("{hh:02}:{mm:02}"))
-    };
-    let start_time = parse_hhmm(parts[1])?;
-    let end_time = parse_hhmm(parts[2])?;
-    let record_mode = match parts[3] {
-        "all" | "audio_only" | "screen_only" => parts[3].to_string(),
-        other => {
-            return Err(format!(
-                "mode must be all|audio_only|screen_only, got '{other}'"
-            ))
-        }
-    };
-    Ok(screenpipe_config::ScheduleRule {
-        day_of_week,
-        start_time,
-        end_time,
-        record_mode,
-    })
 }
 
 impl RecordArgs {
@@ -900,14 +541,7 @@ impl RecordArgs {
 
     /// Build a `RecordingSettings` from CLI arguments.
     pub fn to_recording_settings(&self) -> screenpipe_config::RecordingSettings {
-        let engine_str = cli_engine_to_str(&self.audio_transcription_engine);
-        let mode_str = match self.transcription_mode {
-            CliTranscriptionMode::Realtime => "realtime",
-            CliTranscriptionMode::Batch => "batch",
-        };
-
         screenpipe_config::RecordingSettings {
-            audio_chunk_duration: self.audio_chunk_duration as i32,
             port: self.port,
             disable_audio: self.disable_audio,
             disable_vision: self.disable_vision,
@@ -915,18 +549,6 @@ impl RecordArgs {
             // toggle. Default to enabled (timeline on) for the engine binary.
             disable_timeline: false,
             use_pii_removal: self.use_pii_removal,
-            async_pii_redaction: self.async_pii_redaction,
-            async_image_pii_redaction: self.async_image_pii_redaction,
-            pii_backend: self.pii_backend.clone(),
-            pii_redaction_labels: self.pii_redaction_labels.clone(),
-            filter_music: self.filter_music,
-            audio_transcription_engine: engine_str.to_string(),
-            transcription_mode: mode_str.to_string(),
-            audio_devices: self.audio_device.clone(),
-            use_system_default_audio: self.use_system_default_audio,
-            experimental_coreaudio_system_audio: self.experimental_coreaudio_system_audio,
-            windows_input_aec_enabled: self.windows_input_aec_enabled,
-            macos_input_vpio_enabled: self.macos_input_vpio_enabled,
             monitor_ids: self.monitor_id.iter().map(|id| id.to_string()).collect(),
             // Explicit `--monitor-id` implies opting out of `--use-all-monitors`.
             // `use_all_monitors` has `default_value_t = true`, so without this
@@ -936,16 +558,13 @@ impl RecordArgs {
             ignored_windows: self.ignored_windows.clone(),
             included_windows: self.included_windows.clone(),
             ignored_urls: self.ignored_urls.clone(),
-            ignored_meeting_apps: self.ignored_meeting_apps.clone(),
             languages: self
                 .language
                 .iter()
                 .map(|l| l.as_lang_code().to_string())
                 .collect(),
-            deepgram_api_key: self.deepgram_api_key.clone().unwrap_or_default(),
             video_quality: self.video_quality.clone(),
             disable_snapshot_compaction: self.disable_snapshot_compaction,
-            disable_meeting_detector: self.disable_meeting_detector,
             idle_capture_interval_ms: self.idle_capture_interval_ms,
             visual_check_interval_ms: self.visual_check_interval_ms,
             visual_change_threshold: self.visual_change_threshold,
@@ -956,15 +575,13 @@ impl RecordArgs {
             prioritize_input_latency: self.prioritize_input_latency,
             extraction_thread_priority: self.extraction_thread_priority.clone(),
             pause_extraction_on_input_ms: self.pause_extraction_on_input_ms,
-            analytics_enabled: !self.disable_telemetry,
+            // The recording engine never sends telemetry.
+            analytics_enabled: false,
             ignore_incognito_windows: true,
             pause_on_drm_content: self.pause_on_drm_content,
             disable_clipboard_capture: self.disable_clipboard_capture,
             disable_keyboard_capture: self.disable_keyboard_capture,
             listen_on_lan: self.listen_on_lan,
-            // Passing any `--schedule-rule` implies the schedule is on.
-            schedule_enabled: self.schedule_enabled || !self.schedule_rules.is_empty(),
-            schedule_rules: self.schedule_rules.clone(),
             ..screenpipe_config::RecordingSettings::default()
         }
     }
@@ -1028,11 +645,6 @@ impl RecordArgs {
                 let is_fresh = !config_path.exists() && !loaded_from_store;
                 if is_fresh {
                     screenpipe_config::apply_tier_defaults(&mut settings, tier);
-
-                    // Restore CLI audio engine — user's explicit -a/--audio-transcription-engine
-                    // must win over tier defaults
-                    settings.audio_transcription_engine =
-                        cli_engine_to_str(&self.audio_transcription_engine).to_string();
 
                     // Restore CLI monitor flags — user's explicit --use-all-monitors or -m
                     // must win over tier defaults (fixes #2897).
@@ -1109,46 +721,11 @@ impl RecordArgs {
         settings: &mut screenpipe_config::RecordingSettings,
         sources: &RecordArgSources,
     ) {
-        if sources.audio_chunk_duration {
-            settings.audio_chunk_duration = self.audio_chunk_duration as i32;
-        }
         if sources.port {
             settings.port = self.port;
         }
         if sources.disable_audio {
             settings.disable_audio = self.disable_audio;
-        }
-        if sources.audio_device {
-            settings.audio_devices = self.audio_device.clone();
-            settings.use_system_default_audio = false;
-        }
-        if sources.use_system_default_audio {
-            settings.use_system_default_audio = self.use_system_default_audio;
-        }
-        // An explicit --audio-device or --use-system-default-audio means the
-        // user wants audio on, so it clears a persisted disable_audio:true
-        // (issue #3648). An explicit --disable-audio on the same command still
-        // wins, which the guard preserves.
-        if (sources.audio_device || sources.use_system_default_audio) && !sources.disable_audio {
-            if settings.disable_audio {
-                tracing::warn!(
-                    "audio was disabled in the persisted store; an explicit audio-input flag re-enabled it"
-                );
-            }
-            settings.disable_audio = false;
-        }
-        if sources.experimental_coreaudio_system_audio {
-            settings.experimental_coreaudio_system_audio = self.experimental_coreaudio_system_audio;
-        }
-        if sources.windows_input_aec_enabled {
-            settings.windows_input_aec_enabled = self.windows_input_aec_enabled;
-        }
-        if sources.macos_input_vpio_enabled {
-            settings.macos_input_vpio_enabled = self.macos_input_vpio_enabled;
-        }
-        if sources.audio_transcription_engine {
-            settings.audio_transcription_engine =
-                cli_engine_to_str(&self.audio_transcription_engine).to_string();
         }
         if sources.monitor_id {
             settings.monitor_ids = self.monitor_id.iter().map(|id| id.to_string()).collect();
@@ -1168,21 +745,6 @@ impl RecordArgs {
         }
         if sources.use_pii_removal {
             settings.use_pii_removal = self.use_pii_removal;
-        }
-        if sources.async_pii_redaction {
-            settings.async_pii_redaction = self.async_pii_redaction;
-        }
-        if sources.async_image_pii_redaction {
-            settings.async_image_pii_redaction = self.async_image_pii_redaction;
-        }
-        if sources.pii_backend {
-            settings.pii_backend = self.pii_backend.clone();
-        }
-        if sources.pii_redaction_labels {
-            settings.pii_redaction_labels = self.pii_redaction_labels.clone();
-        }
-        if sources.filter_music {
-            settings.filter_music = self.filter_music;
         }
         if sources.disable_vision {
             settings.disable_vision = self.disable_vision;
@@ -1209,21 +771,6 @@ impl RecordArgs {
         if sources.ignored_urls {
             settings.ignored_urls = self.ignored_urls.clone();
         }
-        if sources.ignored_meeting_apps {
-            settings.ignored_meeting_apps = self.ignored_meeting_apps.clone();
-        }
-        if sources.deepgram_api_key {
-            settings.deepgram_api_key = self.deepgram_api_key.clone().unwrap_or_default();
-        }
-        if sources.transcription_mode {
-            settings.transcription_mode = match self.transcription_mode {
-                CliTranscriptionMode::Realtime => "realtime".to_string(),
-                CliTranscriptionMode::Batch => "batch".to_string(),
-            };
-        }
-        if sources.disable_telemetry {
-            settings.analytics_enabled = !self.disable_telemetry;
-        }
         if sources.video_quality {
             settings.video_quality = self.video_quality.clone();
         }
@@ -1244,19 +791,6 @@ impl RecordArgs {
         }
         if sources.disable_snapshot_compaction {
             settings.disable_snapshot_compaction = self.disable_snapshot_compaction;
-        }
-        if sources.disable_meeting_detector {
-            settings.disable_meeting_detector = self.disable_meeting_detector;
-        }
-        if sources.schedule_enabled {
-            settings.schedule_enabled = self.schedule_enabled;
-        }
-        if sources.schedule_rules {
-            settings.schedule_rules = self.schedule_rules.clone();
-            // Supplying rules on the CLI implies turning the schedule on.
-            if !self.schedule_rules.is_empty() {
-                settings.schedule_enabled = true;
-            }
         }
     }
 }
@@ -1930,19 +1464,6 @@ pub struct RemoteSyncArgs {
     pub port: u16,
 }
 
-// =============================================================================
-// Helpers
-// =============================================================================
-
-/// Get or create a persistent machine ID for sync
-pub fn get_or_create_machine_id(override_id: Option<String>) -> String {
-    if let Some(id) = override_id {
-        return id;
-    }
-
-    screenpipe_core::sync::get_or_create_machine_id()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2004,79 +1525,6 @@ mod tests {
             }
             _ => panic!("expected Record command"),
         }
-    }
-
-    #[test]
-    fn test_schedule_disabled_by_default() {
-        let cli = Cli::try_parse_from(["screenpipe", "record"]).unwrap();
-        match cli.command {
-            Command::Record(args) => {
-                assert!(!args.schedule_enabled);
-                assert!(args.schedule_rules.is_empty());
-                assert!(!args.to_recording_settings().schedule_enabled);
-            }
-            _ => panic!("expected Record command"),
-        }
-    }
-
-    #[test]
-    fn test_schedule_rules_parse_and_auto_enable() {
-        let cli = Cli::try_parse_from([
-            "screenpipe",
-            "record",
-            "--schedule-rule",
-            "0,09:00,18:00,all",
-            "--schedule-rule",
-            "4,08:30,12:00,screen_only",
-        ])
-        .unwrap();
-        match cli.command {
-            Command::Record(args) => {
-                assert_eq!(args.schedule_rules.len(), 2);
-                let settings = args.to_recording_settings();
-                assert!(
-                    settings.schedule_enabled,
-                    "passing rules should auto-enable the schedule"
-                );
-                assert_eq!(settings.schedule_rules.len(), 2);
-                assert_eq!(settings.schedule_rules[0].day_of_week, 0);
-                assert_eq!(settings.schedule_rules[0].start_time, "09:00");
-                assert_eq!(settings.schedule_rules[0].end_time, "18:00");
-                assert_eq!(settings.schedule_rules[0].record_mode, "all");
-                assert_eq!(settings.schedule_rules[1].day_of_week, 4);
-                assert_eq!(settings.schedule_rules[1].record_mode, "screen_only");
-            }
-            _ => panic!("expected Record command"),
-        }
-    }
-
-    #[test]
-    fn test_schedule_rule_rejects_bad_input() {
-        assert!(
-            Cli::try_parse_from([
-                "screenpipe",
-                "record",
-                "--schedule-rule",
-                "0,09:00,18:00,bogus"
-            ])
-            .is_err(),
-            "invalid mode should fail to parse"
-        );
-        assert!(
-            Cli::try_parse_from([
-                "screenpipe",
-                "record",
-                "--schedule-rule",
-                "9,09:00,18:00,all"
-            ])
-            .is_err(),
-            "day out of range should fail to parse"
-        );
-        assert!(
-            Cli::try_parse_from(["screenpipe", "record", "--schedule-rule", "0,9am,18:00,all"])
-                .is_err(),
-            "non HH:MM time should fail to parse"
-        );
     }
 
     #[test]
@@ -2178,7 +1626,6 @@ mod tests {
         assert!(sources.port);
         assert!(!sources.disable_audio);
         assert!(!sources.use_pii_removal);
-        assert!(!sources.audio_transcription_engine);
     }
 
     #[test]
@@ -2206,71 +1653,6 @@ mod tests {
         assert!(
             !settings.use_pii_removal,
             "absent CLI defaults must not overwrite app settings"
-        );
-    }
-
-    #[test]
-    fn test_audio_device_flag_enables_audio_over_persisted_disable() {
-        // issue #3648: passing --audio-device must override a persisted
-        // disable_audio:true, otherwise the device is set but audio stays off.
-        let args = [
-            "screenpipe",
-            "record",
-            "--audio-device",
-            "MacBook Pro Microphone (input)",
-        ];
-        let cli = Cli::try_parse_from(args).unwrap();
-        let sources = record_sources(args);
-        let mut settings = screenpipe_config::RecordingSettings {
-            disable_audio: true,
-            ..Default::default()
-        };
-
-        match cli.command {
-            Command::Record(args) => {
-                args.apply_explicit_overrides(&mut settings, &sources);
-            }
-            _ => panic!("expected Record command"),
-        }
-
-        assert!(
-            !settings.disable_audio,
-            "an explicit --audio-device must re-enable audio"
-        );
-        assert_eq!(
-            settings.audio_devices,
-            vec!["MacBook Pro Microphone (input)".to_string()]
-        );
-        assert!(!settings.use_system_default_audio);
-    }
-
-    #[test]
-    fn test_explicit_disable_audio_wins_over_audio_device() {
-        // An explicit --disable-audio on the same invocation still wins.
-        let args = [
-            "screenpipe",
-            "record",
-            "--audio-device",
-            "mic",
-            "--disable-audio",
-        ];
-        let cli = Cli::try_parse_from(args).unwrap();
-        let sources = record_sources(args);
-        let mut settings = screenpipe_config::RecordingSettings {
-            disable_audio: false,
-            ..Default::default()
-        };
-
-        match cli.command {
-            Command::Record(args) => {
-                args.apply_explicit_overrides(&mut settings, &sources);
-            }
-            _ => panic!("expected Record command"),
-        }
-
-        assert!(
-            settings.disable_audio,
-            "explicit --disable-audio must override the implicit enable"
         );
     }
 
