@@ -1,6 +1,4 @@
 import { generateUUID } from "@recount/kernel";
-import { Effect, Queue, Stream } from "effect";
-import type { Cause } from "effect";
 
 import type { CalendarInteractionHit } from "./calendar-interaction.ts";
 import { startDragAutoscroll } from "./drag/autoscroll.ts";
@@ -25,65 +23,31 @@ export type CalendarPointerMessage =
 
 export interface CalendarPointerSession {
   readonly id: string;
-  readonly events: Stream.Stream<CalendarPointerMessage>;
-  readonly autoscroll: Effect.Effect<never>;
+  readonly subscribe: (
+    send: (message: CalendarPointerMessage) => void,
+    onEnd: () => void
+  ) => () => void;
+  readonly startAutoscroll: () => () => void;
   readonly cancel: () => void;
   readonly stop: () => void;
 }
 
-/** Attach immediately so rapid releases are buffered before the actor starts consuming. */
-export function startCalendarPointerSession(options: {
+/** The callback actor acquires listeners synchronously, before the press handler returns. */
+export function createCalendarPointerSession(options: {
   readonly root: HTMLElement;
   readonly press: DragPointerEvent;
   readonly hit: (point: DragPoint) => CalendarInteractionHit | null;
   readonly onActivate: () => void;
 }): CalendarPointerSession {
   const id = generateUUID();
-
-  const queue = Effect.runSync(
-    Queue.unbounded<CalendarPointerMessage, Cause.Done>()
-  );
-
+  let send: ((message: CalendarPointerMessage) => void) | null = null;
+  let onEnd: (() => void) | null = null;
   let point = options.press;
   let startedAt = options.press.timeStamp;
   let isFinished = false;
   let isStopped = false;
+  let pointer: ReturnType<typeof startPointerDrag> | null = null;
   let scroll: ReturnType<typeof startDragAutoscroll> | null = null;
-
-  function offer(message: CalendarPointerMessage) {
-    Queue.offerUnsafe(queue, message);
-  }
-
-  const pointer = startPointerDrag({
-    target: window,
-    capture: options.root,
-    press: options.press,
-    onStart(event) {
-      point = event;
-      startedAt = event.timeStamp;
-      options.onActivate();
-      offer({ type: "dragStarted", gestureId: id });
-    },
-    onMove(event) {
-      point = event;
-      const hit = options.hit(event);
-
-      if (hit) {
-        offer({ type: "pointerMoved", gestureId: id, hit });
-      }
-    },
-    onRelease(event, isActive) {
-      isFinished = true;
-      scroll?.stop();
-      offer({
-        type: "pointerReleased",
-        gestureId: id,
-        hit: options.hit(event),
-        isActive,
-      });
-    },
-    onCancel: cancel,
-  });
 
   function cancel() {
     if (isFinished) {
@@ -91,9 +55,9 @@ export function startCalendarPointerSession(options: {
     }
 
     isFinished = true;
-    pointer.stop();
+    pointer?.stop();
     scroll?.stop();
-    offer({ type: "gestureCancelled", gestureId: id });
+    send?.({ type: "gestureCancelled", gestureId: id });
   }
 
   function stop() {
@@ -103,18 +67,60 @@ export function startCalendarPointerSession(options: {
 
     isStopped = true;
     isFinished = true;
-    pointer.stop();
+    pointer?.stop();
     scroll?.stop();
-    Queue.endUnsafe(queue);
+    send = null;
+    const complete = onEnd;
+    onEnd = null;
+    complete?.();
   }
 
-  const autoscroll = Effect.gen(function* () {
-    yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        if (isFinished) {
-          return null;
-        }
+  return {
+    id,
+    subscribe(listener, complete) {
+      if (isStopped) {
+        complete();
 
+        return stop;
+      }
+
+      send = listener;
+      onEnd = complete;
+      pointer = startPointerDrag({
+        target: window,
+        capture: options.root,
+        press: options.press,
+        onStart(event) {
+          point = event;
+          startedAt = event.timeStamp;
+          options.onActivate();
+          listener({ type: "dragStarted", gestureId: id });
+        },
+        onMove(event) {
+          point = event;
+          const hit = options.hit(event);
+
+          if (hit) {
+            listener({ type: "pointerMoved", gestureId: id, hit });
+          }
+        },
+        onRelease(event, isActive) {
+          isFinished = true;
+          scroll?.stop();
+          listener({
+            type: "pointerReleased",
+            gestureId: id,
+            hit: options.hit(event),
+            isActive,
+          });
+        },
+        onCancel: cancel,
+      });
+
+      return stop;
+    },
+    startAutoscroll() {
+      if (!isFinished) {
         scroll = startDragAutoscroll({
           startedAt,
           scroller: () =>
@@ -125,29 +131,14 @@ export function startCalendarPointerSession(options: {
             const hit = options.hit(position);
 
             if (hit) {
-              offer({ type: "pointerMoved", gestureId: id, hit });
+              send?.({ type: "pointerMoved", gestureId: id, hit });
             }
           },
         });
+      }
 
-        return scroll;
-      }),
-      (resource) => Effect.sync(() => resource?.stop())
-    );
-
-    return yield* Effect.never;
-  });
-
-  return {
-    id,
-    events: Stream.unwrap(
-      Effect.gen(function* () {
-        yield* Effect.acquireRelease(Effect.void, () => Effect.sync(stop));
-
-        return Stream.fromQueue(queue);
-      })
-    ),
-    autoscroll: Effect.scoped(autoscroll),
+      return () => scroll?.stop();
+    },
     cancel,
     stop,
   };

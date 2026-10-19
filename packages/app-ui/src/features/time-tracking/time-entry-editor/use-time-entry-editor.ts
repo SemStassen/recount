@@ -1,120 +1,51 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
-import type { EffectActor } from "@xstate/effect";
-import { Cause, Exit, ManagedRuntime } from "effect";
-import type { Layer, DateTime } from "effect";
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { initialTransition } from "xstate";
+import { useActor } from "@xstate/react";
+import { Effect } from "effect";
+import type { Context, DateTime } from "effect";
+import { useMemo } from "react";
 
-import { timeEntryEditorLayer } from "./composition.ts";
-import { TimeEntryEditorActor } from "./time-entry-editor-actor.ts";
 import {
+  createTimeEntryEditorMachine,
   selectTimeEntryEditorView,
-  timeEntryEditorMachine,
 } from "./time-entry-editor-machine.ts";
 import type {
   CalendarGesturePress,
   TimeEntryFieldChange,
-  TimeEntryEditorMessage,
 } from "./time-entry-editor-machine.ts";
 import type { TimeEntryEditorOperations } from "./time-entry-editor-operations.ts";
 import type { TimeEntryFormValues } from "./time-entry-editor-state.ts";
 
-const [initialSnapshot] = initialTransition(timeEntryEditorMachine);
-
-/** The page owns an Effect scope; React subscribes to its actor without a form store. */
+/** React owns the actor. Effect owns each RPC invocation until its AbortSignal fires. */
 export function useTimeEntryEditor(
-  operations: Layer.Layer<TimeEntryEditorOperations>
+  operations: Context.Service.Shape<typeof TimeEntryEditorOperations>
 ) {
   const toast = useToastManager();
 
-  const reportWriteFailure = useEffectEvent((kind: "save" | "delete") => {
-    toast.add({
-      type: "error",
-      title:
-        kind === "save"
-          ? "Couldn't save time entry"
-          : "Couldn't delete time entry",
-    });
-  });
-
-  const [actor, setActor] = useState<EffectActor<
-    typeof timeEntryEditorMachine
-  > | null>(null);
-
-  const [failure, setFailure] = useState<Cause.Cause<never> | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const runtime = ManagedRuntime.make(
-      timeEntryEditorLayer(operations, reportWriteFailure)
-    );
-
-    async function start() {
-      const exit = await runtime.runPromiseExit(TimeEntryEditorActor);
-
-      if (!isMounted) {
-        return;
-      }
-
-      if (Exit.isSuccess(exit)) {
-        setActor(exit.value);
-      } else {
-        setFailure(exit.cause);
-      }
-    }
-
-    void start();
-
-    return () => {
-      isMounted = false;
-      void runtime.dispose();
-    };
-  }, [operations]);
-
-  const subscribe = useCallback(
-    (notify: () => void) => {
-      const subscription = actor?.subscribe({
-        next: notify,
-        error: notify,
-        complete: notify,
-      });
-
-      return () => subscription?.unsubscribe();
-    },
-    [actor]
+  const machine = useMemo(
+    () =>
+      createTimeEntryEditorMachine(async (request, signal) => {
+        await Effect.runPromise(operations.write(request), { signal });
+      }),
+    [operations]
   );
 
-  const getSnapshot = useCallback(
-    () => actor?.getSnapshot() ?? initialSnapshot,
-    [actor]
+  const [snapshot, send, actor] = useActor(
+    machine.provide({
+      actions: {
+        reportWriteFailure: ({ event }) => {
+          toast.add({
+            type: "error",
+            title:
+              event.kind === "save"
+                ? "Couldn't save time entry"
+                : "Couldn't delete time entry",
+          });
+        },
+      },
+    })
   );
-
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    () => initialSnapshot
-  );
-
-  if (failure) {
-    throw Cause.squash(failure);
-  }
-
-  if (snapshot.status === "error") {
-    throw snapshot.error;
-  }
-
-  function send(message: TimeEntryEditorMessage) {
-    actor?.send(message);
-  }
 
   function handleCreate(day: DateTime.Zoned, values?: TimeEntryFormValues) {
     send({
@@ -130,10 +61,9 @@ export function useTimeEntryEditor(
   }
 
   function handleGesturePress(press: CalendarGesturePress) {
-    const current = actor?.getSnapshot();
+    const current = actor.getSnapshot();
 
     if (
-      !current ||
       current.status !== "active" ||
       !selectTimeEntryEditorView(current).canGesture
     ) {
@@ -147,7 +77,7 @@ export function useTimeEntryEditor(
 
   return {
     ...selectTimeEntryEditorView(snapshot),
-    isReady: actor !== null && snapshot.status === "active",
+    isReady: snapshot.status === "active",
     handleCreate,
     handleEdit,
     handleGesturePress,

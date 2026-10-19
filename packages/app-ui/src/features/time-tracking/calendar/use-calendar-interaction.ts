@@ -9,7 +9,7 @@ import {
   getCalendarPointerTarget,
   readCalendarHit,
 } from "./calendar-hit-test.ts";
-import { startCalendarPointerSession } from "./calendar-pointer-session.ts";
+import { createCalendarPointerSession } from "./calendar-pointer-session.ts";
 import type { CalendarPointerSession } from "./calendar-pointer-session.ts";
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./calendar-time-scale.ts";
@@ -22,7 +22,7 @@ interface CalendarInteractionProps extends CalendarEditorProps {
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }
 
-/** DOM measurements and eager native acquisition; the actor owns editing policy and resource scopes. */
+/** DOM measurements and pointer intent; callback actors acquire and release native resources. */
 export function useCalendarInteraction({
   timeEntries,
   editor,
@@ -93,7 +93,7 @@ export function useCalendarInteraction({
 
     session.current?.cancel();
 
-    const pointer = startCalendarPointerSession({
+    const pointer = createCalendarPointerSession({
       root: event.currentTarget,
       press: event.nativeEvent,
       hit,

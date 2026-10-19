@@ -1,48 +1,55 @@
-import { createEffectLogic, setupEffect } from "@xstate/effect";
-import { Effect } from "effect";
+import { Schema } from "effect";
+import { createAsyncLogic, setup } from "xstate";
 
-import { TimeEntryEditorOperations } from "./time-entry-editor-operations.ts";
 import { TimeEntryWrite } from "./time-entry-editor-state.ts";
 
-const writeEntry = createEffectLogic({
-  schemas: { input: TimeEntryWrite },
-  effect: ({ input }) =>
-    Effect.gen(function* () {
-      const operations = yield* TimeEntryEditorOperations;
-      yield* operations.write(input);
-    }),
-});
+export type TimeEntryWriter = (
+  request: TimeEntryWrite,
+  signal: AbortSignal
+) => Promise<void>;
 
-export const writeWorker = setupEffect({
-  schemas: { input: TimeEntryWrite, context: TimeEntryWrite },
-  actors: { writeEntry },
-}).createMachine({
-  context: ({ input }) => input,
-  initial: "writing",
-  states: {
-    writing: {
-      invoke: {
-        src: "writeEntry",
-        input: ({ context }) => context,
-        onDone: ({ context, parent }, enq) => {
-          enq.sendTo(parent, {
-            type: "writeSucceeded",
-            requestId: context.requestId,
-          });
+export function createTimeEntryWriteWorker(write: TimeEntryWriter) {
+  const writeEntry = createAsyncLogic({
+    schemas: { input: Schema.toStandardSchemaV1(TimeEntryWrite) },
+    run: async ({ input, signal }) => {
+      await write(input, signal);
+    },
+  });
 
-          return { target: "finished" };
-        },
-        onError: ({ context, parent }, enq) => {
-          enq.sendTo(parent, {
-            type: "writeFailed",
-            requestId: context.requestId,
-            kind: context.kind,
-          });
+  return setup({
+    schemas: {
+      input: Schema.toStandardSchemaV1(TimeEntryWrite),
+      context: Schema.toStandardSchemaV1(TimeEntryWrite),
+    },
+    actors: { writeEntry },
+  }).createMachine({
+    context: ({ input }) => input,
+    initial: "writing",
+    states: {
+      writing: {
+        invoke: {
+          src: "writeEntry",
+          input: ({ context }) => context,
+          onDone: ({ context, parent }, enq) => {
+            enq.sendTo(parent, {
+              type: "writeSucceeded",
+              requestId: context.requestId,
+            });
 
-          return { target: "finished" };
+            return { target: "finished" };
+          },
+          onError: ({ context, parent }, enq) => {
+            enq.sendTo(parent, {
+              type: "writeFailed",
+              requestId: context.requestId,
+              kind: context.kind,
+            });
+
+            return { target: "finished" };
+          },
         },
       },
+      finished: { type: "final" },
     },
-    finished: { type: "final" },
-  },
-});
+  });
+}

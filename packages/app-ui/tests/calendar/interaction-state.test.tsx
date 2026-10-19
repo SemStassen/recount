@@ -1,18 +1,10 @@
 // @vitest-environment happy-dom
-/* oxlint-disable eslint/require-await -- Async React act flushes the Effect actor mailbox even when the callback only sends an event. */
+/* oxlint-disable eslint/require-await -- Async React act flushes React effects and Effect RPC tasks even when the callback only sends an event. */
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
-import {
-  DateTime,
-  Deferred,
-  Effect,
-  Exit,
-  Layer,
-  Schema,
-  Stream,
-} from "effect";
+import { DateTime, Deferred, Effect, Exit, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act, StrictMode, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -77,7 +69,7 @@ vi.mock("@recount/ui/toast", () => {
   return { useToastManager: () => manager };
 });
 
-const operations = Layer.succeed(TimeEntryEditorOperations, {
+const operations = TimeEntryEditorOperations.of({
   write: (request) =>
     Effect.gen(function* () {
       const { draft } = request;
@@ -158,11 +150,11 @@ function changeInterval(
 interface HarnessProps {
   readonly entries: ReadonlyArray<CompletedTimeEntry>;
   readonly onRender: (editor: TimeEntryEditor) => void;
-  readonly operationsLayer: Layer.Layer<TimeEntryEditorOperations>;
+  readonly operationService: Parameters<typeof useTimeEntryEditor>[0];
 }
 
-function Harness({ entries, onRender, operationsLayer }: HarnessProps) {
-  const editor = useTimeEntryEditor(operationsLayer);
+function Harness({ entries, onRender, operationService }: HarnessProps) {
+  const editor = useTimeEntryEditor(operationService);
 
   const interaction = useCalendarInteraction({ timeEntries: entries, editor });
 
@@ -189,7 +181,7 @@ function Harness({ entries, onRender, operationsLayer }: HarnessProps) {
 
 const disposals: Array<() => Promise<void>> = [];
 
-async function setup(operationsLayer = operations) {
+async function setup(operationService = operations) {
   const registry = AtomRegistry.make();
   registry.set(calendarSelectionAtom, { focusedDay: day, view: "day" });
   const container = document.createElement("div");
@@ -209,7 +201,7 @@ async function setup(operationsLayer = operations) {
             <Harness
               entries={entries}
               onRender={handleRender}
-              operationsLayer={operationsLayer}
+              operationService={operationService}
             />
           </StrictMode>
         </RegistryContext>
@@ -561,7 +553,7 @@ describe("actor-owned calendar editing", () => {
     expect(c.editor.preview).toBeNull();
   });
 
-  it("buffers a quick release before the Effect pointer actor attaches", async () => {
+  it("handles a quick release in the same turn as the pointer press", async () => {
     const c = await setup();
     await c.quickRelease();
     expect(c.editor.canGesture).toBe(true);
@@ -587,7 +579,7 @@ describe("actor-owned calendar editing", () => {
   it("keeps the newer draft open when an earlier save succeeds", async () => {
     const pending = Deferred.makeUnsafe<boolean, TimeEntryEditorWriteError>();
 
-    const pendingOperations = Layer.succeed(TimeEntryEditorOperations, {
+    const pendingOperations = TimeEntryEditorOperations.of({
       write: () => Deferred.await(pending).pipe(Effect.asVoid),
     });
 
@@ -671,7 +663,7 @@ describe("actor-owned calendar editing", () => {
     const acquire = vi.fn<() => void>();
     const release = vi.fn<() => void>();
 
-    const scopedOperations = Layer.succeed(TimeEntryEditorOperations, {
+    const scopedOperations = TimeEntryEditorOperations.of({
       write: () =>
         Effect.acquireRelease(Effect.sync(acquire), () =>
           Effect.sync(release)
@@ -695,7 +687,7 @@ describe("actor-owned calendar editing", () => {
     const second = Deferred.makeUnsafe<boolean, TimeEntryEditorWriteError>();
     const requests: Array<TimeEntryWrite> = [];
 
-    const pendingOperations = Layer.succeed(TimeEntryEditorOperations, {
+    const pendingOperations = TimeEntryEditorOperations.of({
       write: (request) =>
         Effect.gen(function* () {
           requests.push(request);
@@ -769,8 +761,8 @@ describe("actor-owned calendar editing", () => {
     }
   );
 
-  it.each(["close", "stream-completion"])(
-    "releases an eager pointer handle on %s even without a stream finalizer",
+  it.each(["close", "session-completion"])(
+    "releases a pointer handle on %s even without callback cleanup",
     async (reason) => {
       const stop = vi.fn<() => void>();
       const c = await setup();
@@ -779,8 +771,14 @@ describe("actor-owned calendar editing", () => {
         c.editor.handleGesturePress({
           session: {
             id: "cold-pointer",
-            events: reason === "close" ? Stream.never : Stream.empty,
-            autoscroll: Effect.never,
+            subscribe: (_send, onEnd) => {
+              if (reason === "session-completion") {
+                onEnd();
+              }
+
+              return () => {};
+            },
+            startAutoscroll: () => () => {},
             cancel: () => {},
             stop,
           },

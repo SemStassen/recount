@@ -1,19 +1,7 @@
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { TimeEntryId } from "@recount/kernel";
-import {
-  createEffectEventStreamLogic,
-  createEffectLogic,
-  setupEffect,
-} from "@xstate/effect";
-import {
-  DateTime,
-  Duration,
-  Effect,
-  Predicate,
-  Result,
-  Schema,
-  Stream,
-} from "effect";
+import { DateTime, Duration, Predicate, Result, Schema } from "effect";
+import { createCallbackLogic, setup } from "xstate";
 import type { SnapshotFrom } from "xstate";
 
 import { changedValues } from "#lib/utils/changed-values.ts";
@@ -27,7 +15,8 @@ import {
   timeEntryFieldsSchema,
   timeEntryPreview,
 } from "./time-entry-editor-state.ts";
-import { writeWorker } from "./time-entry-write-worker.ts";
+import { createTimeEntryWriteWorker } from "./time-entry-write-worker.ts";
+import type { TimeEntryWriter } from "./time-entry-write-worker.ts";
 
 const Hit = Schema.Struct({
   instant: Schema.DateTimeUtc,
@@ -51,10 +40,10 @@ const PointerSession = Schema.declare<CalendarPointerSession>(
   (input): input is CalendarPointerSession =>
     Predicate.hasProperty(input, "id") &&
     Predicate.isString(input.id) &&
-    Predicate.hasProperty(input, "events") &&
-    Stream.isStream(input.events) &&
-    Predicate.hasProperty(input, "autoscroll") &&
-    Effect.isEffect(input.autoscroll) &&
+    Predicate.hasProperty(input, "subscribe") &&
+    Predicate.isFunction(input.subscribe) &&
+    Predicate.hasProperty(input, "startAutoscroll") &&
+    Predicate.isFunction(input.startAutoscroll) &&
     Predicate.hasProperty(input, "cancel") &&
     Predicate.isFunction(input.cancel) &&
     Predicate.hasProperty(input, "stop") &&
@@ -79,13 +68,18 @@ const EditorContext = Schema.Struct({
 
 type EditorContext = typeof EditorContext.Type;
 
-const pointerEvents = createEffectEventStreamLogic(
-  ({ input }: { readonly input: CalendarPointerSession }) => input.events
-);
+const pointerEvents = createCallbackLogic({
+  schemas: { input: Schema.toStandardSchemaV1(PointerSession) },
+  run: ({ input, sendBack }) =>
+    input.subscribe(sendBack, () => {
+      sendBack({ type: "gestureCancelled", gestureId: input.id });
+    }),
+});
 
-const autoscroll = createEffectLogic(
-  ({ input }: { readonly input: CalendarPointerSession }) => input.autoscroll
-);
+const autoscroll = createCallbackLogic({
+  schemas: { input: Schema.toStandardSchemaV1(PointerSession) },
+  run: ({ input }) => input.startAutoscroll(),
+});
 
 const emptyDraft = {
   draft: null,
@@ -125,339 +119,362 @@ const FieldChange = Schema.Union([
 
 export type TimeEntryFieldChange = typeof FieldChange.Type;
 
-export const timeEntryEditorMachine = setupEffect({
-  schemas: {
-    context: EditorContext,
-    events: {
-      createOpened: Schema.Struct({
-        id: TimeEntryId,
-        day: Schema.DateTimeZoned,
-        values: Schema.optional(TimeEntryDraft.fields.values),
-      }),
-      entryOpened: Schema.Struct({
-        entry: CompletedTimeEntry,
-        zone: Schema.TimeZone,
-      }),
-      editorClosed: Schema.Struct({}),
-      fieldChanged: FieldChange,
-      gesturePressed: GesturePress,
-      gestureCommitted: Schema.Struct({ draft: TimeEntryDraft }),
-      dragStarted: Schema.Struct({ gestureId: Schema.String }),
-      pointerMoved: Schema.Struct({ gestureId: Schema.String, hit: Hit }),
-      pointerReleased: Schema.Struct({
-        gestureId: Schema.String,
-        hit: Schema.NullOr(Hit),
-        isActive: Schema.Boolean,
-      }),
-      gestureCancelled: Schema.Struct({ gestureId: Schema.String }),
-      submitClicked: Schema.Struct({ requestId: Schema.String }),
-      deleteClicked: Schema.Struct({ requestId: Schema.String }),
-      writeSucceeded: Schema.Struct({ requestId: Schema.String }),
-      writeFailed: Schema.Struct({
-        requestId: Schema.String,
-        kind: Schema.Literals(["save", "delete"]),
-      }),
-    },
-  },
-  actors: { writeWorker, pointerEvents, autoscroll },
-  actions: {
-    reportWriteFailure: (_args: {
-      readonly event: { readonly kind: "save" | "delete" };
-    }) => Effect.void,
-  },
-}).createMachine({
-  id: "timeEntryEditor",
-  type: "parallel",
-  context: () => ({ ...emptyDraft, gesture: null }),
-  on: {
-    // Even rejected presses transfer an eagerly acquired native handle.
-    gesturePressed: ({ event }, enq) => {
-      enq(() => {
-        event.session.stop();
-      });
-    },
-  },
-  states: {
-    draft: {
-      initial: "closed",
-      on: {
-        writeSucceeded: ({ context, event, children }, enq) => {
-          enq.stop(children[event.requestId]);
+export function createTimeEntryEditorMachine(write: TimeEntryWriter) {
+  const writeWorker = createTimeEntryWriteWorker(write);
 
-          return context.submission?.requestId === event.requestId
-            ? { target: ".closed", context: emptyDraft }
-            : {};
-        },
-        writeFailed: (args, enq) => {
-          const { context, event, children } = args;
-          enq.stop(children[event.requestId]);
-          enq(args.actions.reportWriteFailure, args);
-
-          return context.submission?.requestId === event.requestId
-            ? {
-                target: ".editing",
-                context: {
-                  submission: null,
-                  writeError:
-                    event.kind === "save"
-                      ? "Couldn't save time entry"
-                      : "Couldn't delete time entry",
-                },
-              }
-            : {};
-        },
-        createOpened: ({ event }) => {
-          const { start } = zonedDayBounds(event.day);
-
-          return {
-            target: ".editing",
-            context: openDraft({
-              id: event.id,
-              entry: null,
-              zone: event.day.zone,
-              values: event.values ?? {
-                startedAt: start.epochMilliseconds,
-                stoppedAt: DateTime.addDuration(start, Duration.minutes(15))
-                  .epochMilliseconds,
-                projectId: null,
-                activityId: null,
-              },
-            }),
-          };
-        },
-        entryOpened: ({ context, event }) => {
-          if (context.draft?.id === event.entry.id) {
-            // Clicking the same saved entry preserves its draft and pending write.
-            return {};
-          }
-
-          const { entry } = event;
-
-          return {
-            target: ".editing",
-            context: openDraft({
-              id: entry.id,
-              entry,
-              zone: event.zone,
-              values: {
-                startedAt: entry.startedAt.epochMilliseconds,
-                stoppedAt: entry.stoppedAt.epochMilliseconds,
-                projectId: entry.projectId,
-                activityId: entry.activityId,
-              },
-            }),
-          };
-        },
-        editorClosed: () => ({
-          target: ".closed",
-          context: emptyDraft,
-        }),
-        gestureCommitted: ({ event }) => ({
-          target: ".editing",
-          context: openDraft(event.draft),
-        }),
+  return setup({
+    schemas: {
+      context: Schema.toStandardSchemaV1(EditorContext),
+      events: {
+        createOpened: Schema.toStandardSchemaV1(
+          Schema.Struct({
+            id: TimeEntryId,
+            day: Schema.DateTimeZoned,
+            values: Schema.optional(TimeEntryDraft.fields.values),
+          })
+        ),
+        entryOpened: Schema.toStandardSchemaV1(
+          Schema.Struct({
+            entry: CompletedTimeEntry,
+            zone: Schema.TimeZone,
+          })
+        ),
+        editorClosed: Schema.toStandardSchemaV1(Schema.Struct({})),
+        fieldChanged: Schema.toStandardSchemaV1(FieldChange),
+        gesturePressed: Schema.toStandardSchemaV1(GesturePress),
+        gestureCommitted: Schema.toStandardSchemaV1(
+          Schema.Struct({ draft: TimeEntryDraft })
+        ),
+        dragStarted: Schema.toStandardSchemaV1(
+          Schema.Struct({ gestureId: Schema.String })
+        ),
+        pointerMoved: Schema.toStandardSchemaV1(
+          Schema.Struct({ gestureId: Schema.String, hit: Hit })
+        ),
+        pointerReleased: Schema.toStandardSchemaV1(
+          Schema.Struct({
+            gestureId: Schema.String,
+            hit: Schema.NullOr(Hit),
+            isActive: Schema.Boolean,
+          })
+        ),
+        gestureCancelled: Schema.toStandardSchemaV1(
+          Schema.Struct({ gestureId: Schema.String })
+        ),
+        submitClicked: Schema.toStandardSchemaV1(
+          Schema.Struct({ requestId: Schema.String })
+        ),
+        deleteClicked: Schema.toStandardSchemaV1(
+          Schema.Struct({ requestId: Schema.String })
+        ),
+        writeSucceeded: Schema.toStandardSchemaV1(
+          Schema.Struct({ requestId: Schema.String })
+        ),
+        writeFailed: Schema.toStandardSchemaV1(
+          Schema.Struct({
+            requestId: Schema.String,
+            kind: Schema.Literals(["save", "delete"]),
+          })
+        ),
       },
-      states: {
-        closed: {},
-        editing: {
-          on: {
-            fieldChanged: ({ context, event }) => {
-              if (!context.draft || context.gesture) {
-                return {};
-              }
+    },
+    actors: { writeWorker, pointerEvents, autoscroll },
+    actions: {
+      reportWriteFailure: (_args: {
+        readonly event: { readonly kind: "save" | "delete" };
+      }) => {
+        // React supplies the notification action through machine.provide.
+      },
+    },
+  }).createMachine({
+    id: "timeEntryEditor",
+    type: "parallel",
+    context: () => ({ ...emptyDraft, gesture: null }),
+    on: {
+      // Rejected presses must also release any supplied native handle.
+      gesturePressed: ({ event }, enq) => {
+        enq(() => {
+          event.session.stop();
+        });
+      },
+    },
+    states: {
+      draft: {
+        initial: "closed",
+        on: {
+          writeSucceeded: ({ context, event, children }, enq) => {
+            enq.stop(children[event.requestId]);
 
-              const values = {
-                ...context.draft.values,
-                [event.field]: event.value,
-              };
+            return context.submission?.requestId === event.requestId
+              ? { target: ".closed", context: emptyDraft }
+              : {};
+          },
+          writeFailed: (args, enq) => {
+            const { context, event, children } = args;
+            enq.stop(children[event.requestId]);
+            enq(args.actions.reportWriteFailure, args);
 
-              if (event.field === "startedAt") {
-                values.stoppedAt =
-                  event.value +
-                  context.draft.values.stoppedAt -
-                  context.draft.values.startedAt;
-              }
+            return context.submission?.requestId === event.requestId
+              ? {
+                  target: ".editing",
+                  context: {
+                    submission: null,
+                    writeError:
+                      event.kind === "save"
+                        ? "Couldn't save time entry"
+                        : "Couldn't delete time entry",
+                  },
+                }
+              : {};
+          },
+          createOpened: ({ event }) => {
+            const { start } = zonedDayBounds(event.day);
 
-              return {
-                context: {
-                  draft: { ...context.draft, values },
-                  validationError: null,
-                  writeError: null,
+            return {
+              target: ".editing",
+              context: openDraft({
+                id: event.id,
+                entry: null,
+                zone: event.day.zone,
+                values: event.values ?? {
+                  startedAt: start.epochMilliseconds,
+                  stoppedAt: DateTime.addDuration(start, Duration.minutes(15))
+                    .epochMilliseconds,
+                  projectId: null,
+                  activityId: null,
                 },
-              };
-            },
-            submitClicked: ({ context, event, actors }, enq) => {
-              if (!context.draft || context.gesture) {
-                return {};
-              }
+              }),
+            };
+          },
+          entryOpened: ({ context, event }) => {
+            if (context.draft?.id === event.entry.id) {
+              // Clicking the same saved entry preserves its draft and pending write.
+              return {};
+            }
 
-              const { draft } = context;
+            const { entry } = event;
 
-              const decoded = Schema.decodeResult(timeEntryFieldsSchema)(
-                draft.values
-              );
+            return {
+              target: ".editing",
+              context: openDraft({
+                id: entry.id,
+                entry,
+                zone: event.zone,
+                values: {
+                  startedAt: entry.startedAt.epochMilliseconds,
+                  stoppedAt: entry.stoppedAt.epochMilliseconds,
+                  projectId: entry.projectId,
+                  activityId: entry.activityId,
+                },
+              }),
+            };
+          },
+          editorClosed: () => ({
+            target: ".closed",
+            context: emptyDraft,
+          }),
+          gestureCommitted: ({ event }) => ({
+            target: ".editing",
+            context: openDraft(event.draft),
+          }),
+        },
+        states: {
+          closed: {},
+          editing: {
+            on: {
+              fieldChanged: ({ context, event }) => {
+                if (!context.draft || context.gesture) {
+                  return {};
+                }
 
-              if (Result.isFailure(decoded)) {
+                const values = {
+                  ...context.draft.values,
+                  [event.field]: event.value,
+                };
+
+                if (event.field === "startedAt") {
+                  values.stoppedAt =
+                    event.value +
+                    context.draft.values.stoppedAt -
+                    context.draft.values.startedAt;
+                }
+
                 return {
                   context: {
-                    validationError: decoded.failure.message,
+                    draft: { ...context.draft, values },
+                    validationError: null,
+                    writeError: null,
                   },
                 };
-              }
+              },
+              submitClicked: ({ context, event, actors }, enq) => {
+                if (!context.draft || context.gesture) {
+                  return {};
+                }
 
-              if (
-                draft.entry &&
-                Object.keys(changedValues(draft.entry, decoded.success))
-                  .length === 0
-              ) {
-                return {
-                  target: "closed",
-                  context: emptyDraft,
+                const { draft } = context;
+
+                const decoded = Schema.decodeResult(timeEntryFieldsSchema)(
+                  draft.values
+                );
+
+                if (Result.isFailure(decoded)) {
+                  return {
+                    context: {
+                      validationError: decoded.failure.message,
+                    },
+                  };
+                }
+
+                if (
+                  draft.entry &&
+                  Object.keys(changedValues(draft.entry, decoded.success))
+                    .length === 0
+                ) {
+                  return {
+                    target: "closed",
+                    context: emptyDraft,
+                  };
+                }
+
+                const submission: TimeEntryWrite = {
+                  kind: "save",
+                  requestId: event.requestId,
+                  draft,
                 };
-              }
 
-              const submission: TimeEntryWrite = {
-                kind: "save",
-                requestId: event.requestId,
-                draft,
-              };
-
-              enq.spawn(actors.writeWorker, {
-                id: event.requestId,
-                input: submission,
-              });
-
-              return {
-                target: "saving",
-                context: { submission, writeError: null },
-              };
-            },
-            deleteClicked: ({ context, event, actors }, enq) => {
-              if (!context.draft?.entry || context.gesture) {
-                return {};
-              }
-
-              const submission: TimeEntryWrite = {
-                kind: "delete",
-                requestId: event.requestId,
-                draft: context.draft,
-              };
-
-              enq.spawn(actors.writeWorker, {
-                id: event.requestId,
-                input: submission,
-              });
-
-              return {
-                target: "deleting",
-                context: { submission, writeError: null },
-              };
-            },
-          },
-        },
-        saving: {},
-        deleting: {},
-      },
-    },
-    gesture: {
-      initial: "idle",
-      states: {
-        idle: {
-          on: {
-            gesturePressed: ({ context, event }, enq) => {
-              if (context.submission) {
-                enq(() => {
-                  event.session.stop();
+                enq.spawn(actors.writeWorker, {
+                  id: event.requestId,
+                  input: submission,
                 });
 
-                return {};
-              }
+                return {
+                  target: "saving",
+                  context: { submission, writeError: null },
+                };
+              },
+              deleteClicked: ({ context, event, actors }, enq) => {
+                if (!context.draft?.entry || context.gesture) {
+                  return {};
+                }
 
-              return {
-                target: "tracking",
-                context: {
-                  gesture: beginGesture(context.draft, event),
+                const submission: TimeEntryWrite = {
+                  kind: "delete",
+                  requestId: event.requestId,
+                  draft: context.draft,
+                };
+
+                enq.spawn(actors.writeWorker, {
+                  id: event.requestId,
+                  input: submission,
+                });
+
+                return {
+                  target: "deleting",
+                  context: { submission, writeError: null },
+                };
+              },
+            },
+          },
+          saving: {},
+          deleting: {},
+        },
+      },
+      gesture: {
+        initial: "idle",
+        states: {
+          idle: {
+            on: {
+              gesturePressed: ({ context, event }, enq) => {
+                if (context.submission) {
+                  enq(() => {
+                    event.session.stop();
+                  });
+
+                  return {};
+                }
+
+                return {
+                  target: "tracking",
+                  context: {
+                    gesture: beginGesture(context.draft, event),
+                  },
+                };
+              },
+            },
+          },
+          tracking: {
+            exit: ({ context }, enq) => {
+              // Release the session on every exit, including externally supplied handles.
+              const session = context.gesture?.session;
+              enq(() => session?.stop());
+            },
+            invoke: {
+              src: "pointerEvents",
+              input: ({ context }) => gestureSession(context),
+            },
+            initial: "pressed",
+            on: {
+              createOpened: { target: "idle", context: { gesture: null } },
+              entryOpened: { target: "idle", context: { gesture: null } },
+              editorClosed: { target: "idle", context: { gesture: null } },
+              gestureCancelled: ({ context, event }) =>
+                context.gesture?.session.id === event.gestureId
+                  ? { target: "idle", context: { gesture: null } }
+                  : {},
+              pointerReleased: ({ context, event }, enq) => {
+                if (context.gesture?.session.id !== event.gestureId) {
+                  return {};
+                }
+
+                if (event.isActive && event.hit) {
+                  enq.raise({
+                    type: "gestureCommitted",
+                    draft: propose(context.gesture, event.hit),
+                  });
+                }
+
+                return { target: "idle", context: { gesture: null } };
+              },
+            },
+            states: {
+              pressed: {
+                on: {
+                  dragStarted: ({ context, event }) =>
+                    context.gesture?.session.id === event.gestureId
+                      ? { target: "dragging" }
+                      : {},
                 },
-              };
-            },
-          },
-        },
-        tracking: {
-          exit: ({ context }, enq) => {
-            // Also covers cancellation before the stream starts consuming.
-            const session = context.gesture?.session;
-            enq(() => session?.stop());
-          },
-          invoke: {
-            src: "pointerEvents",
-            input: ({ context }) => gestureSession(context),
-            // A native session can end independently (for example when hidden).
-            onDone: () => ({
-              target: "idle",
-              context: { gesture: null },
-            }),
-          },
-          initial: "pressed",
-          on: {
-            createOpened: { target: "idle", context: { gesture: null } },
-            entryOpened: { target: "idle", context: { gesture: null } },
-            editorClosed: { target: "idle", context: { gesture: null } },
-            gestureCancelled: ({ context, event }) =>
-              context.gesture?.session.id === event.gestureId
-                ? { target: "idle", context: { gesture: null } }
-                : {},
-            pointerReleased: ({ context, event }, enq) => {
-              if (context.gesture?.session.id !== event.gestureId) {
-                return {};
-              }
-
-              if (event.isActive && event.hit) {
-                enq.raise({
-                  type: "gestureCommitted",
-                  draft: propose(context.gesture, event.hit),
-                });
-              }
-
-              return { target: "idle", context: { gesture: null } };
-            },
-          },
-          states: {
-            pressed: {
-              on: {
-                dragStarted: ({ context, event }) =>
-                  context.gesture?.session.id === event.gestureId
-                    ? { target: "dragging" }
-                    : {},
               },
-            },
-            dragging: {
-              invoke: {
-                src: "autoscroll",
-                input: ({ context }) => gestureSession(context),
-              },
-              on: {
-                pointerMoved: ({ context, event }) =>
-                  context.gesture?.session.id === event.gestureId
-                    ? {
-                        context: {
-                          gesture: {
-                            ...context.gesture,
-                            proposal: propose(context.gesture, event.hit),
+              dragging: {
+                invoke: {
+                  src: "autoscroll",
+                  input: ({ context }) => gestureSession(context),
+                },
+                on: {
+                  pointerMoved: ({ context, event }) =>
+                    context.gesture?.session.id === event.gestureId
+                      ? {
+                          context: {
+                            gesture: {
+                              ...context.gesture,
+                              proposal: propose(context.gesture, event.hit),
+                            },
                           },
-                        },
-                      }
-                    : {},
+                        }
+                      : {},
+                },
               },
             },
           },
         },
       },
     },
-  },
-});
+  });
+}
 
 export type TimeEntryEditorSnapshot = SnapshotFrom<
-  typeof timeEntryEditorMachine
+  ReturnType<typeof createTimeEntryEditorMachine>
 >;
 
 export type TimeEntryEditorMessage = Parameters<

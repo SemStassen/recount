@@ -1,37 +1,25 @@
-import { useAtomSuspense } from "@effect/atom-react";
-import { Effect, Layer } from "effect";
-import type { Reactivity } from "effect/reactivity";
-import { useMemo } from "react";
+import { Effect } from "effect";
+import { Atom } from "effect/reactivity";
 
-import { useWorkspaceId } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
-import { TimeEntryEditorActor } from "./time-entry-editor-actor.ts";
-import type { TimeEntryEditorOperations } from "./time-entry-editor-operations.ts";
-import { timeEntryEditorOperationsLayer } from "./time-entry-editor-operations.ts";
+import {
+  TimeEntryEditorOperations,
+  timeEntryEditorOperationsLayer,
+} from "./time-entry-editor-operations.ts";
 
-// Borrow the mounted app's RPC and reactivity services. Writes invalidate the
-// same query registry as existing mutation atoms, without sharing mutable writes.
-const servicesAtom = AppRpcClient.runtime.atom(
-  Effect.context<AppRpcClient | Reactivity.Reactivity>()
+// The existing atom runtime owns the RPC client and query invalidation service.
+// Cache the stateless operations service, never a mutable write or editor actor.
+const operationsAtom = Atom.family(
+  (workspaceId: Parameters<typeof timeEntryEditorOperationsLayer>[0]) =>
+    AppRpcClient.runtime.atom(
+      TimeEntryEditorOperations.pipe(
+        Effect.provide(timeEntryEditorOperationsLayer(workspaceId))
+      )
+    )
 );
 
 export function useTimeEntryEditorDependencies() {
-  const workspaceId = useWorkspaceId();
-  const services = useAtomSuspense(servicesAtom).value;
-
-  const operations = useMemo(
-    () =>
-      timeEntryEditorOperationsLayer(workspaceId).pipe(
-        Layer.provide(Layer.succeedContext(services))
-      ),
-    [workspaceId, services]
-  );
-
-  return { operations };
+  return { operations: useWorkspaceAtomSuspense(operationsAtom) };
 }
-
-export const timeEntryEditorLayer = (
-  operations: Layer.Layer<TimeEntryEditorOperations>,
-  onWriteFailure: (kind: "save" | "delete") => void
-) => TimeEntryEditorActor.layer(onWriteFailure).pipe(Layer.provide(operations));
