@@ -33,7 +33,7 @@ The [recorder client](../../src/recorder/screenpipe/client.ts) uses authenticate
 
 ## Recording engine entry point
 
-`screenpipe record` runs [`recording_engine`](../../native/screenpipe/crates/screenpipe-engine/src/recording_engine/mod.rs), which starts only what the recorder uses: the database, capture control, the authenticated HTTP server, retention (14 days by default), and shutdown on owner loss, SIGTERM, or Ctrl-C. Telemetry, cloud sync, pipes and agents, meeting detection, speaker identification, PII workers, and the timeline cache are not started; their flags are still parsed but have no effect. The engine builds with no default Cargo features, so ASR engines and the ONNX PII redactor are not compiled. Other subcommands remain local maintenance tools.
+`screenpipe record` runs [`recording_engine`](../../native/screenpipe/crates/screenpipe-engine/src/recording_engine/mod.rs), which starts only what the recorder uses: the database, capture control, the authenticated HTTP server, retention (14 days by default), and shutdown on owner loss, SIGTERM, or Ctrl-C. Telemetry, cloud sync, pipes and agents, meeting detection, speaker identification, PII workers, and the timeline cache are not started, and `record` accepts no options for them. The engine builds with no default Cargo features, so ASR engines and the ONNX PII redactor are not compiled. Other subcommands remain local maintenance tools.
 
 ## Files and lifecycle
 
