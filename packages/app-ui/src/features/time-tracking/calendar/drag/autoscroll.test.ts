@@ -43,7 +43,7 @@ describe("drag autoscroll", () => {
     };
 
     let point = { clientX: 50, clientY: 196 };
-    const onFrame = vi.fn<() => boolean>(() => true);
+    const onFrame = vi.fn<() => void>();
 
     const scroll = startDragAutoscroll(
       {
@@ -76,8 +76,9 @@ describe("drag autoscroll", () => {
       getBoundingClientRect: () => ({ top: 0, bottom: 200 }),
     };
 
-    const onFrame = vi.fn<() => boolean>(() => false);
-    startDragAutoscroll(
+    const onFrame = vi.fn<() => void>();
+
+    const scroll = startDragAutoscroll(
       {
         startedAt: 0,
         scroller: () => scroller,
@@ -87,7 +88,9 @@ describe("drag autoscroll", () => {
       },
       time.frames
     );
+
     time.tick(16);
+    scroll.stop();
     time.tick(32);
     expect(scroller.scrollTop).toBe(0);
     expect(onFrame).toHaveBeenCalledOnce();

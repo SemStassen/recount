@@ -1,12 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  $color,
-  $fontSize,
-  $radius,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
+import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
@@ -22,11 +18,25 @@ import { calendarSelectionAtom } from "./calendar-state.ts";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
 import { useCalendarInteraction } from "./use-calendar-interaction.ts";
+import type { CalendarEditorProps } from "./use-calendar-interaction.ts";
 
 /** Owns lane order, matching headers and bodies, and their shared grid tracks. */
-export function CalendarTimeline() {
+export function CalendarTimeline({
+  preview,
+  onCreate,
+  onEdit,
+  onIntervalChange,
+}: CalendarEditorProps) {
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
-  const interaction = useCalendarInteraction();
+  const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
+
+  const interaction = useCalendarInteraction({
+    timeEntries,
+    preview,
+    onCreate,
+    onEdit,
+    onIntervalChange,
+  });
 
   const hasWorkSuggestions = useAppHost().workSuggestions.kind === "supported";
 
@@ -51,9 +61,14 @@ export function CalendarTimeline() {
         body: (
           <CalendarLane key={key} day={day}>
             {isRecorded ? (
-              <CalendarTimeEntriesLane day={day} />
+              <CalendarTimeEntriesLane
+                day={day}
+                timeEntries={timeEntries}
+                preview={interaction.preview ?? preview}
+                onEdit={onEdit}
+              />
             ) : (
-              <WorkSuggestionsLane />
+              <WorkSuggestionsLane onCreate={onCreate} />
             )}
             <CalendarNowIndicator day={day} />
           </CalendarLane>
@@ -65,8 +80,6 @@ export function CalendarTimeline() {
   return (
     <section
       {...interaction.rootProps}
-      aria-busy={interaction.phase === "saving"}
-      data-calendar-interaction={interaction.phase}
       {...stylex.props(
         styles.root,
         styles.columns(lanes.map((lane) => lane.track).join(" "))
@@ -74,11 +87,6 @@ export function CalendarTimeline() {
     >
       <CalendarHeaderRow>{lanes.map((lane) => lane.header)}</CalendarHeaderRow>
       <CalendarTimeGrid>{lanes.map((lane) => lane.body)}</CalendarTimeGrid>
-      {interaction.status && (
-        <output aria-live="polite" {...stylex.props(styles.status)}>
-          {interaction.status}
-        </output>
-      )}
     </section>
   );
 }
@@ -91,19 +99,6 @@ const styles = stylex.create({
     position: "relative",
     minHeight: 0,
     minWidth: 0,
-  },
-  status: {
-    padding: $spacing[2],
-    borderRadius: $radius.md,
-    backgroundColor: $color.popover,
-    color: $color.foreground,
-    fontSize: $fontSize.xs,
-    pointerEvents: "none",
-    position: "absolute",
-    zIndex: 6,
-    bottom: $spacing[2],
-    left: $spacing[2],
-    maxWidth: "calc(100% - 16px)",
   },
   columns: (tracks: string) => ({
     gridTemplateColumns: `${$calendarLayout.timeAxisWidth} ${tracks}`,

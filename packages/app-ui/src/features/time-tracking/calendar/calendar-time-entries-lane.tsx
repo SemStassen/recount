@@ -1,140 +1,100 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { ProjectId } from "@recount/kernel";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 
 import { projectsByIdAtom } from "#atoms/projects.ts";
-import {
-  useWorkspaceAtomSuspense,
-  useWorkspaceId,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { timeEntryEditorActionAtom } from "../time-entry-editor/time-entry-editor-state.ts";
+import type {
+  TimeEntryEditor,
+  TimeEntryPreview,
+} from "../time-entry-editor/use-time-entry-editor.ts";
 import { CalendarEntry } from "./calendar-entry.tsx";
-import { calendarInteractionAtoms } from "./calendar-interaction-atoms.ts";
 import { CalendarResizeHandles } from "./calendar-resize-handles.tsx";
 import { calendarScaleAtom } from "./calendar-state.ts";
 
 interface CalendarTimeEntriesLaneProps {
   readonly day: DateTime.Zoned;
+  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
+  readonly preview: TimeEntryPreview | null;
+  readonly onEdit: TimeEntryEditor["handleEdit"];
 }
 
-/** Completed entries fill their column's body. */
-export function CalendarTimeEntriesLane({ day }: CalendarTimeEntriesLaneProps) {
+/** Recorded entries and the editable preview share one collision layout. */
+export function CalendarTimeEntriesLane({
+  day,
+  timeEntries,
+  preview,
+  onEdit,
+}: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
-  const setPanel = useAtomSet(timeEntryEditorActionAtom);
-
-  const { timeEntries, draft, isBusy } = useAtomValue(
-    calendarInteractionAtoms(useWorkspaceId()).view
-  );
-
   const projectsById = useWorkspaceAtomSuspense(projectsByIdAtom);
 
-  const layoutPiecesByEntryId = scale.layout(timeEntries);
+  const entries = preview
+    ? [...timeEntries.filter((entry) => entry.id !== preview.id), preview]
+    : timeEntries;
 
-  const dayEntries = timeEntries
-    .filter((entry) => layoutPiecesByEntryId.has(entry.id))
-    .toSorted(
-      (a, b) => a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
-    );
-
-  const previewPieces = draft
-    ? scale
-        .layout([
-          ...timeEntries.filter((entry) => entry.id !== draft.id),
-          {
-            id: draft.id,
-            startedAt: draft.startedAt,
-            stoppedAt: draft.stoppedAt,
-          },
-        ])
-        .get(draft.id)
-    : undefined;
-
-  const previewProject = draft?.source?.projectId
-    ? (projectsById.get(draft.source.projectId) ?? null)
-    : null;
+  const layoutPiecesByEntryId = scale.layout(entries);
 
   return (
     <div
       data-calendar-day={day.epochMilliseconds}
       {...stylex.props(styles.root)}
     >
-      {dayEntries.map((entry) => {
-        const layoutPieces = layoutPiecesByEntryId.get(entry.id);
+      {entries
+        .toSorted(
+          (a, b) =>
+            a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
+        )
+        .map((entry) => {
+          const layoutPieces = layoutPiecesByEntryId.get(entry.id);
 
-        if (
-          !layoutPieces ||
-          (draft?.phase === "editing" && draft.id === entry.id)
-        ) {
-          return null;
-        }
+          if (!layoutPieces) {
+            return null;
+          }
 
-        const project =
-          entry.projectId === null
-            ? null
-            : (projectsById.get(entry.projectId) ?? null);
+          const isPreview = entry.id === preview?.id;
 
-        const openEditor = () => {
-          setPanel({
-            type: "open",
-            panel: { kind: "update", timeEntry: entry, zone: day.zone },
-          });
-        };
+          const project =
+            entry.projectId === null
+              ? null
+              : (projectsById.get(ProjectId.make(entry.projectId)) ?? null);
 
-        return (
-          <div key={entry.id}>
-            <CalendarEntry
-              entryId={entry.id}
-              variant="recorded"
-              disabled={isBusy}
-              isDragSource={draft?.id === entry.id}
-              zone={day.zone}
-              entry={{
-                startedAt: entry.startedAt,
-                stoppedAt: entry.stoppedAt,
-                project,
-              }}
-              onClick={openEditor}
-              layoutPieces={layoutPieces}
-            />
-            <CalendarResizeHandles
-              id={entry.id}
-              interval={entry}
-              layoutPieces={layoutPieces}
-              disabled={isBusy}
-              onClick={openEditor}
-            />
-          </div>
-        );
-      })}
-      {draft && previewPieces && (
-        <>
-          <CalendarEntry
-            entryId={
-              ["selected", "editing"].includes(draft.phase)
-                ? draft.id
-                : undefined
+          const openEditor = () => {
+            const source = timeEntries.find(
+              (candidate) => candidate.id === entry.id
+            );
+
+            if (source) {
+              onEdit(source, day.zone);
             }
-            disabled={isBusy}
-            variant="preview"
-            zone={day.zone}
-            entry={{
-              startedAt: draft.startedAt,
-              stoppedAt: draft.stoppedAt,
-              project: previewProject,
-            }}
-            layoutPieces={previewPieces}
-          />
-          {["selected", "editing"].includes(draft.phase) && (
-            <CalendarResizeHandles
-              id={draft.id}
-              interval={draft}
-              layoutPieces={previewPieces}
-              disabled={isBusy}
-            />
-          )}
-        </>
-      )}
+          };
+
+          return (
+            <div key={entry.id}>
+              <CalendarEntry
+                entryId={entry.id}
+                variant={isPreview ? "preview" : "recorded"}
+                zone={day.zone}
+                entry={{
+                  startedAt: entry.startedAt,
+                  stoppedAt: entry.stoppedAt,
+                  project,
+                }}
+                onClick={isPreview ? undefined : openEditor}
+                layoutPieces={layoutPieces}
+              />
+              <CalendarResizeHandles
+                id={entry.id}
+                interval={entry}
+                layoutPieces={layoutPieces}
+                onClick={isPreview ? undefined : openEditor}
+              />
+            </div>
+          );
+        })}
     </div>
   );
 }

@@ -7,17 +7,17 @@ import {
   vi,
 } from "vite-plus/test";
 
-import type { DragCancellation } from "./pointer-drag.ts";
 import { startPointerDrag } from "./pointer-drag.ts";
-import type { DragPointerEvent } from "./pointer-session.ts";
+import type { DragPointerEvent } from "./pointer-drag.ts";
 
 class TestPointerEvent extends Event {
-  readonly pointerId = 1;
+  readonly pointerId: number;
   readonly clientY = 0;
   readonly clientX: number;
   readonly buttons: number;
-  constructor(type: string, clientX: number, buttons = 1) {
+  constructor(type: string, clientX: number, buttons = 1, pointerId = 1) {
     super(type, { cancelable: true });
+    this.pointerId = pointerId;
     this.clientX = clientX;
     this.buttons = buttons;
   }
@@ -45,7 +45,7 @@ function setup() {
     onStart: vi.fn<(event: DragPointerEvent) => void>(),
     onMove: vi.fn<(event: DragPointerEvent) => void>(),
     onRelease: vi.fn<(event: DragPointerEvent, isActive: boolean) => void>(),
-    onCancel: vi.fn<(reason: DragCancellation) => void>(),
+    onCancel: vi.fn<() => void>(),
   };
 
   const drag = startPointerDrag({
@@ -92,10 +92,51 @@ describe("pointer drag lifetime", () => {
     target.dispatchEvent(new TestPointerEvent("pointermove", 20));
     const release = new TestPointerEvent("pointerup", 30, 0);
     target.dispatchEvent(release);
+    target.dispatchEvent(new TestPointerEvent("pointerup", 30, 0));
     target.dispatchEvent(new TestPointerEvent("pointermove", 40));
     expect(handlers.onStart).toHaveBeenCalledOnce();
     expect(handlers.onMove).toHaveBeenCalledTimes(2);
     expect(handlers.onRelease).toHaveBeenCalledExactlyOnceWith(release, true);
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+  });
+
+  it("finishes a released-button move when the original release was missed", () => {
+    const { target, handlers } = setup();
+    const release = new TestPointerEvent("pointermove", 20, 0);
+    target.dispatchEvent(release);
+    target.dispatchEvent(new TestPointerEvent("pointerup", 20, 0));
+    expect(handlers.onRelease).toHaveBeenCalledExactlyOnceWith(release, true);
+    expect(handlers.onMove).not.toHaveBeenCalled();
+  });
+
+  it("ignores unrelated pointers and still cancels the owning pointer", () => {
+    const { target, handlers } = setup();
+    target.dispatchEvent(new TestPointerEvent("pointercancel", 10, 1, 2));
+    target.dispatchEvent(new TestPointerEvent("pointerup", 10, 0, 2));
+    target.dispatchEvent(new TestPointerEvent("pointermove", 10, 1, 2));
+    expect(handlers.onStart).not.toHaveBeenCalled();
+    expect(handlers.onMove).not.toHaveBeenCalled();
+    expect(handlers.onRelease).not.toHaveBeenCalled();
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+    target.dispatchEvent(new TestPointerEvent("pointercancel", 10));
+    target.dispatchEvent(new TestPointerEvent("pointerup", 10, 0));
+    expect(handlers.onCancel).toHaveBeenCalledExactlyOnceWith();
+    expect(handlers.onRelease).not.toHaveBeenCalled();
+  });
+
+  it("stops idempotently and removes all input listeners without notifying cancellation", () => {
+    const { target, capture, handlers, drag } = setup();
+    target.dispatchEvent(new TestPointerEvent("pointermove", 10));
+    drag.stop();
+    drag.stop();
+    target.dispatchEvent(new TestPointerEvent("pointermove", 20));
+    target.dispatchEvent(new TestPointerEvent("pointerup", 20, 0));
+    target.dispatchEvent(new TestPointerEvent("pointercancel", 20));
+    target.dispatchEvent(new TestKeyboardEvent("keydown"));
+    target.dispatchEvent(new Event("blur"));
+    expect(capture.releasePointerCapture).toHaveBeenCalledExactlyOnceWith(1);
+    expect(handlers.onMove).toHaveBeenCalledOnce();
+    expect(handlers.onRelease).not.toHaveBeenCalled();
     expect(handlers.onCancel).not.toHaveBeenCalled();
   });
 
@@ -115,7 +156,7 @@ describe("pointer drag lifetime", () => {
 
       target.dispatchEvent(new TestPointerEvent("pointerup", 30, 0));
       target.dispatchEvent(new Event("blur"));
-      expect(handlers.onCancel).toHaveBeenCalledExactlyOnceWith(reason);
+      expect(handlers.onCancel).toHaveBeenCalledExactlyOnceWith();
       expect(handlers.onRelease).not.toHaveBeenCalled();
     }
   );
