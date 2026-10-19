@@ -56,7 +56,7 @@ vi.mock(import("../../src/recorder/rpc/server.ts"), async () => {
   const { Effect: Fx, Layer: FxLayer } = await import("effect");
 
   return {
-    RecorderServerLayer: () =>
+    recorderServerLayer: () =>
       FxLayer.effectDiscard(
         Fx.sync(() => {
           controls.rpc();

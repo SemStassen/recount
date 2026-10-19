@@ -4,7 +4,6 @@ import {
 } from "@recount/app-ui/host";
 import { Effect } from "effect";
 
-import { RecordedActivityEvidenceError } from "../../shared/recorded-activity-contracts.ts";
 import { RecorderRpc } from "../../shared/recorder-connection/protocol.ts";
 import type { RecorderError, RecorderPreferenceStoreError } from "../errors.ts";
 import { Recorder } from "../recorder.ts";
@@ -57,10 +56,8 @@ export const RecorderRpcHandlersLayer = RecorderRpc.toLayer(
     return {
       getRecordedActivityEvidence: ({ query }) =>
         recorder.getRecordedActivityEvidence(query).pipe(
-          Effect.mapError((error) =>
-            error instanceof RecordedActivityEvidenceError
-              ? error
-              : historyError(error)
+          Effect.catchTag("desktop/RecorderError", (error) =>
+            Effect.fail(historyError(error))
           ),
           recoverDefects
         ),
