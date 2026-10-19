@@ -16,10 +16,16 @@ import {
   vi,
 } from "vite-plus/test";
 
+import {
+  calendarDayProps,
+  calendarEntryProps,
+  calendarScrollProps,
+} from "../../src/features/time-tracking/calendar/calendar-dom.ts";
 import { calendarSelectionAtom } from "../../src/features/time-tracking/calendar/calendar-state.ts";
 import { useCalendarInteraction } from "../../src/features/time-tracking/calendar/use-calendar-interaction.ts";
 import { useTimeEntryEditor } from "../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryPreview } from "../../src/features/time-tracking/time-entry-interval.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
 vi.mock("#components/app-form.tsx", async () => {
@@ -103,9 +109,14 @@ const encoded = (start: string, stop: string) => ({
   stoppedAt: utc(stop).epochMilliseconds,
 });
 
+interface Rendered {
+  readonly editor: TimeEntryEditor;
+  readonly draft: TimeEntryPreview | null;
+}
+
 interface HarnessProps {
   readonly entries: ReadonlyArray<CompletedTimeEntry>;
-  readonly onRender: (editor: TimeEntryEditor) => void;
+  readonly onRender: (rendered: Rendered) => void;
 }
 
 function Harness({ entries, onRender }: HarnessProps) {
@@ -114,17 +125,16 @@ function Harness({ entries, onRender }: HarnessProps) {
   const interaction = useCalendarInteraction({ timeEntries: entries, editor });
 
   useLayoutEffect(() => {
-    onRender(editor);
+    onRender({ editor, draft: interaction.draft });
   });
 
   return (
     <section {...interaction.rootProps}>
-      <div data-calendar-scroll={true}>
-        <div data-calendar-day={day.epochMilliseconds}>
+      <div {...calendarScrollProps}>
+        <div {...calendarDayProps(day)}>
           <button
             type="button"
-            data-calendar-entry={editor.preview?.id ?? entry.id}
-            data-calendar-action="move"
+            {...calendarEntryProps(interaction.draft?.id ?? entry.id, "move")}
           >
             Entry
           </button>
@@ -142,10 +152,10 @@ function setup() {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  let editor: TimeEntryEditor | undefined;
+  let rendered: Rendered | undefined;
 
-  const handleRender = (next: TimeEntryEditor) => {
-    editor = next;
+  const handleRender = (next: Rendered) => {
+    rendered = next;
   };
 
   function render(entries: ReadonlyArray<CompletedTimeEntry> = [entry]) {
@@ -215,11 +225,18 @@ function setup() {
 
   return {
     get editor() {
-      if (!editor) {
+      if (!rendered) {
         throw new Error("Editor did not mount");
       }
 
-      return editor;
+      return rendered.editor;
+    },
+    get draft() {
+      if (!rendered) {
+        throw new Error("Editor did not mount");
+      }
+
+      return rendered.draft;
     },
     pointer,
     registry,
@@ -288,9 +305,7 @@ describe("form-owned calendar editing", () => {
       expect(c.editor.form.state.values).toMatchObject(
         encoded("2026-10-16T12:00:00Z", "2026-10-16T13:00:00Z")
       );
-      expect(c.editor.preview?.startedAt).toStrictEqual(
-        utc("2026-10-16T12:00:00Z")
-      );
+      expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T12:00:00Z"));
 
       if (reason === "escape") {
         act(() => {
@@ -320,7 +335,7 @@ describe("form-owned calendar editing", () => {
   it("moves a creation draft continuously and restores its unsaved times on cancellation", () => {
     const c = setup();
     act(() => {
-      c.editor.handleCreate(day, {
+      c.editor.handleCreateFrom(zone, {
         ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: null,
         activityId: null,
@@ -394,9 +409,7 @@ describe("form-owned calendar editing", () => {
       await c.editor.form.handleSubmit();
     });
     expect(c.editor.selection?.id).toBe(entry.id);
-    expect(c.editor.preview?.startedAt).toStrictEqual(
-      utc("2026-10-16T10:00:00Z")
-    );
+    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T10:00:00Z"));
     expect(mutations.toast).toHaveBeenCalledExactlyOnceWith({
       type: "error",
       title: "Couldn't save time entry",
@@ -412,9 +425,7 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.form.state.values).toMatchObject(
       encoded("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z")
     );
-    expect(c.editor.preview?.startedAt).toStrictEqual(
-      utc("2026-10-16T01:00:00Z")
-    );
+    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T01:00:00Z"));
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
       await c.editor.form.handleSubmit();
@@ -426,7 +437,7 @@ describe("form-owned calendar editing", () => {
         activityId: null,
       },
     });
-    expect(c.editor.preview).toBeNull();
+    expect(c.draft).toBeNull();
   });
 
   it("previews button and suggestion creation through the same form, and replaces unsaved values", () => {
@@ -434,17 +445,15 @@ describe("form-owned calendar editing", () => {
     act(() => {
       c.editor.handleCreate(day);
     });
-    expect(c.editor.preview?.startedAt.epochMilliseconds).toBe(
-      day.epochMilliseconds
-    );
+    expect(c.draft?.startedAt.epochMilliseconds).toBe(day.epochMilliseconds);
     act(() => {
-      c.editor.handleCreate(day, {
+      c.editor.handleCreateFrom(zone, {
         ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: "suggested-project",
         activityId: null,
       });
     });
-    expect(c.editor.preview).toMatchObject({
+    expect(c.draft).toMatchObject({
       ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
       projectId: "suggested-project",
     });
@@ -459,6 +468,6 @@ describe("form-owned calendar editing", () => {
     act(() => {
       c.editor.handleClose();
     });
-    expect(c.editor.preview).toBeNull();
+    expect(c.draft).toBeNull();
   });
 });

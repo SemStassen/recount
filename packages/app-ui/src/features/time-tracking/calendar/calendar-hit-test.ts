@@ -1,5 +1,11 @@
 import type { DateTime } from "effect";
 
+import {
+  closestCalendarDay,
+  closestCalendarEntry,
+  findCalendarDays,
+  findCalendarScroller,
+} from "./calendar-dom.ts";
 import { CALENDAR_TIME_STEP_MINUTES } from "./calendar-interaction.ts";
 import type {
   CalendarInteractionHit,
@@ -8,43 +14,35 @@ import type {
 import type { createCalendarScale } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
-function readAction(action = ""): CalendarInteractionMode | null {
-  switch (action) {
-    case "move":
-    case "start":
-    case "stop": {
-      return action;
-    }
-
-    default: {
-      return null;
-    }
-  }
-}
-
 export function getCalendarPointerTarget(
   target: EventTarget | null,
   root: HTMLElement
-) {
+): {
+  readonly mode: CalendarInteractionMode;
+  readonly entryId: string | undefined;
+} | null {
   if (!(target instanceof Element)) {
     return null;
   }
 
-  const recorded = target.closest("[data-calendar-day]");
+  const recorded = closestCalendarDay(target);
 
   if (!recorded || !root.contains(recorded)) {
     return null;
   }
 
-  const action = target.closest<HTMLElement>("[data-calendar-entry]");
+  const entry = closestCalendarEntry(target);
 
-  if (!action && target.closest("button, a, input, select, textarea")) {
+  if (entry) {
+    return { mode: entry.action, entryId: entry.entryId };
+  }
+
+  // Other controls inside a lane keep their own behavior.
+  if (target.closest("button, a, input, select, textarea")) {
     return null;
   }
 
-  const mode = action ? readAction(action.dataset.calendarAction) : "create";
-
-  return mode ? { mode, entryId: action?.dataset.calendarEntry } : null;
+  return { mode: "create", entryId: undefined };
 }
 
 export function readCalendarHit(
@@ -56,7 +54,7 @@ export function readCalendarHit(
   point: DragPoint
 ): CalendarInteractionHit | null {
   const { clientX } = point;
-  const scroller = root?.querySelector<HTMLElement>("[data-calendar-scroll]");
+  const scroller = root ? findCalendarScroller(root) : null;
 
   if (!root || !scroller) {
     return null;
@@ -71,9 +69,7 @@ export function readCalendarHit(
     Math.min(viewport.bottom, point.clientY)
   );
 
-  for (const element of root.querySelectorAll<HTMLElement>(
-    "[data-calendar-day]"
-  )) {
+  for (const { element, dayMillis } of findCalendarDays(root)) {
     const rect = element.getBoundingClientRect();
 
     if (
@@ -86,7 +82,7 @@ export function readCalendarHit(
     }
 
     const projection = projections.find(
-      ({ day }) => String(day.epochMilliseconds) === element.dataset.calendarDay
+      ({ day }) => day.epochMilliseconds === dayMillis
     );
 
     if (!projection) {

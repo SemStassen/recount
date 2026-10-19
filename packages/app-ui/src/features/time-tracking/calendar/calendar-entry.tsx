@@ -19,6 +19,7 @@ import {
   formatTimeWithMinutes,
 } from "#lib/utils/date-time-format.ts";
 
+import { calendarEntryProps } from "./calendar-dom.ts";
 import { createCalendarEntrySurface } from "./calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
 
@@ -123,8 +124,7 @@ export function CalendarEntry({
       type="button"
       disabled={disabled}
       tabIndex={isPreview ? -1 : undefined}
-      data-calendar-entry={entryId}
-      data-calendar-action={entryId ? "move" : undefined}
+      {...calendarEntryProps(entryId, "move")}
       onClick={onClick}
       aria-label={`${isSuggested ? "Review suggested time entry" : "Edit time entry"}: ${description}`}
       title={description}

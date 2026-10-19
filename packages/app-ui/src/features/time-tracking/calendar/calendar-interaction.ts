@@ -1,5 +1,6 @@
 import { DateTime } from "effect";
 
+import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
 
 export const CALENDAR_TIME_STEP_MINUTES = 15;
@@ -7,11 +8,6 @@ export const CALENDAR_TIME_STEP_MINUTES = 15;
 const stepMillis = CALENDAR_TIME_STEP_MINUTES * 60_000;
 
 export type CalendarInteractionMode = "create" | "move" | "start" | "stop";
-
-export interface CalendarInteractionInterval {
-  readonly startedAt: DateTime.Utc;
-  readonly stoppedAt: DateTime.Utc;
-}
 
 export interface CalendarInteractionHit {
   readonly instant: DateTime.Utc;
@@ -21,7 +17,7 @@ export interface CalendarInteractionHit {
 
 export interface CalendarInteractionIntent {
   readonly mode: CalendarInteractionMode;
-  readonly original: CalendarInteractionInterval;
+  readonly original: TimeEntryInterval;
   readonly anchor: DateTime.Utc;
   readonly rangeStart: DateTime.Utc;
   readonly rangeEnd: DateTime.Utc;
@@ -31,7 +27,7 @@ export interface CalendarInteractionIntent {
 export function proposeCalendarInterval(
   intent: CalendarInteractionIntent,
   hit: CalendarInteractionHit
-): CalendarInteractionInterval {
+): TimeEntryInterval {
   const originalStart = intent.original.startedAt.epochMilliseconds;
   const originalStop = intent.original.stoppedAt.epochMilliseconds;
 
@@ -86,7 +82,7 @@ export function proposeCalendarInterval(
 
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
-  interval: CalendarInteractionInterval,
+  interval: TimeEntryInterval,
   pieces: ReadonlyArray<CalendarIntervalLayoutPiece>
 ) {
   const startMillis = interval.startedAt.epochMilliseconds;

@@ -20,7 +20,7 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
-import { emptyTimeEntryFormValues } from "./use-time-entry-editor.ts";
+import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
 
 const TIME_STEP = Duration.minutes(15);
 

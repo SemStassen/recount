@@ -2,13 +2,14 @@ import type { TimeEntryId } from "@recount/kernel";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
+import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import { calendarEntryProps } from "./calendar-dom.ts";
 import { getCalendarResizePieces } from "./calendar-interaction.ts";
-import type { CalendarInteractionInterval } from "./calendar-interaction.ts";
 import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
 
 interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;
-  readonly interval: CalendarInteractionInterval;
+  readonly interval: TimeEntryInterval;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly onClick?: (() => void) | undefined;
 }
@@ -46,8 +47,7 @@ export function CalendarResizeHandles({
         type="button"
         tabIndex={-1}
         aria-hidden={true}
-        data-calendar-entry={id}
-        data-calendar-action={endpoint}
+        {...calendarEntryProps(id, endpoint)}
         title={`Drag to change ${endpoint === "start" ? "start" : "end"} time; click to edit`}
         onClick={onClick}
         {...stylex.props(

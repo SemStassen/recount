@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { formatHour, formatUtcOffset } from "#lib/utils/date-time-format.ts";
 
+import { calendarScrollProps } from "./calendar-dom.ts";
 import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { CALENDAR_MIN_HOUR_HEIGHT } from "./calendar-time-scale.ts";
@@ -25,7 +26,7 @@ export function CalendarTimeGrid({ children }: CalendarTimeGridProps) {
 
   return (
     <div
-      data-calendar-scroll={true}
+      {...calendarScrollProps}
       {...stylex.props(
         styles.root,
         styles.rows((scale.totalScaleMinutes / 60) * CALENDAR_MIN_HOUR_HEIGHT)
