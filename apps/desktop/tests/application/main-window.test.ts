@@ -1,4 +1,4 @@
-import * as NodePath from "@effect/platform-node/NodePath";
+import { NodePath } from "@effect/platform-node";
 import { assert, describe, expect, it } from "@effect/vitest";
 import type { Context } from "effect";
 import { Cause, Deferred, Effect, Exit, Fiber, Layer } from "effect";
