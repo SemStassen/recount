@@ -36,11 +36,15 @@ const searchPage = Schema.Struct({
 
 export const evidenceLimits = {
   pageSize: 10_000,
-  // Provisional serialized-evidence budget per pass; it does not cap peak RAM.
+  // Provisional serialized-evidence budget per read; it does not cap peak RAM.
   bytes: 250_000_000,
 };
 
-/** Offset pagination has no snapshot token. Two identical complete reads or no result. */
+/**
+ * Offset pagination has no snapshot token. One complete read whose pages agree
+ * on the total, line up by offset, and cover exactly that many distinct frames,
+ * or no result.
+ */
 export const readRecordedActivityEvidence = (
   query: RecordedActivityEvidenceQuery,
   fetchPage: (offset: number) => Effect.Effect<unknown, ScreenpipeError>
@@ -165,18 +169,11 @@ export const readRecordedActivityEvidence = (
       );
     });
 
-    const first = yield* read;
-    const second = yield* read;
-
-    if (JSON.stringify(first) !== JSON.stringify(second)) {
-      return yield* new RecordedActivityEvidenceError({
-        reason: "evidenceChanged",
-      });
-    }
+    const observations = yield* read;
 
     return {
       ...query,
-      observations: first.filter(
+      observations: observations.filter(
         (e) => e.timestamp >= query.start && e.timestamp < query.end
       ),
     };

@@ -115,13 +115,7 @@ describe(ScreenpipeClient, () => {
         );
 
         expect(result.observations).toHaveLength(total);
-        // Both complete reads must visit the second page to verify stability.
-        expect(offsets).toStrictEqual([
-          0,
-          evidenceLimits.pageSize,
-          0,
-          evidenceLimits.pageSize,
-        ]);
+        expect(offsets).toStrictEqual([0, evidenceLimits.pageSize]);
       })
   );
   it.effect(
@@ -132,10 +126,9 @@ describe(ScreenpipeClient, () => {
         const end = start + 60_000;
 
         for (const scenario of ["changed", "malformed"] as const) {
-          let calls = 0;
-
-          const layer = clientLayer(async () => {
-            calls += 1;
+          const layer = clientLayer(async (input) => {
+            const url = new URL(input instanceof Request ? input.url : input);
+            const offset = Number(url.searchParams.get("offset"));
 
             return await Promise.resolve(
               Response.json({
@@ -143,7 +136,7 @@ describe(ScreenpipeClient, () => {
                   {
                     type: "OCR",
                     content: {
-                      frame_id: calls,
+                      frame_id: offset,
                       timestamp:
                         scenario === "malformed"
                           ? "bad"
@@ -157,10 +150,11 @@ describe(ScreenpipeClient, () => {
                     },
                   },
                 ],
+                // A row arriving mid-read moves the total between pages.
                 pagination: {
-                  offset: 0,
+                  offset,
                   limit: evidenceLimits.pageSize,
-                  total: 1,
+                  total: scenario === "changed" ? offset + 2 : 1,
                 },
               })
             );
@@ -234,7 +228,7 @@ describe(ScreenpipeClient, () => {
           Effect.provide(layer)
         );
 
-        expect(calls).toBe(2);
+        expect(calls).toBe(1);
         expect(result.observations.map((e) => e.timestamp)).toStrictEqual([
           start,
         ]);

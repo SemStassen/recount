@@ -110,7 +110,7 @@ export class RecorderConnection extends Context.Service<
           );
 
         return RecorderConnection.of({
-          // Complete evidence reads paginate twice to verify a stable snapshot;
+          // Complete evidence reads can take long, so they have no deadline;
           // cancellation and shutdown still interrupt them.
           getRecordedActivityEvidence: (payload) =>
             withClient(
