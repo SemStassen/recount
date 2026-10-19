@@ -7,6 +7,7 @@ export function useResumeNavigation() {
   const navigate = rootRoute.useNavigate();
 
   return async () => {
-    await navigate({ href: returnTo ?? "/" });
+    // Read the newly established session before authenticated route loaders run.
+    await navigate({ href: returnTo ?? "/", reloadDocument: true });
   };
 }

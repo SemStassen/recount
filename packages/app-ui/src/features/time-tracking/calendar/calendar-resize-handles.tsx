@@ -10,8 +10,7 @@ interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;
   readonly interval: CalendarInteractionInterval;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
-  readonly disabled: boolean;
-  readonly onClick?: () => void;
+  readonly onClick?: (() => void) | undefined;
 }
 
 /** Siblings of the entry button: no nested controls or artificial continuation endpoints. */
@@ -19,7 +18,6 @@ export function CalendarResizeHandles({
   id,
   interval,
   layoutPieces,
-  disabled,
   onClick,
 }: CalendarResizeHandlesProps) {
   const pieces = getCalendarResizePieces(interval, layoutPieces);
@@ -42,7 +40,6 @@ export function CalendarResizeHandles({
       <button
         key={endpoint}
         type="button"
-        disabled={disabled}
         tabIndex={onClick ? undefined : -1}
         data-calendar-entry={id}
         data-calendar-action={endpoint}

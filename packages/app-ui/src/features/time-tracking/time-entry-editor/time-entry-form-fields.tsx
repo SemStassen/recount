@@ -1,10 +1,9 @@
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useStore } from "@tanstack/react-form";
-import { DateTime, Duration, Schema } from "effect";
+import { DateTime, Duration } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
@@ -21,18 +20,13 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
+import type { TimeEntryFormValues } from "./use-time-entry-editor.ts";
+
 const TIME_STEP = Duration.minutes(15);
 
 const STOP_CHOICES_WINDOW = Duration.hours(24);
 
-export const timeEntryFieldsSchema = Schema.Struct({
-  startedAt: Schema.DateTimeUtcFromMillis,
-  stoppedAt: Schema.DateTimeUtcFromMillis,
-  projectId: CompletedTimeEntry.fields.projectId,
-  activityId: CompletedTimeEntry.fields.activityId,
-});
-
-const defaultValues: typeof timeEntryFieldsSchema.Encoded = {
+const defaultValues: TimeEntryFormValues = {
   startedAt: 0,
   stoppedAt: 0,
   projectId: null,
@@ -93,14 +87,13 @@ function getStoppedAtChoices(
 export const TimeEntryFormFields = withForm({
   defaultValues,
   props: {
-    disabled: false,
     selectedDayZoned: DateTime.setZone(
       DateTime.nowUnsafe(),
       DateTime.zoneMakeLocal()
     ),
   },
   // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
-  render: function Render({ form, selectedDayZoned, disabled }) {
+  render: function Render({ form, selectedDayZoned }) {
     const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
       AsyncResult.getOrElse(() => [])
     );
@@ -132,7 +125,6 @@ export const TimeEntryFormFields = withForm({
                   xstyle: a11yStyles.visuallyHidden,
                 }}
                 combobox={{
-                  disabled,
                   items: getStartedAtChoices(
                     field.state.value,
                     selectedDayZoned
@@ -162,7 +154,6 @@ export const TimeEntryFormFields = withForm({
                       xstyle: a11yStyles.visuallyHidden,
                     }}
                     combobox={{
-                      disabled,
                       items: getStoppedAtChoices(
                         field.state.value,
                         startedAt,
@@ -197,7 +188,6 @@ export const TimeEntryFormFields = withForm({
                 xstyle: a11yStyles.visuallyHidden,
               }}
               combobox={{
-                disabled,
                 items: [
                   { label: "No project", value: null },
                   ...projects.map((project) => ({
@@ -218,7 +208,6 @@ export const TimeEntryFormFields = withForm({
                 xstyle: a11yStyles.visuallyHidden,
               }}
               combobox={{
-                disabled,
                 items: [
                   { label: "No activity", value: null },
                   ...activities.map((activity) => ({

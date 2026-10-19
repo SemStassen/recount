@@ -1,26 +1,23 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { projectsByIdAtom } from "#atoms/projects.ts";
-import {
-  useWorkspaceAtomSuspense,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
 import {
   calendarSelectionAtom,
   calendarScaleAtom,
 } from "../calendar/calendar-state.ts";
-import { timeEntryEditorActionAtom } from "../time-entry-editor/time-entry-editor-state.ts";
-import { timeEntryWritePendingAtom } from "../time-entry-editor/time-entry-write-state.ts";
+import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { workSuggestionsAtom } from "./work-suggestions-state.ts";
 
-export function WorkSuggestionsLane() {
-  const setPanel = useAtomSet(timeEntryEditorActionAtom);
-  const isWritePending = useWorkspaceAtomValue(timeEntryWritePendingAtom);
-
+export function WorkSuggestionsLane({
+  onCreate,
+}: {
+  readonly onCreate: TimeEntryEditor["handleCreate"];
+}) {
   const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
   const { generation, suggestions } = useAtomValue(workSuggestionsAtom);
 
@@ -61,15 +58,13 @@ export function WorkSuggestionsLane() {
               entry={entry}
               layoutPieces={layoutPieces}
               zone={day.zone}
-              disabled={isPending || isWritePending}
+              disabled={isPending}
               onClick={() => {
-                setPanel({
-                  type: "open",
-                  panel: {
-                    kind: "suggestion",
-                    suggestion: entry.suggestion,
-                    zone: day.zone,
-                  },
+                onCreate(day, {
+                  startedAt: entry.suggestion.start,
+                  stoppedAt: entry.suggestion.end,
+                  projectId: entry.suggestion.projectId,
+                  activityId: entry.suggestion.activityId,
                 });
               }}
             />

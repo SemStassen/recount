@@ -1,9 +1,7 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import type { TimeEntryId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
-import { useToastManager } from "@recount/ui/toast";
 import {
   $color,
   $fontSize,
@@ -11,68 +9,37 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Exit } from "effect";
+import { DateTime } from "effect";
 
-import { deleteTimeEntryMutation } from "#atoms/time-tracking.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
+import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
-import { CreateTimeEntryForm } from "./create-time-entry-form.tsx";
-import {
-  timeEntryPanelAtom,
-  timeEntryEditorActionAtom,
-} from "./time-entry-editor-state.ts";
-import { timeEntryWritePendingAtom } from "./time-entry-write-state.ts";
-import { UpdateTimeEntryForm } from "./update-time-entry-form.tsx";
+interface TimeEntryPanelProps {
+  readonly form: TimeEntryEditor["form"];
+  readonly selection: TimeEntryEditor["selection"];
+  readonly onClose: () => void;
+  readonly onDelete: () => Promise<void>;
+}
 
-export function TimeEntryPanel() {
-  const toastManager = useToastManager();
-
-  const panel = useAtomValue(timeEntryPanelAtom);
-  const edit = useAtomSet(timeEntryEditorActionAtom);
-  const isWritePending = useWorkspaceAtomValue(timeEntryWritePendingAtom);
-
-  const deleteTimeEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  if (panel.kind === "closed") {
+export function TimeEntryPanel({
+  form,
+  selection,
+  onClose,
+  onDelete,
+}: TimeEntryPanelProps) {
+  if (!selection) {
     return null;
   }
 
-  const handleDelete = async (id: TimeEntryId) => {
-    if (isWritePending) {
-      return;
-    }
-
-    const exit = await deleteTimeEntry({ payload: { id } });
-
-    Exit.match(exit, {
-      onSuccess: () => {
-        edit({ type: "close", owner: panel });
-      },
-      onFailure: () => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't delete time entry",
-        });
-      },
-    });
-  };
+  const submitLabel = selection.entry
+    ? "Update time entry"
+    : "Create time entry";
 
   return (
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.header)}>
         <h2 {...stylex.props(styles.heading)}>
-          {
-            {
-              create: "New time entry",
-              update: "Update time entry",
-              suggestion: "Confirm suggestion",
-            }[panel.kind]
-          }
+          {selection.entry ? "Update time entry" : "New time entry"}
         </h2>
         <Menu>
           <MenuTrigger
@@ -83,19 +50,14 @@ export function TimeEntryPanel() {
             }
           />
           <MenuContent>
-            <MenuItem
-              onClick={() => {
-                edit({ type: "close" });
-              }}
-            >
+            <MenuItem onClick={onClose}>
               <Icons.Close />
               Close
             </MenuItem>
-            {panel.kind === "update" && (
+            {selection.entry && (
               <MenuItem
-                disabled={isWritePending}
                 onClick={() => {
-                  void handleDelete(panel.timeEntry.id);
+                  void onDelete();
                 }}
               >
                 <Icons.Delete /> Delete
@@ -104,64 +66,31 @@ export function TimeEntryPanel() {
           </MenuContent>
         </Menu>
       </div>
-      {panel.kind === "create" && (
-        <CreateTimeEntryForm
-          key={
-            panel.selectionId ??
-            `${panel.day.epochMilliseconds}:${panel.initialValues?.startedAt ?? ""}:${panel.initialValues?.stoppedAt ?? ""}`
-          }
-          day={
-            panel.previewInterval
-              ? DateTime.setZone(
-                  DateTime.makeUnsafe(panel.previewInterval.startedAt),
-                  panel.day.zone
-                )
-              : panel.day
-          }
-          initialValues={panel.initialValues}
-          interval={panel.previewInterval}
-          onIntervalChange={(interval) => {
-            edit({ type: "interval", owner: panel, interval });
-          }}
-          onSuccess={() => {
-            edit({ type: "created", owner: panel });
-          }}
-        />
-      )}
-      {panel.kind === "update" && (
-        <UpdateTimeEntryForm
-          key={panel.timeEntry.id}
-          day={DateTime.setZone(
-            panel.previewInterval
-              ? DateTime.makeUnsafe(panel.previewInterval.startedAt)
-              : panel.timeEntry.startedAt,
-            panel.zone
+      <Form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <form.Subscribe selector={(state) => state.values.startedAt}>
+          {(startedAt) => (
+            <TimeEntryFormFields
+              form={form}
+              selectedDayZoned={DateTime.setZone(
+                DateTime.makeUnsafe(startedAt),
+                selection.zone
+              )}
+            />
           )}
-          timeEntry={panel.timeEntry}
-          interval={panel.previewInterval}
-          onIntervalChange={(interval) => {
-            edit({ type: "interval", owner: panel, interval });
-          }}
-          onSuccess={(entry) => {
-            edit({ type: "updated", entry });
-          }}
-        />
-      )}
-      {panel.kind === "suggestion" && (
-        <CreateTimeEntryForm
-          key={panel.suggestion.id}
-          day={DateTime.setZone(
-            DateTime.makeUnsafe(panel.suggestion.start),
-            panel.zone
+        </form.Subscribe>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving…" : submitLabel}
+            </Button>
           )}
-          initialValues={{
-            startedAt: panel.suggestion.start,
-            stoppedAt: panel.suggestion.end,
-            projectId: panel.suggestion.projectId,
-            activityId: panel.suggestion.activityId,
-          }}
-        />
-      )}
+        </form.Subscribe>
+      </Form>
     </div>
   );
 }

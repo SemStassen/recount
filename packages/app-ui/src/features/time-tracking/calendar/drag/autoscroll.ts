@@ -30,7 +30,7 @@ export function startDragAutoscroll(
     readonly scroller: () => DragScroller | null;
     readonly point: () => DragPoint;
     readonly canScroll: (point: DragPoint) => boolean;
-    readonly onFrame: (point: DragPoint) => boolean;
+    readonly onFrame: (point: DragPoint) => void;
   },
   frames: AnimationFrames = browserFrames
 ) {
@@ -72,11 +72,7 @@ export function startDragAutoscroll(
       scroller.scrollTop += speed * elapsed * 0.35;
     }
 
-    if (!options.onFrame(point)) {
-      stop();
-
-      return;
-    }
+    options.onFrame(point);
 
     if (isRunning) {
       frame = frames.request(tick);

@@ -27,7 +27,6 @@ const entryGapPropertyName = "--calendar-entry-gap";
 interface CalendarEntryProps {
   readonly variant: "recorded" | "suggested" | "preview";
   readonly entryId?: TimeEntryId | undefined;
-  readonly isDragSource?: boolean;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly entry: {
     readonly startedAt: DateTime.Utc;
@@ -39,14 +38,13 @@ interface CalendarEntryProps {
   };
   readonly zone: DateTime.TimeZone;
   readonly disabled?: boolean;
-  readonly onClick?: () => void;
+  readonly onClick?: (() => void) | undefined;
 }
 
 /** One entry identity and action, even when its visual interval has several pieces. */
 export function CalendarEntry({
   variant,
   entryId,
-  isDragSource,
   layoutPieces,
   entry: { startedAt, stoppedAt, project },
   zone,
@@ -100,7 +98,6 @@ export function CalendarEntry({
   const projectName = project?.name ?? "Unassigned";
   const isSuggested = variant === "suggested";
   const isPreview = variant === "preview";
-  const isInertPreview = isPreview && entryId === undefined;
   const isSplit = layoutPieces.length > 1;
 
   const duration = formatDuration(startedAt, stoppedAt);
@@ -125,9 +122,7 @@ export function CalendarEntry({
       ref={surface ? measureSurface : undefined}
       type="button"
       disabled={disabled}
-      inert={isInertPreview}
       tabIndex={isPreview ? -1 : undefined}
-      aria-hidden={isInertPreview || undefined}
       data-calendar-entry={entryId}
       data-calendar-action={entryId ? "move" : undefined}
       onClick={onClick}
@@ -136,7 +131,6 @@ export function CalendarEntry({
       {...stylex.props(
         styles.root,
         entryId !== undefined && styles.draggable,
-        isDragSource === true && styles.dragSource,
         styles.position(
           position.topPercent,
           position.heightPercent,
@@ -146,10 +140,7 @@ export function CalendarEntry({
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
         surface && stylex.defaultMarker(),
-        isPreview && [
-          styles.preview,
-          isInertPreview ? styles.inertPreview : styles.interactivePreview,
-        ]
+        isPreview && styles.preview
       )}
     >
       <EntrySurface
@@ -357,17 +348,8 @@ const styles = stylex.create({
     cursor: "grab",
     touchAction: "pan-y",
   },
-  dragSource: {
-    opacity: 0.25,
-  },
   preview: {
     opacity: 0.85,
-    zIndex: 5,
-  },
-  inertPreview: {
-    pointerEvents: "none",
-  },
-  interactivePreview: {
     zIndex: 3,
   },
   suggested: {

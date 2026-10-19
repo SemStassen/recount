@@ -1,5 +1,3 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import type { TimeEntryId } from "@recount/kernel";
 import { DateTime } from "effect";
 
 import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
@@ -85,16 +83,6 @@ export function proposeCalendarInterval(
   };
 }
 
-export function hasSameCalendarInterval(
-  a: CalendarInteractionInterval,
-  b: CalendarInteractionInterval
-) {
-  return (
-    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
-    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
-  );
-}
-
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
   interval: CalendarInteractionInterval,
@@ -116,11 +104,3 @@ export function getCalendarResizePieces(
 const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
   piece.startUtc.epochMilliseconds <= millis &&
   piece.endUtc.epochMilliseconds > millis;
-
-export interface CalendarInteractionDraft extends CalendarInteractionInterval {
-  readonly id: TimeEntryId;
-  readonly scope: string;
-  readonly source: CompletedTimeEntry | null;
-  readonly phase: "dragging" | "selected" | "editing" | "saving" | "confirmed";
-  readonly readBaseline: ReadonlyArray<CompletedTimeEntry>;
-}
