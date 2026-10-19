@@ -1,5 +1,5 @@
 // A headless process harness; production singleton and OS integration belong to Electron.
-import * as NodeServices from "@effect/platform-node/NodeServices";
+import { NodeServices } from "@effect/platform-node";
 import { Context, Config, Deferred, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 

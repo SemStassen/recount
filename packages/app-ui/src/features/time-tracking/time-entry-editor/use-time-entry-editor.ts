@@ -52,6 +52,9 @@ export function useTimeEntryEditor() {
     null
   );
 
+  // Each write RPC shares one mutation atom, so a second write would interrupt a pending one.
+  const [isWriting, setIsWriting] = useState(false);
+
   const toast = useToastManager();
 
   const createEntry = useWorkspaceAtomSet(createTimeEntryMutation, {
@@ -96,14 +99,20 @@ export function useTimeEntryEditor() {
         return;
       }
 
-      const exit = selection.entry
-        ? await updateEntry({
-            payload: {
-              id: selection.id,
-              patch,
-            },
-          })
-        : await createEntry({ payload: input });
+      setIsWriting(true);
+
+      const exit = await (
+        selection.entry
+          ? updateEntry({
+              payload: {
+                id: selection.id,
+                patch,
+              },
+            })
+          : createEntry({ payload: input })
+      ).finally(() => {
+        setIsWriting(false);
+      });
 
       if (Exit.isSuccess(exit)) {
         setSelection((current) => (current === selection ? null : current));
@@ -125,6 +134,10 @@ export function useTimeEntryEditor() {
     : null;
 
   function open(next: TimeEntryEditorSelection) {
+    if (isWriting) {
+      return;
+    }
+
     form.reset(next.initialValues);
     setSelection(next);
   }
@@ -179,11 +192,17 @@ export function useTimeEntryEditor() {
   }
 
   async function handleDelete() {
-    if (!selection?.entry) {
+    if (!selection?.entry || isWriting) {
       return;
     }
 
-    const exit = await deleteEntry({ payload: { id: selection.id } });
+    setIsWriting(true);
+
+    const exit = await deleteEntry({ payload: { id: selection.id } }).finally(
+      () => {
+        setIsWriting(false);
+      }
+    );
 
     if (Exit.isSuccess(exit)) {
       setSelection((current) => (current === selection ? null : current));
