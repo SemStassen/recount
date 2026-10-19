@@ -14,7 +14,7 @@ import { formatTimeWithMinutesParts } from "#lib/utils/date-time-format.ts";
 import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
-import { getCalendarDays } from "./calendar-time-scale.ts";
+import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
 interface CalendarNowIndicatorProps {
   readonly day: DateTime.Zoned;

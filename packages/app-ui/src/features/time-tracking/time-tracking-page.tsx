@@ -4,13 +4,16 @@ import { Icons } from "@recount/ui/icons";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
+import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import {
   AppPage,
   AppPageHeader,
   AppPageHeaderEnd,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
 import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
@@ -22,6 +25,11 @@ import { useTimeEntryEditor } from "./time-entry-editor/use-time-entry-editor.ts
 export function TimeTrackingPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const editor = useTimeEntryEditor();
+
+  // The New time entry default fills the gap after the day's last entry.
+  const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
+    AsyncResult.getOrElse(() => [])
+  );
 
   return (
     <AppPage>
@@ -38,7 +46,7 @@ export function TimeTrackingPage() {
         <AppPageHeaderEnd>
           <Button
             onClick={() => {
-              editor.handleCreate(focusedDay);
+              editor.handleCreate(focusedDay, timeEntries);
             }}
           >
             <Icons.Plus />

@@ -1,7 +1,7 @@
 import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { getCalendarLanes } from "../../src/features/time-tracking/calendar/calendar-lanes.ts";
+import { getCalendarLanes } from "../../../src/features/time-tracking/calendar/layout/calendar-lanes.ts";
 
 const focusedDay = DateTime.makeZonedUnsafe("2026-10-25T00:00:00", {
   timeZone: "Europe/Amsterdam",
