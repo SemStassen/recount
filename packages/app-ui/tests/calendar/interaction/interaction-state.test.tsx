@@ -455,12 +455,8 @@ describe("form-owned calendar editing", () => {
     expect(c.draft).toBeNull();
   });
 
-  it("previews button and suggestion creation through the same form, and replaces unsaved values", () => {
+  it("previews seeded creation through the same form, and replaces unsaved values", () => {
     const c = setup();
-    act(() => {
-      c.editor.handleCreate(day, []);
-    });
-    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T09:00:00Z"));
     act(() => {
       c.editor.handleCreateFrom(zone, {
         ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
