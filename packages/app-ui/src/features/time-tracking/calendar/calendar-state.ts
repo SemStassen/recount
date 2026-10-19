@@ -3,8 +3,8 @@ import { Atom } from "effect/reactivity";
 
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
 
-import type { CalendarView } from "./calendar-time-scale.ts";
-import { createCalendarScale } from "./calendar-time-scale.ts";
+import type { CalendarView } from "./layout/calendar-time-scale.ts";
+import { createCalendarScale } from "./layout/calendar-time-scale.ts";
 
 interface CalendarSelection {
   readonly focusedDay: DateTime.Zoned;

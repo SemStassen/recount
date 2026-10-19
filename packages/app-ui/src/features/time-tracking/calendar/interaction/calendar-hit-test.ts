@@ -1,5 +1,6 @@
 import type { DateTime } from "effect";
 
+import type { createCalendarScale } from "../layout/calendar-time-scale.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import {
   closestCalendarDay,
@@ -9,7 +10,6 @@ import {
 } from "./calendar-dom.ts";
 import { CALENDAR_TIME_STEP_MINUTES } from "./calendar-interval-proposal.ts";
 import type { CalendarHit } from "./calendar-interval-proposal.ts";
-import type { createCalendarScale } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
 const INTERACTIVE_SELECTOR = "button, a, input, select, textarea";

@@ -2,16 +2,16 @@ import { DateTime } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { CalendarIntervalLayoutPiece } from "../../src/features/time-tracking/calendar/calendar-interval-layout.ts";
 import {
   calendarScaleAtom,
   calendarSelectionAtom,
-} from "../../src/features/time-tracking/calendar/calendar-state.ts";
+} from "../../../src/features/time-tracking/calendar/calendar-state.ts";
+import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-tracking/calendar/layout/calendar-interval-layout.ts";
 import {
   createCalendarScale,
   getCalendarDays,
-} from "../../src/features/time-tracking/calendar/calendar-time-scale.ts";
-import { startOfDayInZone } from "../../src/lib/utils/date-time.ts";
+} from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
+import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 
