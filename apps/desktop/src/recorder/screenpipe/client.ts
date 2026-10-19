@@ -159,16 +159,18 @@ export class ScreenpipeClient extends Context.Service<
         ) =>
           readRecordedActivityEvidence(query, (offset) =>
             Effect.gen(function* () {
+              // Out-of-range instants fail as a ScreenpipeError rather than a defect.
+              const [startTime, endTime] = yield* Effect.try(() => [
+                DateTime.formatIso(DateTime.makeUnsafe(query.start)),
+                DateTime.formatIso(DateTime.makeUnsafe(query.end)),
+              ]);
+
               const response = yield* httpClient
                 .get("/search", {
                   urlParams: {
                     content_type: "ocr",
-                    start_time: DateTime.formatIso(
-                      DateTime.makeUnsafe(query.start)
-                    ),
-                    end_time: DateTime.formatIso(
-                      DateTime.makeUnsafe(query.end)
-                    ),
+                    start_time: startTime,
+                    end_time: endTime,
                     include_cloud: false,
                     include_frames: false,
                     // Read the database, not a response cached by an earlier run.
