@@ -4,6 +4,9 @@ Keep only evidence for concrete unresolved questions. [The glossary](../../CONTE
 
 | Note | Unresolved question and evidence worth retaining |
 | --- | --- |
+| [Launch feature priorities](launch-feature-priorities-2026-10.md) | Which concrete gaps should gate freelancer, consultant, and small-service-team launches; current implementation evidence, acceptance criteria, and pilot cut lines. |
+| [Competitor landscape](competitor-landscape-2026-10.md) | Current automatic-tracking competitors, privacy and review boundaries, pricing qualifications, and implications for a paid client-timesheet workflow. |
+| [TypeScript and Rust monorepos](typescript-rust-monorepo-2026-10.md) | Workspace ownership, cross-language build dependencies, cache correctness, contracts, and native release verification; criteria for adding orchestration tools. |
 | [Notification integration](cloudflare-invitation-evidence-2026-10.md) | Provider retry constraints and pinned Alchemy binding failure/cancellation probes to recheck before an upgrade or delivery change. |
 | [Account entry routing](account-entry-routing-2026-10.md) | How public invitations, account setup, workspace setup, access guards, and return URLs should fit together; commit-pinned reference implementations. |
 | [Rat Stack assessment](ratstack-assessment.md) | Whether executable architecture fences and adapter/lifetime patterns fit Recount; recent commit-pinned source comparison. |
