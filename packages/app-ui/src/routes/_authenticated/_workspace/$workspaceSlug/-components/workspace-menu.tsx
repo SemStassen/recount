@@ -11,27 +11,16 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Effect } from "effect";
 
-import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { useSignOut } from "#hooks/use-sign-out.ts";
 
 const routeApi = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-const handleLogOut = async () => {
-  await appRuntime.runPromise(
-    Effect.gen(function* () {
-      const auth = yield* BetterAuthClient;
-
-      yield* auth.use(async (client) => await client.signOut());
-    })
-  );
-};
-
 export function WorkspaceMenu() {
   const { workspace, workspaces } = routeApi.useRouteContext();
+  const signOut = useSignOut();
 
   return (
     <Menu>
@@ -68,7 +57,13 @@ export function WorkspaceMenu() {
             />
           </MenuSubmenuContent>
         </MenuSubmenu>
-        <MenuItem onClick={handleLogOut}>Log out</MenuItem>
+        <MenuItem
+          onClick={() => {
+            void signOut();
+          }}
+        >
+          Log out
+        </MenuItem>
       </MenuContent>
     </Menu>
   );

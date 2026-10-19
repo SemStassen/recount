@@ -13,6 +13,7 @@ import {
 } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { useSignOut } from "#hooks/use-sign-out.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
@@ -53,9 +54,31 @@ function RouteComponent() {
               },
             })}
           </SettingsSection>
+          <SettingsSection title="Session">
+            <SettingsGroup>
+              <SettingsGroupRow>
+                <SignOutButton />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
         </SettingsContent>
       </AppPageContent>
     </AppPage>
+  );
+}
+
+function SignOutButton() {
+  const signOut = useSignOut();
+
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        void signOut();
+      }}
+    >
+      Sign out
+    </Button>
   );
 }
 
