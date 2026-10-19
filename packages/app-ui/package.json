@@ -57,6 +57,7 @@
     "@types/react-dom": "catalog:react",
     "@vitejs/plugin-react": "^6.1.2",
     "babel-plugin-react-compiler": "^1.0.0",
+    "happy-dom": "21.0.1",
     "react-scan": "0.5.7",
     "unplugin": "^2.3.11",
     "vite": "catalog:",

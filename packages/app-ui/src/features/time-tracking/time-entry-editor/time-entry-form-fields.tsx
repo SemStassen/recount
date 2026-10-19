@@ -1,11 +1,10 @@
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration, Schema } from "effect";
+import { useStore } from "@tanstack/react-form";
+import { DateTime, Duration } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useRef } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -21,23 +20,11 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
+import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
+
 const TIME_STEP = Duration.minutes(15);
 
 const STOP_CHOICES_WINDOW = Duration.hours(24);
-
-export const timeEntryFieldsSchema = Schema.Struct({
-  startedAt: Schema.DateTimeUtcFromMillis,
-  stoppedAt: Schema.DateTimeUtcFromMillis,
-  projectId: CompletedTimeEntry.fields.projectId,
-  activityId: CompletedTimeEntry.fields.activityId,
-});
-
-const defaultValues: typeof timeEntryFieldsSchema.Encoded = {
-  startedAt: 0,
-  stoppedAt: 0,
-  projectId: null,
-  activityId: null,
-};
 
 function getStartedAtChoices(value: number, day: DateTime.Zoned) {
   const { start, end } = zonedDayBounds(day);
@@ -91,7 +78,7 @@ function getStoppedAtChoices(
 }
 
 export const TimeEntryFormFields = withForm({
-  defaultValues,
+  defaultValues: emptyTimeEntryFormValues,
   props: {
     selectedDayZoned: DateTime.setZone(
       DateTime.nowUnsafe(),
@@ -108,7 +95,10 @@ export const TimeEntryFormFields = withForm({
       AsyncResult.getOrElse(() => [])
     );
 
-    const previousStartedAtMillis = useRef(form.state.values.startedAt);
+    const durationMillis = useStore(
+      form.store,
+      (state) => state.values.stoppedAt - state.values.startedAt
+    );
 
     return (
       <div {...stylex.props(styles.root)}>
@@ -117,10 +107,6 @@ export const TimeEntryFormFields = withForm({
             name="startedAt"
             listeners={{
               onChange: ({ value }) => {
-                const durationMillis =
-                  form.state.values.stoppedAt - previousStartedAtMillis.current;
-
-                previousStartedAtMillis.current = value;
                 form.setFieldValue("stoppedAt", value + durationMillis);
               },
             }}

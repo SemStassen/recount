@@ -1,0 +1,84 @@
+import type { TimeEntryId } from "@recount/kernel";
+import { $spacing } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import { calendarEntryProps } from "./calendar-dom.ts";
+import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
+import { getCalendarResizePieces } from "./calendar-interval-proposal.ts";
+
+interface CalendarResizeHandlesProps {
+  readonly id: TimeEntryId;
+  readonly interval: TimeEntryInterval;
+  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
+  readonly onClick?: (() => void) | undefined;
+}
+
+/**
+ * Siblings of the entry button: no nested controls or artificial continuation endpoints.
+ * Resizing is pointer-only, so handles stay out of the tab order and accessibility tree;
+ * the entry button remains the keyboard and screen-reader target.
+ */
+export function CalendarResizeHandles({
+  id,
+  interval,
+  layoutPieces,
+  onClick,
+}: CalendarResizeHandlesProps) {
+  const pieces = getCalendarResizePieces(interval, layoutPieces);
+
+  return (["start", "stop"] as const).map((endpoint) => {
+    const piece = pieces[endpoint];
+
+    if (!piece) {
+      return null;
+    }
+
+    const height = `min(6px, ${piece.heightPercent / 3}%)`;
+
+    const top =
+      endpoint === "start"
+        ? `${piece.topPercent}%`
+        : `calc(${piece.topPercent + piece.heightPercent}% - ${height})`;
+
+    return (
+      <button
+        key={endpoint}
+        type="button"
+        tabIndex={-1}
+        aria-hidden={true}
+        {...calendarEntryProps(id, endpoint)}
+        title={`Drag to change ${endpoint === "start" ? "start" : "end"} time; click to edit`}
+        onClick={onClick}
+        {...stylex.props(
+          styles.root,
+          styles.position(top, height, piece.leftPercent, piece.widthPercent)
+        )}
+      />
+    );
+  });
+}
+
+const styles = stylex.create({
+  root: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    cursor: "ns-resize",
+    position: "absolute",
+    touchAction: "pan-y",
+    zIndex: 4,
+    marginRight: $spacing[1.5],
+  },
+  position: (
+    top: string,
+    height: string,
+    leftPercent: number,
+    widthPercent: number
+  ) => ({
+    height,
+    left: `${leftPercent}%`,
+    right: `calc(100% - ${leftPercent}% - ${widthPercent}%)`,
+    top,
+  }),
+});
