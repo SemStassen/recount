@@ -1,8 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
+import { AsyncResult } from "effect/reactivity";
 
 import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
@@ -18,25 +19,22 @@ import { calendarSelectionAtom } from "./calendar-state.ts";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
 import { useCalendarInteraction } from "./use-calendar-interaction.ts";
-import type { CalendarEditorProps } from "./use-calendar-interaction.ts";
+import type { CalendarEditor } from "./use-calendar-interaction.ts";
+
+interface CalendarTimelineProps {
+  readonly editor: CalendarEditor;
+}
 
 /** Owns lane order, matching headers and bodies, and their shared grid tracks. */
-export function CalendarTimeline({
-  preview,
-  onCreate,
-  onEdit,
-  onIntervalChange,
-}: CalendarEditorProps) {
+export function CalendarTimeline({ editor }: CalendarTimelineProps) {
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
-  const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
 
-  const interaction = useCalendarInteraction({
-    timeEntries,
-    preview,
-    onCreate,
-    onEdit,
-    onIntervalChange,
-  });
+  // A failed or pending list renders an empty calendar instead of suspending the page.
+  const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
+    AsyncResult.getOrElse(() => [])
+  );
+
+  const interaction = useCalendarInteraction({ timeEntries, editor });
 
   const hasWorkSuggestions = useAppHost().workSuggestions.kind === "supported";
 
@@ -64,11 +62,11 @@ export function CalendarTimeline({
               <CalendarTimeEntriesLane
                 day={day}
                 timeEntries={timeEntries}
-                preview={interaction.preview ?? preview}
-                onEdit={onEdit}
+                previews={interaction.previews}
+                onEdit={editor.handleEdit}
               />
             ) : (
-              <WorkSuggestionsLane onCreate={onCreate} />
+              <WorkSuggestionsLane onCreate={editor.handleCreate} />
             )}
             <CalendarNowIndicator day={day} />
           </CalendarLane>

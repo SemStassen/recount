@@ -193,6 +193,14 @@ describe("calendar interval proposals", () => {
     ).toStrictEqual(interval("2026-10-19T09:00:00Z", "2026-10-19T09:20:00Z"));
   });
 
+  it("keeps a resized entry at least one step long when its endpoints meet", () => {
+    const original = interval("2026-10-19T10:07:00Z", "2026-10-19T10:22:00Z");
+    const drag = intent("stop", original, original.stoppedAt);
+    expect(
+      proposeCalendarInterval(drag, hit("2026-10-19T10:07:00Z"))
+    ).toStrictEqual(interval("2026-10-19T10:07:00Z", "2026-10-19T10:22:00Z"));
+  });
+
   it("creates in either direction, with a one-step minimum at midnight", () => {
     const point = interval("2026-10-20T09:00:00Z", "2026-10-20T09:00:00Z");
     const drag = intent("create", point);

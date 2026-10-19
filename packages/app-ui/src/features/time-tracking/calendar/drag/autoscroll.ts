@@ -1,7 +1,4 @@
-export interface DragPoint {
-  readonly clientX: number;
-  readonly clientY: number;
-}
+import type { DragPoint } from "./drag-point.ts";
 
 interface DragScroller {
   scrollTop: number;

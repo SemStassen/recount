@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 
 import { projectsByIdAtom } from "#atoms/projects.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import type {
   TimeEntryEditor,
@@ -18,79 +18,86 @@ import { calendarScaleAtom } from "./calendar-state.ts";
 interface CalendarTimeEntriesLaneProps {
   readonly day: DateTime.Zoned;
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
-  readonly preview: TimeEntryPreview | null;
+  readonly previews: ReadonlyArray<TimeEntryPreview>;
   readonly onEdit: TimeEntryEditor["handleEdit"];
 }
 
-/** Recorded entries and the editable preview share one collision layout. */
+type LaneEntry =
+  | { readonly kind: "recorded"; readonly entry: CompletedTimeEntry }
+  | { readonly kind: "preview"; readonly entry: TimeEntryPreview };
+
+/** Recorded entries and editable previews share one collision layout; a preview replaces its saved card. */
 export function CalendarTimeEntriesLane({
   day,
   timeEntries,
-  preview,
+  previews,
   onEdit,
 }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
-  const projectsById = useWorkspaceAtomSuspense(projectsByIdAtom);
+  const projectsById = useWorkspaceAtomValue(projectsByIdAtom);
+  const previewIds = new Set(previews.map((preview) => preview.id));
 
-  const entries = preview
-    ? [...timeEntries.filter((entry) => entry.id !== preview.id), preview]
-    : timeEntries;
+  const laneEntries: ReadonlyArray<LaneEntry> = [
+    ...timeEntries
+      .filter((entry) => !previewIds.has(entry.id))
+      .map((entry) => ({ kind: "recorded" as const, entry })),
+    ...previews.map((entry) => ({ kind: "preview" as const, entry })),
+  ];
 
-  const layoutPiecesByEntryId = scale.layout(entries);
+  const layoutPiecesByEntryId = scale.layout(
+    laneEntries.map(({ entry }) => entry)
+  );
 
   return (
     <div
       data-calendar-day={day.epochMilliseconds}
       {...stylex.props(styles.root)}
     >
-      {entries
+      {laneEntries
         .toSorted(
           (a, b) =>
-            a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
+            a.entry.startedAt.epochMilliseconds -
+            b.entry.startedAt.epochMilliseconds
         )
-        .map((entry) => {
+        .map((laneEntry) => {
+          const { entry } = laneEntry;
           const layoutPieces = layoutPiecesByEntryId.get(entry.id);
 
           if (!layoutPieces) {
             return null;
           }
 
-          const isPreview = entry.id === preview?.id;
-
           const project =
             entry.projectId === null
               ? null
               : (projectsById.get(ProjectId.make(entry.projectId)) ?? null);
 
-          const openEditor = () => {
-            const source = timeEntries.find(
-              (candidate) => candidate.id === entry.id
-            );
-
-            if (source) {
-              onEdit(source, day.zone);
-            }
-          };
+          const openEditor =
+            laneEntry.kind === "recorded"
+              ? () => {
+                  onEdit(laneEntry.entry, day.zone);
+                }
+              : undefined;
 
           return (
             <div key={entry.id}>
               <CalendarEntry
                 entryId={entry.id}
-                variant={isPreview ? "preview" : "recorded"}
+                variant={laneEntry.kind}
                 zone={day.zone}
                 entry={{
                   startedAt: entry.startedAt,
                   stoppedAt: entry.stoppedAt,
                   project,
                 }}
-                onClick={isPreview ? undefined : openEditor}
+                onClick={openEditor}
                 layoutPieces={layoutPieces}
               />
               <CalendarResizeHandles
                 id={entry.id}
                 interval={entry}
                 layoutPieces={layoutPieces}
-                onClick={isPreview ? undefined : openEditor}
+                onClick={openEditor}
               />
             </div>
           );

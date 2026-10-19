@@ -20,18 +20,11 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
-import type { TimeEntryFormValues } from "./use-time-entry-editor.ts";
+import { emptyTimeEntryFormValues } from "./use-time-entry-editor.ts";
 
 const TIME_STEP = Duration.minutes(15);
 
 const STOP_CHOICES_WINDOW = Duration.hours(24);
-
-const defaultValues: TimeEntryFormValues = {
-  startedAt: 0,
-  stoppedAt: 0,
-  projectId: null,
-  activityId: null,
-};
 
 function getStartedAtChoices(value: number, day: DateTime.Zoned) {
   const { start, end } = zonedDayBounds(day);
@@ -85,7 +78,7 @@ function getStoppedAtChoices(
 }
 
 export const TimeEntryFormFields = withForm({
-  defaultValues,
+  defaultValues: emptyTimeEntryFormValues,
   props: {
     selectedDayZoned: DateTime.setZone(
       DateTime.nowUnsafe(),

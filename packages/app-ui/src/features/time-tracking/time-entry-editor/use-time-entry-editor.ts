@@ -39,7 +39,12 @@ export interface TimeEntryPreview {
   readonly projectId: string | null;
 }
 
-const emptyValues: TimeEntryFormValues = {
+export interface TimeEntryInterval {
+  readonly startedAt: DateTime.Utc;
+  readonly stoppedAt: DateTime.Utc;
+}
+
+export const emptyTimeEntryFormValues: TimeEntryFormValues = {
   startedAt: 0,
   stoppedAt: 0,
   projectId: null,
@@ -75,7 +80,7 @@ export function useTimeEntryEditor() {
 
   const form = useAppForm({
     formId: "time-entry",
-    defaultValues: selection?.initialValues ?? emptyValues,
+    defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(timeEntryFieldsSchema),
@@ -122,14 +127,17 @@ export function useTimeEntryEditor() {
     },
   });
 
-  const values = useStore(form.store, (state) => state.values);
+  // Subscribe to primitives only, so unrelated form state does not re-render the calendar.
+  const startedAt = useStore(form.store, (state) => state.values.startedAt);
+  const stoppedAt = useStore(form.store, (state) => state.values.stoppedAt);
+  const projectId = useStore(form.store, (state) => state.values.projectId);
 
   const preview: TimeEntryPreview | null = selection
     ? {
         id: selection.id,
-        startedAt: DateTime.makeUnsafe(values.startedAt),
-        stoppedAt: DateTime.makeUnsafe(values.stoppedAt),
-        projectId: values.projectId,
+        startedAt: DateTime.makeUnsafe(startedAt),
+        stoppedAt: DateTime.makeUnsafe(stoppedAt),
+        projectId,
       }
     : null;
 
@@ -161,7 +169,12 @@ export function useTimeEntryEditor() {
     });
   }
 
-  function handleEdit(entry: CompletedTimeEntry, zone: DateTime.TimeZone) {
+  /** Opens a saved entry; a gesture may propose unsaved times. Patches compare against `entry`. */
+  function handleEdit(
+    entry: CompletedTimeEntry,
+    zone: DateTime.TimeZone,
+    interval: TimeEntryInterval = entry
+  ) {
     if (selection?.id === entry.id) {
       return;
     }
@@ -171,18 +184,15 @@ export function useTimeEntryEditor() {
       entry,
       zone,
       initialValues: {
-        startedAt: entry.startedAt.epochMilliseconds,
-        stoppedAt: entry.stoppedAt.epochMilliseconds,
+        startedAt: interval.startedAt.epochMilliseconds,
+        stoppedAt: interval.stoppedAt.epochMilliseconds,
         projectId: entry.projectId,
         activityId: entry.activityId,
       },
     });
   }
 
-  function handleIntervalChange(interval: {
-    readonly startedAt: DateTime.Utc;
-    readonly stoppedAt: DateTime.Utc;
-  }) {
+  function handleIntervalChange(interval: TimeEntryInterval) {
     form.setFieldValue("startedAt", interval.startedAt.epochMilliseconds, {
       dontRunListeners: true,
     });
@@ -215,6 +225,7 @@ export function useTimeEntryEditor() {
     form,
     selection,
     preview,
+    isWriting,
     handleCreate,
     handleEdit,
     handleClose,

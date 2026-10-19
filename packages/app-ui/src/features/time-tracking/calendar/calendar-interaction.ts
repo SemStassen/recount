@@ -64,7 +64,8 @@ export function proposeCalendarInterval(
   const start = Math.min(fixed, moving);
   let stop = Math.max(fixed, moving);
 
-  if (intent.mode === "create" && start === stop) {
+  // Creating and resizing never produce an empty interval; keep at least one step.
+  if (start === stop) {
     stop = Math.min(intent.rangeEnd.epochMilliseconds, start + stepMillis);
 
     if (stop === start) {
