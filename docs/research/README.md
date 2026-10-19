@@ -12,5 +12,6 @@ Keep only evidence for concrete unresolved questions. [The glossary](../../CONTE
 | [Local model evaluation](local-work-suggestions-2026-10.md) | Classification accuracy, abstention, review burden, and target-hardware performance; model/loader constraints remain unmeasured. |
 | [Screenpipe desktop cleanup](screenpipe-desktop-cleanup-2026-10.md) | Remaining calendar/notification ownership questions, Effect integration direction, and retained manual verification limits. |
 | [Pinned Screenpipe history](screenpipe-pause-and-history.md) | History access while capture is stopped; inspected approved source reveals incomplete pause flags and database initialization hazards. |
+| [Calendar direct manipulation](calendar-direct-manipulation-2026-10.md) | How drag creation, movement, and endpoint resizing should share UTC/geometry semantics, gesture lifetime, and authoritative mutation handoff. |
 
 Remove a note once the question is settled or no longer relevant, preserving unique accepted guidance in its owner and repairing incoming links. Follow [documentation maintenance](../documentation.md).
