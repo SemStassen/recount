@@ -1,13 +1,13 @@
 import type { DateTime } from "effect";
 
-import type { CalendarInteractionMode } from "./calendar-interaction.ts";
+import type { CalendarProposalMode } from "./calendar-interval-proposal.ts";
 
 /**
  * The DOM contract between calendar rendering and pointer hit testing. Rendered parts
  * spread the props below; hit testing reads them back only through these helpers.
  */
 
-export type CalendarEntryAction = Exclude<CalendarInteractionMode, "create">;
+export type CalendarEntryAction = Exclude<CalendarProposalMode, "create">;
 
 /** Marks a recorded lane as a drop target for `day`. */
 export function calendarDayProps(day: DateTime.Zoned) {

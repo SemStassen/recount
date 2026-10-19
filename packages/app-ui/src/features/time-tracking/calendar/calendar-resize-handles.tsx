@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { calendarEntryProps } from "./calendar-dom.ts";
-import { getCalendarResizePieces } from "./calendar-interaction.ts";
 import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
+import { getCalendarResizePieces } from "./calendar-interval-proposal.ts";
 
 interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;
