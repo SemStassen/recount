@@ -151,6 +151,8 @@ export class ScreenpipeClient extends Context.Service<
                   end_time: DateTime.formatIso(end),
                   include_cloud: false,
                   include_frames: false,
+                  // Both verification passes must read the database, not a cached first pass.
+                  no_cache: true,
                   limit: evidenceLimits.pageSize,
                   offset,
                 };
@@ -166,6 +168,8 @@ export class ScreenpipeClient extends Context.Service<
 
                 return yield* response.json;
               }).pipe(
+                // Bound each page so a stuck request fails instead of hanging the run.
+                Effect.timeout("60 seconds"),
                 Effect.mapError(
                   () =>
                     new ScreenpipeError({
