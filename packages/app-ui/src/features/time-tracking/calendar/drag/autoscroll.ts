@@ -1,5 +1,14 @@
 import type { DragPoint } from "./drag-point.ts";
 
+/** Distance from the scroller's top or bottom edge where scrolling starts. */
+const EDGE_PIXELS = 48;
+
+/** Scroll speed at the very edge, in pixels per millisecond. */
+const MAX_SPEED_PIXELS_PER_MS = 0.35;
+
+/** Longest frame step counted, so a stalled tab does not jump on resume. */
+const MAX_FRAME_MS = 32;
+
 interface DragScroller {
   scrollTop: number;
   readonly getBoundingClientRect: () => {
@@ -20,15 +29,17 @@ const browserFrames: AnimationFrames = {
   },
 };
 
+interface DragAutoscrollOptions {
+  readonly startedAt: number;
+  readonly scroller: () => DragScroller | null;
+  readonly point: () => DragPoint;
+  readonly canScroll: (point: DragPoint) => boolean;
+  readonly onFrame: (point: DragPoint) => void;
+}
+
 /** Own frame scheduling and edge scrolling; the feature decides where a drop is valid. */
 export function startDragAutoscroll(
-  options: {
-    readonly startedAt: number;
-    readonly scroller: () => DragScroller | null;
-    readonly point: () => DragPoint;
-    readonly canScroll: (point: DragPoint) => boolean;
-    readonly onFrame: (point: DragPoint) => void;
-  },
+  options: DragAutoscrollOptions,
   frames: AnimationFrames = browserFrames
 ) {
   let isRunning = true;
@@ -55,18 +66,23 @@ export function startDragAutoscroll(
 
     const point = options.point();
     const rect = scroller.getBoundingClientRect();
-    const elapsed = Math.min(32, now - previousFrame);
+    const elapsed = Math.min(MAX_FRAME_MS, now - previousFrame);
     previousFrame = now;
 
     if (options.canScroll(point)) {
-      const edge = 48;
-
+      // -1 to 1: how far into the top or bottom edge zone the pointer is.
       const speed =
-        point.clientY > rect.bottom - edge
-          ? Math.min(1, (point.clientY - rect.bottom + edge) / edge)
-          : -Math.min(1, Math.max(0, rect.top + edge - point.clientY) / edge);
+        point.clientY > rect.bottom - EDGE_PIXELS
+          ? Math.min(
+              1,
+              (point.clientY - rect.bottom + EDGE_PIXELS) / EDGE_PIXELS
+            )
+          : -Math.min(
+              1,
+              Math.max(0, rect.top + EDGE_PIXELS - point.clientY) / EDGE_PIXELS
+            );
 
-      scroller.scrollTop += speed * elapsed * 0.35;
+      scroller.scrollTop += speed * elapsed * MAX_SPEED_PIXELS_PER_MS;
     }
 
     options.onFrame(point);

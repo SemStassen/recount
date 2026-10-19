@@ -1,5 +1,6 @@
 import type { DateTime } from "effect";
 
+import type { CalendarEntryAction } from "./calendar-dom.ts";
 import {
   closestCalendarDay,
   closestCalendarEntry,
@@ -7,20 +8,23 @@ import {
   findCalendarScroller,
 } from "./calendar-dom.ts";
 import { CALENDAR_TIME_STEP_MINUTES } from "./calendar-interaction.ts";
-import type {
-  CalendarInteractionHit,
-  CalendarInteractionMode,
-} from "./calendar-interaction.ts";
+import type { CalendarInteractionHit } from "./calendar-interaction.ts";
 import type { createCalendarScale } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
+
+/** What a press landed on inside a recorded lane. */
+export type CalendarPointerTarget =
+  | { readonly kind: "empty" }
+  | {
+      readonly kind: "entry";
+      readonly entryId: string;
+      readonly action: CalendarEntryAction;
+    };
 
 export function getCalendarPointerTarget(
   target: EventTarget | null,
   root: HTMLElement
-): {
-  readonly mode: CalendarInteractionMode;
-  readonly entryId: string | undefined;
-} | null {
+): CalendarPointerTarget | null {
   if (!(target instanceof Element)) {
     return null;
   }
@@ -34,7 +38,7 @@ export function getCalendarPointerTarget(
   const entry = closestCalendarEntry(target);
 
   if (entry) {
-    return { mode: entry.action, entryId: entry.entryId };
+    return { kind: "entry", ...entry };
   }
 
   // Other controls inside a lane keep their own behavior.
@@ -42,7 +46,7 @@ export function getCalendarPointerTarget(
     return null;
   }
 
-  return { mode: "create", entryId: undefined };
+  return { kind: "empty" };
 }
 
 export function readCalendarHit(

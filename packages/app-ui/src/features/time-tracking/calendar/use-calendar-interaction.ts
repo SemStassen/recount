@@ -10,11 +10,13 @@ import { startCalendarGesture } from "./calendar-gesture.ts";
 import type {
   CalendarGesture,
   CalendarGestureCommit,
+  CalendarGestureSubject,
 } from "./calendar-gesture.ts";
 import {
   getCalendarPointerTarget,
   readCalendarHit,
 } from "./calendar-hit-test.ts";
+import type { CalendarPointerTarget } from "./calendar-hit-test.ts";
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
@@ -83,6 +85,23 @@ export function useCalendarInteraction({
     }
   }
 
+  function resolveSubject(
+    target: CalendarPointerTarget
+  ): CalendarGestureSubject | null {
+    if (target.kind === "empty") {
+      return target;
+    }
+
+    if (draft?.id === target.entryId) {
+      return { kind: "draft", draft, action: target.action };
+    }
+
+    const entry = timeEntries.find(({ id }) => id === target.entryId);
+
+    // An unknown card is neither a saved entry nor the open draft.
+    return entry ? { kind: "entry", entry, action: target.action } : null;
+  }
+
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
     // Touch and pen keep native scrolling (`touch-action: pan-y`) and the click-to-edit flow.
     if (
@@ -105,26 +124,17 @@ export function useCalendarInteraction({
       return;
     }
 
-    const source =
-      timeEntries.find((entry) => entry.id === target.entryId) ?? null;
+    const subject = resolveSubject(target);
 
-    // An unknown card is neither a saved entry nor the open draft.
-    if (
-      target.entryId !== undefined &&
-      !source &&
-      target.entryId !== draft?.id
-    ) {
+    if (!subject) {
       return;
     }
 
     gesture.current = startCalendarGesture({
       root: event.currentTarget,
       press: event.nativeEvent,
-      mode: target.mode,
+      subject,
       firstHit,
-      entryId: target.entryId,
-      source,
-      draft,
       range: { start: first.scale.startUtc, end: last.scale.endUtc },
       hit,
       onActivate: () => {
