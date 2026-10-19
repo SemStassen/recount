@@ -1,4 +1,4 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
@@ -16,14 +16,14 @@ import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
 import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
 import { CalendarTimeline } from "./calendar/calendar-timeline.tsx";
 import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
-import {
-  TimeEntryPanel,
-  timeEntryPanelAtom,
-} from "./time-entry-editor/time-entry-panel.tsx";
+import { useTimeEntryEditorDependencies } from "./time-entry-editor/composition.ts";
+import { TimeEntryPanel } from "./time-entry-editor/time-entry-panel.tsx";
+import { useTimeEntryEditor } from "./time-entry-editor/use-time-entry-editor.ts";
 
 export function TimeTrackingPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
-  const setPanel = useAtomSet(timeEntryPanelAtom);
+  const { operations } = useTimeEntryEditorDependencies();
+  const editor = useTimeEntryEditor(operations);
 
   return (
     <AppPage>
@@ -39,11 +39,9 @@ export function TimeTrackingPage() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
+            disabled={!editor.isReady}
             onClick={() => {
-              setPanel({
-                kind: "create",
-                day: focusedDay,
-              });
+              editor.handleCreate(focusedDay);
             }}
           >
             <Icons.Plus />
@@ -53,8 +51,8 @@ export function TimeTrackingPage() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <div {...stylex.props(styles.content)}>
-        <CalendarTimeline />
-        <TimeEntryPanel />
+        <CalendarTimeline editor={editor} />
+        <TimeEntryPanel editor={editor} />
       </div>
     </AppPage>
   );

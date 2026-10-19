@@ -15,11 +15,7 @@ const workspaceRoute = getRouteApi(
 function useScopedAtom<A extends Atom.Atom<unknown>>(
   atom: WorkspaceAtom<A>
 ): A {
-  const workspaceId = workspaceRoute.useRouteContext({
-    select: ({ workspace }) => workspace.id,
-  });
-
-  return atom(workspaceId);
+  return atom(useWorkspaceId());
 }
 
 export function useWorkspaceAtomValue<A>(atom: WorkspaceAtom<Atom.Atom<A>>): A {
@@ -42,4 +38,10 @@ export function useWorkspaceAtomSet<
   options?: Parameters<typeof useAtomSet<R, W, Mode>>[1]
 ): ReturnType<typeof useAtomSet<R, W, Mode>> {
   return useAtomSet(useScopedAtom(atom), options);
+}
+
+export function useWorkspaceId() {
+  return workspaceRoute.useRouteContext({
+    select: ({ workspace }) => workspace.id,
+  });
 }

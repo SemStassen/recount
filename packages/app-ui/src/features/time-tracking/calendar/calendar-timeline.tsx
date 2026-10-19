@@ -1,6 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 
+import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
@@ -15,10 +17,15 @@ import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { calendarSelectionAtom } from "./calendar-state.ts";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
+import { useCalendarInteraction } from "./use-calendar-interaction.ts";
+import type { CalendarEditorProps } from "./use-calendar-interaction.ts";
 
 /** Owns lane order, matching headers and bodies, and their shared grid tracks. */
-export function CalendarTimeline() {
+export function CalendarTimeline({ editor }: CalendarEditorProps) {
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
+  const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
+
+  const interaction = useCalendarInteraction({ timeEntries, editor });
 
   const hasWorkSuggestions = useAppHost().workSuggestions.kind === "supported";
 
@@ -43,9 +50,14 @@ export function CalendarTimeline() {
         body: (
           <CalendarLane key={key} day={day}>
             {isRecorded ? (
-              <CalendarTimeEntriesLane day={day} />
+              <CalendarTimeEntriesLane
+                day={day}
+                timeEntries={timeEntries}
+                preview={editor.preview}
+                onEdit={editor.handleEdit}
+              />
             ) : (
-              <WorkSuggestionsLane />
+              <WorkSuggestionsLane onCreate={editor.handleCreate} />
             )}
             <CalendarNowIndicator day={day} />
           </CalendarLane>
@@ -56,6 +68,7 @@ export function CalendarTimeline() {
 
   return (
     <section
+      {...interaction.rootProps}
       {...stylex.props(
         styles.root,
         styles.columns(lanes.map((lane) => lane.track).join(" "))
@@ -72,6 +85,7 @@ const styles = stylex.create({
     flex: 1,
     display: "grid",
     gridTemplateRows: "auto minmax(0, 1fr)",
+    position: "relative",
     minHeight: 0,
     minWidth: 0,
   },

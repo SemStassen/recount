@@ -1,35 +1,30 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { projectsByIdAtom } from "#atoms/projects.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
 import {
   calendarSelectionAtom,
   calendarScaleAtom,
 } from "../calendar/calendar-state.ts";
-import { timeEntryPanelAtom } from "../time-entry-editor/time-entry-panel.tsx";
+import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { workSuggestionsAtom } from "./work-suggestions-state.ts";
 
-export function WorkSuggestionsLane() {
-  const setPanel = useAtomSet(timeEntryPanelAtom);
-
+export function WorkSuggestionsLane({
+  onCreate,
+}: {
+  readonly onCreate: TimeEntryEditor["handleCreate"];
+}) {
   const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
   const { generation, suggestions } = useAtomValue(workSuggestionsAtom);
 
   const isPending =
     generation.kind === "generating" || generation.kind === "cancelling";
 
-  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
-
-  const projectsById = new Map(
-    projects.map((project) => [String(project.id), project])
-  );
+  const projectsById = useWorkspaceAtomSuspense(projectsByIdAtom);
 
   const scale = useAtomValue(calendarScaleAtom(day));
 
@@ -65,10 +60,11 @@ export function WorkSuggestionsLane() {
               zone={day.zone}
               disabled={isPending}
               onClick={() => {
-                setPanel({
-                  kind: "suggestion",
-                  suggestion: entry.suggestion,
-                  zone: day.zone,
+                onCreate(day, {
+                  startedAt: entry.suggestion.start,
+                  stoppedAt: entry.suggestion.end,
+                  projectId: entry.suggestion.projectId,
+                  activityId: entry.suggestion.activityId,
                 });
               }}
             />

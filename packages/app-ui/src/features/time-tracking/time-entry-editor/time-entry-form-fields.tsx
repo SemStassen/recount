@@ -1,15 +1,11 @@
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Icons } from "@recount/ui/icons";
-import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration, Schema } from "effect";
+import { DateTime, Duration } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useRef } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { withForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import {
   formatDuration,
@@ -21,23 +17,13 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
+import type { TimeEntryFormValues } from "./time-entry-editor-state.ts";
+import { TimeEntryPicker } from "./time-entry-picker.tsx";
+import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
+
 const TIME_STEP = Duration.minutes(15);
 
 const STOP_CHOICES_WINDOW = Duration.hours(24);
-
-export const timeEntryFieldsSchema = Schema.Struct({
-  startedAt: Schema.DateTimeUtcFromMillis,
-  stoppedAt: Schema.DateTimeUtcFromMillis,
-  projectId: CompletedTimeEntry.fields.projectId,
-  activityId: CompletedTimeEntry.fields.activityId,
-});
-
-const defaultValues: typeof timeEntryFieldsSchema.Encoded = {
-  startedAt: 0,
-  stoppedAt: 0,
-  projectId: null,
-  activityId: null,
-};
 
 function getStartedAtChoices(value: number, day: DateTime.Zoned) {
   const { start, end } = zonedDayBounds(day);
@@ -90,146 +76,116 @@ function getStoppedAtChoices(
   ];
 }
 
-export const TimeEntryFormFields = withForm({
-  defaultValues,
-  props: {
-    selectedDayZoned: DateTime.setZone(
-      DateTime.nowUnsafe(),
-      DateTime.zoneMakeLocal()
-    ),
-  },
-  // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
-  render: function Render({ form, selectedDayZoned }) {
-    const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
-      AsyncResult.getOrElse(() => [])
-    );
+export function TimeEntryFormFields({
+  values,
+  zone,
+  isDisabled,
+  onChange,
+}: {
+  readonly values: TimeEntryFormValues;
+  readonly zone: DateTime.TimeZone;
+  readonly isDisabled: boolean;
+  readonly onChange: TimeEntryEditor["handleFieldChange"];
+}) {
+  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
+    AsyncResult.getOrElse(() => [])
+  );
 
-    const activities = useWorkspaceAtomValue(listActivitiesQuery).pipe(
-      AsyncResult.getOrElse(() => [])
-    );
+  const activities = useWorkspaceAtomValue(listActivitiesQuery).pipe(
+    AsyncResult.getOrElse(() => [])
+  );
 
-    const previousStartedAtMillis = useRef(form.state.values.startedAt);
+  const selectedDayZoned = DateTime.setZone(
+    DateTime.makeUnsafe(values.startedAt),
+    zone
+  );
 
-    return (
-      <div {...stylex.props(styles.root)}>
-        <div {...stylex.props(styles.timeProperties)}>
-          <form.AppField
-            name="startedAt"
-            listeners={{
-              onChange: ({ value }) => {
-                const durationMillis =
-                  form.state.values.stoppedAt - previousStartedAtMillis.current;
-
-                previousStartedAtMillis.current = value;
-                form.setFieldValue("stoppedAt", value + durationMillis);
-              },
-            }}
-            children={(field) => (
-              <field.Combobox
-                field={{ xstyle: styles.timePropertiesField }}
-                label={{
-                  children: "Started at",
-                  xstyle: a11yStyles.visuallyHidden,
-                }}
-                combobox={{
-                  items: getStartedAtChoices(
-                    field.state.value,
-                    selectedDayZoned
-                  ),
-                }}
-                trigger={{
-                  xstyle: styles.timePropertiesTrigger,
-                  render: ({ children, ...props }) => (
-                    <button type="button" {...props}>
-                      <Icons.Clock />
-                      {children}
-                    </button>
-                  ),
-                }}
-              />
-            )}
-          />
-          <form.Subscribe selector={(state) => state.values.startedAt}>
-            {(startedAt) => (
-              <form.AppField
-                name="stoppedAt"
-                children={(field) => (
-                  <field.Combobox
-                    field={{ xstyle: styles.timePropertiesField }}
-                    label={{
-                      children: "Stopped at",
-                      xstyle: a11yStyles.visuallyHidden,
-                    }}
-                    combobox={{
-                      items: getStoppedAtChoices(
-                        field.state.value,
-                        startedAt,
-                        selectedDayZoned.zone
-                      ),
-                      itemToStringLabel: (item) =>
-                        formatTimeWithMinutes(
-                          zonedFromMillis(item.value, selectedDayZoned.zone)
-                        ),
-                    }}
-                    trigger={{
-                      xstyle: styles.timePropertiesTrigger,
-                      render: ({ children, ...props }) => (
-                        <button type="button" {...props}>
-                          <Icons.ArrowRight />
-                          {children}
-                        </button>
-                      ),
-                    }}
-                  />
-                )}
-              />
-            )}
-          </form.Subscribe>
-        </div>
-        <form.AppField
-          name="projectId"
-          children={(field) => (
-            <field.Combobox
-              label={{
-                children: "Project",
-                xstyle: a11yStyles.visuallyHidden,
-              }}
-              combobox={{
-                items: [
-                  { label: "No project", value: null },
-                  ...projects.map((project) => ({
-                    label: project.name,
-                    value: project.id,
-                  })),
-                ],
-              }}
-            />
-          )}
+  return (
+    <div {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.timeProperties)}>
+        <TimeEntryPicker
+          name="startedAt"
+          xstyle={styles.timePropertiesField}
+          label="Started at"
+          value={values.startedAt}
+          items={getStartedAtChoices(values.startedAt, selectedDayZoned)}
+          isDisabled={isDisabled}
+          onChange={(value) => {
+            if (value !== null) {
+              onChange({ field: "startedAt", value });
+            }
+          }}
+          trigger={{
+            xstyle: styles.timePropertiesTrigger,
+            render: ({ children, ...props }) => (
+              <button type="button" {...props}>
+                <Icons.Clock />
+                {children}
+              </button>
+            ),
+          }}
         />
-        <form.AppField
-          name="activityId"
-          children={(field) => (
-            <field.Combobox
-              label={{
-                children: "Activity",
-                xstyle: a11yStyles.visuallyHidden,
-              }}
-              combobox={{
-                items: [
-                  { label: "No activity", value: null },
-                  ...activities.map((activity) => ({
-                    label: activity.name,
-                    value: activity.id,
-                  })),
-                ],
-              }}
-            />
-          )}
+        <TimeEntryPicker
+          name="stoppedAt"
+          xstyle={styles.timePropertiesField}
+          itemToStringLabel={(item) =>
+            formatTimeWithMinutes(zonedFromMillis(item.value, zone))
+          }
+          label="Stopped at"
+          value={values.stoppedAt}
+          items={getStoppedAtChoices(values.stoppedAt, values.startedAt, zone)}
+          isDisabled={isDisabled}
+          onChange={(value) => {
+            if (value !== null) {
+              onChange({ field: "stoppedAt", value });
+            }
+          }}
+          trigger={{
+            xstyle: styles.timePropertiesTrigger,
+            render: ({ children, ...props }) => (
+              <button type="button" {...props}>
+                <Icons.ArrowRight />
+                {children}
+              </button>
+            ),
+          }}
         />
       </div>
-    );
-  },
-});
+      <TimeEntryPicker
+        name="projectId"
+        label="Project"
+        value={values.projectId}
+        items={[
+          { label: "No project", value: null },
+          ...projects.map((project) => ({
+            label: project.name,
+            value: project.id,
+          })),
+        ]}
+        isDisabled={isDisabled}
+        onChange={(value) => {
+          onChange({ field: "projectId", value });
+        }}
+      />
+      <TimeEntryPicker
+        name="activityId"
+        label="Activity"
+        value={values.activityId}
+        items={[
+          { label: "No activity", value: null },
+          ...activities.map((activity) => ({
+            label: activity.name,
+            value: activity.id,
+          })),
+        ]}
+        isDisabled={isDisabled}
+        onChange={(value) => {
+          onChange({ field: "activityId", value });
+        }}
+      />
+    </div>
+  );
+}
 
 const styles = stylex.create({
   root: {
@@ -241,9 +197,7 @@ const styles = stylex.create({
     gap: $spacing[2],
     display: "flex",
   },
-  timePropertiesField: {
-    flex: 1,
-  },
+  timePropertiesField: { flex: 1 },
   timePropertiesTrigger: {
     justifyContent: "start",
   },
