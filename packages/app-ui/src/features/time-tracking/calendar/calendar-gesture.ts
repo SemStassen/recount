@@ -8,11 +8,11 @@ import type {
 } from "../time-entry-interval.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
-import { proposeCalendarInterval } from "./calendar-interaction.ts";
+import { proposeCalendarInterval } from "./calendar-interval-proposal.ts";
 import type {
-  CalendarInteractionHit,
-  CalendarInteractionIntent,
-} from "./calendar-interaction.ts";
+  CalendarHit,
+  CalendarProposalIntent,
+} from "./calendar-interval-proposal.ts";
 import { startDragAutoscroll } from "./drag/autoscroll.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 import { startPointerDrag } from "./drag/pointer-drag.ts";
@@ -48,12 +48,12 @@ export interface CalendarGestureOptions {
   readonly root: HTMLElement;
   readonly press: DragPointerEvent;
   readonly subject: CalendarGestureSubject;
-  readonly firstHit: CalendarInteractionHit;
+  readonly firstHit: CalendarHit;
   readonly range: {
     readonly start: DateTime.Utc;
     readonly end: DateTime.Utc;
   };
-  readonly hit: (point: DragPoint) => CalendarInteractionHit | null;
+  readonly hit: (point: DragPoint) => CalendarHit | null;
   /** Called once the pointer passes the drag threshold. */
   readonly onActivate: () => void;
   /** Shows or clears a temporary preview that lives only for this gesture. */
@@ -82,7 +82,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
       ? subject.draft
       : (source ?? { startedAt: firstHit.floor, stoppedAt: firstHit.floor });
 
-  const intent: CalendarInteractionIntent = {
+  const intent: CalendarProposalIntent = {
     mode: subject.kind === "empty" ? "create" : subject.action,
     original,
     anchor: firstHit.instant,
@@ -98,7 +98,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   let isEnded = false;
   let autoscroll: ReturnType<typeof startDragAutoscroll> | null = null;
 
-  function propose(hit: CalendarInteractionHit) {
+  function propose(hit: CalendarHit) {
     const interval = proposeCalendarInterval(intent, hit);
 
     if (lastProposal && isSameInterval(lastProposal, interval)) {

@@ -7,16 +7,16 @@ export const CALENDAR_TIME_STEP_MINUTES = 15;
 
 const stepMillis = CALENDAR_TIME_STEP_MINUTES * 60_000;
 
-export type CalendarInteractionMode = "create" | "move" | "start" | "stop";
+export type CalendarProposalMode = "create" | "move" | "start" | "stop";
 
-export interface CalendarInteractionHit {
+export interface CalendarHit {
   readonly instant: DateTime.Utc;
   readonly floor: DateTime.Utc;
   readonly nearest: DateTime.Utc;
 }
 
-export interface CalendarInteractionIntent {
-  readonly mode: CalendarInteractionMode;
+export interface CalendarProposalIntent {
+  readonly mode: CalendarProposalMode;
   readonly original: TimeEntryInterval;
   readonly anchor: DateTime.Utc;
   readonly rangeStart: DateTime.Utc;
@@ -25,8 +25,8 @@ export interface CalendarInteractionIntent {
 
 /** UI interval arithmetic only; persistence and authorization remain server-owned. */
 export function proposeCalendarInterval(
-  intent: CalendarInteractionIntent,
-  hit: CalendarInteractionHit
+  intent: CalendarProposalIntent,
+  hit: CalendarHit
 ): TimeEntryInterval {
   const originalStart = intent.original.startedAt.epochMilliseconds;
   const originalStop = intent.original.stoppedAt.epochMilliseconds;

@@ -7,8 +7,8 @@ import {
   findCalendarDays,
   findCalendarScroller,
 } from "./calendar-dom.ts";
-import { CALENDAR_TIME_STEP_MINUTES } from "./calendar-interaction.ts";
-import type { CalendarInteractionHit } from "./calendar-interaction.ts";
+import { CALENDAR_TIME_STEP_MINUTES } from "./calendar-interval-proposal.ts";
+import type { CalendarHit } from "./calendar-interval-proposal.ts";
 import type { createCalendarScale } from "./calendar-time-scale.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
@@ -56,7 +56,7 @@ export function readCalendarHit(
     readonly scale: ReturnType<typeof createCalendarScale>;
   }>,
   point: DragPoint
-): CalendarInteractionHit | null {
+): CalendarHit | null {
   const { clientX } = point;
   const scroller = root ? findCalendarScroller(root) : null;
 

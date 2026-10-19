@@ -4,11 +4,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   getCalendarResizePieces,
   proposeCalendarInterval,
-} from "../../src/features/time-tracking/calendar/calendar-interaction.ts";
+} from "../../src/features/time-tracking/calendar/calendar-interval-proposal.ts";
 import type {
-  CalendarInteractionHit,
-  CalendarInteractionIntent,
-} from "../../src/features/time-tracking/calendar/calendar-interaction.ts";
+  CalendarHit,
+  CalendarProposalIntent,
+} from "../../src/features/time-tracking/calendar/calendar-interval-proposal.ts";
 import { createCalendarScale } from "../../src/features/time-tracking/calendar/calendar-time-scale.ts";
 import { startOfDayInZone } from "../../src/lib/utils/date-time.ts";
 
@@ -23,17 +23,17 @@ const interval = (start: string, stop: string) => ({
   stoppedAt: utc(stop),
 });
 
-const hit = (iso: string): CalendarInteractionHit => ({
+const hit = (iso: string): CalendarHit => ({
   instant: utc(iso),
   floor: utc(iso),
   nearest: utc(iso),
 });
 
 const intent = (
-  mode: CalendarInteractionIntent["mode"],
+  mode: CalendarProposalIntent["mode"],
   original: ReturnType<typeof interval>,
   anchor = original.startedAt
-): CalendarInteractionIntent => ({
+): CalendarProposalIntent => ({
   mode,
   original,
   anchor,
