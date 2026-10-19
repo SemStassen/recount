@@ -9,13 +9,13 @@ import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
  * dragging the draft re-renders the calendar and not the page around it.
  */
 export function useTimeEntryPreview({
-  form,
+  draftState,
   selection,
-}: Pick<TimeEntryEditor, "form" | "selection">): TimeEntryPreview | null {
+}: Pick<TimeEntryEditor, "draftState" | "selection">): TimeEntryPreview | null {
   // Subscribe to primitives only, so unrelated form state does not re-render the calendar.
-  const startedAt = useStore(form.store, (state) => state.values.startedAt);
-  const stoppedAt = useStore(form.store, (state) => state.values.stoppedAt);
-  const projectId = useStore(form.store, (state) => state.values.projectId);
+  const startedAt = useStore(draftState, (state) => state.values.startedAt);
+  const stoppedAt = useStore(draftState, (state) => state.values.stoppedAt);
+  const projectId = useStore(draftState, (state) => state.values.projectId);
 
   return selection
     ? {

@@ -5,7 +5,7 @@ import type { DateTime } from "effect";
 import type {
   TimeEntryInterval,
   TimeEntryPreview,
-} from "../time-entry-interval.ts";
+} from "../../time-entry-interval.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import { proposeCalendarInterval } from "./calendar-interval-proposal.ts";

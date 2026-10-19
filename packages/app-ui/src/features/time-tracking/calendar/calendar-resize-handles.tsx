@@ -3,9 +3,9 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
-import { calendarEntryProps } from "./calendar-dom.ts";
-import type { CalendarIntervalLayoutPiece } from "./calendar-interval-layout.ts";
-import { getCalendarResizePieces } from "./calendar-interval-proposal.ts";
+import { calendarEntryProps } from "./interaction/calendar-dom.ts";
+import { getCalendarResizePieces } from "./interaction/calendar-interval-proposal.ts";
+import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;

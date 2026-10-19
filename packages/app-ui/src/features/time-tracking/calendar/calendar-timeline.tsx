@@ -12,14 +12,14 @@ import { CalendarDayHeader } from "./calendar-day-header.tsx";
 import { CalendarHeaderCell } from "./calendar-header-cell.tsx";
 import { CalendarHeaderRow } from "./calendar-header-row.tsx";
 import { CalendarLane } from "./calendar-lane.tsx";
-import { getCalendarLanes } from "./calendar-lanes.ts";
 import { $calendarLayout } from "./calendar-layout.stylex.ts";
 import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { calendarSelectionAtom } from "./calendar-state.ts";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
-import { useCalendarInteraction } from "./use-calendar-interaction.ts";
-import type { CalendarEditor } from "./use-calendar-interaction.ts";
+import { useCalendarInteraction } from "./interaction/use-calendar-interaction.ts";
+import type { CalendarEditor } from "./interaction/use-calendar-interaction.ts";
+import { getCalendarLanes } from "./layout/calendar-lanes.ts";
 
 interface CalendarTimelineProps {
   readonly editor: CalendarEditor;

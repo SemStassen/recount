@@ -1,15 +1,15 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Duration, Schema } from "effect";
+import { DateTime, Schema } from "effect";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { changedValues } from "#lib/utils/changed-values.ts";
-import { zonedDayBounds } from "#lib/utils/date-time.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import { getNewTimeEntryInterval } from "./new-time-entry-interval.ts";
 import {
   emptyTimeEntryFormValues,
   timeEntryFieldsSchema,
@@ -22,6 +22,16 @@ export interface TimeEntryEditorSelection {
   readonly entry: CompletedTimeEntry | null;
   readonly zone: DateTime.TimeZone;
   readonly initialValues: TimeEntryFormValues;
+}
+
+/** Reads the form's state without `setState`; `useStore` accepts it as a source. */
+export interface TimeEntryDraftState {
+  readonly get: () => { readonly values: TimeEntryFormValues };
+  readonly subscribe: (
+    listener: (state: { readonly values: TimeEntryFormValues }) => void
+  ) => {
+    readonly unsubscribe: () => void;
+  };
 }
 
 /** One page-local form owns every editable value; selection retains its opening baseline. */
@@ -88,14 +98,20 @@ export function useTimeEntryEditor() {
     setSelection(next);
   }
 
-  /** Opens a new entry for the first 15 minutes of `day`. */
-  function handleCreate(day: DateTime.Zoned) {
-    const { start } = zonedDayBounds(day);
+  /** Opens a new entry on `day`, filling the gap after its last recorded entry. */
+  function handleCreate(
+    day: DateTime.Zoned,
+    timeEntries: ReadonlyArray<TimeEntryInterval>
+  ) {
+    const { startedAt, stoppedAt } = getNewTimeEntryInterval(
+      day,
+      DateTime.nowUnsafe(),
+      timeEntries
+    );
 
     handleCreateFrom(day.zone, {
-      startedAt: start.epochMilliseconds,
-      stoppedAt: DateTime.addDuration(start, Duration.minutes(15))
-        .epochMilliseconds,
+      startedAt: startedAt.epochMilliseconds,
+      stoppedAt: stoppedAt.epochMilliseconds,
       projectId: null,
       activityId: null,
     });
@@ -156,8 +172,12 @@ export function useTimeEntryEditor() {
     }
   }
 
+  /** Read-only form state, for draft subscribers that must not edit or submit. */
+  const draftState: TimeEntryDraftState = form.store;
+
   return {
     form,
+    draftState,
     selection,
     isWriting: writes.isWriting,
     handleCreate,
