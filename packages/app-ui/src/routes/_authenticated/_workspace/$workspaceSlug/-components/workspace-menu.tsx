@@ -57,6 +57,14 @@ export function WorkspaceMenu() {
             />
           </MenuSubmenuContent>
         </MenuSubmenu>
+        <MenuLinkItem
+          render={
+            <Link from="/$workspaceSlug" to="/$workspaceSlug/settings">
+              Settings
+            </Link>
+          }
+        />
+        <MenuSeparator />
         <MenuItem
           onClick={() => {
             void signOut();

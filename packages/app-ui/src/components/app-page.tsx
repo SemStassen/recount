@@ -7,9 +7,8 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import { sidebarOpenAtom } from "#features/sidebar/sidebar-state.ts";
-
-import { $appPage } from "./app-page.stylex.ts";
+import { $appShell } from "./app-shell/app-shell.stylex.ts";
+import { sidebarOpenAtom } from "./app-shell/sidebar-state.ts";
 
 interface AppPageProps {
   children: React.ReactNode;
@@ -74,14 +73,14 @@ const styles = stylex.create({
   },
   header: {
     gap: $spacing[3],
-    paddingInline: $appPage.headerPaddingInline,
+    paddingInline: $appShell.headerPaddingInline,
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
     borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
-    minHeight: $appPage.headerHeight,
+    minHeight: $appShell.headerHeight,
   },
   headerStart: {
     flex: 1,
