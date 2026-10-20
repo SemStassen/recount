@@ -1,70 +1,46 @@
-import { useAtomValue } from "@effect/atom-react";
 import { motionTransitions } from "@recount/ui/motion";
 import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
-import { createContext, use, useMemo } from "react";
 
 import { $appShell } from "./app-shell.stylex.ts";
-import { sidebarOpenAtom } from "./sidebar-state.ts";
-import { SidebarToggle } from "./sidebar-toggle.tsx";
-
-interface AppShellState {
-  /** Whether the shell shows the pinned toggle that collapses its sidebar. */
-  readonly isCollapsible: boolean;
-  readonly isSidebarOpen: boolean;
-}
-
-const AppShellContext = createContext<AppShellState>({
-  isCollapsible: false,
-  isSidebarOpen: true,
-});
-
-export function useAppShell() {
-  return use(AppShellContext);
-}
 
 interface AppShellProps {
   readonly sidebar: React.ReactNode;
-  readonly isCollapsible: boolean;
+  readonly isSidebarOpen: boolean;
+  /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
+  readonly sidebarToggle?: React.ReactNode;
   readonly children: React.ReactNode;
 }
 
-/** Frames a page with a sidebar, optionally collapsible from a pinned toggle. */
-export function AppShell({ sidebar, isCollapsible, children }: AppShellProps) {
-  const isSidebarOpenPreference = useAtomValue(sidebarOpenAtom);
-  const isSidebarOpen = !isCollapsible || isSidebarOpenPreference;
-
-  const state = useMemo(
-    () => ({ isCollapsible, isSidebarOpen }),
-    [isCollapsible, isSidebarOpen]
-  );
-
+/** Frames a page with a sidebar that animates in and out with `isSidebarOpen`. */
+export function AppShell({
+  sidebar,
+  isSidebarOpen,
+  sidebarToggle,
+  children,
+}: AppShellProps) {
   return (
-    <AppShellContext value={state}>
-      <div {...stylex.props(styles.root)}>
-        {isCollapsible && (
-          <div {...stylex.props(styles.toggle)}>
-            <SidebarToggle />
-          </div>
+    <div {...stylex.props(styles.root)}>
+      {sidebarToggle != null && (
+        <div {...stylex.props(styles.sidebarToggle)}>{sidebarToggle}</div>
+      )}
+      <AnimatePresence initial={false}>
+        {isSidebarOpen && (
+          <motion.div
+            key="sidebar"
+            initial={{ width: 0 }}
+            animate={{ width: $appShell.sidebarWidth }}
+            exit={{ width: 0 }}
+            transition={motionTransitions.standard}
+            {...stylex.props(styles.sidebar)}
+          >
+            {sidebar}
+          </motion.div>
         )}
-        <AnimatePresence initial={false}>
-          {isSidebarOpen && (
-            <motion.div
-              key="sidebar"
-              initial={{ width: 0 }}
-              animate={{ width: $appShell.sidebarWidth }}
-              exit={{ width: 0 }}
-              transition={motionTransitions.standard}
-              {...stylex.props(styles.sidebar)}
-            >
-              {sidebar}
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <main {...stylex.props(styles.main)}>{children}</main>
-      </div>
-    </AppShellContext>
+      </AnimatePresence>
+      <main {...stylex.props(styles.main)}>{children}</main>
+    </div>
   );
 }
 
@@ -77,7 +53,7 @@ const styles = stylex.create({
   },
   // Pinned where the page header's content starts when the sidebar is closed,
   // vertically centered in the header.
-  toggle: {
+  sidebarToggle: {
     position: "absolute",
     left: `calc(${$appShell.margin} + ${$appShell.headerPaddingInline})`,
     top: `calc(${$appShell.margin} + (${$appShell.headerHeight} - ${$controlHeight.sm}) / 2)`,
