@@ -6,11 +6,6 @@ export class RecordedActivityFailedError extends Schema.TaggedError<RecordedActi
   {}
 ) {}
 
-export class ScreenRecordingPermissionRequiredError extends Schema.TaggedError<ScreenRecordingPermissionRequiredError>()(
-  "host/ScreenRecordingPermissionRequiredError",
-  {}
-) {}
-
 export class RecordedActivityHistoryUnavailableError extends Schema.TaggedError<RecordedActivityHistoryUnavailableError>()(
   "host/RecordedActivityHistoryUnavailableError",
   {
@@ -20,8 +15,17 @@ export class RecordedActivityHistoryUnavailableError extends Schema.TaggedError<
 
 export const RecordedActivityStatus = Schema.Struct({
   captureEnabled: Schema.Boolean,
-  /** Readiness of local capture, not proof that new observations are arriving. */
-  captureState: Schema.Literals(["stopped", "starting", "ready", "failed"]),
+  /**
+   * Readiness of local capture, not proof that new observations are arriving.
+   * `permissionRequired` means the OS denied screen recording; Retry requests consent again.
+   */
+  captureState: Schema.Literals([
+    "stopped",
+    "starting",
+    "ready",
+    "permissionRequired",
+    "failed",
+  ]),
   historyAvailability: Schema.Literals([
     "available",
     "recordingEngineUnavailable",
@@ -72,14 +76,11 @@ export interface RecordedActivity {
   >;
   readonly setCaptureEnabled: (
     isEnabled: boolean
-  ) => Effect.Effect<
-    RecordedActivityStatus,
-    RecordedActivityFailedError | ScreenRecordingPermissionRequiredError
-  >;
+  ) => Effect.Effect<RecordedActivityStatus, RecordedActivityFailedError>;
   /** Retries eligible capture without changing the saved capture-enabled setting. */
   readonly retryCapture: Effect.Effect<
     RecordedActivityStatus,
-    RecordedActivityFailedError | ScreenRecordingPermissionRequiredError
+    RecordedActivityFailedError
   >;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery

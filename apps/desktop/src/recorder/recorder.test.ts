@@ -607,7 +607,7 @@ describe("capture lifetime ownership", () => {
       expect(starts).toBe(1);
       expect(yield* recorder.getCaptureStatus).toMatchObject({
         captureEnabled: true,
-        captureState: "failed",
+        captureState: "permissionRequired",
       });
       yield* recorder.retryCapture;
       yield* TestClock.adjust("1 minute");

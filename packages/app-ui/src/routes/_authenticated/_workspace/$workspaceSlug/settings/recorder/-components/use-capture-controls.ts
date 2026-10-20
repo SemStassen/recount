@@ -66,6 +66,7 @@ export function useCaptureControls() {
     showRetryCapture:
       (AsyncResult.isSuccess(captureStatusResult) &&
         (captureStatusResult.value.captureState === "failed" ||
+          captureStatusResult.value.captureState === "permissionRequired" ||
           captureStatusResult.value.historyAvailability !== "available")) ||
       AsyncResult.isFailure(retryStartupResult) ||
       retryStartupResult.waiting,

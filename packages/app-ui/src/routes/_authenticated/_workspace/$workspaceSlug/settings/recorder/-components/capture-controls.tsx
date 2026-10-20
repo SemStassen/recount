@@ -9,7 +9,6 @@ import { AsyncResult } from "effect/reactivity";
 import type {
   RecordedActivityFailedError,
   RecordedActivityStatus,
-  ScreenRecordingPermissionRequiredError,
 } from "#host/recorded-activity.ts";
 
 import {
@@ -95,12 +94,18 @@ export function CaptureControls() {
                               Ready locally on this device.
                             </>
                           )),
+                          Match.when("permissionRequired", () => (
+                            <>
+                              <StatusDot state="destructive" />
+                              Allow screen recording for Recount in your system
+                              settings, then try again.
+                            </>
+                          )),
                           Match.when("failed", () => (
                             <>
                               <StatusDot state="destructive" />
                               Capture could not start or stopped unexpectedly.
-                              Check screen capture permissions on this device,
-                              then try again.
+                              Try again.
                             </>
                           )),
                           Match.exhaustive
@@ -159,7 +164,7 @@ function ActionError({
 }: {
   result: AsyncResult.AsyncResult<
     RecordedActivityStatus,
-    RecordedActivityFailedError | ScreenRecordingPermissionRequiredError
+    RecordedActivityFailedError
   >;
 }) {
   if (result.waiting) {
@@ -173,12 +178,6 @@ function ActionError({
       <span role="alert" {...stylex.props(styles.error)}>
         {Match.value(error).pipe(
           Match.tagsExhaustive({
-            "host/ScreenRecordingPermissionRequiredError": () => (
-              <>
-                Allow screen recording for Recount in your system settings, then
-                try again.
-              </>
-            ),
             "host/RecordedActivityFailedError": () => (
               <>Could not complete the request. Try again.</>
             ),
