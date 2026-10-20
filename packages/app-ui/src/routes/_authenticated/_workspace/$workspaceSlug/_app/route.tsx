@@ -21,7 +21,8 @@ function RouteComponent() {
 
   return (
     <AppShell
-      sidebar={isSidebarOpen ? <AppSidebar /> : null}
+      sidebar={<AppSidebar />}
+      isSidebarOpen={isSidebarOpen}
       sidebarToggle={<SidebarToggle />}
       xstyle={!isSidebarOpen && styles.reserveSidebarToggleSpace}
     >
