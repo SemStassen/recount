@@ -118,7 +118,7 @@ export const launchScreenpipe = (
     if (!executableExists) {
       return yield* new RecordingEngineFailure({
         reason: "missingExecutable",
-        cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#build-screenpipe\`.`,
+        cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#native:build:screenpipe\`.`,
       });
     }
 

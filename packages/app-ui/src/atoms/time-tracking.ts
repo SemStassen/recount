@@ -38,11 +38,6 @@ export const getActiveTimerQuery = workspaceQuery(
   { ...timeTrackingOptions, schema: Schema.NullOr(Timer) }
 );
 
-export const getTimeEntryQuery = workspaceQuery(
-  "v1/time-tracking/get-time-entry",
-  { ...timeTrackingOptions, schema: CompletedTimeEntry }
-);
-
 export const listTimeEntriesQuery = workspaceQuery(
   "v1/time-tracking/list-time-entries",
   { ...timeTrackingOptions, schema: Schema.Array(CompletedTimeEntry) }

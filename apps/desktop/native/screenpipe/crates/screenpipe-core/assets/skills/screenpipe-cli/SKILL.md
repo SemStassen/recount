@@ -5,7 +5,7 @@ description: Manage screenpipe pipes (scheduled AI automations) and connections 
 
 # Screenpipe CLI
 
-Use Recount's reviewed local collector. Build it from the monorepo root with `vp run @recount/desktop#build-screenpipe:dev`, then set `SCREENPIPE_EXECUTABLE` to the absolute path of `apps/desktop/resources/screenpipe/<platform>/screenpipe` (`screenpipe.exe` on Windows). Keep that variable in the command environment; use the locally built binary in every example below. Source stays within Recount's approved MIT provenance boundary.
+Use Recount's reviewed local collector. Build it from the monorepo root with `vp run @recount/desktop#native:build:screenpipe:dev`, then set `SCREENPIPE_EXECUTABLE` to the absolute path of `apps/desktop/resources/screenpipe/<platform>/screenpipe` (`screenpipe.exe` on Windows). Keep that variable in the command environment; use the locally built binary in every example below. Source stays within Recount's approved MIT provenance boundary.
 
 ```bash
 "$SCREENPIPE_EXECUTABLE" <command>
