@@ -1,14 +1,7 @@
-import { useAtomValue } from "@effect/atom-react";
-import {
-  $color,
-  $controlHeight,
-  $fontSize,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import { sidebarOpenAtom } from "#atoms/sidebar.ts";
-
+import { $appPage } from "./app-page.stylex.ts";
 import { $appShell } from "./app-shell/app-shell.stylex.ts";
 
 interface AppPageProps {
@@ -24,14 +17,7 @@ export function AppPageHeader({ children }: AppPageProps) {
 }
 
 export function AppPageHeaderStart({ children }: AppPageProps) {
-  const isSidebarOpen = useAtomValue(sidebarOpenAtom);
-
-  return (
-    <div {...stylex.props(styles.headerStart)}>
-      {!isSidebarOpen && <div {...stylex.props(styles.sidebarToggleSpace)} />}
-      {children}
-    </div>
-  );
+  return <div {...stylex.props(styles.headerStart)}>{children}</div>;
 }
 
 export function AppPageHeaderEnd({ children }: AppPageProps) {
@@ -74,10 +60,11 @@ const styles = stylex.create({
   },
   header: {
     gap: $spacing[3],
-    paddingInline: $appShell.headerPaddingInline,
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
+    paddingInlineEnd: $appShell.headerPaddingInline,
+    paddingInlineStart: `calc(${$appShell.headerPaddingInline} + ${$appPage.headerInsetStart})`,
     borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
@@ -89,11 +76,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     minWidth: 0,
-  },
-  // Leaves room for the sidebar toggle, which stays pinned over this spot.
-  sidebarToggleSpace: {
-    flexShrink: 0,
-    width: $controlHeight.sm,
   },
   headerEnd: {
     gap: $spacing[2],
