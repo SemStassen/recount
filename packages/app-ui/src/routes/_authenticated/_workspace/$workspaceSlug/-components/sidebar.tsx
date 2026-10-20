@@ -13,7 +13,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 
-import { $appShell } from "#components/app-shell.stylex.ts";
+import { $appPage } from "#components/app-page.stylex.ts";
 import { sidebarOpenAtom } from "#features/sidebar/sidebar-state.ts";
 import { SidebarToggle } from "#features/sidebar/sidebar-toggle.tsx";
 
@@ -107,6 +107,8 @@ const NAV_ITEM_GROUPS: Array<{
   },
 ];
 
+const SIDEBAR_WIDTH = 244;
+
 export function Sidebar() {
   const isOpen = useAtomValue(sidebarOpenAtom);
 
@@ -160,8 +162,8 @@ const styles = stylex.create({
   // vertically centered in the header.
   toggle: {
     position: "absolute",
-    left: `calc(${$appShell.pageMargin} + ${$appShell.headerPaddingInline})`,
-    top: `calc(${$appShell.pageMargin} + (${$appShell.headerHeight} - ${$controlHeight.sm}) / 2)`,
+    left: `calc(${$appPage.margin} + ${$appPage.headerPaddingInline})`,
+    top: `calc(${$appPage.margin} + (${$appPage.headerHeight} - ${$controlHeight.sm}) / 2)`,
   },
   shell: {
     overflow: "hidden",
@@ -170,27 +172,27 @@ const styles = stylex.create({
     transitionDuration: "300ms",
     transitionProperty: "width",
     transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
-    width: $appShell.sidebarWidth,
+    width: SIDEBAR_WIDTH,
   },
   // Collapsed, the sidebar leaves the same gutter as the page's other margins.
   shellCollapsed: {
-    width: $appShell.pageMargin,
+    width: $appPage.margin,
   },
   root: {
-    padding: $appShell.pageMargin,
+    padding: $appPage.margin,
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
-    width: $appShell.sidebarWidth,
+    width: SIDEBAR_WIDTH,
   },
   // Starts the title after the pinned toggle.
   header: {
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
-    minHeight: $appShell.headerHeight,
-    paddingLeft: `calc(${$appShell.headerPaddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
+    minHeight: $appPage.headerHeight,
+    paddingLeft: `calc(${$appPage.headerPaddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
   },
   headerTitle: {
     fontFamily: $fontFamily.monospace,
