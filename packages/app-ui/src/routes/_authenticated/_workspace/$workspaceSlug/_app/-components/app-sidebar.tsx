@@ -21,7 +21,7 @@ import { WorkspaceMenu } from "./workspace-menu.tsx";
 export function AppSidebar() {
   return (
     <Sidebar>
-      <SidebarHeader>
+      <SidebarHeader besideToggle={true}>
         <div {...stylex.props(styles.title)}>Recount</div>
         <div {...stylex.props(styles.version)}>v0.1</div>
       </SidebarHeader>

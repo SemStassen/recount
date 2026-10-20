@@ -10,7 +10,6 @@ import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 
 import { $appShell } from "./app-shell.stylex.ts";
-import { useAppShell } from "./app-shell.tsx";
 
 interface SidebarSlotProps {
   readonly children: React.ReactNode;
@@ -20,15 +19,21 @@ export function Sidebar({ children }: SidebarSlotProps) {
   return <aside {...stylex.props(styles.root)}>{children}</aside>;
 }
 
-/** Sits beside the pinned sidebar toggle, at the page header's height. */
-export function SidebarHeader({ children }: SidebarSlotProps) {
-  const { isCollapsible } = useAppShell();
+interface SidebarHeaderProps extends SidebarSlotProps {
+  /** Leaves room for a sidebar toggle pinned in the shell's corner. */
+  readonly besideToggle?: boolean;
+}
 
+/** Matches the page header's height. */
+export function SidebarHeader({
+  besideToggle = false,
+  children,
+}: SidebarHeaderProps) {
   return (
     <div
       {...stylex.props(
         styles.header,
-        isCollapsible && styles.headerAfterToggle
+        besideToggle && styles.headerBesideToggle
       )}
     >
       {children}
@@ -93,7 +98,7 @@ const styles = stylex.create({
     minHeight: $appShell.headerHeight,
   },
   // Starts after the pinned toggle, which the sidebar's own padding offsets.
-  headerAfterToggle: {
+  headerBesideToggle: {
     paddingLeft: `calc(${$appShell.headerPaddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
   },
   content: {

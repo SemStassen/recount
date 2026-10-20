@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   $color,
   $controlHeight,
@@ -6,8 +7,9 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
+import { sidebarOpenAtom } from "#atoms/sidebar.ts";
+
 import { $appShell } from "./app-shell/app-shell.stylex.ts";
-import { useAppShell } from "./app-shell/app-shell.tsx";
 
 interface AppPageProps {
   children: React.ReactNode;
@@ -22,7 +24,7 @@ export function AppPageHeader({ children }: AppPageProps) {
 }
 
 export function AppPageHeaderStart({ children }: AppPageProps) {
-  const { isSidebarOpen } = useAppShell();
+  const isSidebarOpen = useAtomValue(sidebarOpenAtom);
 
   return (
     <div {...stylex.props(styles.headerStart)}>
