@@ -3,6 +3,8 @@ export * from "./activity.ts";
 
 export * from "./client.ts";
 
+export * from "./event-sourcing.ts";
+
 export * from "./identity.ts";
 
 export * from "./integrations.ts";

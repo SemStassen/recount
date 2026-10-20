@@ -34,10 +34,11 @@ const snapshotClientLayer = Layer.unwrap(
 
 const databaseLayer = Database.layerFromDrizzle(
   PgliteDrizzle.makeWithDefaults()
-).pipe(Layer.provide(snapshotClientLayer));
+).pipe(Layer.provideMerge(snapshotClientLayer));
 
 /**
- * Provides a fresh `Database` backed by a migrated PGlite image.
+ * Provides a fresh `Database` backed by a migrated PGlite image, with the
+ * Effect SQL client it runs on.
  *
  * The layer owns the PGlite connection. It closes the database when the
  * surrounding Effect scope ends. Provide it inside each test for fresh state;

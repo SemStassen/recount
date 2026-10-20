@@ -6,9 +6,14 @@ import {
 } from "@recount/domain/time-tracking";
 import type { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
 import {
+  TimeEntryAggregate,
   timeEntryFromRow,
   TimeEntryRow,
+  TimeEntryState,
 } from "@recount/domain/time-tracking/ports";
+import type { TimeEntryEvent } from "@recount/domain/time-tracking/ports";
+import { EventStore } from "@recount/event-sourcing";
+import type { Envelope } from "@recount/event-sourcing";
 import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNull, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
@@ -22,6 +27,13 @@ interface TimeTrackingQueriesShape {
     id: TimeEntryId
   ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
   readonly listTimeEntries: Effect.Effect<Array<CompletedTimeEntry>>;
+  /** Every recorded change to a Time Entry, oldest first. */
+  readonly getTimeEntryHistory: (
+    id: TimeEntryId
+  ) => Effect.Effect<
+    ReadonlyArray<Envelope<TimeEntryEvent>>,
+    TimeEntryNotFoundError
+  >;
 }
 
 /** Caller-facing time-tracking reads for one trusted workspace actor. */
@@ -34,6 +46,7 @@ export class TimeTrackingQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
+      const eventStore = yield* EventStore;
 
       const findActiveTimer = SqlSchema.findOneOption({
         Request: Schema.Void,
@@ -165,6 +178,23 @@ export class TimeTrackingQueries extends Context.Service<
             { concurrency: 1 }
           );
         }).pipe(Effect.withSpan("TimeTrackingQueries.listTimeEntries")),
+        getTimeEntryHistory: Effect.fn(
+          "TimeTrackingQueries.getTimeEntryHistory"
+        )(function* (id) {
+          const history = yield* eventStore.read(TimeEntryAggregate, id);
+
+          const workspaceId = TimeEntryState.$match(history.state, {
+            Unrecorded: () => null,
+            Recorded: (state) => state.workspaceId,
+            Deleted: (state) => state.workspaceId,
+          });
+
+          if (workspaceId !== workspaceActor.workspaceId) {
+            return yield* new TimeEntryNotFoundError({ timeEntryId: id });
+          }
+
+          return history.events;
+        }),
       });
     })
   );

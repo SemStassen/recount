@@ -1,4 +1,5 @@
 import { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
+import { TimeEntryHistoryEntry } from "@recount/protocol/rpc/v1";
 import { Schema } from "effect";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -41,4 +42,9 @@ export const getActiveTimerQuery = workspaceQuery(
 export const listTimeEntriesQuery = workspaceQuery(
   "v1/time-tracking/list-time-entries",
   { ...timeTrackingOptions, schema: Schema.Array(CompletedTimeEntry) }
+);
+
+export const getTimeEntryHistoryQuery = workspaceQuery(
+  "v1/time-tracking/get-time-entry-history",
+  { ...timeTrackingOptions, schema: Schema.Array(TimeEntryHistoryEntry) }
 );

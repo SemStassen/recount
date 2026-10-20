@@ -14,6 +14,7 @@ import { DateTime } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 
 import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
+import { TimeEntryHistory } from "./time-entry-history.tsx";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 interface TimeEntryPanelProps {
@@ -99,6 +100,12 @@ export function TimeEntryPanel({
                 )}
               </form.Subscribe>
             </Form>
+            {selection.entry && (
+              <TimeEntryHistory
+                timeEntryId={selection.entry.id}
+                zone={selection.zone}
+              />
+            )}
           </div>
         </motion.div>
       )}

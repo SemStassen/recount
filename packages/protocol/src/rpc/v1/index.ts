@@ -22,7 +22,7 @@ export {
 
 export { ProjectRpcs } from "./project.ts";
 
-export { TimeTrackingRpcs } from "./time-tracking.ts";
+export { TimeEntryHistoryEntry, TimeTrackingRpcs } from "./time-tracking.ts";
 
 export { WorkspaceRpcs } from "./workspace.ts";
 

@@ -12,8 +12,9 @@ import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
 import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
-import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
+import { TimeEntryLookupRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-lookup-repository.pg.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
+import { EventStorePgLayer } from "../../src/execution/event-store.pg.ts";
 import {
   makeWorkspaceFixture,
   makeUserFixture,
@@ -31,11 +32,12 @@ const services = Layer.merge(
       Layer.mergeAll(
         ActivityLookupRepositoryPgLayer,
         ProjectLookupRepositoryPgLayer,
-        TimeEntryRepositoryPgLayer
+        TimeEntryLookupRepositoryPgLayer,
+        EventStorePgLayer
       )
     )
   ),
-  TimeTrackingQueries.layer
+  TimeTrackingQueries.layer.pipe(Layer.provide(EventStorePgLayer))
 );
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
@@ -184,12 +186,12 @@ describe("time-tracking ownership in one Workspace", () => {
             );
             expect(
               yield* timeTrackingOperations
-                .stopTimer(timer.id, stoppedAt)
+                .stopTimer({ id: timer.id, stoppedAt })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
               yield* timeTrackingOperations
-                .deleteTimeEntry(timer.id)
+                .deleteTimeEntry({ id: timer.id })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(harness.as(member));
@@ -197,7 +199,10 @@ describe("time-tracking ownership in one Workspace", () => {
 
         const completed = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.stopTimer(timer.id, stoppedAt)
+            timeTrackingOperations.stopTimer({
+              id: timer.id,
+              stoppedAt,
+            })
           ),
           asAlice
         );
@@ -210,14 +215,17 @@ describe("time-tracking ownership in one Workspace", () => {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             expect(
               yield* timeTrackingOperations
-                .updateCompletedTimeEntry(completed.id, {
-                  stoppedAt: startedAt,
+                .updateCompletedTimeEntry({
+                  id: completed.id,
+                  patch: {
+                    stoppedAt: startedAt,
+                  },
                 })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
               yield* timeTrackingOperations
-                .deleteTimeEntry(completed.id)
+                .deleteTimeEntry({ id: completed.id })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(harness.as(member));
@@ -234,19 +242,19 @@ describe("time-tracking ownership in one Workspace", () => {
           );
 
           const updated =
-            yield* timeTrackingOperations.updateCompletedTimeEntry(
-              completed.id,
-              {
+            yield* timeTrackingOperations.updateCompletedTimeEntry({
+              id: completed.id,
+              patch: {
                 stoppedAt: startedAt,
-              }
-            );
+              },
+            });
 
           expect(updated.id).toBe(completed.id);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
             updated,
           ]);
-          yield* timeTrackingOperations.deleteTimeEntry(completed.id);
+          yield* timeTrackingOperations.deleteTimeEntry({ id: completed.id });
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asAlice);
       }).pipe(Effect.provide(harness.layer));

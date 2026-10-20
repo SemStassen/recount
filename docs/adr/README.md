@@ -12,5 +12,6 @@ The [architecture guide](../architecture.md) describes the current system. These
 | [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Public write interfaces, Command adaptation, cross-capability calls, policy enforcement, or nested atomic composition |
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Provider source scope, upstream pairing, repeat imports, disconnection, or Project relationship lifetime |
 | [0010: Package-owned test support and explicit fidelity](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, resource lifetime, dependency substitutes, or database/transport fidelity |
+| [0011: Event-source Workspace work on an owned Postgres store](0011-event-source-workspace-work-on-postgres.md) | Event streams, the event sourcing library, projections, command ids, or subscriptions |
 
 Keep existing numbers stable. Remove obsolete ADRs after preserving any applicable constraints in the current decision and repairing incoming links.

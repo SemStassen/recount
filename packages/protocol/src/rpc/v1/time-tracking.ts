@@ -1,5 +1,6 @@
 import {
   ActivityId,
+  CommandId,
   ProjectId,
   TimeEntryId,
   WorkspaceMemberId,
@@ -38,9 +39,49 @@ const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
   stoppedAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1CompletedTimeEntry" });
 
+/** Sent again when retrying a write, so the retry returns the original result. */
+const commandId = Schema.optionalKey(CommandId);
+
+const TimeEntryChange = Schema.Union([
+  Schema.TaggedStruct("TimerStarted", {
+    projectId: Schema.NullOr(ProjectId),
+    activityId: Schema.NullOr(ActivityId),
+    startedAt: Schema.DateTimeUtc,
+  }),
+  Schema.TaggedStruct("TimerStopped", { stoppedAt: Schema.DateTimeUtc }),
+  Schema.TaggedStruct("TimeEntryRecorded", {
+    projectId: Schema.NullOr(ProjectId),
+    activityId: Schema.NullOr(ActivityId),
+    startedAt: Schema.DateTimeUtc,
+    stoppedAt: Schema.DateTimeUtc,
+  }),
+  Schema.TaggedStruct("TimeEntryProjectChanged", {
+    projectId: Schema.NullOr(ProjectId),
+  }),
+  Schema.TaggedStruct("TimeEntryActivityChanged", {
+    activityId: Schema.NullOr(ActivityId),
+  }),
+  Schema.TaggedStruct("TimeEntryRescheduled", {
+    startedAt: Schema.DateTimeUtc,
+    stoppedAt: Schema.DateTimeUtc,
+  }),
+  Schema.TaggedStruct("TimeEntryDeleted", {}),
+]).annotate({ identifier: "RpcV1TimeEntryChange" });
+
+export const TimeEntryHistoryEntry = Schema.Struct({
+  version: Schema.Int,
+  recordedAt: Schema.DateTimeUtc,
+  /** Who made the change; null when it predates the event history. */
+  workspaceMemberId: Schema.NullOr(WorkspaceMemberId),
+  change: TimeEntryChange,
+}).annotate({ identifier: "RpcV1TimeEntryHistoryEntry" });
+
+export type TimeEntryHistoryEntry = typeof TimeEntryHistoryEntry.Type;
+
 export class TimeTrackingRpcs extends RpcGroup.make(
   Rpc.make("v1/time-tracking/start-timer", {
     payload: Schema.Struct({
+      commandId,
       id: Schema.optionalKey(TimeEntryId),
       projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
       activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
@@ -58,6 +99,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/time-tracking/stop-timer", {
     payload: Schema.Struct({
+      commandId,
       id: TimeEntryId,
       stoppedAt: Schema.DateTimeUtc,
     }),
@@ -74,6 +116,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/time-tracking/create-time-entry", {
     payload: Schema.Struct({
+      commandId,
       id: Schema.optionalKey(TimeEntryId),
       projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
       activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
@@ -92,6 +135,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/time-tracking/update-time-entry", {
     payload: Schema.Struct({
+      commandId,
       id: TimeEntryId,
       patch: Schema.Struct({
         projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
@@ -114,7 +158,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     ]),
   }),
   Rpc.make("v1/time-tracking/delete-time-entry", {
-    payload: Schema.Struct({ id: TimeEntryId }),
+    payload: Schema.Struct({ commandId, id: TimeEntryId }),
     success: Schema.Void,
     error: Schema.Union([
       TimeEntryNotFoundError,
@@ -136,6 +180,15 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       id: TimeEntryId,
     }),
     success: CompletedTimeEntry,
+    error: Schema.Union([
+      TimeEntryNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/time-tracking/get-time-entry-history", {
+    payload: Schema.Struct({ id: TimeEntryId }),
+    success: Schema.Array(TimeEntryHistoryEntry),
     error: Schema.Union([
       TimeEntryNotFoundError,
       HttpApiError.BadRequest,

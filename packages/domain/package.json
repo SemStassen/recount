@@ -27,6 +27,7 @@
     "./workspace-member/ports": "./src/workspace-member/ports.ts"
   },
   "dependencies": {
+    "@recount/event-sourcing": "workspace:*",
     "@recount/kernel": "workspace:*",
     "effect": "catalog:effect"
   },

@@ -71,6 +71,13 @@ describe("import ownership", () => {
   test.each([
     ["packages/domain/src/project/project.ts", "@recount/kernel"],
     ["packages/domain/src/project/project.ts", "effect/Schema"],
+    ["packages/domain/src/project/project.ts", "@recount/event-sourcing"],
+    ["packages/event-sourcing/src/postgres.ts", "effect/sql"],
+    ["packages/event-sourcing/src/postgres.ts", "./event-store.ts"],
+    [
+      "packages/event-sourcing/tests/pg-event-store.test.ts",
+      "@effect/sql-pglite",
+    ],
     ["packages/domain/src/project/project-operations.ts", "#client"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
@@ -100,6 +107,9 @@ describe("import ownership", () => {
 
   test.each([
     ["packages/domain/src/project/project.ts", "@recount/db"],
+    ["packages/event-sourcing/src/postgres.ts", "@recount/kernel"],
+    ["packages/event-sourcing/src/postgres.ts", "@effect/sql-pg"],
+    ["packages/event-sourcing/src/postgres.ts", "drizzle-orm"],
     ["packages/domain/src/project/project.ts", "@recount/api"],
     ["packages/domain/src/project/project.ts", "../../../db/src/database.ts"],
     ["packages/domain/src/project/project.ts", "react"],
