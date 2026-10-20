@@ -1,13 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  $color,
-  $controlHeight,
-  $duration,
-  $easing,
-  $radius,
-} from "@recount/ui/tokens.stylex";
+import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { AnimatePresence, motion } from "motion/react";
 import { createContext, use, useMemo } from "react";
+
+import { motionTransitions } from "#lib/motion.ts";
 
 import { $appShell } from "./app-shell.stylex.ts";
 import { sidebarOpenAtom } from "./sidebar-state.ts";
@@ -52,15 +49,20 @@ export function AppShell({ sidebar, isCollapsible, children }: AppShellProps) {
             <SidebarToggle />
           </div>
         )}
-        <div
-          inert={!isSidebarOpen}
-          {...stylex.props(
-            styles.sidebar,
-            !isSidebarOpen && styles.sidebarCollapsed
+        <AnimatePresence initial={false}>
+          {isSidebarOpen && (
+            <motion.div
+              key="sidebar"
+              initial={{ width: 0 }}
+              animate={{ width: $appShell.sidebarWidth }}
+              exit={{ width: 0 }}
+              transition={motionTransitions.standard}
+              {...stylex.props(styles.sidebar)}
+            >
+              {sidebar}
+            </motion.div>
           )}
-        >
-          {sidebar}
-        </div>
+        </AnimatePresence>
         <main {...stylex.props(styles.main)}>{children}</main>
       </div>
     </AppShellContext>
@@ -85,14 +87,6 @@ const styles = stylex.create({
     overflow: "hidden",
     display: "flex",
     flexShrink: 0,
-    transitionDuration: $duration.normal,
-    transitionProperty: "width",
-    transitionTimingFunction: $easing.standard,
-    width: $appShell.sidebarWidth,
-  },
-  // Collapsed, the sidebar leaves the same gutter as the page's other margins.
-  sidebarCollapsed: {
-    width: $appShell.margin,
   },
   main: {
     borderColor: $color.border,
@@ -103,6 +97,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     marginBottom: $appShell.margin,
+    marginLeft: $appShell.margin,
     marginRight: $appShell.margin,
     marginTop: $appShell.margin,
   },

@@ -75,12 +75,14 @@ export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
 }
 
 const styles = stylex.create({
+  // The page's left margin provides the gap on the right.
   root: {
-    padding: $appShell.margin,
     gap: $spacing[3],
+    paddingBlock: $appShell.margin,
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
+    paddingLeft: $appShell.margin,
     width: $appShell.sidebarWidth,
   },
   header: {
