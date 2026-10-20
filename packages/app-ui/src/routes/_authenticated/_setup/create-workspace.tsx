@@ -33,11 +33,6 @@ const createWorkspaceSchema = Schema.Struct({
   slug: Workspace.fields.slug,
 });
 
-const createWorkspaceFailureMessages = {
-  "rpc/v1/WorkspaceSlugReservedError":
-    "That slug is reserved. Choose a different one.",
-};
-
 function RouteComponent() {
   const { auth } = Route.useRouteContext();
   const toastManager = useToastManager();
@@ -77,7 +72,10 @@ function RouteComponent() {
           toastManager.add({
             type: "error",
             title: "Couldn't create workspace",
-            description: failureMessage(cause, createWorkspaceFailureMessages),
+            description: failureMessage(cause, {
+              "rpc/v1/WorkspaceSlugReservedError":
+                "That slug is reserved. Choose a different one.",
+            }),
           });
         },
       });

@@ -72,13 +72,6 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
-const projectFailureMessages = {
-  "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
-  "rpc/v1/ClientNotFoundError": "The selected client no longer exists.",
-  "rpc/v1/ClientNotAssignableError":
-    "Archived clients can't be assigned to projects.",
-};
-
 function RouteComponent() {
   const { projectId } = Route.useParams();
   const toastManager = useToastManager();
@@ -131,7 +124,13 @@ function RouteComponent() {
           toastManager.add({
             type: "error",
             title: "Couldn't update project",
-            description: failureMessage(cause, projectFailureMessages),
+            description: failureMessage(cause, {
+              "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+              "rpc/v1/ClientNotFoundError":
+                "The selected client no longer exists.",
+              "rpc/v1/ClientNotAssignableError":
+                "Archived clients can't be assigned to projects.",
+            }),
           });
         },
       });

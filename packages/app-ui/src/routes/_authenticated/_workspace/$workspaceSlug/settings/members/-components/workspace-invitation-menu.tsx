@@ -9,13 +9,6 @@ import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-const invitationFailureMessages = {
-  "rpc/v1/WorkspaceInvitationNotFoundError":
-    "This invitation no longer exists.",
-  "rpc/v1/WorkspaceInvitationNotPendingError":
-    "This invitation was already accepted or revoked.",
-};
-
 export function WorkspaceInvitationMenu({
   invitation,
 }: {
@@ -45,7 +38,12 @@ export function WorkspaceInvitationMenu({
         toastManager.add({
           type: "error",
           title: "Couldn't revoke invitation",
-          description: failureMessage(cause, invitationFailureMessages),
+          description: failureMessage(cause, {
+            "rpc/v1/WorkspaceInvitationNotFoundError":
+              "This invitation no longer exists.",
+            "rpc/v1/WorkspaceInvitationNotPendingError":
+              "This invitation was already accepted or revoked.",
+          }),
         });
       },
     });
