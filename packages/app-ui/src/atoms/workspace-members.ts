@@ -1,6 +1,8 @@
 import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { Schema } from "effect";
 
+import { AppRpcClient } from "#runtime/rpc-client.ts";
+
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
@@ -27,6 +29,6 @@ export const listWorkspaceMembersQuery = workspaceQuery(
 );
 
 export const updateSelfWorkspaceMemberMutation = workspaceMutation(
-  "v1/workspace-member/update-self",
+  AppRpcClient.mutation("v1/workspace-member/update-self"),
   { schema: WorkspaceMember, reactivityKeys: membersReactivityKeys }
 );

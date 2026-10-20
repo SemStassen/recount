@@ -12,8 +12,10 @@ type WorkspaceReactivityKeys = (
 ) => ReadonlyArray<string>;
 
 /** Binds a mutation to each Workspace's headers and invalidation keys. */
-export const workspaceMutation = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
-  tag: Tag,
+export const workspaceMutation = <Payload, Success, Failure, Decoded>(
+  mutation: Parameters<
+    typeof rpcMutation<Payload, Success, Failure, Decoded>
+  >[0],
   {
     schema,
     reactivityKeys,
@@ -23,14 +25,14 @@ export const workspaceMutation = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   }
 ) =>
   Atom.family((workspaceId: WorkspaceId) =>
-    rpcMutation(tag, {
+    rpcMutation(mutation, {
       schema,
       reactivityKeys: reactivityKeys(workspaceId),
       headers: workspaceHeaders(workspaceId),
     })
   );
 
-/** Decodes query responses and supplies workspace headers and invalidation keys. */
+/** Decodes query responses and supplies Workspace headers and invalidation keys. */
 export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
   {

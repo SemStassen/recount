@@ -2,6 +2,8 @@ import { ProjectIntegration } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
 import { Duration, Schema } from "effect";
 
+import { AppRpcClient } from "#runtime/rpc-client.ts";
+
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
@@ -29,17 +31,26 @@ export const getProjectQuery = workspaceQuery("v1/project/get", {
   reactivityKeys: projectsReactivityKeys,
 });
 
-export const createProjectMutation = workspaceMutation("v1/project/create", {
-  schema: Project,
-  reactivityKeys: projectsReactivityKeys,
-});
+export const createProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/create"),
+  {
+    schema: Project,
+    reactivityKeys: projectsReactivityKeys,
+  }
+);
 
-export const updateProjectMutation = workspaceMutation("v1/project/update", {
-  schema: Project,
-  reactivityKeys: projectsReactivityKeys,
-});
+export const updateProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/update"),
+  {
+    schema: Project,
+    reactivityKeys: projectsReactivityKeys,
+  }
+);
 
-export const deleteProjectMutation = workspaceMutation("v1/project/delete", {
-  schema: Schema.Void,
-  reactivityKeys: projectsReactivityKeys,
-});
+export const deleteProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/delete"),
+  {
+    schema: Schema.Void,
+    reactivityKeys: projectsReactivityKeys,
+  }
+);
