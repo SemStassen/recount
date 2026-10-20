@@ -16,6 +16,7 @@ import { DeleteClientDialog } from "#features/client/delete-client-dialog.tsx";
 import { DeleteIntegrationDialog } from "#features/integration/delete-integration-dialog.tsx";
 import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/project/delete-project-dialog.tsx";
+import { useSidebarShortcut } from "#features/sidebar/use-sidebar-shortcut.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -72,6 +73,7 @@ function RouteComponent() {
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
+  useSidebarShortcut();
 
   return (
     /* Force rerenders when workspace changes */
