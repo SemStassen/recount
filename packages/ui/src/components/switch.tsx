@@ -8,6 +8,7 @@ import {
   $boxShadow,
   $color,
   $duration,
+  $easing,
   $radius,
   $spacing,
 } from "../tokens.stylex.ts";
@@ -39,6 +40,7 @@ const styles = stylex.create({
     position: "relative",
     transitionDuration: $duration.fast,
     transitionProperty: "background-color, border-color",
+    transitionTimingFunction: $easing.standard,
     userSelect: "none",
     verticalAlign: "middle",
     height: $spacing[6],
@@ -57,6 +59,7 @@ const styles = stylex.create({
     position: "absolute",
     transitionDuration: $duration.fast,
     transitionProperty: "inset-inline-start",
+    transitionTimingFunction: $easing.standard,
     height: $spacing[4],
     width: $spacing[4],
   },
