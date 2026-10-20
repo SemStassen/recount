@@ -13,7 +13,6 @@ import {
   useWorkspaceAtomRefresh,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
-import { allResults } from "#lib/utils/all-results.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import { WorkspaceMembersTable } from "./-components/workspace-members-table.tsx";
@@ -27,10 +26,11 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const [search, setSearch] = useState("");
 
-  const directory = allResults({
-    members: useWorkspaceAtomValue(listWorkspaceMembersQuery),
-    invitations: useWorkspaceAtomValue(listPendingWorkspaceInvitationsQuery),
-  });
+  const members = useWorkspaceAtomValue(listWorkspaceMembersQuery);
+
+  const invitations = useWorkspaceAtomValue(
+    listPendingWorkspaceInvitationsQuery
+  );
 
   const refreshMembers = useWorkspaceAtomRefresh(listWorkspaceMembersQuery);
 
@@ -54,21 +54,27 @@ function RouteComponent() {
             <InviteMemberDialog />
           </div>
           <QueryResult
-            result={directory}
-            onRetry={() => {
-              refreshMembers();
-              refreshInvitations();
-            }}
+            result={members}
+            onRetry={refreshMembers}
             failureTitle="Couldn't load members"
             failureMessages={{}}
           >
-            {({ members, invitations }) => (
-              <WorkspaceMembersTable
-                members={members}
-                invitations={invitations}
-                search={search}
-                onSearchChange={setSearch}
-              />
+            {(loadedMembers) => (
+              <QueryResult
+                result={invitations}
+                onRetry={refreshInvitations}
+                failureTitle="Couldn't load invitations"
+                failureMessages={{}}
+              >
+                {(loadedInvitations) => (
+                  <WorkspaceMembersTable
+                    members={loadedMembers}
+                    invitations={loadedInvitations}
+                    search={search}
+                    onSearchChange={setSearch}
+                  />
+                )}
+              </QueryResult>
             )}
           </QueryResult>
         </SettingsContent>
