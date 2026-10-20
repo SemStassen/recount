@@ -9,6 +9,11 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
+import {
+  RouteError,
+  RouteNotFound,
+  RoutePending,
+} from "./components/route-fallbacks.tsx";
 import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
@@ -19,6 +24,9 @@ const router = createRouter({
   scrollRestoration: true,
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
+  defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: RouteNotFound,
+  defaultPendingComponent: RoutePending,
   context: {
     auth: null,
   },
