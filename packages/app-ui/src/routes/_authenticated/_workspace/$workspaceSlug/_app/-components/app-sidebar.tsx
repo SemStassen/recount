@@ -8,7 +8,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import { $appShell } from "#components/app-shell/app-shell.stylex.ts";
+import { $appPageHeader } from "#components/app-page.stylex.ts";
 import {
   Sidebar,
   SidebarContent,
@@ -64,7 +64,7 @@ const styles = stylex.create({
   // Starts the title after the pinned sidebar toggle; the sidebar's own
   // padding already covers the shell margin.
   header: {
-    paddingLeft: `calc(${$appShell.headerPaddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
+    paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
   },
   title: {
     fontFamily: $fontFamily.monospace,

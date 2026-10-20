@@ -1,8 +1,7 @@
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import { $appPage } from "./app-page.stylex.ts";
-import { $appShell } from "./app-shell/app-shell.stylex.ts";
+import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
 
 interface AppPageProps {
   children: React.ReactNode;
@@ -63,12 +62,12 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
-    paddingInlineEnd: $appShell.headerPaddingInline,
-    paddingInlineStart: `calc(${$appShell.headerPaddingInline} + ${$appPage.headerInsetStart})`,
+    paddingInlineEnd: $appPageHeader.paddingInline,
+    paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
     borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
-    minHeight: $appShell.headerHeight,
+    minHeight: $appPageHeader.height,
   },
   headerStart: {
     flex: 1,

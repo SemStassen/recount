@@ -4,6 +4,7 @@ import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 
+import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps extends StyleXProps {
@@ -57,9 +58,9 @@ const styles = stylex.create({
   // Pinned where the page header's content starts when the sidebar is closed,
   // vertically centered in the header.
   sidebarToggle: {
+    insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
+    insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
     position: "absolute",
-    left: `calc(${$appShell.margin} + ${$appShell.headerPaddingInline})`,
-    top: `calc(${$appShell.margin} + (${$appShell.headerHeight} - ${$controlHeight.sm}) / 2)`,
   },
   sidebar: {
     overflow: "hidden",
@@ -67,6 +68,7 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   main: {
+    margin: $appShell.margin,
     borderColor: $color.border,
     borderRadius: $radius.lg,
     borderStyle: "solid",
@@ -74,9 +76,5 @@ const styles = stylex.create({
     flex: 1,
     display: "flex",
     flexDirection: "column",
-    marginBottom: $appShell.margin,
-    marginLeft: $appShell.margin,
-    marginRight: $appShell.margin,
-    marginTop: $appShell.margin,
   },
 });
