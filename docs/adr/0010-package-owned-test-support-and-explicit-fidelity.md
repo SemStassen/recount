@@ -29,7 +29,7 @@ At acceptance, database snapshot optimization was deferred until setup cost was 
 The foundation is implemented; the following are follow-ups, not guarantees supplied by the harness or a mandate to build all infrastructure immediately:
 
 1. Broaden Time Tracking coverage for duplicate active Timers, missing/already-completed targets, invalid intervals, and failed-write preservation. Initial stop/edit/delete ownership and multi-actor isolation tests exist.
-2. Verify authorization across point reads and transport as well as lists and writes. The observed completed-entry point-read Workspace-only filter needs its intended visibility policy established and tested; this ADR does not decide that policy or claim it is fixed.
+2. Verify authorization across point reads and transport as well as lists and writes. Completed Time Entry point reads are deliberately Workspace-scoped while lists and writes are owner-scoped (see the Workspace Member entry in [CONTEXT.md](../../CONTEXT.md)); tests should pin that policy rather than treat the point read as a leak.
 3. Exercise repeat imports, provider failures, disconnection relationship retention, and atomic rollback with real internal workflows.
 4. Add a narrow native PostgreSQL lane for critical concurrency and locking behavior, such as simultaneous Timer starts.
 5. Add a small persistence journey and separate real Electron smoke where warranted, then wire the chosen verification lanes into CI gates. None is established merely by passing the current suites.
