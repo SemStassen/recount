@@ -1,6 +1,8 @@
 import { Client } from "@recount/domain/client";
 import { Duration, Schema } from "effect";
 
+import { AppRpcClient } from "#runtime/rpc-client.ts";
+
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
@@ -17,27 +19,39 @@ export const getClientQuery = workspaceQuery("v1/client/get", {
   reactivityKeys: clientsReactivityKeys,
 });
 
-export const createClientMutation = workspaceMutation("v1/client/create", {
-  schema: Client,
-  reactivityKeys: clientsReactivityKeys,
-});
+export const createClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/create"),
+  {
+    schema: Client,
+    reactivityKeys: clientsReactivityKeys,
+  }
+);
 
-export const updateClientMutation = workspaceMutation("v1/client/update", {
-  schema: Client,
-  reactivityKeys: clientsReactivityKeys,
-});
+export const updateClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/update"),
+  {
+    schema: Client,
+    reactivityKeys: clientsReactivityKeys,
+  }
+);
 
-export const archiveClientMutation = workspaceMutation("v1/client/archive", {
-  schema: Client,
-  reactivityKeys: clientsReactivityKeys,
-});
+export const archiveClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/archive"),
+  {
+    schema: Client,
+    reactivityKeys: clientsReactivityKeys,
+  }
+);
 
 export const unarchiveClientMutation = workspaceMutation(
-  "v1/client/unarchive",
+  AppRpcClient.mutation("v1/client/unarchive"),
   { schema: Client, reactivityKeys: clientsReactivityKeys }
 );
 
-export const deleteClientMutation = workspaceMutation("v1/client/delete", {
-  schema: Schema.Void,
-  reactivityKeys: clientsReactivityKeys,
-});
+export const deleteClientMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/client/delete"),
+  {
+    schema: Schema.Void,
+    reactivityKeys: clientsReactivityKeys,
+  }
+);

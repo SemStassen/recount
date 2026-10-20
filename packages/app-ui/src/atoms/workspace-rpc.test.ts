@@ -4,7 +4,6 @@ import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { Duration, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
-import { RpcClient } from "effect/rpc";
 import {
   afterEach,
   describe,
@@ -22,16 +21,8 @@ import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 type FlatCall = (
   tag: "v1/activity/update",
   payload: RpcPayload<"v1/activity/update">,
-  headers: Headers.Headers
+  options: { readonly headers: Headers.Input | undefined }
 ) => Effect.Effect<unknown>;
-
-/** Passes each call's headers, which the client reads from `RpcClient.CurrentHeaders`, to `call`. */
-const fakeClient =
-  (call: FlatCall) =>
-  (tag: Parameters<FlatCall>[0], payload: Parameters<FlatCall>[1]) =>
-    Effect.gen(function* () {
-      return yield* call(tag, payload, yield* RpcClient.CurrentHeaders);
-    });
 
 vi.mock(import("../env.ts"), () => ({
   env: {
@@ -113,7 +104,7 @@ describe("workspace RPC context", () => {
               AppRpcClient,
               // SAFETY: the tests call only the RPC tags they assert on, with the matching payload.
               // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
-              fakeClient(call) as unknown as AppRpcClient["Service"]
+              call as unknown as AppRpcClient["Service"]
             ),
             Reactivity.layer
           )
@@ -121,10 +112,13 @@ describe("workspace RPC context", () => {
       ],
     });
 
-    const mutation = workspaceMutation("v1/activity/update", {
-      schema: Activity,
-      reactivityKeys: workspaceReactivityKeys("activities"),
-    });
+    const mutation = workspaceMutation(
+      AppRpcClient.mutation("v1/activity/update"),
+      {
+        schema: Activity,
+        reactivityKeys: workspaceReactivityKeys("activities"),
+      }
+    );
 
     try {
       expect(mutation(first)).toBe(mutation(first));
@@ -149,7 +143,7 @@ describe("workspace RPC context", () => {
           index + 1,
           "v1/activity/update",
           { id, patch: { name: "Design" } },
-          expect.objectContaining({ [WORKSPACE_ID_HEADER]: workspaceId })
+          { headers: { [WORKSPACE_ID_HEADER]: workspaceId } }
         );
       }
     } finally {

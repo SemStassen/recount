@@ -2,6 +2,8 @@ import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 
+import { AppRpcClient } from "#runtime/rpc-client.ts";
+
 import {
   workspaceReactivityKeys,
   workspacesReactivityKeys,
@@ -27,12 +29,12 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
 );
 
 export const inviteWorkspaceMemberMutation = workspaceMutation(
-  "v1/workspace-invitation/invite",
+  AppRpcClient.mutation("v1/workspace-invitation/invite"),
   { schema: WorkspaceInvitation, reactivityKeys: invitationsReactivityKeys }
 );
 
 export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  "v1/workspace-invitation/revoke",
+  AppRpcClient.mutation("v1/workspace-invitation/revoke"),
   { schema: Schema.Void, reactivityKeys: invitationsReactivityKeys }
 );
 
@@ -47,7 +49,7 @@ export const getWorkspaceInvitationQuery = rpcQuery(
 );
 
 export const acceptWorkspaceInvitationMutation = rpcMutation(
-  "v1/workspace-invitation/accept",
+  AppRpcClient.mutation("v1/workspace-invitation/accept"),
   {
     schema: Schema.Struct({
       workspaceId: WorkspaceId,
