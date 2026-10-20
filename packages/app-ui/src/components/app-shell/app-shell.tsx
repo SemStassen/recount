@@ -7,17 +7,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps extends StyleXProps {
-  readonly sidebar: React.ReactNode;
-  readonly isSidebarOpen: boolean;
+  /** Animates in and out as it is passed or left out. */
+  readonly sidebar?: React.ReactNode;
   /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
   readonly sidebarToggle?: React.ReactNode;
   readonly children: React.ReactNode;
 }
 
-/** Frames a page with a sidebar that animates in and out with `isSidebarOpen`. */
+/** Frames a page with an optional sidebar beside it. */
 export function AppShell({
   sidebar,
-  isSidebarOpen,
   sidebarToggle,
   xstyle,
   children,
@@ -28,7 +27,7 @@ export function AppShell({
         <div {...stylex.props(styles.sidebarToggle)}>{sidebarToggle}</div>
       )}
       <AnimatePresence initial={false}>
-        {isSidebarOpen && (
+        {sidebar != null && (
           <motion.div
             key="sidebar"
             initial={{ width: 0 }}

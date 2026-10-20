@@ -12,7 +12,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   return (
-    <AppShell sidebar={<SettingsSidebar />} isSidebarOpen={true}>
+    <AppShell sidebar={<SettingsSidebar />}>
       <Outlet />
     </AppShell>
   );
