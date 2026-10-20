@@ -1,5 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
+import {
+  $color,
+  $controlHeight,
+  $duration,
+  $easing,
+  $radius,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createContext, use, useMemo } from "react";
 
@@ -79,12 +85,9 @@ const styles = stylex.create({
     overflow: "hidden",
     display: "flex",
     flexShrink: 0,
-    transitionDuration: {
-      default: "300ms",
-      "@media (prefers-reduced-motion: reduce)": "0s",
-    },
+    transitionDuration: $duration.normal,
     transitionProperty: "width",
-    transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+    transitionTimingFunction: $easing.standard,
     width: $appShell.sidebarWidth,
   },
   // Collapsed, the sidebar leaves the same gutter as the page's other margins.

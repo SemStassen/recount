@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { focusStyles, motionStyles } from "../mixins.stylex.ts";
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -132,7 +132,6 @@ export function Button({
         focusStyles.ring,
         variantStyles[variant],
         sizeStyles[size],
-        motionStyles.reducedMotion,
         xstyle
       )}
     />

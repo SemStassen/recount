@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { focusStyles, motionStyles } from "../mixins.stylex.ts";
+import { focusStyles } from "../mixins.stylex.ts";
 import { $spacing } from "../tokens.stylex.ts";
 import { inputStyles, inputVariantStyles } from "./input.tsx";
 
@@ -38,7 +38,6 @@ export function Textarea({
         inputVariantStyles[variant],
         textareaStyles.base,
         variant !== "ghost" && focusStyles.insetRing,
-        motionStyles.reducedMotion,
         xstyle
       )}
     />
