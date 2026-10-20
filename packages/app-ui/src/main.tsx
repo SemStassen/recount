@@ -6,6 +6,7 @@ import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { MotionConfig } from "motion/react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
 import { AppHostProvider } from "./host/app-host.tsx";
@@ -46,20 +47,22 @@ export function App({ host }: { readonly host: AppHost }) {
   return (
     <AppHostProvider host={host}>
       <RegistryContext.Provider value={appAtomRegistry}>
-        <TooltipProvider delay={800}>
-          <ToastProvider>
-            <RouterProvider
-              router={router}
-              context={{
-                auth: {
-                  data: auth.data,
-                  error: auth.error,
-                },
-              }}
-            />
-            <Toaster />
-          </ToastProvider>
-        </TooltipProvider>
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider delay={800}>
+            <ToastProvider>
+              <RouterProvider
+                router={router}
+                context={{
+                  auth: {
+                    data: auth.data,
+                    error: auth.error,
+                  },
+                }}
+              />
+              <Toaster />
+            </ToastProvider>
+          </TooltipProvider>
+        </MotionConfig>
       </RegistryContext.Provider>
     </AppHostProvider>
   );
