@@ -2,22 +2,13 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { Spinner } from "@recount/ui/spinner";
 import * as stylex from "@stylexjs/stylex";
 
+import { RouteFallback } from "./route-fallback.tsx";
+
 export function RoutePending() {
   return (
-    <div aria-busy="true" {...stylex.props(styles.root)}>
+    <RouteFallback aria-busy="true">
       <Spinner />
       <span {...stylex.props(a11yStyles.visuallyHidden)}>Loading</span>
-    </div>
+    </RouteFallback>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    alignItems: "center",
-    display: "flex",
-    flexGrow: 1,
-    justifyContent: "center",
-    height: "100%",
-    width: "100%",
-  },
-});
