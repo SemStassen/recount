@@ -10,6 +10,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
@@ -21,16 +22,48 @@ interface TimeEntryPanelProps {
   readonly onDelete: () => Promise<void>;
 }
 
-export function TimeEntryPanel({
+const PANEL_WIDTH = 360;
+
+/**
+ * Slides the panel open and closed by animating its width. The content keeps
+ * a fixed width inside a clipping shell, so fields never reflow mid-animation,
+ * and the exiting panel keeps rendering its last selection until it is gone.
+ */
+export function TimeEntryPanel(props: TimeEntryPanelProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  return (
+    <AnimatePresence initial={false}>
+      {props.selection && (
+        <motion.div
+          key="time-entry-panel"
+          initial={{ width: 0 }}
+          animate={{ width: PANEL_WIDTH }}
+          exit={{ width: 0 }}
+          transition={
+            shouldReduceMotion === true
+              ? { duration: 0 }
+              : { type: "spring", duration: 0.3, bounce: 0 }
+          }
+          {...stylex.props(styles.shell)}
+        >
+          <TimeEntryPanelContent {...props} selection={props.selection} />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+interface TimeEntryPanelContentProps extends TimeEntryPanelProps {
+  readonly selection: NonNullable<TimeEntryEditor["selection"]>;
+}
+
+function TimeEntryPanelContent({
   form,
   selection,
   onClose,
   onDelete,
-}: TimeEntryPanelProps) {
-  if (!selection) {
-    return null;
-  }
-
+}: TimeEntryPanelContentProps) {
   const submitLabel = selection.entry
     ? "Update time entry"
     : "Create time entry";
@@ -96,6 +129,11 @@ export function TimeEntryPanel({
 }
 
 const styles = stylex.create({
+  shell: {
+    overflow: "hidden",
+    display: "flex",
+    flexShrink: 0,
+  },
   root: {
     padding: $spacing[4],
     flexShrink: 0,
@@ -103,7 +141,7 @@ const styles = stylex.create({
     borderLeftStyle: "solid",
     borderLeftWidth: 1,
     overflowY: "auto",
-    width: "360px",
+    width: PANEL_WIDTH,
   },
   header: {
     display: "flex",
