@@ -9,7 +9,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { $appShell } from "#components/app-shell.stylex.ts";
+import { $appPage } from "#components/app-page.stylex.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activity/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -109,8 +109,8 @@ const styles = stylex.create({
     flex: 1,
     display: "flex",
     flexDirection: "column",
-    marginBottom: $appShell.pageMargin,
-    marginRight: $appShell.pageMargin,
-    marginTop: $appShell.pageMargin,
+    marginBottom: $appPage.margin,
+    marginRight: $appPage.margin,
+    marginTop: $appPage.margin,
   },
 });
