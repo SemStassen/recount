@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 
+import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface SidebarSlotProps {
@@ -68,7 +69,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
-    paddingLeft: $appShell.margin,
+    paddingInlineStart: $appShell.margin,
     width: 244,
   },
   header: {
@@ -76,7 +77,7 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
-    minHeight: $appShell.headerHeight,
+    minHeight: $appPageHeader.height,
   },
   content: {
     gap: $spacing[3],

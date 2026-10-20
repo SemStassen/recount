@@ -1,12 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-/**
- * Measurements shared by the app shell, its sidebars and the page header.
- * The pinned sidebar toggle derives its position from these, so it stays
- * aligned with both headers when any of them change.
- */
+/** The gap around the page frame, which sidebars also keep from the window edge. */
 export const $appShell = stylex.defineConsts({
   margin: "8px",
-  headerHeight: "40px",
-  headerPaddingInline: "8px",
 } as const);

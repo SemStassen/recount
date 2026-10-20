@@ -23,8 +23,6 @@ interface TimeEntryPanelProps {
   readonly onDelete: () => Promise<void>;
 }
 
-const PANEL_WIDTH = 360;
-
 export function TimeEntryPanel({
   form,
   selection,
@@ -41,7 +39,7 @@ export function TimeEntryPanel({
         <motion.div
           key="time-entry-panel"
           initial={{ width: 0 }}
-          animate={{ width: PANEL_WIDTH }}
+          animate={{ width: "auto" }}
           exit={{ width: 0 }}
           transition={motionTransitions.standard}
           {...stylex.props(styles.shell)}
@@ -116,12 +114,12 @@ const styles = stylex.create({
   },
   root: {
     padding: $spacing[4],
+    borderInlineStartColor: $color.border,
+    borderInlineStartStyle: "solid",
+    borderInlineStartWidth: 1,
     flexShrink: 0,
-    borderLeftColor: $color.border,
-    borderLeftStyle: "solid",
-    borderLeftWidth: 1,
     overflowY: "auto",
-    width: PANEL_WIDTH,
+    width: 360,
   },
   header: {
     display: "flex",
