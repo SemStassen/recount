@@ -1,11 +1,14 @@
 import {
   $color,
+  $controlHeight,
   $fontFamily,
   $fontSize,
   $fontWeight,
+  $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
+import { $appShell } from "#components/app-shell/app-shell.stylex.ts";
 import {
   Sidebar,
   SidebarContent,
@@ -21,7 +24,7 @@ import { WorkspaceMenu } from "./workspace-menu.tsx";
 export function AppSidebar() {
   return (
     <Sidebar>
-      <SidebarHeader besideToggle={true}>
+      <SidebarHeader xstyle={styles.header}>
         <div {...stylex.props(styles.title)}>Recount</div>
         <div {...stylex.props(styles.version)}>v0.1</div>
       </SidebarHeader>
@@ -58,6 +61,11 @@ export function AppSidebar() {
 }
 
 const styles = stylex.create({
+  // Starts the title after the pinned sidebar toggle; the sidebar's own
+  // padding already covers the shell margin.
+  header: {
+    paddingLeft: `calc(${$appShell.headerPaddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
+  },
   title: {
     fontFamily: $fontFamily.monospace,
     fontSize: $fontSize.lg,

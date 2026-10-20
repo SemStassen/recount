@@ -1,10 +1,6 @@
+import type { StyleXProps } from "@recount/ui/base-props";
 import { Button } from "@recount/ui/button";
-import {
-  $color,
-  $controlHeight,
-  $fontSize,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
@@ -19,26 +15,11 @@ export function Sidebar({ children }: SidebarSlotProps) {
   return <aside {...stylex.props(styles.root)}>{children}</aside>;
 }
 
-interface SidebarHeaderProps extends SidebarSlotProps {
-  /** Leaves room for a sidebar toggle pinned in the shell's corner. */
-  readonly besideToggle?: boolean;
-}
+interface SidebarHeaderProps extends SidebarSlotProps, StyleXProps {}
 
 /** Matches the page header's height. */
-export function SidebarHeader({
-  besideToggle = false,
-  children,
-}: SidebarHeaderProps) {
-  return (
-    <div
-      {...stylex.props(
-        styles.header,
-        besideToggle && styles.headerBesideToggle
-      )}
-    >
-      {children}
-    </div>
-  );
+export function SidebarHeader({ xstyle, children }: SidebarHeaderProps) {
+  return <div {...stylex.props(styles.header, xstyle)}>{children}</div>;
 }
 
 export function SidebarContent({ children }: SidebarSlotProps) {
@@ -98,9 +79,6 @@ const styles = stylex.create({
     minHeight: $appShell.headerHeight,
   },
   // Starts after the pinned toggle, which the sidebar's own padding offsets.
-  headerBesideToggle: {
-    paddingLeft: `calc(${$appShell.headerPaddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
-  },
   content: {
     gap: $spacing[3],
     display: "flex",
