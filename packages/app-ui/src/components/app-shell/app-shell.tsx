@@ -30,7 +30,7 @@ export function AppShell({
           <motion.div
             key="sidebar"
             initial={{ width: 0 }}
-            animate={{ width: $appShell.sidebarWidth }}
+            animate={{ width: "auto" }}
             exit={{ width: 0 }}
             transition={motionTransitions.standard}
             {...stylex.props(styles.sidebar)}

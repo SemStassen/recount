@@ -9,5 +9,4 @@ export const $appShell = stylex.defineConsts({
   margin: "8px",
   headerHeight: "40px",
   headerPaddingInline: "8px",
-  sidebarWidth: "244px",
 } as const);
