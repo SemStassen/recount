@@ -3,7 +3,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
+import { DateTime, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
@@ -13,7 +13,11 @@ import {
   AppPageHeaderEnd,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { QueryResult } from "#components/query-result.tsx";
+import {
+  useWorkspaceAtomRefresh,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
 
 import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
 import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
@@ -26,10 +30,11 @@ export function TimeTrackingPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const editor = useTimeEntryEditor();
 
-  // The New time entry default fills the gap after the day's last entry.
-  const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const timeEntriesResult = useWorkspaceAtomValue(listTimeEntriesQuery);
+  const refreshTimeEntries = useWorkspaceAtomRefresh(listTimeEntriesQuery);
+
+  // The New time entry default fills the gap after the day's last entry, so it waits for them.
+  const timeEntries = AsyncResult.value(timeEntriesResult);
 
   return (
     <AppPage>
@@ -45,8 +50,11 @@ export function TimeTrackingPage() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
+            disabled={Option.isNone(timeEntries)}
             onClick={() => {
-              editor.handleCreate(focusedDay, timeEntries);
+              if (Option.isSome(timeEntries)) {
+                editor.handleCreate(focusedDay, timeEntries.value);
+              }
             }}
           >
             <Icons.Plus />
@@ -56,7 +64,17 @@ export function TimeTrackingPage() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <div {...stylex.props(styles.content)}>
-        <CalendarTimeline editor={editor} />
+        <QueryResult
+          result={timeEntriesResult}
+          onRetry={refreshTimeEntries}
+          failureTitle="Couldn't load time entries"
+          failureMessages={{}}
+          pending={<CalendarTimeline editor={editor} timeEntries={[]} />}
+        >
+          {(loaded) => (
+            <CalendarTimeline editor={editor} timeEntries={loaded} />
+          )}
+        </QueryResult>
         <TimeEntryPanel
           form={editor.form}
           selection={editor.selection}

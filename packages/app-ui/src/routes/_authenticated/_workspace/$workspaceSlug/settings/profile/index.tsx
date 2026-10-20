@@ -18,6 +18,7 @@ import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -105,18 +106,17 @@ function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
         Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
       );
 
-      const payload = changedValues(member, input);
-
-      const exit = await updateMember({ payload });
+      const exit = await updateMember(changedValues(member, input));
 
       Exit.match(exit, {
         onSuccess: () => {
           toastManager.add({ type: "success", title: "Username updated" });
         },
-        onFailure: () => {
+        onFailure: (cause) => {
           toastManager.add({
             type: "error",
             title: "Couldn't update username",
+            description: failureMessage(cause, {}),
           });
         },
       });

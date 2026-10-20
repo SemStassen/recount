@@ -15,11 +15,12 @@ import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Cause, Exit, Option, Predicate, Schema } from "effect";
+import { Exit, Schema } from "effect";
 
 import { inviteWorkspaceMemberMutation } from "#atoms/workspace-invitations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 const inviteMemberSchema = Schema.Struct({
@@ -49,7 +50,7 @@ export function InviteMemberDialog() {
         Schema.decodeEffect(inviteMemberSchema)(value)
       );
 
-      const exit = await inviteMember({ payload: input });
+      const exit = await inviteMember(input);
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -61,18 +62,13 @@ export function InviteMemberDialog() {
           });
         },
         onFailure: (cause) => {
-          const error = Cause.findErrorOption(cause);
           toastManager.add({
             type: "error",
             title: "Couldn't invite member",
-            description:
-              Option.isSome(error) &&
-              Predicate.isTagged(
-                error.value,
-                "rpc/v1/WorkspaceInvitationAlreadyMemberError"
-              )
-                ? "This user is already a member of the workspace."
-                : "Please try again.",
+            description: failureMessage(cause, {
+              "rpc/v1/WorkspaceInvitationAlreadyMemberError":
+                "This user is already a member of the workspace.",
+            }),
           });
         },
       });

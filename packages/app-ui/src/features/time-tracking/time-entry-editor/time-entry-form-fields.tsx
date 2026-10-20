@@ -4,12 +4,11 @@ import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useStore } from "@tanstack/react-form";
 import { DateTime, Duration } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { withForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import {
   formatDuration,
   formatTimeWithMinutes,
@@ -87,13 +86,9 @@ export const TimeEntryFormFields = withForm({
   },
   // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form, selectedDayZoned }) {
-    const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
-      AsyncResult.getOrElse(() => [])
-    );
+    const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
-    const activities = useWorkspaceAtomValue(listActivitiesQuery).pipe(
-      AsyncResult.getOrElse(() => [])
-    );
+    const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
     const durationMillis = useStore(
       form.store,

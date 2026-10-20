@@ -9,6 +9,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@recount/ui/input-group";
+import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -17,6 +18,7 @@ import { Exit, Schema } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspaces.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
+import { failureMessage } from "#lib/failure-message.ts";
 import { slugify } from "#lib/utils/slugify.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -31,8 +33,14 @@ const createWorkspaceSchema = Schema.Struct({
   slug: Workspace.fields.slug,
 });
 
+const createWorkspaceFailureMessages = {
+  "rpc/v1/WorkspaceSlugReservedError":
+    "That slug is reserved. Choose a different one.",
+};
+
 function RouteComponent() {
   const { auth } = Route.useRouteContext();
+  const toastManager = useToastManager();
 
   const createWorkspace = useAtomSet(createWorkspaceMutation, {
     mode: "promiseExit",
@@ -54,7 +62,7 @@ function RouteComponent() {
         Schema.decodeEffect(createWorkspaceSchema)(value)
       );
 
-      const exit = await createWorkspace({ payload: input });
+      const exit = await createWorkspace(input);
 
       Exit.match(exit, {
         onSuccess: (workspace) => {
@@ -65,8 +73,12 @@ function RouteComponent() {
             },
           });
         },
-        onFailure: () => {
-          console.error("Error creating workspace");
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't create workspace",
+            description: failureMessage(cause, createWorkspaceFailureMessages),
+          });
         },
       });
     },

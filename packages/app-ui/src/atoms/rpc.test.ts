@@ -1,7 +1,8 @@
 import { Activity } from "@recount/domain/activity";
 import { ActivityId, generateUUID } from "@recount/kernel";
-import { Cause, Option, Schema } from "effect";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import { Cause, Effect, Layer, Option, Schema } from "effect";
+import type { Headers } from "effect/http";
+import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -12,7 +13,19 @@ import {
 } from "vite-plus/test";
 
 import { AppRpcClient } from "../runtime/rpc-client.ts";
+import {
+  acknowledge,
+  acknowledgedQuery,
+  upsertById,
+} from "./acknowledged-query.ts";
 import { rpcQuery, rpcMutation } from "./rpc.ts";
+import type { RpcPayload } from "./rpc.ts";
+
+type FlatCall = (
+  tag: "v1/activity/create",
+  payload: RpcPayload<"v1/activity/create">,
+  options: { readonly headers: Headers.Input | undefined }
+) => Effect.Effect<unknown>;
 
 vi.mock(import("../env.ts"), () => ({
   env: {
@@ -131,46 +144,69 @@ describe("unscoped RPC wrappers", () => {
     }
   });
 
-  it("decodes unscoped mutations and supplies default invalidation keys", () => {
-    const registry = AtomRegistry.make();
+  it("decodes mutation responses and acknowledges them into cached queries", async () => {
+    const call = vi.fn<FlatCall>(() => Effect.succeed(response));
 
-    const write = vi.fn<
-      (
-        input:
-          | {
-              payload: { name: string };
-              reactivityKeys?: ReadonlyArray<string>;
-            }
-          | Atom.Reset
-          | Atom.Interrupt
-      ) => void
-    >();
+    const registry = AtomRegistry.make({
+      initialValues: [
+        Atom.initialValue(
+          AppRpcClient.runtime.layer,
+          Layer.mergeAll(
+            Layer.succeed(
+              AppRpcClient,
+              // SAFETY: the tests call only the RPC tags they assert on, with the matching payload.
+              // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
+              call as unknown as AppRpcClient["Service"]
+            ),
+            Reactivity.layer
+          )
+        ),
+      ],
+    });
 
-    const source = Atom.writable(
-      () => AsyncResult.success(response),
-      (_ctx, input: Parameters<typeof write>[0]) => {
-        write(input);
-      }
+    const cached = acknowledgedQuery(
+      Atom.make(AsyncResult.success<ReadonlyArray<Activity>>([]))
     );
 
-    const mutation = rpcMutation(source, {
+    const uncached = acknowledgedQuery(
+      Atom.make(AsyncResult.success<ReadonlyArray<Activity>>([]))
+    );
+
+    const mutation = rpcMutation("v1/activity/create", {
       schema: Activity,
-      reactivityKeys: ["workspaces"],
+      reactivityKeys: ["activities"],
+      headers: { "x-test": "value" },
+      acknowledge: ({ value }) => [
+        acknowledge(
+          cached,
+          upsertById(value.id, () => value)
+        ),
+        acknowledge(
+          uncached,
+          upsertById(value.id, () => value)
+        ),
+      ],
     });
 
     try {
-      registry.set(mutation, { payload: { name: "Design" } });
-      expect(write).toHaveBeenCalledExactlyOnceWith({
-        payload: { name: "Design" },
-        reactivityKeys: ["workspaces"],
-      });
-      expect(AsyncResult.value(registry.get(mutation))).toStrictEqual(
-        Option.some(Schema.decodeSync(Activity)(response))
+      registry.mount(cached);
+      registry.mount(mutation);
+      registry.set(mutation, { name: "Design" });
+
+      const decoded = Schema.decodeSync(Activity)(response);
+
+      await expect(
+        Effect.runPromise(AtomRegistry.getResult(registry, mutation))
+      ).resolves.toStrictEqual(decoded);
+      expect(call).toHaveBeenCalledExactlyOnceWith(
+        "v1/activity/create",
+        { name: "Design" },
+        { headers: { "x-test": "value" } }
       );
-      registry.set(mutation, Atom.Reset);
-      expect(write).toHaveBeenLastCalledWith(Atom.Reset);
-      registry.set(mutation, Atom.Interrupt);
-      expect(write).toHaveBeenLastCalledWith(Atom.Interrupt);
+      expect(AsyncResult.value(registry.get(cached))).toStrictEqual(
+        Option.some([decoded])
+      );
+      expect(registry.getNodes().has(uncached)).toBe(false);
     } finally {
       registry.dispose();
     }

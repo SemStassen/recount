@@ -2,11 +2,10 @@ import { useAtomValue } from "@effect/atom-react";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
-import { AsyncResult } from "effect/reactivity";
 import { Fragment } from "react";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
@@ -35,10 +34,7 @@ export function CalendarTimeEntriesLane({
 }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
 
-  // Projects only label entries, so a pending or failed catalog leaves them unlabeled.
-  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
   // Keyed by plain string: draft previews carry the form's unbranded Project ID.
   const projectsById = new Map(

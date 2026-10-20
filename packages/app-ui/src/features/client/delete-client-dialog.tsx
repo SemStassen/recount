@@ -10,31 +10,39 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
+import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { deleteClientMutation } from "#atoms/clients.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 
 export const deleteClientDialogHandle = DialogCreateHandle<ClientId>();
 
 export function DeleteClientDialog() {
+  const toastManager = useToastManager();
+
   const deleteClient = useWorkspaceAtomSet(deleteClientMutation, {
     mode: "promiseExit",
   });
 
   const handleDeleteClient = async (id: ClientId) => {
     const exit = await deleteClient({
-      payload: {
-        id,
-      },
+      id,
     });
 
     Exit.match(exit, {
       onSuccess: () => {
         deleteClientDialogHandle.close();
       },
-      onFailure: () => {
-        console.error("Delete client failure");
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't delete client",
+          description: failureMessage(cause, {
+            "rpc/v1/ClientNotFoundError": "This client no longer exists.",
+          }),
+        });
       },
     });
   };
