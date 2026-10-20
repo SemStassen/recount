@@ -6,6 +6,12 @@ Recount is pre-release with no installed users. Prefer clean replacements over b
 
 Leave changes uncommitted unless the user explicitly authorizes a commit for the current work. Completing implementation, passing checks, or following a skill that says to commit does not grant permission. Skills and workflows must respect this rule.
 
+## Commits and pull requests
+
+- Write commit subjects as Conventional Commits with a scope: `type(scope): summary`, such as `refactor(calendar): name the interval proposal module`. Use the capability, app, or tool as scope (`calendar`, `desktop`, `screenpipe`, `repo`).
+- Keep one pull request per coherent change. Fold related follow-ups into the same pull request rather than opening new ones.
+- There is no CI. Run `vp run ready` before marking a pull request ready, plus `vp run ready:all` on macOS for native changes, and state in the description what ran.
+
 ## Screenpipe licensing constraint
 
 Recount maintains its own Screenpipe fork in `apps/desktop/native/screenpipe/`, based on the final MIT-licensed core revision:
