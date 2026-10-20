@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { motionStyles } from "../mixins.stylex.ts";
 import { $color } from "../tokens.stylex.ts";
 
 const spin = stylex.keyframes({
@@ -39,11 +38,7 @@ export function Spinner({ size = "md", ...props }: SpinnerProps) {
     <span
       {...props}
       aria-hidden="true"
-      {...stylex.props(
-        styles.root,
-        sizeStyles[size],
-        motionStyles.reducedMotion
-      )}
+      {...stylex.props(styles.root, sizeStyles[size])}
     />
   );
 }

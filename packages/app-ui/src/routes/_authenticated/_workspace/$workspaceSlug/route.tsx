@@ -1,5 +1,3 @@
-import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
-import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -18,8 +16,6 @@ import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx
 import { DeleteProjectDialog } from "#features/project/delete-project-dialog.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-
-import { Sidebar } from "./-components/sidebar.tsx";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -76,12 +72,7 @@ function RouteComponent() {
   return (
     /* Force rerenders when workspace changes */
     <Fragment key={workspace.id}>
-      <div {...stylex.props(styles.root)}>
-        <Sidebar />
-        <main {...stylex.props(styles.main)}>
-          <Outlet />
-        </main>
-      </div>
+      <Outlet />
       <CreateProjectDialog />
       <DeleteProjectDialog />
       <CreateActivityDialog />
@@ -92,23 +83,3 @@ function RouteComponent() {
     </Fragment>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    flex: 1,
-    display: "flex",
-    minHeight: 0,
-  },
-  main: {
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: "0.5px",
-    flex: 1,
-    display: "flex",
-    flexDirection: "column",
-    marginBottom: $spacing[2],
-    marginRight: $spacing[2],
-    marginTop: $spacing[2],
-  },
-});

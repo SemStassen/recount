@@ -36,7 +36,7 @@
     "@zag-js/react": "^1.46.0",
     "better-auth": "catalog:",
     "effect": "catalog:effect",
-    "motion": "^14.1.0",
+    "motion": "catalog:react",
     "posthog-js": "^1.438.9",
     "react": "catalog:react",
     "react-dom": "catalog:react"

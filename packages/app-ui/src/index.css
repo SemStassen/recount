@@ -183,3 +183,18 @@
 }
 
 /* @stylexjs/unplugin appends aggregated StyleX output to this file during builds. */
+
+/*
+ * Reduced motion is handled here for every CSS transition and animation, so
+ * components never opt in. Unlayered and important, it wins over StyleX.
+ * Motion package animations follow MotionConfig in main.tsx.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

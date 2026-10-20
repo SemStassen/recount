@@ -3,11 +3,12 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { focusStyles, motionStyles } from "../mixins.stylex.ts";
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $color,
   $controlHeight,
   $duration,
+  $easing,
   $fontSize,
   $fontWeight,
   $radius,
@@ -24,6 +25,7 @@ export const inputStyles = stylex.create({
     fontWeight: $fontWeight.regular,
     transitionDuration: $duration.fast,
     transitionProperty: "border-color, box-shadow",
+    transitionTimingFunction: $easing.standard,
     width: "100%",
   },
   content: {
@@ -91,7 +93,6 @@ export function Input({
         inputVariantStyles[variant],
         inputSizeStyles[size],
         variant !== "ghost" && focusStyles.insetRing,
-        motionStyles.reducedMotion,
         xstyle
       )}
     />
