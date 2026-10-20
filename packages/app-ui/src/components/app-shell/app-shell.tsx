@@ -1,38 +1,63 @@
 import { useAtomValue } from "@effect/atom-react";
-import { motionStyles } from "@recount/ui/mixins.stylex";
 import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { createContext, use, useMemo } from "react";
 
 import { $appShell } from "./app-shell.stylex.ts";
 import { sidebarOpenAtom } from "./sidebar-state.ts";
 import { SidebarToggle } from "./sidebar-toggle.tsx";
 
+interface AppShellState {
+  /** Whether the shell shows the pinned toggle that collapses its sidebar. */
+  readonly isCollapsible: boolean;
+  readonly isSidebarOpen: boolean;
+}
+
+const AppShellContext = createContext<AppShellState>({
+  isCollapsible: false,
+  isSidebarOpen: true,
+});
+
+export function useAppShell() {
+  return use(AppShellContext);
+}
+
 interface AppShellProps {
   readonly sidebar: React.ReactNode;
+  readonly isCollapsible: boolean;
   readonly children: React.ReactNode;
 }
 
-/** Frames a page with a collapsible sidebar and a toggle pinned in the corner. */
-export function AppShell({ sidebar, children }: AppShellProps) {
-  const isSidebarOpen = useAtomValue(sidebarOpenAtom);
+/** Frames a page with a sidebar, optionally collapsible from a pinned toggle. */
+export function AppShell({ sidebar, isCollapsible, children }: AppShellProps) {
+  const isSidebarOpenPreference = useAtomValue(sidebarOpenAtom);
+  const isSidebarOpen = !isCollapsible || isSidebarOpenPreference;
+
+  const state = useMemo(
+    () => ({ isCollapsible, isSidebarOpen }),
+    [isCollapsible, isSidebarOpen]
+  );
 
   return (
-    <div {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.toggle)}>
-        <SidebarToggle />
-      </div>
-      <div
-        inert={!isSidebarOpen}
-        {...stylex.props(
-          styles.sidebar,
-          !isSidebarOpen && styles.sidebarCollapsed,
-          motionStyles.reducedMotion
+    <AppShellContext value={state}>
+      <div {...stylex.props(styles.root)}>
+        {isCollapsible && (
+          <div {...stylex.props(styles.toggle)}>
+            <SidebarToggle />
+          </div>
         )}
-      >
-        {sidebar}
+        <div
+          inert={!isSidebarOpen}
+          {...stylex.props(
+            styles.sidebar,
+            !isSidebarOpen && styles.sidebarCollapsed
+          )}
+        >
+          {sidebar}
+        </div>
+        <main {...stylex.props(styles.main)}>{children}</main>
       </div>
-      <main {...stylex.props(styles.main)}>{children}</main>
-    </div>
+    </AppShellContext>
   );
 }
 
@@ -54,7 +79,10 @@ const styles = stylex.create({
     overflow: "hidden",
     display: "flex",
     flexShrink: 0,
-    transitionDuration: "300ms",
+    transitionDuration: {
+      default: "300ms",
+      "@media (prefers-reduced-motion: reduce)": "0s",
+    },
     transitionProperty: "width",
     transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
     width: $appShell.sidebarWidth,
