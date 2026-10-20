@@ -72,14 +72,14 @@ const styles = stylex.create({
   },
   header: {
     gap: $spacing[3],
-    paddingInline: $spacing[3],
+    paddingInline: $spacing[2],
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
     borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
-    minHeight: $spacing[12],
+    minHeight: $spacing[10],
   },
   headerStart: {
     flex: 1,

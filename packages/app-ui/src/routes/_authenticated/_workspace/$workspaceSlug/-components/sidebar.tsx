@@ -159,12 +159,12 @@ export function Sidebar() {
 
 const styles = stylex.create({
   // Pinned where the page header's start sits when the sidebar is closed:
-  // left is the page margin (8) + header inline padding (12), top centers a
-  // 28px control in the 48px header below the 8px page margin.
+  // left is the page margin (8) + header inline padding (8), top centers a
+  // 28px control in the 40px header below the 8px page margin.
   toggle: {
     position: "absolute",
-    left: 20,
-    top: 18,
+    left: 16,
+    top: 14,
   },
   shell: {
     overflow: "hidden",
@@ -179,14 +179,14 @@ const styles = stylex.create({
     flexShrink: 0,
     width: SIDEBAR_WIDTH,
   },
-  // Starts the title after the pinned toggle (20 + 28 + 8 gap, minus the
-  // sidebar's 8px padding) and matches the page header's 48px height.
+  // Starts the title after the pinned toggle (16 + 28 + 8 gap, minus the
+  // sidebar's 8px padding) and matches the page header's 40px height.
   header: {
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
-    minHeight: $spacing[12],
-    paddingLeft: 48,
+    minHeight: $spacing[10],
+    paddingLeft: 44,
   },
   headerTitle: {
     fontFamily: $fontFamily.monospace,
