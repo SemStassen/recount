@@ -1,10 +1,17 @@
+import { $duration } from "@recount/ui/tokens.stylex";
 import type { Transition } from "motion/react";
 
-/**
- * Transitions for the `motion` package. They mirror the `$duration` and
- * `$easing` tokens, which only exist in CSS.
- */
+/** Converts a CSS duration token such as `300ms` into the seconds `motion` expects. */
+function toSeconds(duration: `${number}ms`) {
+  return Number(duration.slice(0, -"ms".length)) / 1000;
+}
+
+/** Transitions for the `motion` package, derived from the CSS motion tokens. */
 export const motionTransitions = {
-  /** Matches `$duration.normal` with a settle and no overshoot. */
-  standard: { type: "spring", duration: 0.3, bounce: 0 },
+  /** `$duration.normal`, settling without overshoot. */
+  standard: {
+    type: "spring",
+    duration: toSeconds($duration.normal),
+    bounce: 0,
+  },
 } satisfies Record<string, Transition>;
