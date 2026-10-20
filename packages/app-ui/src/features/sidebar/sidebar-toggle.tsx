@@ -25,7 +25,7 @@ export function SidebarToggle() {
           </Button>
         }
       />
-      <TooltipContent side="bottom">{label} [</TooltipContent>
+      <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
   );
 }
