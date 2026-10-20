@@ -1,5 +1,9 @@
+import { useAtomValue } from "@effect/atom-react";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+
+import { sidebarOpenAtom } from "#features/sidebar/sidebar-state.ts";
+import { SidebarToggle } from "#features/sidebar/sidebar-toggle.tsx";
 
 interface AppPageProps {
   children: React.ReactNode;
@@ -14,7 +18,14 @@ export function AppPageHeader({ children }: AppPageProps) {
 }
 
 export function AppPageHeaderStart({ children }: AppPageProps) {
-  return <div {...stylex.props(styles.headerStart)}>{children}</div>;
+  const isSidebarOpen = useAtomValue(sidebarOpenAtom);
+
+  return (
+    <div {...stylex.props(styles.headerStart)}>
+      {!isSidebarOpen && <SidebarToggle />}
+      {children}
+    </div>
+  );
 }
 
 export function AppPageHeaderEnd({ children }: AppPageProps) {

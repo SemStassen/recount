@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import {
   $color,
@@ -9,6 +10,10 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "motion/react";
+
+import { sidebarOpenAtom } from "#features/sidebar/sidebar-state.ts";
+import { SidebarToggle } from "#features/sidebar/sidebar-toggle.tsx";
 
 import { TimerControls } from "./timer-controls.tsx";
 import { WorkspaceMenu } from "./workspace-menu.tsx";
@@ -100,51 +105,82 @@ const NAV_ITEM_GROUPS: Array<{
   },
 ];
 
+const SIDEBAR_WIDTH = 244;
+
 export function Sidebar() {
+  const isOpen = useAtomValue(sidebarOpenAtom);
+
   return (
-    <aside {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.header)}>
-        <div {...stylex.props(styles.headerTitle)}>Recount</div>
-        <div {...stylex.props(styles.headerVersion)}>v0.1</div>
-      </div>
-      <WorkspaceMenu />
-      <div {...stylex.props(styles.main)}>
-        <nav>
-          {NAV_ITEM_GROUPS.map((group) => (
-            <SidebarGroup key={group.label} label={group.label}>
-              {group.items.map(({ label, ...linkProps }) => (
-                <SidebarMenuItem key={label}>
-                  <Button
-                    nativeButton={false}
-                    variant="ghost"
-                    xstyle={styles.menuItemLink}
-                    render={<Link {...linkProps}>{label}</Link>}
-                  />
-                </SidebarMenuItem>
-              ))}
-            </SidebarGroup>
-          ))}
-        </nav>
-      </div>
-      <div {...stylex.props(styles.footer)}>
-        <TimerControls />
-      </div>
-    </aside>
+    <AnimatePresence initial={false}>
+      {isOpen && (
+        <motion.div
+          key="sidebar"
+          initial={{ width: 0 }}
+          animate={{ width: SIDEBAR_WIDTH }}
+          exit={{ width: 0 }}
+          transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+          {...stylex.props(styles.shell)}
+        >
+          <aside {...stylex.props(styles.root)}>
+            <div {...stylex.props(styles.header)}>
+              <div {...stylex.props(styles.headerBrand)}>
+                <div {...stylex.props(styles.headerTitle)}>Recount</div>
+                <div {...stylex.props(styles.headerVersion)}>v0.1</div>
+              </div>
+              <SidebarToggle />
+            </div>
+            <WorkspaceMenu />
+            <div {...stylex.props(styles.main)}>
+              <nav>
+                {NAV_ITEM_GROUPS.map((group) => (
+                  <SidebarGroup key={group.label} label={group.label}>
+                    {group.items.map(({ label, ...linkProps }) => (
+                      <SidebarMenuItem key={label}>
+                        <Button
+                          nativeButton={false}
+                          variant="ghost"
+                          xstyle={styles.menuItemLink}
+                          render={<Link {...linkProps}>{label}</Link>}
+                        />
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarGroup>
+                ))}
+              </nav>
+            </div>
+            <div {...stylex.props(styles.footer)}>
+              <TimerControls />
+            </div>
+          </aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
 const styles = stylex.create({
+  shell: {
+    overflow: "hidden",
+    display: "flex",
+    flexShrink: 0,
+  },
   root: {
     padding: $spacing[2],
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
-    width: "244px",
+    flexShrink: 0,
+    width: SIDEBAR_WIDTH,
   },
   header: {
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
+  },
+  headerBrand: {
+    gap: $spacing[2],
+    alignItems: "baseline",
+    display: "flex",
   },
   headerTitle: {
     fontFamily: $fontFamily.monospace,
