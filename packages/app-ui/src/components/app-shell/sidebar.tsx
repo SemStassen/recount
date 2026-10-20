@@ -78,7 +78,6 @@ const styles = stylex.create({
     justifyContent: "space-between",
     minHeight: $appShell.headerHeight,
   },
-  // Starts after the pinned toggle, which the sidebar's own padding offsets.
   content: {
     gap: $spacing[3],
     display: "flex",
