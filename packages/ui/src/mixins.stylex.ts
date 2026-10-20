@@ -58,20 +58,3 @@ export const textStyles = stylex.create({
     whiteSpace: "nowrap",
   },
 });
-
-export const motionStyles = stylex.create({
-  reducedMotion: {
-    animationDuration: {
-      default: null,
-      "@media (prefers-reduced-motion: reduce)": "0.01ms",
-    },
-    animationIterationCount: {
-      default: null,
-      "@media (prefers-reduced-motion: reduce)": 1,
-    },
-    transitionDuration: {
-      default: null,
-      "@media (prefers-reduced-motion: reduce)": "0.01ms",
-    },
-  },
-});

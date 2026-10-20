@@ -1,5 +1,5 @@
-import { Client } from "@recount/domain/client";
-import { ClientId } from "@recount/kernel";
+import { Activity } from "@recount/domain/activity";
+import { ActivityId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -13,11 +13,11 @@ import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import {
-  archiveClientMutation,
-  getClientQuery,
-  unarchiveClientMutation,
-  updateClientMutation,
-} from "#atoms/clients.ts";
+  archiveActivityMutation,
+  getActivityQuery,
+  unarchiveActivityMutation,
+  updateActivityMutation,
+} from "#atoms/activities.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -28,7 +28,7 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
+import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
@@ -36,65 +36,65 @@ import {
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const updateClientSchema = Schema.Struct({
-  name: Client.fields.name,
+const updateActivitySchema = Schema.Struct({
+  name: Activity.fields.name,
 });
 
 export const Route = createFileRoute(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/clients/$clientId/"
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/"
 )({
   params: {
     parse: (params) =>
-      Schema.decodeOption(Schema.Struct({ clientId: ClientId }))(params).pipe(
-        Option.getOrThrowWith(() => notFound())
-      ),
+      Schema.decodeOption(Schema.Struct({ activityId: ActivityId }))(
+        params
+      ).pipe(Option.getOrThrowWith(() => notFound())),
   },
   loader: async ({ context: { workspace }, params }) => {
-    const client = await appRuntime.runPromise(
+    const activity = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getClientQuery(workspace.id, { id: params.clientId })
+        getActivityQuery(workspace.id, { id: params.activityId })
       ).pipe(
-        Effect.catchTag("rpc/v1/ClientNotFoundError", () =>
+        Effect.catchTag("rpc/v1/ActivityNotFoundError", () =>
           Effect.succeed(null)
         )
       )
     );
 
-    if (client === null) {
+    if (activity === null) {
       /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router notFound is intentionally thrown. */
       throw notFound();
     }
 
-    return { client };
+    return { activity };
   },
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const { clientId } = Route.useParams();
+  const { activityId } = Route.useParams();
   const toastManager = useToastManager();
 
-  const client = useWorkspaceAtomSuspense((workspaceId) =>
-    getClientQuery(workspaceId, { id: clientId })
+  const activity = useWorkspaceAtomSuspense((workspaceId) =>
+    getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const updateClient = useWorkspaceAtomSet(updateClientMutation, {
+  const updateActivity = useWorkspaceAtomSet(updateActivityMutation, {
     mode: "promiseExit",
   });
 
-  const archiveClient = useWorkspaceAtomSet(archiveClientMutation, {
+  const archiveActivity = useWorkspaceAtomSet(archiveActivityMutation, {
     mode: "promiseExit",
   });
 
-  const unarchiveClient = useWorkspaceAtomSet(unarchiveClientMutation, {
+  const unarchiveActivity = useWorkspaceAtomSet(unarchiveActivityMutation, {
     mode: "promiseExit",
   });
 
-  const handleArchiveClient = async () => {
-    const exit = await archiveClient({
+  const handleArchiveActivity = async () => {
+    const exit = await archiveActivity({
       payload: {
-        id: client.id,
+        id: activity.id,
       },
     });
 
@@ -102,22 +102,22 @@ function RouteComponent() {
       onSuccess: () => {
         toastManager.add({
           type: "success",
-          title: "Client archived",
+          title: "Activity archived",
         });
       },
       onFailure: () => {
         toastManager.add({
           type: "error",
-          title: "Couldn't archive client",
+          title: "Couldn't archive activity",
         });
       },
     });
   };
 
-  const handleUnarchiveClient = async () => {
-    const exit = await unarchiveClient({
+  const handleUnarchiveActivity = async () => {
+    const exit = await unarchiveActivity({
       payload: {
-        id: client.id,
+        id: activity.id,
       },
     });
 
@@ -125,39 +125,39 @@ function RouteComponent() {
       onSuccess: () => {
         toastManager.add({
           type: "success",
-          title: "Client unarchived",
+          title: "Activity unarchived",
         });
       },
       onFailure: () => {
         toastManager.add({
           type: "error",
-          title: "Couldn't unarchive client",
+          title: "Couldn't unarchive activity",
         });
       },
     });
   };
 
-  const defaultValues: typeof updateClientSchema.Encoded = {
-    name: client.name,
+  const defaultValues: typeof updateActivitySchema.Encoded = {
+    name: activity.name,
   };
 
   const form = useAppForm({
-    formId: "update-client",
+    formId: "update-activity",
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateClientSchema),
+      onDynamic: Schema.toStandardSchemaV1(updateActivitySchema),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(updateClientSchema)(value)
+        Schema.decodeEffect(updateActivitySchema)(value)
       );
 
-      const patch = changedValues(client, input);
+      const patch = changedValues(activity, input);
 
-      const exit = await updateClient({
+      const exit = await updateActivity({
         payload: {
-          id: client.id,
+          id: activity.id,
           patch,
         },
       });
@@ -166,13 +166,13 @@ function RouteComponent() {
         onSuccess: () => {
           toastManager.add({
             type: "success",
-            title: "Client updated",
+            title: "Activity updated",
           });
         },
         onFailure: () => {
           toastManager.add({
             type: "error",
-            title: "Couldn't update client",
+            title: "Couldn't update activity",
           });
         },
       });
@@ -184,21 +184,21 @@ function RouteComponent() {
       <AppPageHeader>
         <AppPageHeaderStart>
           <AppPageBreadcrumbs>
-            <Link from="/$workspaceSlug" to="/$workspaceSlug/clients">
-              Clients
+            <Link from="/$workspaceSlug" to="/$workspaceSlug/activities">
+              Activities
             </Link>
             <span aria-hidden="true">›</span>
-            <span aria-current="page">{client.name}</span>
+            <span aria-current="page">{activity.name}</span>
           </AppPageBreadcrumbs>
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          {client.archivedAt ? (
-            <Button variant="ghost" onClick={handleUnarchiveClient}>
+          {activity.archivedAt ? (
+            <Button variant="ghost" onClick={handleUnarchiveActivity}>
               <Icons.Unarchive />
               Unarchive
             </Button>
           ) : (
-            <Button variant="ghost" onClick={handleArchiveClient}>
+            <Button variant="ghost" onClick={handleArchiveActivity}>
               <Icons.Archive />
               Archive
             </Button>
@@ -206,7 +206,7 @@ function RouteComponent() {
           <Button
             variant="ghost"
             onClick={() => {
-              deleteClientDialogHandle.openWithPayload(client.id);
+              deleteActivityDialogHandle.openWithPayload(activity.id);
             }}
           >
             <Icons.Delete />
@@ -232,7 +232,7 @@ function RouteComponent() {
             )}
           />
           <Button type="submit" variant="primary">
-            Update client
+            Update activity
           </Button>
         </Form>
       </AppPageContent>
