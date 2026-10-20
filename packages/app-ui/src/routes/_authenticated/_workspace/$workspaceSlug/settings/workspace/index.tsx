@@ -39,10 +39,6 @@ const UpdateWorkspaceSchema = Schema.Struct({
   slug: Slug,
 });
 
-const workspaceFailureMessages = {
-  "rpc/v1/WorkspaceNotFoundError": "This workspace no longer exists.",
-};
-
 function RouteComponent() {
   const { workspace } = Route.useRouteContext();
   const router = useRouter();
@@ -85,7 +81,10 @@ function RouteComponent() {
           toastManager.add({
             type: "error",
             title: "Couldn't update workspace",
-            description: failureMessage(cause, workspaceFailureMessages),
+            description: failureMessage(cause, {
+              "rpc/v1/WorkspaceNotFoundError":
+                "This workspace no longer exists.",
+            }),
           });
         },
       });
