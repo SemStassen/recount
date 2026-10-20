@@ -1,13 +1,10 @@
 import { Schema } from "effect";
-import { KeyValueStore } from "effect/persistence";
 import { Atom } from "effect/reactivity";
 
-const localStorageRuntime = Atom.runtime(
-  KeyValueStore.layerStorage(() => localStorage)
-);
+import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 
 export const sidebarOpenAtom = Atom.kvs({
-  runtime: localStorageRuntime,
+  runtime: localStorageAtomRuntime,
   key: "recount.sidebar-open",
   schema: Schema.Boolean,
   defaultValue: () => true,
