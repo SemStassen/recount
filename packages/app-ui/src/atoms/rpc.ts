@@ -2,14 +2,12 @@ import type { AppRpcs } from "@recount/protocol/rpc/v1";
 import { Effect, Exit, Schema } from "effect";
 import type { Duration } from "effect";
 import type { Headers } from "effect/http";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { flatMap } from "effect/reactivity/AsyncResult";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
-import { acknowledgedQuery } from "./acknowledged-query.ts";
-import type { Acknowledgement } from "./acknowledged-query.ts";
 import { revalidated } from "./revalidation.ts";
 
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
@@ -47,11 +45,9 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
 
   const mapped = Atom.family((source: Source) => {
     const query = revalidated(
-      acknowledgedQuery(
-        source.pipe(
-          Atom.mapResult(Schema.decodeUnknownExit(schema)),
-          Atom.map(flattenDecoded)
-        )
+      source.pipe(
+        Atom.mapResult(Schema.decodeUnknownExit(schema)),
+        Atom.map(flattenDecoded)
       )
     );
 
@@ -69,8 +65,8 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
 };
 
 /**
- * Runs an RPC and decodes its response, then applies its acknowledgements before invalidating
- * `reactivityKeys`. Writes run concurrently, so a second save never interrupts the first.
+ * Runs an RPC, decodes its response, and invalidates `reactivityKeys`. Writes run concurrently,
+ * so a second save never interrupts the first.
  */
 export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
@@ -78,17 +74,10 @@ export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     schema,
     reactivityKeys,
     headers,
-    acknowledge,
   }: {
     readonly schema: Schema.ConstraintDecoder<Decoded>;
     readonly reactivityKeys: ReadonlyArray<string>;
     readonly headers?: Headers.Input | undefined;
-    readonly acknowledge?:
-      | ((response: {
-          readonly value: Decoded;
-          readonly payload: RpcPayload<Tag>;
-        }) => ReadonlyArray<Acknowledgement>)
-      | undefined;
   }
 ): Atom.AtomResultFn<
   RpcPayload<Tag>,
@@ -108,17 +97,8 @@ export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
         ) => Effect.Effect<unknown, RpcFailure<Tag>>;
 
         const response = yield* call(tag, payload, { headers });
-        const value = yield* Schema.decodeUnknownEffect(schema)(response);
 
-        if (acknowledge !== undefined) {
-          const registry = yield* AtomRegistry.AtomRegistry;
-
-          for (const apply of acknowledge({ value, payload })) {
-            apply(registry);
-          }
-        }
-
-        return value;
+        return yield* Schema.decodeUnknownEffect(schema)(response);
       }),
     { reactivityKeys, concurrent: true }
   );

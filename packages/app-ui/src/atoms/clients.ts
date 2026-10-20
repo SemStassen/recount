@@ -1,8 +1,6 @@
 import { Client } from "@recount/domain/client";
-import type { WorkspaceId } from "@recount/kernel";
 import { Duration, Schema } from "effect";
 
-import { acknowledge, removeById, upsertById } from "./acknowledged-query.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
@@ -19,48 +17,27 @@ export const getClientQuery = workspaceQuery("v1/client/get", {
   reactivityKeys: clientsReactivityKeys,
 });
 
-const savedClient = {
+export const createClientMutation = workspaceMutation("v1/client/create", {
   schema: Client,
   reactivityKeys: clientsReactivityKeys,
-  acknowledge: ({
-    workspaceId,
-    value,
-  }: {
-    readonly workspaceId: WorkspaceId;
-    readonly value: Client;
-  }) => [
-    acknowledge(
-      listClientsQuery(workspaceId),
-      upsertById(value.id, () => value)
-    ),
-    acknowledge(getClientQuery(workspaceId, { id: value.id }), () => value),
-  ],
-};
+});
 
-export const createClientMutation = workspaceMutation(
-  "v1/client/create",
-  savedClient
-);
+export const updateClientMutation = workspaceMutation("v1/client/update", {
+  schema: Client,
+  reactivityKeys: clientsReactivityKeys,
+});
 
-export const updateClientMutation = workspaceMutation(
-  "v1/client/update",
-  savedClient
-);
-
-export const archiveClientMutation = workspaceMutation(
-  "v1/client/archive",
-  savedClient
-);
+export const archiveClientMutation = workspaceMutation("v1/client/archive", {
+  schema: Client,
+  reactivityKeys: clientsReactivityKeys,
+});
 
 export const unarchiveClientMutation = workspaceMutation(
   "v1/client/unarchive",
-  savedClient
+  { schema: Client, reactivityKeys: clientsReactivityKeys }
 );
 
 export const deleteClientMutation = workspaceMutation("v1/client/delete", {
   schema: Schema.Void,
   reactivityKeys: clientsReactivityKeys,
-  acknowledge: ({ workspaceId, payload }) => [
-    acknowledge(listClientsQuery(workspaceId), removeById(payload.id)),
-  ],
 });

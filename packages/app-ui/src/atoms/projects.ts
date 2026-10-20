@@ -1,9 +1,7 @@
 import { ProjectIntegration } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
-import type { WorkspaceId } from "@recount/kernel";
 import { Duration, Schema } from "effect";
 
-import { acknowledge, removeById, upsertById } from "./acknowledged-query.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
@@ -31,46 +29,17 @@ export const getProjectQuery = workspaceQuery("v1/project/get", {
   reactivityKeys: projectsReactivityKeys,
 });
 
-/** A saved Project keeps the integration link only the view reads; a new one has none. */
-const savedProject = {
+export const createProjectMutation = workspaceMutation("v1/project/create", {
   schema: Project,
   reactivityKeys: projectsReactivityKeys,
-  acknowledge: ({
-    workspaceId,
-    value,
-  }: {
-    readonly workspaceId: WorkspaceId;
-    readonly value: Project;
-  }) => [
-    acknowledge(
-      listProjectsQuery(workspaceId),
-      upsertById(value.id, (existing) => ({
-        externalProject: null,
-        ...existing,
-        ...value,
-      }))
-    ),
-    acknowledge(getProjectQuery(workspaceId, { id: value.id }), (existing) => ({
-      ...existing,
-      ...value,
-    })),
-  ],
-};
+});
 
-export const createProjectMutation = workspaceMutation(
-  "v1/project/create",
-  savedProject
-);
-
-export const updateProjectMutation = workspaceMutation(
-  "v1/project/update",
-  savedProject
-);
+export const updateProjectMutation = workspaceMutation("v1/project/update", {
+  schema: Project,
+  reactivityKeys: projectsReactivityKeys,
+});
 
 export const deleteProjectMutation = workspaceMutation("v1/project/delete", {
   schema: Schema.Void,
   reactivityKeys: projectsReactivityKeys,
-  acknowledge: ({ workspaceId, payload }) => [
-    acknowledge(listProjectsQuery(workspaceId), removeById(payload.id)),
-  ],
 });
