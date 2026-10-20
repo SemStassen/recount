@@ -3,6 +3,7 @@ import { ActivityId, generateUUID } from "@recount/kernel";
 import { Cause, Effect, Layer, Option, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
+import { RpcClient } from "effect/rpc";
 import {
   afterEach,
   describe,
@@ -19,8 +20,16 @@ import type { RpcPayload } from "./rpc.ts";
 type FlatCall = (
   tag: "v1/activity/create",
   payload: RpcPayload<"v1/activity/create">,
-  options: { readonly headers: Headers.Input | undefined }
+  headers: Headers.Headers
 ) => Effect.Effect<unknown>;
+
+/** Passes each call's headers, which the client reads from `RpcClient.CurrentHeaders`, to `call`. */
+const fakeClient =
+  (call: FlatCall) =>
+  (tag: Parameters<FlatCall>[0], payload: Parameters<FlatCall>[1]) =>
+    Effect.gen(function* () {
+      return yield* call(tag, payload, yield* RpcClient.CurrentHeaders);
+    });
 
 vi.mock(import("../env.ts"), () => ({
   env: {
@@ -151,7 +160,7 @@ describe("unscoped RPC wrappers", () => {
               AppRpcClient,
               // SAFETY: the tests call only the RPC tags they assert on, with the matching payload.
               // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
-              call as unknown as AppRpcClient["Service"]
+              fakeClient(call) as unknown as AppRpcClient["Service"]
             ),
             Reactivity.layer
           )
@@ -177,7 +186,7 @@ describe("unscoped RPC wrappers", () => {
       expect(call).toHaveBeenCalledExactlyOnceWith(
         "v1/activity/create",
         { name: "Design" },
-        { headers: { "x-test": "value" } }
+        expect.objectContaining({ "x-test": "value" })
       );
     } finally {
       registry.dispose();
