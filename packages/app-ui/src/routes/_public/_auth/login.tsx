@@ -17,6 +17,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { motionTransitions } from "#lib/motion.ts";
 import { useResumeNavigation } from "#lib/return-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -77,7 +78,7 @@ function RouteComponent() {
           scale: 1,
         }}
         exit={{ opacity: 0, scale: 0.9 }}
-        transition={{ type: "spring", duration: 0.25 }}
+        transition={motionTransitions.standard}
         {...stylex.props(styles.root)}
       >
         {renderStep()}

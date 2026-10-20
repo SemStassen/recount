@@ -8,6 +8,7 @@ import {
   $color,
   $controlHeight,
   $duration,
+  $easing,
   $fontSize,
   $fontWeight,
   $radius,
@@ -24,6 +25,7 @@ export const inputStyles = stylex.create({
     fontWeight: $fontWeight.regular,
     transitionDuration: $duration.fast,
     transitionProperty: "border-color, box-shadow",
+    transitionTimingFunction: $easing.standard,
     width: "100%",
   },
   content: {

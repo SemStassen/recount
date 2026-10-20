@@ -12,6 +12,8 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 
+import { motionTransitions } from "#lib/motion.ts";
+
 import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
@@ -42,7 +44,7 @@ export function TimeEntryPanel({
           initial={{ width: 0 }}
           animate={{ width: PANEL_WIDTH }}
           exit={{ width: 0 }}
-          transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+          transition={motionTransitions.standard}
           {...stylex.props(styles.shell)}
         >
           <div {...stylex.props(styles.root)}>
