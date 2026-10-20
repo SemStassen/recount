@@ -2,7 +2,7 @@
 
 The [Alchemy stack](../../alchemy.run.ts) deploys separate API and web Workers at **https://client-api.recount.dev** and **https://app.recount.dev**, backed by Neon and Hyperdrive. Remote deployment uses the `prod` stage; previews and CI/CD are deferred.
 
-GitHub Actions is disabled. Releases are manual; coordinate with other maintainers so deployments do not overlap. There is no local or cross-machine deployment lock.
+There is no CI. Releases are manual; coordinate with other maintainers so deployments do not overlap. There is no local or cross-machine deployment lock.
 
 ## Deployment credentials
 
