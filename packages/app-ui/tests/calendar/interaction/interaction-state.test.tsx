@@ -35,6 +35,7 @@ vi.mock("#components/app-form.tsx", async () => {
 });
 
 vi.mock("#atoms/time-tracking.ts", () => ({
+  listTimeEntriesQuery: "list",
   createTimeEntryMutation: "create",
   updateTimeEntryMutation: "update",
   deleteTimeEntryMutation: "delete",
@@ -67,10 +68,15 @@ const mutations = vi.hoisted(() => ({
   toast: vi.fn<(input: { type: "error"; title: string }) => void>(),
 }));
 
-vi.mock("#hooks/workspace-atoms.ts", () => ({
-  useWorkspaceAtomSet: (name: "create" | "update" | "delete") =>
-    mutations[name],
-}));
+vi.mock("#hooks/workspace-atoms.ts", async () => {
+  const { AsyncResult } = await import("effect/reactivity");
+
+  return {
+    useWorkspaceAtomValue: () => AsyncResult.success([]),
+    useWorkspaceAtomSet: (name: "create" | "update" | "delete") =>
+      mutations[name],
+  };
+});
 
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
@@ -291,7 +297,7 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.selection?.entry).toBe(entry);
     expect(mutations.update).not.toHaveBeenCalled();
     await act(async () => {
-      await c.editor.form.handleSubmit();
+      await c.editor.handleSave();
     });
     expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
       payload: {
@@ -350,11 +356,10 @@ describe("form-owned calendar editing", () => {
   it("moves a creation draft continuously and restores its unsaved times on cancellation", () => {
     const c = setup();
     act(() => {
-      c.editor.handleCreateFrom(zone, {
-        ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
-        projectId: null,
-        activityId: null,
-      });
+      c.editor.handleCreateFrom(
+        zone,
+        interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z")
+      );
     });
     const id = c.editor.selection?.id;
     c.pointer("pointerdown", 210);
@@ -421,7 +426,7 @@ describe("form-owned calendar editing", () => {
     );
     mutations.update.mockResolvedValue(Exit.fail("offline"));
     await act(async () => {
-      await c.editor.form.handleSubmit();
+      await c.editor.handleSave();
     });
     expect(c.editor.selection?.id).toBe(entry.id);
     expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T10:00:00Z"));
@@ -443,7 +448,7 @@ describe("form-owned calendar editing", () => {
     expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T01:00:00Z"));
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
-      await c.editor.form.handleSubmit();
+      await c.editor.handleSave();
     });
     expect(mutations.create).toHaveBeenCalledExactlyOnceWith({
       payload: {
@@ -459,7 +464,7 @@ describe("form-owned calendar editing", () => {
     const c = setup();
     act(() => {
       c.editor.handleCreateFrom(zone, {
-        ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: "suggested-project",
         activityId: null,
       });
@@ -512,7 +517,7 @@ describe("form-owned calendar editing", () => {
     });
     let save: Promise<void> = Promise.resolve();
     await act(async () => {
-      save = c.editor.form.handleSubmit();
+      save = c.editor.handleSave();
       await Promise.resolve();
     });
     expect(c.editor.isWriting).toBe(true);
@@ -520,7 +525,7 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointermove", 120);
     c.pointer("pointerup", 120);
     act(() => {
-      c.editor.handleCreate(day, []);
+      c.editor.handleCreate(day);
     });
     await act(async () => {
       await c.editor.handleDelete();
