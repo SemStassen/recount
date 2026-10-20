@@ -2,6 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $fontSize,
@@ -11,8 +12,6 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { AnimatePresence, motion } from "motion/react";
-
-import { motionTransitions } from "#lib/motion.ts";
 
 import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";

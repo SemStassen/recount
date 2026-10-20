@@ -3,6 +3,7 @@ import type { EmailAddress } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $fontFamily,
   $fontSize,
@@ -17,7 +18,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { motionTransitions } from "#lib/motion.ts";
 import { useResumeNavigation } from "#lib/return-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";

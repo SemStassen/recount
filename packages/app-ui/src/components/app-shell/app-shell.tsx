@@ -1,10 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
+import { motionTransitions } from "@recount/ui/motion";
 import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, use, useMemo } from "react";
-
-import { motionTransitions } from "#lib/motion.ts";
 
 import { $appShell } from "./app-shell.stylex.ts";
 import { sidebarOpenAtom } from "./sidebar-state.ts";
