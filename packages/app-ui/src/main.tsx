@@ -9,11 +9,9 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
-import {
-  RouteError,
-  RouteNotFound,
-  RoutePending,
-} from "./components/route-fallbacks.tsx";
+import { RouteError } from "./components/route-error.tsx";
+import { RouteNotFound } from "./components/route-not-found.tsx";
+import { RoutePending } from "./components/route-pending.tsx";
 import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
