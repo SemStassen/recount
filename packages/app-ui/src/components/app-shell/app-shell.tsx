@@ -1,3 +1,4 @@
+import type { StyleXProps } from "@recount/ui/base-props";
 import { motionTransitions } from "@recount/ui/motion";
 import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -5,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { $appShell } from "./app-shell.stylex.ts";
 
-interface AppShellProps {
+interface AppShellProps extends StyleXProps {
   readonly sidebar: React.ReactNode;
   readonly isSidebarOpen: boolean;
   /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
@@ -18,10 +19,11 @@ export function AppShell({
   sidebar,
   isSidebarOpen,
   sidebarToggle,
+  xstyle,
   children,
 }: AppShellProps) {
   return (
-    <div {...stylex.props(styles.root)}>
+    <div {...stylex.props(styles.root, xstyle)}>
       {sidebarToggle != null && (
         <div {...stylex.props(styles.sidebarToggle)}>{sidebarToggle}</div>
       )}
