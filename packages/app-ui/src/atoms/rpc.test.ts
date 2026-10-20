@@ -13,11 +13,6 @@ import {
 } from "vite-plus/test";
 
 import { AppRpcClient } from "../runtime/rpc-client.ts";
-import {
-  acknowledge,
-  acknowledgedQuery,
-  upsertById,
-} from "./acknowledged-query.ts";
 import { rpcQuery, rpcMutation } from "./rpc.ts";
 import type { RpcPayload } from "./rpc.ts";
 
@@ -144,7 +139,7 @@ describe("unscoped RPC wrappers", () => {
     }
   });
 
-  it("decodes mutation responses and acknowledges them into cached queries", async () => {
+  it("decodes mutation responses", async () => {
     const call = vi.fn<FlatCall>(() => Effect.succeed(response));
 
     const registry = AtomRegistry.make({
@@ -164,32 +159,13 @@ describe("unscoped RPC wrappers", () => {
       ],
     });
 
-    const cached = acknowledgedQuery(
-      Atom.make(AsyncResult.success<ReadonlyArray<Activity>>([]))
-    );
-
-    const uncached = acknowledgedQuery(
-      Atom.make(AsyncResult.success<ReadonlyArray<Activity>>([]))
-    );
-
     const mutation = rpcMutation("v1/activity/create", {
       schema: Activity,
       reactivityKeys: ["activities"],
       headers: { "x-test": "value" },
-      acknowledge: ({ value }) => [
-        acknowledge(
-          cached,
-          upsertById(value.id, () => value)
-        ),
-        acknowledge(
-          uncached,
-          upsertById(value.id, () => value)
-        ),
-      ],
     });
 
     try {
-      registry.mount(cached);
       registry.mount(mutation);
       registry.set(mutation, { name: "Design" });
 
@@ -203,10 +179,6 @@ describe("unscoped RPC wrappers", () => {
         { name: "Design" },
         { headers: { "x-test": "value" } }
       );
-      expect(AsyncResult.value(registry.get(cached))).toStrictEqual(
-        Option.some([decoded])
-      );
-      expect(registry.getNodes().has(uncached)).toBe(false);
     } finally {
       registry.dispose();
     }

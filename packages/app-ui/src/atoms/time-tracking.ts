@@ -1,8 +1,6 @@
 import { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
-import type { WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { acknowledge, removeById, upsertById } from "./acknowledged-query.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
@@ -24,23 +22,11 @@ export const listTimeEntriesQuery = workspaceQuery(
   }
 );
 
-const savedTimeEntry = (
-  workspaceId: WorkspaceId,
-  timeEntry: CompletedTimeEntry
-) =>
-  acknowledge(
-    listTimeEntriesQuery(workspaceId),
-    upsertById(timeEntry.id, () => timeEntry)
-  );
-
 export const startTimerMutation = workspaceMutation(
   "v1/time-tracking/start-timer",
   {
     schema: Timer,
     reactivityKeys: timeTrackingReactivityKeys,
-    acknowledge: ({ workspaceId, value }) => [
-      acknowledge(getActiveTimerQuery(workspaceId), () => value),
-    ],
   }
 );
 
@@ -49,10 +35,6 @@ export const stopTimerMutation = workspaceMutation(
   {
     schema: CompletedTimeEntry,
     reactivityKeys: timeTrackingReactivityKeys,
-    acknowledge: ({ workspaceId, value }) => [
-      acknowledge(getActiveTimerQuery(workspaceId), () => null),
-      savedTimeEntry(workspaceId, value),
-    ],
   }
 );
 
@@ -61,9 +43,6 @@ export const createTimeEntryMutation = workspaceMutation(
   {
     schema: CompletedTimeEntry,
     reactivityKeys: timeTrackingReactivityKeys,
-    acknowledge: ({ workspaceId, value }) => [
-      savedTimeEntry(workspaceId, value),
-    ],
   }
 );
 
@@ -72,9 +51,6 @@ export const updateTimeEntryMutation = workspaceMutation(
   {
     schema: CompletedTimeEntry,
     reactivityKeys: timeTrackingReactivityKeys,
-    acknowledge: ({ workspaceId, value }) => [
-      savedTimeEntry(workspaceId, value),
-    ],
   }
 );
 
@@ -83,8 +59,5 @@ export const deleteTimeEntryMutation = workspaceMutation(
   {
     schema: Schema.Void,
     reactivityKeys: timeTrackingReactivityKeys,
-    acknowledge: ({ workspaceId, payload }) => [
-      acknowledge(listTimeEntriesQuery(workspaceId), removeById(payload.id)),
-    ],
   }
 );
