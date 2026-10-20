@@ -33,6 +33,7 @@ import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -71,6 +72,10 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
+const activityFailureMessages = {
+  "rpc/v1/ActivityNotFoundError": "This activity no longer exists.",
+};
+
 function RouteComponent() {
   const { activityId } = Route.useParams();
   const toastManager = useToastManager();
@@ -93,9 +98,7 @@ function RouteComponent() {
 
   const handleArchiveActivity = async () => {
     const exit = await archiveActivity({
-      payload: {
-        id: activity.id,
-      },
+      id: activity.id,
     });
 
     Exit.match(exit, {
@@ -105,10 +108,11 @@ function RouteComponent() {
           title: "Activity archived",
         });
       },
-      onFailure: () => {
+      onFailure: (cause) => {
         toastManager.add({
           type: "error",
           title: "Couldn't archive activity",
+          description: failureMessage(cause, activityFailureMessages),
         });
       },
     });
@@ -116,9 +120,7 @@ function RouteComponent() {
 
   const handleUnarchiveActivity = async () => {
     const exit = await unarchiveActivity({
-      payload: {
-        id: activity.id,
-      },
+      id: activity.id,
     });
 
     Exit.match(exit, {
@@ -128,10 +130,11 @@ function RouteComponent() {
           title: "Activity unarchived",
         });
       },
-      onFailure: () => {
+      onFailure: (cause) => {
         toastManager.add({
           type: "error",
           title: "Couldn't unarchive activity",
+          description: failureMessage(cause, activityFailureMessages),
         });
       },
     });
@@ -156,10 +159,8 @@ function RouteComponent() {
       const patch = changedValues(activity, input);
 
       const exit = await updateActivity({
-        payload: {
-          id: activity.id,
-          patch,
-        },
+        id: activity.id,
+        patch,
       });
 
       Exit.match(exit, {
@@ -169,10 +170,11 @@ function RouteComponent() {
             title: "Activity updated",
           });
         },
-        onFailure: () => {
+        onFailure: (cause) => {
           toastManager.add({
             type: "error",
             title: "Couldn't update activity",
+            description: failureMessage(cause, activityFailureMessages),
           });
         },
       });

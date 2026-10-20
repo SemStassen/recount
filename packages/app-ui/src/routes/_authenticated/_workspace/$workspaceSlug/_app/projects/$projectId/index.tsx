@@ -10,7 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
-import { AsyncResult, AtomRegistry } from "effect/reactivity";
+import { AtomRegistry } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
@@ -27,9 +27,9 @@ import {
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import {
   useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -72,6 +72,13 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
+const projectFailureMessages = {
+  "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+  "rpc/v1/ClientNotFoundError": "The selected client no longer exists.",
+  "rpc/v1/ClientNotAssignableError":
+    "Archived clients can't be assigned to projects.",
+};
+
 function RouteComponent() {
   const { projectId } = Route.useParams();
   const toastManager = useToastManager();
@@ -80,9 +87,7 @@ function RouteComponent() {
     getProjectQuery(workspaceId, { id: projectId })
   );
 
-  const clients = useWorkspaceAtomValue(listClientsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
   const updateProject = useWorkspaceAtomSet(updateProjectMutation, {
     mode: "promiseExit",
@@ -111,10 +116,8 @@ function RouteComponent() {
       const patch = changedValues(project, input);
 
       const exit = await updateProject({
-        payload: {
-          id: project.id,
-          patch,
-        },
+        id: project.id,
+        patch,
       });
 
       Exit.match(exit, {
@@ -124,10 +127,11 @@ function RouteComponent() {
             title: "Project updated",
           });
         },
-        onFailure: () => {
+        onFailure: (cause) => {
           toastManager.add({
             type: "error",
             title: "Couldn't update project",
+            description: failureMessage(cause, projectFailureMessages),
           });
         },
       });

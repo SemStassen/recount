@@ -2,7 +2,6 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { createFileRoute } from "@tanstack/react-router";
 import { Array } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
@@ -15,7 +14,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createClientDialogHandle } from "#features/client/create-client-dialog.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { ClientsTable } from "./-components/clients-table.tsx";
 
@@ -30,9 +29,7 @@ const handleOpenCreateClientDialog = () => {
 };
 
 function RouteComponent() {
-  const clients = useWorkspaceAtomValue(listClientsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
   return (
     <AppPage>

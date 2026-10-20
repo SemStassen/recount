@@ -1,9 +1,9 @@
 import { Activity } from "@recount/domain/activity";
 import { ActivityId, WorkspaceId, generateUUID } from "@recount/kernel";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
-import { Duration, Schema } from "effect";
+import { Duration, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -14,11 +14,15 @@ import {
 } from "vite-plus/test";
 
 import { AppRpcClient } from "../runtime/rpc-client.ts";
-import {
-  timeTrackingReactivityKeys,
-  workspacesReactivityKeys,
-} from "./reactivity-keys.ts";
+import { workspaceReactivityKeys } from "./reactivity-keys.ts";
+import type { RpcPayload } from "./rpc.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
+
+type FlatCall = (
+  tag: "v1/activity/update",
+  payload: RpcPayload<"v1/activity/update">,
+  options: { readonly headers: Headers.Input | undefined }
+) => Effect.Effect<unknown>;
 
 vi.mock(import("../env.ts"), () => ({
   env: {
@@ -38,7 +42,10 @@ describe("workspace RPC context", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("reuses equivalent query atoms without sharing across workspaces", () => {
-    const query = workspaceQuery("v1/activity/get", { schema: Activity });
+    const query = workspaceQuery("v1/activity/get", {
+      schema: Activity,
+      reactivityKeys: workspaceReactivityKeys("activities"),
+    });
 
     expect(query(first, { id })).toBe(query(first, { id }));
     expect(query(first, { id })).not.toBe(query(second, { id }));
@@ -53,7 +60,7 @@ describe("workspace RPC context", () => {
 
     const query = workspaceQuery("v1/activity/get", {
       schema: Activity,
-      reactivityKeys: timeTrackingReactivityKeys,
+      reactivityKeys: workspaceReactivityKeys("activities"),
       idleTTL: Duration.seconds(30),
     });
 
@@ -66,7 +73,7 @@ describe("workspace RPC context", () => {
       { id },
       {
         headers: { [WORKSPACE_ID_HEADER]: first },
-        reactivityKeys: [`workspace:${first}:timeTracking`],
+        reactivityKeys: [`workspace:${first}:activities`],
       }
     );
     expectTypeOf<
@@ -83,61 +90,59 @@ describe("workspace RPC context", () => {
     >().not.toBeNever();
   });
 
-  it("binds each mutation's headers and keys and forwards reset and interrupt", () => {
-    const registry = AtomRegistry.make();
-
-    const write = vi.fn<
-      (
-        input:
-          | {
-              payload: { name: string };
-              headers?: Headers.Input | undefined;
-              reactivityKeys?:
-                | ReadonlyArray<unknown>
-                | Readonly<Record<string, ReadonlyArray<unknown>>>
-                | undefined;
-            }
-          | Atom.Reset
-          | Atom.Interrupt
-      ) => void
-    >();
-
-    const source = Atom.writable(
-      () => AsyncResult.success("response"),
-      (_ctx, input: Parameters<typeof write>[0]) => {
-        write(input);
-      }
+  it("binds each Workspace's mutation to its headers", async () => {
+    const call = vi.fn<FlatCall>(() =>
+      Effect.succeed({ id, name: "Design", archivedAt: null })
     );
 
-    const scoped = workspaceMutation(source, { schema: Schema.String });
+    const registry = AtomRegistry.make({
+      initialValues: [
+        Atom.initialValue(
+          AppRpcClient.runtime.layer,
+          Layer.mergeAll(
+            Layer.succeed(
+              AppRpcClient,
+              // SAFETY: the tests call only the RPC tags they assert on, with the matching payload.
+              // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
+              call as unknown as AppRpcClient["Service"]
+            ),
+            Reactivity.layer
+          )
+        ),
+      ],
+    });
 
-    const shared = workspaceMutation(source, {
-      schema: Schema.String,
-      reactivityKeys: workspacesReactivityKeys,
+    const mutation = workspaceMutation("v1/activity/update", {
+      schema: Activity,
+      reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
     try {
-      expect(scoped(first)).toBe(scoped(first));
+      expect(mutation(first)).toBe(mutation(first));
+      expect(mutation(first)).not.toBe(mutation(second));
 
-      for (const workspaceId of [first, second]) {
-        registry.set(scoped(workspaceId), { payload: { name: "Design" } });
-        expect(write).toHaveBeenLastCalledWith({
-          payload: { name: "Design" },
-          headers: { [WORKSPACE_ID_HEADER]: workspaceId },
-          reactivityKeys: [`workspace:${workspaceId}`],
-        });
+      const workspaceIds = [first, second];
+
+      for (const workspaceId of workspaceIds) {
+        registry.mount(mutation(workspaceId));
+        registry.set(mutation(workspaceId), { id, patch: { name: "Design" } });
       }
 
-      registry.set(shared(first), { payload: { name: "Renamed" } });
-      expect(write).toHaveBeenLastCalledWith({
-        payload: { name: "Renamed" },
-        headers: { [WORKSPACE_ID_HEADER]: first },
-        reactivityKeys: ["workspaces"],
-      });
-      registry.set(shared(first), Atom.Reset);
-      expect(write).toHaveBeenLastCalledWith(Atom.Reset);
-      registry.set(shared(first), Atom.Interrupt);
-      expect(write).toHaveBeenLastCalledWith(Atom.Interrupt);
+      await Effect.runPromise(
+        // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes a function, not a thisArg.
+        Effect.forEach(workspaceIds, (workspaceId) =>
+          AtomRegistry.getResult(registry, mutation(workspaceId))
+        )
+      );
+
+      for (const [index, workspaceId] of workspaceIds.entries()) {
+        expect(call).toHaveBeenNthCalledWith(
+          index + 1,
+          "v1/activity/update",
+          { id, patch: { name: "Design" } },
+          { headers: { [WORKSPACE_ID_HEADER]: workspaceId } }
+        );
+      }
     } finally {
       registry.dispose();
     }

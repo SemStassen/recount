@@ -1,20 +1,34 @@
 import type { AppRpcs } from "@recount/protocol/rpc/v1";
-import { Exit, Schema } from "effect";
+import { Effect, Exit, Schema } from "effect";
 import type { Duration } from "effect";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { Headers } from "effect/http";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { flatMap } from "effect/reactivity/AsyncResult";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
+import { acknowledgedQuery } from "./acknowledged-query.ts";
+import type { Acknowledgement } from "./acknowledged-query.ts";
+import { revalidated } from "./revalidation.ts";
+
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
 
-type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
+export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
+  Rpc.ExtractTag<AppRpc, Tag>
+>;
 
-interface RpcOptions<Decoded> {
-  readonly schema: Schema.ConstraintDecoder<Decoded>;
-  readonly reactivityKeys?: ReadonlyArray<string>;
-}
+/** Everything an RPC can fail with, including transport and middleware errors. */
+export type RpcFailure<Tag extends Rpc.Tag<AppRpc>> =
+  ReturnType<typeof AppRpcClient.mutation<Tag>> extends Atom.AtomResultFn<
+    infer _Input,
+    infer _Success,
+    infer Failure
+  >
+    ? Failure
+    : never;
+
+type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
 
 /** Decodes and caches query results by their source atom. */
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
@@ -23,27 +37,28 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     schema,
     reactivityKeys,
     idleTTL,
-  }: RpcOptions<Decoded> & {
+  }: {
+    readonly schema: Schema.ConstraintDecoder<Decoded>;
+    readonly reactivityKeys?: ReadonlyArray<string>;
     readonly idleTTL?: Duration.Input | undefined;
   }
 ) => {
   type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
 
   const mapped = Atom.family((source: Source) => {
-    const decoded = source.pipe(
-      Atom.mapResult(Schema.decodeUnknownExit(schema)),
-      Atom.map(flattenDecoded)
+    const query = revalidated(
+      acknowledgedQuery(
+        source.pipe(
+          Atom.mapResult(Schema.decodeUnknownExit(schema)),
+          Atom.map(flattenDecoded)
+        )
+      )
     );
 
-    return idleTTL === undefined
-      ? decoded
-      : decoded.pipe(Atom.setIdleTTL(idleTTL));
+    return idleTTL === undefined ? query : Atom.setIdleTTL(query, idleTTL);
   });
 
-  return (
-    payload: Rpc.PayloadConstructor<Rpc.ExtractTag<AppRpc, Tag>>,
-    options: QueryOptions = {}
-  ) =>
+  return (payload: RpcPayload<Tag>, options: QueryOptions = {}) =>
     mapped(
       AppRpcClient.query(
         tag,
@@ -53,33 +68,60 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     );
 };
 
-/** Decodes successful mutation responses while preserving writes and controls. */
-export const rpcMutation = <Input extends object, Success, Failure, Decoded>(
-  mutation: Atom.AtomResultFn<Input, Success, Failure>,
-  { schema, reactivityKeys }: RpcOptions<Decoded>
-) => {
-  const decoded = mutation.pipe(
-    Atom.mapResult(Schema.decodeUnknownExit(schema)),
-    Atom.map(flattenDecoded)
-  );
-
-  if (reactivityKeys === undefined) {
-    return decoded;
+/**
+ * Runs an RPC and decodes its response, then applies its acknowledgements before invalidating
+ * `reactivityKeys`. Writes run concurrently, so a second save never interrupts the first.
+ */
+export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
+  tag: Tag,
+  {
+    schema,
+    reactivityKeys,
+    headers,
+    acknowledge,
+  }: {
+    readonly schema: Schema.ConstraintDecoder<Decoded>;
+    readonly reactivityKeys: ReadonlyArray<string>;
+    readonly headers?: Headers.Input | undefined;
+    readonly acknowledge?:
+      | ((response: {
+          readonly value: Decoded;
+          readonly payload: RpcPayload<Tag>;
+        }) => ReadonlyArray<Acknowledgement>)
+      | undefined;
   }
+): Atom.AtomResultFn<
+  RpcPayload<Tag>,
+  Decoded,
+  RpcFailure<Tag> | Schema.SchemaError
+> =>
+  AppRpcClient.runtime.fn<RpcPayload<Tag>>()(
+    (payload) =>
+      Effect.gen(function* () {
+        // SAFETY: the flat client calls the RPC that `tag` names with its payload and fails with
+        // that RPC's errors; its overloads only fail to resolve for a generic tag.
+        // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- See SAFETY above.
+        const call = (yield* AppRpcClient) as unknown as (
+          tag: Tag,
+          payload: RpcPayload<Tag>,
+          options: { readonly headers: Headers.Input | undefined }
+        ) => Effect.Effect<unknown, RpcFailure<Tag>>;
 
-  return Atom.writable(
-    (get) => get(decoded),
-    (ctx, input: Input | Atom.Reset | Atom.Interrupt) => {
-      if (input === Atom.Reset || input === Atom.Interrupt) {
-        ctx.set(decoded, input);
+        const response = yield* call(tag, payload, { headers });
+        const value = yield* Schema.decodeUnknownEffect(schema)(response);
 
-        return;
-      }
+        if (acknowledge !== undefined) {
+          const registry = yield* AtomRegistry.AtomRegistry;
 
-      ctx.set(decoded, { reactivityKeys, ...input });
-    }
+          for (const apply of acknowledge({ value, payload })) {
+            apply(registry);
+          }
+        }
+
+        return value;
+      }),
+    { reactivityKeys, concurrent: true }
   );
-};
 
 const flattenDecoded = <Success, Failure>(
   result: AsyncResult.AsyncResult<

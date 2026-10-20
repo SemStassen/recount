@@ -2,11 +2,14 @@ import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
-
-import { workspacesReactivityKeys } from "./reactivity-keys.ts";
+import {
+  workspaceReactivityKeys,
+  workspacesReactivityKeys,
+} from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
+
+const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
 
 const WorkspaceInvitationView = Schema.Struct({
   ...WorkspaceInvitation.fields,
@@ -17,17 +20,20 @@ export type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
 
 export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
   "v1/workspace-invitation/list-pending",
-  { schema: Schema.Array(WorkspaceInvitationView) }
+  {
+    schema: Schema.Array(WorkspaceInvitationView),
+    reactivityKeys: invitationsReactivityKeys,
+  }
 );
 
 export const inviteWorkspaceMemberMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/invite"),
-  { schema: WorkspaceInvitation }
+  "v1/workspace-invitation/invite",
+  { schema: WorkspaceInvitation, reactivityKeys: invitationsReactivityKeys }
 );
 
 export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/revoke"),
-  { schema: Schema.Void }
+  "v1/workspace-invitation/revoke",
+  { schema: Schema.Void, reactivityKeys: invitationsReactivityKeys }
 );
 
 export const getWorkspaceInvitationQuery = rpcQuery(
@@ -41,7 +47,7 @@ export const getWorkspaceInvitationQuery = rpcQuery(
 );
 
 export const acceptWorkspaceInvitationMutation = rpcMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/accept"),
+  "v1/workspace-invitation/accept",
   {
     schema: Schema.Struct({
       workspaceId: WorkspaceId,

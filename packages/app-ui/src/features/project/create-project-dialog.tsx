@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
+import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
@@ -18,6 +19,7 @@ import { Exit, Schema } from "effect";
 import { createProjectMutation } from "#atoms/projects.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 const workspaceRoute = getRouteApi(
@@ -33,6 +35,8 @@ export const createProjectDialogHandle = DialogCreateHandle();
 
 export function CreateProjectDialog() {
   const navigate = workspaceRoute.useNavigate();
+
+  const toastManager = useToastManager();
 
   const createProject = useWorkspaceAtomSet(createProjectMutation, {
     mode: "promiseExit",
@@ -55,9 +59,7 @@ export function CreateProjectDialog() {
         Schema.decodeEffect(createProjectSchema)(value)
       );
 
-      const exit = await createProject({
-        payload: input,
-      });
+      const exit = await createProject(input);
 
       Exit.match(exit, {
         onSuccess: (project) => {
@@ -69,8 +71,17 @@ export function CreateProjectDialog() {
             },
           });
         },
-        onFailure: () => {
-          console.error("Create project failure");
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't create project",
+            description: failureMessage(cause, {
+              "rpc/v1/ClientNotFoundError":
+                "The selected client no longer exists.",
+              "rpc/v1/ClientNotAssignableError":
+                "Archived clients can't be assigned to projects.",
+            }),
+          });
         },
       });
     },

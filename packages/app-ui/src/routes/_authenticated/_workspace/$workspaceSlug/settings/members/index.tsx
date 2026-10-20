@@ -2,14 +2,18 @@ import { Input } from "@recount/ui/input";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
 import { listPendingWorkspaceInvitationsQuery } from "#atoms/workspace-invitations.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { QueryResult } from "#components/query-result.tsx";
 import { InviteMemberDialog } from "#features/workspace-invitation/invite-member-dialog.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspaceAtomRefresh,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
+import { allResults } from "#lib/utils/all-results.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import { WorkspaceMembersTable } from "./-components/workspace-members-table.tsx";
@@ -23,13 +27,16 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const [search, setSearch] = useState("");
 
-  const members = useWorkspaceAtomValue(listWorkspaceMembersQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const directory = allResults({
+    members: useWorkspaceAtomValue(listWorkspaceMembersQuery),
+    invitations: useWorkspaceAtomValue(listPendingWorkspaceInvitationsQuery),
+  });
 
-  const invitations = useWorkspaceAtomValue(
+  const refreshMembers = useWorkspaceAtomRefresh(listWorkspaceMembersQuery);
+
+  const refreshInvitations = useWorkspaceAtomRefresh(
     listPendingWorkspaceInvitationsQuery
-  ).pipe(AsyncResult.getOrElse(() => []));
+  );
 
   return (
     <AppPage>
@@ -46,12 +53,24 @@ function RouteComponent() {
             />
             <InviteMemberDialog />
           </div>
-          <WorkspaceMembersTable
-            members={members}
-            invitations={invitations}
-            search={search}
-            onSearchChange={setSearch}
-          />
+          <QueryResult
+            result={directory}
+            onRetry={() => {
+              refreshMembers();
+              refreshInvitations();
+            }}
+            failureTitle="Couldn't load members"
+            failureMessages={{}}
+          >
+            {({ members, invitations }) => (
+              <WorkspaceMembersTable
+                members={members}
+                invitations={invitations}
+                search={search}
+                onSearchChange={setSearch}
+              />
+            )}
+          </QueryResult>
         </SettingsContent>
       </AppPageContent>
     </AppPage>
