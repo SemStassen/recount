@@ -1,4 +1,4 @@
-import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -9,6 +9,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { $appShell } from "#components/app-shell.stylex.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activity/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -108,8 +109,8 @@ const styles = stylex.create({
     flex: 1,
     display: "flex",
     flexDirection: "column",
-    marginBottom: $spacing[2],
-    marginRight: $spacing[2],
-    marginTop: $spacing[2],
+    marginBottom: $appShell.pageMargin,
+    marginRight: $appShell.pageMargin,
+    marginTop: $appShell.pageMargin,
   },
 });

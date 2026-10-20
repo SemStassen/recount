@@ -1,7 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
+import { motionStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
+  $controlHeight,
   $fontFamily,
   $fontSize,
   $fontWeight,
@@ -10,8 +12,8 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
-import { motion } from "motion/react";
 
+import { $appShell } from "#components/app-shell.stylex.ts";
 import { sidebarOpenAtom } from "#features/sidebar/sidebar-state.ts";
 import { SidebarToggle } from "#features/sidebar/sidebar-toggle.tsx";
 
@@ -105,11 +107,6 @@ const NAV_ITEM_GROUPS: Array<{
   },
 ];
 
-const SIDEBAR_WIDTH = 244;
-
-// Collapsed, the sidebar keeps the same gap as the page's right margin.
-const COLLAPSED_WIDTH = 8;
-
 export function Sidebar() {
   const isOpen = useAtomValue(sidebarOpenAtom);
 
@@ -118,11 +115,12 @@ export function Sidebar() {
       <div {...stylex.props(styles.toggle)}>
         <SidebarToggle />
       </div>
-      <motion.div
-        initial={false}
-        animate={{ width: isOpen ? SIDEBAR_WIDTH : COLLAPSED_WIDTH }}
-        transition={{ type: "spring", duration: 0.3, bounce: 0 }}
-        {...stylex.props(styles.shell)}
+      <div
+        {...stylex.props(
+          styles.shell,
+          !isOpen && styles.shellCollapsed,
+          motionStyles.reducedMotion
+        )}
       >
         <aside inert={!isOpen} {...stylex.props(styles.root)}>
           <div {...stylex.props(styles.header)}>
@@ -152,41 +150,47 @@ export function Sidebar() {
             <TimerControls />
           </div>
         </aside>
-      </motion.div>
+      </div>
     </>
   );
 }
 
 const styles = stylex.create({
-  // Pinned where the page header's start sits when the sidebar is closed:
-  // left is the page margin (8) + header inline padding (8), top centers a
-  // 28px control in the 40px header below the 8px page margin.
+  // Pinned where the page header's content starts when the sidebar is closed,
+  // vertically centered in the header.
   toggle: {
     position: "absolute",
-    left: 16,
-    top: 14,
+    left: `calc(${$appShell.pageMargin} + ${$appShell.headerPaddingInline})`,
+    top: `calc(${$appShell.pageMargin} + (${$appShell.headerHeight} - ${$controlHeight.sm}) / 2)`,
   },
   shell: {
     overflow: "hidden",
     display: "flex",
     flexShrink: 0,
+    transitionDuration: "300ms",
+    transitionProperty: "width",
+    transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+    width: $appShell.sidebarWidth,
+  },
+  // Collapsed, the sidebar leaves the same gutter as the page's other margins.
+  shellCollapsed: {
+    width: $appShell.pageMargin,
   },
   root: {
-    padding: $spacing[2],
+    padding: $appShell.pageMargin,
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
-    width: SIDEBAR_WIDTH,
+    width: $appShell.sidebarWidth,
   },
-  // Starts the title after the pinned toggle (16 + 28 + 8 gap, minus the
-  // sidebar's 8px padding) and matches the page header's 40px height.
+  // Starts the title after the pinned toggle.
   header: {
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
-    minHeight: $spacing[10],
-    paddingLeft: 44,
+    minHeight: $appShell.headerHeight,
+    paddingLeft: `calc(${$appShell.headerPaddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
   },
   headerTitle: {
     fontFamily: $fontFamily.monospace,
