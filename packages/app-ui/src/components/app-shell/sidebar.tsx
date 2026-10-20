@@ -88,7 +88,7 @@ const styles = stylex.create({
     flexDirection: "column",
     flexShrink: 0,
     paddingLeft: $appShell.margin,
-    width: $appShell.sidebarWidth,
+    width: 244,
   },
   header: {
     gap: $spacing[2],
