@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { focusStyles, motionStyles } from "../mixins.stylex.ts";
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $color,
   $controlHeight,
@@ -91,7 +91,6 @@ export function Input({
         inputVariantStyles[variant],
         inputSizeStyles[size],
         variant !== "ghost" && focusStyles.insetRing,
-        motionStyles.reducedMotion,
         xstyle
       )}
     />

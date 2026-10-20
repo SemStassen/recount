@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { focusStyles, motionStyles } from "../mixins.stylex.ts";
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -71,16 +71,9 @@ export function Switch({ xstyle, ...props }: SwitchProps) {
   return (
     <SwitchPrimitive.Root
       {...props}
-      {...stylex.props(
-        styles.root,
-        focusStyles.ring,
-        motionStyles.reducedMotion,
-        xstyle
-      )}
+      {...stylex.props(styles.root, focusStyles.ring, xstyle)}
     >
-      <SwitchPrimitive.Thumb
-        {...stylex.props(styles.thumb, motionStyles.reducedMotion)}
-      />
+      <SwitchPrimitive.Thumb {...stylex.props(styles.thumb)} />
     </SwitchPrimitive.Root>
   );
 }
