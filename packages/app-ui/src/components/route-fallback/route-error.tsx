@@ -1,7 +1,7 @@
 import { Button } from "@recount/ui/button";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
-import { AppEmptyState } from "./app-empty-state.tsx";
+import { AppEmptyState } from "../app-empty-state.tsx";
 import { RouteFallback } from "./route-fallback.tsx";
 
 export function RouteError({ error }: ErrorComponentProps) {
