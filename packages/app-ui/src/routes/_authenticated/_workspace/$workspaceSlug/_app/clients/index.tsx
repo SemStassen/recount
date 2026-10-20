@@ -20,7 +20,7 @@ import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { ClientsTable } from "./-components/clients-table.tsx";
 
 export const Route = createFileRoute(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/clients/"
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/"
 )({
   component: RouteComponent,
 });

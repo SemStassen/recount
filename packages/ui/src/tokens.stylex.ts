@@ -99,6 +99,11 @@ export const $controlHeight = stylex.defineConsts({
 
 export const $duration = stylex.defineConsts({
   fast: "120ms",
+  normal: "300ms",
+} as const);
+
+export const $easing = stylex.defineConsts({
+  standard: "cubic-bezier(0.2, 0, 0, 1)",
 } as const);
 
 export const $spacing = stylex.defineConsts({
