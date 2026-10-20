@@ -35,7 +35,7 @@ vp run @recount/desktop#native:build:dev # build/stage native tools for desktop 
 
 Use Bun for packages and `vp` for development and verification. Alchemy uses its native CLI through `vpx`; Drizzle and repository TypeScript scripts explicitly use Vite+-managed Bun. Vite+ manages its own Node.js tooling runtime separately from the selected package manager. Package manifests own their available commands. For desktop prerequisites and process lifetimes, see [Recount Desktop](../../apps/desktop/README.md).
 
-Run `vp run dev` after pulling new migrations. The root `.node-version` and `devEngines.packageManager` pin Node.js and Bun; after upgrading either, run `vp run ready`. GitHub Actions is currently disabled.
+Run `vp run dev` after pulling new migrations. The root `.node-version` and `devEngines.packageManager` pin Node.js and Bun; after upgrading either, run `vp run ready`. There is no CI; verification runs locally.
 
 ## Editor and compiler
 

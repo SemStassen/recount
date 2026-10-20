@@ -24,15 +24,11 @@ dist-ssr
 *.sln
 *.sw?
 
-# AI agent worktrees
-.claude/worktrees/
-!.vscode/
-!.vscode/settings.json
-!.vscode/extensions.json
-
 # Agents
 .agents
 .pi
+.claude/worktrees/
+.claude/settings.local.json
 
 # Desktop build output and Screenpipe sidecar (rebuilt from desktop-owned local source).
 apps/desktop/dist-electron/
@@ -45,9 +41,8 @@ apps/desktop/resources/work-classifier/
 .alchemy
 .tanstack
 
-# Local deployment settings (native dotenv).
+# Local environment settings (native dotenv).
 .env
-
 .env.development
 .env.production
 

@@ -11,7 +11,8 @@
   "type": "module",
   "scripts": {
     "lint:ast-grep": "ast-grep test && ast-grep scan --globs '!apps/desktop/native/screenpipe/**'",
-    "ready": "vp run docs:check && vp run lint:ast-grep && vp check && vp run --concurrency-limit 1 -r test && vp run -r build",
+    "check:static": "vp run docs:check && vp run lint:ast-grep && vp check",
+    "ready": "vp run check:static && vp run knip && vp run --concurrency-limit 1 -r test && vp run -r build",
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
     "dev": "vpx alchemy dev --stage local",
@@ -19,8 +20,7 @@
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
     "knip": "knip",
     "test": "vp test run deployment",
-    "deploy:check": "vp run docs:check && vp run lint:ast-grep && vp check",
-    "deploy:prod": "vp run deploy:check && vpx alchemy deploy --stage prod --profile default",
+    "deploy:prod": "vp run check:static && vpx alchemy deploy --stage prod --profile default",
     "deploy:plan": "vpx alchemy plan --stage prod --profile default",
     "ready:all": "vp run ready && vp run @recount/desktop#ready:native"
   },
@@ -28,7 +28,6 @@
     "@effect/platform-bun": "catalog:effect",
     "@effect/platform-node": "catalog:effect",
     "@effect/sql-pg": "catalog:effect",
-    "@effect/sql-pglite": "catalog:effect",
     "alchemy": "2.0.0-beta.83",
     "effect": "catalog:effect"
   },
@@ -82,7 +81,6 @@
       "effect": "4.0.4"
     },
     "react": {
-      "@stylexjs/babel-plugin": "^0.19.1",
       "@stylexjs/eslint-plugin": "^0.19.1",
       "@stylexjs/stylex": "^0.19.1",
       "@stylexjs/unplugin": "^0.19.1",

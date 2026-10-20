@@ -2,7 +2,37 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "tags": ["-lintignore"],
   "ignore": ["apps/desktop/native/screenpipe/**"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["vpx"],
+  "ignoreDependencies": [
+    "@effect/language-service",
+    "@fontsource-variable/geist",
+    "@fontsource-variable/geist-mono"
+  ],
+  "ignoreIssues": {
+    "tools/oxlint/anti-slop/**": ["exports", "types"]
+  },
   "workspaces": {
-    ".": {}
+    ".": {
+      "entry": ["alchemy.run.ts"]
+    },
+    "apps/api": {
+      "entry": ["src/worker.ts"]
+    },
+    "apps/desktop": {
+      "entry": ["src/main.ts", "vite.recorder.config.ts"]
+    },
+    "apps/notifications": {
+      "entry": ["src/worker.ts"]
+    },
+    "apps/web": {
+      "entry": ["worker.ts"]
+    },
+    "packages/db": {
+      "entry": ["drizzle-dev.config.ts"]
+    },
+    "tools/oxlint": {
+      "entry": ["anti-slop/index.ts", "anti-slop/effect/index.ts"]
+    }
   }
 }

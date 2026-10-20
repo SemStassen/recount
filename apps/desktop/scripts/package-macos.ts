@@ -71,11 +71,11 @@ const program = Effect.gen(function* () {
       })
     );
 
-  yield* run("vp", ["run", "stage-ffmpeg"]);
+  yield* run("vp", ["run", "native:stage:ffmpeg"]);
 
-  yield* run("vp", ["run", "build-screenpipe"]);
+  yield* run("vp", ["run", "native:build:screenpipe"]);
 
-  yield* run("vp", ["run", "build-work-classifier"]);
+  yield* run("vp", ["run", "native:build:classifier"]);
 
   // The packaged SPA has an HTTPS root, including when reloading a nested route.
   yield* run("vp", ["build", "--base", "/"]);
