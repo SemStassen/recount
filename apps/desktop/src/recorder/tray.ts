@@ -42,6 +42,10 @@ const captureStatusLabel = (status: RecordedActivityStatus) => {
     label = "Screen capture ready";
   }
 
+  if (status.captureState === "permissionRequired") {
+    label = "Screen recording permission required";
+  }
+
   if (!status.captureEnabled) {
     label = "Screen capture disabled";
   }
@@ -82,6 +86,7 @@ const createTrayMenu = (
       label: "Retry startup",
       enabled:
         status.captureState === "failed" ||
+        status.captureState === "permissionRequired" ||
         status.historyAvailability !== "available",
       click: () => {
         run(recorder.retryCapture);

@@ -47,6 +47,8 @@ interface CaptureIntentAndEligibilityState {
 
 interface CaptureLifetimeState {
   phase: "stopped" | "failed" | "starting" | "running";
+  /** Why capture last failed; only read while `phase` is "failed". */
+  failureReason: RecordingEngineFailure["reason"] | null;
   recoveryAttempts: number;
   pendingAccessMode: CaptureAccessMode;
   attemptFiber: Fiber.Fiber<never, RecordingEngineFailure> | undefined;
@@ -150,6 +152,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
         const captureLifetime: CaptureLifetimeState = {
           phase: "stopped",
+          failureReason: null,
           recoveryAttempts: 0,
           pendingAccessMode: "check",
           attemptFiber: undefined,
@@ -174,12 +177,33 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               ? "available"
               : "recordingEngineUnavailable";
 
+        const getCaptureState = (): RecordedActivityStatus["captureState"] => {
+          switch (captureLifetime.phase) {
+            case "running": {
+              return "ready";
+            }
+
+            // Denied access is the one failure the user can fix outside Recount.
+            case "failed": {
+              return captureLifetime.failureReason === "permissionDenied"
+                ? "permissionRequired"
+                : "failed";
+            }
+
+            case "stopped":
+            case "starting": {
+              return captureLifetime.phase;
+            }
+
+            default: {
+              return captureLifetime.phase satisfies never;
+            }
+          }
+        };
+
         const getStatusSnapshot = (): RecordedActivityStatus => ({
           captureEnabled: captureIntent.captureEnabled,
-          captureState:
-            captureLifetime.phase === "running"
-              ? "ready"
-              : captureLifetime.phase,
+          captureState: getCaptureState(),
           historyAvailability: getHistoryAvailability(),
         });
 
@@ -255,6 +279,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             }
 
             captureLifetime.phase = "failed";
+            captureLifetime.failureReason = failure.reason;
 
             if (
               !failure.retryable ||
@@ -454,6 +479,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                       !captureIntent.isShuttingDown
                     ) {
                       captureLifetime.phase = "failed";
+                      captureLifetime.failureReason = null;
                     }
 
                     return result;
