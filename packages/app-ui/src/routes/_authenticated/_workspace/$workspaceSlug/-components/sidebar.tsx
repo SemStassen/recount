@@ -10,7 +10,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 
 import { sidebarOpenAtom } from "#features/sidebar/sidebar-state.ts";
 import { SidebarToggle } from "#features/sidebar/sidebar-toggle.tsx";
@@ -107,58 +107,65 @@ const NAV_ITEM_GROUPS: Array<{
 
 const SIDEBAR_WIDTH = 244;
 
+// Collapsed, the sidebar keeps the same gap as the page's right margin.
+const COLLAPSED_WIDTH = 8;
+
 export function Sidebar() {
   const isOpen = useAtomValue(sidebarOpenAtom);
 
   return (
-    <AnimatePresence initial={false}>
-      {isOpen && (
-        <motion.div
-          key="sidebar"
-          initial={{ width: 0 }}
-          animate={{ width: SIDEBAR_WIDTH }}
-          exit={{ width: 0 }}
-          transition={{ type: "spring", duration: 0.3, bounce: 0 }}
-          {...stylex.props(styles.shell)}
-        >
-          <aside {...stylex.props(styles.root)}>
-            <div {...stylex.props(styles.header)}>
-              <div {...stylex.props(styles.headerBrand)}>
-                <div {...stylex.props(styles.headerTitle)}>Recount</div>
-                <div {...stylex.props(styles.headerVersion)}>v0.1</div>
-              </div>
-              <SidebarToggle />
-            </div>
-            <WorkspaceMenu />
-            <div {...stylex.props(styles.main)}>
-              <nav>
-                {NAV_ITEM_GROUPS.map((group) => (
-                  <SidebarGroup key={group.label} label={group.label}>
-                    {group.items.map(({ label, ...linkProps }) => (
-                      <SidebarMenuItem key={label}>
-                        <Button
-                          nativeButton={false}
-                          variant="ghost"
-                          xstyle={styles.menuItemLink}
-                          render={<Link {...linkProps}>{label}</Link>}
-                        />
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarGroup>
-                ))}
-              </nav>
-            </div>
-            <div {...stylex.props(styles.footer)}>
-              <TimerControls />
-            </div>
-          </aside>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <>
+      <div {...stylex.props(styles.toggle)}>
+        <SidebarToggle />
+      </div>
+      <motion.div
+        initial={false}
+        animate={{ width: isOpen ? SIDEBAR_WIDTH : COLLAPSED_WIDTH }}
+        transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+        {...stylex.props(styles.shell)}
+      >
+        <aside inert={!isOpen} {...stylex.props(styles.root)}>
+          <div {...stylex.props(styles.header)}>
+            <div {...stylex.props(styles.headerTitle)}>Recount</div>
+            <div {...stylex.props(styles.headerVersion)}>v0.1</div>
+          </div>
+          <WorkspaceMenu />
+          <div {...stylex.props(styles.main)}>
+            <nav>
+              {NAV_ITEM_GROUPS.map((group) => (
+                <SidebarGroup key={group.label} label={group.label}>
+                  {group.items.map(({ label, ...linkProps }) => (
+                    <SidebarMenuItem key={label}>
+                      <Button
+                        nativeButton={false}
+                        variant="ghost"
+                        xstyle={styles.menuItemLink}
+                        render={<Link {...linkProps}>{label}</Link>}
+                      />
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarGroup>
+              ))}
+            </nav>
+          </div>
+          <div {...stylex.props(styles.footer)}>
+            <TimerControls />
+          </div>
+        </aside>
+      </motion.div>
+    </>
   );
 }
 
 const styles = stylex.create({
+  // Pinned where the page header's start sits when the sidebar is closed:
+  // left is the page margin (8) + header inline padding (12), top centers a
+  // 28px control in the 48px header below the 8px page margin.
+  toggle: {
+    position: "absolute",
+    left: 20,
+    top: 18,
+  },
   shell: {
     overflow: "hidden",
     display: "flex",
@@ -172,15 +179,14 @@ const styles = stylex.create({
     flexShrink: 0,
     width: SIDEBAR_WIDTH,
   },
+  // Starts the title after the pinned toggle (20 + 28 + 8 gap, minus the
+  // sidebar's 8px padding) and matches the page header's 48px height.
   header: {
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
-  },
-  headerBrand: {
-    gap: $spacing[2],
-    alignItems: "baseline",
-    display: "flex",
+    minHeight: $spacing[12],
+    paddingLeft: 48,
   },
   headerTitle: {
     fontFamily: $fontFamily.monospace,
