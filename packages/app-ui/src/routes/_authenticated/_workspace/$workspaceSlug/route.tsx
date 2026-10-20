@@ -99,6 +99,7 @@ const styles = stylex.create({
   root: {
     flex: 1,
     display: "flex",
+    position: "relative",
     minHeight: 0,
   },
   main: {
