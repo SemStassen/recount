@@ -4,6 +4,7 @@ import type { Duration } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { flatMap } from "effect/reactivity/AsyncResult";
+import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -64,44 +65,42 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     );
 };
 
+interface MutationOptions<Decoded> {
+  readonly schema: Schema.ConstraintDecoder<Decoded>;
+  readonly reactivityKeys: ReadonlyArray<string>;
+  readonly headers?: Headers.Input | undefined;
+}
+
 /**
  * Runs an RPC, decodes its response, and invalidates `reactivityKeys`. Writes run concurrently,
  * so a second save never interrupts the first.
  */
-export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
+export function rpcMutation<Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
-  {
-    schema,
-    reactivityKeys,
-    headers,
-  }: {
-    readonly schema: Schema.ConstraintDecoder<Decoded>;
-    readonly reactivityKeys: ReadonlyArray<string>;
-    readonly headers?: Headers.Input | undefined;
-  }
+  options: MutationOptions<Decoded>
 ): Atom.AtomResultFn<
   RpcPayload<Tag>,
   Decoded,
   RpcFailure<Tag> | Schema.SchemaError
-> =>
-  AppRpcClient.runtime.fn<RpcPayload<Tag>>()(
+>;
+
+// For a generic tag the client's failure resolves to every RPC's errors; the signature above
+// narrows it to the failures of the RPC that `tag` names.
+export function rpcMutation<Tag extends Rpc.Tag<AppRpc>, Decoded>(
+  tag: Tag,
+  { schema, reactivityKeys, headers }: MutationOptions<Decoded>
+) {
+  return AppRpcClient.runtime.fn<RpcPayload<Tag>>()(
     (payload) =>
       Effect.gen(function* () {
-        // SAFETY: the flat client calls the RPC that `tag` names with its payload and fails with
-        // that RPC's errors; its overloads only fail to resolve for a generic tag.
-        // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- See SAFETY above.
-        const call = (yield* AppRpcClient) as unknown as (
-          tag: Tag,
-          payload: RpcPayload<Tag>,
-          options: { readonly headers: Headers.Input | undefined }
-        ) => Effect.Effect<unknown, RpcFailure<Tag>>;
+        const client = yield* AppRpcClient;
+        const response = yield* client(tag, payload);
 
-        const response = yield* call(tag, payload, { headers });
-
-        return yield* Schema.decodeUnknownEffect(schema)(response);
-      }),
+        return yield* Schema.decodeEffect(schema)(response);
+      }).pipe(RpcClient.withHeaders(headers ?? {})),
     { reactivityKeys, concurrent: true }
   );
+}
 
 const flattenDecoded = <Success, Failure>(
   result: AsyncResult.AsyncResult<
