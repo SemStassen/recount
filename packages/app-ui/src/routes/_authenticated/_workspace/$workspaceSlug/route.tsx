@@ -90,7 +90,10 @@ function RouteComponent() {
   return (
     /* Force rerenders when workspace changes */
     <Fragment key={workspace.id}>
-      <AppShell sidebar={isSettings ? <SettingsSidebar /> : <AppSidebar />}>
+      <AppShell
+        sidebar={isSettings ? <SettingsSidebar /> : <AppSidebar />}
+        isCollapsible={!isSettings}
+      >
         <Outlet />
       </AppShell>
       <CreateProjectDialog />
