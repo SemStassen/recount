@@ -15,18 +15,13 @@ import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 interface TimeEntryPanelProps {
-  readonly form: TimeEntryEditor["form"];
-  readonly selection: TimeEntryEditor["selection"];
-  readonly onClose: () => void;
-  readonly onDelete: () => Promise<void>;
+  readonly editor: TimeEntryEditor;
 }
 
-export function TimeEntryPanel({
-  form,
-  selection,
-  onClose,
-  onDelete,
-}: TimeEntryPanelProps) {
+/** The open draft's fields. The panel is the only editor caller that edits the form directly. */
+export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
+  const { form, selection } = editor;
+
   if (!selection) {
     return null;
   }
@@ -50,14 +45,14 @@ export function TimeEntryPanel({
             }
           />
           <MenuContent>
-            <MenuItem onClick={onClose}>
+            <MenuItem onClick={editor.handleClose}>
               <Icons.Close />
               Close
             </MenuItem>
             {selection.entry && (
               <MenuItem
                 onClick={() => {
-                  void onDelete();
+                  void editor.handleDelete();
                 }}
               >
                 <Icons.Delete /> Delete
@@ -69,7 +64,7 @@ export function TimeEntryPanel({
       <Form
         onSubmit={(event) => {
           event.preventDefault();
-          void form.handleSubmit();
+          void editor.handleSave();
         }}
       >
         <form.Subscribe selector={(state) => state.values.startedAt}>

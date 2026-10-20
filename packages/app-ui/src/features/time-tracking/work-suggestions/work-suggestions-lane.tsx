@@ -68,8 +68,8 @@ export function WorkSuggestionsLane({
               disabled={isPending}
               onClick={() => {
                 onCreate(day.zone, {
-                  startedAt: entry.suggestion.start,
-                  stoppedAt: entry.suggestion.end,
+                  startedAt: entry.startedAt,
+                  stoppedAt: entry.stoppedAt,
                   projectId: entry.suggestion.projectId,
                   activityId: entry.suggestion.activityId,
                 });

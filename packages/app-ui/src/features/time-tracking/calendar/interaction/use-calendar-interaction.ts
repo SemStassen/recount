@@ -76,12 +76,7 @@ export function useCalendarInteraction({
 
   function commit(next: CalendarGestureCommit) {
     if (next.kind === "create") {
-      editor.handleCreateFrom(focusedDay.zone, {
-        startedAt: next.interval.startedAt.epochMilliseconds,
-        stoppedAt: next.interval.stoppedAt.epochMilliseconds,
-        projectId: null,
-        activityId: null,
-      });
+      editor.handleCreateFrom(focusedDay.zone, next.interval);
     } else {
       editor.handleEdit(next.entry, focusedDay.zone, next.interval);
     }
