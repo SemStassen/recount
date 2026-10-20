@@ -1,5 +1,6 @@
-import { $duration } from "@recount/ui/tokens.stylex";
 import type { Transition } from "motion/react";
+
+import { $duration } from "./tokens.stylex.ts";
 
 /** Converts a CSS duration token such as `300ms` into the seconds `motion` expects. */
 function toSeconds(duration: `${number}ms`) {

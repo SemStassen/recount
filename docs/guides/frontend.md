@@ -26,7 +26,7 @@ The Workspace root preloads Projects, Clients, and Activities in parallel before
 
 Those three catalogs have a 30-second idle TTL to bridge the preload-to-layout handoff. This is unused-cache retention, not polling: mounted subscriptions keep the queries alive, and invalidation still refreshes them normally.
 
-Examples: [project list](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/projects/index.tsx) subscribes in its component; [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/projects/$projectId/index.tsx) checks existence in its loader and subscribes in its component. Suspense consumers need suitable loading/error boundaries. Avoid maintaining a separate immutable loader snapshot as the only source for a changing list.
+Examples: [project list](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/index.tsx) subscribes in its component; [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx) checks existence in its loader and subscribes in its component. Suspense consumers need suitable loading/error boundaries. Avoid maintaining a separate immutable loader snapshot as the only source for a changing list.
 
 ## Composition and styling
 
