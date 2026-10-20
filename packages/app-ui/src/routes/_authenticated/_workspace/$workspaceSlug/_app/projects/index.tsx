@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Array } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
+import { listProjectsQuery } from "#atoms/projects.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageHeaderEnd,
@@ -14,23 +14,23 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { createActivityDialogHandle } from "#features/activity/create-activity-dialog.tsx";
+import { createProjectDialogHandle } from "#features/project/create-project-dialog.tsx";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
-import { ActivitiesTable } from "./-components/activities-table.tsx";
+import { ProjectsTable } from "./-components/projects-table.tsx";
 
 export const Route = createFileRoute(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/activities/"
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/"
 )({
   component: RouteComponent,
 });
 
-const handleOpenCreateActivityDialog = () => {
-  createActivityDialogHandle.open(null);
+const handleOpenCreateProjectDialog = () => {
+  createProjectDialogHandle.open(null);
 };
 
 function RouteComponent() {
-  const activities = useWorkspaceAtomValue(listActivitiesQuery).pipe(
+  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
     AsyncResult.getOrElse(() => [])
   );
 
@@ -39,24 +39,24 @@ function RouteComponent() {
       <AppPageHeader>
         <AppPageHeaderStart>
           <AppPageBreadcrumbs>
-            <span aria-current="page">Activities</span>
+            <span aria-current="page">Projects</span>
           </AppPageBreadcrumbs>
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button onClick={handleOpenCreateActivityDialog}>
+          <Button onClick={handleOpenCreateProjectDialog}>
             <Icons.Plus />
-            New activity
+            New project
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
-          {Array.isReadonlyArrayNonEmpty(activities) ? (
-            <ActivitiesTable activities={activities} />
+          {Array.isReadonlyArrayNonEmpty(projects) ? (
+            <ProjectsTable projects={projects} />
           ) : (
             <AppEmptyState
-              title="No activities yet"
-              description="Create activities such as Design, Development, or Project Management."
+              title="No projects yet"
+              description="Create a project to organize tracked time."
             />
           )}
         </div>

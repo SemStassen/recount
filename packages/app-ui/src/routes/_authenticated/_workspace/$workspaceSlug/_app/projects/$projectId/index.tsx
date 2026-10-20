@@ -42,7 +42,7 @@ const updateProjectSchema = Schema.Struct({
 });
 
 export const Route = createFileRoute(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/projects/$projectId/"
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 )({
   params: {
     parse: (params) =>

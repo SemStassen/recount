@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { focusStyles, motionStyles } from "../mixins.stylex.ts";
+import { focusStyles } from "../mixins.stylex.ts";
 import { $color } from "../tokens.stylex.ts";
 import {
   InputPrimitive,
@@ -65,8 +65,7 @@ export function InputGroup({
         inputStyles.base,
         inputVariantStyles[variant],
         variant !== "ghost" && focusStyles.withinRing,
-        inputSizeStyles[size],
-        motionStyles.reducedMotion
+        inputSizeStyles[size]
       )}
     />
   );
