@@ -92,9 +92,9 @@ Prefer tests of observable behavior through real local implementations over repe
 - `vp run @recount/desktop#dev:application` starts only the renderer dev server.
 - `vp run @recount/desktop#dev:recorder` builds and starts only the recorder.
 - `vp run @recount/desktop#start:recorder` starts an already built recorder with `electron . --recorder`.
-- `vp run @recount/desktop#build-screenpipe:dev` stages the faster incremental development recording engine.
-- `vp run @recount/desktop#build-screenpipe` builds the full release of the local fork in `apps/desktop/native/screenpipe/` with persistent Cargo artifacts; see the [build guide](scripts/screenpipe/README.md).
-- `vp run @recount/desktop#build-work-classifier` builds the optional Apple Work Classifier at `resources/work-classifier/recount-work-classifier`. This is an explicit development prerequisite requiring Xcode with the macOS 26 SDK; ordinary desktop builds do not compile or provision it. Recount still works without it.
+- `vp run @recount/desktop#native:build:screenpipe:dev` stages the faster incremental development recording engine.
+- `vp run @recount/desktop#native:build:screenpipe` builds the full release of the local fork in `apps/desktop/native/screenpipe/` with persistent Cargo artifacts; see the [build guide](scripts/screenpipe/README.md).
+- `vp run @recount/desktop#native:build:classifier` builds the optional Apple Work Classifier at `resources/work-classifier/recount-work-classifier`. This is an explicit development prerequisite requiring Xcode with the macOS 26 SDK; ordinary desktop builds do not compile or provision it. Recount still works without it.
 - `vp run @recount/desktop#build` builds the renderer in `dist/renderer`, application main process and preload in `dist/electron`, and recorder in `dist/recorder`. The individual build commands are `build:application` and `build:recorder`.
 - `vp run @recount/desktop#test` runs both runtimes' tests; actual capture requires explicit `RUN_SCREENPIPE_SMOKE=1` opt-in.
 
