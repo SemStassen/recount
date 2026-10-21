@@ -1,49 +1,50 @@
 import type { AppRpcs } from "@recount/protocol/rpc/v1";
 import { Exit, Schema } from "effect";
 import type { Duration } from "effect";
+import type { Headers } from "effect/http";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { flatMap } from "effect/reactivity/AsyncResult";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
+import { revalidated } from "./revalidation.ts";
+
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
+
+export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
+  Rpc.ExtractTag<AppRpc, Tag>
+>;
 
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
 
-interface RpcOptions<Decoded> {
-  readonly schema: Schema.ConstraintDecoder<Decoded>;
-  readonly reactivityKeys?: ReadonlyArray<string>;
-}
-
-/** Decodes and caches query results by their source atom. */
+/** Decodes wire values into domain values, then caches and revalidates by source atom. */
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
   {
     schema,
     reactivityKeys,
     idleTTL,
-  }: RpcOptions<Decoded> & {
+  }: {
+    readonly schema: Schema.ConstraintDecoder<Decoded>;
+    readonly reactivityKeys?: ReadonlyArray<string>;
     readonly idleTTL?: Duration.Input | undefined;
   }
 ) => {
   type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
 
   const mapped = Atom.family((source: Source) => {
-    const decoded = source.pipe(
-      Atom.mapResult(Schema.decodeUnknownExit(schema)),
-      Atom.map(flattenDecoded)
+    const query = revalidated(
+      source.pipe(
+        Atom.mapResult(Schema.decodeUnknownExit(schema)),
+        Atom.map(flattenDecoded)
+      )
     );
 
-    return idleTTL === undefined
-      ? decoded
-      : decoded.pipe(Atom.setIdleTTL(idleTTL));
+    return idleTTL === undefined ? query : Atom.setIdleTTL(query, idleTTL);
   });
 
-  return (
-    payload: Rpc.PayloadConstructor<Rpc.ExtractTag<AppRpc, Tag>>,
-    options: QueryOptions = {}
-  ) =>
+  return (payload: RpcPayload<Tag>, options: QueryOptions = {}) =>
     mapped(
       AppRpcClient.query(
         tag,
@@ -53,30 +54,50 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     );
 };
 
-/** Decodes successful mutation responses while preserving writes and controls. */
-export const rpcMutation = <Input extends object, Success, Failure, Decoded>(
-  mutation: Atom.AtomResultFn<Input, Success, Failure>,
-  { schema, reactivityKeys }: RpcOptions<Decoded>
-) => {
+/** What one `AppRpcClient.mutation` call takes. */
+interface MutationInput<Payload> {
+  readonly payload: Payload;
+  readonly reactivityKeys?: ReadonlyArray<string> | undefined;
+  readonly headers?: Headers.Input | undefined;
+}
+
+/**
+ * Decodes a mutation's wire response into a domain value and binds its invalidation keys and
+ * headers, so callers pass only the payload.
+ */
+export const rpcMutation = <Payload, Success, Failure, Decoded>(
+  mutation: Atom.AtomResultFn<MutationInput<Payload>, Success, Failure>,
+  {
+    schema,
+    reactivityKeys,
+    headers,
+  }: {
+    readonly schema: Schema.ConstraintDecoder<Decoded>;
+    readonly reactivityKeys: ReadonlyArray<string>;
+    readonly headers?: Headers.Input | undefined;
+  }
+): Atom.AtomResultFn<Payload, Decoded, Failure | Schema.SchemaError> => {
   const decoded = mutation.pipe(
     Atom.mapResult(Schema.decodeUnknownExit(schema)),
     Atom.map(flattenDecoded)
   );
 
-  if (reactivityKeys === undefined) {
-    return decoded;
-  }
-
   return Atom.writable(
     (get) => get(decoded),
-    (ctx, input: Input | Atom.Reset | Atom.Interrupt) => {
-      if (input === Atom.Reset || input === Atom.Interrupt) {
-        ctx.set(decoded, input);
+    (ctx, input: Payload | Atom.Reset | Atom.Interrupt) => {
+      if (input === Atom.Reset) {
+        ctx.set(mutation, Atom.Reset);
 
         return;
       }
 
-      ctx.set(decoded, { reactivityKeys, ...input });
+      if (input === Atom.Interrupt) {
+        ctx.set(mutation, Atom.Interrupt);
+
+        return;
+      }
+
+      ctx.set(mutation, { payload: input, reactivityKeys, headers });
     }
   );
 };

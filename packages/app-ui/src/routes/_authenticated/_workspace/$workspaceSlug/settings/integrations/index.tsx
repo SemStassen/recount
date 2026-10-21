@@ -3,10 +3,10 @@ import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
+import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
 import {
   createIntegrationMutation,
@@ -15,12 +15,14 @@ import {
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { QueryResult } from "#components/query-result.tsx";
 import { deleteIntegrationDialogHandle } from "#features/integration/delete-integration-dialog.tsx";
 import { ImportProjectsButton } from "#features/integration/import-projects-button.tsx";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
@@ -41,6 +43,8 @@ const CreateLinearIntegrationSchema = Schema.Struct({
 });
 
 function CreateLinearIntegrationForm() {
+  const toastManager = useToastManager();
+
   const createIntegration = useWorkspaceAtomSet(createIntegrationMutation, {
     mode: "promiseExit",
   });
@@ -62,20 +66,22 @@ function CreateLinearIntegrationForm() {
       );
 
       const exit = await createIntegration({
-        payload: {
-          provider: "linear",
-          credentials: {
-            apiKey: input.apiKey,
-          },
+        provider: "linear",
+        credentials: {
+          apiKey: input.apiKey,
         },
       });
 
       Exit.match(exit, {
         onSuccess: () => {
-          console.log("Create integration success");
+          toastManager.add({ type: "success", title: "Linear connected" });
         },
-        onFailure: () => {
-          console.error("Create integration failure");
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't connect Linear",
+            description: failureMessage(cause, {}),
+          });
         },
       });
     },
@@ -109,9 +115,7 @@ const handleOpenDeleteIntegrationDialog = (id: IntegrationId) => {
 };
 
 function RouteComponent() {
-  const integrations = useWorkspaceAtomValue(listIntegrationsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const integrations = useWorkspaceAtomValue(listIntegrationsQuery);
 
   return (
     <AppPage>
@@ -128,37 +132,46 @@ function RouteComponent() {
             </SettingsGroup>
           </SettingsSection>
           <SettingsSection title="Connected integrations">
-            {integrations.length === 0 ? (
-              <AppEmptyState
-                title="No integrations connected"
-                description="Connect Linear above to import projects."
-              />
-            ) : (
-              <>
-                {integrations.map((integration) => (
-                  <SettingsGroup key={integration.id}>
-                    <SettingsGroupRow
-                      label={
-                        integration.provider === "linear"
-                          ? "Linear"
-                          : integration.provider
-                      }
-                      description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
-                    >
-                      <ImportProjectsButton integrationId={integration.id} />
-                      <Button
-                        aria-label={`Disconnect ${integration.provider}`}
-                        onClick={() => {
-                          handleOpenDeleteIntegrationDialog(integration.id);
-                        }}
-                      >
-                        <Icons.Close />
-                      </Button>
-                    </SettingsGroupRow>
-                  </SettingsGroup>
-                ))}
-              </>
-            )}
+            <QueryResult
+              result={integrations}
+              failureTitle="Couldn't load integrations"
+            >
+              {(loaded) =>
+                loaded.length === 0 ? (
+                  <AppEmptyState
+                    title="No integrations connected"
+                    description="Connect Linear above to import projects."
+                  />
+                ) : (
+                  <>
+                    {loaded.map((integration) => (
+                      <SettingsGroup key={integration.id}>
+                        <SettingsGroupRow
+                          label={
+                            integration.provider === "linear"
+                              ? "Linear"
+                              : integration.provider
+                          }
+                          description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
+                        >
+                          <ImportProjectsButton
+                            integrationId={integration.id}
+                          />
+                          <Button
+                            aria-label={`Disconnect ${integration.provider}`}
+                            onClick={() => {
+                              handleOpenDeleteIntegrationDialog(integration.id);
+                            }}
+                          >
+                            <Icons.Close />
+                          </Button>
+                        </SettingsGroupRow>
+                      </SettingsGroup>
+                    ))}
+                  </>
+                )
+              }
+            </QueryResult>
           </SettingsSection>
         </SettingsContent>
       </AppPageContent>

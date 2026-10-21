@@ -2,12 +2,9 @@ import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
-import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -53,11 +50,6 @@ export function useTimeEntryEditor() {
   );
 
   const writes = useTimeEntryWrites();
-
-  // The New time entry default fills the gap after the day's last entry.
-  const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
 
   function handleClose() {
     setSelection(null);
@@ -116,7 +108,10 @@ export function useTimeEntryEditor() {
   }
 
   /** Opens a new entry on `day`, filling the gap after its last recorded entry. */
-  function handleCreate(day: DateTime.Zoned) {
+  function handleCreate(
+    day: DateTime.Zoned,
+    timeEntries: ReadonlyArray<TimeEntryInterval>
+  ) {
     handleCreateFrom(
       day.zone,
       getNewTimeEntryInterval(day, DateTime.nowUnsafe(), timeEntries)

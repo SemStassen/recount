@@ -17,6 +17,7 @@ export default WebWorker.make(
       ...(stack.stage === "prod" && { name: "recount-web-app-prod" }),
       isExternal: true,
       vite: { rootDir: "apps/web" },
+      dev: { port: 1337, strictPort: true },
       domain: stack.stage === "prod" ? { name: productionWebDomain } : null,
       workersDev: isLocalDev
         ? true
