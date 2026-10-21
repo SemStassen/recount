@@ -6,16 +6,26 @@ Production releases are manual; coordinate with other maintainers so deployments
 
 ## Deployment credentials
 
-Local development needs no cloud credentials; follow [development setup](development.md). For remote deployment, connect Cloudflare and PlanetScale in Alchemy's native profile editor. Production deploys use a `prod` profile; previews use `default`:
+Local development needs no cloud credentials; follow [development setup](development.md). Remote deployment uses three Alchemy profiles, each connected in Alchemy's native profile editor:
+
+| Profile | Used by | Providers |
+| --- | --- | --- |
+| `prod` | `deploy:prod`, `deploy:plan` | Cloudflare (OAuth), PlanetScale (OAuth) |
+| `default` | `deploy:preview`, `destroy:preview` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
+| `admin` | `deploy:github` | Cloudflare (API token), GitHub (GitHub CLI) |
 
 ```sh
 cp .env.production.example .env.production
 vpx alchemy profile create prod
 vpx alchemy profile edit --profile prod
 vpx alchemy profile edit --profile default
+vpx alchemy profile create admin
+vpx alchemy profile edit --profile admin
 ```
 
-Use OAuth for both Cloudflare and PlanetScale, choosing the organization that owns the `recount` database. The selected Cloudflare account must have an active `recount.dev` zone and Workers subdomain. Exported provider credentials can override profiles, so leave them unset for normal manual deployment.
+Choose **All Scopes** for Cloudflare OAuth; the basic scopes omit Email Sending and Access. For PlanetScale, choose the organization that owns the `recount` database. `default` needs GitHub because a local run on a workflow-created preview deletes its pull request comment; run `gh auth login` before choosing the GitHub CLI method. `admin` mints the CI token, which Cloudflare OAuth cannot do, so connect Cloudflare with **API Token or API Key**: an account API token named `alchemy-admin` with all permissions on the Recount account and its zones, or the Global API Key. Treat it like a root credential and use it only for `deploy:github`.
+
+The selected Cloudflare account must have an active `recount.dev` zone and Workers subdomain. Exported provider credentials can override profiles, so leave them unset for normal manual deployment.
 
 Production and preview domains are derived from the `recount.dev` zone in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production` holds public analytics settings and the preview CI token values; previews read the committed `.env.preview`, which keeps analytics off; analytics stays disabled without a PostHog project key. Alchemy supplies the web app's API URL. Shell values override dotenv values. Review conflicting DNS before attaching custom domains.
 
@@ -89,7 +99,12 @@ GitHub Actions needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PLANETSCA
 vp run deploy:github
 ```
 
-It uses the `admin` profile (Cloudflare and GitHub) and reads the `CI_PLANETSCALE_*` values from `.env.production`. Create that service token in the PlanetScale dashboard first, with access to the `recount` database.
+It uses the `admin` profile and reads the `CI_PLANETSCALE_*` values from `.env.production`. Before the first run:
+
+1. Enable Zero Trust once in the Cloudflare dashboard with the team name `recount` (Free plan). Its API refuses Access calls until then, so Alchemy cannot do this step.
+2. Create a PlanetScale service token named `recount-github-previews` with these accesses on the `recount` database: `read_database`, `read_branch`, `connect_production_branch` (create preview roles on the production branch), and `delete_production_branch_password` (drop them on destroy). Alchemy has no resource for PlanetScale service tokens.
+
+Repository Actions only need to run the preview workflow; there is no other CI.
 
 ## Email sending
 
