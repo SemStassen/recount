@@ -35,7 +35,6 @@ vi.mock("#components/app-form.tsx", async () => {
 });
 
 vi.mock("#atoms/time-tracking.ts", () => ({
-  listTimeEntriesQuery: "list",
   createTimeEntryMutation: "create",
   updateTimeEntryMutation: "update",
   deleteTimeEntryMutation: "delete",
@@ -49,34 +48,29 @@ type EditableFields = Pick<
 const mutations = vi.hoisted(() => ({
   create:
     vi.fn<
-      (input: {
-        payload: EditableFields;
-      }) => Promise<Exit.Exit<CompletedTimeEntry, string>>
+      (
+        payload: EditableFields
+      ) => Promise<Exit.Exit<CompletedTimeEntry, string>>
     >(),
   update:
     vi.fn<
-      (input: {
-        payload: { id: TimeEntryId; patch: Partial<EditableFields> };
+      (payload: {
+        id: TimeEntryId;
+        patch: Partial<EditableFields>;
       }) => Promise<Exit.Exit<CompletedTimeEntry, string>>
     >(),
   delete:
+    vi.fn<(payload: { id: TimeEntryId }) => Promise<Exit.Exit<null, string>>>(),
+  toast:
     vi.fn<
-      (input: {
-        payload: { id: TimeEntryId };
-      }) => Promise<Exit.Exit<null, string>>
+      (input: { type: "error"; title: string; description: string }) => void
     >(),
-  toast: vi.fn<(input: { type: "error"; title: string }) => void>(),
 }));
 
-vi.mock("#hooks/workspace-atoms.ts", async () => {
-  const { AsyncResult } = await import("effect/reactivity");
-
-  return {
-    useWorkspaceAtomValue: () => AsyncResult.success([]),
-    useWorkspaceAtomSet: (name: "create" | "update" | "delete") =>
-      mutations[name],
-  };
-});
+vi.mock("#hooks/workspace-atoms.ts", () => ({
+  useWorkspaceAtomSet: (name: "create" | "update" | "delete") =>
+    mutations[name],
+}));
 
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
@@ -300,10 +294,8 @@ describe("form-owned calendar editing", () => {
       await c.editor.handleSave();
     });
     expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
-      payload: {
-        id: entry.id,
-        patch: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
-      },
+      id: entry.id,
+      patch: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
     });
     expect(c.editor.selection).toBeNull();
   });
@@ -433,6 +425,7 @@ describe("form-owned calendar editing", () => {
     expect(mutations.toast).toHaveBeenCalledExactlyOnceWith({
       type: "error",
       title: "Couldn't save time entry",
+      description: "Something went wrong. Try again.",
     });
   });
 
@@ -451,11 +444,9 @@ describe("form-owned calendar editing", () => {
       await c.editor.handleSave();
     });
     expect(mutations.create).toHaveBeenCalledExactlyOnceWith({
-      payload: {
-        ...interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
-        projectId: null,
-        activityId: null,
-      },
+      ...interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
+      projectId: null,
+      activityId: null,
     });
     expect(c.draft).toBeNull();
   });
@@ -525,7 +516,7 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointermove", 120);
     c.pointer("pointerup", 120);
     act(() => {
-      c.editor.handleCreate(day);
+      c.editor.handleCreate(day, []);
     });
     await act(async () => {
       await c.editor.handleDelete();

@@ -1,5 +1,3 @@
-// React Scan must be imported before React and its renderers.
-import "react-scan";
 import { $color, darkTheme } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -12,6 +10,13 @@ import { Suspense, lazy } from "react";
 
 import { PostHogProvider } from "#lib/integrations/posthog.tsx";
 import type { authClient } from "#runtime/auth-client.ts";
+
+// React Scan hooks into React on import, so it loads before the app renders.
+// oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate React Scan.
+if (import.meta.env.DEV) {
+  // ast-grep-ignore: no-dynamic-import -- Keep React Scan out of production bundles.
+  await import("react-scan");
+}
 
 // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate development tools.
 const DeveloperTools = import.meta.env.DEV

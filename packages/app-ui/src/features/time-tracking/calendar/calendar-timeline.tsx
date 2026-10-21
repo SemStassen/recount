@@ -1,9 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import * as stylex from "@stylexjs/stylex";
-import { AsyncResult } from "effect/reactivity";
 
-import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
@@ -23,16 +21,15 @@ import { getCalendarLanes } from "./layout/calendar-lanes.ts";
 
 interface CalendarTimelineProps {
   readonly editor: CalendarEditor;
+  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }
 
 /** Owns lane order, matching headers and bodies, and their shared grid tracks. */
-export function CalendarTimeline({ editor }: CalendarTimelineProps) {
+export function CalendarTimeline({
+  editor,
+  timeEntries,
+}: CalendarTimelineProps) {
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
-
-  // A failed or pending list renders an empty calendar instead of suspending the page.
-  const timeEntries = useWorkspaceAtomValue(listTimeEntriesQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
 
   const interaction = useCalendarInteraction({ timeEntries, editor });
 

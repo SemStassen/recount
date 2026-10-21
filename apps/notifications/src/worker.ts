@@ -27,6 +27,7 @@ export default NotificationsWorker.make(
       ...(stack.stage === "prod" && { name: "recount-notifications-prod" }),
       workersDev: { enabled: false, previewsEnabled: false },
       compatibility: { date: "2026-10-09" },
+      dev: { port: 1338, strictPort: true },
       env: {
         NOTIFICATION_EMAIL_SENDER: notificationSenderAddress,
         WEB_APP_ORIGIN: Effect.gen(function* () {

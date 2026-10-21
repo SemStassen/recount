@@ -7,6 +7,7 @@ import { Exit } from "effect";
 import { revokeWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 
 export function WorkspaceInvitationMenu({
   invitation,
@@ -23,7 +24,7 @@ export function WorkspaceInvitationMenu({
   );
 
   const handleRevoke = async () => {
-    const exit = await revokeInvitation({ payload: { id: invitation.id } });
+    const exit = await revokeInvitation({ id: invitation.id });
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -33,11 +34,16 @@ export function WorkspaceInvitationMenu({
           description: `The invitation for ${invitation.email} has been revoked.`,
         });
       },
-      onFailure: () => {
+      onFailure: (cause) => {
         toastManager.add({
           type: "error",
           title: "Couldn't revoke invitation",
-          description: "Please try again.",
+          description: failureMessage(cause, {
+            "rpc/v1/WorkspaceInvitationNotFoundError":
+              "This invitation no longer exists.",
+            "rpc/v1/WorkspaceInvitationNotPendingError":
+              "This invitation was already accepted or revoked.",
+          }),
         });
       },
     });

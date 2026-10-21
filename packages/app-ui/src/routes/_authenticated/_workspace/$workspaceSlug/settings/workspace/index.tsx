@@ -17,6 +17,7 @@ import { updateWorkspaceMutation } from "#atoms/workspaces.ts";
 import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -65,11 +66,7 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
-      const payload = changedValues(workspace, input);
-
-      const exit = await updateWorkspace({
-        payload,
-      });
+      const exit = await updateWorkspace(changedValues(workspace, input));
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -80,10 +77,14 @@ function RouteComponent() {
             title: "Workspace updated",
           });
         },
-        onFailure: () => {
+        onFailure: (cause) => {
           toastManager.add({
             type: "error",
             title: "Couldn't update workspace",
+            description: failureMessage(cause, {
+              "rpc/v1/WorkspaceNotFoundError":
+                "This workspace no longer exists.",
+            }),
           });
         },
       });
