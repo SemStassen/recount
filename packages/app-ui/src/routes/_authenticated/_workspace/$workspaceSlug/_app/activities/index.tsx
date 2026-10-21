@@ -1,15 +1,10 @@
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from "@recount/ui/breadcrumb";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { createFileRoute } from "@tanstack/react-router";
 import { Array } from "effect";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
+import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageHeaderEnd,
@@ -40,13 +35,7 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbPage>Activities</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+          <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button onClick={handleOpenCreateActivityDialog}>
