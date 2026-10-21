@@ -24,7 +24,7 @@ export const notificationSenderAddress = Effect.gen(function* () {
 
   const zoneId = yield* Cloudflare.Zone.resolveZoneId({
     accountId,
-    zone: productionEmailDomain,
+    zone: undefined,
     hostname: productionEmailDomain,
   });
 

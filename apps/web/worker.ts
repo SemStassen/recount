@@ -2,7 +2,9 @@ import * as Alchemy from "alchemy";
 import type * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect } from "effect";
 
-import { productionWebDomain } from "../../deployment/domains.ts";
+import { webDomainForStage } from "../../deployment/domains.ts";
+import { previewAccess } from "../../deployment/preview-access.ts";
+import { isPreviewStage } from "../../deployment/stage.ts";
 import { ApiWorker } from "../api/deployment.ts";
 import { WebWorker } from "./deployment.ts";
 
@@ -12,13 +14,15 @@ export default WebWorker.make(
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
     const apiWorker = yield* ApiWorker;
+    const domain = webDomainForStage(stack.stage);
 
     return {
-      ...(stack.stage === "prod" && { name: "recount-web-app-prod" }),
+      name: `web-app-${stack.stage}`,
       isExternal: true,
       vite: { rootDir: "apps/web" },
       dev: { port: 1337, strictPort: true },
-      domain: stack.stage === "prod" ? { name: productionWebDomain } : null,
+      domain: domain === undefined ? null : { name: domain },
+      ...(isPreviewStage(stack.stage) && { access: previewAccess }),
       workersDev: isLocalDev
         ? true
         : { enabled: false, previewsEnabled: false },
