@@ -14,7 +14,7 @@
   },
   "workspaces": {
     ".": {
-      "entry": ["alchemy.run.ts", "stacks/ci-secrets.ts"]
+      "entry": ["alchemy.run.ts", "stacks/github.ts"]
     },
     "apps/api": {
       "entry": ["src/worker.ts"]
