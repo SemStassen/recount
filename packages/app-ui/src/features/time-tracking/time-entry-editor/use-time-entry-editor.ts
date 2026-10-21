@@ -18,6 +18,10 @@ import {
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
 
+const encodeFields = Schema.encodeSync(timeEntryFieldsSchema);
+
+const encodeInstant = Schema.encodeSync(timeEntryFieldsSchema.fields.startedAt);
+
 export interface TimeEntryEditorSelection {
   readonly id: TimeEntryId;
   readonly entry: CompletedTimeEntry | null;
@@ -63,6 +67,7 @@ export function useTimeEntryEditor() {
 
   const form = useAppForm({
     formId: "time-entry",
+    // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
     validationLogic: revalidateLogic(),
     validators: {
@@ -125,11 +130,12 @@ export function useTimeEntryEditor() {
       id: TimeEntryId.make(generateUUID()),
       entry: null,
       zone,
-      initialValues: {
-        ...encodeInterval(seed),
+      initialValues: encodeFields({
+        startedAt: seed.startedAt,
+        stoppedAt: seed.stoppedAt,
         projectId: seed.projectId ?? null,
         activityId: seed.activityId ?? null,
-      },
+      }),
     });
   }
 
@@ -147,19 +153,23 @@ export function useTimeEntryEditor() {
       id: entry.id,
       entry,
       zone,
-      initialValues: {
-        ...encodeInterval(interval),
+      initialValues: encodeFields({
+        startedAt: interval.startedAt,
+        stoppedAt: interval.stoppedAt,
         projectId: entry.projectId,
         activityId: entry.activityId,
-      },
+      }),
     });
   }
 
   /** Moves the open draft's times without touching its other unsaved values. */
   function handleIntervalChange(interval: TimeEntryInterval) {
-    const { startedAt, stoppedAt } = encodeInterval(interval);
-    form.setFieldValue("startedAt", startedAt, { dontRunListeners: true });
-    form.setFieldValue("stoppedAt", stoppedAt, { dontRunListeners: true });
+    form.setFieldValue("startedAt", encodeInstant(interval.startedAt), {
+      dontRunListeners: true,
+    });
+    form.setFieldValue("stoppedAt", encodeInstant(interval.stoppedAt), {
+      dontRunListeners: true,
+    });
   }
 
   /** Creates or updates the open draft; the panel closes when the write lands. */
@@ -192,14 +202,6 @@ export function useTimeEntryEditor() {
     handleSave,
     handleClose,
     handleDelete,
-  };
-}
-
-/** The form stores instants as epoch milliseconds. */
-function encodeInterval({ startedAt, stoppedAt }: TimeEntryInterval) {
-  return {
-    startedAt: startedAt.epochMilliseconds,
-    stoppedAt: stoppedAt.epochMilliseconds,
   };
 }
 

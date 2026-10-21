@@ -10,7 +10,6 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 
 import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
@@ -75,17 +74,7 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
                 void editor.handleSave();
               }}
             >
-              <form.Subscribe selector={(state) => state.values.startedAt}>
-                {(startedAt) => (
-                  <TimeEntryFormFields
-                    form={form}
-                    selectedDayZoned={DateTime.setZone(
-                      DateTime.makeUnsafe(startedAt),
-                      selection.zone
-                    )}
-                  />
-                )}
-              </form.Subscribe>
+              <TimeEntryFormFields form={form} zone={selection.zone} />
               <form.Subscribe selector={(state) => state.isSubmitting}>
                 {(isSubmitting) => (
                   <Button type="submit" disabled={isSubmitting}>
