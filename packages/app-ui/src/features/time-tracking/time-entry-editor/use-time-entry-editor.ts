@@ -26,7 +26,7 @@ export interface TimeEntryEditorSelection {
 }
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
-export interface TimeEntrySeed extends TimeEntryInterval {
+export interface NewTimeEntryDraft extends TimeEntryInterval {
   readonly projectId?: ProjectId | null;
   readonly activityId?: ActivityId | null;
 }
@@ -43,7 +43,7 @@ export interface TimeEntryDraftState {
 
 /**
  * One page-local form owns every editable value; selection retains its opening baseline.
- * Callers speak intervals and seeds; only the panel's fields edit `form` directly.
+ * Callers speak intervals and new drafts; only the panel's fields edit `form` directly.
  */
 export function useTimeEntryEditor() {
   const [selection, setSelection] = useState<TimeEntryEditorSelection | null>(
@@ -120,17 +120,17 @@ export function useTimeEntryEditor() {
     );
   }
 
-  /** Opens a new entry from a seed, such as a gesture's interval or a Work Suggestion. */
-  function handleCreateFrom(zone: DateTime.TimeZone, seed: TimeEntrySeed) {
+  /** Opens a new entry from a gesture's interval or a Work Suggestion. */
+  function handleCreateFrom(zone: DateTime.TimeZone, draft: NewTimeEntryDraft) {
     open({
       id: TimeEntryId.make(generateUUID()),
       entry: null,
       zone,
       initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
-        startedAt: seed.startedAt,
-        stoppedAt: seed.stoppedAt,
-        projectId: seed.projectId ?? null,
-        activityId: seed.activityId ?? null,
+        startedAt: draft.startedAt,
+        stoppedAt: draft.stoppedAt,
+        projectId: draft.projectId ?? null,
+        activityId: draft.activityId ?? null,
       }),
     });
   }
