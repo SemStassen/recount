@@ -1,17 +1,17 @@
 import { isPreviewStage, productionStage } from "./stage.ts";
 
-const zoneDomain = "recount.dev";
+export const zone = "recount.dev";
 
-export const productionWebDomain = "app.recount.dev";
+export const productionWebDomain = `app.${zone}`;
 
-export const productionApiDomain = "client-api.recount.dev";
+export const productionApiDomain = `client-api.${zone}`;
 
-export const productionEmailDomain = zoneDomain;
+export const productionEmailDomain = zone;
 
 // Previews stay one level under recount.dev so the web app and API share a
 // site for auth cookies and fit the zone's wildcard certificate.
 const previewDomain = (stage: string, service: string) =>
-  `${stage}-${service}.${zoneDomain}`;
+  `${stage}-${service}.${zone}`;
 
 export const webDomainForStage = (stage: string) => {
   if (stage === productionStage) {

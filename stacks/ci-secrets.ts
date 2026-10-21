@@ -4,7 +4,7 @@ import * as GitHub from "alchemy/GitHub";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer, Redacted } from "effect";
 
-import { productionEmailDomain } from "../deployment/domains.ts";
+import { zone } from "../deployment/domains.ts";
 
 // Mints the Cloudflare credentials the preview workflow uses and stores them,
 // with the PlanetScale service token from `.env.production`, as GitHub Actions
@@ -29,8 +29,8 @@ export default Alchemy.Stack(
 
     const zoneId = yield* Cloudflare.Zone.resolveZoneId({
       accountId,
-      zone: productionEmailDomain,
-      hostname: productionEmailDomain,
+      zone,
+      hostname: zone,
     });
 
     // Zero Trust is account-wide; previews add Access applications to it.
