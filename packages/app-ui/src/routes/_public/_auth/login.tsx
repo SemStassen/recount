@@ -18,6 +18,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { useAppHost } from "#host/app-host.tsx";
+import { desktopDownloadUrl } from "#lib/desktop-download.ts";
 import { useResumeNavigation } from "#lib/return-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -93,6 +95,7 @@ interface ChooseLoginMethodStepProps {
 
 function ChooseLoginMethodStep({ onChooseEmail }: ChooseLoginMethodStepProps) {
   const search = Route.useSearch();
+  const { recordedActivity } = useAppHost();
 
   return (
     <>
@@ -106,6 +109,11 @@ function ChooseLoginMethodStep({ onChooseEmail }: ChooseLoginMethodStepProps) {
           Sign up
         </Link>
       </p>
+      {recordedActivity.kind === "unsupported" && (
+        <p {...stylex.props(styles.prompt)}>
+          <a href={desktopDownloadUrl}>Download Recount for Mac</a>
+        </p>
+      )}
     </>
   );
 }

@@ -16,6 +16,7 @@ import {
 import { screenpipeExecutablePath } from "./screenpipe/process.ts";
 import { recordingEngineScreenpipeLayer } from "./screenpipe/session.ts";
 import { RecorderTrayLayer } from "./tray.ts";
+import { RecorderUpdater } from "./updater.ts";
 
 export const RecorderLayer = Layer.unwrap(
   Effect.gen(function* () {
@@ -58,7 +59,7 @@ export const RecorderLayer = Layer.unwrap(
 
     return Layer.mergeAll(
       server,
-      RecorderTrayLayer,
+      RecorderTrayLayer.pipe(Layer.provide(RecorderUpdater.layer)),
       RecorderPowerEventsLayer
     ).pipe(Layer.provideMerge(recorder));
   })

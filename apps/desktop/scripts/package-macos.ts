@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Path, Schema, Stream } from "effect";
+import { notarize } from "@electron/notarize";
+import { Config, Effect, FileSystem, Path, Schema, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
@@ -28,6 +29,24 @@ const program = Effect.gen(function* () {
   }
 
   const desktop = path.resolve(import.meta.dirname, "..");
+
+  // The desktop package version is the release version: the update feed,
+  // artifact names and bundle version all come from it.
+  const { version } = yield* fileSystem
+    .readFileString(path.join(desktop, "package.json"))
+    .pipe(
+      Effect.flatMap(
+        Schema.decodeEffect(
+          Schema.fromJsonString(Schema.Struct({ version: Schema.String }))
+        )
+      )
+    );
+
+  // `xcrun notarytool store-credentials recount-notary` keeps the App Store
+  // Connect API key in the login keychain, so no credential lives in the repo.
+  const notaryKeychainProfile = yield* Config.String(
+    "RECOUNT_NOTARY_KEYCHAIN_PROFILE"
+  ).pipe(Config.withDefault("recount-notary"));
 
   // Stage outside the Bun workspace so Builder cannot collect repository tooling.
   const stage = yield* fileSystem.makeTempDirectoryScoped({
@@ -94,7 +113,7 @@ const program = Effect.gen(function* () {
     JSON.stringify({
       name: "recount-desktop",
       productName: "Recount",
-      version: "0.0.0",
+      version,
       type: "module",
       main: "dist/electron/main.js",
     })
@@ -187,6 +206,7 @@ const program = Effect.gen(function* () {
     path.join(stage, "native/build-manifest.json"),
     JSON.stringify(
       {
+        version,
         backendUrl: backendUrl.origin,
         screenpipe: {
           upstreamRevision,
@@ -214,9 +234,10 @@ const program = Effect.gen(function* () {
     async () =>
       await build({
         projectDir: stage,
-        targets: Platform.MAC.createTarget("dir", Arch.arm64),
+        // The DMG installs the app; the zip is what the updater downloads.
+        targets: Platform.MAC.createTarget(["dmg", "zip"], Arch.arm64),
         config: {
-          appId: "dev.recount.desktop.local",
+          appId: "dev.recount.desktop",
           productName: "Recount",
           electronVersion,
           electronDist: path.join(
@@ -230,13 +251,31 @@ const program = Effect.gen(function* () {
             "dist/renderer/**",
             "package.json",
           ],
+          afterSign: async ({ appOutDir }) => {
+            await notarize({
+              tool: "notarytool",
+              appPath: path.join(appOutDir, "Recount.app"),
+              keychainProfile: notaryKeychainProfile,
+            });
+          },
           extraResources: [{ from: path.join(stage, "native"), to: "." }],
           asar: true,
           npmRebuild: false,
+          // Fail instead of producing an unsigned build when the Developer ID
+          // certificate is missing from the keychain.
+          forceCodeSigning: true,
+          publish: null,
           mac: {
-            identity: "-",
-            hardenedRuntime: false,
-            gatekeeperAssess: false,
+            hardenedRuntime: true,
+            entitlements: path.join(desktop, "packaging/entitlements.plist"),
+            entitlementsInherit: path.join(
+              desktop,
+              "packaging/entitlements.plist"
+            ),
+            // Notarized in afterSign with an explicit profile; Electron Builder's
+            // own notarization skips silently when its variables are missing.
+            notarize: false,
+            artifactName: `Recount-${version}-arm64.\${ext}`,
             binaries: binaries.map((binary) => `Contents/Resources/${binary}`),
             category: "public.app-category.productivity",
             minimumSystemVersion: "26.0",
@@ -251,15 +290,17 @@ const program = Effect.gen(function* () {
       })
   ).pipe(Effect.uninterruptible);
 
-  yield* run("codesign", [
-    "--verify",
-    "--deep",
-    "--strict",
-    path.join(output, "mac-arm64/Recount.app"),
-  ]);
+  const application = path.join(output, "mac-arm64/Recount.app");
+
+  yield* run("codesign", ["--verify", "--deep", "--strict", application]);
+
+  // Gatekeeper accepts only a Developer ID signature with a stapled ticket.
+  yield* run("xcrun", ["stapler", "validate", application]);
+
+  yield* run("spctl", ["--assess", "--type", "execute", "-vv", application]);
 
   yield* Effect.log(
-    `Local ad-hoc signed application: ${path.join(output, "mac-arm64/Recount.app")}`
+    `Signed and notarized Recount ${version}: ${path.join(output, `Recount-${version}-arm64.dmg`)}`
   );
 
   return yield* Effect.void;

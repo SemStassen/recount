@@ -25,6 +25,7 @@
     "deploy:preview": "vpx alchemy deploy --profile default --stage",
     "destroy:preview": "vpx alchemy destroy --profile default --stage",
     "deploy:github": "vpx alchemy deploy --config stacks/github.ts --stage prod --profile admin",
+    "release:desktop": "vp run @recount/desktop#package:macos && vpx alchemy deploy --config stacks/desktop-releases.ts --stage prod --profile prod",
     "ready:all": "vp run ready && vp run @recount/desktop#ready:native"
   },
   "dependencies": {

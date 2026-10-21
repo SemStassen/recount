@@ -1,5 +1,6 @@
 {
   "name": "@recount/desktop",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "dist/electron/main.js",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
+    "@electron/notarize": "2.5.0",
     "@recount/config": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",

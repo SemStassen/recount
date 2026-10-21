@@ -1,0 +1,135 @@
+import { createHash } from "node:crypto";
+
+import * as Alchemy from "alchemy";
+import * as Cloudflare from "alchemy/Cloudflare";
+import { Effect, FileSystem, Path, Schema } from "effect";
+
+import { productionDownloadsDomain } from "../deployment/domains.ts";
+
+// Publishes the macOS build that `vp run @recount/desktop#package:macos` left
+// in apps/desktop/dist/package. Deploying is releasing: the upload reruns only
+// when the version or the artifacts change.
+//
+// Keys under `macos/`:
+// - `Recount-<version>-arm64.zip`: immutable, what installed apps download.
+// - `Recount.dmg`: always the latest release, the public download link.
+// - `releases.json`: the Squirrel.Mac feed, written last so it never points
+//   at a zip that is not uploaded yet.
+
+const feedPrefix = "macos";
+
+export default Alchemy.Stack(
+  "RecountDesktopReleases",
+  {
+    providers: Cloudflare.providers(),
+    state: Cloudflare.state(),
+  },
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const desktop = path.resolve(import.meta.dirname, "../apps/desktop");
+
+    const { version } = yield* fileSystem
+      .readFileString(path.join(desktop, "package.json"))
+      .pipe(
+        Effect.flatMap(
+          Schema.decodeEffect(
+            Schema.fromJsonString(Schema.Struct({ version: Schema.String }))
+          )
+        )
+      );
+
+    const artifact = Effect.fn(function* (extension: "dmg" | "zip") {
+      const artifactPath = path.join(
+        desktop,
+        `dist/package/Recount-${version}-arm64.${extension}`
+      );
+
+      return {
+        path: artifactPath,
+        sha256: createHash("sha256")
+          .update(yield* fileSystem.readFile(artifactPath))
+          .digest("hex"),
+      };
+    });
+
+    const bucket = yield* Cloudflare.R2.Bucket("desktop-releases", {
+      domains: [{ name: productionDownloadsDomain }],
+    });
+
+    const PublishRelease = Alchemy.Action(
+      "PublishDesktopRelease",
+      Effect.gen(function* () {
+        const releases = yield* Cloudflare.R2.WriteBucket(bucket);
+
+        return Effect.fn(function* (release: {
+          readonly version: string;
+          readonly zip: { readonly path: string; readonly sha256: string };
+          readonly dmg: { readonly path: string; readonly sha256: string };
+        }) {
+          const zipKey = `${feedPrefix}/Recount-${release.version}-arm64.zip`;
+
+          yield* releases.put(
+            zipKey,
+            yield* fileSystem.readFile(release.zip.path),
+            {
+              httpMetadata: {
+                contentType: "application/zip",
+                cacheControl: "public, max-age=31536000, immutable",
+              },
+            }
+          );
+
+          yield* releases.put(
+            `${feedPrefix}/Recount.dmg`,
+            yield* fileSystem.readFile(release.dmg.path),
+            {
+              httpMetadata: {
+                contentType: "application/x-apple-diskimage",
+                contentDisposition: `attachment; filename="Recount-${release.version}.dmg"`,
+                cacheControl: "no-cache",
+              },
+            }
+          );
+
+          // Squirrel.Mac's JSON feed: it installs `currentRelease` whenever that
+          // differs from the running version.
+          yield* releases.put(
+            `${feedPrefix}/releases.json`,
+            JSON.stringify({
+              currentRelease: release.version,
+              releases: [
+                {
+                  version: release.version,
+                  updateTo: {
+                    version: release.version,
+                    name: `Recount ${release.version}`,
+                    notes: "",
+                    pub_date: new Date().toISOString(),
+                    url: `https://${productionDownloadsDomain}/${zipKey}`,
+                  },
+                },
+              ],
+            }),
+            {
+              httpMetadata: {
+                contentType: "application/json",
+                cacheControl: "no-cache",
+              },
+            }
+          );
+        });
+      }).pipe(Effect.provide(Cloudflare.R2.WriteBucketLocal))
+    );
+
+    yield* PublishRelease({
+      version,
+      zip: yield* artifact("zip"),
+      dmg: yield* artifact("dmg"),
+    });
+
+    return {
+      download: `https://${productionDownloadsDomain}/${feedPrefix}/Recount.dmg`,
+    };
+  }).pipe(Effect.orDie)
+);

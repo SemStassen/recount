@@ -10,6 +10,7 @@ import {
 } from "../shared/application-process.ts";
 import { recorderArgument } from "../shared/process-arguments.ts";
 import { Recorder } from "./recorder.ts";
+import { RecorderUpdater } from "./updater.ts";
 
 const recorderLoginArguments = [recorderArgument];
 
@@ -54,7 +55,9 @@ const captureStatusLabel = ({
 
 const createTrayMenu = (
   status: RecordedActivityStatus,
+  pendingRelease: string | null,
   recorder: Context.Service.Shape<typeof Recorder>,
+  updater: Context.Service.Shape<typeof RecorderUpdater>,
   run: (
     effect: Effect.Effect<
       unknown,
@@ -64,6 +67,17 @@ const createTrayMenu = (
   ) => void
 ) => {
   const label = captureStatusLabel(status);
+
+  // Stop capture and the dashboard before this process exits, so nothing
+  // keeps running from the app bundle.
+  const quitCompletely = (exit: Effect.Effect<void>) => {
+    run(
+      recorder.shutdown.pipe(
+        Effect.andThen(quitApplication),
+        Effect.ensuring(exit)
+      )
+    );
+  };
 
   return Menu.buildFromTemplate([
     { label, enabled: false },
@@ -108,18 +122,23 @@ const createTrayMenu = (
         ]
       : []),
     { type: "separator" },
+    ...(pendingRelease === null
+      ? []
+      : [
+          {
+            label: `Restart to Install ${pendingRelease}`,
+            click: () => {
+              quitCompletely(updater.install);
+            },
+          },
+        ]),
     {
       label: "Quit Recount Completely",
       click: () => {
-        run(
-          recorder.shutdown.pipe(
-            Effect.andThen(quitApplication),
-            Effect.ensuring(
-              Effect.sync(() => {
-                app.quit();
-              })
-            )
-          )
+        quitCompletely(
+          Effect.sync(() => {
+            app.quit();
+          })
         );
       },
     },
@@ -130,6 +149,7 @@ const createTrayMenu = (
 export const RecorderTrayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const recorder = yield* Recorder;
+    const updater = yield* RecorderUpdater;
 
     const dispatch =
       yield* FiberSet.makeRuntime<ChildProcessSpawner.ChildProcessSpawner>();
@@ -155,10 +175,13 @@ export const RecorderTrayLayer = Layer.effectDiscard(
 
     const refresh = Effect.gen(function* () {
       const status = yield* recorder.getCaptureStatus;
+      const pendingRelease = yield* updater.pendingRelease;
       const label = captureStatusLabel(status);
 
       tray.setToolTip(`Recount — ${label}`);
-      tray.setContextMenu(createTrayMenu(status, recorder, run));
+      tray.setContextMenu(
+        createTrayMenu(status, pendingRelease, recorder, updater, run)
+      );
     });
 
     yield* refresh.pipe(

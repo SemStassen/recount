@@ -8,6 +8,9 @@ export const productionApiDomain = `client-api.${zone}`;
 
 export const productionEmailDomain = zone;
 
+// Desktop releases and their update feed. Only production publishes them.
+export const productionDownloadsDomain = `downloads.${zone}`;
+
 // Previews stay one level under recount.dev so the web app and API share a
 // site for auth cookies and fit the zone's wildcard certificate.
 const previewDomain = (stage: string, service: string) =>
