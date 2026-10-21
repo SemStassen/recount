@@ -22,6 +22,22 @@ export const Classification = Schema.Struct({
   activityId: Schema.NullOr(Schema.String),
 });
 
+/** A classification of `candidate` that picks only from the offered catalogs, decoded to their typed IDs. */
+function offeredClassification(
+  candidate: Candidate,
+  request: WorkSuggestionRequest
+) {
+  return Schema.Struct({
+    candidateId: Schema.Literal(candidate.id),
+    projectId: Schema.NullOr(
+      Schema.Literals(request.projects.map(({ id }) => id))
+    ),
+    activityId: Schema.NullOr(
+      Schema.Literals(request.activities.map(({ id }) => id))
+    ),
+  });
+}
+
 interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
@@ -128,32 +144,13 @@ export const generateWorkSuggestions = Effect.fn(
       total: candidates.length,
     });
 
-    const classification = yield* Schema.decodeUnknownEffect(Classification)(
-      yield* dependencies.classify(candidate, request)
-    ).pipe(
+    const classification = yield* Schema.decodeUnknownEffect(
+      offeredClassification(candidate, request)
+    )(yield* dependencies.classify(candidate, request)).pipe(
       Effect.mapError(
         () => new WorkSuggestionError({ reason: "invalidResult" })
       )
     );
-
-    // The classifier may only pick from the offered catalogs; their entries carry typed IDs.
-    const project =
-      classification.projectId === null
-        ? null
-        : request.projects.find(({ id }) => id === classification.projectId);
-
-    const activity =
-      classification.activityId === null
-        ? null
-        : request.activities.find(({ id }) => id === classification.activityId);
-
-    if (
-      classification.candidateId !== candidate.id ||
-      project === undefined ||
-      activity === undefined
-    ) {
-      return yield* new WorkSuggestionError({ reason: "invalidResult" });
-    }
 
     const suggestion: WorkSuggestion = {
       id: `${request.runId}:${candidate.id}`,
@@ -161,8 +158,8 @@ export const generateWorkSuggestions = Effect.fn(
       end: candidate.end,
       evidence: candidate.evidence,
       uncertainBoundaries: true,
-      projectId: project?.id ?? null,
-      activityId: activity?.id ?? null,
+      projectId: classification.projectId,
+      activityId: classification.activityId,
     };
 
     const previous = proposals.at(-1);
