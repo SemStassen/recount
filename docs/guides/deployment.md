@@ -6,10 +6,12 @@ Production releases are manual; coordinate with other maintainers so deployments
 
 ## Deployment credentials
 
-Local development needs no cloud credentials; follow [development setup](development.md). For remote deployment, connect Cloudflare and PlanetScale in Alchemy's native profile editor:
+Local development needs no cloud credentials; follow [development setup](development.md). For remote deployment, connect Cloudflare and PlanetScale in Alchemy's native profile editor. Production deploys use a `prod` profile; previews use `default`:
 
 ```sh
 cp .env.production.example .env.production
+vpx alchemy profile create prod
+vpx alchemy profile edit --profile prod
 vpx alchemy profile edit --profile default
 ```
 
@@ -42,7 +44,7 @@ Check and deploy production:
 vp run deploy:prod
 ```
 
-The [task](../../package.json) runs documentation and static checks, then invokes native Alchemy deployment with the `default` profile. Alchemy builds the API and web, asks for approval, and applies that plan. Use `vp run ready` for tests and desktop builds too. Release reviewed, committed code and leave the checkout unchanged during deployment.
+The [task](../../package.json) runs documentation and static checks, then invokes native Alchemy deployment with the `prod` profile. Alchemy builds the API and web, asks for approval, and applies that plan. Use `vp run ready` for tests and desktop builds too. Release reviewed, committed code and leave the checkout unchanged during deployment.
 
 The stack rejects remote stages other than `prod` and `pr-<n>` and prevents local development from using production state. Production disables `workers.dev` and preview URLs.
 
