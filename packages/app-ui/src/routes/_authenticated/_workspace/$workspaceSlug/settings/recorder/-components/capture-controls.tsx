@@ -75,39 +75,45 @@ export function CaptureControls() {
                   description={
                     <>
                       <span {...stylex.props(styles.statusLine)}>
-                        {Match.value(captureStatus.captureState).pipe(
-                          Match.when("stopped", () => (
+                        {Match.value(captureStatus.capture).pipe(
+                          Match.when({ phase: "stopped" }, () => (
                             <>
                               <StatusDot state="neutral" />
                               Capture is stopped.
                             </>
                           )),
-                          Match.when("starting", () => (
+                          Match.when({ phase: "starting" }, () => (
                             <>
                               <StatusDot state="warning" />
                               Starting...
                             </>
                           )),
-                          Match.when("ready", () => (
+                          Match.when({ phase: "ready" }, () => (
                             <>
                               <StatusDot state="success" />
                               Ready locally on this device.
                             </>
                           )),
-                          Match.when("permissionRequired", () => (
-                            <>
-                              <StatusDot state="destructive" />
-                              Allow screen recording for Recount in your system
-                              settings, then try again.
-                            </>
-                          )),
-                          Match.when("failed", () => (
-                            <>
-                              <StatusDot state="destructive" />
-                              Capture could not start or stopped unexpectedly.
-                              Try again.
-                            </>
-                          )),
+                          Match.when(
+                            { phase: "failed", reason: "permissionRequired" },
+                            () => (
+                              <>
+                                <StatusDot state="destructive" />
+                                Allow screen recording for Recount in your
+                                system settings, then try again.
+                              </>
+                            )
+                          ),
+                          Match.when(
+                            { phase: "failed", reason: "unavailable" },
+                            () => (
+                              <>
+                                <StatusDot state="destructive" />
+                                Capture could not start or stopped unexpectedly.
+                                Try again.
+                              </>
+                            )
+                          ),
                           Match.exhaustive
                         )}
                       </span>

@@ -1,6 +1,7 @@
 export type { AppHost } from "./app-host.tsx";
 
 export {
+  CaptureStatus,
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
   RecordedActivityStatus,

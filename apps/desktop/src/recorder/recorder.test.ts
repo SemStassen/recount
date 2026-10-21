@@ -135,7 +135,7 @@ const makeHarness = async (
   const settled = async () =>
     await vi.waitFor(async () => {
       const status = await Effect.runPromise(capture.getCaptureStatus);
-      expect(status.captureState).not.toBe("starting");
+      expect(status.capture.phase).not.toBe("starting");
 
       return status;
     });
@@ -169,14 +169,14 @@ describe("recorder capability", () => {
         harness.capture.getCaptureStatus
       );
 
-      expect(initialStatus.captureState).toBe("stopped");
+      expect(initialStatus.capture.phase).toBe("stopped");
 
       await Effect.runPromise(harness.capture.setCaptureEnabled(true));
       const enabled = await harness.settled();
 
       expect(enabled).toStrictEqual({
         captureEnabled: true,
-        captureState: "ready",
+        capture: { phase: "ready" },
         historyAvailability: "available",
       });
       await expect(
@@ -272,7 +272,7 @@ describe("recorder capability", () => {
       await vi.waitFor(async () => {
         const status = await Effect.runPromise(capture.getCaptureStatus);
         expect(status).toMatchObject({
-          captureState: "failed",
+          capture: { phase: "failed", reason: "unavailable" },
           historyAvailability: "available",
         });
       });
@@ -285,7 +285,7 @@ describe("recorder capability", () => {
 
       await Effect.runPromise(capture.retryCapture);
       const retried = await harness.settled();
-      expect(retried.captureState).toBe("ready");
+      expect(retried.capture.phase).toBe("ready");
       expect(harness.starts()).toBe(2);
       expect(harness.accessModes()).toStrictEqual(["check", "request"]);
     } finally {
@@ -392,7 +392,7 @@ describe("capture recovery", () => {
       expect(accessModes).toStrictEqual(["check", "check", "check"]);
       expect(yield* capture.getCaptureStatus).toStrictEqual({
         captureEnabled: true,
-        captureState: "failed",
+        capture: { phase: "failed", reason: "unavailable" },
         historyAvailability: "available",
       });
     }).pipe(Effect.provide(recorderLayer));
@@ -500,17 +500,17 @@ describe("capture lifetime ownership", () => {
         harness.capture.setCaptureEnabled(true)
       );
 
-      expect(status.captureState).toBe("starting");
+      expect(status.capture.phase).toBe("starting");
       await Effect.runPromise(Deferred.await(entered));
       const pending = await Effect.runPromise(harness.capture.getCaptureStatus);
-      expect(pending.captureState).toBe("starting");
+      expect(pending.capture.phase).toBe("starting");
       await Effect.runPromise(harness.capture.handlePowerEvent("suspend"));
       expect(hasCleanedUp).toBe(true);
       await Effect.runPromise(harness.capture.setCaptureEnabled(false));
       await Effect.runPromise(harness.capture.handlePowerEvent("resume"));
       expect(harness.starts()).toBe(1);
       const stopped = await Effect.runPromise(harness.capture.getCaptureStatus);
-      expect(stopped.captureState).toBe("stopped");
+      expect(stopped.capture.phase).toBe("stopped");
     } finally {
       await harness.close();
     }
@@ -556,7 +556,7 @@ describe("capture lifetime ownership", () => {
       await Effect.runPromise(Deferred.succeed(release, true));
       await Effect.runPromise(Fiber.join(suspension));
       const status = await harness.settled();
-      expect(status.captureState).toBe("ready");
+      expect(status.capture.phase).toBe("ready");
       expect(harness.starts()).toBe(2);
       expect(maximum).toBe(1);
     } finally {
@@ -607,7 +607,7 @@ describe("capture lifetime ownership", () => {
       expect(starts).toBe(1);
       expect(yield* recorder.getCaptureStatus).toMatchObject({
         captureEnabled: true,
-        captureState: "permissionRequired",
+        capture: { phase: "failed", reason: "permissionRequired" },
       });
       yield* recorder.retryCapture;
       yield* TestClock.adjust("1 minute");
@@ -666,12 +666,12 @@ describe("capture lifetime ownership", () => {
           expect(stops).toBe(4);
           expect(yield* recorder.getCaptureStatus).toMatchObject({
             captureEnabled: true,
-            captureState: "failed",
+            capture: { phase: "failed", reason: "unavailable" },
           });
           yield* recorder.setCaptureEnabled(false);
           yield* TestClock.adjust("1 minute");
           expect(starts).toBe(4);
-          expect((yield* recorder.getCaptureStatus).captureState).toBe(
+          expect((yield* recorder.getCaptureStatus).capture.phase).toBe(
             "stopped"
           );
         }).pipe(
@@ -726,7 +726,7 @@ describe("capture lifetime ownership", () => {
         );
         yield* Deferred.succeed(ready, true);
         yield* recorder.getCaptureStatus.pipe(
-          Effect.repeat({ until: (status) => status.captureState === "ready" })
+          Effect.repeat({ until: (status) => status.capture.phase === "ready" })
         );
         expect(accessModes).toStrictEqual(["request"]);
       }).pipe(
@@ -844,7 +844,7 @@ describe("capture intent persistence", () => {
         Effect.runPromise(harness.capture.getCaptureStatus)
       ).resolves.toStrictEqual({
         captureEnabled: false,
-        captureState: "stopped",
+        capture: { phase: "stopped" },
         historyAvailability: "available",
       });
     } finally {
@@ -875,7 +875,7 @@ describe("capture intent persistence", () => {
       await Effect.runPromise(Fiber.join(enabling));
       expect(harness.starts()).toBe(0);
       const status = await Effect.runPromise(harness.capture.getCaptureStatus);
-      expect(status.captureState).toBe("stopped");
+      expect(status.capture.phase).toBe("stopped");
     } finally {
       await Effect.runPromise(Deferred.succeed(release, true));
       await harness.close();

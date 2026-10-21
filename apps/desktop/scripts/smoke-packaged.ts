@@ -201,7 +201,7 @@ try {
 
       assert.deepEqual(rendererErrors, []);
       assert.equal(status.captureEnabled, false);
-      assert.equal(status.captureState, "stopped");
+      assert.equal(status.capture.phase, "stopped");
       assert.equal(status.historyAvailability, "available");
       await dashboard.close();
       assert.equal(recorder.process().exitCode, null);

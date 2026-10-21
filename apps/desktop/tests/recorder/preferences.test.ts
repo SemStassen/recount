@@ -63,7 +63,7 @@ it.live("stops capture even when disabling cannot be persisted", () =>
       const error = yield* recorder.setCaptureEnabled(false).pipe(Effect.flip);
       expect(error).toBeInstanceOf(RecorderPreferenceStoreError);
       expect(isStopped).toBe(true);
-      expect((yield* recorder.getCaptureStatus).captureState).toBe("stopped");
+      expect((yield* recorder.getCaptureStatus).capture.phase).toBe("stopped");
     }).pipe(Effect.provide(recorderLayer));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
 );
