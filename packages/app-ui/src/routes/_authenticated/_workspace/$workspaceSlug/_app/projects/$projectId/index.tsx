@@ -1,5 +1,13 @@
 import { Project } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@recount/ui/breadcrumb";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -19,7 +27,6 @@ import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
-  AppPageBreadcrumbs,
   AppPageHeader,
   AppPageHeaderStart,
   AppPageHeaderEnd,
@@ -141,13 +148,26 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <Link from="/$workspaceSlug" to="/$workspaceSlug/projects">
-              Projects
-            </Link>
-            <span aria-hidden="true">›</span>
-            <span aria-current="page">{project.name}</span>
-          </AppPageBreadcrumbs>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink
+                  render={
+                    <Link
+                      from="/$workspaceSlug"
+                      to="/$workspaceSlug/projects"
+                    />
+                  }
+                >
+                  Projects
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{project.name}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
