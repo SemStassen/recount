@@ -17,7 +17,7 @@ export default WebWorker.make(
     const domain = webDomainForStage(stack.stage);
 
     return {
-      name: `recount-web-app-${stack.stage}`,
+      name: `web-app-${stack.stage}`,
       isExternal: true,
       vite: { rootDir: "apps/web" },
       dev: { port: 1337, strictPort: true },
