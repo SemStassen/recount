@@ -18,10 +18,6 @@ import {
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
 
-const encodeFields = Schema.encodeSync(timeEntryFieldsSchema);
-
-const encodeInstant = Schema.encodeSync(timeEntryFieldsSchema.fields.startedAt);
-
 export interface TimeEntryEditorSelection {
   readonly id: TimeEntryId;
   readonly entry: CompletedTimeEntry | null;
@@ -130,7 +126,7 @@ export function useTimeEntryEditor() {
       id: TimeEntryId.make(generateUUID()),
       entry: null,
       zone,
-      initialValues: encodeFields({
+      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
         startedAt: seed.startedAt,
         stoppedAt: seed.stoppedAt,
         projectId: seed.projectId ?? null,
@@ -153,7 +149,7 @@ export function useTimeEntryEditor() {
       id: entry.id,
       entry,
       zone,
-      initialValues: encodeFields({
+      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
         startedAt: interval.startedAt,
         stoppedAt: interval.stoppedAt,
         projectId: entry.projectId,
@@ -164,12 +160,20 @@ export function useTimeEntryEditor() {
 
   /** Moves the open draft's times without touching its other unsaved values. */
   function handleIntervalChange(interval: TimeEntryInterval) {
-    form.setFieldValue("startedAt", encodeInstant(interval.startedAt), {
-      dontRunListeners: true,
-    });
-    form.setFieldValue("stoppedAt", encodeInstant(interval.stoppedAt), {
-      dontRunListeners: true,
-    });
+    form.setFieldValue(
+      "startedAt",
+      Schema.encodeSync(timeEntryFieldsSchema.fields.startedAt)(
+        interval.startedAt
+      ),
+      { dontRunListeners: true }
+    );
+    form.setFieldValue(
+      "stoppedAt",
+      Schema.encodeSync(timeEntryFieldsSchema.fields.stoppedAt)(
+        interval.stoppedAt
+      ),
+      { dontRunListeners: true }
+    );
   }
 
   /** Creates or updates the open draft; the panel closes when the write lands. */

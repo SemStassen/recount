@@ -76,16 +76,14 @@ function getStoppedAtChoices(
   ];
 }
 
-/** Types the `zone` prop as any zone; the panel always passes the open draft's. */
-function defaultZone(): DateTime.TimeZone {
+/** Types the `zone` prop as any zone; a literal would infer only `Named`, and the lint strips widening casts. */
+function anyZone(): DateTime.TimeZone {
   return DateTime.zoneMakeLocal();
 }
 
 export const TimeEntryFormFields = withForm({
   defaultValues: emptyTimeEntryFormValues,
-  props: {
-    zone: defaultZone(),
-  },
+  props: { zone: anyZone() },
   // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form, zone }) {
     const projects = useWorkspaceAtomSuspense(listProjectsQuery);
