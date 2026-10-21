@@ -17,9 +17,9 @@ vpx alchemy profile edit --profile default
 
 Use OAuth for both Cloudflare and PlanetScale, choosing the organization that owns the `recount` database. The selected Cloudflare account must have an active `recount.dev` zone and Workers subdomain. Exported provider credentials can override profiles, so leave them unset for normal manual deployment.
 
-Production domains are fixed in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production` holds public analytics settings; analytics stays disabled without a PostHog project key. Alchemy supplies the web app's API URL. Shell values override dotenv values. Review conflicting DNS before attaching custom domains.
+Production and preview domains are derived from the `recount.dev` zone in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production` holds public analytics settings and the preview CI token values; previews read the committed `.env.preview`, which keeps analytics off; analytics stays disabled without a PostHog project key. Alchemy supplies the web app's API URL. Shell values override dotenv values. Review conflicting DNS before attaching custom domains.
 
-Credentials must cover Workers, Hyperdrive, custom domains, Email Sending, and Alchemy's shared state Worker, Durable Objects, and Secrets Store. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
+Cloudflare credentials must cover Workers, Hyperdrive, custom domains, Email Sending, and Alchemy's shared state Worker, Durable Objects, and Secrets Store; previews also need Access apps and policies. PlanetScale credentials must be able to create roles on the `recount` database. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
 
 ## Production secrets
 
@@ -68,9 +68,9 @@ Use forward-compatible migrations because the previous API serves while they app
 
 ## Pull request previews
 
-The preview workflow deploys `pr-<n>` when a pull request opens or updates and destroys it when the pull request closes. Previews serve `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`, so auth cookies stay same-site, and the workflow comments both URLs on the pull request.
+The preview workflow deploys `pr-<n>` when a pull request opens or updates and destroys it when the pull request closes. Previews serve `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`, so auth cookies stay same-site, and workflow runs comment both URLs on the pull request.
 
-Each preview gets its own empty logical database `pr_<n>` on the production node, created by the [preview database resource](../../deployment/preview-database.ts) with that pull request's migrations and dropped on close. Previews add no PlanetScale cost but share the production node's CPU, memory, and storage, and their roles inherit `postgres`, so a preview can reach production data. This is accepted for now; previews are planned to move to their own shared PlanetScale branch later. Production must be deployed once before the first preview.
+Each preview gets its own empty logical database `pr_<n>` on the production node, created by the [preview database resource](../../deployment/preview-database.ts) with that pull request's migrations and dropped on close. Previews add no PlanetScale cost but share the production node's CPU, memory, and storage, and their roles inherit `postgres`, so a preview can reach production data. This is accepted for now; previews are planned to move to their own shared PlanetScale branch later. Production must be deployed and `vp run deploy:github` run once before the first preview, because previews reference the production database and need the Zero Trust organization.
 
 To deploy or remove a preview without GitHub Actions, check out the pull request's branch and pass its stage:
 
