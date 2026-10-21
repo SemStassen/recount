@@ -19,7 +19,6 @@ import { QueryResult } from "#components/query-result.tsx";
 import { deleteIntegrationDialogHandle } from "#features/integration/delete-integration-dialog.tsx";
 import { ImportProjectsButton } from "#features/integration/import-projects-button.tsx";
 import {
-  useWorkspaceAtomRefresh,
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
@@ -117,7 +116,6 @@ const handleOpenDeleteIntegrationDialog = (id: IntegrationId) => {
 
 function RouteComponent() {
   const integrations = useWorkspaceAtomValue(listIntegrationsQuery);
-  const refreshIntegrations = useWorkspaceAtomRefresh(listIntegrationsQuery);
 
   return (
     <AppPage>
@@ -136,9 +134,7 @@ function RouteComponent() {
           <SettingsSection title="Connected integrations">
             <QueryResult
               result={integrations}
-              onRetry={refreshIntegrations}
               failureTitle="Couldn't load integrations"
-              failureMessages={{}}
             >
               {(loaded) =>
                 loaded.length === 0 ? (

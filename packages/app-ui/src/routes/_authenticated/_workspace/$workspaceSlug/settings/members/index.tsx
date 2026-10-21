@@ -9,10 +9,7 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { InviteMemberDialog } from "#features/workspace-invitation/invite-member-dialog.tsx";
-import {
-  useWorkspaceAtomRefresh,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import { WorkspaceMembersTable } from "./-components/workspace-members-table.tsx";
@@ -32,12 +29,6 @@ function RouteComponent() {
     listPendingWorkspaceInvitationsQuery
   );
 
-  const refreshMembers = useWorkspaceAtomRefresh(listWorkspaceMembersQuery);
-
-  const refreshInvitations = useWorkspaceAtomRefresh(
-    listPendingWorkspaceInvitationsQuery
-  );
-
   return (
     <AppPage>
       <AppPageContent width="full">
@@ -53,18 +44,11 @@ function RouteComponent() {
             />
             <InviteMemberDialog />
           </div>
-          <QueryResult
-            result={members}
-            onRetry={refreshMembers}
-            failureTitle="Couldn't load members"
-            failureMessages={{}}
-          >
+          <QueryResult result={members} failureTitle="Couldn't load members">
             {(loadedMembers) => (
               <QueryResult
                 result={invitations}
-                onRetry={refreshInvitations}
                 failureTitle="Couldn't load invitations"
-                failureMessages={{}}
               >
                 {(loadedInvitations) => (
                   <WorkspaceMembersTable

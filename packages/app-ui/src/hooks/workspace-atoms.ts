@@ -1,9 +1,4 @@
-import {
-  useAtomRefresh,
-  useAtomSet,
-  useAtomSuspense,
-  useAtomValue,
-} from "@effect/atom-react";
+import { useAtomSet, useAtomSuspense, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
 import { getRouteApi } from "@tanstack/react-router";
 import { Cause, Option } from "effect";
@@ -49,12 +44,6 @@ export function useWorkspaceAtomSuspense<A, E>(
   return Option.getOrThrowWith(AsyncResult.value(result), () =>
     Cause.squash(result.cause)
   );
-}
-
-export function useWorkspaceAtomRefresh(
-  atom: WorkspaceAtom<Atom.Atom<unknown>>
-): () => void {
-  return useAtomRefresh(useScopedAtom(atom));
 }
 
 export function useWorkspaceAtomSet<
