@@ -14,7 +14,7 @@ import { RecorderSpy } from "../../services/recorder.ts";
 
 const status = {
   captureEnabled: false,
-  captureState: "stopped",
+  capture: { phase: "stopped" },
   historyAvailability: "recordingEngineUnavailable",
 } as const;
 
@@ -73,7 +73,7 @@ describe("recorder Effect RPC", () => {
       expect((yield* request("user-session-token")).status).toBe(401);
       const valid = yield* request(token);
       expect(valid.status).toBe(200);
-      expect(yield* valid.text).toContain('"captureState":"stopped"');
+      expect(yield* valid.text).toContain('"capture":{"phase":"stopped"}');
     }).pipe(Effect.scoped, Effect.provide(dependencies))
   );
 

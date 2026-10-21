@@ -13,7 +13,7 @@ import { RecorderSpy } from "./recorder.ts";
 
 const status = {
   captureEnabled: false,
-  captureState: "stopped",
+  capture: { phase: "stopped" },
   historyAvailability: "recordingEngineUnavailable",
 } as const;
 

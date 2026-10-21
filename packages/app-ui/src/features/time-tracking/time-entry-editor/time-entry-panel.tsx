@@ -10,25 +10,19 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 
 import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 interface TimeEntryPanelProps {
-  readonly form: TimeEntryEditor["form"];
-  readonly selection: TimeEntryEditor["selection"];
-  readonly onClose: () => void;
-  readonly onDelete: () => Promise<void>;
+  readonly editor: TimeEntryEditor;
 }
 
-export function TimeEntryPanel({
-  form,
-  selection,
-  onClose,
-  onDelete,
-}: TimeEntryPanelProps) {
+/** The open draft's fields. The panel is the only editor caller that edits the form directly. */
+export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
+  const { form, selection } = editor;
+
   const submitLabel = selection?.entry
     ? "Update time entry"
     : "Create time entry";
@@ -58,14 +52,14 @@ export function TimeEntryPanel({
                   }
                 />
                 <MenuContent>
-                  <MenuItem onClick={onClose}>
+                  <MenuItem onClick={editor.handleClose}>
                     <Icons.Close />
                     Close
                   </MenuItem>
                   {selection.entry && (
                     <MenuItem
                       onClick={() => {
-                        void onDelete();
+                        void editor.handleDelete();
                       }}
                     >
                       <Icons.Delete /> Delete
@@ -77,20 +71,10 @@ export function TimeEntryPanel({
             <Form
               onSubmit={(event) => {
                 event.preventDefault();
-                void form.handleSubmit();
+                void editor.handleSave();
               }}
             >
-              <form.Subscribe selector={(state) => state.values.startedAt}>
-                {(startedAt) => (
-                  <TimeEntryFormFields
-                    form={form}
-                    selectedDayZoned={DateTime.setZone(
-                      DateTime.makeUnsafe(startedAt),
-                      selection.zone
-                    )}
-                  />
-                )}
-              </form.Subscribe>
+              <TimeEntryFormFields form={form} zone={selection.zone} />
               <form.Subscribe selector={(state) => state.isSubmitting}>
                 {(isSubmitting) => (
                   <Button type="submit" disabled={isSubmitting}>

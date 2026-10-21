@@ -1,4 +1,5 @@
 import type {
+  CaptureStatus,
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
   RecordedActivityStatus,
@@ -45,8 +46,16 @@ interface CaptureIntentAndEligibilityState {
   revision: number;
 }
 
+/** A failed capture keeps why it failed; no other phase carries a reason. */
+type CaptureState =
+  | { readonly phase: "stopped" | "starting" | "ready" }
+  | {
+      readonly phase: "failed";
+      readonly reason: RecordingEngineFailure["reason"];
+    };
+
 interface CaptureLifetimeState {
-  phase: "stopped" | "failed" | "starting" | "running";
+  state: CaptureState;
   recoveryAttempts: number;
   pendingAccessMode: CaptureAccessMode;
   attemptFiber: Fiber.Fiber<never, RecordingEngineFailure> | undefined;
@@ -149,7 +158,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         };
 
         const captureLifetime: CaptureLifetimeState = {
-          phase: "stopped",
+          state: { phase: "stopped" },
           recoveryAttempts: 0,
           pendingAccessMode: "check",
           attemptFiber: undefined,
@@ -174,12 +183,26 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               ? "available"
               : "recordingEngineUnavailable";
 
+        /** Engine failure reasons stay here; the status names only what the user can act on. */
+        const getCaptureSnapshot = (): CaptureStatus => {
+          const { state } = captureLifetime;
+
+          if (state.phase !== "failed") {
+            return state;
+          }
+
+          return {
+            phase: "failed",
+            reason:
+              state.reason === "permissionDenied"
+                ? "permissionRequired"
+                : "unavailable",
+          };
+        };
+
         const getStatusSnapshot = (): RecordedActivityStatus => ({
           captureEnabled: captureIntent.captureEnabled,
-          captureState:
-            captureLifetime.phase === "running"
-              ? "ready"
-              : captureLifetime.phase,
+          capture: getCaptureSnapshot(),
           historyAvailability: getHistoryAvailability(),
         });
 
@@ -192,7 +215,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         // State transitions run under stateTransitionLock. Retired work is joined
         // outside the lock so status, intent, and power events remain responsive.
         const retireCapture = Effect.gen(function* () {
-          captureLifetime.phase = "stopped";
+          captureLifetime.state = { phase: "stopped" };
           captureLifetime.pendingAccessMode = "check";
           captureLifetime.recoveryAttempts = 0;
           yield* captureLifetime.changeRequested.open;
@@ -209,12 +232,15 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           accessMode: CaptureAccessMode = "check"
         ) =>
           Effect.gen(function* () {
-            if (isCaptureEligible() && captureLifetime.phase === "stopped") {
+            if (
+              isCaptureEligible() &&
+              captureLifetime.state.phase === "stopped"
+            ) {
               if (accessMode === "request") {
                 captureLifetime.pendingAccessMode = "request";
               }
 
-              captureLifetime.phase = "starting";
+              captureLifetime.state = { phase: "starting" };
               yield* captureLifetime.changeRequested.open;
             }
           });
@@ -222,26 +248,32 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         const beginCaptureAttempt = Effect.gen(function* () {
           yield* captureLifetime.changeRequested.close;
 
-          if (!isCaptureEligible() || captureLifetime.phase === "failed") {
+          if (
+            !isCaptureEligible() ||
+            captureLifetime.state.phase === "failed"
+          ) {
             return null;
           }
 
           const accessMode = captureLifetime.pendingAccessMode;
           captureLifetime.pendingAccessMode = "check";
-          captureLifetime.phase = "starting";
+          captureLifetime.state = { phase: "starting" };
 
           return accessMode;
         });
 
         const publishCaptureReadiness = Effect.sync(() => {
-          if (isCaptureEligible() && captureLifetime.phase === "starting") {
-            captureLifetime.phase = "running";
+          if (
+            isCaptureEligible() &&
+            captureLifetime.state.phase === "starting"
+          ) {
+            captureLifetime.state = { phase: "ready" };
           }
         });
 
         const clearCaptureFailure = Effect.sync(() => {
-          if (captureLifetime.phase === "failed") {
-            captureLifetime.phase = "stopped";
+          if (captureLifetime.state.phase === "failed") {
+            captureLifetime.state = { phase: "stopped" };
           }
         });
 
@@ -254,7 +286,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               return false;
             }
 
-            captureLifetime.phase = "failed";
+            captureLifetime.state = { phase: "failed", reason: failure.reason };
 
             if (
               !failure.retryable ||
@@ -272,7 +304,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
         const prepareCaptureRecovery = Effect.sync(() => {
           if (isCaptureEligible()) {
-            captureLifetime.phase = "stopped";
+            captureLifetime.state = { phase: "stopped" };
           }
         });
 
@@ -453,7 +485,10 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                       captureIntent.captureEnabled &&
                       !captureIntent.isShuttingDown
                     ) {
-                      captureLifetime.phase = "failed";
+                      captureLifetime.state = {
+                        phase: "failed",
+                        reason: "unavailable",
+                      };
                     }
 
                     return result;

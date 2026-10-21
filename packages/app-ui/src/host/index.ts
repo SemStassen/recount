@@ -1,8 +1,8 @@
 export type { AppHost } from "./app-host.tsx";
 
 export {
+  CaptureStatus,
   RecordedActivityFailedError,
-  ScreenRecordingPermissionRequiredError,
   RecordedActivityHistoryUnavailableError,
   RecordedActivityStatus,
   RecordedActivitySummaryQuery,

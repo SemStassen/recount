@@ -37,7 +37,7 @@ const { recordedActivity: recordedActivityIpc } = applicationIpc;
 
 const disabledStatus = {
   captureEnabled: false,
-  captureState: "stopped",
+  capture: { phase: "stopped" },
   historyAvailability: "recordingEngineUnavailable",
 } as const;
 

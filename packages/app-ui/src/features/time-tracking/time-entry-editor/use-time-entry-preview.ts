@@ -1,7 +1,8 @@
 import { useStore } from "@tanstack/react-form";
-import { DateTime } from "effect";
+import { Option, Schema } from "effect";
 
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
+import { timeEntryFieldsSchema } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 /**
@@ -16,13 +17,24 @@ export function useTimeEntryPreview({
   const startedAt = useStore(draftState, (state) => state.values.startedAt);
   const stoppedAt = useStore(draftState, (state) => state.values.stoppedAt);
   const projectId = useStore(draftState, (state) => state.values.projectId);
+  const activityId = useStore(draftState, (state) => state.values.activityId);
 
-  return selection
-    ? {
-        id: selection.id,
-        startedAt: DateTime.makeUnsafe(startedAt),
-        stoppedAt: DateTime.makeUnsafe(stoppedAt),
-        projectId,
-      }
-    : null;
+  if (!selection) {
+    return null;
+  }
+
+  return Schema.decodeOption(timeEntryFieldsSchema)({
+    startedAt,
+    stoppedAt,
+    projectId,
+    activityId,
+  }).pipe(
+    Option.map((draft) => ({
+      id: selection.id,
+      startedAt: draft.startedAt,
+      stoppedAt: draft.stoppedAt,
+      projectId: draft.projectId,
+    })),
+    Option.getOrNull
+  );
 }

@@ -89,14 +89,14 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
                 Effect.retry(Schedule.spaced("250 millis")),
                 Effect.repeat({
                   schedule: Schedule.spaced("250 millis"),
-                  until: (status) => status.captureState === "ready",
+                  until: (status) => status.capture.phase === "ready",
                 }),
                 Effect.timeout("45 seconds")
               )
           );
 
           expect(yield* waitForCaptureReady()).toMatchObject({
-            captureState: "ready",
+            capture: { phase: "ready" },
           });
           yield* Effect.sleep("5 seconds");
           const now = yield* DateTime.now;
@@ -125,7 +125,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
 
           expect(disabled).toMatchObject({
             captureEnabled: false,
-            captureState: "stopped",
+            capture: { phase: "stopped" },
             historyAvailability: "available",
           });
 
@@ -164,7 +164,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           const resumeRequestedAt = yield* DateTime.now;
           yield* connection.setCaptureEnabled({ enabled: true });
           expect(yield* waitForCaptureReady()).toMatchObject({
-            captureState: "ready",
+            capture: { phase: "ready" },
           });
 
           // Startup can record its first frame before readiness is observed.

@@ -64,7 +64,7 @@ describe("desktop preload bridge", () => {
 
     const status = {
       captureEnabled: false,
-      captureState: "stopped",
+      capture: { phase: "stopped" },
       historyAvailability: "recordingEngineUnavailable",
     } as const;
 

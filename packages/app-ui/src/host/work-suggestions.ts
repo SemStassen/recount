@@ -1,17 +1,18 @@
+import { ActivityId, ProjectId } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
 const instant = Schema.Finite;
-
-const category = Schema.Struct({ id: Schema.String, name: Schema.String });
 
 /** Domain-shaped local host boundary; no provider configuration or prompts. */
 export const WorkSuggestionRequest = Schema.Struct({
   runId: Schema.String,
   start: instant,
   end: instant,
-  projects: Schema.Array(category),
-  activities: Schema.Array(category),
+  projects: Schema.Array(Schema.Struct({ id: ProjectId, name: Schema.String })),
+  activities: Schema.Array(
+    Schema.Struct({ id: ActivityId, name: Schema.String })
+  ),
 });
 
 export type WorkSuggestionRequest = typeof WorkSuggestionRequest.Type;
@@ -33,8 +34,8 @@ export const WorkSuggestion = Schema.Struct({
   id: Schema.String,
   start: instant,
   end: instant,
-  projectId: Schema.NullOr(Schema.String),
-  activityId: Schema.NullOr(Schema.String),
+  projectId: Schema.NullOr(ProjectId),
+  activityId: Schema.NullOr(ActivityId),
   evidence: Schema.Array(WorkEvidence),
   uncertainBoundaries: Schema.Boolean,
 });

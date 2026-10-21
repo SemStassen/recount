@@ -35,18 +35,21 @@ const createTrayIcon = () => {
   return icon;
 };
 
-const captureStatusLabel = (status: RecordedActivityStatus) => {
-  let label = `Screen capture ${status.captureState}`;
-
-  if (status.captureState === "ready") {
-    label = "Screen capture ready";
+const captureStatusLabel = ({
+  captureEnabled,
+  capture,
+}: RecordedActivityStatus) => {
+  if (!captureEnabled) {
+    return "Screen capture disabled";
   }
 
-  if (!status.captureEnabled) {
-    label = "Screen capture disabled";
+  if (capture.phase !== "failed") {
+    return `Screen capture ${capture.phase}`;
   }
 
-  return label;
+  return capture.reason === "permissionRequired"
+    ? "Screen recording permission required"
+    : "Screen capture failed";
 };
 
 const createTrayMenu = (
@@ -81,7 +84,7 @@ const createTrayMenu = (
     {
       label: "Retry startup",
       enabled:
-        status.captureState === "failed" ||
+        status.capture.phase === "failed" ||
         status.historyAvailability !== "available",
       click: () => {
         run(recorder.retryCapture);

@@ -1,8 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
-import {
-  RecordedActivityFailedError,
-  ScreenRecordingPermissionRequiredError,
-} from "@recount/app-ui/host";
+import { RecordedActivityFailedError } from "@recount/app-ui/host";
 import { Cause, Effect, Exit, Result, Schema } from "effect";
 import { afterEach, vi } from "vite-plus/test";
 
@@ -23,9 +20,9 @@ const installBridge = (reply: Schema.Json) => {
   });
 };
 
-const permissionRequiredReply = Schema.encodeSync(
-  recordedActivityIpc.retryCapture.reply
-)(Result.fail(new ScreenRecordingPermissionRequiredError()));
+const failedReply = Schema.encodeSync(recordedActivityIpc.retryCapture.reply)(
+  Result.fail(new RecordedActivityFailedError())
+);
 
 describe("application recorded-activity adapter", () => {
   afterEach(() => {
@@ -57,24 +54,14 @@ describe("application recorded-activity adapter", () => {
     expect(error).toBeInstanceOf(RecordedActivityFailedError);
   });
 
-  it("maps mutation-only errors in a status reply to an expected failure", async () => {
-    installBridge(permissionRequiredReply);
-
-    const error = await Effect.runPromise(
-      applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
-    );
-
-    expect(error).toBeInstanceOf(RecordedActivityFailedError);
-  });
-
   it("decodes expected errors from the wire", async () => {
-    installBridge(permissionRequiredReply);
+    installBridge(failedReply);
 
     const error = await Effect.runPromise(
       applicationRecordedActivity.setCaptureEnabled(true).pipe(Effect.flip)
     );
 
-    expect(error._tag).toBe("host/ScreenRecordingPermissionRequiredError");
+    expect(error).toBeInstanceOf(RecordedActivityFailedError);
   });
 
   it("maps transport rejection to a generic expected failure", async () => {

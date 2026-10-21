@@ -22,6 +22,22 @@ export const Classification = Schema.Struct({
   activityId: Schema.NullOr(Schema.String),
 });
 
+/** A classification of `candidate` that picks only from the offered catalogs, decoded to their typed IDs. */
+function offeredClassification(
+  candidate: Candidate,
+  request: WorkSuggestionRequest
+) {
+  return Schema.Struct({
+    candidateId: Schema.Literal(candidate.id),
+    projectId: Schema.NullOr(
+      Schema.Literals(request.projects.map(({ id }) => id))
+    ),
+    activityId: Schema.NullOr(
+      Schema.Literals(request.activities.map(({ id }) => id))
+    ),
+  });
+}
+
 interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
@@ -128,23 +144,13 @@ export const generateWorkSuggestions = Effect.fn(
       total: candidates.length,
     });
 
-    const classification = yield* Schema.decodeUnknownEffect(Classification)(
-      yield* dependencies.classify(candidate, request)
-    ).pipe(
+    const classification = yield* Schema.decodeUnknownEffect(
+      offeredClassification(candidate, request)
+    )(yield* dependencies.classify(candidate, request)).pipe(
       Effect.mapError(
         () => new WorkSuggestionError({ reason: "invalidResult" })
       )
     );
-
-    if (
-      classification.candidateId !== candidate.id ||
-      (classification.projectId !== null &&
-        !request.projects.some((p) => p.id === classification.projectId)) ||
-      (classification.activityId !== null &&
-        !request.activities.some((a) => a.id === classification.activityId))
-    ) {
-      return yield* new WorkSuggestionError({ reason: "invalidResult" });
-    }
 
     const suggestion: WorkSuggestion = {
       id: `${request.runId}:${candidate.id}`,

@@ -27,7 +27,7 @@ export function WorkSuggestionsLane({
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
   const projectsById = new Map(
-    projects.map((project) => [String(project.id), project])
+    projects.map((project) => [project.id, project])
   );
 
   const scale = useAtomValue(calendarScaleAtom(day));
@@ -65,8 +65,8 @@ export function WorkSuggestionsLane({
               disabled={isPending}
               onClick={() => {
                 onCreate(day.zone, {
-                  startedAt: entry.suggestion.start,
-                  stoppedAt: entry.suggestion.end,
+                  startedAt: entry.startedAt,
+                  stoppedAt: entry.stoppedAt,
                   projectId: entry.suggestion.projectId,
                   activityId: entry.suggestion.activityId,
                 });

@@ -2,7 +2,7 @@
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
+import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect } from "react";
@@ -81,6 +81,12 @@ vi.mock("#runtime/runtime.ts", async () => {
 
   return { appRuntime: { runPromise: effect.Effect.runPromise } };
 });
+
+const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
+
+const suggestedProjectId = ProjectId.make(
+  "00000000-0000-7000-8000-000000000102"
+);
 
 const utc = DateTime.makeUnsafe;
 
@@ -291,7 +297,7 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.selection?.entry).toBe(entry);
     expect(mutations.update).not.toHaveBeenCalled();
     await act(async () => {
-      await c.editor.form.handleSubmit();
+      await c.editor.handleSave();
     });
     expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
       id: entry.id,
@@ -311,7 +317,7 @@ describe("form-owned calendar editing", () => {
         c.editor.handleIntervalChange(
           interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
         );
-        c.editor.form.setFieldValue("projectId", "chosen-project");
+        c.editor.form.setFieldValue("projectId", chosenProjectId);
       });
       c.pointer("pointerdown", 630);
       c.pointer("pointermove", 750);
@@ -337,7 +343,7 @@ describe("form-owned calendar editing", () => {
 
       expect(c.editor.form.state.values).toStrictEqual({
         ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
-        projectId: "chosen-project",
+        projectId: chosenProjectId,
         activityId: null,
       });
       expect(c.editor.selection?.id).toBe(entry.id);
@@ -349,7 +355,7 @@ describe("form-owned calendar editing", () => {
     const c = setup();
     act(() => {
       c.editor.handleCreateFrom(zone, {
-        ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: null,
         activityId: null,
       });
@@ -379,7 +385,7 @@ describe("form-owned calendar editing", () => {
       c.editor.handleIntervalChange(
         interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
       );
-      c.editor.form.setFieldValue("projectId", "chosen-project");
+      c.editor.form.setFieldValue("projectId", chosenProjectId);
     });
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
@@ -392,7 +398,7 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.selection?.id).toBe(entry.id);
     expect(c.editor.form.state.values).toStrictEqual({
       ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
-      projectId: "chosen-project",
+      projectId: chosenProjectId,
       activityId: null,
     });
   });
@@ -419,7 +425,7 @@ describe("form-owned calendar editing", () => {
     );
     mutations.update.mockResolvedValue(Exit.fail("offline"));
     await act(async () => {
-      await c.editor.form.handleSubmit();
+      await c.editor.handleSave();
     });
     expect(c.editor.selection?.id).toBe(entry.id);
     expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T10:00:00Z"));
@@ -442,7 +448,7 @@ describe("form-owned calendar editing", () => {
     expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T01:00:00Z"));
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
-      await c.editor.form.handleSubmit();
+      await c.editor.handleSave();
     });
     expect(mutations.create).toHaveBeenCalledExactlyOnceWith({
       ...interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
@@ -456,14 +462,14 @@ describe("form-owned calendar editing", () => {
     const c = setup();
     act(() => {
       c.editor.handleCreateFrom(zone, {
-        ...encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
-        projectId: "suggested-project",
+        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        projectId: suggestedProjectId,
         activityId: null,
       });
     });
     expect(c.draft).toMatchObject({
       ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
-      projectId: "suggested-project",
+      projectId: suggestedProjectId,
     });
     act(() => {
       c.editor.handleEdit(entry, zone);
@@ -509,7 +515,7 @@ describe("form-owned calendar editing", () => {
     });
     let save: Promise<void> = Promise.resolve();
     await act(async () => {
-      save = c.editor.form.handleSubmit();
+      save = c.editor.handleSave();
       await Promise.resolve();
     });
     expect(c.editor.isWriting).toBe(true);
