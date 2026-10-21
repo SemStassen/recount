@@ -67,7 +67,7 @@ function getStoppedAtChoices(
               {formatTimeWithMinutes(time)}
             </span>
             <span {...stylex.props(styles.stoppedAtLabelDuration)}>
-              {formatDuration(start, time)}
+              {formatDuration(DateTime.distance(start, time))}
             </span>
           </div>
         ),

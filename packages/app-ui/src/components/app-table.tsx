@@ -33,7 +33,7 @@ export const appTableFeatures = tableFeatures({
   filterFns: { includesString: filterFn_includesString },
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns: { text: sortFn_text, boolean: sortFn_basic },
+  sortFns: { text: sortFn_text, boolean: sortFn_basic, number: sortFn_basic },
 });
 
 const { tableContext, useTableContext } =

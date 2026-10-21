@@ -38,6 +38,13 @@ const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
   stoppedAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1CompletedTimeEntry" });
 
+const TimeEntryTotal = Schema.Struct({
+  projectId: Schema.NullOr(ProjectId),
+  activityId: Schema.NullOr(ActivityId),
+  duration: Schema.DurationFromMillis,
+  timeEntryCount: Schema.Int,
+}).annotate({ identifier: "RpcV1TimeEntryTotal" });
+
 export class TimeTrackingRpcs extends RpcGroup.make(
   Rpc.make("v1/time-tracking/start-timer", {
     payload: Schema.Struct({
@@ -145,6 +152,18 @@ export class TimeTrackingRpcs extends RpcGroup.make(
   Rpc.make("v1/time-tracking/list-time-entries", {
     payload: Schema.Void,
     success: Schema.Array(CompletedTimeEntry),
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  /** Totals per Project and Activity for Completed Time Entries started in the range. */
+  Rpc.make("v1/time-tracking/summarize-time-entries", {
+    payload: Schema.Struct({
+      startedFrom: Schema.DateTimeUtc,
+      startedBefore: Schema.DateTimeUtc,
+    }),
+    success: Schema.Array(TimeEntryTotal),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

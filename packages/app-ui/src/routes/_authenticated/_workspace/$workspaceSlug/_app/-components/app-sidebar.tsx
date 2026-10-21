@@ -37,6 +37,11 @@ export function AppSidebar() {
             to="/$workspaceSlug"
           />
           <SidebarLink
+            label="Reports"
+            from="/$workspaceSlug"
+            to="/$workspaceSlug/reports"
+          />
+          <SidebarLink
             label="Projects"
             from="/$workspaceSlug"
             to="/$workspaceSlug/projects"
