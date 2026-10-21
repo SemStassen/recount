@@ -2,7 +2,6 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { createFileRoute } from "@tanstack/react-router";
 import { Array } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
@@ -15,7 +14,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { createProjectDialogHandle } from "#features/project/create-project-dialog.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { ProjectsTable } from "./-components/projects-table.tsx";
 
@@ -30,9 +29,7 @@ const handleOpenCreateProjectDialog = () => {
 };
 
 function RouteComponent() {
-  const projects = useWorkspaceAtomValue(listProjectsQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
   return (
     <AppPage>

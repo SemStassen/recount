@@ -2,12 +2,12 @@ import { Input } from "@recount/ui/input";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
 import { listPendingWorkspaceInvitationsQuery } from "#atoms/workspace-invitations.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { QueryResult } from "#components/query-result.tsx";
 import { InviteMemberDialog } from "#features/workspace-invitation/invite-member-dialog.tsx";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
@@ -23,13 +23,11 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const [search, setSearch] = useState("");
 
-  const members = useWorkspaceAtomValue(listWorkspaceMembersQuery).pipe(
-    AsyncResult.getOrElse(() => [])
-  );
+  const members = useWorkspaceAtomValue(listWorkspaceMembersQuery);
 
   const invitations = useWorkspaceAtomValue(
     listPendingWorkspaceInvitationsQuery
-  ).pipe(AsyncResult.getOrElse(() => []));
+  );
 
   return (
     <AppPage>
@@ -46,12 +44,23 @@ function RouteComponent() {
             />
             <InviteMemberDialog />
           </div>
-          <WorkspaceMembersTable
-            members={members}
-            invitations={invitations}
-            search={search}
-            onSearchChange={setSearch}
-          />
+          <QueryResult result={members} failureTitle="Couldn't load members">
+            {(loadedMembers) => (
+              <QueryResult
+                result={invitations}
+                failureTitle="Couldn't load invitations"
+              >
+                {(loadedInvitations) => (
+                  <WorkspaceMembersTable
+                    members={loadedMembers}
+                    invitations={loadedInvitations}
+                    search={search}
+                    onSearchChange={setSearch}
+                  />
+                )}
+              </QueryResult>
+            )}
+          </QueryResult>
         </SettingsContent>
       </AppPageContent>
     </AppPage>

@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
+import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
@@ -18,6 +19,7 @@ import { Exit, Schema } from "effect";
 import { createActivityMutation } from "#atoms/activities.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 const workspaceRoute = getRouteApi(
@@ -32,6 +34,8 @@ export const createActivityDialogHandle = DialogCreateHandle();
 
 export function CreateActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
+
+  const toastManager = useToastManager();
 
   const createActivity = useWorkspaceAtomSet(createActivityMutation, {
     mode: "promiseExit",
@@ -53,9 +57,7 @@ export function CreateActivityDialog() {
         Schema.decodeEffect(createActivitySchema)(value)
       );
 
-      const exit = await createActivity({
-        payload: input,
-      });
+      const exit = await createActivity(input);
 
       Exit.match(exit, {
         onSuccess: (activity) => {
@@ -67,8 +69,12 @@ export function CreateActivityDialog() {
             },
           });
         },
-        onFailure: () => {
-          console.error("Create activity failure");
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't create activity",
+            description: failureMessage(cause, {}),
+          });
         },
       });
     },

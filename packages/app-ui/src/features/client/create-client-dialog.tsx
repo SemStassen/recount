@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
+import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
@@ -18,6 +19,7 @@ import { Exit, Schema } from "effect";
 import { createClientMutation } from "#atoms/clients.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 const workspaceRoute = getRouteApi(
@@ -32,6 +34,8 @@ export const createClientDialogHandle = DialogCreateHandle();
 
 export function CreateClientDialog() {
   const navigate = workspaceRoute.useNavigate();
+
+  const toastManager = useToastManager();
 
   const createClient = useWorkspaceAtomSet(createClientMutation, {
     mode: "promiseExit",
@@ -53,9 +57,7 @@ export function CreateClientDialog() {
         Schema.decodeEffect(createClientSchema)(value)
       );
 
-      const exit = await createClient({
-        payload: input,
-      });
+      const exit = await createClient(input);
 
       Exit.match(exit, {
         onSuccess: (client) => {
@@ -67,8 +69,12 @@ export function CreateClientDialog() {
             },
           });
         },
-        onFailure: () => {
-          console.error("Create client failure");
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't create client",
+            description: failureMessage(cause, {}),
+          });
         },
       });
     },
