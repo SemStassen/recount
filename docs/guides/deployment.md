@@ -72,7 +72,7 @@ Each preview gets its own empty logical database `pr_<n>` on the production node
 
 Cloudflare Access gates each preview web app to the emails in [preview access](../../deployment/preview-access.ts), who sign in with a one-time PIN. Preview APIs stay public behind Recount's own login.
 
-GitHub Actions needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PLANETSCALE_ORGANIZATION`, `PLANETSCALE_API_TOKEN_ID`, and `PLANETSCALE_API_TOKEN`. [CI secret declarations](../../deployment/ci-secrets.run.ts) set up the Zero Trust organization (`recount.cloudflareaccess.com`), mint a scoped Cloudflare token, and write all five repository secrets:
+GitHub Actions needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PLANETSCALE_ORGANIZATION`, `PLANETSCALE_API_TOKEN_ID`, and `PLANETSCALE_API_TOKEN`. [CI secret declarations](../../stacks/ci-secrets.ts) set up the Zero Trust organization (`recount.cloudflareaccess.com`), mint a scoped Cloudflare token, and write all five repository secrets:
 
 ```sh
 vp run deploy:ci-secrets

@@ -22,7 +22,7 @@
     "test": "vp test run deployment",
     "deploy:prod": "vp run check:static && vpx alchemy deploy --stage prod --profile default",
     "deploy:plan": "vpx alchemy plan --stage prod --profile default",
-    "deploy:ci-secrets": "vpx alchemy deploy --config deployment/ci-secrets.run.ts --stage prod --profile admin",
+    "deploy:ci-secrets": "vpx alchemy deploy --config stacks/ci-secrets.ts --stage prod --profile admin",
     "ready:all": "vp run ready && vp run @recount/desktop#ready:native"
   },
   "dependencies": {
