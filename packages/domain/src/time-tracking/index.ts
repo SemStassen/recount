@@ -17,3 +17,9 @@ export { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
 export { Timer } from "./time-entry/timer.ts";
 
 export * from "./time-tracking-errors.ts";
+
+export {
+  TIME_ENTRY_ENTITY_TYPE,
+  TimeEntryChange,
+  TimeEntryChangeJson,
+} from "./time-entry/time-entry-change.ts";

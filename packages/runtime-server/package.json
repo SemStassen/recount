@@ -49,7 +49,6 @@
     "@linear/sdk": "^97.1.0",
     "@recount/db": "workspace:*",
     "@recount/domain": "workspace:*",
-    "@recount/event-sourcing": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/notifications-shared": "workspace:*",
     "better-auth": "catalog:",

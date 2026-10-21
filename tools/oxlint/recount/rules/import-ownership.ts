@@ -27,8 +27,6 @@ function owner(filename: string): Owner | undefined {
   return { kind, name, file: parts.slice(index + 2).join("/") };
 }
 
-const testSupport = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u;
-
 const applications = new Set(
   readdirSync(new URL("../../../../apps", import.meta.url))
 );
@@ -118,47 +116,6 @@ function importsServerImplementation(
   );
 }
 
-/** Packages that may import only the listed packages and Effect. */
-const dependencyLimits = new Map([
-  [
-    "domain",
-    {
-      packages: new Set(["domain", "kernel", "event-sourcing"]),
-      reason:
-        "Domain modules depend only on domain, kernel, event sourcing, and Effect.",
-    },
-  ],
-  [
-    "event-sourcing",
-    {
-      packages: new Set(["event-sourcing"]),
-      reason:
-        "The event sourcing library depends only on itself and Effect, so it stays publishable.",
-    },
-  ],
-]);
-
-function restrictedDependencyViolation(
-  source: Owner,
-  target: Owner | undefined,
-  specifier: string
-): string | undefined {
-  const limit = dependencyLimits.get(source.name);
-
-  if (limit === undefined) {
-    return undefined;
-  }
-
-  // Tests may also use Effect's companion packages, such as its test runner and database drivers.
-  const allowed = target
-    ? target.kind === "packages" && limit.packages.has(target.name)
-    : specifier === "effect" ||
-      specifier.startsWith("effect/") ||
-      (testSupport.test(source.file) && specifier.startsWith("@effect/"));
-
-  return allowed ? undefined : limit.reason;
-}
-
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 export function importOwnershipViolation(
   filename: string,
@@ -177,18 +134,22 @@ export function importOwnershipViolation(
     return "Packages depend on shared contracts, not application implementations.";
   }
 
-  if (!testSupport.test(source.file) && testSupport.test(targetPath)) {
+  if (
+    !/(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(source.file) &&
+    /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(targetPath)
+  ) {
     return "Production modules cannot import test support.";
   }
 
-  const dependencyViolation = restrictedDependencyViolation(
-    source,
-    target,
-    specifier
-  );
+  if (source.name === "domain") {
+    const allowed = target
+      ? target.kind === "packages" &&
+        (target.name === "domain" || target.name === "kernel")
+      : specifier === "effect" || specifier.startsWith("effect/");
 
-  if (dependencyViolation !== undefined) {
-    return dependencyViolation;
+    if (!allowed) {
+      return "Domain modules depend only on domain, kernel, and Effect.";
+    }
   }
 
   if (importsServerImplementation(source, target, specifier)) {

@@ -74,12 +74,12 @@ export function TimeEntryHistory({ timeEntryId, zone }: TimeEntryHistoryProps) {
       <h3 {...stylex.props(styles.heading)}>History</h3>
       <ol {...stylex.props(styles.list)}>
         {history.toReversed().map((entry) => (
-          <li key={entry.version} {...stylex.props(styles.item)}>
+          <li key={entry.position} {...stylex.props(styles.item)}>
             <span>{describe(entry)}</span>
             <span {...stylex.props(styles.meta)}>
               {entry.workspaceMemberId === null
                 ? "Imported"
-                : DateTime.format(DateTime.setZone(entry.recordedAt, zone), {
+                : DateTime.format(DateTime.setZone(entry.occurredAt, zone), {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}

@@ -159,8 +159,8 @@ Recount already implements that pattern on its shared write path:
 | --- | --- | --- |
 | Driving adapter | [Time Tracking RPC](../../apps/api/src/rpc/time-tracking.ts) decodes/materializes intent and maps outward errors | Transport adapts into the application interface. |
 | Application interface and workflow | [TimeTrackingOperations](../../packages/domain/src/time-tracking/time-tracking-operations.ts) owns authorization, reference checks, and atomic writes | This service is the incoming application boundary; an additional forwarding handler is unnecessary. |
-| Driven ports | [TimeEntryLookupRepository](../../packages/domain/src/time-tracking/time-entry-lookup-repository.ts) and [Transaction](../../packages/kernel/src/transaction.ts) | Core-owned contracts hide implementation technology. |
-| Concrete adapter | [SQL Time Entry lookup](../../packages/runtime-server/src/capabilities/time-tracking/time-entry-lookup-repository.pg.ts) | SQL, Drizzle, Workspace predicates, and database error translation stay outside modules. |
+| Driven ports | [TimeEntryRepository](../../packages/domain/src/time-tracking/time-entry-repository.ts) and [Transaction](../../packages/kernel/src/transaction.ts) | Core-owned contracts hide implementation technology. |
+| Concrete adapter | [SQL Time Entry repository](../../packages/runtime-server/src/capabilities/time-tracking/time-entry-repository.pg.ts) | SQL, Drizzle, Workspace predicates, and database error translation stay outside modules. |
 | Composition root | [WorkspaceExecutionLayer](../../packages/runtime-server/src/execution/workspace-execution-layer.ts) | Supplies repository implementations without moving shared policy into wiring. |
 | Host capability boundary | [AppHost](../../packages/app-ui/src/host/app-host.tsx) | Applies the same principle to shared UI and host-specific capabilities; this is separate from a client command executor. |
 

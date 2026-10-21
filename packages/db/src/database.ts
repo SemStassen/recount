@@ -45,11 +45,8 @@ export class Database extends Context.Service<
       })
     );
 
-  /** Also provides the Effect SQL client Drizzle runs on, so both share transactions. */
   static readonly layer = (options: DatabaseOptions) =>
     Database.layerFromDrizzle(
       PgDrizzle.make().pipe(Effect.provide(PgDrizzle.DefaultServices))
-    ).pipe(
-      Layer.provideMerge(PgClient.layer({ url: options.connectionString }))
-    );
+    ).pipe(Layer.provide(PgClient.layer({ url: options.connectionString })));
 }

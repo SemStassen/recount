@@ -1,3 +1,1 @@
-export { TimeEntriesProjection } from "./time-entries.projection.pg.ts";
-
-export { TimeEntryLookupRepositoryPgLayer } from "./time-entry-lookup-repository.pg.ts";
+export { TimeEntryRepositoryPgLayer } from "./time-entry-repository.pg.ts";

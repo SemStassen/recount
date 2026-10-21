@@ -6,7 +6,6 @@ import {
   UpdateCompletedTimeEntryCommand,
   TimeTrackingOperations,
 } from "@recount/domain/time-tracking";
-import { WorkspaceMemberId } from "@recount/kernel";
 import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import {
   ActivityNotFoundError,
@@ -20,12 +19,10 @@ import {
   TimerExpectedError,
 } from "@recount/protocol/rpc/v1/errors";
 import { TimeTrackingQueries } from "@recount/runtime-server/time-tracking";
-import { Effect, Option, Schema, SchemaIssue } from "effect";
+import { Effect, Option, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
-
-const decodeWorkspaceMemberId = Schema.decodeUnknownOption(WorkspaceMemberId);
 
 export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
   "v1/time-tracking/start-timer": withWorkspaceExecution(
@@ -62,7 +59,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const timeTrackingOperations = yield* TimeTrackingOperations;
         const command = yield* StopTimerCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.stopTimer(command);
+        return yield* timeTrackingOperations.stopTimer(
+          command.id,
+          command.stoppedAt
+        );
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -114,7 +114,10 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const command =
           yield* UpdateCompletedTimeEntryCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.updateCompletedTimeEntry(command);
+        return yield* timeTrackingOperations.updateCompletedTimeEntry(
+          command.id,
+          command.patch
+        );
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -143,7 +146,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const timeTrackingOperations = yield* TimeTrackingOperations;
         const command = yield* DeleteTimeEntryCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.deleteTimeEntry(command);
+        return yield* timeTrackingOperations.deleteTimeEntry(command.id);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -182,18 +185,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       function* (payload) {
         const timeTrackingQueries = yield* TimeTrackingQueries;
 
-        const events = yield* timeTrackingQueries.getTimeEntryHistory(
-          payload.id
-        );
-
-        return events.map(({ version, recordedAt, metadata, event }) => ({
-          version,
-          recordedAt,
-          workspaceMemberId: Option.getOrNull(
-            decodeWorkspaceMemberId(metadata.workspaceMemberId)
-          ),
-          change: event,
-        }));
+        return yield* timeTrackingQueries.getTimeEntryHistory(payload.id);
       },
       Effect.catchTags({
         "time-tracking/TimeEntryNotFoundError": () =>

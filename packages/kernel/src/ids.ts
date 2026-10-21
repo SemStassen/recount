@@ -67,8 +67,3 @@ export const ExternalProjectId = Schema.NonEmptyString.pipe(
 );
 
 export type ExternalProjectId = typeof ExternalProjectId.Type;
-
-/** Identifies one attempt at a write, so a retry returns the original result. */
-export const CommandId = UUIDV7.pipe(Schema.brand("CommandId"));
-
-export type CommandId = typeof CommandId.Type;

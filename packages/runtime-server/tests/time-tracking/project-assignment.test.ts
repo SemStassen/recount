@@ -8,8 +8,8 @@ import { DateTime, Effect, Layer } from "effect";
 
 import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
 import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
-import { TimeEntryLookupRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-lookup-repository.pg.ts";
-import { EventStorePgLayer } from "../../src/execution/event-store.pg.ts";
+import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
+import { HistoryRepositoryPgLayer } from "../../src/shared/history-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,
@@ -44,8 +44,8 @@ const harness = makeRuntimeTestHarness({
       Layer.mergeAll(
         ActivityLookupRepositoryPgLayer,
         ProjectLookupRepositoryPgLayer,
-        TimeEntryLookupRepositoryPgLayer,
-        EventStorePgLayer
+        TimeEntryRepositoryPgLayer,
+        HistoryRepositoryPgLayer
       )
     )
   ),
@@ -161,7 +161,7 @@ describe("time-tracking project assignment", () => {
 
         for (const projectId of [missingProjectId, foreignProjectId]) {
           const error = yield* timeTrackingOperations
-            .updateCompletedTimeEntry({ id: entry.id, patch: { projectId } })
+            .updateCompletedTimeEntry(entry.id, { projectId })
             .pipe(Effect.flip);
 
           expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
@@ -175,27 +175,19 @@ describe("time-tracking project assignment", () => {
         expect(persisted?.projectId).toBeNull();
 
         const assigned = yield* timeTrackingOperations.updateCompletedTimeEntry(
+          entry.id,
           {
-            id: entry.id,
-            patch: {
-              projectId: localProjectId,
-            },
+            projectId: localProjectId,
           }
         );
 
         expect(assigned.projectId).toBe(localProjectId);
         expect(
-          yield* timeTrackingOperations.updateCompletedTimeEntry({
-            id: entry.id,
-            patch: {},
-          })
+          yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {})
         ).toStrictEqual(assigned);
         expect(
-          (yield* timeTrackingOperations.updateCompletedTimeEntry({
-            id: entry.id,
-            patch: {
-              projectId: null,
-            },
+          (yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {
+            projectId: null,
           })).projectId
         ).toBeNull();
       }).pipe(harness.as(member), Effect.provide(harness.layer))

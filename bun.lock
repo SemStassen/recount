@@ -171,22 +171,10 @@
     "packages/domain": {
       "name": "@recount/domain",
       "dependencies": {
-        "@recount/event-sourcing": "workspace:*",
         "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
-        "@recount/config": "workspace:*",
-      },
-    },
-    "packages/event-sourcing": {
-      "name": "@recount/event-sourcing",
-      "dependencies": {
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect/sql-pglite": "catalog:effect",
-        "@effect/vitest": "catalog:effect",
         "@recount/config": "workspace:*",
       },
     },
@@ -227,7 +215,6 @@
         "@linear/sdk": "^97.1.0",
         "@recount/db": "workspace:*",
         "@recount/domain": "workspace:*",
-        "@recount/event-sourcing": "workspace:*",
         "@recount/kernel": "workspace:*",
         "@recount/notifications-shared": "workspace:*",
         "better-auth": "catalog:",
@@ -1037,8 +1024,6 @@
     "@recount/desktop": ["@recount/desktop@workspace:apps/desktop"],
 
     "@recount/domain": ["@recount/domain@workspace:packages/domain"],
-
-    "@recount/event-sourcing": ["@recount/event-sourcing@workspace:packages/event-sourcing"],
 
     "@recount/kernel": ["@recount/kernel@workspace:packages/kernel"],
 

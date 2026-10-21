@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "d1637e44-3073-4be8-b21c-4ec651a6c8d4",
+  "id": "dab8033c-0b5e-4e98-9daa-efe26569e42b",
   "prevIds": ["aa2f59b8-0876-4a2a-bfb6-fd6070147d76"],
   "ddl": [
     {
@@ -36,19 +36,7 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "event_sourcing_checkpoints",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "event_sourcing_command_receipts",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "event_sourcing_events",
+      "name": "history_entries",
       "entityType": "tables",
       "schema": "public"
     },
@@ -444,123 +432,6 @@
       "table": "clients"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_checkpoints"
-    },
-    {
-      "type": "xid8",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "transaction_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_checkpoints"
-    },
-    {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "position",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_checkpoints"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_checkpoints"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "command_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_command_receipts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "stream_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_command_receipts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "stream_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_command_receipts"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "version",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_command_receipts"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "recorded_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_command_receipts"
-    },
-    {
       "type": "bigint",
       "typeSchema": null,
       "notNull": true,
@@ -569,7 +440,7 @@
       "generated": null,
       "identity": {
         "type": "always",
-        "name": "event_sourcing_events_position_seq",
+        "name": "history_entries_position_seq",
         "increment": "1",
         "startWith": "1",
         "minValue": "1",
@@ -580,20 +451,33 @@
       "name": "position",
       "entityType": "columns",
       "schema": "public",
-      "table": "event_sourcing_events"
+      "table": "history_entries"
     },
     {
-      "type": "xid8",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": "pg_current_xact_id()",
+      "default": null,
       "generated": null,
       "identity": null,
-      "name": "transaction_id",
+      "name": "workspace_id",
       "entityType": "columns",
       "schema": "public",
-      "table": "event_sourcing_events"
+      "table": "history_entries"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "history_entries"
     },
     {
       "type": "text",
@@ -603,49 +487,23 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "stream_type",
+      "name": "entity_type",
       "entityType": "columns",
       "schema": "public",
-      "table": "event_sourcing_events"
+      "table": "history_entries"
     },
     {
-      "type": "text",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "stream_id",
+      "name": "entity_id",
       "entityType": "columns",
       "schema": "public",
-      "table": "event_sourcing_events"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "version",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_events"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "event_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_events"
+      "table": "history_entries"
     },
     {
       "type": "jsonb",
@@ -655,49 +513,23 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "payload",
+      "name": "change",
       "entityType": "columns",
       "schema": "public",
-      "table": "event_sourcing_events"
+      "table": "history_entries"
     },
     {
-      "type": "jsonb",
+      "type": "timestamp(3) with time zone",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "metadata",
+      "name": "occurred_at",
       "entityType": "columns",
       "schema": "public",
-      "table": "event_sourcing_events"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "command_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_events"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "recorded_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "event_sourcing_events"
+      "table": "history_entries"
     },
     {
       "type": "uuid",
@@ -1786,28 +1618,14 @@
       "nameExplicit": true,
       "columns": [
         {
-          "value": "command_id",
+          "value": "entity_type",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
           "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "event_sourcing_events_command_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "event_sourcing_events"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
+        },
         {
-          "value": "transaction_id",
+          "value": "entity_id",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -1826,10 +1644,10 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "event_sourcing_events_transaction_id_position_idx",
+      "name": "history_entries_entity_type_entity_id_position_idx",
       "entityType": "indexes",
       "schema": "public",
-      "table": "event_sourcing_events"
+      "table": "history_entries"
     },
     {
       "nameExplicit": true,
@@ -2137,6 +1955,32 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "history_entries_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "history_entries"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "history_entries_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "history_entries"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "integration_credentials_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2351,22 +2195,6 @@
       "table": "workspace_members"
     },
     {
-      "columns": ["name"],
-      "nameExplicit": true,
-      "name": "event_sourcing_checkpoints_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "event_sourcing_checkpoints"
-    },
-    {
-      "columns": ["command_id"],
-      "nameExplicit": true,
-      "name": "event_sourcing_command_receipts_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "event_sourcing_command_receipts"
-    },
-    {
       "columns": ["id"],
       "nameExplicit": false,
       "name": "accounts_pkey",
@@ -2393,9 +2221,9 @@
     {
       "columns": ["position"],
       "nameExplicit": false,
-      "name": "event_sourcing_events_pkey",
+      "name": "history_entries_pkey",
       "schema": "public",
-      "table": "event_sourcing_events",
+      "table": "history_entries",
       "entityType": "pks"
     },
     {
@@ -2485,15 +2313,6 @@
       "schema": "public",
       "table": "workspaces",
       "entityType": "pks"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["stream_type", "stream_id", "version"],
-      "nullsNotDistinct": false,
-      "name": "event_sourcing_events_stream_type_stream_id_version_key",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "event_sourcing_events"
     },
     {
       "nameExplicit": true,

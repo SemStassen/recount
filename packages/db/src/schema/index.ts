@@ -3,7 +3,7 @@ export * from "./activity.ts";
 
 export * from "./client.ts";
 
-export * from "./event-sourcing.ts";
+export * from "./history.ts";
 
 export * from "./identity.ts";
 
