@@ -3,7 +3,9 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect } from "effect";
 
 import { LocalDatabase } from "./local-database.ts";
-import { NeonDatabase } from "./neon-database.ts";
+import { ProductionDatabaseOrigin } from "./planetscale-database.ts";
+import { PreviewDatabaseOrigin } from "./preview-database.ts";
+import { isPreviewStage } from "./stage.ts";
 
 export const ApplicationHyperdrive = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
@@ -20,10 +22,19 @@ export const ApplicationHyperdrive = Cloudflare.Hyperdrive.Connection(
       };
     }
 
-    const applicationBranch = yield* NeonDatabase;
+    const stack = yield* Alchemy.Stack;
+
+    if (isPreviewStage(stack.stage)) {
+      // Previews share the production node, so keep their pools small.
+      return {
+        origin: yield* PreviewDatabaseOrigin,
+        originConnectionLimit: 5,
+        caching: { disabled: true },
+      };
+    }
 
     return {
-      origin: applicationBranch.origin,
+      origin: yield* ProductionDatabaseOrigin,
       caching: { disabled: true },
     };
   }).pipe(Effect.orDie)

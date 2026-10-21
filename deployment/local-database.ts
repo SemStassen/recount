@@ -1,20 +1,25 @@
 import * as Alchemy from "alchemy";
+import type * as Cloudflare from "alchemy/Cloudflare";
 import * as Command from "alchemy/Command";
 import * as Docker from "alchemy/Docker";
-import { parsePostgresOrigin } from "alchemy/Neon";
 import * as Output from "alchemy/Output";
 import { Effect, Redacted, Schedule } from "effect";
 
+const postgresOrigin = {
+  scheme: "postgres",
+  host: "127.0.0.1",
+  port: 15_432,
+  database: "recount",
+  user: "recount",
+  password: Redacted.make("password"),
+  sslmode: "disable",
+} satisfies Cloudflare.Hyperdrive.DevOrigin;
+
 export const localApplicationHyperdriveUrl = Redacted.make(
-  "postgres://recount:password@127.0.0.1:15432/recount?sslmode=disable"
+  `${postgresOrigin.scheme}://${postgresOrigin.user}:${Redacted.value(postgresOrigin.password)}@${postgresOrigin.host}:${postgresOrigin.port}/${postgresOrigin.database}?sslmode=${postgresOrigin.sslmode}`
 );
 
 export const LocalDatabase = Effect.gen(function* () {
-  const postgresOrigin = {
-    ...parsePostgresOrigin(Redacted.value(localApplicationHyperdriveUrl)),
-    sslmode: "disable" as const,
-  };
-
   const postgresImage = yield* Docker.RemoteImage("postgres-image", {
     name: "postgres",
     tag: "18",

@@ -115,7 +115,7 @@ A supplied Layer proves service availability. It does not establish correct auth
 
 ### 4. Keep cloud-bearing Layers outside the runtime-agnostic core
 
-Ratstack's infrastructure-bearing packages offer a useful deployment composition pattern: an implementation can own the resources needed to run it. Recount already declares resources through [Alchemy](../../alchemy.run.ts) and [Neon/Hyperdrive composition](../../deployment/database.ts).
+Ratstack's infrastructure-bearing packages offer a useful deployment composition pattern: an implementation can own the resources needed to run it. Recount already declares resources through [Alchemy](../../alchemy.run.ts) and [PlanetScale/Hyperdrive composition](../../deployment/database.ts).
 
 Apply resource ownership at infrastructure/runtime adapter boundaries. Capability modules should remain unaware of Alchemy, Cloudflare bindings, SQL drivers, and Electron, so the same operation can later execute through another runtime's ports. A package that supplies an implementation and its cloud resources is a deployable adapter package, not automatically a runtime-agnostic domain capability.
 
