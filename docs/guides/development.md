@@ -2,7 +2,7 @@
 
 ## Install and run
 
-Install Git, Docker, Bun, and [Vite+](https://viteplus.dev/guide/) (`vp`). Start Docker before preparing the database. The root `.node-version` and `devEngines.packageManager` pin the runtime versions; use `bun install --frozen-lockfile` for a fresh clone. No Cloudflare, Neon, or GitHub credentials are required for local web/API development.
+Install Git, Docker, Bun, and [Vite+](https://viteplus.dev/guide/) (`vp`). Start Docker before preparing the database. The root `.node-version` and `devEngines.packageManager` pin the runtime versions; use `bun install --frozen-lockfile` for a fresh clone. No Cloudflare, PlanetScale, or GitHub credentials are required for local web/API development.
 
 Run `bun install` after intentionally changing dependencies. The install hook patches TypeScript and Vite+'s Oxlint/type-aware engine with `@effect/tsgo`; keep their pinned versions compatible. Vite+ supplies Oxlint and Oxfmt; Vite/Vitest overrides keep transitive tooling aligned with that release.
 

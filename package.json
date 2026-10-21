@@ -22,6 +22,7 @@
     "test": "vp test run deployment",
     "deploy:prod": "vp run check:static && vpx alchemy deploy --stage prod --profile default",
     "deploy:plan": "vpx alchemy plan --stage prod --profile default",
+    "deploy:ci-secrets": "vpx alchemy deploy --config deployment/ci-secrets.run.ts --stage prod --profile admin",
     "ready:all": "vp run ready && vp run @recount/desktop#ready:native"
   },
   "dependencies": {
@@ -29,7 +30,8 @@
     "@effect/platform-node": "catalog:effect",
     "@effect/sql-pg": "catalog:effect",
     "alchemy": "2.0.0-beta.83",
-    "effect": "catalog:effect"
+    "effect": "catalog:effect",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.50.0",
@@ -40,6 +42,7 @@
     "@tools/oxfmt": "workspace:*",
     "@tools/oxlint": "workspace:*",
     "@types/node": "catalog:",
+    "@types/pg": "^8.23.1",
     "knip": "^6.41.0",
     "lefthook": "^2.2.1",
     "typescript": "7.0.2",

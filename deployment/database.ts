@@ -3,7 +3,9 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect } from "effect";
 
 import { LocalDatabase } from "./local-database.ts";
-import { NeonDatabase } from "./neon-database.ts";
+import { ProductionDatabaseOrigin } from "./planetscale-database.ts";
+import { PreviewDatabaseOrigin } from "./preview-database.ts";
+import { isPreviewStage } from "./stage.ts";
 
 export const ApplicationHyperdrive = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
@@ -20,10 +22,12 @@ export const ApplicationHyperdrive = Cloudflare.Hyperdrive.Connection(
       };
     }
 
-    const applicationBranch = yield* NeonDatabase;
+    const stack = yield* Alchemy.Stack;
 
     return {
-      origin: applicationBranch.origin,
+      origin: isPreviewStage(stack.stage)
+        ? yield* PreviewDatabaseOrigin
+        : yield* ProductionDatabaseOrigin,
       caching: { disabled: true },
     };
   }).pipe(Effect.orDie)
