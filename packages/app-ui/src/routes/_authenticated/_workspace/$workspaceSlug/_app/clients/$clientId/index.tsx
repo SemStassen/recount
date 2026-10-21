@@ -8,7 +8,7 @@ import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
@@ -19,11 +19,11 @@ import {
   updateClientMutation,
 } from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
-  AppPageBreadcrumbs,
   AppPageHeader,
   AppPageHeaderStart,
   AppPageHeaderEnd,
@@ -185,13 +185,18 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <Link from="/$workspaceSlug" to="/$workspaceSlug/clients">
-              Clients
-            </Link>
-            <span aria-hidden="true">›</span>
-            <span aria-current="page">{client.name}</span>
-          </AppPageBreadcrumbs>
+          <AppBreadcrumbs
+            links={[
+              {
+                label: "Clients",
+                linkOptions: {
+                  from: "/$workspaceSlug",
+                  to: "/$workspaceSlug/clients",
+                },
+              },
+            ]}
+            page={client.name}
+          />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           {client.archivedAt ? (

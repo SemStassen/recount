@@ -8,18 +8,18 @@ import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
-  AppPageBreadcrumbs,
   AppPageHeader,
   AppPageHeaderStart,
   AppPageHeaderEnd,
@@ -141,13 +141,18 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <Link from="/$workspaceSlug" to="/$workspaceSlug/projects">
-              Projects
-            </Link>
-            <span aria-hidden="true">›</span>
-            <span aria-current="page">{project.name}</span>
-          </AppPageBreadcrumbs>
+          <AppBreadcrumbs
+            links={[
+              {
+                label: "Projects",
+                linkOptions: {
+                  from: "/$workspaceSlug",
+                  to: "/$workspaceSlug/projects",
+                },
+              },
+            ]}
+            page={project.name}
+          />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button

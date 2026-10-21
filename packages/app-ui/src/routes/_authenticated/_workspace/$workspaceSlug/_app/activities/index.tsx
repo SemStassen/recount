@@ -4,10 +4,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Array } from "effect";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
+import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageHeaderEnd,
-  AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
@@ -35,9 +35,7 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <span aria-current="page">Activities</span>
-          </AppPageBreadcrumbs>
+          <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button onClick={handleOpenCreateActivityDialog}>
