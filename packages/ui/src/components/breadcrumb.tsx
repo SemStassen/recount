@@ -15,20 +15,19 @@ import {
 import { Icons } from "./icons.tsx";
 
 const styles = stylex.create({
+  root: {
+    minWidth: 0,
+  },
   list: {
-    margin: 0,
-    padding: 0,
     gap: $spacing[1.5],
     listStyle: "none",
     alignItems: "center",
     color: $color.mutedForeground,
     display: "flex",
     fontSize: $fontSize.sm,
-    minWidth: 0,
   },
   item: {
-    alignItems: "center",
-    display: "inline-flex",
+    display: "flex",
     minWidth: 0,
   },
   link: {
@@ -46,15 +45,16 @@ const styles = stylex.create({
     color: $color.foreground,
   },
   separator: {
-    display: "inline-flex",
-    flexShrink: 0,
+    display: "flex",
   },
 });
 
 type BreadcrumbProps = BaseProps<React.ComponentProps<"nav">>;
 
 export function Breadcrumb(props: BreadcrumbProps) {
-  return <nav aria-label="Breadcrumbs" {...props} />;
+  return (
+    <nav aria-label="Breadcrumbs" {...props} {...stylex.props(styles.root)} />
+  );
 }
 
 type BreadcrumbListProps = BaseProps<React.ComponentProps<"ol">>;
