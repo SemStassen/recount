@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
+import { ActivityId, ProjectId } from "@recount/kernel";
 import { Context, Effect, Fiber, Deferred, Schema, Layer } from "effect";
 
 import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
@@ -9,14 +10,20 @@ import { generateWorkSuggestions } from "../../src/application/main/work-suggest
 import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/work-suggestion-host.ts";
 import { compactEvidence } from "../../src/application/main/work-suggestions/work-suggestion-preparation.ts";
 
+const recountProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
+
+const developmentActivityId = ActivityId.make(
+  "00000000-0000-7000-8000-000000000201"
+);
+
 const start = Date.parse("2026-10-02T08:00:00Z");
 
 const request = {
   runId: "run-1",
   start,
   end: start + 86_400_000,
-  projects: [{ id: "project-1", name: "Recount" }],
-  activities: [{ id: "activity-1", name: "Development" }],
+  projects: [{ id: recountProjectId, name: "Recount" }],
+  activities: [{ id: developmentActivityId, name: "Development" }],
 };
 
 const observation = (
@@ -41,8 +48,8 @@ function generate(
   ) =>
     Effect.succeed({
       candidateId: candidate.id,
-      projectId: "project-1",
-      activityId: "activity-1",
+      projectId: recountProjectId,
+      activityId: developmentActivityId,
     }),
   scope = request
 ) {
@@ -143,7 +150,7 @@ describe("local interval to suggestions", () => {
     "combines five consecutive chunks of the same work, including unassigned work and background observations",
     () =>
       Effect.gen(function* () {
-        for (const projectId of ["project-1", null]) {
+        for (const projectId of [recountProjectId, null]) {
           const observations = Array.from({ length: 150 }, (_, minute) =>
             observation(minute)
           );
@@ -177,7 +184,7 @@ describe("local interval to suggestions", () => {
           (candidate) =>
             Effect.succeed({
               candidateId: candidate.id,
-              projectId: "project-1",
+              projectId: recountProjectId,
               activityId: null,
             })
         );
@@ -319,7 +326,7 @@ describe("local interval to suggestions", () => {
           (candidate) =>
             Effect.succeed({
               candidateId: candidate.id,
-              projectId: "project-1",
+              projectId: recountProjectId,
               activityId: null,
             })
         );
@@ -356,8 +363,10 @@ describe("local interval to suggestions", () => {
             Effect.succeed({
               candidateId: candidate.id,
               projectId:
-                candidate.evidence[0]?.app === "Browser" ? null : "project-1",
-              activityId: "activity-1",
+                candidate.evidence[0]?.app === "Browser"
+                  ? null
+                  : recountProjectId,
+              activityId: developmentActivityId,
             })
         );
 
@@ -411,7 +420,7 @@ describe("local interval to suggestions", () => {
 
             return Effect.succeed({
               candidateId: candidate.id,
-              projectId: "project-1",
+              projectId: recountProjectId,
               activityId: null,
             });
           },
@@ -426,8 +435,13 @@ describe("local interval to suggestions", () => {
             s.activityId,
           ])
         ).toStrictEqual([
-          [start, start + 10 * 60_000, "project-1", null],
-          [start + 2880 * 60_000, start + 2890 * 60_000, "project-1", null],
+          [start, start + 10 * 60_000, recountProjectId, null],
+          [
+            start + 2880 * 60_000,
+            start + 2890 * 60_000,
+            recountProjectId,
+            null,
+          ],
         ]);
         expect(classified).toHaveLength(2);
         expect(result.end).toBe(intervalRequest.end);
