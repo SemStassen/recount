@@ -1,4 +1,4 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { ProjectId, TimeEntryId } from "@recount/kernel";
 import type { DateTime } from "effect";
 
 /** A UTC start/stop pair, shared by calendar gestures and the time entry editor. */
@@ -10,5 +10,5 @@ export interface TimeEntryInterval {
 /** An unsaved card in the calendar: the editor's open draft or a gesture's temporary preview. */
 export interface TimeEntryPreview extends TimeEntryInterval {
   readonly id: TimeEntryId;
-  readonly projectId: string | null;
+  readonly projectId: ProjectId | null;
 }

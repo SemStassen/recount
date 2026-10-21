@@ -9,7 +9,7 @@ import { RecorderSpy } from "../../services/recorder.ts";
 
 const status = {
   captureEnabled: true,
-  captureState: "ready",
+  capture: { phase: "ready" },
   historyAvailability: "available",
 } as const;
 

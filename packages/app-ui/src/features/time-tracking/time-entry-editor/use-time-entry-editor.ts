@@ -1,4 +1,5 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { ActivityId, ProjectId } from "@recount/kernel";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
@@ -24,6 +25,12 @@ export interface TimeEntryEditorSelection {
   readonly initialValues: TimeEntryFormValues;
 }
 
+/** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
+export interface NewTimeEntryDraft extends TimeEntryInterval {
+  readonly projectId: ProjectId | null;
+  readonly activityId: ActivityId | null;
+}
+
 /** Reads the form's state without `setState`; `useStore` accepts it as a source. */
 export interface TimeEntryDraftState {
   readonly get: () => { readonly values: TimeEntryFormValues };
@@ -34,7 +41,10 @@ export interface TimeEntryDraftState {
   };
 }
 
-/** One page-local form owns every editable value; selection retains its opening baseline. */
+/**
+ * One page-local form owns every editable value; selection retains its opening baseline.
+ * Callers speak intervals and new drafts; only the panel's fields edit `form` directly.
+ */
 export function useTimeEntryEditor() {
   const [selection, setSelection] = useState<TimeEntryEditorSelection | null>(
     null
@@ -53,6 +63,7 @@ export function useTimeEntryEditor() {
 
   const form = useAppForm({
     formId: "time-entry",
+    // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
     validationLogic: revalidateLogic(),
     validators: {
@@ -103,30 +114,25 @@ export function useTimeEntryEditor() {
     day: DateTime.Zoned,
     timeEntries: ReadonlyArray<TimeEntryInterval>
   ) {
-    const { startedAt, stoppedAt } = getNewTimeEntryInterval(
-      day,
-      DateTime.nowUnsafe(),
-      timeEntries
-    );
-
     handleCreateFrom(day.zone, {
-      startedAt: startedAt.epochMilliseconds,
-      stoppedAt: stoppedAt.epochMilliseconds,
+      ...getNewTimeEntryInterval(day, DateTime.nowUnsafe(), timeEntries),
       projectId: null,
       activityId: null,
     });
   }
 
-  /** Opens a new entry seeded with values, such as a gesture's interval or a Work Suggestion. */
-  function handleCreateFrom(
-    zone: DateTime.TimeZone,
-    initialValues: TimeEntryFormValues
-  ) {
+  /** Opens a new entry from a gesture's interval or a Work Suggestion. */
+  function handleCreateFrom(zone: DateTime.TimeZone, draft: NewTimeEntryDraft) {
     open({
       id: TimeEntryId.make(generateUUID()),
       entry: null,
       zone,
-      initialValues,
+      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
+        startedAt: draft.startedAt,
+        stoppedAt: draft.stoppedAt,
+        projectId: draft.projectId,
+        activityId: draft.activityId,
+      }),
     });
   }
 
@@ -144,22 +150,36 @@ export function useTimeEntryEditor() {
       id: entry.id,
       entry,
       zone,
-      initialValues: {
-        startedAt: interval.startedAt.epochMilliseconds,
-        stoppedAt: interval.stoppedAt.epochMilliseconds,
+      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
+        startedAt: interval.startedAt,
+        stoppedAt: interval.stoppedAt,
         projectId: entry.projectId,
         activityId: entry.activityId,
-      },
+      }),
     });
   }
 
+  /** Moves the open draft's times without touching its other unsaved values. */
   function handleIntervalChange(interval: TimeEntryInterval) {
-    form.setFieldValue("startedAt", interval.startedAt.epochMilliseconds, {
-      dontRunListeners: true,
-    });
-    form.setFieldValue("stoppedAt", interval.stoppedAt.epochMilliseconds, {
-      dontRunListeners: true,
-    });
+    form.setFieldValue(
+      "startedAt",
+      Schema.encodeSync(timeEntryFieldsSchema.fields.startedAt)(
+        interval.startedAt
+      ),
+      { dontRunListeners: true }
+    );
+    form.setFieldValue(
+      "stoppedAt",
+      Schema.encodeSync(timeEntryFieldsSchema.fields.stoppedAt)(
+        interval.stoppedAt
+      ),
+      { dontRunListeners: true }
+    );
+  }
+
+  /** Creates or updates the open draft; the panel closes when the write lands. */
+  async function handleSave() {
+    await form.handleSubmit();
   }
 
   async function handleDelete() {
@@ -183,8 +203,9 @@ export function useTimeEntryEditor() {
     handleCreate,
     handleCreateFrom,
     handleEdit,
-    handleClose,
     handleIntervalChange,
+    handleSave,
+    handleClose,
     handleDelete,
   };
 }

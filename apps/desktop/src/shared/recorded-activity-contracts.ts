@@ -4,7 +4,6 @@ import {
   RecordedActivityStatus,
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
-  ScreenRecordingPermissionRequiredError,
   WorkEvidence,
 } from "@recount/app-ui/host";
 import { Schema } from "effect";
@@ -48,11 +47,6 @@ export const recordedActivityEvidenceContract = {
   ]),
 };
 
-const mutationError = Schema.Union([
-  RecordedActivityFailedError,
-  ScreenRecordingPermissionRequiredError,
-]);
-
 /** Shared operation schemas for renderer IPC and recorder RPC. */
 export const recordedActivityContracts = {
   getRecordedActivitySummary: {
@@ -71,11 +65,11 @@ export const recordedActivityContracts = {
   retryCapture: {
     payload: Schema.Void,
     success: RecordedActivityStatus,
-    error: mutationError,
+    error: RecordedActivityFailedError,
   },
   setCaptureEnabled: {
     payload: Schema.Struct({ enabled: Schema.Boolean }),
     success: RecordedActivityStatus,
-    error: mutationError,
+    error: RecordedActivityFailedError,
   },
 } as const;

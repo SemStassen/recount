@@ -69,12 +69,7 @@ export function TimeTrackingPage() {
             <CalendarTimeline editor={editor} timeEntries={loaded} />
           )}
         </QueryResult>
-        <TimeEntryPanel
-          form={editor.form}
-          selection={editor.selection}
-          onClose={editor.handleClose}
-          onDelete={editor.handleDelete}
-        />
+        <TimeEntryPanel editor={editor} />
       </div>
     </AppPage>
   );

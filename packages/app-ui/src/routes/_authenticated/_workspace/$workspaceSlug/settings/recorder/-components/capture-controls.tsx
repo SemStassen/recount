@@ -9,7 +9,6 @@ import { AsyncResult } from "effect/reactivity";
 import type {
   RecordedActivityFailedError,
   RecordedActivityStatus,
-  ScreenRecordingPermissionRequiredError,
 } from "#host/recorded-activity.ts";
 
 import {
@@ -76,33 +75,45 @@ export function CaptureControls() {
                   description={
                     <>
                       <span {...stylex.props(styles.statusLine)}>
-                        {Match.value(captureStatus.captureState).pipe(
-                          Match.when("stopped", () => (
+                        {Match.value(captureStatus.capture).pipe(
+                          Match.when({ phase: "stopped" }, () => (
                             <>
                               <StatusDot state="neutral" />
                               Capture is stopped.
                             </>
                           )),
-                          Match.when("starting", () => (
+                          Match.when({ phase: "starting" }, () => (
                             <>
                               <StatusDot state="warning" />
                               Starting...
                             </>
                           )),
-                          Match.when("ready", () => (
+                          Match.when({ phase: "ready" }, () => (
                             <>
                               <StatusDot state="success" />
                               Ready locally on this device.
                             </>
                           )),
-                          Match.when("failed", () => (
-                            <>
-                              <StatusDot state="destructive" />
-                              Capture could not start or stopped unexpectedly.
-                              Check screen capture permissions on this device,
-                              then try again.
-                            </>
-                          )),
+                          Match.when(
+                            { phase: "failed", reason: "permissionRequired" },
+                            () => (
+                              <>
+                                <StatusDot state="destructive" />
+                                Allow screen recording for Recount in your
+                                system settings, then try again.
+                              </>
+                            )
+                          ),
+                          Match.when(
+                            { phase: "failed", reason: "unavailable" },
+                            () => (
+                              <>
+                                <StatusDot state="destructive" />
+                                Capture could not start or stopped unexpectedly.
+                                Try again.
+                              </>
+                            )
+                          ),
                           Match.exhaustive
                         )}
                       </span>
@@ -159,7 +170,7 @@ function ActionError({
 }: {
   result: AsyncResult.AsyncResult<
     RecordedActivityStatus,
-    RecordedActivityFailedError | ScreenRecordingPermissionRequiredError
+    RecordedActivityFailedError
   >;
 }) {
   if (result.waiting) {
@@ -173,12 +184,6 @@ function ActionError({
       <span role="alert" {...stylex.props(styles.error)}>
         {Match.value(error).pipe(
           Match.tagsExhaustive({
-            "host/ScreenRecordingPermissionRequiredError": () => (
-              <>
-                Allow screen recording for Recount in your system settings, then
-                try again.
-              </>
-            ),
             "host/RecordedActivityFailedError": () => (
               <>Could not complete the request. Try again.</>
             ),
