@@ -1,11 +1,10 @@
 import type { ActivityId, ProjectId, TimeEntryId } from "@recount/kernel";
 import {
   AuthorizationError,
-  HistoryRepository,
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import type { ActivityNotFoundError } from "#activity";
 import { ActivityLookupRepository } from "#activity";
@@ -13,6 +12,7 @@ import type { ProjectNotFoundError } from "#project";
 import { ProjectLookupRepository } from "#project";
 
 import { TimeTrackingPolicy } from "./policy.ts";
+import { TimeEntryHistoryRepository } from "./time-entry-history-repository.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
 import type {
   CompletedTimeEntry,
@@ -22,16 +22,7 @@ import {
   createCompletedTimeEntry,
   updateCompletedTimeEntry,
 } from "./time-entry/completed-time-entry.ts";
-import type { TimeEntryChange } from "./time-entry/time-entry-change.ts";
-import {
-  TIME_ENTRY_ENTITY_TYPE,
-  TimeEntryChangeJson,
-  TimeEntryDeleted,
-  timeEntryEdits,
-  TimeEntryRecorded,
-  TimerStarted,
-  TimerStopped,
-} from "./time-entry/time-entry-change.ts";
+import { timeEntryHistoryChange } from "./time-entry/time-entry-history.ts";
 import {
   timeEntryFromRow,
   timeEntryToRow,
@@ -123,27 +114,17 @@ export class TimeTrackingOperations extends Context.Service<
       const activityLookup = yield* ActivityLookupRepository;
       const projectLookup = yield* ProjectLookupRepository;
       const transaction = yield* Transaction;
-      const history = yield* HistoryRepository;
+      const timeEntryHistory = yield* TimeEntryHistoryRepository;
 
-      const recordChanges = (
+      const recordHistory = (
         timeEntryId: TimeEntryId,
-        changes: ReadonlyArray<TimeEntryChange>
+        before: TimeEntry | null,
+        after: TimeEntry | null
       ) =>
-        Effect.forEach(
-          changes,
-          (change) =>
-            Schema.encodeEffect(TimeEntryChangeJson)(change).pipe(
-              Effect.orDie,
-              Effect.flatMap((encoded) =>
-                history.append({
-                  entityType: TIME_ENTRY_ENTITY_TYPE,
-                  entityId: timeEntryId,
-                  change: encoded,
-                })
-              )
-            ),
-          { discard: true }
-        );
+        Option.match(timeEntryHistoryChange(before, after), {
+          onNone: () => Effect.void,
+          onSome: (change) => timeEntryHistory.append(timeEntryId, change),
+        });
 
       const checkProjectAssignment = (projectId: ProjectId) =>
         projectLookup.getById(projectId).pipe(Effect.asVoid);
@@ -239,13 +220,7 @@ export class TimeTrackingOperations extends Context.Service<
                   workspaceMemberId: workspaceActor.workspaceMemberId,
                 });
 
-                yield* recordChanges(timer.id, [
-                  TimerStarted.make({
-                    projectId: timer.projectId,
-                    activityId: timer.activityId,
-                    startedAt: timer.startedAt,
-                  }),
-                ]);
+                yield* recordHistory(timer.id, null, timer);
 
                 return yield* timeEntryRepository
                   .insert(timeEntryToRow(timer))
@@ -286,11 +261,7 @@ export class TimeTrackingOperations extends Context.Service<
 
                 const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
 
-                yield* recordChanges(timer.id, [
-                  TimerStopped.make({
-                    stoppedAt: completedTimeEntry.stoppedAt,
-                  }),
-                ]);
+                yield* recordHistory(timer.id, timer, completedTimeEntry);
 
                 return yield* timeEntryRepository
                   .update(timeEntryToRow(completedTimeEntry))
@@ -320,14 +291,11 @@ export class TimeTrackingOperations extends Context.Service<
                 yield* checkActivityAssignment(completedTimeEntry.activityId);
               }
 
-              yield* recordChanges(completedTimeEntry.id, [
-                TimeEntryRecorded.make({
-                  projectId: completedTimeEntry.projectId,
-                  activityId: completedTimeEntry.activityId,
-                  startedAt: completedTimeEntry.startedAt,
-                  stoppedAt: completedTimeEntry.stoppedAt,
-                }),
-              ]);
+              yield* recordHistory(
+                completedTimeEntry.id,
+                null,
+                completedTimeEntry
+              );
 
               return yield* timeEntryRepository
                 .insert(timeEntryToRow(completedTimeEntry))
@@ -375,10 +343,7 @@ export class TimeTrackingOperations extends Context.Service<
                 yield* checkActivityAssignment(updated.activityId);
               }
 
-              yield* recordChanges(
-                updated.id,
-                timeEntryEdits(completedTimeEntry, updated)
-              );
+              yield* recordHistory(updated.id, completedTimeEntry, updated);
 
               return yield* timeEntryRepository
                 .update(timeEntryToRow(updated))
@@ -406,7 +371,7 @@ export class TimeTrackingOperations extends Context.Service<
 
                 yield* timeEntryRepository.delete(timeEntryToRow(timeEntry));
 
-                yield* recordChanges(timeEntry.id, [TimeEntryDeleted.make({})]);
+                yield* recordHistory(timeEntry.id, timeEntry, null);
 
                 return yield* Effect.void;
               })

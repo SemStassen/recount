@@ -46,9 +46,11 @@ import {
   ProjectLookupRepositoryPgLayer,
   ProjectRepositoryPgLayer,
 } from "../capabilities/project/adapters.ts";
-import { TimeEntryRepositoryPgLayer } from "../capabilities/time-tracking/adapters.ts";
+import {
+  TimeEntryHistoryRepositoryPgLayer,
+  TimeEntryRepositoryPgLayer,
+} from "../capabilities/time-tracking/adapters.ts";
 import { WorkspaceInvitationRepository } from "../capabilities/workspace-invitation/adapters.ts";
-import { HistoryRepositoryPgLayer } from "../shared/history-repository.pg.ts";
 import { UserExecutionLayer } from "./user-execution-layer.ts";
 
 const repositoriesLayer = Layer.mergeAll(
@@ -56,10 +58,10 @@ const repositoriesLayer = Layer.mergeAll(
   ActivityLookupRepositoryPgLayer,
   ClientRepositoryPgLayer,
   ClientLookupRepositoryPgLayer,
-  HistoryRepositoryPgLayer,
   ProjectRepositoryPgLayer,
   ProjectLookupRepositoryPgLayer,
   TimeEntryRepositoryPgLayer,
+  TimeEntryHistoryRepositoryPgLayer,
   WorkspaceRepositoryPgLayer,
   WorkspaceMemberRepositoryPgLayer,
   WorkspaceInvitationRepository.layer,

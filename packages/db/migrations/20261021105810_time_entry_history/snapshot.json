@@ -1,9 +1,15 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "dab8033c-0b5e-4e98-9daa-efe26569e42b",
+  "id": "9ea623f1-fca4-4a9d-93fd-886aaba16e92",
   "prevIds": ["aa2f59b8-0876-4a2a-bfb6-fd6070147d76"],
   "ddl": [
+    {
+      "values": ["created", "updated", "deleted"],
+      "name": "time_entry_history_kind",
+      "entityType": "enums",
+      "schema": "public"
+    },
     {
       "values": ["pending", "accepted", "revoked"],
       "name": "workspace_invitation_status",
@@ -31,12 +37,6 @@
     {
       "isRlsEnabled": false,
       "name": "clients",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "history_entries",
       "entityType": "tables",
       "schema": "public"
     },
@@ -73,6 +73,12 @@
     {
       "isRlsEnabled": false,
       "name": "time_entries",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "time_entry_history",
       "entityType": "tables",
       "schema": "public"
     },
@@ -430,106 +436,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "clients"
-    },
-    {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": {
-        "type": "always",
-        "name": "history_entries_position_seq",
-        "increment": "1",
-        "startWith": "1",
-        "minValue": "1",
-        "maxValue": "9223372036854775807",
-        "cache": 1,
-        "cycle": false
-      },
-      "name": "position",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_member_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "entity_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "entity_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "change",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "occurred_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "history_entries"
     },
     {
       "type": "uuid",
@@ -1153,6 +1059,188 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "time_entry_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "time_entry_history_kind",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "from_project_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "to_project_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "from_activity_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "to_activity_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "from_started_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "to_started_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "from_stopped_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "to_stopped_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
       "table": "users"
     },
     {
@@ -1618,41 +1706,6 @@
       "nameExplicit": true,
       "columns": [
         {
-          "value": "entity_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "entity_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "position",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "history_entries_entity_type_entity_id_position_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
           "value": "integration_id",
           "isExpression": false,
           "asc": true,
@@ -1828,6 +1881,34 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "time_entry_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "time_entry_history_time_entry_id_created_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "workspace_id",
           "isExpression": false,
           "asc": true,
@@ -1946,32 +2027,6 @@
       "entityType": "fks",
       "schema": "public",
       "table": "clients"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_id"],
-      "schemaTo": "public",
-      "tableTo": "workspaces",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "history_entries_workspace_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "history_entries"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_member_id", "workspace_id"],
-      "schemaTo": "public",
-      "tableTo": "workspace_members",
-      "columnsTo": ["id", "workspace_id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "history_entries_workspace_member_id_workspace_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "history_entries"
     },
     {
       "nameExplicit": true,
@@ -2163,6 +2218,32 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "time_entry_history_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "time_entry_history_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "time_entry_history"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "workspace_invitations_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2219,14 +2300,6 @@
       "entityType": "pks"
     },
     {
-      "columns": ["position"],
-      "nameExplicit": false,
-      "name": "history_entries_pkey",
-      "schema": "public",
-      "table": "history_entries",
-      "entityType": "pks"
-    },
-    {
       "columns": ["id"],
       "nameExplicit": false,
       "name": "integration_credentials_pkey",
@@ -2272,6 +2345,14 @@
       "name": "time_entries_pkey",
       "schema": "public",
       "table": "time_entries",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "time_entry_history_pkey",
+      "schema": "public",
+      "table": "time_entry_history",
       "entityType": "pks"
     },
     {

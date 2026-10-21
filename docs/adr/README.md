@@ -12,6 +12,6 @@ The [architecture guide](../architecture.md) describes the current system. These
 | [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Public write interfaces, Command adaptation, cross-capability calls, policy enforcement, or nested atomic composition |
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Provider source scope, upstream pairing, repeat imports, disconnection, or Project relationship lifetime |
 | [0010: Package-owned test support and explicit fidelity](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, resource lifetime, dependency substitutes, or database/transport fidelity |
-| [0011: Keep an append-only history for audited domains](0011-keep-history-for-audited-domains.md) | Change history, audit trails, or the history table |
+| [0011: Keep a history table per audited entity](0011-keep-a-history-table-per-audited-entity.md) | Change history, audit trails, or history tables such as `time_entry_history` |
 
 Keep existing numbers stable. Remove obsolete ADRs after preserving any applicable constraints in the current decision and repairing incoming links.

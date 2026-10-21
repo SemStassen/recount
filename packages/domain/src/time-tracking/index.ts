@@ -19,7 +19,6 @@ export { Timer } from "./time-entry/timer.ts";
 export * from "./time-tracking-errors.ts";
 
 export {
-  TIME_ENTRY_ENTITY_TYPE,
-  TimeEntryChange,
-  TimeEntryChangeJson,
-} from "./time-entry/time-entry-change.ts";
+  TimeEntryHistoryChange,
+  TimeEntryHistoryKind,
+} from "./time-entry/time-entry-history.ts";

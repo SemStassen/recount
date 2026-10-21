@@ -2,6 +2,8 @@ import { isNull, sql } from "drizzle-orm";
 import {
   check,
   foreignKey,
+  index,
+  pgEnum,
   pgTable,
   timestamp,
   uniqueIndex,
@@ -68,6 +70,65 @@ export const timeEntriesTable = pgTable(
     check(
       "time_entries_valid_range_check",
       sql`${table.stoppedAt} is null or ${table.stoppedAt} >= ${table.startedAt}`
+    ),
+  ]
+);
+
+export const timeEntryHistoryKindEnum = pgEnum("time_entry_history_kind", [
+  "created",
+  "updated",
+  "deleted",
+]);
+
+const historyTimestamp = (name: string) =>
+  timestamp(name, { withTimezone: true, precision: 0 });
+
+/**
+ * One row per write to a Time Entry, kept after the entry is deleted. Each
+ * `from_`/`to_` pair is set only when that field changed. The ids are
+ * snapshots, not references, so deleting a Project keeps its history.
+ */
+export const timeEntryHistoryTable = pgTable(
+  "time_entry_history",
+  {
+    ...primaryIdColumn(),
+    // References
+    workspaceId: uuid("workspace_id")
+      .references(() => workspacesTable.id, {
+        name: "time_entry_history_workspace_id_fkey",
+        onDelete: "cascade",
+      })
+      .notNull(),
+    timeEntryId: uuid("time_entry_id").notNull(),
+    /** Who made the change; null for imported history. */
+    workspaceMemberId: uuid("workspace_member_id"),
+    // Columns
+    kind: timeEntryHistoryKindEnum("kind").notNull(),
+    fromProjectId: uuid("from_project_id"),
+    toProjectId: uuid("to_project_id"),
+    fromActivityId: uuid("from_activity_id"),
+    toActivityId: uuid("to_activity_id"),
+    fromStartedAt: historyTimestamp("from_started_at"),
+    toStartedAt: historyTimestamp("to_started_at"),
+    fromStoppedAt: historyTimestamp("from_stopped_at"),
+    toStoppedAt: historyTimestamp("to_stopped_at"),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    // Cross-tenant workspace member reference. Removing a member must not erase their part of the history.
+    foreignKey({
+      name: "time_entry_history_workspace_member_id_workspace_id_fkey",
+      columns: [table.workspaceMemberId, table.workspaceId],
+      foreignColumns: [
+        workspaceMembersTable.id,
+        workspaceMembersTable.workspaceId,
+      ],
+    }).onDelete("no action"),
+    index("time_entry_history_time_entry_id_created_at_idx").on(
+      table.timeEntryId,
+      table.createdAt
     ),
   ]
 );

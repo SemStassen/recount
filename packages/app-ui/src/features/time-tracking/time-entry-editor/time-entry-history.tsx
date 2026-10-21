@@ -49,21 +49,52 @@ export function TimeEntryHistory({ timeEntryId, zone }: TimeEntryHistoryProps) {
       : (activities.find((activity) => activity.id === id)?.name ??
         "an activity");
 
-  const describe = ({ change }: TimeEntryHistoryEntry) =>
-    Match.valueTags(change, {
-      TimerStarted: ({ startedAt }) => `Started a timer at ${clock(startedAt)}`,
-      TimerStopped: ({ stoppedAt }) =>
-        `Stopped the timer at ${clock(stoppedAt)}`,
-      TimeEntryRecorded: ({ startedAt, stoppedAt }) =>
-        `Created for ${clock(startedAt)} – ${clock(stoppedAt)}`,
-      TimeEntryProjectChanged: ({ projectId }) =>
-        `Moved to ${projectName(projectId)}`,
-      TimeEntryActivityChanged: ({ activityId }) =>
-        `Set the activity to ${activityName(activityId)}`,
-      TimeEntryRescheduled: ({ startedAt, stoppedAt }) =>
-        `Rescheduled to ${clock(startedAt)} – ${clock(stoppedAt)}`,
-      TimeEntryDeleted: () => "Deleted",
-    });
+  const describeUpdate = (entry: TimeEntryHistoryEntry) => {
+    const parts: Array<string> = [];
+
+    if (entry.fromStoppedAt === null && entry.toStoppedAt !== null) {
+      parts.push(`stopped the timer at ${clock(entry.toStoppedAt)}`);
+    } else if (entry.toStoppedAt !== null) {
+      parts.push(`moved the end to ${clock(entry.toStoppedAt)}`);
+    }
+
+    if (entry.toStartedAt !== null) {
+      parts.push(`moved the start to ${clock(entry.toStartedAt)}`);
+    }
+
+    if (entry.fromProjectId !== entry.toProjectId) {
+      parts.push(`moved it to ${projectName(entry.toProjectId)}`);
+    }
+
+    if (entry.fromActivityId !== entry.toActivityId) {
+      parts.push(`set the activity to ${activityName(entry.toActivityId)}`);
+    }
+
+    const sentence = parts.join(", ");
+
+    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  };
+
+  const describeCreation = ({
+    toStartedAt,
+    toStoppedAt,
+  }: TimeEntryHistoryEntry) => {
+    if (toStartedAt === null) {
+      return "Created";
+    }
+
+    return toStoppedAt === null
+      ? `Started a timer at ${clock(toStartedAt)}`
+      : `Created for ${clock(toStartedAt)} – ${clock(toStoppedAt)}`;
+  };
+
+  const describe = (entry: TimeEntryHistoryEntry) =>
+    Match.value(entry.kind).pipe(
+      Match.when("created", () => describeCreation(entry)),
+      Match.when("updated", () => describeUpdate(entry)),
+      Match.when("deleted", () => "Deleted"),
+      Match.exhaustive
+    );
 
   if (history.length === 0) {
     return null;
@@ -74,12 +105,12 @@ export function TimeEntryHistory({ timeEntryId, zone }: TimeEntryHistoryProps) {
       <h3 {...stylex.props(styles.heading)}>History</h3>
       <ol {...stylex.props(styles.list)}>
         {history.toReversed().map((entry) => (
-          <li key={entry.position} {...stylex.props(styles.item)}>
+          <li key={entry.id} {...stylex.props(styles.item)}>
             <span>{describe(entry)}</span>
             <span {...stylex.props(styles.meta)}>
               {entry.workspaceMemberId === null
                 ? "Imported"
-                : DateTime.format(DateTime.setZone(entry.occurredAt, zone), {
+                : DateTime.format(DateTime.setZone(entry.createdAt, zone), {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}

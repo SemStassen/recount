@@ -1,6 +1,7 @@
 import {
   ActivityId,
   ProjectId,
+  TimeEntryHistoryId,
   TimeEntryId,
   WorkspaceMemberId,
 } from "@recount/kernel";
@@ -38,38 +39,24 @@ const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
   stoppedAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1CompletedTimeEntry" });
 
-const TimeEntryChange = Schema.Union([
-  Schema.TaggedStruct("TimerStarted", {
-    projectId: Schema.NullOr(ProjectId),
-    activityId: Schema.NullOr(ActivityId),
-    startedAt: Schema.DateTimeUtc,
-  }),
-  Schema.TaggedStruct("TimerStopped", { stoppedAt: Schema.DateTimeUtc }),
-  Schema.TaggedStruct("TimeEntryRecorded", {
-    projectId: Schema.NullOr(ProjectId),
-    activityId: Schema.NullOr(ActivityId),
-    startedAt: Schema.DateTimeUtc,
-    stoppedAt: Schema.DateTimeUtc,
-  }),
-  Schema.TaggedStruct("TimeEntryProjectChanged", {
-    projectId: Schema.NullOr(ProjectId),
-  }),
-  Schema.TaggedStruct("TimeEntryActivityChanged", {
-    activityId: Schema.NullOr(ActivityId),
-  }),
-  Schema.TaggedStruct("TimeEntryRescheduled", {
-    startedAt: Schema.DateTimeUtc,
-    stoppedAt: Schema.DateTimeUtc,
-  }),
-  Schema.TaggedStruct("TimeEntryDeleted", {}),
-]).annotate({ identifier: "RpcV1TimeEntryChange" });
-
+/**
+ * One write to a Time Entry. Each `from`/`to` pair is set only when that
+ * field changed; a created entry has only `to`, a deleted one only `from`.
+ */
 export const TimeEntryHistoryEntry = Schema.Struct({
-  position: Schema.Int,
-  occurredAt: Schema.DateTimeUtc,
+  id: TimeEntryHistoryId,
+  kind: Schema.Literals(["created", "updated", "deleted"]),
   /** Who made the change; null when it predates the history. */
   workspaceMemberId: Schema.NullOr(WorkspaceMemberId),
-  change: TimeEntryChange,
+  createdAt: Schema.DateTimeUtc,
+  fromProjectId: Schema.NullOr(ProjectId),
+  toProjectId: Schema.NullOr(ProjectId),
+  fromActivityId: Schema.NullOr(ActivityId),
+  toActivityId: Schema.NullOr(ActivityId),
+  fromStartedAt: Schema.NullOr(Schema.DateTimeUtc),
+  toStartedAt: Schema.NullOr(Schema.DateTimeUtc),
+  fromStoppedAt: Schema.NullOr(Schema.DateTimeUtc),
+  toStoppedAt: Schema.NullOr(Schema.DateTimeUtc),
 }).annotate({ identifier: "RpcV1TimeEntryHistoryEntry" });
 
 export type TimeEntryHistoryEntry = typeof TimeEntryHistoryEntry.Type;

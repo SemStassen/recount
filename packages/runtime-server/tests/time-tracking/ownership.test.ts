@@ -12,9 +12,9 @@ import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
 import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
+import { TimeEntryHistoryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-history-repository.pg.ts";
 import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { HistoryRepositoryPgLayer } from "../../src/shared/history-repository.pg.ts";
 import {
   makeWorkspaceFixture,
   makeUserFixture,
@@ -33,7 +33,7 @@ const services = Layer.merge(
         ActivityLookupRepositoryPgLayer,
         ProjectLookupRepositoryPgLayer,
         TimeEntryRepositoryPgLayer,
-        HistoryRepositoryPgLayer
+        TimeEntryHistoryRepositoryPgLayer
       )
     )
   ),

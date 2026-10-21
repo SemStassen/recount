@@ -4,10 +4,6 @@ export type { UserActorShape, WorkspaceActorShape } from "./actors.ts";
 
 export { UserActor, WorkspaceActor } from "./actors.ts";
 
-export type { HistoryEntry } from "./history.ts";
-
-export { HistoryRepository } from "./history.ts";
-
 export { Transaction } from "./transaction.ts";
 
 export { AuthorizationError } from "./policy.ts";

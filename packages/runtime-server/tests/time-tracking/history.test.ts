@@ -6,9 +6,9 @@ import { DateTime, Effect, Layer } from "effect";
 
 import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
 import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
+import { TimeEntryHistoryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-history-repository.pg.ts";
 import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { HistoryRepositoryPgLayer } from "../../src/shared/history-repository.pg.ts";
 import {
   makeWorkspaceFixture,
   makeUserFixture,
@@ -23,12 +23,15 @@ const services = Layer.merge(
         ActivityLookupRepositoryPgLayer,
         ProjectLookupRepositoryPgLayer,
         TimeEntryRepositoryPgLayer,
-        HistoryRepositoryPgLayer
+        TimeEntryHistoryRepositoryPgLayer
       )
     )
   ),
   TimeTrackingQueries.layer
 );
+
+const iso = (time: DateTime.Utc | null | undefined) =>
+  time ? DateTime.formatIso(time) : time;
 
 const at = (time: string) => DateTime.makeUnsafe(`2026-10-09T${time}:00Z`);
 
@@ -87,19 +90,24 @@ describe("Time Entry history", () => {
 
         const entries = yield* history.pipe(harness.as(alice));
 
-        expect(entries.map(({ change }) => change._tag)).toStrictEqual([
-          "TimerStarted",
-          "TimerStopped",
-          "TimeEntryRescheduled",
-          "TimeEntryDeleted",
+        expect(entries.map(({ kind }) => kind)).toStrictEqual([
+          "created",
+          "updated",
+          "updated",
+          "deleted",
         ]);
 
-        const rescheduled = entries[2]?.change;
+        const [started, stopped, rescheduled, deleted] = entries;
 
-        expect(
-          rescheduled?._tag === "TimeEntryRescheduled" &&
-            DateTime.formatIso(rescheduled.startedAt)
-        ).toBe(DateTime.formatIso(at("09:30")));
+        expect(iso(started?.toStartedAt)).toBe(iso(at("09:00")));
+        expect(started?.toStoppedAt).toBeNull();
+        expect(stopped?.fromStoppedAt).toBeNull();
+        expect(iso(stopped?.toStoppedAt)).toBe(iso(at("10:00")));
+        expect(stopped?.toStartedAt).toBeNull();
+        expect(iso(rescheduled?.fromStartedAt)).toBe(iso(at("09:00")));
+        expect(iso(rescheduled?.toStartedAt)).toBe(iso(at("09:30")));
+        expect(rescheduled?.toStoppedAt).toBeNull();
+        expect(iso(deleted?.fromStoppedAt)).toBe(iso(at("10:00")));
         expect(
           entries.every(
             (entry) => entry.workspaceMemberId === alice.actor.workspaceMemberId

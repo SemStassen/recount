@@ -8,8 +8,8 @@ import { DateTime, Effect, Layer } from "effect";
 
 import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
 import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
+import { TimeEntryHistoryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-history-repository.pg.ts";
 import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
-import { HistoryRepositoryPgLayer } from "../../src/shared/history-repository.pg.ts";
 import {
   makeUserFixture,
   makeWorkspaceFixture,
@@ -45,7 +45,7 @@ const harness = makeRuntimeTestHarness({
         ActivityLookupRepositoryPgLayer,
         ProjectLookupRepositoryPgLayer,
         TimeEntryRepositoryPgLayer,
-        HistoryRepositoryPgLayer
+        TimeEntryHistoryRepositoryPgLayer
       )
     )
   ),

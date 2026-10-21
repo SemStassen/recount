@@ -1,9 +1,8 @@
-import { Database, historyEntriesTable, timeEntriesTable } from "@recount/db";
+import { Database, timeEntriesTable, timeEntryHistoryTable } from "@recount/db";
 import {
   isCompletedTimeEntry,
   isTimer,
-  TIME_ENTRY_ENTITY_TYPE,
-  TimeEntryChangeJson,
+  TimeEntryHistoryChange,
   TimeEntryNotFoundError,
 } from "@recount/domain/time-tracking";
 import type { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
@@ -12,6 +11,7 @@ import {
   TimeEntryRow,
 } from "@recount/domain/time-tracking/ports";
 import {
+  TimeEntryHistoryId,
   TimeEntryId,
   WorkspaceActor,
   WorkspaceMemberId,
@@ -23,10 +23,14 @@ import { SqlSchema } from "effect/sql";
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
 const TimeEntryHistoryEntry = Schema.Struct({
-  position: Schema.Int,
-  occurredAt: Schema.DateTimeUtcFromDate,
+  ...TimeEntryHistoryChange.fields,
+  id: TimeEntryHistoryId,
   workspaceMemberId: Schema.NullOr(WorkspaceMemberId),
-  change: TimeEntryChangeJson,
+  createdAt: Schema.DateTimeUtcFromDate,
+  fromStartedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
+  toStartedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
+  fromStoppedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
+  toStoppedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
 });
 
 export type TimeEntryHistoryEntry = typeof TimeEntryHistoryEntry.Type;
@@ -136,20 +140,33 @@ export class TimeTrackingQueries extends Context.Service<
         execute: (id) =>
           database.drizzle
             .select({
-              position: historyEntriesTable.position,
-              occurredAt: historyEntriesTable.occurredAt,
-              workspaceMemberId: historyEntriesTable.workspaceMemberId,
-              change: historyEntriesTable.change,
+              id: timeEntryHistoryTable.id,
+              workspaceMemberId: timeEntryHistoryTable.workspaceMemberId,
+              createdAt: timeEntryHistoryTable.createdAt,
+              kind: timeEntryHistoryTable.kind,
+              fromProjectId: timeEntryHistoryTable.fromProjectId,
+              toProjectId: timeEntryHistoryTable.toProjectId,
+              fromActivityId: timeEntryHistoryTable.fromActivityId,
+              toActivityId: timeEntryHistoryTable.toActivityId,
+              fromStartedAt: timeEntryHistoryTable.fromStartedAt,
+              toStartedAt: timeEntryHistoryTable.toStartedAt,
+              fromStoppedAt: timeEntryHistoryTable.fromStoppedAt,
+              toStoppedAt: timeEntryHistoryTable.toStoppedAt,
             })
-            .from(historyEntriesTable)
+            .from(timeEntryHistoryTable)
             .where(
               and(
-                eq(historyEntriesTable.workspaceId, workspaceActor.workspaceId),
-                eq(historyEntriesTable.entityType, TIME_ENTRY_ENTITY_TYPE),
-                eq(historyEntriesTable.entityId, id)
+                eq(
+                  timeEntryHistoryTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(timeEntryHistoryTable.timeEntryId, id)
               )
             )
-            .orderBy(asc(historyEntriesTable.position))
+            .orderBy(
+              asc(timeEntryHistoryTable.createdAt),
+              asc(timeEntryHistoryTable.id)
+            )
             .execute(),
       });
 
