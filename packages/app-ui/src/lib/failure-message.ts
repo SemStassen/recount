@@ -1,37 +1,22 @@
 import { Cause, Option, Predicate } from "effect";
 import { RpcClientError } from "effect/rpc";
 
-/** Transport, session, server, and decoding failures every operation shares. */
-type SharedFailureTag =
-  | "BadRequest"
-  | "Forbidden"
-  | "InternalServerError"
-  | "RpcClientError"
-  | "SchemaError"
-  | "Unauthorized";
-
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
 
-/** Errors that belong to the operation itself rather than to transport, session, or server. */
-export type DomainFailureTag<E> = Exclude<FailureTag<E>, SharedFailureTag>;
-
 /**
- * One message per domain error the operation can fail with. Adding an error to an RPC makes
- * every caller that has no words for it fail to compile. A shared failure takes a message only
- * where the operation gives it a more specific meaning.
+ * Messages for the operation's failures, keyed by error tag. Any failure without one gets the
+ * shared copy. A key that names no failure of the operation, such as a misspelled tag or an
+ * error the RPC no longer declares, fails to compile, even when the messages are declared
+ * apart from the call.
  */
-export type FailureMessages<E> = Readonly<Record<DomainFailureTag<E>, string>> &
-  Readonly<Partial<Record<Extract<FailureTag<E>, SharedFailureTag>, string>>>;
-
-/**
- * Messages for exactly the operation's failures. A key that names no failure, such as a
- * misspelled tag or an error the RPC no longer declares, fails to compile, even when the
- * messages are declared apart from the call.
- */
-export type ExactFailureMessages<E, M> = M &
+export type FailureMessages<E, M> = M &
   Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
+
+export type PartialFailureMessages<E> = Readonly<
+  Partial<Record<FailureTag<E>, string>>
+>;
 
 const sharedMessages = {
   offline: "Can't reach Recount. Check your connection and try again.",
@@ -42,9 +27,9 @@ const sharedMessages = {
 };
 
 /** Explains a failed operation: the feature's words for its own errors, shared words for the rest. */
-export function failureMessage<E, const M extends FailureMessages<E>>(
+export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,
-  messages: ExactFailureMessages<E, M>
+  messages: FailureMessages<E, M>
 ): string {
   const tag = failureTag(cause);
   const domainMessages: Readonly<Partial<Record<string, string>>> = messages;

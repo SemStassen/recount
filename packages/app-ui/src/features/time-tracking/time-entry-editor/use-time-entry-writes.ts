@@ -11,8 +11,8 @@ import {
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import type {
-  ExactFailureMessages,
   FailureMessages,
+  PartialFailureMessages,
 } from "#lib/failure-message.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
@@ -51,10 +51,10 @@ export function useTimeEntryWrites() {
     mode: "promiseExit",
   });
 
-  async function write<A, E, const M extends FailureMessages<E>>(
+  async function write<A, E, const M extends PartialFailureMessages<E>>(
     run: () => Promise<Exit.Exit<A, E>>,
     failureTitle: string,
-    failureMessages: ExactFailureMessages<E, M>
+    failureMessages: FailureMessages<E, M>
   ) {
     setIsWriting(true);
 
