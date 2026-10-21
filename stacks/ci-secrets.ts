@@ -4,7 +4,7 @@ import * as GitHub from "alchemy/GitHub";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer, Redacted } from "effect";
 
-import { productionEmailDomain } from "./domains.ts";
+import { productionEmailDomain } from "../deployment/domains.ts";
 
 // Mints the Cloudflare credentials the preview workflow uses and stores them,
 // with the PlanetScale service token from `.env.production`, as GitHub Actions
