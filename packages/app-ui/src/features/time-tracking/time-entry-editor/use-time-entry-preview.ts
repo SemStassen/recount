@@ -5,8 +5,6 @@ import type { TimeEntryPreview } from "../time-entry-interval.ts";
 import { timeEntryFieldsSchema } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
-const decodeDraft = Schema.decodeOption(timeEntryFieldsSchema);
-
 /**
  * The open draft as a calendar card. Called by the calendar rather than the editor, so
  * dragging the draft re-renders the calendar and not the page around it.
@@ -25,7 +23,12 @@ export function useTimeEntryPreview({
     return null;
   }
 
-  return decodeDraft({ startedAt, stoppedAt, projectId, activityId }).pipe(
+  return Schema.decodeOption(timeEntryFieldsSchema)({
+    startedAt,
+    stoppedAt,
+    projectId,
+    activityId,
+  }).pipe(
     Option.map((draft) => ({
       id: selection.id,
       startedAt: draft.startedAt,
