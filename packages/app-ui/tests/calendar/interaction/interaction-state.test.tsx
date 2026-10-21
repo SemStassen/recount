@@ -354,10 +354,11 @@ describe("form-owned calendar editing", () => {
   it("moves a creation draft continuously and restores its unsaved times on cancellation", () => {
     const c = setup();
     act(() => {
-      c.editor.handleCreateFrom(
-        zone,
-        interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z")
-      );
+      c.editor.handleCreateFrom(zone, {
+        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        projectId: null,
+        activityId: null,
+      });
     });
     const id = c.editor.selection?.id;
     c.pointer("pointerdown", 210);

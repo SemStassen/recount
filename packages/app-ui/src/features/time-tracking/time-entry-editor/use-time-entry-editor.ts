@@ -27,8 +27,8 @@ export interface TimeEntryEditorSelection {
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
 export interface NewTimeEntryDraft extends TimeEntryInterval {
-  readonly projectId?: ProjectId | null;
-  readonly activityId?: ActivityId | null;
+  readonly projectId: ProjectId | null;
+  readonly activityId: ActivityId | null;
 }
 
 /** Reads the form's state without `setState`; `useStore` accepts it as a source. */
@@ -114,10 +114,11 @@ export function useTimeEntryEditor() {
     day: DateTime.Zoned,
     timeEntries: ReadonlyArray<TimeEntryInterval>
   ) {
-    handleCreateFrom(
-      day.zone,
-      getNewTimeEntryInterval(day, DateTime.nowUnsafe(), timeEntries)
-    );
+    handleCreateFrom(day.zone, {
+      ...getNewTimeEntryInterval(day, DateTime.nowUnsafe(), timeEntries),
+      projectId: null,
+      activityId: null,
+    });
   }
 
   /** Opens a new entry from a gesture's interval or a Work Suggestion. */
@@ -129,8 +130,8 @@ export function useTimeEntryEditor() {
       initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
         startedAt: draft.startedAt,
         stoppedAt: draft.stoppedAt,
-        projectId: draft.projectId ?? null,
-        activityId: draft.activityId ?? null,
+        projectId: draft.projectId,
+        activityId: draft.activityId,
       }),
     });
   }
