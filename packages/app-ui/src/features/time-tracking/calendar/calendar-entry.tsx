@@ -101,7 +101,7 @@ export function CalendarEntry({
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
 
-  const duration = formatDuration(startedAt, stoppedAt);
+  const duration = formatDuration(DateTime.distance(startedAt, stoppedAt));
 
   // The end is exclusive: stopping at the transition does not cross it.
   const lastInstantZoned = DateTime.setZone(
