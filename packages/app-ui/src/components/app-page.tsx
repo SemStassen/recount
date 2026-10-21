@@ -1,4 +1,4 @@
-import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
@@ -21,14 +21,6 @@ export function AppPageHeaderStart({ children }: AppPageProps) {
 
 export function AppPageHeaderEnd({ children }: AppPageProps) {
   return <div {...stylex.props(styles.headerEnd)}>{children}</div>;
-}
-
-export function AppPageBreadcrumbs({ children }: AppPageProps) {
-  return (
-    <nav aria-label="Breadcrumbs" {...stylex.props(styles.breadcrumbs)}>
-      {children}
-    </nav>
-  );
 }
 
 interface AppPageContentProps {
@@ -81,14 +73,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     flexShrink: 0,
-  },
-  breadcrumbs: {
-    gap: $spacing[2],
-    alignItems: "center",
-    color: $color.mutedForeground,
-    display: "flex",
-    fontSize: $fontSize.sm,
-    minWidth: 0,
   },
   content: {
     marginInline: "auto",
