@@ -13,19 +13,24 @@ export class RecordedActivityHistoryUnavailableError extends Schema.TaggedError<
   }
 ) {}
 
+/**
+ * Readiness of local capture, not proof that new observations are arriving. A failure
+ * names only what the user can act on: `permissionRequired` means the OS denied screen
+ * recording, and Retry requests consent again; `unavailable` covers every other cause.
+ */
+export const CaptureStatus = Schema.Union([
+  Schema.Struct({ phase: Schema.Literals(["stopped", "starting", "ready"]) }),
+  Schema.Struct({
+    phase: Schema.Literal("failed"),
+    reason: Schema.Literals(["permissionRequired", "unavailable"]),
+  }),
+]);
+
+export type CaptureStatus = typeof CaptureStatus.Type;
+
 export const RecordedActivityStatus = Schema.Struct({
   captureEnabled: Schema.Boolean,
-  /**
-   * Readiness of local capture, not proof that new observations are arriving.
-   * `permissionRequired` means the OS denied screen recording; Retry requests consent again.
-   */
-  captureState: Schema.Literals([
-    "stopped",
-    "starting",
-    "ready",
-    "permissionRequired",
-    "failed",
-  ]),
+  capture: CaptureStatus,
   historyAvailability: Schema.Literals([
     "available",
     "recordingEngineUnavailable",

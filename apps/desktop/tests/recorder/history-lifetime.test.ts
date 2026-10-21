@@ -267,7 +267,7 @@ it.effect(
         expect(opens).toBe(3);
         expect(yield* recorder.getCaptureStatus).toMatchObject({
           captureEnabled: false,
-          captureState: "stopped",
+          capture: { phase: "stopped" },
           historyAvailability: "available",
         });
         yield* recorder.shutdown;

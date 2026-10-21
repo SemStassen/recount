@@ -1,4 +1,5 @@
 import type {
+  CaptureStatus,
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
   RecordedActivityStatus,
@@ -47,7 +48,7 @@ interface CaptureIntentAndEligibilityState {
 
 /** A failed capture keeps why it failed; no other phase carries a reason. */
 type CaptureState =
-  | { readonly phase: "stopped" | "starting" | "running" }
+  | { readonly phase: "stopped" | "starting" | "ready" }
   | {
       readonly phase: "failed";
       readonly reason: RecordingEngineFailure["reason"];
@@ -182,35 +183,26 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               ? "available"
               : "recordingEngineUnavailable";
 
-        const getCaptureState = (): RecordedActivityStatus["captureState"] => {
+        /** Engine failure reasons stay here; the status names only what the user can act on. */
+        const getCaptureSnapshot = (): CaptureStatus => {
           const { state } = captureLifetime;
 
-          switch (state.phase) {
-            case "running": {
-              return "ready";
-            }
-
-            // Denied access is the one failure the user can fix outside Recount.
-            case "failed": {
-              return state.reason === "permissionDenied"
-                ? "permissionRequired"
-                : "failed";
-            }
-
-            case "stopped":
-            case "starting": {
-              return state.phase;
-            }
-
-            default: {
-              return state satisfies never;
-            }
+          if (state.phase !== "failed") {
+            return state;
           }
+
+          return {
+            phase: "failed",
+            reason:
+              state.reason === "permissionDenied"
+                ? "permissionRequired"
+                : "unavailable",
+          };
         };
 
         const getStatusSnapshot = (): RecordedActivityStatus => ({
           captureEnabled: captureIntent.captureEnabled,
-          captureState: getCaptureState(),
+          capture: getCaptureSnapshot(),
           historyAvailability: getHistoryAvailability(),
         });
 
@@ -275,7 +267,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             isCaptureEligible() &&
             captureLifetime.state.phase === "starting"
           ) {
-            captureLifetime.state = { phase: "running" };
+            captureLifetime.state = { phase: "ready" };
           }
         });
 

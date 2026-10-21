@@ -46,7 +46,7 @@ it.live(
         Effect.retry(Schedule.spaced("25 millis")),
         Effect.repeat({
           schedule: Schedule.spaced("25 millis"),
-          until: (status) => status.captureState === "ready",
+          until: (status) => status.capture.phase === "ready",
         }),
         Effect.timeout("10 seconds")
       );
