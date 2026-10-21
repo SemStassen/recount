@@ -5,7 +5,7 @@ import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { ApplicationHyperdrive } from "../../../deployment/database.ts";
-import { productionApiDomain } from "../../../deployment/domains.ts";
+import { apiDomainForStage } from "../../../deployment/domains.ts";
 import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { ApiWorker } from "../deployment.ts";
@@ -23,11 +23,12 @@ export default ApiWorker.make(
 
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
+    const domain = apiDomainForStage(stack.stage);
 
     return {
       main: import.meta.url,
       ...(stack.stage === "prod" && { name: "recount-client-api-prod" }),
-      domain: stack.stage === "prod" ? { name: productionApiDomain } : null,
+      domain: domain === undefined ? null : { name: domain },
       workersDev: isLocalDev
         ? true
         : { enabled: false, previewsEnabled: false },
