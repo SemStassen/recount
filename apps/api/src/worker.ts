@@ -27,7 +27,7 @@ export default ApiWorker.make(
 
     return {
       main: import.meta.url,
-      name: `recount-client-api-${stack.stage}`,
+      name: `client-api-${stack.stage}`,
       domain: domain === undefined ? null : { name: domain },
       workersDev: isLocalDev
         ? true

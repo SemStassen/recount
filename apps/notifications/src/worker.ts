@@ -24,7 +24,7 @@ export default NotificationsWorker.make(
 
     return {
       main: import.meta.url,
-      name: `recount-notifications-${stack.stage}`,
+      name: `notifications-${stack.stage}`,
       workersDev: { enabled: false, previewsEnabled: false },
       compatibility: { date: "2026-10-09" },
       dev: { port: 1338, strictPort: true },
