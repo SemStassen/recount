@@ -1,13 +1,5 @@
 import { Project } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@recount/ui/breadcrumb";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -16,13 +8,14 @@ import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
@@ -148,26 +141,18 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink
-                  render={
-                    <Link
-                      from="/$workspaceSlug"
-                      to="/$workspaceSlug/projects"
-                    />
-                  }
-                >
-                  Projects
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{project.name}</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+          <AppBreadcrumbs
+            links={[
+              {
+                label: "Projects",
+                linkOptions: {
+                  from: "/$workspaceSlug",
+                  to: "/$workspaceSlug/projects",
+                },
+              },
+            ]}
+            page={project.name}
+          />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
