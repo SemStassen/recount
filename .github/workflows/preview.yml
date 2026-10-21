@@ -22,7 +22,6 @@ env:
   PLANETSCALE_ORGANIZATION: ${{ secrets.PLANETSCALE_ORGANIZATION }}
   PLANETSCALE_API_TOKEN_ID: ${{ secrets.PLANETSCALE_API_TOKEN_ID }}
   PLANETSCALE_API_TOKEN: ${{ secrets.PLANETSCALE_API_TOKEN }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
 
 jobs:
@@ -42,11 +41,28 @@ jobs:
           run-install: false
       - run: bun install --frozen-lockfile
       # Docker and Command serve local development only.
-      - run: vpx alchemy provider check-env --provider Cloudflare --provider Planetscale --provider GitHub
+      - run: vpx alchemy provider check-env --provider Cloudflare --provider Planetscale
       - name: Deploy preview
         run: vpx alchemy deploy --stage "$STAGE" --yes
+      # One comment per pull request, found by its marker and edited in place.
+      - name: Comment preview links
         env:
-          PREVIEW_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marker="<!-- recount-preview -->"
+          body="$marker
+          **Preview** for \`${COMMIT_SHA:0:7}\`: [app](https://$STAGE-app.recount.dev) · [api](https://$STAGE-api.recount.dev)
+
+          Each preview has its own empty database with this pull request's migrations."
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -f body="$body" > /dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body "$body"
+          fi
 
   destroy:
     if: github.event.action == 'closed'

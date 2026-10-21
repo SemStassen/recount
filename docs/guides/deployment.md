@@ -68,7 +68,7 @@ Use forward-compatible migrations because the previous API serves while they app
 
 The preview workflow deploys `pr-<n>` when a pull request opens or updates and destroys it when the pull request closes. Previews serve `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`, so auth cookies stay same-site, and the workflow comments both URLs on the pull request.
 
-Each preview gets its own empty logical database `pr_<n>` on the production node, created by the [preview database resource](../../deployment/preview-database.ts) with that pull request's migrations and dropped on close. Previews add no PlanetScale cost but share the production node's CPU, memory, and storage, and their roles inherit `postgres`, so a preview can reach production data. Production must be deployed once before the first preview.
+Each preview gets its own empty logical database `pr_<n>` on the production node, created by the [preview database resource](../../deployment/preview-database.ts) with that pull request's migrations and dropped on close. Previews add no PlanetScale cost but share the production node's CPU, memory, and storage, and their roles inherit `postgres`, so a preview can reach production data. This is accepted for now; previews are planned to move to their own shared PlanetScale branch later. Production must be deployed once before the first preview.
 
 Cloudflare Access gates each preview web app to the emails in [preview access](../../deployment/preview-access.ts), who sign in with a one-time PIN. Preview APIs stay public behind Recount's own login.
 
