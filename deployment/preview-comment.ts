@@ -1,11 +1,6 @@
-import * as Alchemy from "alchemy";
 import * as GitHub from "alchemy/GitHub";
 import * as Output from "alchemy/Output";
-import { Config, Effect } from "effect";
-
-import { previewPullRequestNumber } from "./stage.ts";
-
-const repository = { owner: "SemStassen", repository: "recount" };
+import { Effect } from "effect";
 
 interface PreviewUrls {
   readonly webUrl: Output.Output<string | undefined>;
@@ -21,22 +16,16 @@ export const PreviewComment = Effect.fn(function* ({
   webUrl,
   apiUrl,
 }: PreviewUrls) {
-  const stack = yield* Alchemy.Stack;
-  const pullRequest = previewPullRequestNumber(stack.stage);
+  const github = yield* GitHub.GitHubEnv;
 
-  const isGitHubActions = yield* Config.Boolean("GITHUB_ACTIONS").pipe(
-    Config.withDefault(false)
-  );
-
-  if (pullRequest === undefined || !isGitHubActions) {
+  if (github?.pr === undefined) {
     return;
   }
 
-  const commit = yield* Config.String("PREVIEW_COMMIT_SHA");
-
   yield* GitHub.Comment("preview-comment", {
-    ...repository,
-    issueNumber: pullRequest,
+    owner: github.owner,
+    repository: github.repository,
+    issueNumber: github.pr,
     body: Output.interpolate`
       ### Preview
 
@@ -45,7 +34,7 @@ export const PreviewComment = Effect.fn(function* ({
       | Web app | ${webUrl} |
       | Client API | ${apiUrl} |
 
-      Deployed from ${commit.slice(0, 7)} with its own empty database; this pull request's migrations apply to that database only.
+      Deployed from ${github.sha.slice(0, 7)} with its own empty database; this pull request's migrations apply to that database only.
     `,
   });
 }, Effect.orDie);

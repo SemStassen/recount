@@ -46,7 +46,8 @@ jobs:
       - name: Deploy preview
         run: vpx alchemy deploy --stage "$STAGE" --yes
         env:
-          PREVIEW_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
 
   destroy:
     if: github.event.action == 'closed'

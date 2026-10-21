@@ -14,7 +14,7 @@ import { productionWebDomain } from "../deployment/domains.ts";
 const repository = { owner: "SemStassen", repository: "recount" };
 
 export default Alchemy.Stack(
-  "RecountCiSecrets",
+  "RecountGitHub",
   {
     providers: Layer.mergeAll(
       Cloudflare.providers(),
