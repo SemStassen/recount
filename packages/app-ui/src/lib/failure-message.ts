@@ -6,7 +6,6 @@ type SharedFailureTag =
   | "BadRequest"
   | "Forbidden"
   | "InternalServerError"
-  | "NotFound"
   | "RpcClientError"
   | "SchemaError"
   | "Unauthorized";
@@ -15,18 +14,27 @@ type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
 
+/** Errors that belong to the operation itself rather than to transport, session, or server. */
+export type DomainFailureTag<E> = Exclude<FailureTag<E>, SharedFailureTag>;
+
 /**
  * One message per domain error the operation can fail with. Adding an error to an RPC makes
  * every caller that has no words for it fail to compile. A shared failure takes a message only
  * where the operation gives it a more specific meaning.
  */
-export type FailureMessages<E> = Readonly<
-  Record<Exclude<FailureTag<E>, SharedFailureTag>, string>
-> &
+export type FailureMessages<E> = Readonly<Record<DomainFailureTag<E>, string>> &
   Readonly<Partial<Record<Extract<FailureTag<E>, SharedFailureTag>, string>>>;
 
+/**
+ * Messages for exactly the operation's failures. A key that names no failure, such as a
+ * misspelled tag or an error the RPC no longer declares, fails to compile, even when the
+ * messages are declared apart from the call.
+ */
+export type ExactFailureMessages<E, M> = M &
+  Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
+
 const sharedMessages = {
-  offline: "You're offline. Check your connection and try again.",
+  offline: "Can't reach Recount. Check your connection and try again.",
   signedOut: "Your session has ended. Sign in again to continue.",
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
@@ -34,54 +42,53 @@ const sharedMessages = {
 };
 
 /** Explains a failed operation: the feature's words for its own errors, shared words for the rest. */
-export function failureMessage<E>(
+export function failureMessage<E, const M extends FailureMessages<E>>(
   cause: Cause.Cause<E>,
-  messages: FailureMessages<E>
+  messages: ExactFailureMessages<E, M>
 ): string {
+  const tag = failureTag(cause);
+  const domainMessages: Readonly<Partial<Record<string, string>>> = messages;
+  const domainMessage = tag === undefined ? undefined : domainMessages[tag];
+
+  return domainMessage ?? sharedFailureMessage(cause);
+}
+
+/** Explains a failure every operation shares, such as being offline or signed out. */
+export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   const error = Cause.findErrorOption(cause);
 
   if (
-    Option.isNone(error) ||
-    !Predicate.hasProperty(error.value, "_tag") ||
-    !Predicate.isString(error.value._tag)
+    Option.isSome(error) &&
+    error.value instanceof RpcClientError.RpcClientError
   ) {
-    return sharedMessages.unexpected;
+    return isTransportFailure(error.value)
+      ? sharedMessages.offline
+      : sharedMessages.unavailable;
   }
 
-  const tag = error.value._tag;
+  const tag = failureTag(cause);
 
-  const domainMessages: Readonly<Partial<Record<string, string>>> = messages;
-  const domainMessage = domainMessages[tag];
-
-  if (domainMessage !== undefined) {
-    return domainMessage;
-  }
-
-  switch (tag) {
-    case "RpcClientError": {
-      return error.value instanceof RpcClientError.RpcClientError &&
-        isTransportFailure(error.value)
-        ? sharedMessages.offline
-        : sharedMessages.unavailable;
-    }
-
-    case "Unauthorized": {
-      return sharedMessages.signedOut;
-    }
-
-    case "Forbidden": {
-      return sharedMessages.forbidden;
-    }
-
-    case "InternalServerError": {
-      return sharedMessages.unavailable;
-    }
-
-    default: {
-      return sharedMessages.unexpected;
-    }
-  }
+  return (
+    (tag === undefined ? undefined : sharedMessagesByTag.get(tag)) ??
+    sharedMessages.unexpected
+  );
 }
+
+const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
+  ["Unauthorized", sharedMessages.signedOut],
+  ["Forbidden", sharedMessages.forbidden],
+  ["InternalServerError", sharedMessages.unavailable],
+]);
+
+const failureTag = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.findErrorOption(cause);
+
+  return Option.isSome(error) &&
+    Predicate.hasProperty(error.value, "_tag") &&
+    Predicate.isString(error.value._tag)
+    ? error.value._tag
+    : undefined;
+};
 
 const isTransportFailure = (error: RpcClientError.RpcClientError) =>
   Predicate.isTagged(error.reason, "HttpError") &&

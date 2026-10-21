@@ -51,19 +51,6 @@ function TimerDuration({ timer }: TimerDurationProps) {
   );
 }
 
-const timerFailureMessages = {
-  "rpc/v1/TimerAlreadyRunningError": "A timer is already running.",
-  "rpc/v1/NoActiveTimerError": "There's no running timer to stop.",
-  "rpc/v1/TimerExpectedError": "This time entry isn't a running timer.",
-  "rpc/v1/TimeEntryNotFoundError": "This timer no longer exists.",
-  "rpc/v1/InvalidTimeEntryIntervalError":
-    "The timer must run for a moment before it stops.",
-  "rpc/v1/ProjectNotFoundError": "The selected project no longer exists.",
-  "rpc/v1/ActivityNotFoundError": "The selected activity no longer exists.",
-  "rpc/v1/ActivityNotAssignableError":
-    "Archived activities can't be assigned to time entries.",
-};
-
 export function TimerControls() {
   const toastManager = useToastManager();
 
@@ -91,7 +78,13 @@ export function TimerControls() {
         toastManager.add({
           type: "error",
           title: "Couldn't stop timer",
-          description: failureMessage(exit.cause, timerFailureMessages),
+          description: failureMessage(exit.cause, {
+            "rpc/v1/TimeEntryNotFoundError": "This timer no longer exists.",
+            "rpc/v1/TimerExpectedError": "This timer was already stopped.",
+            "rpc/v1/NoActiveTimerError": "There's no running timer to stop.",
+            "rpc/v1/InvalidTimeEntryIntervalError":
+              "The timer must run for a moment before it stops.",
+          }),
         });
       }
 
@@ -104,7 +97,15 @@ export function TimerControls() {
       toastManager.add({
         type: "error",
         title: "Couldn't start timer",
-        description: failureMessage(exit.cause, timerFailureMessages),
+        description: failureMessage(exit.cause, {
+          "rpc/v1/TimerAlreadyRunningError": "A timer is already running.",
+          "rpc/v1/ProjectNotFoundError":
+            "The selected project no longer exists.",
+          "rpc/v1/ActivityNotFoundError":
+            "The selected activity no longer exists.",
+          "rpc/v1/ActivityNotAssignableError":
+            "Archived activities can't be assigned to time entries.",
+        }),
       });
     }
   };

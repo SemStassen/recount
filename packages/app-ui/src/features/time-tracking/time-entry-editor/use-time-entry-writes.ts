@@ -10,21 +10,24 @@ import {
 } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import type { FailureMessages } from "#lib/failure-message.ts";
+import type {
+  ExactFailureMessages,
+  FailureMessages,
+} from "#lib/failure-message.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
-const timeEntryFailureMessages = {
-  "rpc/v1/TimeEntryNotFoundError": "This time entry no longer exists.",
-  "rpc/v1/CompletedTimeEntryExpectedError":
-    "This time entry is a running timer. Stop the timer to edit it.",
+/** Failures of the fields a create or update writes. */
+const fieldFailureMessages = {
   "rpc/v1/InvalidTimeEntryIntervalError":
     "The end time must be after the start.",
   "rpc/v1/ProjectNotFoundError": "The selected project no longer exists.",
   "rpc/v1/ActivityNotFoundError": "The selected activity no longer exists.",
   "rpc/v1/ActivityNotAssignableError":
     "Archived activities can't be assigned to time entries.",
-};
+} as const;
+
+const notFoundMessage = "This time entry no longer exists.";
 
 /**
  * Time Entry writes for the editor. Each resolves to whether it succeeded and reports
@@ -48,10 +51,10 @@ export function useTimeEntryWrites() {
     mode: "promiseExit",
   });
 
-  async function write<A, E>(
+  async function write<A, E, const M extends FailureMessages<E>>(
     run: () => Promise<Exit.Exit<A, E>>,
     failureTitle: string,
-    failureMessages: FailureMessages<E>
+    failureMessages: ExactFailureMessages<E, M>
   ) {
     setIsWriting(true);
 
@@ -63,7 +66,7 @@ export function useTimeEntryWrites() {
       toast.add({
         type: "error",
         title: failureTitle,
-        description: failureMessage(exit.cause, failureMessages),
+        description: failureMessage<E, M>(exit.cause, failureMessages),
       });
     }
 
@@ -74,7 +77,7 @@ export function useTimeEntryWrites() {
     return await write(
       async () => await createEntry(input),
       "Couldn't save time entry",
-      timeEntryFailureMessages
+      fieldFailureMessages
     );
   }
 
@@ -82,7 +85,12 @@ export function useTimeEntryWrites() {
     return await write(
       async () => await updateEntry({ id, patch }),
       "Couldn't save time entry",
-      timeEntryFailureMessages
+      {
+        ...fieldFailureMessages,
+        "rpc/v1/TimeEntryNotFoundError": notFoundMessage,
+        "rpc/v1/CompletedTimeEntryExpectedError":
+          "This time entry is a running timer. Stop the timer to edit it.",
+      }
     );
   }
 
@@ -90,7 +98,7 @@ export function useTimeEntryWrites() {
     return await write(
       async () => await deleteEntry({ id }),
       "Couldn't delete time entry",
-      timeEntryFailureMessages
+      { "rpc/v1/TimeEntryNotFoundError": notFoundMessage }
     );
   }
 

@@ -1,36 +1,30 @@
 import { Button } from "@recount/ui/button";
-import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { Spinner } from "@recount/ui/spinner";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { ReactElement, ReactNode } from "react";
 
-import { failureMessage } from "#lib/failure-message.ts";
-import type { FailureMessages } from "#lib/failure-message.ts";
+import { sharedFailureMessage } from "#lib/failure-message.ts";
 
 import { AppEmptyState } from "./app-empty-state.tsx";
+import { PendingIndicator } from "./pending-indicator.tsx";
 
 interface QueryResultProps<A, E> {
   readonly result: AsyncResult.AsyncResult<A, E>;
-  readonly onRetry: () => void;
   /** Says what failed to load, such as "Couldn't load members". */
   readonly failureTitle: string;
-  readonly failureMessages: FailureMessages<E>;
   readonly pending?: ReactElement;
   readonly children: (value: A) => ReactNode;
 }
 
 /**
  * Renders a query's value once there is one. A failed refresh keeps showing the last value;
- * a failed first read shows why, with Retry.
+ * a failed first read says why and offers a reload, which retries every read on the page.
  */
 export function QueryResult<A, E>({
   result,
-  onRetry,
   failureTitle,
-  failureMessages,
   pending,
   children,
 }: QueryResultProps<A, E>) {
@@ -44,29 +38,27 @@ export function QueryResult<A, E>({
     return (
       <AppEmptyState
         title={failureTitle}
-        description={failureMessage(result.cause, failureMessages)}
+        description={sharedFailureMessage(result.cause)}
         actions={
           <Button
             variant="secondary"
-            disabled={result.waiting}
-            onClick={onRetry}
+            onClick={() => {
+              window.location.reload();
+            }}
           >
-            Retry
+            Reload
           </Button>
         }
       />
     );
   }
 
-  return pending ?? <QueryPending />;
-}
-
-function QueryPending() {
   return (
-    <div aria-busy="true" {...stylex.props(styles.pending)}>
-      <Spinner />
-      <span {...stylex.props(a11yStyles.visuallyHidden)}>Loading</span>
-    </div>
+    pending ?? (
+      <div aria-busy="true" {...stylex.props(styles.pending)}>
+        <PendingIndicator />
+      </div>
+    )
   );
 }
 

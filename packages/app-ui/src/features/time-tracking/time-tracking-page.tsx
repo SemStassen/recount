@@ -14,10 +14,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
-import {
-  useWorkspaceAtomRefresh,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
 import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
@@ -31,7 +28,6 @@ export function TimeTrackingPage() {
   const editor = useTimeEntryEditor();
 
   const timeEntriesResult = useWorkspaceAtomValue(listTimeEntriesQuery);
-  const refreshTimeEntries = useWorkspaceAtomRefresh(listTimeEntriesQuery);
 
   // The New time entry default fills the gap after the day's last entry, so it waits for them.
   const timeEntries = AsyncResult.value(timeEntriesResult);
@@ -66,9 +62,7 @@ export function TimeTrackingPage() {
       <div {...stylex.props(styles.content)}>
         <QueryResult
           result={timeEntriesResult}
-          onRetry={refreshTimeEntries}
           failureTitle="Couldn't load time entries"
-          failureMessages={{}}
           pending={<CalendarTimeline editor={editor} timeEntries={[]} />}
         >
           {(loaded) => (
