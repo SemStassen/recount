@@ -4,7 +4,7 @@ Use this guide for forms, query state, route loading, and UI composition. [Inter
 
 ## Forms and sparse updates
 
-Define form schemas from canonical entity fields where semantics agree. Editable state uses the schema's `Encoded` type; decode submitted values before invoking transport. Standard Schema validation in the installed TanStack Form v1 integration reports validation issues without replacing form state with transformed outputs. A checked `const defaultValues: typeof schema.Encoded = …` annotation selects the input type, including unbranded editable strings. Encode defaults when representation conversion is actually required.
+Define form schemas from canonical entity fields where semantics agree. Editable state uses the schema's `Encoded` type; decode submitted values before invoking transport. Code that reads a live draft as domain values, such as the Time Entry preview, decodes it through the same schema rather than re-branding fields by hand. Standard Schema validation in the installed TanStack Form v1 integration reports validation issues without replacing form state with transformed outputs. A checked `const defaultValues: typeof schema.Encoded = …` annotation selects the input type, including unbranded editable strings. Encode defaults when representation conversion is actually required.
 
 Start with [create-project-dialog.tsx](../../packages/app-ui/src/features/project/create-project-dialog.tsx) and the shared [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx). Treat examples as starting points, not evidence that every failure/recovery path is complete.
 
