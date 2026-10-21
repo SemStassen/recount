@@ -15,6 +15,7 @@ export const ProductionDatabaseOrigin = Effect.gen(function* () {
   const database = yield* Planetscale.PostgresDatabase(databaseId, {
     name: "recount",
     clusterSize: "PS_5",
+    majorVersion: "18",
     arch: "arm",
     region: { slug: "eu-central" },
     replicas: 0,

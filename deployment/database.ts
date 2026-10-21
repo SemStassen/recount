@@ -24,10 +24,17 @@ export const ApplicationHyperdrive = Cloudflare.Hyperdrive.Connection(
 
     const stack = yield* Alchemy.Stack;
 
+    if (isPreviewStage(stack.stage)) {
+      // Previews share the production node, so keep their pools small.
+      return {
+        origin: yield* PreviewDatabaseOrigin,
+        originConnectionLimit: 5,
+        caching: { disabled: true },
+      };
+    }
+
     return {
-      origin: isPreviewStage(stack.stage)
-        ? yield* PreviewDatabaseOrigin
-        : yield* ProductionDatabaseOrigin,
+      origin: yield* ProductionDatabaseOrigin,
       caching: { disabled: true },
     };
   }).pipe(Effect.orDie)
