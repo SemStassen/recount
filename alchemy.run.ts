@@ -3,7 +3,8 @@ import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Session";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Command from "alchemy/Command";
 import * as Docker from "alchemy/Docker";
-import * as Neon from "alchemy/Neon";
+import * as GitHub from "alchemy/GitHub";
+import * as Planetscale from "alchemy/Planetscale";
 import * as Secrets from "alchemy/Secrets";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -13,6 +14,9 @@ import ApiWorkerLayer from "./apps/api/src/worker.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebWorker } from "./apps/web/deployment.ts";
 import WebWorkerLayer from "./apps/web/worker.ts";
+import { PreviewComment } from "./deployment/preview-comment.ts";
+import { PreviewDatabaseProvider } from "./deployment/preview-database.ts";
+import { isPreviewStage, productionStage } from "./deployment/stage.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
@@ -20,17 +24,27 @@ import WebWorkerLayer from "./apps/web/worker.ts";
 const deploymentProviders = Layer.mergeAll(
   Cloudflare.providers(),
   // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
-  Neon.providers(),
+  Planetscale.providers(),
+  PreviewDatabaseProvider,
   Docker.providers(),
-  Command.providers()
+  Command.providers(),
+  GitHub.providers()
 );
+
+const secretsFileForStage = (stage: string, isLocalDevelopment: boolean) => {
+  if (isLocalDevelopment) {
+    return ".env.development";
+  }
+
+  return isPreviewStage(stage) ? ".env.preview" : ".env.production";
+};
 
 export default Alchemy.Stack(
   "Recount",
   {
     providers: deploymentProviders,
-    secrets: Secrets.DotEnv(({ alchemyContext }) => ({
-      path: alchemyContext.dev ? ".env.development" : ".env.production",
+    secrets: Secrets.DotEnv(({ stage, alchemyContext }) => ({
+      path: secretsFileForStage(stage, alchemyContext.dev),
     })),
     state: Layer.unwrap(
       Effect.gen(function* () {
@@ -42,12 +56,12 @@ export default Alchemy.Stack(
           return Alchemy.localState();
         }
 
-        if (
-          (isLocalDevelopment && alchemyStage === "prod") ||
-          (!isLocalDevelopment && alchemyStage !== "prod")
-        ) {
+        const isRemoteStage =
+          alchemyStage === productionStage || isPreviewStage(alchemyStage);
+
+        if (isLocalDevelopment === isRemoteStage) {
           throw new Error(
-            "Remote deployment requires the prod stage; dev must use a separate local stage."
+            "Remote deployment requires the prod or a pr-<number> stage; dev must use a separate local stage."
           );
         }
 
@@ -58,6 +72,8 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const apiWorker = yield* ApiWorker;
     const webWorker = yield* WebWorker;
+
+    yield* PreviewComment({ webUrl: webWorker.url, apiUrl: apiWorker.url });
 
     return {
       clientApi: {

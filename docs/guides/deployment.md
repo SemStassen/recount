@@ -1,23 +1,25 @@
-# Manual production deployment
+# Deployment
 
-The [Alchemy stack](../../alchemy.run.ts) deploys separate API and web Workers at **https://client-api.recount.dev** and **https://app.recount.dev**, backed by Neon and Hyperdrive. Remote deployment uses the `prod` stage; previews and CI/CD are deferred.
+The [Alchemy stack](../../alchemy.run.ts) deploys separate API and web Workers at **https://client-api.recount.dev** and **https://app.recount.dev**, backed by PlanetScale Postgres and Hyperdrive. Production uses the `prod` stage and is deployed manually; each pull request gets a preview stage `pr-<n>` from the [preview workflow](../../.github/workflows/preview.yml).
 
-There is no CI. Releases are manual; coordinate with other maintainers so deployments do not overlap. There is no local or cross-machine deployment lock.
+Production releases are manual; coordinate with other maintainers so deployments do not overlap. There is no local or cross-machine deployment lock.
 
 ## Deployment credentials
 
-Local development needs no cloud credentials; follow [development setup](development.md). For remote deployment, connect Cloudflare and Neon in Alchemy's native profile editor:
+Local development needs no cloud credentials; follow [development setup](development.md). For remote deployment, connect Cloudflare and PlanetScale in Alchemy's native profile editor. Production deploys use a `prod` profile; previews use `default`:
 
 ```sh
 cp .env.production.example .env.production
+vpx alchemy profile create prod
+vpx alchemy profile edit --profile prod
 vpx alchemy profile edit --profile default
 ```
 
-Use Cloudflare OAuth and an organization-wide Neon API key. The selected Cloudflare account must have an active `recount.dev` zone and Workers subdomain; Neon infers its organization from the key. Exported provider credentials can override profiles, so leave them unset for normal manual deployment.
+Use OAuth for both Cloudflare and PlanetScale, choosing the organization that owns the `recount` database. The selected Cloudflare account must have an active `recount.dev` zone and Workers subdomain. Exported provider credentials can override profiles, so leave them unset for normal manual deployment.
 
-Production domains are fixed in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production` holds public analytics settings; analytics stays disabled without a PostHog project key. Alchemy supplies the web app's API URL. Shell values override dotenv values. Review conflicting DNS before attaching custom domains.
+Production and preview domains are derived from the `recount.dev` zone in [domain declarations](../../deployment/domains.ts). The ignored root `.env.production` holds public analytics settings and the preview CI token values; previews read the committed `.env.preview`, which keeps analytics off; analytics stays disabled without a PostHog project key. Alchemy supplies the web app's API URL. Shell values override dotenv values. Review conflicting DNS before attaching custom domains.
 
-Credentials must cover Workers, Hyperdrive, custom domains, Email Sending, and Alchemy's shared state Worker, Durable Objects, and Secrets Store. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
+Cloudflare credentials must cover Workers, Hyperdrive, custom domains, Email Sending, and Alchemy's shared state Worker, Durable Objects, and Secrets Store; previews also need Access apps and policies. PlanetScale credentials must be able to create roles on the `recount` database. Worker edit permission alone is insufficient; review the pinned provider's plan before reducing permissions.
 
 ## Production secrets
 
@@ -42,9 +44,9 @@ Check and deploy production:
 vp run deploy:prod
 ```
 
-The [task](../../package.json) runs documentation and static checks, then invokes native Alchemy deployment with the `default` profile. Alchemy builds the API and web, asks for approval, and applies that plan. Use `vp run ready` for tests and desktop builds too. Release reviewed, committed code and leave the checkout unchanged during deployment.
+The [task](../../package.json) runs documentation and static checks, then invokes native Alchemy deployment with the `prod` profile. Alchemy builds the API and web, asks for approval, and applies that plan. Use `vp run ready` for tests and desktop builds too. Release reviewed, committed code and leave the checkout unchanged during deployment.
 
-The stack rejects remote stages other than `prod` and prevents local development from using production state. Production disables `workers.dev` and preview URLs.
+The stack rejects remote stages other than `prod` and `pr-<n>` and prevents local development from using production state. Production disables `workers.dev` and preview URLs.
 
 For a standalone native plan:
 
@@ -58,13 +60,36 @@ After deployment, test browser login and reload; HTTP health checks do not prove
 
 ## Migrations and recovery
 
-[Neon declarations](../../deployment/neon-database.ts) retain the project and application branch with six-hour recovery history. The application branch is forked from `main`; migrations run only on that branch. Generate migrations with `vp run @recount/db#db:generate`, then review and commit SQL. Alchemy applies them before starting Hyperdrive/API.
+[PlanetScale declarations](../../deployment/planetscale-database.ts) retain one single-node `PS_5` Postgres database in `eu-central` (Frankfurt) with deletion protection. Generate migrations with `vp run @recount/db#db:generate`, then review and commit SQL. Alchemy applies them before starting Hyperdrive/API.
 
-Changing accounts or stages selects different state, not an automatic ownership transfer. Inspect creation, adoption, replacement, and migration plans before approving; preserve the existing Neon project, branch, and application keys when retaining data.
+Changing accounts or stages selects different state, not an automatic ownership transfer. Inspect creation, adoption, replacement, and migration plans before approving; preserve the existing database and application keys when retaining data.
 
-Use forward-compatible migrations because the previous API serves while they apply. Deployment is ordered, not atomic; rollback of application code does not roll back SQL. Production projects and application branches are retained on stack removal, which does not protect against in-place destructive changes. Inspect state and the next plan before retrying a failed or interrupted deployment; applied migrations and resources remain applied.
+Use forward-compatible migrations because the previous API serves while they apply. Deployment is ordered, not atomic; rollback of application code does not roll back SQL. The production database and its application role are retained on stack removal, which does not protect against in-place destructive changes. Inspect state and the next plan before retrying a failed or interrupted deployment; applied migrations and resources remain applied.
 
-**Accepted TLS limitation:** pinned Alchemy `2.0.0-beta.83` encrypts Neon migration/import connections but disables certificate verification. The owner accepted this upstream behavior on 2026-10-13. Revisit when an upstream fix is available. [Pinned implementation](https://github.com/alchemy-run/alchemy/blob/db20b54e8c55e8cede9ef66ad2dd25b7e74d35da/packages/alchemy/src/Neon/Migrations.ts).
+## Pull request previews
+
+The preview workflow deploys `pr-<n>` when a pull request opens or updates and destroys it when the pull request closes. Previews serve `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`, so auth cookies stay same-site, and workflow runs comment both URLs on the pull request.
+
+Each preview gets its own empty logical database `pr_<n>` on the production node, created by the [preview database resource](../../deployment/preview-database.ts) with that pull request's migrations and dropped on close. Previews add no PlanetScale cost but share the production node's CPU, memory, and storage, and their roles inherit `postgres`, so a preview can reach production data. This is accepted for now; previews are planned to move to their own shared PlanetScale branch later. Production must be deployed and `vp run deploy:github` run once before the first preview, because previews reference the production database and need the Zero Trust organization.
+
+To deploy or remove a preview without GitHub Actions, check out the pull request's branch and pass its stage:
+
+```sh
+vp run deploy:preview pr-24
+vp run destroy:preview pr-24
+```
+
+Local and workflow runs share Alchemy's Cloudflare state, so either can update or destroy a preview the other created. Local runs post no pull request comment.
+
+Cloudflare Access gates each preview web app to the emails in [preview access](../../deployment/preview-access.ts), who sign in with a one-time PIN. Preview APIs stay public behind Recount's own login.
+
+GitHub Actions needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PLANETSCALE_ORGANIZATION`, `PLANETSCALE_API_TOKEN_ID`, and `PLANETSCALE_API_TOKEN`. [CI secret declarations](../../stacks/github.ts) set up the Zero Trust organization (`recount.cloudflareaccess.com`), mint a scoped Cloudflare token, and write all five repository secrets:
+
+```sh
+vp run deploy:github
+```
+
+It uses the `admin` profile (Cloudflare and GitHub) and reads the `CI_PLANETSCALE_*` values from `.env.production`. Create that service token in the PlanetScale dashboard first, with access to the `recount` database.
 
 ## Email sending
 
