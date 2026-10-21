@@ -76,19 +76,23 @@ function getStoppedAtChoices(
   ];
 }
 
+/** Types the `zone` prop as any zone; the panel always passes the open draft's. */
+function defaultZone(): DateTime.TimeZone {
+  return DateTime.zoneMakeLocal();
+}
+
 export const TimeEntryFormFields = withForm({
   defaultValues: emptyTimeEntryFormValues,
   props: {
-    selectedDayZoned: DateTime.setZone(
-      DateTime.nowUnsafe(),
-      DateTime.zoneMakeLocal()
-    ),
+    zone: defaultZone(),
   },
   // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
-  render: function Render({ form, selectedDayZoned }) {
+  render: function Render({ form, zone }) {
     const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
     const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+
+    const startedAt = useStore(form.store, (state) => state.values.startedAt);
 
     const durationMillis = useStore(
       form.store,
@@ -115,7 +119,7 @@ export const TimeEntryFormFields = withForm({
                 combobox={{
                   items: getStartedAtChoices(
                     field.state.value,
-                    selectedDayZoned
+                    zonedFromMillis(startedAt, zone)
                   ),
                 }}
                 trigger={{
@@ -130,42 +134,36 @@ export const TimeEntryFormFields = withForm({
               />
             )}
           />
-          <form.Subscribe selector={(state) => state.values.startedAt}>
-            {(startedAt) => (
-              <form.AppField
-                name="stoppedAt"
-                children={(field) => (
-                  <field.Combobox
-                    field={{ xstyle: styles.timePropertiesField }}
-                    label={{
-                      children: "Stopped at",
-                      xstyle: a11yStyles.visuallyHidden,
-                    }}
-                    combobox={{
-                      items: getStoppedAtChoices(
-                        field.state.value,
-                        startedAt,
-                        selectedDayZoned.zone
-                      ),
-                      itemToStringLabel: (item) =>
-                        formatTimeWithMinutes(
-                          zonedFromMillis(item.value, selectedDayZoned.zone)
-                        ),
-                    }}
-                    trigger={{
-                      xstyle: styles.timePropertiesTrigger,
-                      render: ({ children, ...props }) => (
-                        <button type="button" {...props}>
-                          <Icons.ArrowRight />
-                          {children}
-                        </button>
-                      ),
-                    }}
-                  />
-                )}
+          <form.AppField
+            name="stoppedAt"
+            children={(field) => (
+              <field.Combobox
+                field={{ xstyle: styles.timePropertiesField }}
+                label={{
+                  children: "Stopped at",
+                  xstyle: a11yStyles.visuallyHidden,
+                }}
+                combobox={{
+                  items: getStoppedAtChoices(
+                    field.state.value,
+                    startedAt,
+                    zone
+                  ),
+                  itemToStringLabel: (item) =>
+                    formatTimeWithMinutes(zonedFromMillis(item.value, zone)),
+                }}
+                trigger={{
+                  xstyle: styles.timePropertiesTrigger,
+                  render: ({ children, ...props }) => (
+                    <button type="button" {...props}>
+                      <Icons.ArrowRight />
+                      {children}
+                    </button>
+                  ),
+                }}
               />
             )}
-          </form.Subscribe>
+          />
         </div>
         <form.AppField
           name="projectId"
