@@ -10,11 +10,13 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
+import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
 import { deleteActivityMutation } from "#atoms/activities.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -25,15 +27,15 @@ export const deleteActivityDialogHandle = DialogCreateHandle<ActivityId>();
 export function DeleteActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
 
+  const toastManager = useToastManager();
+
   const deleteActivity = useWorkspaceAtomSet(deleteActivityMutation, {
     mode: "promiseExit",
   });
 
   const handleDeleteActivity = async (id: ActivityId) => {
     const exit = await deleteActivity({
-      payload: {
-        id,
-      },
+      id,
     });
 
     Exit.match(exit, {
@@ -41,8 +43,14 @@ export function DeleteActivityDialog() {
         deleteActivityDialogHandle.close();
         void navigate({ to: "/$workspaceSlug/activities" });
       },
-      onFailure: () => {
-        console.error("Delete activity failure");
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't delete activity",
+          description: failureMessage(cause, {
+            "rpc/v1/ActivityNotFoundError": "This activity no longer exists.",
+          }),
+        });
       },
     });
   };

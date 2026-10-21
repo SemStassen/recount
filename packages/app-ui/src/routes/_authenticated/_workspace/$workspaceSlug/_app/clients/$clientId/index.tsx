@@ -33,6 +33,7 @@ import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -71,6 +72,10 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
+const clientFailureMessages = {
+  "rpc/v1/ClientNotFoundError": "This client no longer exists.",
+};
+
 function RouteComponent() {
   const { clientId } = Route.useParams();
   const toastManager = useToastManager();
@@ -93,9 +98,7 @@ function RouteComponent() {
 
   const handleArchiveClient = async () => {
     const exit = await archiveClient({
-      payload: {
-        id: client.id,
-      },
+      id: client.id,
     });
 
     Exit.match(exit, {
@@ -105,10 +108,11 @@ function RouteComponent() {
           title: "Client archived",
         });
       },
-      onFailure: () => {
+      onFailure: (cause) => {
         toastManager.add({
           type: "error",
           title: "Couldn't archive client",
+          description: failureMessage(cause, clientFailureMessages),
         });
       },
     });
@@ -116,9 +120,7 @@ function RouteComponent() {
 
   const handleUnarchiveClient = async () => {
     const exit = await unarchiveClient({
-      payload: {
-        id: client.id,
-      },
+      id: client.id,
     });
 
     Exit.match(exit, {
@@ -128,10 +130,11 @@ function RouteComponent() {
           title: "Client unarchived",
         });
       },
-      onFailure: () => {
+      onFailure: (cause) => {
         toastManager.add({
           type: "error",
           title: "Couldn't unarchive client",
+          description: failureMessage(cause, clientFailureMessages),
         });
       },
     });
@@ -156,10 +159,8 @@ function RouteComponent() {
       const patch = changedValues(client, input);
 
       const exit = await updateClient({
-        payload: {
-          id: client.id,
-          patch,
-        },
+        id: client.id,
+        patch,
       });
 
       Exit.match(exit, {
@@ -169,10 +170,11 @@ function RouteComponent() {
             title: "Client updated",
           });
         },
-        onFailure: () => {
+        onFailure: (cause) => {
           toastManager.add({
             type: "error",
             title: "Couldn't update client",
+            description: failureMessage(cause, clientFailureMessages),
           });
         },
       });

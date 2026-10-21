@@ -10,32 +10,41 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
+import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { deleteIntegrationMutation } from "#atoms/integrations.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 
 export const deleteIntegrationDialogHandle =
   DialogCreateHandle<IntegrationId>();
 
 export function DeleteIntegrationDialog() {
+  const toastManager = useToastManager();
+
   const deleteIntegration = useWorkspaceAtomSet(deleteIntegrationMutation, {
     mode: "promiseExit",
   });
 
   const handleDeleteIntegration = async (id: IntegrationId) => {
     const exit = await deleteIntegration({
-      payload: {
-        id,
-      },
+      id,
     });
 
     Exit.match(exit, {
       onSuccess: () => {
         deleteIntegrationDialogHandle.close();
       },
-      onFailure: () => {
-        console.error("Delete integration failure");
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't delete integration",
+          description: failureMessage(cause, {
+            "rpc/v1/IntegrationNotFoundError":
+              "This integration no longer exists.",
+          }),
+        });
       },
     });
   };

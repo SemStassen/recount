@@ -2,9 +2,10 @@ import { useAtom } from "@effect/atom-react";
 import type { WorkspaceInvitationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
-import { Cause, Exit, Match, Option } from "effect";
+import { Exit } from "effect";
 
 import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 
 export function AcceptInvitationButton({
   invitationId,
@@ -27,7 +28,7 @@ export function AcceptInvitationButton({
       return;
     }
 
-    const exit = await acceptInvitation({ payload: { id: invitationId } });
+    const exit = await acceptInvitation({ id: invitationId });
 
     await Exit.match(exit, {
       onSuccess: async ({ workspaceSlug }) => {
@@ -37,31 +38,18 @@ export function AcceptInvitationButton({
         toastManager.add({
           type: "error",
           title: "Couldn't accept invitation",
-          description: Cause.findErrorOption(cause).pipe(
-            Option.flatMap((error) =>
-              Match.value(error).pipe(
-                Match.tag(
-                  "Forbidden",
-                  () =>
-                    "Sign in with the verified email address this invitation was sent to."
-                ),
-                Match.tag(
-                  "rpc/v1/WorkspaceInvitationNotFoundError",
-                  () => "This invitation no longer exists."
-                ),
-                Match.tag(
-                  "rpc/v1/WorkspaceInvitationNotPendingError",
-                  () => "This invitation is no longer available."
-                ),
-                Match.tag(
-                  "rpc/v1/WorkspaceInvitationExpiredError",
-                  () => "This invitation has expired. Ask for a new invitation."
-                ),
-                Match.option
-              )
-            ),
-            Option.getOrElse(() => "Please try again.")
-          ),
+          description: failureMessage(cause, {
+            Forbidden:
+              "Sign in with the verified email address this invitation was sent to.",
+            "rpc/v1/WorkspaceInvitationNotFoundError":
+              "This invitation no longer exists.",
+            "rpc/v1/WorkspaceInvitationNotPendingError":
+              "This invitation is no longer available.",
+            "rpc/v1/WorkspaceInvitationExpiredError":
+              "This invitation has expired. Ask for a new invitation.",
+            "rpc/v1/WorkspaceNotFoundError":
+              "The workspace for this invitation no longer exists.",
+          }),
         });
       },
     });
