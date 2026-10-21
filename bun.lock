@@ -10,7 +10,7 @@
         "@effect/sql-pg": "catalog:effect",
         "alchemy": "2.0.0-beta.83",
         "effect": "catalog:effect",
-        "pg": "^8.23.1",
+        "pg": "catalog:db",
       },
       "devDependencies": {
         "@ast-grep/cli": "^0.50.0",
@@ -21,7 +21,7 @@
         "@tools/oxfmt": "workspace:*",
         "@tools/oxlint": "workspace:*",
         "@types/node": "catalog:",
-        "@types/pg": "^8.23.1",
+        "@types/pg": "catalog:db",
         "knip": "^6.41.0",
         "lefthook": "^2.2.1",
         "typescript": "7.0.2",
@@ -291,6 +291,10 @@
     "vite-plus": "1.1.0",
   },
   "catalogs": {
+    "db": {
+      "@types/pg": "^8.23.1",
+      "pg": "^8.23.1",
+    },
     "effect": {
       "@effect/atom-react": "4.0.4",
       "@effect/platform-bun": "4.0.4",
