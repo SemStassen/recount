@@ -1,3 +1,4 @@
+import { ProjectId } from "@recount/kernel";
 import { useStore } from "@tanstack/react-form";
 import { DateTime } from "effect";
 
@@ -22,7 +23,8 @@ export function useTimeEntryPreview({
         id: selection.id,
         startedAt: DateTime.makeUnsafe(startedAt),
         stoppedAt: DateTime.makeUnsafe(stoppedAt),
-        projectId,
+        // The form holds encoded IDs; every value it holds came from a ProjectId.
+        projectId: projectId === null ? null : ProjectId.make(projectId),
       }
     : null;
 }

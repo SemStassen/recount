@@ -1,4 +1,5 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { ActivityId, ProjectId } from "@recount/kernel";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
@@ -26,8 +27,8 @@ export interface TimeEntryEditorSelection {
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
 export interface TimeEntrySeed extends TimeEntryInterval {
-  readonly projectId?: TimeEntryFormValues["projectId"];
-  readonly activityId?: TimeEntryFormValues["activityId"];
+  readonly projectId?: ProjectId | null;
+  readonly activityId?: ActivityId | null;
 }
 
 /** Reads the form's state without `setState`; `useStore` accepts it as a source. */

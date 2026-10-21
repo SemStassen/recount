@@ -38,7 +38,7 @@ export function CalendarTimeEntriesLane({
 
   // Keyed by plain string: draft previews carry the form's unbranded Project ID.
   const projectsById = new Map(
-    projects.map((project) => [String(project.id), project])
+    projects.map((project) => [project.id, project])
   );
 
   const previewIds = new Set(previews.map((preview) => preview.id));

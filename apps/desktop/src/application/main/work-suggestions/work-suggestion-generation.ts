@@ -136,12 +136,21 @@ export const generateWorkSuggestions = Effect.fn(
       )
     );
 
+    // The classifier may only pick from the offered catalogs; their entries carry typed IDs.
+    const project =
+      classification.projectId === null
+        ? null
+        : request.projects.find(({ id }) => id === classification.projectId);
+
+    const activity =
+      classification.activityId === null
+        ? null
+        : request.activities.find(({ id }) => id === classification.activityId);
+
     if (
       classification.candidateId !== candidate.id ||
-      (classification.projectId !== null &&
-        !request.projects.some((p) => p.id === classification.projectId)) ||
-      (classification.activityId !== null &&
-        !request.activities.some((a) => a.id === classification.activityId))
+      project === undefined ||
+      activity === undefined
     ) {
       return yield* new WorkSuggestionError({ reason: "invalidResult" });
     }
@@ -152,8 +161,8 @@ export const generateWorkSuggestions = Effect.fn(
       end: candidate.end,
       evidence: candidate.evidence,
       uncertainBoundaries: true,
-      projectId: classification.projectId,
-      activityId: classification.activityId,
+      projectId: project?.id ?? null,
+      activityId: activity?.id ?? null,
     };
 
     const previous = proposals.at(-1);

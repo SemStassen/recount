@@ -27,7 +27,7 @@ export function WorkSuggestionsLane({
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
   const projectsById = new Map(
-    projects.map((project) => [String(project.id), project])
+    projects.map((project) => [project.id, project])
   );
 
   const scale = useAtomValue(calendarScaleAtom(day));
