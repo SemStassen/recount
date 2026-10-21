@@ -1,3 +1,9 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@recount/ui/breadcrumb";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { createFileRoute } from "@tanstack/react-router";
@@ -7,7 +13,6 @@ import { listProjectsQuery } from "#atoms/projects.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPageHeaderEnd,
-  AppPageBreadcrumbs,
   AppPage,
   AppPageContent,
   AppPageHeader,
@@ -35,9 +40,13 @@ function RouteComponent() {
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppPageBreadcrumbs>
-            <span aria-current="page">Projects</span>
-          </AppPageBreadcrumbs>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbPage>Projects</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button onClick={handleOpenCreateProjectDialog}>
