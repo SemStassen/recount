@@ -1,9 +1,11 @@
-import { ProjectId } from "@recount/kernel";
 import { useStore } from "@tanstack/react-form";
-import { DateTime } from "effect";
+import { Option, Schema } from "effect";
 
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
+import { timeEntryFieldsSchema } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
+
+const decodeDraft = Schema.decodeOption(timeEntryFieldsSchema);
 
 /**
  * The open draft as a calendar card. Called by the calendar rather than the editor, so
@@ -17,14 +19,19 @@ export function useTimeEntryPreview({
   const startedAt = useStore(draftState, (state) => state.values.startedAt);
   const stoppedAt = useStore(draftState, (state) => state.values.stoppedAt);
   const projectId = useStore(draftState, (state) => state.values.projectId);
+  const activityId = useStore(draftState, (state) => state.values.activityId);
 
-  return selection
-    ? {
-        id: selection.id,
-        startedAt: DateTime.makeUnsafe(startedAt),
-        stoppedAt: DateTime.makeUnsafe(stoppedAt),
-        // The form holds encoded IDs; every value it holds came from a ProjectId.
-        projectId: projectId === null ? null : ProjectId.make(projectId),
-      }
-    : null;
+  if (!selection) {
+    return null;
+  }
+
+  return decodeDraft({ startedAt, stoppedAt, projectId, activityId }).pipe(
+    Option.map((draft) => ({
+      id: selection.id,
+      startedAt: draft.startedAt,
+      stoppedAt: draft.stoppedAt,
+      projectId: draft.projectId,
+    })),
+    Option.getOrNull
+  );
 }
