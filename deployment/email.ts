@@ -3,7 +3,7 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
 import { Effect } from "effect";
 
-import { productionEmailDomain } from "./domains.ts";
+import { productionEmailDomain, zone } from "./domains.ts";
 
 export const defaultNotificationSenderAddress = `notifications@${productionEmailDomain}`;
 
@@ -24,7 +24,7 @@ export const notificationSenderAddress = Effect.gen(function* () {
 
   const zoneId = yield* Cloudflare.Zone.resolveZoneId({
     accountId,
-    zone: productionEmailDomain,
+    zone,
     hostname: productionEmailDomain,
   });
 
