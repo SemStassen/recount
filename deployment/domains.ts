@@ -1,6 +1,6 @@
 import { isPreviewStage, productionStage } from "./stage.ts";
 
-export const zone = "recount.dev";
+const zone = "recount.dev";
 
 export const productionWebDomain = `app.${zone}`;
 

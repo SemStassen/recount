@@ -3,7 +3,6 @@ import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Session";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Command from "alchemy/Command";
 import * as Docker from "alchemy/Docker";
-import * as GitHub from "alchemy/GitHub";
 import * as Planetscale from "alchemy/Planetscale";
 import * as Secrets from "alchemy/Secrets";
 import * as Effect from "effect/Effect";
@@ -14,7 +13,6 @@ import ApiWorkerLayer from "./apps/api/src/worker.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebWorker } from "./apps/web/deployment.ts";
 import WebWorkerLayer from "./apps/web/worker.ts";
-import { PreviewComment } from "./deployment/preview-comment.ts";
 import { PreviewDatabaseProvider } from "./deployment/preview-database.ts";
 import { isPreviewStage, productionStage } from "./deployment/stage.ts";
 
@@ -27,8 +25,7 @@ const deploymentProviders = Layer.mergeAll(
   Planetscale.providers(),
   PreviewDatabaseProvider,
   Docker.providers(),
-  Command.providers(),
-  GitHub.providers()
+  Command.providers()
 );
 
 const secretsFileForStage = (stage: string, isLocalDevelopment: boolean) => {
@@ -72,8 +69,6 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const apiWorker = yield* ApiWorker;
     const webWorker = yield* WebWorker;
-
-    yield* PreviewComment({ webUrl: webWorker.url, apiUrl: apiWorker.url });
 
     return {
       clientApi: {
