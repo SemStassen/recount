@@ -3,7 +3,7 @@ import type { Context } from "effect";
 import { Effect, FiberSet, Layer, Stream } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
-import { loginItemArguments } from "./login-item.ts";
+import { isStartAtLoginEnabled, setStartAtLogin } from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
 import { Recorder } from "./recorder/recorder.ts";
 
@@ -46,9 +46,6 @@ const captureStatusLabel = ({
     : "Screen capture failed";
 };
 
-const isOpenAtLogin = () =>
-  app.getLoginItemSettings({ args: loginItemArguments }).openAtLogin;
-
 const createTrayMenu = (
   status: RecordedActivityStatus,
   recorder: Context.Service.Shape<typeof Recorder>,
@@ -88,13 +85,10 @@ const createTrayMenu = (
             id: "start-at-login",
             label: "Start at Login",
             type: "checkbox" as const,
-            checked: isOpenAtLogin(),
+            checked: isStartAtLoginEnabled(),
             enabled: app.isPackaged,
             click: (item: Electron.MenuItem) => {
-              app.setLoginItemSettings({
-                openAtLogin: item.checked,
-                args: loginItemArguments,
-              });
+              setStartAtLogin(item.checked);
             },
           },
         ]
@@ -113,7 +107,7 @@ const createTrayMenu = (
     const startAtLogin = menu.getMenuItemById("start-at-login");
 
     if (startAtLogin) {
-      startAtLogin.checked = isOpenAtLogin();
+      startAtLogin.checked = isStartAtLoginEnabled();
     }
   });
 

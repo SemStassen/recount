@@ -152,7 +152,7 @@ export class ScreenpipeClient extends Context.Service<
               orElse: () =>
                 Effect.fail(
                   new ScreenpipeError({
-                    cause: "Capture transition timed out after 15 seconds",
+                    cause: "Capture transition timed out",
                   })
                 ),
             })

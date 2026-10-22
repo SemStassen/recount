@@ -5,19 +5,6 @@ import { isOpenedAtLogin } from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
 import { Recorder } from "./recorder/recorder.ts";
 
-const failed = (message: string) => (cause: Cause.Cause<unknown>) =>
-  Effect.gen(function* () {
-    if (Cause.hasInterruptsOnly(cause)) {
-      return;
-    }
-
-    yield* Effect.logError(`[desktop] ${message}`, cause);
-    yield* Effect.sync(() => {
-      dialog.showErrorBox("Recount could not start", message);
-      app.quit();
-    });
-  });
-
 const windowAllClosed = () => {
   /* Recount stays in the menu bar so capture continues. */
 };
@@ -29,7 +16,25 @@ export const desktopLifecycle = Effect.gen(function* () {
   const recorder = yield* Recorder;
 
   const openWindow = window.openOrFocus.pipe(
-    Effect.catchCause(failed("Could not open the Recount window."))
+    Effect.catchCause((cause) =>
+      Effect.gen(function* () {
+        if (Cause.hasInterruptsOnly(cause)) {
+          return;
+        }
+
+        yield* Effect.logError(
+          "[desktop] Could not open the Recount window.",
+          cause
+        );
+        yield* Effect.sync(() => {
+          dialog.showErrorBox(
+            "Recount could not start",
+            "Could not open the Recount window."
+          );
+          app.quit();
+        });
+      })
+    )
   );
 
   const open = () => {
@@ -81,9 +86,7 @@ export const desktopLifecycle = Effect.gen(function* () {
     ])
   );
 
-  if (isOpenedAtLogin()) {
-    app.dock?.hide();
-  } else {
+  if (!isOpenedAtLogin()) {
     open();
   }
 

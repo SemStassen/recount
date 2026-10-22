@@ -13,7 +13,7 @@ import {
 } from "./recorder/screen-capture-access.ts";
 import { screenpipeExecutablePath } from "./recorder/screenpipe/process.ts";
 import { recordingEngineScreenpipeLayer } from "./recorder/screenpipe/session.ts";
-import { DesktopIpcLayer } from "./register-ipc.ts";
+import { desktopIpcLayer } from "./register-ipc.ts";
 import { TrayLayer } from "./tray.ts";
 import { workSuggestionGenerationLocalLayer } from "./work-suggestions/work-suggestion-generation.local.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
@@ -64,7 +64,7 @@ export const DesktopLayer = Layer.unwrap(
     );
 
     return Layer.mergeAll(
-      DesktopIpcLayer(ipcMain).pipe(Layer.provide(suggestions)),
+      desktopIpcLayer(ipcMain).pipe(Layer.provide(suggestions)),
       TrayLayer,
       RecorderPowerEventsLayer
     ).pipe(Layer.provideMerge(MainWindow.layer), Layer.provideMerge(recorder));

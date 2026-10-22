@@ -19,6 +19,7 @@ import { recordingEngineScreenpipeLayer } from "../../src/main/recorder/screenpi
 
 const controls = vi.hoisted(() => ({
   tray: vi.fn<() => void>(),
+  showErrorBox: vi.fn<() => void>(),
   handle: vi.fn<() => void>(),
   removeHandler: vi.fn<() => void>(),
   userData: "",
@@ -35,8 +36,8 @@ vi.mock(import("electron"), async (importOriginal) => {
       isPackaged: false,
       getPath: () => controls.userData,
       getAppPath: () => "/test",
-      getLoginItemSettings: () => ({ wasOpenedAtLogin: true }),
     }),
+    dialog: { ...electron.dialog, showErrorBox: controls.showErrorBox },
     // oxlint-disable-next-line unicorn/prefer-event-target -- Model Electron's IpcMain interface.
     ipcMain: Object.assign(new EventEmitter(), electron.ipcMain, {
       handle: controls.handle,
@@ -53,6 +54,12 @@ vi.mock(import("electron"), async (importOriginal) => {
     }),
   };
 });
+
+// A login launch keeps the dashboard closed, so startup is only tray, IPC and capture.
+vi.mock(import("../../src/main/login-item.ts"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  isOpenedAtLogin: () => true,
+}));
 
 vi.mock(import("../../src/main/tray.ts"), async () => {
   const { Effect: Fx, Layer: FxLayer } = await import("effect");
@@ -119,6 +126,7 @@ it.live(
       yield* Deferred.await(entered).pipe(
         Effect.raceFirst(Fiber.join(running))
       );
+      expect(controls.showErrorBox).not.toHaveBeenCalled();
       yield* Fiber.interrupt(running);
       expect(hasCleanedUp).toBe(true);
       expect(powerMonitor.listenerCount("suspend")).toBe(0);

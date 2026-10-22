@@ -8,7 +8,7 @@
     "dev": "vp dev --port 3001 --strictPort",
     "test": "vp test run --no-file-parallelism",
     "package:macos": "bun --no-env-file scripts/package-macos.ts",
-    "smoke:packaged": "node scripts/smoke-packaged.ts",
+    "smoke:packaged": "bun --no-env-file scripts/smoke-packaged.ts",
     "native:build:screenpipe": "bun scripts/screenpipe/build.ts",
     "native:build:screenpipe:dev": "bun scripts/screenpipe/build.ts release-dev",
     "native:build:classifier": "bun scripts/build-work-classifier.ts",

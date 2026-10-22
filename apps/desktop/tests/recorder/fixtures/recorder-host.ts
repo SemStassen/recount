@@ -7,7 +7,7 @@ import {
   FileSystem,
   Layer,
   Path,
-  Schedule,
+  Stream,
 } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -41,11 +41,10 @@ await Effect.runPromise(
     const dataDirectory = yield* Config.String("RECOUNT_DESKTOP_DATA_DIR");
     const recorder = yield* Recorder;
 
-    yield* recorder.getCaptureStatus.pipe(
-      Effect.repeat({
-        schedule: Schedule.spaced("25 millis"),
-        until: (status) => status.capture.phase === "ready",
-      }),
+    yield* recorder.captureStatusChanges.pipe(
+      Stream.filter((status) => status.capture.phase === "ready"),
+      Stream.take(1),
+      Stream.runDrain,
       // Signals the parent test that the engine is running.
       Effect.andThen(
         fs.writeFileString(path.join(dataDirectory, "recorder-ready.txt"), "")
