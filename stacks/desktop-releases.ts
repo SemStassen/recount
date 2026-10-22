@@ -12,7 +12,7 @@ import { productionReleasesDomain } from "../deployment/domains.ts";
 //
 // Keys:
 // - `mac`: the latest DMG, so `releases.recount.dev/mac` is the public
-//   download link (as `releases.linear.app/mac` is for Linear).
+//   download link.
 // - `mac/Recount-<version>-arm64.zip`: immutable, what installed apps download.
 // - `mac/releases.json`: the Squirrel.Mac feed, written last so it never points
 //   at a zip that is not uploaded yet.
