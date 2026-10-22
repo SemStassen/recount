@@ -51,6 +51,7 @@ export const lintConfig = {
     "recount/boolean-naming": "warn",
     "recount/import-ownership": "error",
     "recount/no-direct-env": "error",
+    "recount/no-dynamic-import": "error",
     "recount/no-instanceof-passthrough-remap": "error",
     "recount/prefer-nullish-jsx-guard": "error",
     "@stylexjs/sort-keys": "error",
@@ -108,7 +109,6 @@ export const lintConfig = {
         "eslint/no-console": "error",
         "recount/effect-all-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
-        "recount/no-dynamic-import": "error",
       },
     },
     {

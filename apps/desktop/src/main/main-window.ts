@@ -16,6 +16,7 @@ import {
   bundledRendererOrigin,
   mountBundledRenderer,
 } from "./bundled-renderer.ts";
+import { isOpenedAtLogin } from "./login-item.ts";
 import { acquireRendererRequestOwner } from "./renderer-request-owner.ts";
 import { safeExternalUrl } from "./window-security.ts";
 
@@ -69,6 +70,11 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
 
       let mainWindow: BrowserWindow | undefined;
       let hasMountedRenderer = false;
+
+      // The Dock icon shows only while the dashboard is open.
+      if (isOpenedAtLogin()) {
+        app.dock?.hide();
+      }
 
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {

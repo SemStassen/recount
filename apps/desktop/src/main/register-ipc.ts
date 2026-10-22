@@ -34,7 +34,7 @@ interface IpcRegistration {
 }
 
 /** Registers desktop IPC for the lifetime of the layer's scope. */
-export const DesktopIpcLayer = (registration: IpcRegistration) =>
+export const desktopIpcLayer = (registration: IpcRegistration) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const recorder = yield* Recorder;

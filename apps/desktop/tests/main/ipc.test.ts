@@ -18,7 +18,7 @@ import { vi } from "vite-plus/test";
 import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { RecorderError } from "../../src/main/recorder/errors.ts";
 import type { Recorder } from "../../src/main/recorder/recorder.ts";
-import { DesktopIpcLayer } from "../../src/main/register-ipc.ts";
+import { desktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { acquireRendererRequestOwner } from "../../src/main/renderer-request-owner.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
@@ -39,7 +39,7 @@ const disabledStatus = {
   historyAvailability: "recordingEngineUnavailable",
 } as const;
 
-type IpcRegistration = Parameters<typeof DesktopIpcLayer>[0];
+type IpcRegistration = Parameters<typeof desktopIpcLayer>[0];
 
 const makeRegistration = () => ({
   handle: vi.fn<IpcRegistration["handle"]>(),
@@ -102,7 +102,7 @@ describe("desktop IPC", () => {
     try {
       await Effect.runPromise(
         Layer.buildWithScope(
-          DesktopIpcLayer(registration).pipe(
+          desktopIpcLayer(registration).pipe(
             Layer.provide(dependencies(recorder)),
             Layer.provide(
               ConfigProvider.layer(
@@ -155,7 +155,7 @@ describe("desktop IPC", () => {
 
       const result = yield* Effect.scoped(
         Layer.build(
-          DesktopIpcLayer(registration).pipe(
+          desktopIpcLayer(registration).pipe(
             Layer.provide(dependencies(makeRecorder()))
           )
         )
@@ -176,7 +176,7 @@ describe("desktop IPC", () => {
     try {
       await Effect.runPromise(
         Layer.buildWithScope(
-          DesktopIpcLayer(registration).pipe(
+          desktopIpcLayer(registration).pipe(
             Layer.provide(dependencies(recorder))
           ),
           scope
@@ -332,7 +332,7 @@ it.effect(
 
       const registration = makeRegistration();
       yield* Layer.build(
-        DesktopIpcLayer(registration).pipe(
+        desktopIpcLayer(registration).pipe(
           Layer.provide(
             Layer.mergeAll(
               mainWindowStubLayer({

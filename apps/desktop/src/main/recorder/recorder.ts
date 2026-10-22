@@ -716,45 +716,6 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             session.getRecordedActivityEvidence(query)
           );
 
-        const shutdown = yield* Effect.cached(
-          Effect.gen(function* () {
-            captureIntent.isShuttingDown = true;
-
-            const retiredCapture = yield* withStateTransition(
-              Effect.gen(function* () {
-                recordingEngineLifetime.sessionState = { phase: "stopped" };
-
-                return yield* retireCapture;
-              })
-            );
-
-            yield* retiredCapture.waitForCleanup.pipe(
-              Effect.ensuring(
-                Effect.gen(function* () {
-                  if (!recordingEngineLifetime.workerFiber) {
-                    return yield* Effect.void;
-                  }
-
-                  yield* Fiber.interrupt(recordingEngineLifetime.workerFiber);
-
-                  const exit = yield* Fiber.await(
-                    recordingEngineLifetime.workerFiber
-                  );
-
-                  if (
-                    Exit.isFailure(exit) &&
-                    !Cause.hasInterruptsOnly(exit.cause)
-                  ) {
-                    return yield* failWithFatalCause(exit.cause);
-                  }
-
-                  return yield* Effect.void;
-                })
-              )
-            );
-          }).pipe(Effect.uninterruptible)
-        );
-
         const handlePowerEvent: RecorderShape["handlePowerEvent"] = (event) =>
           Effect.gen(function* () {
             let waitForCaptureCleanup = Effect.void;
@@ -815,7 +776,44 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         });
 
         // Closing the Recorder's scope is the only way to shut it down.
-        yield* Effect.addFinalizer(() => shutdown);
+        yield* Effect.addFinalizer(() =>
+          Effect.gen(function* () {
+            captureIntent.isShuttingDown = true;
+
+            const retiredCapture = yield* withStateTransition(
+              Effect.gen(function* () {
+                recordingEngineLifetime.sessionState = { phase: "stopped" };
+
+                return yield* retireCapture;
+              })
+            );
+
+            yield* retiredCapture.waitForCleanup.pipe(
+              Effect.ensuring(
+                Effect.gen(function* () {
+                  if (!recordingEngineLifetime.workerFiber) {
+                    return yield* Effect.void;
+                  }
+
+                  yield* Fiber.interrupt(recordingEngineLifetime.workerFiber);
+
+                  const exit = yield* Fiber.await(
+                    recordingEngineLifetime.workerFiber
+                  );
+
+                  if (
+                    Exit.isFailure(exit) &&
+                    !Cause.hasInterruptsOnly(exit.cause)
+                  ) {
+                    return yield* failWithFatalCause(exit.cause);
+                  }
+
+                  return yield* Effect.void;
+                })
+              )
+            );
+          })
+        );
 
         return {
           run,
