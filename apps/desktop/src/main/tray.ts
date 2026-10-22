@@ -1,6 +1,6 @@
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import type { Context } from "effect";
-import { Effect, FiberSet, Layer } from "effect";
+import { Effect, FiberSet, Layer, Stream } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
 import { loginItemArguments } from "./login-item.ts";
@@ -46,6 +46,9 @@ const captureStatusLabel = ({
     : "Screen capture failed";
 };
 
+const isOpenAtLogin = () =>
+  app.getLoginItemSettings({ args: loginItemArguments }).openAtLogin;
+
 const createTrayMenu = (
   status: RecordedActivityStatus,
   recorder: Context.Service.Shape<typeof Recorder>,
@@ -54,7 +57,7 @@ const createTrayMenu = (
 ) => {
   const label = captureStatusLabel(status);
 
-  return Menu.buildFromTemplate([
+  const menu = Menu.buildFromTemplate([
     { label, enabled: false },
     {
       label: "Open Dashboard",
@@ -82,10 +85,10 @@ const createTrayMenu = (
     ...(process.platform === "darwin" || process.platform === "win32"
       ? [
           {
+            id: "start-at-login",
             label: "Start at Login",
             type: "checkbox" as const,
-            checked: app.getLoginItemSettings({ args: loginItemArguments })
-              .openAtLogin,
+            checked: isOpenAtLogin(),
             enabled: app.isPackaged,
             click: (item: Electron.MenuItem) => {
               app.setLoginItemSettings({
@@ -104,6 +107,17 @@ const createTrayMenu = (
       },
     },
   ]);
+
+  // The login item can change in System Settings while the menu stays built.
+  menu.on("menu-will-show", () => {
+    const startAtLogin = menu.getMenuItemById("start-at-login");
+
+    if (startAtLogin) {
+      startAtLogin.checked = isOpenAtLogin();
+    }
+  });
+
+  return menu;
 };
 
 /** Menu-bar controls that stay available while the dashboard is closed. */
@@ -130,17 +144,16 @@ export const TrayLayer = Layer.effectDiscard(
       })
     );
 
-    const refresh = Effect.gen(function* () {
-      const status = yield* recorder.getCaptureStatus;
-      const label = captureStatusLabel(status);
-
-      tray.setToolTip(`Recount — ${label}`);
-      tray.setContextMenu(createTrayMenu(status, recorder, window, run));
-    });
-
-    yield* refresh.pipe(
-      Effect.andThen(Effect.sleep("1 second")),
-      Effect.forever,
+    yield* recorder.captureStatusChanges.pipe(
+      Stream.runForEach((status) =>
+        Effect.sync(() => {
+          tray.setToolTip(`Recount — ${captureStatusLabel(status)}`);
+          tray.setContextMenu(createTrayMenu(status, recorder, window, run));
+        })
+      ),
+      Effect.tapCause((cause) =>
+        Effect.logError("[desktop] tray stopped updating", cause)
+      ),
       Effect.forkScoped
     );
   })

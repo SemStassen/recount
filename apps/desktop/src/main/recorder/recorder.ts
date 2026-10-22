@@ -4,17 +4,20 @@ import type {
   RecordedActivitySummaryQuery,
   RecordedActivityStatus,
 } from "@recount/app-ui/host";
-import type { Scope } from "effect";
+import type { Scope, Stream } from "effect";
 import {
   Cause,
   Context,
   Effect,
+  Equal,
   Exit,
   Fiber,
   Layer,
   Latch,
+  Option,
   Result,
   Semaphore,
+  SubscriptionRef,
 } from "effect";
 
 import { RecorderError } from "./errors.ts";
@@ -89,6 +92,8 @@ interface RecorderShape {
     RecorderError | RecordedActivityEvidenceError
   >;
   readonly getCaptureStatus: Effect.Effect<RecordedActivityStatus>;
+  /** The current status, then every status that differs from the one before. It never ends, so consumers interrupt it. */
+  readonly captureStatusChanges: Stream.Stream<RecordedActivityStatus>;
   readonly setCaptureEnabled: (
     isEnabled: boolean
   ) => Effect.Effect<
@@ -203,13 +208,34 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           historyAvailability: getHistoryAvailability(),
         });
 
+        const captureStatus = yield* SubscriptionRef.make(getStatusSnapshot());
+
+        // Every state change happens inside a transition, so publishing when one
+        // ends keeps captureStatus current without each mutation remembering to.
+        const withStateTransition = <A, E, R>(
+          transition: Effect.Effect<A, E, R>
+        ) =>
+          stateTransitionLock.withPermit(
+            transition.pipe(
+              Effect.ensuring(
+                SubscriptionRef.updateSome(captureStatus, (current) => {
+                  const next = getStatusSnapshot();
+
+                  return Equal.equals(current, next)
+                    ? Option.none()
+                    : Option.some(next);
+                })
+              )
+            )
+          );
+
         const isCaptureEligible = () =>
           !captureIntent.isShuttingDown &&
           !captureIntent.isSuspended &&
           !captureIntent.isScreenLocked &&
           captureIntent.captureEnabled;
 
-        // State transitions run under stateTransitionLock. Retired work is joined
+        // State transitions run in withStateTransition. Retired work is joined
         // outside the lock so status, intent, and power events remain responsive.
         const retireCapture = Effect.gen(function* () {
           captureLifetime.state = { phase: "stopped" };
@@ -309,7 +335,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           recordingEngineSession: RecordingEngineSession
         ) =>
           Effect.gen(function* () {
-            const captureWorkerFiber = yield* stateTransitionLock.withPermit(
+            const captureWorkerFiber = yield* withStateTransition(
               Effect.gen(function* () {
                 const captureAccessMode = yield* beginCaptureAttempt;
 
@@ -323,9 +349,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                       captureAccessMode
                     );
 
-                  yield* stateTransitionLock.withPermit(
-                    publishCaptureReadiness
-                  );
+                  yield* withStateTransition(publishCaptureReadiness);
 
                   return yield* captureSession.waitForFailure;
                 }).pipe(
@@ -357,7 +381,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               ),
               Effect.ensuring(interruptAndJoinWorker(captureWorkerFiber)),
               Effect.ensuring(
-                stateTransitionLock.withPermit(
+                withStateTransition(
                   Effect.sync(() => {
                     captureLifetime.attemptFiber = undefined;
                   })
@@ -394,7 +418,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               exitCode: captureFailure.exitCode,
             });
 
-            const shouldRecoverCapture = yield* stateTransitionLock.withPermit(
+            const shouldRecoverCapture = yield* withStateTransition(
               recordCaptureFailure(captureFailure)
             );
 
@@ -407,7 +431,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                   orElse: () => Effect.void,
                 })
               );
-              yield* stateTransitionLock.withPermit(prepareCaptureRecovery);
+              yield* withStateTransition(prepareCaptureRecovery);
             }
 
             return yield* Effect.void;
@@ -418,7 +442,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         const runRecordingEngineLifetime = Effect.gen(function* () {
           let recordingEngineRecoveryAttempts = 0;
 
-          const beginRecordingEngineAttempt = stateTransitionLock.withPermit(
+          const beginRecordingEngineAttempt = withStateTransition(
             Effect.gen(function* () {
               if (captureIntent.isShuttingDown) {
                 return false;
@@ -438,7 +462,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           const attempt = Effect.gen(function* () {
             const scope = yield* Effect.scope;
             const session = yield* recordingEngine.open;
-            yield* stateTransitionLock.withPermit(
+            yield* withStateTransition(
               Effect.gen(function* () {
                 if (captureIntent.isShuttingDown) {
                   return;
@@ -469,7 +493,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           }).pipe(
             Effect.onExit(() =>
               Effect.gen(function* () {
-                const retiredCapture = yield* stateTransitionLock.withPermit(
+                const retiredCapture = yield* withStateTransition(
                   Effect.gen(function* () {
                     recordingEngineLifetime.sessionState = {
                       phase: captureIntent.isShuttingDown
@@ -549,12 +573,10 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           return yield* Effect.void;
         });
 
-        const getCaptureStatus = stateTransitionLock.withPermit(
-          Effect.sync(getStatusSnapshot)
-        );
+        const getCaptureStatus = SubscriptionRef.get(captureStatus);
 
         const acceptCaptureIntent = (isEnabled: boolean) =>
-          stateTransitionLock.withPermit(
+          withStateTransition(
             Effect.gen(function* () {
               // Disable inhibits capture even while an older preference write is pending.
               yield* ensureRecorderIsOpen;
@@ -589,7 +611,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               yield* capturePreferenceStore.save({
                 captureEnabled: acceptedIntent.captureEnabled,
               });
-              yield* stateTransitionLock.withPermit(
+              yield* withStateTransition(
                 Effect.gen(function* () {
                   if (
                     acceptedIntent.revision !== captureIntent.revision ||
@@ -617,23 +639,21 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             return yield* getCaptureStatus;
           }).pipe(Effect.uninterruptible);
 
-        const retryCapture = stateTransitionLock
-          .withPermit(
-            Effect.gen(function* () {
-              yield* ensureRecorderIsOpen;
-              captureLifetime.recoveryAttempts = 0;
+        const retryCapture = withStateTransition(
+          Effect.gen(function* () {
+            yield* ensureRecorderIsOpen;
+            captureLifetime.recoveryAttempts = 0;
 
-              if (recordingEngineLifetime.sessionState.phase === "failed") {
-                yield* recordingEngineLifetime.retryRequested.open;
-              }
+            if (recordingEngineLifetime.sessionState.phase === "failed") {
+              yield* recordingEngineLifetime.retryRequested.open;
+            }
 
-              yield* clearCaptureFailure;
-              yield* requestEligibleCapture("request");
+            yield* clearCaptureFailure;
+            yield* requestEligibleCapture("request");
 
-              return getStatusSnapshot();
-            })
-          )
-          .pipe(Effect.uninterruptible);
+            return getStatusSnapshot();
+          })
+        ).pipe(Effect.uninterruptible);
 
         // Queries run in the session scope so closing the session cancels them;
         // engine failures surface as unavailability, other typed errors pass through.
@@ -643,7 +663,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           ) => Effect.Effect<A, RecordingEngineSessionError | QueryError>
         ) =>
           Effect.acquireUseRelease(
-            stateTransitionLock.withPermit(
+            withStateTransition(
               Effect.suspend(() => {
                 if (captureIntent.isShuttingDown) {
                   return Effect.fail(
@@ -700,7 +720,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           Effect.gen(function* () {
             captureIntent.isShuttingDown = true;
 
-            const retiredCapture = yield* stateTransitionLock.withPermit(
+            const retiredCapture = yield* withStateTransition(
               Effect.gen(function* () {
                 recordingEngineLifetime.sessionState = { phase: "stopped" };
 
@@ -738,7 +758,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         const handlePowerEvent: RecorderShape["handlePowerEvent"] = (event) =>
           Effect.gen(function* () {
             let waitForCaptureCleanup = Effect.void;
-            yield* stateTransitionLock.withPermit(
+            yield* withStateTransition(
               Effect.gen(function* () {
                 yield* ensureRecorderIsOpen;
 
@@ -769,26 +789,25 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           }).pipe(Effect.uninterruptible);
 
         const run = Effect.gen(function* () {
-          const recordingEngineWorkerFiber =
-            yield* stateTransitionLock.withPermit(
-              Effect.gen(function* () {
-                if (hasRecorderRunStarted) {
-                  return yield* Effect.die(
-                    new Error("Recorder.run already has an owner.")
-                  );
-                }
+          const recordingEngineWorkerFiber = yield* withStateTransition(
+            Effect.gen(function* () {
+              if (hasRecorderRunStarted) {
+                return yield* Effect.die(
+                  new Error("Recorder.run already has an owner.")
+                );
+              }
 
-                hasRecorderRunStarted = true;
+              hasRecorderRunStarted = true;
 
-                recordingEngineLifetime.workerFiber =
-                  yield* runRecordingEngineLifetime.pipe(
-                    Effect.interruptible,
-                    Effect.forkIn(recorderScope)
-                  );
+              recordingEngineLifetime.workerFiber =
+                yield* runRecordingEngineLifetime.pipe(
+                  Effect.interruptible,
+                  Effect.forkIn(recorderScope)
+                );
 
-                return recordingEngineLifetime.workerFiber;
-              })
-            );
+              return recordingEngineLifetime.workerFiber;
+            })
+          );
 
           return yield* Fiber.join(recordingEngineWorkerFiber).pipe(
             Effect.catchCause(failWithFatalCause)
@@ -802,6 +821,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           run,
           handlePowerEvent,
           getCaptureStatus,
+          captureStatusChanges: SubscriptionRef.changes(captureStatus),
           setCaptureEnabled,
           retryCapture,
           getRecordedActivitySummary,

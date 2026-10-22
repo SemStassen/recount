@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Stream } from "effect";
 
 import { Recorder } from "../../src/main/recorder/recorder.ts";
 import { createCallLog } from "./call-log.ts";
@@ -10,6 +10,9 @@ const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
     run: Effect.die(new Error("Unexpected Recorder.run")),
     getCaptureStatus: Effect.die(
       new Error("Unexpected Recorder.getCaptureStatus")
+    ),
+    captureStatusChanges: Stream.die(
+      new Error("Unexpected Recorder.captureStatusChanges")
     ),
     retryCapture: Effect.die(new Error("Unexpected Recorder.retryCapture")),
     setCaptureEnabled: () =>
@@ -63,6 +66,7 @@ export class RecorderSpy extends Context.Service<
             { method: "getCaptureStatus" },
             () => stub.getCaptureStatus
           ),
+          captureStatusChanges: stub.captureStatusChanges,
           retryCapture: observe(
             { method: "retryCapture" },
             () => stub.retryCapture
