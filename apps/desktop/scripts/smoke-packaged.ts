@@ -121,7 +121,7 @@ const program = Effect.gen(function* () {
     "-c:v",
     "libx265",
     "-x265-params",
-    "pools=1:frame-threads=1",
+    "pools=1:frame-threads=1:log-level=error",
     "-tag:v",
     "hvc1",
     video,
