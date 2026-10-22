@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import { RecordedActivitySummary } from "@recount/app-ui/host";
 import {
+  ConfigProvider,
   Context,
   DateTime,
   Duration,
@@ -13,17 +14,9 @@ import {
   Schema,
 } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { RecorderConnection } from "../../src/shared/recorder-connection/client.ts";
-
-const makeConnection = Effect.fn("desktop/makeConnection")(function* (
-  dataDirectory: string
-) {
-  const context = yield* Layer.build(RecorderConnection.layer(dataDirectory));
-
-  return Context.get(context, RecorderConnection);
-});
+import { Recorder } from "../../src/recorder/recorder.ts";
+import { screenpipeRecorderLayer } from "./fixtures/screenpipe-recorder.ts";
 
 // oxlint-disable-next-line recount/no-direct-env -- The native smoke test is explicitly opted into through the test runner's environment.
 describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
@@ -35,18 +28,9 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
           const desktopDirectory = yield* path.fromFileUrl(
             new URL("../..", import.meta.url)
-          );
-
-          const recorderEntry = path.join(
-            desktopDirectory,
-            "tests",
-            "recorder",
-            "fixtures",
-            "recorder-host.ts"
           );
 
           const executablePath = path.join(
@@ -68,25 +52,23 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             })
           );
 
-          const recorder = yield* spawner.spawn(
-            ChildProcess.make("bun", [recorderEntry], {
-              cwd: desktopDirectory,
-              env: {
-                RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
-                SCREENPIPE_EXECUTABLE: executablePath,
-              },
-              extendEnv: true,
-              stdout: "ignore",
-              stderr: "ignore",
-            })
+          const recorder = yield* Layer.build(screenpipeRecorderLayer).pipe(
+            Effect.map(Context.get(Recorder)),
+            Effect.provide(
+              ConfigProvider.layer(
+                ConfigProvider.fromUnknown({
+                  RECOUNT_DESKTOP_DATA_DIR: dataDirectory,
+                  SCREENPIPE_EXECUTABLE: executablePath,
+                })
+              )
+            )
           );
 
-          const connection = yield* makeConnection(dataDirectory);
+          yield* Effect.forkScoped(recorder.run);
 
           const waitForCaptureReady = Effect.fn("desktop/waitForCaptureReady")(
             () =>
-              connection.getCaptureStatus().pipe(
-                Effect.retry(Schedule.spaced("250 millis")),
+              recorder.getCaptureStatus.pipe(
                 Effect.repeat({
                   schedule: Schedule.spaced("250 millis"),
                   until: (status) => status.capture.phase === "ready",
@@ -106,9 +88,8 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             end: now,
           };
 
-          const activity = yield* connection.getRecordedActivitySummary({
-            query: activityQuery,
-          });
+          const activity =
+            yield* recorder.getRecordedActivitySummary(activityQuery);
 
           const decodedActivity = yield* Schema.decodeEffect(
             RecordedActivitySummary
@@ -119,9 +100,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
             "Expected Screenpipe to observe at least one application."
           ).toBeGreaterThan(0);
 
-          const disabled = yield* connection.setCaptureEnabled({
-            enabled: false,
-          });
+          const disabled = yield* recorder.setCaptureEnabled(false);
 
           expect(disabled).toMatchObject({
             captureEnabled: false,
@@ -131,11 +110,8 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
 
           yield* Effect.sleep("1 second");
 
-          const retainedActivity = yield* connection.getRecordedActivitySummary(
-            {
-              query: activityQuery,
-            }
-          );
+          const retainedActivity =
+            yield* recorder.getRecordedActivitySummary(activityQuery);
 
           // In-flight writes may finish after stop, so the count may grow.
           expect(retainedActivity.frameCount).toBeGreaterThanOrEqual(
@@ -145,11 +121,10 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           yield* Effect.sleep("2 seconds");
           const disabledIntervalEnd = yield* DateTime.now;
 
-          const disabledActivity = yield* connection.getRecordedActivitySummary(
-            {
-              query: { start: disabledIntervalStart, end: disabledIntervalEnd },
-            }
-          );
+          const disabledActivity = yield* recorder.getRecordedActivitySummary({
+            start: disabledIntervalStart,
+            end: disabledIntervalEnd,
+          });
 
           const decodedDisabledActivity = yield* Schema.decodeEffect(
             RecordedActivitySummary
@@ -162,7 +137,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           expect(decodedDisabledActivity.frameCount).toBe(0);
 
           const resumeRequestedAt = yield* DateTime.now;
-          yield* connection.setCaptureEnabled({ enabled: true });
+          yield* recorder.setCaptureEnabled(true);
           expect(yield* waitForCaptureReady()).toMatchObject({
             capture: { phase: "ready" },
           });
@@ -171,8 +146,9 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           // Starting this interval after ready would measure the next distinct
           // frame instead, which deduplication may defer until the idle capture.
           const resumedActivity = yield* Effect.gen(function* () {
-            return yield* connection.getRecordedActivitySummary({
-              query: { start: resumeRequestedAt, end: yield* DateTime.now },
+            return yield* recorder.getRecordedActivitySummary({
+              start: resumeRequestedAt,
+              end: yield* DateTime.now,
             });
           }).pipe(
             Effect.repeat({
@@ -183,9 +159,6 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           );
 
           expect(resumedActivity.frameCount).toBeGreaterThan(0);
-
-          yield* recorder.kill({ forceKillAfter: "5 seconds" });
-          expect(yield* recorder.exitCode).toBe(0);
         }).pipe(
           Effect.scoped,
           Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))

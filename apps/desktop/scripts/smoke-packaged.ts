@@ -5,11 +5,12 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { Effect, Schedule } from "effect";
+import { Data, Effect, Schedule } from "effect";
 import { _electron as electron } from "playwright";
 
-import { applicationIpc } from "../src/application/bridge/application-bridge.ts";
-import { RecorderTransportError } from "../src/shared/recorder-connection/protocol.ts";
+import { applicationIpc } from "../src/bridge/application-bridge.ts";
+
+class HistoryStartingError extends Data.TaggedError("HistoryStartingError") {}
 
 if (process.platform !== "darwin" || process.arch !== "arm64") {
   throw new Error("The packaged smoke test requires Apple Silicon macOS.");
@@ -43,17 +44,17 @@ try {
     { mode: 0o600 }
   );
 
-  const recorder = await electron.launch({
+  const desktop = await electron.launch({
     executablePath,
-    args: ["-r", loader, "--recorder"],
+    args: ["-r", loader],
     env,
     timeout: 30_000,
   });
 
   try {
-    const resources = await recorder.evaluate(({ app }) => {
+    const resources = await desktop.evaluate(({ app }) => {
       if (!app.isPackaged) {
-        throw new Error("Expected the packaged recorder.");
+        throw new Error("Expected the packaged app.");
       }
 
       if (process.arch !== "arm64") {
@@ -154,69 +155,57 @@ try {
 
     assert.deepEqual(jpeg.subarray(0, 2), Buffer.from([0xff, 0xd8]));
 
-    const dashboard = await electron.launch({
-      executablePath,
-      args: ["-r", loader],
-      env,
-      timeout: 30_000,
+    const page = await desktop.firstWindow();
+    const rendererErrors: Array<string> = [];
+    page.on("pageerror", (error) => {
+      rendererErrors.push(error.message);
+      process.stderr.write(`Packaged renderer error: ${error.message}\n`);
     });
+    await page.waitForFunction(() => window.recount !== undefined);
+    await page.locator("#root > *").first().waitFor({ state: "attached" });
 
-    const dashboardProcess = dashboard.process();
+    const status = await Effect.runPromise(
+      Effect.tryPromise(
+        async () =>
+          await page.evaluate(async () => {
+            if (window.recount === undefined) {
+              throw new Error("Preload bridge did not load.");
+            }
 
-    try {
-      const page = await dashboard.firstWindow();
-      const rendererErrors: Array<string> = [];
-      page.on("pageerror", (error) => {
-        rendererErrors.push(error.message);
-        process.stderr.write(`Packaged renderer error: ${error.message}\n`);
-      });
-      await page.waitForFunction(() => window.recount !== undefined);
-      await page.locator("#root > *").first().waitFor({ state: "attached" });
+            return await window.recount.recordedActivity.getCaptureStatus();
+          })
+      ).pipe(
+        Effect.flatMap(applicationIpc.recordedActivity.getCaptureStatus.decode),
+        Effect.filterOrFail(
+          (value) => value.historyAvailability === "available",
+          () => new HistoryStartingError()
+        ),
+        Effect.retry(Schedule.spaced("100 millis")),
+        Effect.timeout("15 seconds")
+      )
+    );
 
-      const status = await Effect.runPromise(
-        Effect.tryPromise(
-          async () =>
-            await page.evaluate(async () => {
-              if (window.recount === undefined) {
-                throw new Error("Preload bridge did not load.");
-              }
+    assert.deepEqual(rendererErrors, []);
+    assert.equal(status.captureEnabled, false);
+    assert.equal(status.capture.phase, "stopped");
+    assert.equal(status.historyAvailability, "available");
 
-              return await window.recount.recordedActivity.getCaptureStatus();
-            })
-        ).pipe(
-          Effect.flatMap(
-            applicationIpc.recordedActivity.getCaptureStatus.decode
-          ),
-          Effect.filterOrFail(
-            (value) => value.historyAvailability === "available",
-            () =>
-              new RecorderTransportError({
-                cause: "History service is still starting",
-              })
-          ),
-          Effect.retry(Schedule.spaced("100 millis")),
-          Effect.timeout("15 seconds")
-        )
-      );
+    // Closing the dashboard leaves the process, tray, and recording engine running.
+    await page.close();
 
-      assert.deepEqual(rendererErrors, []);
-      assert.equal(status.captureEnabled, false);
-      assert.equal(status.capture.phase, "stopped");
-      assert.equal(status.historyAvailability, "available");
-      await dashboard.close();
-      assert.equal(recorder.process().exitCode, null);
-    } finally {
-      if (dashboardProcess.exitCode === null) {
-        await dashboard.close();
-      }
-    }
+    const windows = await desktop.evaluate(
+      ({ BrowserWindow }) => BrowserWindow.getAllWindows().length
+    );
+
+    assert.equal(windows, 0);
+    assert.equal(desktop.process().exitCode, null);
   } finally {
-    await recorder.close();
+    await desktop.close();
   }
 } finally {
   await rm(data, { recursive: true, force: true });
 }
 
 process.stdout.write(
-  "Packaged app smoke passed: Apple Silicon, native resources/notices, synthetic H.265 encode/probe/JPEG extraction, renderer/preload IPC, recorder HTTP RPC, and independent recorder lifetime. Capture remained disabled.\n"
+  "Packaged app smoke passed: Apple Silicon, native resources/notices, synthetic H.265 encode/probe/JPEG extraction, renderer/preload IPC, and capture lifetime after the dashboard closes. Capture remained disabled.\n"
 );

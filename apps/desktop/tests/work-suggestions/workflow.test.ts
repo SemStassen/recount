@@ -3,12 +3,12 @@ import { WorkSuggestionError } from "@recount/app-ui/host";
 import { ActivityId, ProjectId } from "@recount/kernel";
 import { Context, Effect, Fiber, Deferred, Schema, Layer } from "effect";
 
-import { applicationIpc } from "../../src/application/bridge/application-bridge.ts";
-import { createWorkSuggestionIpcHandlers } from "../../src/application/main/ipc-handlers.ts";
-import { WorkSuggestionGeneration } from "../../src/application/main/work-suggestions/ports.ts";
-import { generateWorkSuggestions } from "../../src/application/main/work-suggestions/work-suggestion-generation.ts";
-import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/work-suggestion-host.ts";
-import { compactEvidence } from "../../src/application/main/work-suggestions/work-suggestion-preparation.ts";
+import { applicationIpc } from "../../src/bridge/application-bridge.ts";
+import { createWorkSuggestionIpcHandlers } from "../../src/main/ipc-handlers.ts";
+import { WorkSuggestionGeneration } from "../../src/work-suggestions/ports.ts";
+import { generateWorkSuggestions } from "../../src/work-suggestions/work-suggestion-generation.ts";
+import { WorkSuggestionHost } from "../../src/work-suggestions/work-suggestion-host.ts";
+import { compactEvidence } from "../../src/work-suggestions/work-suggestion-preparation.ts";
 
 const recountProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 

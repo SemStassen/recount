@@ -1,15 +1,33 @@
 import type {
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
+  WorkEvidence,
 } from "@recount/app-ui/host";
 import type { Scope, Effect } from "effect";
 import { Context, Schema } from "effect";
 
-import type {
-  RecordedActivityEvidence,
-  RecordedActivityEvidenceError,
-  RecordedActivityEvidenceQuery,
-} from "../shared/recorded-activity-contracts.ts";
+/** Chronological observations for local Work Suggestions, not a renderer capability. */
+export interface RecordedActivityEvidenceQuery {
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface RecordedActivityEvidence {
+  readonly start: number;
+  readonly end: number;
+  readonly observations: ReadonlyArray<WorkEvidence>;
+}
+
+export class RecordedActivityEvidenceError extends Schema.TaggedError<RecordedActivityEvidenceError>()(
+  "desktop/RecordedActivityEvidenceError",
+  {
+    reason: Schema.Literals([
+      "evidenceChanged",
+      "limitExceeded",
+      "invalidResult",
+    ]),
+  }
+) {}
 
 /** Local startup and runtime failures; only transient failures spend the recovery budget. */
 export class RecordingEngineFailure extends Schema.TaggedError<RecordingEngineFailure>()(
