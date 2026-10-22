@@ -8,6 +8,7 @@ import {
   Fiber,
   Layer,
   Scope,
+  Stream,
 } from "effect";
 import { TestClock } from "effect/testing";
 import { vi } from "vite-plus/test";
@@ -189,6 +190,53 @@ describe("recorder capability", () => {
       await Effect.runPromise(harness.capture.setCaptureEnabled(false));
       expect(harness.stops()).toBe(1);
       expect(harness.stored()).toStrictEqual({ captureEnabled: false });
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("publishes each distinct capture status once", async () => {
+    const harness = await makeHarness();
+
+    try {
+      const subscription = await Effect.runPromise(
+        harness.capture.captureStatusChanges.pipe(
+          Stream.take(4),
+          Stream.runCollect,
+          Effect.forkDetach({ startImmediately: true })
+        )
+      );
+
+      await Effect.runPromise(harness.capture.setCaptureEnabled(true));
+      await harness.settled();
+      await Effect.runPromise(harness.capture.setCaptureEnabled(false));
+      const statuses = await Effect.runPromise(Fiber.join(subscription));
+
+      await expect(
+        Effect.runPromise(harness.capture.getCaptureStatus)
+      ).resolves.toStrictEqual(statuses.at(-1));
+      expect(statuses).toStrictEqual([
+        {
+          captureEnabled: false,
+          capture: { phase: "stopped" },
+          historyAvailability: "available",
+        },
+        {
+          captureEnabled: true,
+          capture: { phase: "starting" },
+          historyAvailability: "available",
+        },
+        {
+          captureEnabled: true,
+          capture: { phase: "ready" },
+          historyAvailability: "available",
+        },
+        {
+          captureEnabled: false,
+          capture: { phase: "stopped" },
+          historyAvailability: "available",
+        },
+      ]);
     } finally {
       await harness.close();
     }
