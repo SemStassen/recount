@@ -1,7 +1,7 @@
 import { Context, Effect, FiberSet, Layer } from "effect";
 import { app, autoUpdater } from "electron";
 
-import { productionDownloadsDomain } from "../../../../deployment/domains.ts";
+import { productionReleasesDomain } from "../../../../deployment/domains.ts";
 
 /**
  * Keeps the installed app current from the release feed. The recorder owns
@@ -58,7 +58,7 @@ export class RecorderUpdater extends Context.Service<
       );
 
       autoUpdater.setFeedURL({
-        url: `https://${productionDownloadsDomain}/macos/releases.json`,
+        url: `https://${productionReleasesDomain}/mac/releases.json`,
         serverType: "json",
       });
 

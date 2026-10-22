@@ -4,19 +4,19 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect, FileSystem, Path, Schema } from "effect";
 
-import { productionDownloadsDomain } from "../deployment/domains.ts";
+import { productionReleasesDomain } from "../deployment/domains.ts";
 
 // Publishes the macOS build that `vp run @recount/desktop#package:macos` left
 // in apps/desktop/dist/package. Deploying is releasing: the upload reruns only
 // when the version or the artifacts change.
 //
-// Keys under `macos/`:
+// Keys under `mac/`:
 // - `Recount-<version>-arm64.zip`: immutable, what installed apps download.
 // - `Recount.dmg`: always the latest release, the public download link.
 // - `releases.json`: the Squirrel.Mac feed, written last so it never points
 //   at a zip that is not uploaded yet.
 
-const feedPrefix = "macos";
+const macDirectory = "mac";
 
 export default Alchemy.Stack(
   "RecountDesktopReleases",
@@ -54,7 +54,7 @@ export default Alchemy.Stack(
     });
 
     const bucket = yield* Cloudflare.R2.Bucket("desktop-releases", {
-      domains: [{ name: productionDownloadsDomain }],
+      domains: [{ name: productionReleasesDomain }],
     });
 
     const PublishRelease = Alchemy.Action(
@@ -67,7 +67,7 @@ export default Alchemy.Stack(
           readonly zip: { readonly path: string; readonly sha256: string };
           readonly dmg: { readonly path: string; readonly sha256: string };
         }) {
-          const zipKey = `${feedPrefix}/Recount-${release.version}-arm64.zip`;
+          const zipKey = `${macDirectory}/Recount-${release.version}-arm64.zip`;
 
           yield* releases.put(
             zipKey,
@@ -81,7 +81,7 @@ export default Alchemy.Stack(
           );
 
           yield* releases.put(
-            `${feedPrefix}/Recount.dmg`,
+            `${macDirectory}/Recount.dmg`,
             yield* fileSystem.readFile(release.dmg.path),
             {
               httpMetadata: {
@@ -95,7 +95,7 @@ export default Alchemy.Stack(
           // Squirrel.Mac's JSON feed: it installs `currentRelease` whenever that
           // differs from the running version.
           yield* releases.put(
-            `${feedPrefix}/releases.json`,
+            `${macDirectory}/releases.json`,
             JSON.stringify({
               currentRelease: release.version,
               releases: [
@@ -106,7 +106,7 @@ export default Alchemy.Stack(
                     name: `Recount ${release.version}`,
                     notes: "",
                     pub_date: new Date().toISOString(),
-                    url: `https://${productionDownloadsDomain}/${zipKey}`,
+                    url: `https://${productionReleasesDomain}/${zipKey}`,
                   },
                 },
               ],
@@ -129,7 +129,7 @@ export default Alchemy.Stack(
     });
 
     return {
-      download: `https://${productionDownloadsDomain}/${feedPrefix}/Recount.dmg`,
+      download: `https://${productionReleasesDomain}/${macDirectory}/Recount.dmg`,
     };
   }).pipe(Effect.orDie)
 );
