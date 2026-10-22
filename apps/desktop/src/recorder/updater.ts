@@ -63,11 +63,13 @@ export class RecorderUpdater extends Context.Service<
       });
 
       // Squirrel.Mac downloads in the background and reports through events.
+      // Checking again after a download can leave it unable to relaunch after
+      // installing (Element hit this), so checks stop once one is waiting.
       yield* Effect.sync(() => {
         autoUpdater.checkForUpdates();
       }).pipe(
         Effect.andThen(Effect.sleep("4 hours")),
-        Effect.forever,
+        Effect.repeat({ while: () => pendingRelease === null }),
         Effect.forkScoped
       );
 
