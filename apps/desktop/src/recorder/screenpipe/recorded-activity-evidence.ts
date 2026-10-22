@@ -1,8 +1,8 @@
 import { WorkEvidence } from "@recount/app-ui/host";
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 
-import { RecordedActivityEvidenceError } from "../../shared/recorded-activity-contracts.ts";
-import type { RecordedActivityEvidenceQuery } from "../../shared/recorded-activity-contracts.ts";
+import { RecordedActivityEvidenceError } from "../recording-engine.ts";
+import type { RecordedActivityEvidenceQuery } from "../recording-engine.ts";
 import type { ScreenpipeError } from "./errors.ts";
 
 const searchPage = Schema.Struct({

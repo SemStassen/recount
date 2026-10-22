@@ -80,9 +80,7 @@ const program = Effect.gen(function* () {
   // The packaged SPA has an HTTPS root, including when reloading a nested route.
   yield* run("vp", ["build", "--base", "/"]);
 
-  yield* run("vp", ["run", "build:recorder"]);
-
-  for (const directory of ["electron", "renderer", "recorder"]) {
+  for (const directory of ["electron", "renderer"]) {
     yield* fileSystem.copy(
       path.join(desktop, "dist", directory),
       path.join(stage, "dist", directory)
@@ -224,12 +222,7 @@ const program = Effect.gen(function* () {
             "dist"
           ),
           directories: { output },
-          files: [
-            "dist/electron/**",
-            "dist/recorder/**",
-            "dist/renderer/**",
-            "package.json",
-          ],
+          files: ["dist/electron/**", "dist/renderer/**", "package.json"],
           extraResources: [{ from: path.join(stage, "native"), to: "." }],
           asar: true,
           npmRebuild: false,

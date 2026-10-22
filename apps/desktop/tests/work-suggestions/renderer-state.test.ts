@@ -7,8 +7,8 @@ import {
   generateWorkSuggestions,
   workSuggestionsAtom,
 } from "../../../../packages/app-ui/src/features/time-tracking/work-suggestions/work-suggestions-state.ts";
-import { WorkSuggestionGeneration } from "../../src/application/main/work-suggestions/ports.ts";
-import { WorkSuggestionHost } from "../../src/application/main/work-suggestions/work-suggestion-host.ts";
+import { WorkSuggestionGeneration } from "../../src/work-suggestions/ports.ts";
+import { WorkSuggestionHost } from "../../src/work-suggestions/work-suggestion-host.ts";
 
 it.live(
   "waits for real host cleanup before admitting replacement generation",

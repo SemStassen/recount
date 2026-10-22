@@ -3,12 +3,7 @@ import { Cause, Effect, Exit } from "effect";
 
 import { RecorderError } from "../../src/recorder/errors.ts";
 import { Recorder } from "../../src/recorder/recorder.ts";
-import {
-  RecorderConnection,
-  RecorderTransportError,
-} from "../../src/shared/recorder-connection/client.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
-import { RecorderConnectionSpy } from "./recorder-connection.ts";
 import { RecorderSpy } from "./recorder.ts";
 
 const status = {
@@ -118,36 +113,6 @@ describe("recorder test services", () => {
         expect(first).toStrictEqual([{ method: "getCaptureStatus" }]);
         expect(second).toStrictEqual(first);
       });
-    }
-  );
-
-  it.effect(
-    "records decoded transport payloads and retains transport error identity",
-    () => {
-      const failure = new RecorderTransportError({ cause: "offline" });
-
-      return Effect.gen(function* () {
-        const client = yield* RecorderConnection;
-        const control = yield* RecorderConnectionSpy;
-        const operation = client.setCaptureEnabled({ enabled: true });
-        expect(yield* control.calls).toStrictEqual([]);
-
-        yield* operation;
-        expect(yield* client.getCaptureStatus().pipe(Effect.flip)).toBe(
-          failure
-        );
-        expect(yield* control.calls).toStrictEqual([
-          { method: "setCaptureEnabled", payload: { enabled: true } },
-          { method: "getCaptureStatus" },
-        ]);
-      }).pipe(
-        Effect.provide(
-          RecorderConnectionSpy.layer({
-            setCaptureEnabled: () => Effect.succeed(status),
-            getCaptureStatus: () => Effect.fail(failure),
-          })
-        )
-      );
     }
   );
 });

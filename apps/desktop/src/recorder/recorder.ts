@@ -17,17 +17,15 @@ import {
   Semaphore,
 } from "effect";
 
-import type {
-  RecordedActivityEvidenceError,
-  RecordedActivityEvidence,
-  RecordedActivityEvidenceQuery,
-} from "../shared/recorded-activity-contracts.ts";
 import { RecorderError } from "./errors.ts";
 import type { RecorderPreferenceStoreError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { RecordingEngine } from "./recording-engine.ts";
 import type {
   CaptureAccessMode,
+  RecordedActivityEvidence,
+  RecordedActivityEvidenceError,
+  RecordedActivityEvidenceQuery,
   RecordingEngineSession,
   RecordingEngineSessionError,
   RecordingEngineFailure,

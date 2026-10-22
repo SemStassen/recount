@@ -20,7 +20,7 @@
       "entry": ["src/worker.ts"]
     },
     "apps/desktop": {
-      "entry": ["src/main.ts", "vite.recorder.config.ts"]
+      "entry": ["src/main.ts"]
     },
     "apps/notifications": {
       "entry": ["src/worker.ts"]

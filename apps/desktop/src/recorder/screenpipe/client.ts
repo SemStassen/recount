@@ -14,7 +14,7 @@ import type {
   RecordedActivityEvidence,
   RecordedActivityEvidenceQuery,
   RecordedActivityEvidenceError,
-} from "../../shared/recorded-activity-contracts.ts";
+} from "../recording-engine.ts";
 import {
   ScreenpipeActivitySummary,
   toRecordedActivitySummary,

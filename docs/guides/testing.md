@@ -62,7 +62,7 @@ Use real adapters for Workspace predicates, persisted constraints, and nested ro
 
 ## Desktop: explicit behavior and test-only observations
 
-[`RecorderSpy`](../../apps/desktop/tests/services/recorder.ts) and [`RecorderConnectionSpy`](../../apps/desktop/tests/services/recorder-connection.ts) provide both the ordinary dependency token and a separate call-observation token, backed by the same acquired implementation. They remain distinct: `Recorder` is the recorder capability; `RecorderConnection` is its transport-client interface.
+[`RecorderSpy`](../../apps/desktop/tests/services/recorder.ts) provides both the ordinary `Recorder` token and a separate call-observation token, backed by the same acquired implementation.
 
 ```ts
 it.effect("forwards capture enablement", () =>
@@ -92,13 +92,7 @@ it.effect("forwards capture enablement", () =>
 - [`mainWindowStubLayer`](../../apps/desktop/tests/services/main-window.ts) denies senders by default. Tests explicitly choose trusted IDs and configure window opening when required.
 - [`workSuggestionHostStubLayer`](../../apps/desktop/tests/services/work-suggestion-host.ts) supplies the suggestion interface with fail-fast defaults. When testing generation/cancellation behavior itself, keep the real `WorkSuggestionHost` and replace its narrow generation adapter instead.
 
-The [IPC tests](../../apps/desktop/tests/application/ipc.test.ts) retain real registration, caller validation, decoding, and scope cancellation. Recorder lifecycle tests keep the real Recorder and substitute session/preferences; they do not prove lifecycle behavior by replacing Recorder itself.
-
-### Real local RPC
-
-[`acquireRecorderRpcHarness`](../../apps/desktop/tests/harness/recorder-rpc.ts) acquires a scoped temporary directory and a real rediscovering client. Its `startServer()` method returns an Effect acquiring a real authenticated server with ephemeral loopback port/token, returning the decoded descriptor and URL. Supply a Recorder implementation and `recorderRpcDependenciesLayer` for the platform/HTTP dependencies.
-
-The directory/client live in the outer scope. Each server lives in the scope where `startServer` executes. For restart tests, run each server scenario through `Effect.scoped`, then execute the next start using the same client. For ordinary handler tests, the test's scope owns both. See [the rediscovery test](../../apps/desktop/tests/recorder/rpc/server.test.ts) and [handler tests](../../apps/desktop/tests/recorder/rpc/handlers.test.ts). Raw malformed/authentication requests remain in their tests rather than being normalized by the harness.
+The [IPC tests](../../apps/desktop/tests/main/ipc.test.ts) retain real registration, caller validation, decoding, and scope cancellation. Recorder lifecycle tests keep the real Recorder and substitute session/preferences; they do not prove lifecycle behavior by replacing Recorder itself.
 
 ## Lifetime and runner rules
 

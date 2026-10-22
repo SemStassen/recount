@@ -9,7 +9,7 @@ import {
   RecordingEngineFailure,
   RecordingEngine,
 } from "../../src/recorder/recording-engine.ts";
-import type { RecordedActivityEvidenceQuery } from "../../src/shared/recorded-activity-contracts.ts";
+import type { RecordedActivityEvidenceQuery } from "../../src/recorder/recording-engine.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
