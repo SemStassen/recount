@@ -1,5 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Cause, ConfigProvider, Deferred, Effect, Exit, Layer } from "effect";
+import {
+  Cause,
+  Config,
+  ConfigProvider,
+  Deferred,
+  Effect,
+  Exit,
+  Layer,
+} from "effect";
 import { app } from "electron";
 
 import { DesktopLayer } from "./composition.ts";
@@ -10,6 +18,19 @@ const program = Effect.gen(function* () {
   // Profile and singleton setup must finish synchronously, before Electron readiness.
   app.setName("Recount");
   app.setPath("userData", yield* desktopDataDirectory(app.getPath("appData")));
+
+  // Automation such as the packaged smoke test drives the app over the DevTools
+  // protocol, so it is opt-in and only listens on localhost.
+  const debuggingPort = yield* Config.Port(
+    "RECOUNT_DESKTOP_DEBUGGING_PORT"
+  ).pipe(Config.withDefault(null));
+
+  if (debuggingPort !== null) {
+    app.commandLine.appendSwitch(
+      "remote-debugging-port",
+      String(debuggingPort)
+    );
+  }
 
   if (!app.requestSingleInstanceLock()) {
     return;

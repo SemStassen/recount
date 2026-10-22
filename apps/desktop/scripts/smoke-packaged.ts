@@ -14,6 +14,7 @@ import {
   Schema,
   Stream,
 } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcess } from "effect/process";
 import { Socket } from "effect/socket";
 
@@ -43,6 +44,8 @@ const program = Effect.gen(function* () {
 
   // Bundled binaries run with a bare PATH and no HOME, as they would for a
   // user without developer tools.
+  const debuggingPort = 9339;
+
   const env = {
     RECOUNT_DESKTOP_DATA_DIR: data,
     PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
@@ -168,43 +171,30 @@ const program = Effect.gen(function* () {
     { mode: 0o600 }
   );
 
-  // Port 0 lets Chromium pick a free port; it prints the endpoint on stderr.
-  const desktop = yield* ChildProcess.make(
-    executablePath,
-    ["--remote-debugging-port=0"],
-    { env, stdin: "ignore", stdout: "inherit", stderr: "pipe" }
-  );
-
-  const browserEndpoint = yield* Deferred.make<string>();
-
-  yield* desktop.stderr.pipe(
-    Stream.decodeText(),
-    Stream.splitLines,
-    Stream.runForEach((line) =>
-      Effect.gen(function* () {
-        yield* Effect.sync(() => process.stderr.write(`${line}\n`));
-
-        const endpoint = /DevTools listening on (?<endpoint>ws:\/\/\S+)/u.exec(
-          line
-        )?.groups?.endpoint;
-
-        if (endpoint !== undefined) {
-          yield* Deferred.succeed(browserEndpoint, endpoint);
-        }
-      })
-    ),
-    Effect.forkScoped
-  );
+  const desktop = yield* ChildProcess.make(executablePath, [], {
+    env: { ...env, RECOUNT_DESKTOP_DEBUGGING_PORT: String(debuggingPort) },
+    stdin: "ignore",
+    stdout: "inherit",
+    stderr: "inherit",
+  });
 
   // The packaged app is driven over the Chrome DevTools Protocol, so the
-  // smoke test needs no automation hooks inside the app.
-  const socket = yield* Socket.makeWebSocket(
-    Deferred.await(browserEndpoint).pipe(
-      Effect.timeout("30 seconds"),
-      Effect.orDie
-    )
+  // smoke test needs no automation hooks inside the app beyond opening it.
+  const { webSocketDebuggerUrl } = yield* HttpClient.get(
+    `http://127.0.0.1:${debuggingPort}/json/version`
+  ).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.flatMap(
+      HttpClientResponse.schemaBodyJson(
+        Schema.Struct({ webSocketDebuggerUrl: Schema.String })
+      )
+    ),
+    Effect.retry(Schedule.spaced("100 millis")),
+    Effect.timeout("30 seconds"),
+    Effect.orDie
   );
 
+  const socket = yield* Socket.makeWebSocket(webSocketDebuggerUrl);
   const writer = yield* socket.writer;
   const read = yield* Socket.readerString(socket);
 
@@ -394,7 +384,11 @@ NodeRuntime.runMain(
   program.pipe(
     Effect.scoped,
     Effect.provide(
-      Layer.merge(NodeServices.layer, NodeSocket.layerWebSocketConstructor)
+      Layer.mergeAll(
+        NodeServices.layer,
+        NodeSocket.layerWebSocketConstructor,
+        FetchHttpClient.layer
+      )
     )
   )
 );
