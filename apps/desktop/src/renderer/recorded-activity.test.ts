@@ -3,10 +3,10 @@ import { RecordedActivityFailedError } from "@recount/app-ui/host";
 import { Cause, Effect, Exit, Result, Schema } from "effect";
 import { afterEach, vi } from "vite-plus/test";
 
-import { applicationIpc } from "../ipc/application-bridge.ts";
-import { applicationRecordedActivity } from "./recorded-activity.ts";
+import { desktopIpc } from "../ipc/contracts.ts";
+import { desktopRecordedActivity } from "./recorded-activity.ts";
 
-const { recordedActivity: recordedActivityIpc } = applicationIpc;
+const { recordedActivity: recordedActivityIpc } = desktopIpc;
 
 const installBridge = (reply: Schema.Json) => {
   vi.stubGlobal("window", {
@@ -24,7 +24,7 @@ const failedReply = Schema.encodeSync(recordedActivityIpc.retryCapture.reply)(
   Result.fail(new RecordedActivityFailedError())
 );
 
-describe("application recorded-activity adapter", () => {
+describe("desktop recorded-activity adapter", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -33,7 +33,7 @@ describe("application recorded-activity adapter", () => {
     vi.stubGlobal("window", {});
 
     const exit = await Effect.runPromiseExit(
-      applicationRecordedActivity.getCaptureStatus
+      desktopRecordedActivity.getCaptureStatus
     );
 
     assert.ok(Exit.isFailure(exit));
@@ -48,7 +48,7 @@ describe("application recorded-activity adapter", () => {
     });
 
     const error = await Effect.runPromise(
-      applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
+      desktopRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
     expect(error).toBeInstanceOf(RecordedActivityFailedError);
@@ -58,7 +58,7 @@ describe("application recorded-activity adapter", () => {
     installBridge(failedReply);
 
     const error = await Effect.runPromise(
-      applicationRecordedActivity.setCaptureEnabled(true).pipe(Effect.flip)
+      desktopRecordedActivity.setCaptureEnabled(true).pipe(Effect.flip)
     );
 
     expect(error).toBeInstanceOf(RecordedActivityFailedError);
@@ -76,7 +76,7 @@ describe("application recorded-activity adapter", () => {
     });
 
     const error = await Effect.runPromise(
-      applicationRecordedActivity.getCaptureStatus.pipe(Effect.flip)
+      desktopRecordedActivity.getCaptureStatus.pipe(Effect.flip)
     );
 
     expect(error._tag).toBe("host/RecordedActivityFailedError");

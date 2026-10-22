@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit, Schema } from "effect";
 
-import { defineIpcContract } from "./ipc-contract.ts";
+import { defineIpcContract } from "./define-ipc-contract.ts";
 
 class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   reason: Schema.String,

@@ -5,13 +5,11 @@ import type {
 } from "@recount/app-ui/host";
 import { DateTime, Effect, Schema } from "effect";
 
-import type { ApplicationBridge } from "../ipc/application-bridge.ts";
-import { applicationIpc } from "../ipc/application-bridge.ts";
+import type { DesktopBridge } from "../ipc/contracts.ts";
+import { desktopIpc } from "../ipc/contracts.ts";
 
 const invoke = <A, E, Encoded extends Schema.Json>(
-  operation: (
-    bridge: ApplicationBridge["recordedActivity"]
-  ) => Promise<Encoded>,
+  operation: (bridge: DesktopBridge["recordedActivity"]) => Promise<Encoded>,
   operationContract: {
     readonly decode: (
       raw: Schema.Json
@@ -22,9 +20,7 @@ const invoke = <A, E, Encoded extends Schema.Json>(
     const bridge = globalThis.window?.recount;
 
     if (!bridge) {
-      return yield* Effect.die(
-        new Error("The application preload bridge is missing.")
-      );
+      return yield* Effect.die(new Error("The preload bridge is missing."));
     }
 
     const raw = yield* Effect.tryPromise(
@@ -45,8 +41,8 @@ const invoke = <A, E, Encoded extends Schema.Json>(
       );
   });
 
-/** Adapts the application preload bridge to the shared capability contract. */
-export const applicationRecordedActivity = {
+/** Adapts the preload bridge to the shared capability contract. */
+export const desktopRecordedActivity = {
   getRecordedActivitySummary: (query: RecordedActivitySummaryQuery) =>
     invoke(
       async (bridge) =>
@@ -56,19 +52,19 @@ export const applicationRecordedActivity = {
             end: DateTime.formatIso(query.end),
           },
         }),
-      applicationIpc.recordedActivity.getRecordedActivitySummary
+      desktopIpc.recordedActivity.getRecordedActivitySummary
     ),
   getCaptureStatus: invoke(
     async (bridge) => await bridge.getCaptureStatus(),
-    applicationIpc.recordedActivity.getCaptureStatus
+    desktopIpc.recordedActivity.getCaptureStatus
   ),
   retryCapture: invoke(
     async (bridge) => await bridge.retryCapture(),
-    applicationIpc.recordedActivity.retryCapture
+    desktopIpc.recordedActivity.retryCapture
   ),
   setCaptureEnabled: (enabled) =>
     invoke(
       async (bridge) => await bridge.setCaptureEnabled({ enabled }),
-      applicationIpc.recordedActivity.setCaptureEnabled
+      desktopIpc.recordedActivity.setCaptureEnabled
     ),
 } satisfies RecordedActivity;

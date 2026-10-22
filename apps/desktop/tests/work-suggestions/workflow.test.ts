@@ -3,7 +3,7 @@ import { WorkSuggestionError } from "@recount/app-ui/host";
 import { ActivityId, ProjectId } from "@recount/kernel";
 import { Context, Effect, Fiber, Deferred, Schema, Layer } from "effect";
 
-import { applicationIpc } from "../../src/ipc/application-bridge.ts";
+import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { createWorkSuggestionIpcHandlers } from "../../src/main/ipc-handlers.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { generateWorkSuggestions } from "../../src/main/work-suggestions/work-suggestion-generation.ts";
@@ -248,7 +248,7 @@ describe("local interval to suggestions", () => {
 
         const error = yield* Fiber.join(response).pipe(
           Effect.flatMap((raw) =>
-            applicationIpc.workSuggestions.generate.decode(raw)
+            desktopIpc.workSuggestions.generate.decode(raw)
           ),
           Effect.flip
         );

@@ -15,10 +15,10 @@ import {
 } from "effect";
 import { vi } from "vite-plus/test";
 
-import { applicationIpc } from "../../src/ipc/application-bridge.ts";
+import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { RecorderError } from "../../src/main/recorder/errors.ts";
 import type { Recorder } from "../../src/main/recorder/recorder.ts";
-import { ApplicationIpcLayer } from "../../src/main/register-ipc.ts";
+import { DesktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { acquireRendererRequestOwner } from "../../src/main/renderer-request-owner.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
@@ -31,7 +31,7 @@ import { mainWindowStubLayer } from "../services/main-window.ts";
 import { RecorderSpy } from "../services/recorder.ts";
 import { workSuggestionHostStubLayer } from "../services/work-suggestion-host.ts";
 
-const { recordedActivity: recordedActivityIpc } = applicationIpc;
+const { recordedActivity: recordedActivityIpc } = desktopIpc;
 
 const disabledStatus = {
   captureEnabled: false,
@@ -39,7 +39,7 @@ const disabledStatus = {
   historyAvailability: "recordingEngineUnavailable",
 } as const;
 
-type IpcRegistration = Parameters<typeof ApplicationIpcLayer>[0];
+type IpcRegistration = Parameters<typeof DesktopIpcLayer>[0];
 
 const makeRegistration = () => ({
   handle: vi.fn<IpcRegistration["handle"]>(),
@@ -102,7 +102,7 @@ describe("desktop IPC", () => {
     try {
       await Effect.runPromise(
         Layer.buildWithScope(
-          ApplicationIpcLayer(registration).pipe(
+          DesktopIpcLayer(registration).pipe(
             Layer.provide(dependencies(recorder)),
             Layer.provide(
               ConfigProvider.layer(
@@ -155,7 +155,7 @@ describe("desktop IPC", () => {
 
       const result = yield* Effect.scoped(
         Layer.build(
-          ApplicationIpcLayer(registration).pipe(
+          DesktopIpcLayer(registration).pipe(
             Layer.provide(dependencies(makeRecorder()))
           )
         )
@@ -176,7 +176,7 @@ describe("desktop IPC", () => {
     try {
       await Effect.runPromise(
         Layer.buildWithScope(
-          ApplicationIpcLayer(registration).pipe(
+          DesktopIpcLayer(registration).pipe(
             Layer.provide(dependencies(recorder))
           ),
           scope
@@ -268,9 +268,7 @@ describe("desktop IPC", () => {
       recorder.getCaptureStatus.mockReturnValueOnce(
         Effect.die(new Error("Private native adapter diagnostics"))
       );
-      await expect(status(trusted)).rejects.toThrow(
-        "Application request failed."
-      );
+      await expect(status(trusted)).rejects.toThrow("Desktop request failed.");
     } finally {
       await Effect.runPromise(Scope.close(scope, Exit.void));
     }
@@ -334,7 +332,7 @@ it.effect(
 
       const registration = makeRegistration();
       yield* Layer.build(
-        ApplicationIpcLayer(registration).pipe(
+        DesktopIpcLayer(registration).pipe(
           Layer.provide(
             Layer.mergeAll(
               mainWindowStubLayer({
@@ -392,7 +390,7 @@ it.effect(
       expect(yield* Effect.promise(async () => await abandoned)).toBe(true);
 
       const result =
-        yield* applicationIpc.workSuggestions.generate.decode(replacement);
+        yield* desktopIpc.workSuggestions.generate.decode(replacement);
 
       expect(result.runId).toBe("new");
       document.emit("destroyed");

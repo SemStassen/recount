@@ -6,7 +6,7 @@ import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Effect } from "effect";
 import type { Context, Schema } from "effect";
 
-import { applicationIpc } from "../ipc/application-bridge.ts";
+import { desktopIpc } from "../ipc/contracts.ts";
 import type {
   RecorderError,
   RecorderPreferenceStoreError,
@@ -14,14 +14,14 @@ import type {
 import type { Recorder } from "./recorder/recorder.ts";
 
 /** Main-process execution policy; wire contracts remain independent of lifetime. */
-export interface ApplicationIpcHandler {
-  readonly lifetime: "document" | "application";
+export interface DesktopIpcHandler {
+  readonly lifetime: "document" | "process";
   readonly handle: (
     ...args: ReadonlyArray<Schema.Json | undefined>
   ) => Effect.Effect<Schema.Json, unknown>;
 }
 
-const { recordedActivity, workSuggestions } = applicationIpc;
+const { recordedActivity, workSuggestions } = desktopIpc;
 
 const historyError = (error: RecorderError) => {
   switch (error.reason) {
@@ -73,18 +73,18 @@ export const createRecordedActivityIpcHandlers = (
     },
     // Accepted capture mutations outlive the requesting document.
     [recordedActivity.retryCapture.channel]: {
-      lifetime: "application",
+      lifetime: "process",
       handle: recordedActivity.retryCapture.handle(() =>
         captureError(recorder.retryCapture)
       ),
     },
     [recordedActivity.setCaptureEnabled.channel]: {
-      lifetime: "application",
+      lifetime: "process",
       handle: recordedActivity.setCaptureEnabled.handle(({ enabled }) =>
         captureError(recorder.setCaptureEnabled(enabled))
       ),
     },
-  }) satisfies Record<string, ApplicationIpcHandler>;
+  }) satisfies Record<string, DesktopIpcHandler>;
 
 export const createWorkSuggestionIpcHandlers = (host: WorkSuggestions) =>
   ({
@@ -104,4 +104,4 @@ export const createWorkSuggestionIpcHandlers = (host: WorkSuggestions) =>
       lifetime: "document",
       handle: workSuggestions.cancel.handle(({ runId }) => host.cancel(runId)),
     },
-  }) satisfies Record<string, ApplicationIpcHandler>;
+  }) satisfies Record<string, DesktopIpcHandler>;

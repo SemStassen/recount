@@ -12,7 +12,6 @@ const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
       new Error("Unexpected Recorder.getCaptureStatus")
     ),
     retryCapture: Effect.die(new Error("Unexpected Recorder.retryCapture")),
-    shutdown: Effect.die(new Error("Unexpected Recorder.shutdown")),
     setCaptureEnabled: () =>
       Effect.die(new Error("Unexpected Recorder.setCaptureEnabled")),
     handlePowerEvent: () =>
@@ -26,7 +25,7 @@ const makeRecorderStub = (overrides: Partial<RecorderShape>) =>
 
 type RecorderCall =
   | {
-      readonly method: "getCaptureStatus" | "retryCapture" | "shutdown" | "run";
+      readonly method: "getCaptureStatus" | "retryCapture" | "run";
     }
   | { readonly method: "setCaptureEnabled"; readonly enabled: boolean }
   | {
@@ -68,7 +67,6 @@ export class RecorderSpy extends Context.Service<
             { method: "retryCapture" },
             () => stub.retryCapture
           ),
-          shutdown: observe({ method: "shutdown" }, () => stub.shutdown),
           setCaptureEnabled: (isEnabled) =>
             observe({ method: "setCaptureEnabled", enabled: isEnabled }, () =>
               stub.setCaptureEnabled(isEnabled)

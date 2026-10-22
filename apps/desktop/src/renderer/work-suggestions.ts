@@ -2,11 +2,11 @@ import { WorkSuggestionError } from "@recount/app-ui/host";
 import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Effect, Schema } from "effect";
 
-import type { ApplicationBridge } from "../ipc/application-bridge.ts";
-import { applicationIpc } from "../ipc/application-bridge.ts";
+import type { DesktopBridge } from "../ipc/contracts.ts";
+import { desktopIpc } from "../ipc/contracts.ts";
 
 const invoke = <A, E>(
-  call: (bridge: ApplicationBridge["workSuggestions"]) => Promise<Schema.Json>,
+  call: (bridge: DesktopBridge["workSuggestions"]) => Promise<Schema.Json>,
   contract: {
     readonly decode: (
       raw: Schema.Json
@@ -17,9 +17,7 @@ const invoke = <A, E>(
     const bridge = globalThis.window?.recount;
 
     if (!bridge) {
-      return yield* Effect.die(
-        new Error("The application preload bridge is missing.")
-      );
+      return yield* Effect.die(new Error("The preload bridge is missing."));
     }
 
     const raw = yield* Effect.tryPromise({
@@ -38,20 +36,20 @@ const invoke = <A, E>(
       );
   });
 
-export const applicationWorkSuggestions: WorkSuggestions = {
+export const desktopWorkSuggestions: WorkSuggestions = {
   generate: (request) =>
     invoke(
       async (bridge) => await bridge.generate(request),
-      applicationIpc.workSuggestions.generate
+      desktopIpc.workSuggestions.generate
     ),
   progress: (runId) =>
     invoke(
       async (bridge) => await bridge.progress({ runId }),
-      applicationIpc.workSuggestions.progress
+      desktopIpc.workSuggestions.progress
     ),
   cancel: (runId) =>
     invoke(
       async (bridge) => await bridge.cancel({ runId }),
-      applicationIpc.workSuggestions.cancel
+      desktopIpc.workSuggestions.cancel
     ),
 };

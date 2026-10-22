@@ -3,17 +3,17 @@ import type { AppHost } from "@recount/app-ui/host";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
-import { applicationRecordedActivity } from "./recorded-activity.ts";
-import { applicationWorkSuggestions } from "./work-suggestions.ts";
+import { desktopRecordedActivity } from "./recorded-activity.ts";
+import { desktopWorkSuggestions } from "./work-suggestions.ts";
 
 const host: AppHost = {
   workSuggestions: {
     kind: "supported",
-    operations: applicationWorkSuggestions,
+    operations: desktopWorkSuggestions,
   },
   recordedActivity: {
     kind: "supported",
-    operations: applicationRecordedActivity,
+    operations: desktopRecordedActivity,
   },
 };
 

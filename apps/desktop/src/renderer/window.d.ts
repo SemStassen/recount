@@ -1,7 +1,7 @@
-import type { ApplicationBridge } from "../ipc/application-bridge.ts";
+import type { DesktopBridge } from "../ipc/contracts.ts";
 
 declare global {
   interface Window {
-    readonly recount?: ApplicationBridge;
+    readonly recount?: DesktopBridge;
   }
 }

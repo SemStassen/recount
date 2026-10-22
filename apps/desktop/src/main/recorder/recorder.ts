@@ -102,7 +102,6 @@ interface RecorderShape {
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
   ) => Effect.Effect<void, RecorderError>;
-  readonly shutdown: Effect.Effect<void>;
 }
 
 // Preserve every reason: Effect.orDie recovers a typed failure from a mixed
@@ -796,6 +795,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           );
         });
 
+        // Closing the Recorder's scope is the only way to shut it down.
         yield* Effect.addFinalizer(() => shutdown);
 
         return {
@@ -806,7 +806,6 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           retryCapture,
           getRecordedActivitySummary,
           getRecordedActivityEvidence,
-          shutdown,
         } satisfies RecorderShape;
       })
     );

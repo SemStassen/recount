@@ -7,7 +7,7 @@ import type {
 import type { Effect } from "effect";
 import { Context } from "effect";
 
-/** Local generation supplied by the application runtime, scoped to each run. */
+/** Local generation supplied by the main process, scoped to each run. */
 export class WorkSuggestionGeneration extends Context.Service<
   WorkSuggestionGeneration,
   {
