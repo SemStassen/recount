@@ -35,6 +35,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@ast-grep/cli": "^0.50.0",
     "@effect/tsgo": "catalog:effect",
     "@recount/config": "workspace:*",
     "@recount/db": "workspace:*",
