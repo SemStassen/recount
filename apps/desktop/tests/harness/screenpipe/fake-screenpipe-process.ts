@@ -1,0 +1,141 @@
+#!/usr/bin/env bun
+
+// Stands in for the Screenpipe executable: the same command line, port, API key and
+// capture routes, without capturing anything. Every start and request is appended
+// to FAKE_SCREENPIPE_LOG as a JSON line so the test can see what crossed the boundary.
+
+import { appendFileSync } from "node:fs";
+import { createServer } from "node:http";
+
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Config, Effect, Schema } from "effect";
+import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+
+import { encodedRecordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
+import type { FakeScreenpipeLogEntry } from "./fake-screenpipe.ts";
+import { FakeScreenpipeMode } from "./fake-screenpipe.ts";
+
+const args = process.argv.slice(2);
+
+const watchedPid = Number(args[args.indexOf("--auto-destruct-pid") + 1]);
+
+// Recount must always pass its own PID; without it a crashed Recount leaves
+// Screenpipe capturing. Refusing to start makes a missing flag fail every test.
+if (!Number.isInteger(watchedPid) || watchedPid <= 0) {
+  throw new Error("Expected --auto-destruct-pid for the recorder owner.");
+}
+
+// Model Screenpipe's parent PID watcher. It also keeps a test runner that died
+// without running finalizers from leaving fakes behind.
+setInterval(() => {
+  try {
+    process.kill(watchedPid, 0);
+  } catch {
+    process.exit(1);
+  }
+}, 250).unref();
+
+const program = Effect.gen(function* () {
+  const mode = yield* Config.schema(FakeScreenpipeMode, "FAKE_SCREENPIPE_MODE");
+  const logPath = yield* Config.String("FAKE_SCREENPIPE_LOG");
+  const apiKey = yield* Config.String("SCREENPIPE_API_KEY");
+
+  const log = (entry: FakeScreenpipeLogEntry) => {
+    appendFileSync(logPath, `${JSON.stringify(entry)}\n`);
+  };
+
+  log({ event: "started", pid: process.pid });
+
+  // Screenpipe exits on SIGTERM, even with a request in flight; the stubborn
+  // fake ignores it so only a forced kill ends it.
+  process.on("SIGTERM", () => {
+    if (mode !== "stubborn") {
+      process.exit(0);
+    }
+  });
+
+  let isCaptureEnabled = false;
+
+  let hasDroppedRequest = false;
+
+  const app = Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+
+    const body =
+      request.method === "POST"
+        ? yield* Schema.decodeUnknownEffect(
+            Schema.Struct({
+              enabled: Schema.Boolean,
+              request_permissions: Schema.Boolean,
+            })
+          )(yield* request.json)
+        : undefined;
+
+    log({ event: "request", method: request.method, url: request.url, body });
+
+    if (request.headers.authorization !== `Bearer ${apiKey}`) {
+      return HttpServerResponse.empty({ status: 401 });
+    }
+
+    if (mode === "drop-first-request" && !hasDroppedRequest) {
+      hasDroppedRequest = true;
+
+      return yield* Effect.never;
+    }
+
+    if (mode === "unhealthy") {
+      return HttpServerResponse.empty({ status: 503 });
+    }
+
+    if (request.url === "/capture") {
+      if (body !== undefined) {
+        if (mode === "stop-rejected" && !body.enabled) {
+          return HttpServerResponse.empty({ status: 503 });
+        }
+
+        isCaptureEnabled = body.enabled;
+      }
+
+      return HttpServerResponse.jsonUnsafe({ enabled: isCaptureEnabled });
+    }
+
+    if (request.url.startsWith("/activity-summary")) {
+      return HttpServerResponse.jsonUnsafe({
+        apps: [],
+        audio_summary: {
+          segment_count: 0,
+          speakers: [],
+          top_transcriptions: [],
+        },
+        data_status: "complete",
+        edited_files: [],
+        key_texts: [],
+        query_status: "complete",
+        time_range: encodedRecordedActivityQuery,
+        total_active_minutes: 0,
+        total_frames: 0,
+        windows: [],
+      });
+    }
+
+    return HttpServerResponse.jsonUnsafe({
+      frame_status: isCaptureEnabled ? "ok" : "disabled",
+      vision_db_write_stalled: false,
+      audio_status: "disabled",
+    });
+  });
+
+  return yield* HttpServer.serveEffect(app).pipe(
+    Effect.andThen(Effect.never),
+    Effect.scoped,
+    Effect.provide(
+      NodeHttpServer.layer(createServer, {
+        host: "127.0.0.1",
+        port: Number(args[args.indexOf("--port") + 1]),
+      })
+    )
+  );
+});
+
+NodeRuntime.runMain(program);

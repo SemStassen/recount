@@ -53,7 +53,7 @@ Use the [task map](docs/README.md) to find implementation, tests, and guides. Re
 - Packages depend on shared contracts rather than application implementations. Cross-capability imports use public entry points, `/ports`, or `/adapters`; production modules exclude test support. `recount/import-ownership` enforces these import rules.
 - Put distinct services in separately named files matching each service, including management and recipient variants. Keep each service's Shape and implementation together.
 - Name PostgreSQL implementations of shared service contracts in runtime-server `<service>.pg.ts`, such as `project-repository.pg.ts`; the shared contract keeps `project-repository.ts`.
-- Colocate tests in `src` only when they directly exercise one file's isolated behavior. Put tests that exercise collaboration across files in a `tests` directory next to the package's `src`, organized by capability. Apply the same scope rule to fixtures: shared or integration fixtures belong under `tests`.
+- Colocate a test in `src` only when it exercises one file: it mirrors that file's name (`client.ts` → `client.test.ts`) and imports only that file and libraries. Put every other test in a `tests` directory next to the package's `src`, organized by capability. Under `tests`, `fixtures` holds values only and `harness` owns anything with a lifetime. Name tests that spawn processes `*.process.test.ts`.
 - `TimeTracking` / `time-tracking` names the capability. Use `TimeEntry` / `time-entry` for the entity and `timeEntries` for collections and persistence bindings.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
 - Keep generated code generator-owned.

@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 
 import { WorkspaceRepositoryPgLayer } from "../../src/capabilities/workspace/workspace-repository.pg.ts";
 import {
@@ -74,15 +74,3 @@ for (const role of ["owner", "admin", "member"] as const) {
     }).pipe(Effect.provide(harness.layer));
   });
 }
-
-it.effect("rejects empty and untrimmed Workspace names", () =>
-  Effect.gen(function* () {
-    for (const name of ["", "   ", " Untrimmed "]) {
-      const error = yield* Schema.decodeEffect(WorkspacePatch)({ name }).pipe(
-        Effect.flip
-      );
-
-      expect(error._tag).toBe("SchemaError");
-    }
-  })
-);
