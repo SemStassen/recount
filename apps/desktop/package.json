@@ -39,7 +39,6 @@
     "@types/react-dom": "catalog:react",
     "electron": "^44.7.0",
     "electron-builder": "26.8.1",
-    "playwright": "1.64.1",
     "typescript": "5.9.3",
     "vite": "catalog:",
     "vite-plugin-electron": "^1.1.2",
