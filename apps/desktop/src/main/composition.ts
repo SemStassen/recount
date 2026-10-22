@@ -1,0 +1,72 @@
+import { Config, Effect, Layer, Path } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { app, ipcMain } from "electron";
+
+import { MainWindow } from "./main-window.ts";
+import { RecorderPowerEventsLayer } from "./recorder/power-events.ts";
+import { RecorderPreferenceStore } from "./recorder/preference-store.ts";
+import { Recorder } from "./recorder/recorder.ts";
+import { RecordingEngineDiagnostics } from "./recorder/recording-engine-diagnostics.ts";
+import {
+  checkScreenCaptureAccess,
+  requestScreenCaptureAccess,
+} from "./recorder/screen-capture-access.ts";
+import { screenpipeExecutablePath } from "./recorder/screenpipe/process.ts";
+import { recordingEngineScreenpipeLayer } from "./recorder/screenpipe/session.ts";
+import { desktopIpcLayer } from "./register-ipc.ts";
+import { TrayLayer } from "./tray.ts";
+import { workSuggestionGenerationLocalLayer } from "./work-suggestions/work-suggestion-generation.local.ts";
+import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
+
+export const DesktopLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const path = yield* Path.Path;
+    const dataDirectory = app.getPath("userData");
+
+    const resourcesDirectory = app.isPackaged
+      ? process.resourcesPath
+      : path.join(app.getAppPath(), "resources");
+
+    const executablePath = yield* Config.String("SCREENPIPE_EXECUTABLE").pipe(
+      Config.withDefault(screenpipeExecutablePath(path, resourcesDirectory))
+    );
+
+    const recorder = Recorder.layer().pipe(
+      Layer.provide(RecorderPreferenceStore.layer(dataDirectory)),
+      Layer.provide(
+        recordingEngineScreenpipeLayer(
+          {
+            executablePath,
+            dataDirectory: path.join(dataDirectory, "screenpipe"),
+            searchPath:
+              app.isPackaged && process.platform === "darwin"
+                ? `${path.join(resourcesDirectory, "screenpipe/darwin")}:/usr/bin:/bin:/usr/sbin:/sbin`
+                : undefined,
+          },
+          (access) =>
+            access === "request"
+              ? requestScreenCaptureAccess
+              : checkScreenCaptureAccess
+        ).pipe(Layer.provide(RecordingEngineDiagnostics.layer(dataDirectory)))
+      )
+    );
+
+    const suggestions = WorkSuggestionHost.layer.pipe(
+      Layer.provide(
+        workSuggestionGenerationLocalLayer(
+          path.join(
+            resourcesDirectory,
+            "work-classifier",
+            "recount-work-classifier"
+          )
+        )
+      )
+    );
+
+    return Layer.mergeAll(
+      desktopIpcLayer(ipcMain).pipe(Layer.provide(suggestions)),
+      TrayLayer,
+      RecorderPowerEventsLayer
+    ).pipe(Layer.provideMerge(MainWindow.layer), Layer.provideMerge(recorder));
+  })
+).pipe(Layer.provide(FetchHttpClient.layer));

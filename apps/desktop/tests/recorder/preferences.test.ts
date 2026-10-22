@@ -2,10 +2,10 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { Deferred, Effect, FileSystem, Layer, Path } from "effect";
 
-import { RecorderPreferenceStoreError } from "../../src/recorder/errors.ts";
-import { RecorderPreferenceStore } from "../../src/recorder/preference-store.ts";
-import { Recorder } from "../../src/recorder/recorder.ts";
-import { RecordingEngine } from "../../src/recorder/recording-engine.ts";
+import { RecorderPreferenceStoreError } from "../../src/main/recorder/errors.ts";
+import { RecorderPreferenceStore } from "../../src/main/recorder/preference-store.ts";
+import { Recorder } from "../../src/main/recorder/recorder.ts";
+import { RecordingEngine } from "../../src/main/recorder/recording-engine.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
 it.live("stops capture even when disabling cannot be persisted", () =>

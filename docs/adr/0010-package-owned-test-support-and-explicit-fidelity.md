@@ -8,7 +8,7 @@ Date: 2026-10-09.
 
 ## Context
 
-Existing tests already used real migrated storage, actor-bound execution, and recorder RPC. Repeated identity seeding, substitute-service boilerplate, and resource setup made those guarantees harder to test. The solution is reusable package-owned support, with the behavior under test kept real.
+Existing tests already used real migrated storage and actor-bound execution. Repeated identity seeding, substitute-service boilerplate, and resource setup made those guarantees harder to test. The solution is reusable package-owned support, with the behavior under test kept real.
 
 ## Decision
 

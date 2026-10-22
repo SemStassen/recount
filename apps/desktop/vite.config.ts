@@ -20,11 +20,11 @@ export default defineConfig(
     plugins: [
       electron({
         main: {
-          entry: "src/main.ts",
+          entry: "src/main/index.ts",
           vite: { build: { outDir: "dist/electron", emptyOutDir: true } },
         },
         preload: {
-          input: "src/application/preload/main.ts",
+          input: "src/preload/main.ts",
           vite: {
             build: {
               outDir: "dist/electron",

@@ -8,7 +8,7 @@ The [architecture guide](../architecture.md) describes the current system. These
 | [0003: Defer the optimistic runtime; preserve the command seam](0003-defer-optimistic-runtime-preserve-command-seam.md) | Module agnosticism, future client execution, or synchronization |
 | [0004: Commands and schema construction](0004-command-applicability-and-schema-construction-vocabulary.md) | Intent, materialization, defaults, wire mapping, or trusted values |
 | [0005: Workspace execution per request](0005-request-scoped-workspace-execution.md) | Authority, execution Layers, or repository partitioning |
-| [0007: Capture ownership and history availability](0007-separate-capture-intent-from-history-availability.md) | Desktop process lifetime, local ownership, or capture/history separation |
+| [0007: Capture ownership and history availability](0007-separate-capture-intent-from-history-availability.md) | Desktop process model, dashboard and capture lifetime, local ownership, or capture/history separation |
 | [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Public write interfaces, Command adaptation, cross-capability calls, policy enforcement, or nested atomic composition |
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Provider source scope, upstream pairing, repeat imports, disconnection, or Project relationship lifetime |
 | [0010: Package-owned test support and explicit fidelity](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, resource lifetime, dependency substitutes, or database/transport fidelity |

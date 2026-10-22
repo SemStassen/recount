@@ -1,71 +1,22 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, test } from "vite-plus/test";
 
 import { importOwnershipViolation } from "../rules/import-ownership.ts";
+import { reportsPerCase } from "./lint-fixture.ts";
 
 describe("import ownership", () => {
   test("checks imports, re-exports, and dynamic imports through the lint plugin", () => {
-    const directory = mkdtempSync(
-      path.join(tmpdir(), "recount-import-ownership-")
-    );
-
-    try {
-      const sourceDirectory = path.join(
-        directory,
-        "packages/domain/src/project"
-      );
-
-      mkdirSync(sourceDirectory, { recursive: true });
-      writeFileSync(path.join(directory, "package.json"), '{"type":"module"}');
-      writeFileSync(
-        path.join(directory, "vite.config.mjs"),
-        `export default ${JSON.stringify({
-          lint: {
-            categories: { correctness: "off" },
-            jsPlugins: [
-              {
-                name: "recount",
-                specifier: fileURLToPath(
-                  new URL("../index.ts", import.meta.url)
-                ),
-              },
-            ],
-            rules: { "recount/import-ownership": "error" },
-          },
-        })}`
-      );
-      writeFileSync(
-        path.join(sourceDirectory, "project.ts"),
-        `
-        import { Database } from "@recount/db";
-        export * from "../client/client.ts";
-        const application = import("../../../../apps/api/src/worker.ts");
-        type NativeBinding = import("electron").BrowserWindow;
-      `
-      );
-
-      const result = spawnSync(
-        "vp",
-        ["lint", sourceDirectory, "--format", "json"],
-        {
-          cwd: directory,
-          encoding: "utf-8",
-        }
-      );
-
-      expect(result.error).toBeUndefined();
-      expect(result.status).toBe(1);
-      expect(result.stdout.match(/recount\(import-ownership\)/gu)).toHaveLength(
-        4
-      );
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    expect(
+      reportsPerCase(
+        "import-ownership",
+        [
+          `import { Database } from "@recount/db";`,
+          `export * from "../client/client.ts";`,
+          `const application = import("../../../../apps/api/src/worker.ts");`,
+          `type NativeBinding = import("electron").BrowserWindow;`,
+        ],
+        "packages/domain/src/project/project.ts"
+      )
+    ).toStrictEqual([1, 1, 1, 1]);
   }, 20_000);
 
   test.each([

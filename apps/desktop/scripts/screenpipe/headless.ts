@@ -3,7 +3,7 @@ import { Effect, FileSystem } from "effect";
 import {
   awaitScreenpipeReadiness,
   launchScreenpipe,
-} from "../../src/recorder/screenpipe/process.ts";
+} from "../../src/main/recorder/screenpipe/process.ts";
 import { buildStamp, screenpipePaths } from "./config.ts";
 
 /** Scoped real recording engine for contract checks, launched exactly as the recorder does; capture is never enabled. */

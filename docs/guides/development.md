@@ -26,9 +26,8 @@ If startup fails, check Docker, port availability, and exported configuration ov
 ```sh
 vp check           # formatting, lint rules, TypeScript, and Effect diagnostics
 vp run ready       # check, test, and build
-vp run lint:ast-grep # test and scan all configured AST lint rules
 vp run dev         # backend and web app
-vp run dev:all     # backend, web app, desktop app, and recorder
+vp run dev:all     # backend, web app, and desktop app
 vp run @recount/desktop#native:check # Rust collector check and Swift typecheck (macOS)
 vp run @recount/desktop#native:build:dev # build/stage native tools for desktop development (macOS)
 ```

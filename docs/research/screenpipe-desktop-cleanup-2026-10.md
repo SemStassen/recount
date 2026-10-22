@@ -18,13 +18,13 @@ Recount's prior CLI never started those publishers, so this is a feature to reco
 
 The deleted [Tauri server](https://github.com/SemStassen/recount/blob/52bc4877302cbced4e8d36fb5d4ed8b7c4252753/native/screenpipe/apps/screenpipe-app-tauri/src-tauri/src/server.rs#L242-L265) handled `/notify` and `/focus` on port 11435. Surviving [pipe prompts](../../apps/desktop/native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), [MCP notification tools](../../apps/desktop/native/screenpipe/packages/screenpipe-mcp/src/index.ts), and browser-extension [options](../../apps/desktop/native/screenpipe/packages/browser-extension/src/options.ts)/[popup](../../apps/desktop/native/screenpipe/packages/browser-extension/src/popup.ts) still refer to it.
 
-If these behaviors are wanted, Recount's Electron runtimes should own notification display and dashboard focus. Extend its existing [authenticated product RPC](../../apps/desktop/src/shared/recorder-connection/protocol.ts) where communication is needed, and decide how native/pipe callers enter that interface. Avoid copying the former unauthenticated daemon wholesale. Preserve pipes and event processing. This bridge was also absent from prior Recount CLI execution; migration is outside the safe-cleanup task.
+If these behaviors are wanted, Recount's Electron main process should own notification display and dashboard focus. Decide how native/pipe callers reach it where communication is needed. Avoid copying the former unauthenticated daemon wholesale. Preserve pipes and event processing. This bridge was also absent from prior Recount CLI execution; migration is outside the safe-cleanup task.
 
 ## Retained test fixtures and live persistence
 
 The native core tests and [coverage map](../../apps/desktop/native/screenpipe/coverage/README.md) remain. Mixed `scripts/legacy-verification/e2e` capture/API/permissions/lifecycle fixtures still need adaptation to Recount; inspect them before manual execution, because some contain old desktop automation or process control. Removing shell-only suites does not establish real-Electron or hardware coverage.
 
-Keep `store.bin` support: [CLI login](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/cli/login.rs), [pipe presets](../../apps/desktop/native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), and [sync settings](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/sync_api.rs) still consume it. Recount's [Capture Enabled preference](../../apps/desktop/src/recorder/preference-store.ts) has separate ownership.
+Keep `store.bin` support: [CLI login](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/cli/login.rs), [pipe presets](../../apps/desktop/native/screenpipe/crates/screenpipe-core/src/pipes/mod.rs), and [sync settings](../../apps/desktop/native/screenpipe/crates/screenpipe-engine/src/sync_api.rs) still consume it. Recount's [Capture Enabled preference](../../apps/desktop/src/main/recorder/preference-store.ts) has separate ownership.
 
 ## Remaining verification
 
