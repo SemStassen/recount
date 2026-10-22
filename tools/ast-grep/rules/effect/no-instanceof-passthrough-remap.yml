@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/typescript_rule.json
+
+id: no-instanceof-passthrough-remap
+language: ts
+severity: error
+message: "Remap only the errors that need it: Effect.catchTag the foreign tags, or mapError before the already-mapped errors join, instead of passing errors through with instanceof."
+
+rule:
+  any:
+    - pattern: "Effect.mapError(($E) => $E instanceof $T ? $E : $NEW)"
+    - pattern: "Effect.mapError(($E) => ($E instanceof $T ? $E : $NEW))"
+
+files:
+  - "apps/**/*.ts"
+  - "apps/**/*.tsx"
+  - "packages/**/*.ts"
+  - "packages/**/*.tsx"
+
+note: |
+  A passthrough ternary hides which errors are really being converted and keeps
+  working when a new error type joins the channel, silently re-wrapping or
+  passing it through. Typed alternatives keep the conversion explicit:
+  Effect.catchTag(["HttpClientError", "SchemaError"], ...) for foreign tags,
+  Effect.timeoutOrElse for timeouts, or a mapError placed before the step that
+  adds errors of the target type.
