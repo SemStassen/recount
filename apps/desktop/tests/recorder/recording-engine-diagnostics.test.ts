@@ -2,7 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Path } from "effect";
 
-import { RecordingEngineDiagnostics } from "../../src/recorder/recording-engine-diagnostics.ts";
+import { RecordingEngineDiagnostics } from "../../src/main/recorder/recording-engine-diagnostics.ts";
 
 it.live(
   "rotates bounded owner-only lifecycle metadata and excludes extra payloads",

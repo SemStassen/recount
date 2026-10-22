@@ -3,7 +3,7 @@ import { RecordedActivityFailedError } from "@recount/app-ui/host";
 import { Cause, Effect, Exit, Result, Schema } from "effect";
 import { afterEach, vi } from "vite-plus/test";
 
-import { applicationIpc } from "../bridge/application-bridge.ts";
+import { applicationIpc } from "../ipc/application-bridge.ts";
 import { applicationRecordedActivity } from "./recorded-activity.ts";
 
 const { recordedActivity: recordedActivityIpc } = applicationIpc;

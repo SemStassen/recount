@@ -15,13 +15,13 @@ import {
 } from "effect";
 import { vi } from "vite-plus/test";
 
-import { applicationIpc } from "../../src/bridge/application-bridge.ts";
+import { applicationIpc } from "../../src/ipc/application-bridge.ts";
+import { RecorderError } from "../../src/main/recorder/errors.ts";
+import type { Recorder } from "../../src/main/recorder/recorder.ts";
 import { ApplicationIpcLayer } from "../../src/main/register-ipc.ts";
 import { acquireRendererRequestOwner } from "../../src/main/renderer-request-owner.ts";
-import { RecorderError } from "../../src/recorder/errors.ts";
-import type { Recorder } from "../../src/recorder/recorder.ts";
-import { WorkSuggestionGeneration } from "../../src/work-suggestions/ports.ts";
-import { WorkSuggestionHost } from "../../src/work-suggestions/work-suggestion-host.ts";
+import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
+import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
 import {
   recordedActivityQuery,
   encodedRecordedActivityQuery,

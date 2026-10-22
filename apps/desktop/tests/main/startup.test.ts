@@ -14,8 +14,8 @@ import { vi } from "vite-plus/test";
 
 import { DesktopLayer } from "../../src/main/composition.ts";
 import { desktopLifecycle } from "../../src/main/lifecycle.ts";
-import { RecordingEngine } from "../../src/recorder/recording-engine.ts";
-import { recordingEngineScreenpipeLayer } from "../../src/recorder/screenpipe/session.ts";
+import { RecordingEngine } from "../../src/main/recorder/recording-engine.ts";
+import { recordingEngineScreenpipeLayer } from "../../src/main/recorder/screenpipe/session.ts";
 
 const controls = vi.hoisted(() => ({
   tray: vi.fn<() => void>(),
@@ -66,7 +66,7 @@ vi.mock(import("../../src/main/tray.ts"), async () => {
   };
 });
 
-vi.mock(import("../../src/recorder/screenpipe/session.ts"), () => ({
+vi.mock(import("../../src/main/recorder/screenpipe/session.ts"), () => ({
   recordingEngineScreenpipeLayer:
     vi.fn<typeof recordingEngineScreenpipeLayer>(),
 }));

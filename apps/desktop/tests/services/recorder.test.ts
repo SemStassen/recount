@@ -1,8 +1,8 @@
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit } from "effect";
 
-import { RecorderError } from "../../src/recorder/errors.ts";
-import { Recorder } from "../../src/recorder/recorder.ts";
+import { RecorderError } from "../../src/main/recorder/errors.ts";
+import { Recorder } from "../../src/main/recorder/recorder.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { RecorderSpy } from "./recorder.ts";
 

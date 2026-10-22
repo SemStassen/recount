@@ -82,10 +82,10 @@ Keep runtime, evidence, and derived proposals distinct:
 | --- | --- |
 | **Desktop app** (`apps/desktop`) | One Electron process in the menu bar; the dashboard is a window it opens on demand |
 | **Main process** (`apps/desktop/src/main`) | Lifecycle, tray, dashboard window, IPC, and paths |
-| **Recorder** (`apps/desktop/src/recorder`) | Main-process service owning Screen Capture and local history access for the process lifetime |
-| **RecordingEngine** (`apps/desktop/src/recorder/recording-engine.ts`) | Recorder-owned port for capture and local history; one RecordingEngineSession serves history and acquires scoped CaptureSessions |
+| **Recorder** (`apps/desktop/src/main/recorder`) | Main-process service owning Screen Capture and local history access for the process lifetime |
+| **RecordingEngine** (`apps/desktop/src/main/recorder/recording-engine.ts`) | Recorder-owned port for capture and local history; one RecordingEngineSession serves history and acquires scoped CaptureSessions |
 | **Recorded Activity** (`packages/app-ui/src/host/recorded-activity.ts`) | Browser-safe host capability for capture controls and captured history; distinct from the Workspace's Activity classification |
-| **Work Suggestions** (`apps/desktop/src/work-suggestions`) | Evidence preparation, bounded interval construction, classification validation, and reviewable proposals |
+| **Work Suggestions** (`apps/desktop/src/main/work-suggestions`) | Evidence preparation, bounded interval construction, classification validation, and reviewable proposals |
 | **Work Classifier** (`native/work-classifier.swift`, `apple-work-classifier.ts`) | Private model adapter selecting existing Project/Activity IDs or unknown; not interval construction or approval |
 
 Time Tracking owns accepted Time Entries and timers, not capture or inference. The classifier remains replaceable at the workflow's injected `classify` operation; provider-specific prompts, budgets, and process protocols stay behind that boundary.

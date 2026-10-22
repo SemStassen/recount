@@ -11,7 +11,7 @@ import {
 } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { Recorder } from "../../../src/recorder/recorder.ts";
+import { Recorder } from "../../../src/main/recorder/recorder.ts";
 import { screenpipeRecorderLayer } from "./screenpipe-recorder.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);

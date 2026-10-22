@@ -1,4 +1,4 @@
-import type { ApplicationBridge } from "../bridge/application-bridge.ts";
+import type { ApplicationBridge } from "../ipc/application-bridge.ts";
 
 declare global {
   interface Window {

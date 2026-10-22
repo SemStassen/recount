@@ -8,7 +8,7 @@ import path from "node:path";
 import { Data, Effect, Schedule } from "effect";
 import { _electron as electron } from "playwright";
 
-import { applicationIpc } from "../src/bridge/application-bridge.ts";
+import { applicationIpc } from "../src/ipc/application-bridge.ts";
 
 class HistoryStartingError extends Data.TaggedError("HistoryStartingError") {}
 

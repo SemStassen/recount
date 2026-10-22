@@ -12,8 +12,8 @@ import {
 import { TestClock } from "effect/testing";
 import { vi } from "vite-plus/test";
 
-import { recordedActivityQuery } from "../../tests/fixtures/recorded-activity-query.ts";
-import { emptyRecordedActivitySummary } from "../../tests/fixtures/recorded-activity-summary.ts";
+import { recordedActivityQuery } from "../../../tests/fixtures/recorded-activity-query.ts";
+import { emptyRecordedActivitySummary } from "../../../tests/fixtures/recorded-activity-summary.ts";
 import { RecorderError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { Recorder } from "./recorder.ts";

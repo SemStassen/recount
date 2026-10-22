@@ -1,15 +1,15 @@
 import type { Schema } from "effect";
 import { Data, Effect, FiberSet, Layer, Record } from "effect";
 
-import type { ApplicationIpcOperation } from "../bridge/application-bridge.ts";
-import { Recorder } from "../recorder/recorder.ts";
-import { WorkSuggestionHost } from "../work-suggestions/work-suggestion-host.ts";
+import type { ApplicationIpcOperation } from "../ipc/application-bridge.ts";
 import {
   createRecordedActivityIpcHandlers,
   createWorkSuggestionIpcHandlers,
 } from "./ipc-handlers.ts";
 import type { ApplicationIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
+import { Recorder } from "./recorder/recorder.ts";
+import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 
 class ApplicationIpcError extends Data.TaggedError(
   "desktop/ApplicationIpcError"

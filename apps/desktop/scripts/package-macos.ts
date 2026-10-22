@@ -94,7 +94,7 @@ const program = Effect.gen(function* () {
       productName: "Recount",
       version: "0.0.0",
       type: "module",
-      main: "dist/electron/main.js",
+      main: "dist/electron/index.js",
     })
   );
 
