@@ -1,23 +1,30 @@
 // A headless process harness; production singleton and OS integration belong to Electron.
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Context, Config, Deferred, Effect, Layer, Path } from "effect";
+import {
+  Config,
+  Deferred,
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Stream,
+} from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
-import { Recorder } from "../../../src/recorder/recorder.ts";
-import { RecordingEngineDiagnostics } from "../../../src/recorder/recording-engine-diagnostics.ts";
-import { RecorderRpcHandlersLayer } from "../../../src/recorder/rpc/handlers.ts";
-import { recorderServerLayer } from "../../../src/recorder/rpc/server.ts";
-import { recordingEngineScreenpipeLayer } from "../../../src/recorder/screenpipe/session.ts";
+import { Recorder } from "../../../src/main/recorder/recorder.ts";
+import { screenpipeRecorderLayer } from "./screenpipe-recorder.ts";
 
 const dependencies = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
 await Effect.runPromise(
   Effect.gen(function* () {
-    const stopping = yield* Deferred.make<boolean>();
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    // oxlint-disable-next-line typescript/no-invalid-void-type -- A void type argument on a call is valid; Oxlint only allows it on type references.
+    const stopping = yield* Deferred.make<void>();
 
     const terminate = () => {
-      Deferred.doneUnsafe(stopping, Effect.succeed(true));
+      Deferred.doneUnsafe(stopping, Effect.void);
     };
 
     yield* Effect.acquireRelease(
@@ -33,32 +40,24 @@ await Effect.runPromise(
     );
 
     const dataDirectory = yield* Config.String("RECOUNT_DESKTOP_DATA_DIR");
+    const recorder = yield* Recorder;
 
-    const executablePath = yield* Config.String("SCREENPIPE_EXECUTABLE");
-
-    const path = yield* Path.Path;
-
-    const recorderLayer = Recorder.layer().pipe(
-      Layer.provide(
-        recordingEngineScreenpipeLayer(
-          {
-            executablePath,
-            dataDirectory: path.join(dataDirectory, "screenpipe"),
-          },
-          () => Effect.void
-        ).pipe(Layer.provide(RecordingEngineDiagnostics.layer(dataDirectory)))
+    yield* recorder.captureStatusChanges.pipe(
+      Stream.filter((status) => status.capture.phase === "ready"),
+      Stream.take(1),
+      Stream.runDrain,
+      // Signals the parent test that the engine is running.
+      Effect.andThen(
+        fs.writeFileString(path.join(dataDirectory, "recorder-ready.txt"), "")
       ),
-      Layer.provide(RecorderPreferenceStore.layer(dataDirectory))
+      Effect.forkScoped
     );
 
-    const context = yield* recorderServerLayer(dataDirectory).pipe(
-      Layer.provide(RecorderRpcHandlersLayer),
-      Layer.provideMerge(recorderLayer),
-      Layer.build
-    );
-
-    yield* Context.get(context, Recorder).run.pipe(
-      Effect.raceFirst(Deferred.await(stopping))
-    );
-  }).pipe(Effect.scoped, Effect.provide(dependencies))
+    yield* recorder.run.pipe(Effect.raceFirst(Deferred.await(stopping)));
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      screenpipeRecorderLayer.pipe(Layer.provideMerge(dependencies))
+    )
+  )
 );

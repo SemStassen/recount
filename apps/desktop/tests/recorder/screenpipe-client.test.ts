@@ -4,8 +4,8 @@ import type { Schema } from "effect";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { ScreenpipeClient } from "../../src/recorder/screenpipe/client.ts";
-import { evidenceLimits } from "../../src/recorder/screenpipe/recorded-activity-evidence.ts";
+import { ScreenpipeClient } from "../../src/main/recorder/screenpipe/client.ts";
+import { evidenceLimits } from "../../src/main/recorder/screenpipe/recorded-activity-evidence.ts";
 import {
   recordedActivityQuery,
   encodedRecordedActivityQuery,

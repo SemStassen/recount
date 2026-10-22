@@ -1,0 +1,26 @@
+import { describe, expect, test } from "vite-plus/test";
+
+import { reportsPerCase } from "./lint-fixture.ts";
+
+describe("effect-all-requires-concurrency", () => {
+  test("requires a literal concurrency option", () => {
+    expect(
+      reportsPerCase("effect-all-requires-concurrency", [
+        `Effect.all(effects, { concurrency: 10 });`,
+        `Effect.all(effects, { discard: true, concurrency: "unbounded" });`,
+        `Effect.all(effects, { concurrency: getConcurrency() });`,
+        `Other.all(effects);`,
+      ])
+    ).toStrictEqual([0, 0, 0, 0]);
+    expect(
+      reportsPerCase("effect-all-requires-concurrency", [
+        `Effect.all([Effect.succeed({ concurrency: 10 })]);`,
+        `Effect.all(effects);`,
+        `Effect.all(effects, {});`,
+        `Effect.all(effects, { discard: true });`,
+        `Effect.all(effects, options);`,
+        `Effect.all(effects, { ...options });`,
+      ])
+    ).toStrictEqual([1, 1, 1, 1, 1, 1]);
+  }, 20_000);
+});

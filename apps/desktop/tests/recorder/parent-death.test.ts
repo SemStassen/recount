@@ -1,10 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { Context, Effect, FileSystem, Layer, Path, Schedule } from "effect";
-import { FetchHttpClient } from "effect/http";
+import { Effect, FileSystem, Path, Schedule } from "effect";
 import { ChildProcess } from "effect/process";
-
-import { RecorderConnection } from "../../src/shared/recorder-connection/client.ts";
 
 // This exercises the real recorder/session launch path with an inert recording engine.
 // The fixture models the PID watcher: this covers owner-PID launch wiring,
@@ -40,13 +37,11 @@ it.live(
         forceKillAfter: "1 second",
       });
 
-      const context = yield* Layer.build(RecorderConnection.layer(directory));
-      const connection = Context.get(context, RecorderConnection);
-      yield* connection.getCaptureStatus().pipe(
-        Effect.retry(Schedule.spaced("25 millis")),
+      // The host signals readiness through a file; importing it would start a recorder here.
+      yield* fs.exists(path.join(directory, "recorder-ready.txt")).pipe(
         Effect.repeat({
           schedule: Schedule.spaced("25 millis"),
-          until: (status) => status.capture.phase === "ready",
+          until: (isReady) => isReady,
         }),
         Effect.timeout("10 seconds")
       );
@@ -98,10 +93,7 @@ it.live(
       );
 
       expect(isAlive).toBe(false);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
-    ),
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   // Allow cold recorder startup; the recording engine exit assertion still has a 3s bound.
   15_000
 );

@@ -1,7 +1,7 @@
 import type { Context } from "effect";
 import { Effect, Layer } from "effect";
 
-import { MainWindow } from "../../src/application/main/main-window.ts";
+import { MainWindow } from "../../src/main/main-window.ts";
 
 export const mainWindowStubLayer = (
   overrides: Partial<Context.Service.Shape<typeof MainWindow>> = {}
@@ -10,6 +10,7 @@ export const mainWindowStubLayer = (
     MainWindow,
     MainWindow.of({
       openOrFocus: Effect.die(new Error("Unexpected MainWindow.openOrFocus")),
+      close: Effect.die(new Error("Unexpected MainWindow.close")),
       isTrustedSender: () => false,
       withRenderer: (operation) => operation,
       ...overrides,
