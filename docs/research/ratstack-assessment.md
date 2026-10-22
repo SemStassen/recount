@@ -143,7 +143,7 @@ Error policy is also contextual. Ratstack's [intake workflow](https://github.com
 
 ### 7. Turn these boundaries into executable rules and focused integration evidence
 
-Recount already has a substantial [lint configuration](../../tools/oxlint/config.ts), [AST rules](../../sgconfig.yml), and service-substitution tests. The largest architectural gap is that some important dependency rules remain conventions. Implement Recount-specific checks for runtime-agnostic modules, browser-safe code, public cross-capability imports, and desktop application/recorder/shared dependency direction. Support actual aliases and relative paths; supplement syntax checks where transitive reachability matters.
+Recount already has a substantial [lint configuration](../../tools/oxlint/config.ts), [custom lint rules](../../tools/oxlint/recount/rules), and service-substitution tests. The largest architectural gap is that some important dependency rules remain conventions. Implement Recount-specific checks for runtime-agnostic modules, browser-safe code, public cross-capability imports, and desktop application/recorder/shared dependency direction. Support actual aliases and relative paths; supplement syntax checks where transitive reachability matters.
 
 Ratstack's production-bundle exclusion test has a positive control proving prohibited development code is detectable. That is a useful testing pattern for architectural absence claims. Its deployment incident also illustrates that deploy-time composition and Worker runtime initialization need different checks. Verification should exercise the real execution boundary, not just prove a Layer can be assembled with fakes.
 
