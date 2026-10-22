@@ -20,10 +20,11 @@ await Effect.runPromise(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const stopping = yield* Deferred.make<boolean>();
+    // oxlint-disable-next-line typescript/no-invalid-void-type -- A void type argument on a call is valid; Oxlint only allows it on type references.
+    const stopping = yield* Deferred.make<void>();
 
     const terminate = () => {
-      Deferred.doneUnsafe(stopping, Effect.succeed(true));
+      Deferred.doneUnsafe(stopping, Effect.void);
     };
 
     yield* Effect.acquireRelease(

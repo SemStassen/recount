@@ -15,10 +15,11 @@ const program = Effect.gen(function* () {
     return;
   }
 
-  const quitting = yield* Deferred.make<boolean>();
+  // oxlint-disable-next-line typescript/no-invalid-void-type -- A void type argument on a call is valid; Oxlint only allows it on type references.
+  const quitting = yield* Deferred.make<void>();
 
   const quit = () => {
-    Deferred.doneUnsafe(quitting, Effect.succeed(true));
+    Deferred.doneUnsafe(quitting, Effect.void);
   };
 
   // Quitting closes the process scope first, which stops capture and Screenpipe.
