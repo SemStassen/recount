@@ -7,14 +7,43 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 import { StatusDot } from "@recount/ui/status-dot";
+import { useEffect, useState } from "react";
 
-export function AnimationSpeedMenu({
-  speed,
-  onSpeedChange,
-}: {
-  readonly speed: number;
-  readonly onSpeedChange: (speed: number) => void;
-}) {
+export function AnimationSpeedMenu() {
+  const [speed, setSpeed] = useState(1);
+
+  useEffect(() => {
+    if (speed === 1) {
+      return;
+    }
+
+    // `motion` drives its JavaScript animations from performance.now, so a
+    // slower clock slows every one of them, whatever its transition.
+    const realNow = performance.now.bind(performance);
+    const slowedFrom = realNow();
+    performance.now = () => slowedFrom + (realNow() - slowedFrom) * speed;
+
+    // CSS transitions and animations, and the ones `motion` hands to the
+    // browser, are Web Animations. Each frame catches the ones that just started.
+    let frame = requestAnimationFrame(function applySpeed() {
+      for (const animation of document.getAnimations()) {
+        animation.playbackRate = speed;
+      }
+
+      frame = requestAnimationFrame(applySpeed);
+    });
+
+    // oxlint-disable-next-line typescript/consistent-return -- Normal speed sets nothing up, so it has nothing to clean up.
+    return () => {
+      cancelAnimationFrame(frame);
+      Reflect.deleteProperty(performance, "now");
+
+      for (const animation of document.getAnimations()) {
+        animation.playbackRate = 1;
+      }
+    };
+  }, [speed]);
+
   return (
     <Menu>
       <MenuTrigger
@@ -29,7 +58,7 @@ export function AnimationSpeedMenu({
         <MenuRadioGroup
           value={speed}
           onValueChange={(value: number) => {
-            onSpeedChange(value);
+            setSpeed(value);
           }}
         >
           {[1, 0.5, 0.25, 0.1].map((option) => (

@@ -1,4 +1,5 @@
 import type { StyleXProps } from "@recount/ui/base-props";
+import { motionTransitions } from "@recount/ui/motion";
 import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
@@ -35,6 +36,7 @@ export function AppShell({
             initial={{ width: 0 }}
             animate={{ width: "auto" }}
             exit={{ width: 0 }}
+            transition={motionTransitions.standard}
             {...stylex.props(styles.sidebar)}
           >
             {sidebar}
