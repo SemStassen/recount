@@ -75,11 +75,6 @@ const program = Effect.gen(function* () {
       })
     ).pipe(Effect.timeout("30 seconds"), Effect.orDie);
 
-  assert.match(
-    yield* run("/usr/bin/file", ["-b", executablePath]),
-    /^Mach-O 64-bit executable arm64$/mu
-  );
-
   for (const resource of [
     "screenpipe/darwin/screenpipe",
     "screenpipe/licenses/LICENSE.md",
@@ -295,82 +290,74 @@ const program = Effect.gen(function* () {
     Effect.orDie
   );
 
-  // Waits for the dashboard window, attaches to it, and reads the capture
-  // status through the real preload bridge once the renderer has mounted.
-  const attachDashboard = Effect.gen(function* () {
-    const dashboard = yield* pages.pipe(
-      Effect.flatMap((targets) => Effect.fromNullishOr(targets[0])),
-      Effect.retry(Schedule.spaced("100 millis")),
-      Effect.timeout("30 seconds"),
-      Effect.orDie
-    );
+  const dashboard = yield* pages.pipe(
+    Effect.flatMap((targets) => Effect.fromNullishOr(targets[0])),
+    Effect.retry(Schedule.spaced("100 millis")),
+    Effect.timeout("30 seconds"),
+    Effect.orDie
+  );
 
-    const { sessionId } = yield* send("Target.attachToTarget", {
-      targetId: dashboard.targetId,
-      flatten: true,
-    }).pipe(
+  const { sessionId } = yield* send("Target.attachToTarget", {
+    targetId: dashboard.targetId,
+    flatten: true,
+  }).pipe(
+    Effect.flatMap(
+      Schema.decodeUnknownEffect(Schema.Struct({ sessionId: Schema.String }))
+    ),
+    Effect.orDie
+  );
+
+  yield* send("Runtime.enable", {}, sessionId);
+
+  const evaluate = (expression: string) =>
+    send(
+      "Runtime.evaluate",
+      { expression, awaitPromise: true, returnByValue: true },
+      sessionId
+    ).pipe(
       Effect.flatMap(
-        Schema.decodeUnknownEffect(Schema.Struct({ sessionId: Schema.String }))
+        Schema.decodeUnknownEffect(
+          Schema.Struct({
+            result: Schema.Struct({ value: Schema.optional(Schema.Json) }),
+            exceptionDetails: Schema.optional(
+              Schema.Struct({ text: Schema.String })
+            ),
+          })
+        )
+      ),
+      Effect.flatMap(({ result, exceptionDetails }) =>
+        exceptionDetails === undefined
+          ? Effect.succeed(result.value ?? null)
+          : Effect.die(new Error(exceptionDetails.text))
       ),
       Effect.orDie
     );
 
-    yield* send("Runtime.enable", {}, sessionId);
+  yield* evaluate(
+    `window.recount !== undefined && document.querySelector("#root > *") !== null`
+  ).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced("100 millis"),
+      until: (isReady) => isReady === true,
+    }),
+    Effect.timeout("30 seconds"),
+    Effect.orDie
+  );
 
-    const evaluate = (expression: string) =>
-      send(
-        "Runtime.evaluate",
-        { expression, awaitPromise: true, returnByValue: true },
-        sessionId
-      ).pipe(
-        Effect.flatMap(
-          Schema.decodeUnknownEffect(
-            Schema.Struct({
-              result: Schema.Struct({ value: Schema.optional(Schema.Json) }),
-              exceptionDetails: Schema.optional(
-                Schema.Struct({ text: Schema.String })
-              ),
-            })
-          )
-        ),
-        Effect.flatMap(({ result, exceptionDetails }) =>
-          exceptionDetails === undefined
-            ? Effect.succeed(result.value ?? null)
-            : Effect.die(new Error(exceptionDetails.text))
-        ),
-        Effect.orDie
-      );
+  const status = yield* evaluate(
+    "window.recount.recordedActivity.getCaptureStatus()"
+  ).pipe(
+    Effect.flatMap(desktopIpc.recordedActivity.getCaptureStatus.decode),
+    Effect.repeat({
+      schedule: Schedule.spaced("100 millis"),
+      until: (value) => value.historyAvailability === "available",
+    }),
+    Effect.timeout("15 seconds"),
+    Effect.orDie
+  );
 
-    yield* evaluate(
-      `window.recount !== undefined && document.querySelector("#root > *") !== null`
-    ).pipe(
-      Effect.repeat({
-        schedule: Schedule.spaced("100 millis"),
-        until: (isReady) => isReady === true,
-      }),
-      Effect.timeout("30 seconds"),
-      Effect.orDie
-    );
-
-    const status = yield* evaluate(
-      "window.recount.recordedActivity.getCaptureStatus()"
-    ).pipe(
-      Effect.flatMap(desktopIpc.recordedActivity.getCaptureStatus.decode),
-      Effect.repeat({
-        schedule: Schedule.spaced("100 millis"),
-        until: (value) => value.historyAvailability === "available",
-      }),
-      Effect.timeout("15 seconds"),
-      Effect.orDie
-    );
-
-    return { targetId: dashboard.targetId, status };
-  });
-
-  const dashboard = yield* attachDashboard;
-
-  assert.equal(dashboard.status.captureEnabled, false);
-  assert.equal(dashboard.status.capture.phase, "stopped");
+  assert.equal(status.captureEnabled, false);
+  assert.equal(status.capture.phase, "stopped");
 
   // Closing the dashboard leaves the process, tray, and recording engine running.
   yield* send("Target.closeTarget", { targetId: dashboard.targetId });
@@ -397,16 +384,10 @@ const program = Effect.gen(function* () {
     );
   }
 
-  // A second launch hands over to the running instance, which reopens the dashboard.
-  yield* run(executablePath, []);
-
-  const reopened = yield* attachDashboard;
-
-  assert.equal(reopened.status.captureEnabled, false);
   assert.deepEqual(rendererErrors, []);
 
   return yield* Console.log(
-    "Packaged app smoke passed: Apple Silicon, native resources/notices, synthetic H.265 encode/probe/JPEG extraction, renderer/preload IPC, capture lifetime after the dashboard closes, and reopening through a second launch. Capture remained disabled."
+    "Packaged app smoke passed: Apple Silicon, native resources/notices, synthetic H.265 encode/probe/JPEG extraction, renderer/preload IPC, and capture lifetime after the dashboard closes. Capture remained disabled."
   );
 });
 

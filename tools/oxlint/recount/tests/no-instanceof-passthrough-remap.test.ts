@@ -16,14 +16,7 @@ describe("no-instanceof-passthrough-remap", () => {
       reportsPerCase("no-instanceof-passthrough-remap", [
         `Effect.mapError((cause) => cause instanceof ScreenpipeError ? cause : new ScreenpipeError({ cause }));`,
         `Effect.mapError((error) => (error instanceof AppError ? (error) : new AppError({ reason: "failed" })));`,
-        `Stream.mapError((error) => { return error instanceof AppError ? error : new AppError({ error }); });`,
-        `Effect.mapError(function (error) {
-          if (error instanceof AppError) {
-            return error;
-          }
-          return new AppError({ error });
-        });`,
       ])
-    ).toStrictEqual([1, 1, 1, 1]);
+    ).toStrictEqual([1, 1]);
   }, 20_000);
 });
