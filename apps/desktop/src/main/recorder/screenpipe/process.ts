@@ -195,13 +195,15 @@ export const launchScreenpipe = (
 
 /**
  * Polls `check` until it succeeds, failing if the engine exits first or the
- * startup window closes.
+ * startup window closes. Each attempt is bounded, so a request the starting
+ * engine never answers is retried instead of holding the whole window.
  */
 export const awaitScreenpipeReadiness = <E>(
   engine: ScreenpipeProcess,
   check: Effect.Effect<void, E>
 ) =>
   check.pipe(
+    Effect.timeout("1 second"),
     Effect.retry(Schedule.spaced("250 millis")),
     Effect.timeout("30 seconds"),
     Effect.raceFirst(engine.exited),
