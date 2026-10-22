@@ -102,6 +102,28 @@ export const lintConfig = {
   },
   overrides: [
     {
+      files: ["apps/**", "packages/**"],
+      rules: {
+        // Effect logging is configurable and testable; UI packages and tests are exempt below.
+        "eslint/no-console": "error",
+        "recount/effect-all-requires-concurrency": "error",
+        "recount/effect-die-requires-error": "error",
+        "recount/no-dynamic-import": "error",
+      },
+    },
+    {
+      files: ["packages/app-ui/**", "packages/ui/**"],
+      rules: { "eslint/no-console": "off" },
+    },
+    {
+      files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+      rules: {
+        "eslint/no-console": "off",
+        "recount/effect-all-requires-concurrency": "off",
+        "recount/no-dynamic-import": "off",
+      },
+    },
+    {
       files: ["**/*.ts", "**/*.tsx"],
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.
       rules: { "eslint/no-redeclare": "off" },

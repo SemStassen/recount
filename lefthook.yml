@@ -10,11 +10,6 @@ pre-commit:
         - "**/*.jsonc"
         - "**/*.css"
       stage_fixed: true
-    - run: bun x vp run lint:ast-grep
-      glob:
-        - "**/*.ts"
-        - "**/*.tsx"
-        - "tools/ast-grep/**"
     - run: bun x vp run docs:check
       glob:
         - "*.md"
