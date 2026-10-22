@@ -237,7 +237,7 @@ const program = Effect.gen(function* () {
         // The DMG installs the app; the zip is what the updater downloads.
         targets: Platform.MAC.createTarget(["dmg", "zip"], Arch.arm64),
         config: {
-          appId: "dev.recount.desktop",
+          appId: "app.recount",
           productName: "Recount",
           electronVersion,
           electronDist: path.join(
