@@ -49,20 +49,22 @@ export function reportsPerCase(
       throw result.error;
     }
 
-    const reports = sources.map(() => 0);
+    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion, typescript/no-unsafe-type-assertion -- vp lint's JSON report shape.
+    const { diagnostics } = JSON.parse(result.stdout) as {
+      readonly diagnostics: ReadonlyArray<{
+        readonly code: string;
+        readonly filename: string;
+      }>;
+    };
 
-    // Each JSON diagnostic lists its code before the file it was reported in.
-    for (const match of result.stdout.matchAll(
-      new RegExp(
-        `"code": "recount\\(${rule}\\)"[^}]*?"filename": "case-(?<index>\\d+)/`,
-        "gu"
-      )
-    )) {
-      const index = Number(match.groups?.index);
-      reports[index] = (reports[index] ?? 0) + 1;
-    }
-
-    return reports;
+    return sources.map(
+      (_, index) =>
+        diagnostics.filter(
+          (diagnostic) =>
+            diagnostic.code === `recount(${rule})` &&
+            diagnostic.filename.startsWith(`case-${index}/`)
+        ).length
+    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
