@@ -13,56 +13,6 @@ function isParameter(node: ESTree.Node, name: string): boolean {
   return unwrapped.type === "Identifier" && unwrapped.name === name;
 }
 
-function testsInstanceOf(node: ESTree.Node, name: string): boolean {
-  const unwrapped = unwrap(node);
-
-  return (
-    unwrapped.type === "BinaryExpression" &&
-    unwrapped.operator === "instanceof" &&
-    isParameter(unwrapped.left, name)
-  );
-}
-
-function returnsParameter(node: ESTree.Node, name: string): boolean {
-  if (node.type === "ReturnStatement") {
-    return node.argument !== null && isParameter(node.argument, name);
-  }
-
-  return (
-    node.type === "BlockStatement" &&
-    node.body.length === 1 &&
-    node.body[0] !== undefined &&
-    returnsParameter(node.body[0], name)
-  );
-}
-
-/** `e instanceof X ? e : …` or `if (e instanceof X) return e;` hands an error back unchanged. */
-function passesThrough(node: ESTree.Node, name: string): boolean {
-  const unwrapped = unwrap(node);
-
-  if (unwrapped.type === "ConditionalExpression") {
-    return (
-      testsInstanceOf(unwrapped.test, name) &&
-      isParameter(unwrapped.consequent, name)
-    );
-  }
-
-  if (unwrapped.type === "IfStatement") {
-    return (
-      testsInstanceOf(unwrapped.test, name) &&
-      returnsParameter(unwrapped.consequent, name)
-    );
-  }
-
-  if (unwrapped.type === "ReturnStatement") {
-    return (
-      unwrapped.argument !== null && passesThrough(unwrapped.argument, name)
-    );
-  }
-
-  return false;
-}
-
 export const noInstanceofPassthroughRemapRule = defineRule({
   meta: {
     type: "suggestion",
@@ -87,31 +37,29 @@ export const noInstanceofPassthroughRemapRule = defineRule({
           callee.computed ||
           callee.property.type !== "Identifier" ||
           callee.property.name !== "mapError" ||
-          mapper === undefined ||
-          (mapper.type !== "ArrowFunctionExpression" &&
-            mapper.type !== "FunctionExpression")
+          mapper?.type !== "ArrowFunctionExpression"
         ) {
           return;
         }
 
         const [parameter] = mapper.params;
+        const body = unwrap(mapper.body);
 
-        if (parameter?.type !== "Identifier" || mapper.body === null) {
-          return;
-        }
-
-        const statements =
-          mapper.body.type === "BlockStatement"
-            ? mapper.body.body
-            : [mapper.body];
-
+        // `(e) => e instanceof X ? e : new Y(…)` hands some errors back unchanged.
         if (
-          statements.some(
-            (statement) =>
-              statement !== null && passesThrough(statement, parameter.name)
-          )
+          parameter?.type === "Identifier" &&
+          body.type === "ConditionalExpression" &&
+          isParameter(body.consequent, parameter.name)
         ) {
-          context.report({ node: mapper, messageId: "passthrough" });
+          const test = unwrap(body.test);
+
+          if (
+            test.type === "BinaryExpression" &&
+            test.operator === "instanceof" &&
+            isParameter(test.left, parameter.name)
+          ) {
+            context.report({ node: mapper, messageId: "passthrough" });
+          }
         }
       },
     };
