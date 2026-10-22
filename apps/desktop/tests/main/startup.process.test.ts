@@ -1,0 +1,64 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { expect, it } from "@effect/vitest";
+import {
+  ConfigProvider,
+  Context,
+  Effect,
+  Exit,
+  Layer,
+  Scope,
+  Stream,
+} from "effect";
+
+import { DesktopLayer } from "../../src/main/composition.ts";
+import { desktopLifecycle } from "../../src/main/lifecycle.ts";
+import { Recorder } from "../../src/main/recorder/recorder.ts";
+import { fakeElectron } from "../harness/electron.ts";
+import { makeFakeScreenpipe } from "../harness/screenpipe/fake-screenpipe.ts";
+
+it.live(
+  "quitting leaves no listener, IPC handler, window or engine behind",
+  () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakeScreenpipe({ captureEnabled: true });
+      fakeElectron.state.paths.set("userData", fake.directory);
+
+      // The app's whole lifetime, as the process scope in the main entry point.
+      const app = yield* Scope.fork(yield* Effect.scope);
+
+      const desktop = yield* Layer.buildWithScope(
+        DesktopLayer.pipe(
+          Layer.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer))),
+          Layer.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromUnknown({
+                SCREENPIPE_EXECUTABLE: fake.executablePath,
+              })
+            )
+          )
+        ),
+        app
+      );
+
+      yield* desktopLifecycle.pipe(
+        Effect.provide(desktop),
+        Effect.forkIn(app, { startImmediately: true })
+      );
+      yield* Context.get(desktop, Recorder).captureStatusChanges.pipe(
+        Stream.filter((status) => status.capture.phase === "ready"),
+        Stream.runHead
+      );
+      expect(fakeElectron.state.errorBoxes).toStrictEqual([]);
+
+      yield* Scope.close(app, Exit.void);
+
+      expect(fakeElectron.registrations()).toStrictEqual({
+        appListeners: 0,
+        powerMonitorListeners: 0,
+        ipcHandlers: 0,
+        trays: 0,
+        windows: 0,
+      });
+      expect(yield* (yield* fake.child).isRunning).toBe(false);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+);

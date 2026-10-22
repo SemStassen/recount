@@ -16,7 +16,6 @@
         "@ast-grep/cli": "^0.50.0",
         "@effect/tsgo": "catalog:effect",
         "@recount/config": "workspace:*",
-        "@recount/db": "workspace:*",
         "@stylexjs/eslint-plugin": "catalog:react",
         "@tools/oxfmt": "workspace:*",
         "@tools/oxlint": "workspace:*",
@@ -164,7 +163,9 @@
       "devDependencies": {
         "@effect/platform-bun": "catalog:effect",
         "@effect/sql-pglite": "catalog:effect",
+        "@electric-sql/pglite": "catalog:effect",
         "@recount/config": "workspace:*",
+        "@types/emscripten": "^1.41.1",
         "@types/pg": "^8.23.1",
         "drizzle-kit": "catalog:",
       },
@@ -298,6 +299,7 @@
       "@effect/sql-pglite": "4.0.4",
       "@effect/tsgo": "0.51.1",
       "@effect/vitest": "4.0.4",
+      "@electric-sql/pglite": "0.5.9",
       "effect": "4.0.4",
     },
     "react": {
@@ -1219,6 +1221,8 @@
     "@types/debug": ["@types/debug@4.1.13", "", { "dependencies": { "@types/ms": "*" } }, "sha512-KSVgmQmzMwPlmtljOomayoR89W4FynCAi3E8PPs7vmDVPe84hT+vGPKkJfThkmXs0x0jAaa9U8uW8bbfyS2fWw=="],
 
     "@types/deep-eql": ["@types/deep-eql@4.0.2", "", {}, "sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw=="],
+
+    "@types/emscripten": ["@types/emscripten@1.41.6", "", {}, "sha512-uN+9i8bFT5CUcZfyIEYDrSueACEyKGbUs5kC/72DGlZZoinh84sJfVV0i8UOJD1asdzkvLPBRrKs41kZ8MdEXg=="],
 
     "@types/esrecurse": ["@types/esrecurse@4.3.1", "", {}, "sha512-xJBAbDifo5hpffDBuHl0Y8ywswbiAp/Wi7Y/GtAgSlZyIABppyurxVueOPE8LUQOxdlgi6Zqce7uoEpqNTeiUw=="],
 

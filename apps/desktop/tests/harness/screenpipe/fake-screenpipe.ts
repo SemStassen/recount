@@ -1,0 +1,163 @@
+import { Deferred, Effect, FileSystem, Layer, Path, Schema } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+
+export const FakeScreenpipeMode = Schema.Literals([
+  /** Serves history and capture like a working engine. */
+  "healthy",
+  /** Ignores SIGTERM, so only a forced kill ends it. */
+  "stubborn",
+  /** Answers every request with HTTP 503 and never becomes ready. */
+  "unhealthy",
+  /** Never answers its first request. */
+  "drop-first-request",
+  /** Refuses to stop capture. */
+  "stop-rejected",
+]);
+
+export type FakeScreenpipeMode = typeof FakeScreenpipeMode.Type;
+
+/** One line of the fake's log: a start, or a request that crossed the boundary. */
+export const FakeScreenpipeLogEntry = Schema.Union([
+  Schema.Struct({ event: Schema.Literal("started"), pid: Schema.Finite }),
+  Schema.Struct({
+    event: Schema.Literal("request"),
+    method: Schema.String,
+    url: Schema.String,
+    body: Schema.optional(
+      Schema.Struct({
+        enabled: Schema.Boolean,
+        request_permissions: Schema.Boolean,
+      })
+    ),
+  }),
+]);
+
+export type FakeScreenpipeLogEntry = typeof FakeScreenpipeLogEntry.Type;
+
+const decodeLog = Schema.decodeUnknownSync(
+  Schema.Array(Schema.fromJsonString(FakeScreenpipeLogEntry))
+);
+
+export const fakeScreenpipeScript = new URL(
+  "fake-screenpipe-process.ts",
+  import.meta.url
+);
+
+/**
+ * Runs the fake in place of whatever executable Recount launches, keeping its
+ * arguments and environment and adding the fake's mode and log.
+ */
+export const fakeScreenpipeSpawner = (options: {
+  readonly mode: FakeScreenpipeMode;
+  readonly logPath: string;
+  readonly spawned?: Deferred.Deferred<ChildProcessSpawner.ChildProcessHandle>;
+}) =>
+  Layer.effect(
+    ChildProcessSpawner.ChildProcessSpawner,
+    Effect.gen(function* () {
+      const native = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const path = yield* Path.Path;
+      const script = yield* path.fromFileUrl(fakeScreenpipeScript);
+
+      return ChildProcessSpawner.make((command) =>
+        ChildProcess.isStandardCommand(command)
+          ? native
+              .spawn(
+                ChildProcess.make("bun", [script, ...command.args], {
+                  ...command.options,
+                  // Unset entries fall back to the runner's environment, so
+                  // Bun is found even when Recount passes no PATH of its own.
+                  env: {
+                    ...Object.fromEntries(
+                      Object.entries(command.options.env ?? {}).filter(
+                        ([, value]) => value !== undefined
+                      )
+                    ),
+                    FAKE_SCREENPIPE_MODE: options.mode,
+                    FAKE_SCREENPIPE_LOG: options.logPath,
+                  },
+                  extendEnv: true,
+                })
+              )
+              .pipe(
+                Effect.tap((handle) =>
+                  options.spawned
+                    ? Deferred.succeed(options.spawned, handle)
+                    : Effect.void
+                )
+              )
+          : Effect.die(new Error("Screenpipe is launched as a single command."))
+      );
+    })
+  );
+
+/**
+ * A fake Screenpipe for one test: its spawner layer, a data directory and the
+ * executable path to configure, and what it logged. The directory and its log
+ * are removed with the test scope, after the processes it started.
+ * `captureEnabled` stores that preference in the directory, as a user who
+ * enabled capture before quitting would have.
+ */
+export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
+  mode = "healthy",
+  captureEnabled = false,
+}: {
+  readonly mode?: FakeScreenpipeMode;
+  readonly captureEnabled?: boolean;
+} = {}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const directory = yield* fs.makeTempDirectoryScoped({
+    prefix: "recount-fake-screenpipe-",
+  });
+
+  if (captureEnabled) {
+    yield* fs.writeFileString(
+      path.join(directory, "recorder-preferences.json"),
+      JSON.stringify({ captureEnabled })
+    );
+  }
+
+  const logPath = path.join(directory, "fake-screenpipe.log");
+  yield* fs.writeFileString(logPath, "");
+
+  const spawned =
+    yield* Deferred.make<ChildProcessSpawner.ChildProcessHandle>();
+
+  const log = fs.readFileString(logPath).pipe(
+    Effect.orDie,
+    Effect.map((contents) =>
+      decodeLog(contents.split("\n").filter((line) => line !== ""))
+    )
+  );
+
+  return {
+    directory,
+    logPath,
+    /** Exists, so Recount's executable check passes; the spawner runs the fake instead. */
+    executablePath: yield* path.fromFileUrl(fakeScreenpipeScript),
+    dataDirectory: path.join(directory, "screenpipe"),
+    spawner: fakeScreenpipeSpawner({ mode, logPath, spawned }),
+    /** The first fake Recount started, once it has. */
+    child: Deferred.await(spawned),
+    /** The PIDs of every fake started so far. */
+    pids: log.pipe(
+      Effect.map((entries) =>
+        entries.flatMap((entry) =>
+          entry.event === "started" ? [entry.pid] : []
+        )
+      )
+    ),
+    /** Capture requests Recount sent, in order. */
+    captureRequests: log.pipe(
+      Effect.map((entries) =>
+        entries.flatMap((entry) =>
+          entry.event === "request" && entry.body !== undefined
+            ? [entry.body]
+            : []
+        )
+      )
+    ),
+  };
+});

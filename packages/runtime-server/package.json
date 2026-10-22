@@ -43,7 +43,7 @@
     "./client/adapters": "./src/capabilities/client/adapters.ts"
   },
   "scripts": {
-    "test": "vp test run --no-file-parallelism --testTimeout 15000"
+    "test": "vp test run"
   },
   "dependencies": {
     "@linear/sdk": "^97.1.0",

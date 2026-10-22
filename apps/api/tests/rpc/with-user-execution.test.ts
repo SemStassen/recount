@@ -27,7 +27,7 @@ const createWorkspace = withUserExecution(
 );
 
 describe(withUserExecution, () => {
-  it("creates Workspaces without membership and binds reused handlers to each user and session", async () => {
+  it("lets users without a membership create Workspaces they then own, binding reused handlers to each user and session", async () => {
     const firstUser = makeUserFixture({ fullName: "Alice First" });
     const secondUser = makeUserFixture({ fullName: "Bob Second" });
     const firstSessionId = SessionId.make(generateUUID());
