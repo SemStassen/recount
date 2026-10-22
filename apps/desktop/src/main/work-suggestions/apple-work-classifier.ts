@@ -147,12 +147,11 @@ export const acquireAppleWorkClassifier = Effect.fn(
 
             return yield* restore(
               Deferred.await(response).pipe(
-                Effect.timeout("60 seconds"),
-                Effect.mapError((error) =>
-                  error instanceof WorkSuggestionError
-                    ? error
-                    : new WorkSuggestionError({ reason: "failed" })
-                )
+                Effect.timeoutOrElse({
+                  duration: "60 seconds",
+                  orElse: () =>
+                    Effect.fail(new WorkSuggestionError({ reason: "failed" })),
+                })
               )
             ).pipe(Effect.onError(() => fail));
           })
@@ -193,9 +192,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
 
     return { classify };
   },
-  Effect.mapError((error) =>
-    error instanceof WorkSuggestionError
-      ? error
-      : new WorkSuggestionError({ reason: "failed" })
+  Effect.catchTag("ConfigError", () =>
+    Effect.fail(new WorkSuggestionError({ reason: "failed" }))
   )
 );

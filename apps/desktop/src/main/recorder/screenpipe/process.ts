@@ -6,7 +6,6 @@ import {
   FileSystem,
   Layer,
   Option,
-  Predicate,
   Schedule,
 } from "effect";
 import type { Path, Scope } from "effect";
@@ -206,15 +205,10 @@ export const awaitScreenpipeReadiness = <E>(
     Effect.timeout("1 second"),
     Effect.retry(Schedule.spaced("250 millis")),
     Effect.timeout("30 seconds"),
-    Effect.raceFirst(engine.exited),
-    Effect.mapError((cause) =>
-      cause instanceof RecordingEngineFailure
-        ? cause
-        : new RecordingEngineFailure({
-            reason: Predicate.isTagged(cause, "TimeoutError")
-              ? "readinessTimeout"
-              : "unavailable",
-            cause,
-          })
-    )
+    // Failed checks are retried, so only the startup window ends the poll.
+    Effect.mapError(
+      (cause) =>
+        new RecordingEngineFailure({ reason: "readinessTimeout", cause })
+    ),
+    Effect.raceFirst(engine.exited)
   );

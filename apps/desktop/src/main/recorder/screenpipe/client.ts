@@ -91,10 +91,8 @@ export class ScreenpipeClient extends Context.Service<
             yield* response.json
           );
         }).pipe(
-          Effect.mapError((cause) =>
-            cause instanceof ScreenpipeError
-              ? cause
-              : new ScreenpipeError({ cause })
+          Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
+            Effect.fail(new ScreenpipeError({ cause }))
           )
         );
 
@@ -146,12 +144,18 @@ export class ScreenpipeClient extends Context.Service<
 
             return yield* Effect.void;
           }).pipe(
-            Effect.timeout("15 seconds"),
-            Effect.mapError((cause) =>
-              cause instanceof ScreenpipeError
-                ? cause
-                : new ScreenpipeError({ cause })
-            )
+            Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
+              Effect.fail(new ScreenpipeError({ cause }))
+            ),
+            Effect.timeoutOrElse({
+              duration: "15 seconds",
+              orElse: () =>
+                Effect.fail(
+                  new ScreenpipeError({
+                    cause: "Capture transition timed out after 15 seconds",
+                  })
+                ),
+            })
           );
 
         const getRecordedActivityEvidence = (
