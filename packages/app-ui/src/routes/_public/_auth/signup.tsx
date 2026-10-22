@@ -3,6 +3,7 @@ import type { EmailAddress } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $fontFamily,
   $fontSize,
@@ -77,6 +78,7 @@ function RouteComponent() {
           scale: 1,
         }}
         exit={{ opacity: 0, scale: 0.9 }}
+        transition={motionTransitions.standard}
         {...stylex.props(styles.root)}
       >
         {renderStep()}

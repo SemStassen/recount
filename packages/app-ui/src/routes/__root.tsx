@@ -68,14 +68,11 @@ function RootLayout() {
       <PostHogProvider>
         <div {...stylex.props(styles.root, isDark && darkTheme)}>
           <div {...stylex.props(styles.content)}>
-            {DeveloperTools ? (
+            <Outlet />
+            {DeveloperTools && (
               <Suspense fallback={null}>
-                <DeveloperTools>
-                  <Outlet />
-                </DeveloperTools>
+                <DeveloperTools />
               </Suspense>
-            ) : (
-              <Outlet />
             )}
           </div>
         </div>

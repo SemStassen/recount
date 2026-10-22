@@ -1,7 +1,6 @@
 import "./index.css";
 import { RegistryContext } from "@effect/atom-react";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { motionTransitions } from "@recount/ui/motion";
 import { Spinner } from "@recount/ui/spinner";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
@@ -54,10 +53,7 @@ export function App({ host }: { readonly host: AppHost }) {
   return (
     <AppHostProvider host={host}>
       <RegistryContext.Provider value={appAtomRegistry}>
-        <MotionConfig
-          reducedMotion="user"
-          transition={motionTransitions.standard}
-        >
+        <MotionConfig reducedMotion="user">
           <TooltipProvider delay={800}>
             <ToastProvider>
               <RouterProvider

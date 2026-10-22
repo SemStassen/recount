@@ -2,6 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $fontSize,
@@ -34,6 +35,7 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
           initial={{ width: 0 }}
           animate={{ width: "auto" }}
           exit={{ width: 0 }}
+          transition={motionTransitions.standard}
           {...stylex.props(styles.shell)}
         >
           <div {...stylex.props(styles.root)}>

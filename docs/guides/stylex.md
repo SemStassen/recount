@@ -13,6 +13,6 @@ Project rules:
 
 Motion:
 
-- Use `$duration` and `$easing` from `@recount/ui/tokens.stylex` for every CSS transition, and `motionTransitions` from `@recount/ui/motion` for `motion` animations. `MotionConfig` in `main.tsx` sets `motionTransitions.standard` as the default, so `motion` elements pass a `transition` only when they need a different one.
+- Use `$duration` and `$easing` from `@recount/ui/tokens.stylex` for every CSS transition, and `motionTransitions` from `@recount/ui/motion` for `motion` animations.
 - Animate state changes (hover, color, size) with StyleX transitions. Use the `motion` package only for elements that mount or unmount, or that need springs, gestures, or layout animation.
 - Do not handle reduced motion per component. A global rule in `packages/app-ui/src/index.css` covers CSS transitions and animations, and `MotionConfig` in `main.tsx` covers `motion`.
