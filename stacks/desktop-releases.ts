@@ -10,10 +10,11 @@ import { productionReleasesDomain } from "../deployment/domains.ts";
 // in apps/desktop/dist/package. Deploying is releasing: the upload reruns only
 // when the version or the artifacts change.
 //
-// Keys under `mac/`:
-// - `Recount-<version>-arm64.zip`: immutable, what installed apps download.
-// - `Recount.dmg`: always the latest release, the public download link.
-// - `releases.json`: the Squirrel.Mac feed, written last so it never points
+// Keys:
+// - `mac`: the latest DMG, so `releases.recount.dev/mac` is the public
+//   download link (as `releases.linear.app/mac` is for Linear).
+// - `mac/Recount-<version>-arm64.zip`: immutable, what installed apps download.
+// - `mac/releases.json`: the Squirrel.Mac feed, written last so it never points
 //   at a zip that is not uploaded yet.
 
 const macDirectory = "mac";
@@ -81,7 +82,7 @@ export default Alchemy.Stack(
           );
 
           yield* releases.put(
-            `${macDirectory}/Recount.dmg`,
+            macDirectory,
             yield* fileSystem.readFile(release.dmg.path),
             {
               httpMetadata: {
@@ -129,7 +130,7 @@ export default Alchemy.Stack(
     });
 
     return {
-      download: `https://${productionReleasesDomain}/${macDirectory}/Recount.dmg`,
+      download: `https://${productionReleasesDomain}/${macDirectory}`,
     };
   }).pipe(Effect.orDie)
 );
