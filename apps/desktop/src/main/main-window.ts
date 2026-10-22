@@ -147,7 +147,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
                 ? bundledRendererOrigin
                 : developmentOrigin;
 
-              // Keep bundled routes and Vite reloads inside the application window.
+              // Keep bundled routes and Vite reloads inside the dashboard window.
               if (
                 applicationOrigin !== undefined &&
                 URL.parse(url)?.origin === applicationOrigin

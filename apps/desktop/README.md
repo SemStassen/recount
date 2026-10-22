@@ -60,7 +60,7 @@ The process enters Effect once in [src/main/index.ts](src/main/index.ts), which 
 Shared UI
   → renderer/recorded-activity.ts
   → preload/main.ts
-  │ Electron IPC: ipc/application-bridge.ts
+  │ Electron IPC: ipc/contracts.ts
   → main/register-ipc.ts
   → main/ipc-handlers.ts
   → recorder/recorder.ts → recorder/screenpipe/session.ts → Screenpipe
@@ -72,7 +72,7 @@ The Recorded Activity summary interface exposes only product-shaped screen activ
 
 Work Suggestions return supporting evidence, including captured text, to the local renderer through Electron IPC. Recorded Activity and suggestion evidence stay on-device and are not sent to the backend or external services. Approving a suggestion sends only the edited Time Entry start/stop and Project/Activity fields to the authoritative server workflow.
 
-[ipc/application-bridge.ts](src/ipc/application-bridge.ts) defines each operation's channel, payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/app-ui/host`. Requests are objects (`{ query }` and `{ enabled: boolean }`); operations without input declare `payload: Schema.Void` and take no arguments. The IPC helper handles Electron's argument tuples internally, validates incoming data, and encodes replies for structured clone. Chronological evidence for Work Suggestions is a main-process Recorder call ([recording-engine.ts](src/main/recorder/recording-engine.ts) owns its types), never a renderer channel.
+[ipc/contracts.ts](src/ipc/contracts.ts) defines each operation's channel, payload, success, and expected-error schemas once, using browser-safe schemas from `@recount/app-ui/host`. Requests are objects (`{ query }` and `{ enabled: boolean }`); operations without input declare `payload: Schema.Void` and take no arguments. The IPC helper handles Electron's argument tuples internally, validates incoming data, and encodes replies for structured clone. Chronological evidence for Work Suggestions is a main-process Recorder call ([recording-engine.ts](src/main/recorder/recording-engine.ts) owns its types), never a renderer channel.
 
 The [window owner](src/main/main-window.ts) enables sandboxing/context isolation, disables Node integration, and denies renderer permission requests and checks. Packaged builds ignore the dev-server setting. Main-frame navigation permits the configured development origin or the packaged renderer origin; other navigation is blocked, and pop-ups are denied. Validated HTTP(S)/mailto targets can open externally through [the URL validator](src/main/window-security.ts). This is a small navigation policy, not an all-network firewall or full Electron security audit; redirect/subframe, CSP, packaging, and broader IPC security remain separate review concerns. [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security).
 

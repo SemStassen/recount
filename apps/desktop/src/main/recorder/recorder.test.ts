@@ -152,10 +152,10 @@ const makeHarness = async (
     stops: () => stops,
     accessModes: () => [...accessModes],
     stored: () => stored,
+    // The Recorder shuts down when its scope closes.
+    shutdown: Scope.close(scope, Exit.void),
     close: async () => {
-      await Effect.runPromise(
-        capture.shutdown.pipe(Effect.ensuring(Scope.close(scope, Exit.void)))
-      );
+      await Effect.runPromise(Scope.close(scope, Exit.void));
     },
   };
 };
@@ -221,7 +221,7 @@ describe("recorder capability", () => {
       await Effect.runPromise(Deferred.await(queryStarted));
       await Effect.runPromise(capture.setCaptureEnabled(false));
       expect(queryCancelled).not.toHaveBeenCalled();
-      await Effect.runPromise(capture.shutdown);
+      await Effect.runPromise(harness.shutdown);
       expect(queryCancelled).toHaveBeenCalledOnce();
 
       const result = await Effect.runPromise(Fiber.await(query));
@@ -323,7 +323,7 @@ describe("recorder shutdown invariants", () => {
     const harness = await makeHarness();
 
     try {
-      await Effect.runPromise(harness.capture.shutdown);
+      await Effect.runPromise(harness.shutdown);
 
       const error = await Effect.runPromise(
         harness.capture.setCaptureEnabled(true).pipe(Effect.flip)
@@ -577,7 +577,7 @@ describe("capture lifetime ownership", () => {
     try {
       await Effect.runPromise(harness.capture.setCaptureEnabled(true));
       await Effect.runPromise(Deferred.await(entered));
-      await Effect.runPromise(harness.capture.shutdown);
+      await Effect.runPromise(harness.shutdown);
       expect(harness.stops()).toBe(1);
 
       const error = await Effect.runPromise(
@@ -869,7 +869,7 @@ describe("capture intent persistence", () => {
     try {
       await Effect.runPromise(Deferred.await(entered));
       await Effect.runPromise(
-        harness.capture.shutdown.pipe(Effect.timeout("1 second"))
+        harness.shutdown.pipe(Effect.timeout("1 second"))
       );
       await Effect.runPromise(Deferred.succeed(release, true));
       await Effect.runPromise(Fiber.join(enabling));

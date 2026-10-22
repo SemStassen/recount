@@ -8,7 +8,7 @@ import path from "node:path";
 import { Data, Effect, Schedule } from "effect";
 import { _electron as electron } from "playwright";
 
-import { applicationIpc } from "../src/ipc/application-bridge.ts";
+import { desktopIpc } from "../src/ipc/contracts.ts";
 
 class HistoryStartingError extends Data.TaggedError("HistoryStartingError") {}
 
@@ -175,7 +175,7 @@ try {
             return await window.recount.recordedActivity.getCaptureStatus();
           })
       ).pipe(
-        Effect.flatMap(applicationIpc.recordedActivity.getCaptureStatus.decode),
+        Effect.flatMap(desktopIpc.recordedActivity.getCaptureStatus.decode),
         Effect.filterOrFail(
           (value) => value.historyAvailability === "available",
           () => new HistoryStartingError()

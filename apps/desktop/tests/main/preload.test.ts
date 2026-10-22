@@ -3,19 +3,19 @@ import { Effect, Result, Schema } from "effect";
 import type { ipcRenderer } from "electron";
 import { afterEach, vi } from "vite-plus/test";
 
-import type { ApplicationBridge } from "../../src/ipc/application-bridge.ts";
-import { applicationIpc } from "../../src/ipc/application-bridge.ts";
-import { applicationRecordedActivity } from "../../src/renderer/recorded-activity.ts";
+import type { DesktopBridge } from "../../src/ipc/contracts.ts";
+import { desktopIpc } from "../../src/ipc/contracts.ts";
+import { desktopRecordedActivity } from "../../src/renderer/recorded-activity.ts";
 import {
   recordedActivityQuery,
   encodedRecordedActivityQuery,
 } from "../fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
-const { recordedActivity: recordedActivityIpc } = applicationIpc;
+const { recordedActivity: recordedActivityIpc } = desktopIpc;
 
 const electronMocks = vi.hoisted(() => ({
-  exposeInMainWorld: vi.fn<(key: string, api: ApplicationBridge) => void>(),
+  exposeInMainWorld: vi.fn<(key: string, api: DesktopBridge) => void>(),
   invoke: vi.fn<typeof ipcRenderer.invoke>(),
 }));
 
@@ -87,20 +87,20 @@ describe("desktop preload bridge", () => {
 
     await expect(
       Effect.runPromise(
-        applicationRecordedActivity.getRecordedActivitySummary(
+        desktopRecordedActivity.getRecordedActivitySummary(
           recordedActivityQuery
         )
       )
     ).resolves.toStrictEqual(summary);
 
     await expect(
-      Effect.runPromise(applicationRecordedActivity.setCaptureEnabled(false))
+      Effect.runPromise(desktopRecordedActivity.setCaptureEnabled(false))
     ).resolves.toStrictEqual(status);
     await expect(
-      Effect.runPromise(applicationRecordedActivity.getCaptureStatus)
+      Effect.runPromise(desktopRecordedActivity.getCaptureStatus)
     ).resolves.toStrictEqual(status);
     await expect(
-      Effect.runPromise(applicationRecordedActivity.retryCapture)
+      Effect.runPromise(desktopRecordedActivity.retryCapture)
     ).resolves.toStrictEqual(status);
     expect(electronMocks.invoke.mock.calls).toStrictEqual([
       [

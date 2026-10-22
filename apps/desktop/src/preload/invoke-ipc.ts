@@ -1,11 +1,11 @@
 import { Schema } from "effect";
 import { ipcRenderer } from "electron";
 
-import type { ApplicationIpcOperation } from "../ipc/application-bridge.ts";
-import type { Invoke } from "../ipc/ipc-contract.ts";
+import type { DesktopIpcOperation } from "../ipc/contracts.ts";
+import type { Invoke } from "../ipc/define-ipc-contract.ts";
 
 /** Checks transport replies as JSON; operation codecs validate their contents. */
-export const invokeIpc = async <Operation extends ApplicationIpcOperation>(
+export const invokeIpc = async <Operation extends DesktopIpcOperation>(
   operation: Operation,
   // Infer from the operation alone; arguments must not widen its payload type.
   ...args: Parameters<Invoke<NoInfer<Operation>>>

@@ -11,11 +11,11 @@ import {
 } from "@recount/app-ui/host";
 import { Schema } from "effect";
 
-import { defineIpcContract } from "./ipc-contract.ts";
-import type { BridgeOf, OperationsOf } from "./ipc-contract.ts";
+import { defineIpcContract } from "./define-ipc-contract.ts";
+import type { BridgeOf, OperationsOf } from "./define-ipc-contract.ts";
 
 /** Electron-free declarations for everything exposed by preload. */
-export const applicationIpc = {
+export const desktopIpc = {
   recordedActivity: {
     getRecordedActivitySummary: defineIpcContract(
       "recordedActivity:getRecordedActivitySummary",
@@ -63,6 +63,6 @@ export const applicationIpc = {
   },
 };
 
-export type ApplicationBridge = BridgeOf<typeof applicationIpc>;
+export type DesktopBridge = BridgeOf<typeof desktopIpc>;
 
-export type ApplicationIpcOperation = OperationsOf<typeof applicationIpc>;
+export type DesktopIpcOperation = OperationsOf<typeof desktopIpc>;

@@ -1,8 +1,17 @@
 import { expect, it } from "@effect/vitest";
-import { Cause, Deferred, Effect, Exit, Fiber, Layer } from "effect";
-import type { Context } from "effect";
+import {
+  Cause,
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Scope,
+} from "effect";
 import { TestClock } from "effect/testing";
 
+import type { RecorderPreferenceStoreError } from "../../src/main/recorder/errors.ts";
 import { RecorderPreferenceStore } from "../../src/main/recorder/preference-store.ts";
 import { Recorder } from "../../src/main/recorder/recorder.ts";
 import {
@@ -29,6 +38,20 @@ const queryOnlyRecorderLayer = (
       })
     )
   );
+
+/** Builds a Recorder in its own scope; closing that scope is how a Recorder shuts down. */
+const acquireRecorder = Effect.fnUntraced(function* (
+  layer: Layer.Layer<Recorder, RecorderPreferenceStoreError>
+) {
+  const scope = yield* Scope.make();
+  yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void));
+  const context = yield* Layer.buildWithScope(layer, scope);
+
+  return {
+    recorder: Context.get(context, Recorder),
+    shutdown: Scope.close(scope, Exit.void),
+  };
+});
 
 for (const phase of ["acquisition", "cleanup"] as const) {
   it.live(
@@ -170,17 +193,20 @@ it.effect("cancels recording engine recovery on shutdown", () =>
     });
 
     yield* Effect.gen(function* () {
-      const recorder = yield* Recorder;
+      const { recorder, shutdown } = yield* acquireRecorder(
+        queryOnlyRecorderLayer(open)
+      );
+
       yield* recorder.run.pipe(Effect.forkScoped);
       yield* TestClock.adjust("0 millis");
       expect(opens).toBe(1);
-      yield* recorder.shutdown;
+      yield* shutdown;
       yield* TestClock.adjust("1 minute");
       expect(opens).toBe(1);
       expect((yield* recorder.getCaptureStatus).historyAvailability).toBe(
         "recordingEngineUnavailable"
       );
-    }).pipe(Effect.provide(queryOnlyRecorderLayer(open)));
+    }).pipe(Effect.scoped);
   })
 );
 
@@ -189,7 +215,6 @@ it.live(
   () =>
     Effect.gen(function* () {
       const entered = yield* Deferred.make<boolean>();
-      let stopped: Exit.Exit<void> | undefined;
 
       const open = Effect.gen(function* () {
         yield* Effect.addFinalizer(() =>
@@ -200,23 +225,18 @@ it.live(
         return yield* Effect.never;
       });
 
-      // Scope closure repeats the cached shutdown result. Observe it separately
-      // from the explicit shutdown call so neither can silently discard cleanup.
-      const closed = yield* Effect.gen(function* () {
-        const recorder = yield* Recorder;
+      const stopped = yield* Effect.gen(function* () {
+        const { recorder, shutdown } = yield* acquireRecorder(
+          queryOnlyRecorderLayer(open)
+        );
+
         yield* recorder.run.pipe(Effect.forkScoped);
         yield* Deferred.await(entered);
-        stopped = yield* recorder.shutdown.pipe(Effect.exit);
-      }).pipe(
-        Effect.provide(queryOnlyRecorderLayer(open)),
-        Effect.timeout("1 second"),
-        Effect.exit
-      );
 
-      expect(
-        stopped && Exit.isFailure(stopped) && Cause.hasDies(stopped.cause)
-      ).toBe(true);
-      expect(Exit.isFailure(closed) && Cause.pretty(closed.cause)).toContain(
+        return yield* shutdown.pipe(Effect.exit);
+      }).pipe(Effect.scoped, Effect.timeout("1 second"));
+
+      expect(Exit.isFailure(stopped) && Cause.pretty(stopped.cause)).toContain(
         "interrupted recording engine cleanup defect"
       );
     })
@@ -231,8 +251,68 @@ it.effect(
       const lost = yield* Deferred.make<boolean>();
       const queryEntered = yield* Deferred.make<boolean>();
 
+      const layer = Recorder.layer({ recoveryAttempts: 1 }).pipe(
+        Layer.provide(
+          Layer.merge(
+            Layer.succeed(RecorderPreferenceStore, {
+              load: Effect.succeed({ captureEnabled: false }),
+              save: () =>
+                Effect.die(
+                  new Error("History recovery must not change capture intent")
+                ),
+            }),
+            Layer.succeed(RecordingEngine, {
+              open: Effect.gen(function* () {
+                opens += 1;
+
+                if (opens === 1) {
+                  return yield* new RecordingEngineFailure({
+                    reason: "spawnFailed",
+                    cause: "fixture startup failure",
+                  });
+                }
+
+                yield* Effect.addFinalizer(() =>
+                  Effect.sync(() => {
+                    closes += 1;
+                  })
+                );
+
+                return {
+                  acquireCapture: () =>
+                    Effect.die(
+                      new Error("Disabled history must never acquire capture")
+                    ),
+                  getRecordedActivitySummary: () =>
+                    Deferred.succeed(queryEntered, true).pipe(
+                      Effect.andThen(Effect.never)
+                    ),
+                  getRecordedActivityEvidence: (
+                    query: RecordedActivityEvidenceQuery
+                  ) => Effect.succeed({ ...query, observations: [] }),
+                  waitForFailure:
+                    opens === 2
+                      ? Deferred.await(lost).pipe(
+                          Effect.andThen(
+                            Effect.fail(
+                              new RecordingEngineFailure({
+                                reason: "processExited",
+                                exitCode: 1,
+                                cause: "fixture crashed",
+                              })
+                            )
+                          )
+                        )
+                      : Effect.never,
+                };
+              }),
+            })
+          )
+        )
+      );
+
       yield* Effect.gen(function* () {
-        const recorder = yield* Recorder;
+        const { recorder, shutdown } = yield* acquireRecorder(layer);
         yield* recorder.run.pipe(Effect.forkScoped);
         yield* TestClock.adjust("0 millis");
         expect(opens).toBe(1);
@@ -270,74 +350,8 @@ it.effect(
           capture: { phase: "stopped" },
           historyAvailability: "available",
         });
-        yield* recorder.shutdown;
+        yield* shutdown;
         expect(closes).toBe(2);
-      }).pipe(
-        Effect.provide(
-          Recorder.layer({ recoveryAttempts: 1 }).pipe(
-            Layer.provide(
-              Layer.merge(
-                Layer.succeed(RecorderPreferenceStore, {
-                  load: Effect.succeed({ captureEnabled: false }),
-                  save: () =>
-                    Effect.die(
-                      new Error(
-                        "History recovery must not change capture intent"
-                      )
-                    ),
-                }),
-                Layer.succeed(RecordingEngine, {
-                  open: Effect.gen(function* () {
-                    opens += 1;
-
-                    if (opens === 1) {
-                      return yield* new RecordingEngineFailure({
-                        reason: "spawnFailed",
-                        cause: "fixture startup failure",
-                      });
-                    }
-
-                    yield* Effect.addFinalizer(() =>
-                      Effect.sync(() => {
-                        closes += 1;
-                      })
-                    );
-
-                    return {
-                      acquireCapture: () =>
-                        Effect.die(
-                          new Error(
-                            "Disabled history must never acquire capture"
-                          )
-                        ),
-                      getRecordedActivitySummary: () =>
-                        Deferred.succeed(queryEntered, true).pipe(
-                          Effect.andThen(Effect.never)
-                        ),
-                      getRecordedActivityEvidence: (
-                        query: RecordedActivityEvidenceQuery
-                      ) => Effect.succeed({ ...query, observations: [] }),
-                      waitForFailure:
-                        opens === 2
-                          ? Deferred.await(lost).pipe(
-                              Effect.andThen(
-                                Effect.fail(
-                                  new RecordingEngineFailure({
-                                    reason: "processExited",
-                                    exitCode: 1,
-                                    cause: "fixture crashed",
-                                  })
-                                )
-                              )
-                            )
-                          : Effect.never,
-                    };
-                  }),
-                })
-              )
-            )
-          )
-        )
-      );
+      }).pipe(Effect.scoped);
     })
 );
