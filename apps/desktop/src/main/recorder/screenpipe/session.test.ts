@@ -14,7 +14,7 @@ import { FetchHttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock } from "effect/testing";
 
-import { recordedActivityQuery } from "../../../tests/fixtures/recorded-activity-query.ts";
+import { recordedActivityQuery } from "../../../../tests/fixtures/recorded-activity-query.ts";
 import { RecordingEngineDiagnostics } from "../recording-engine-diagnostics.ts";
 import type { RecordingEngineDiagnostic } from "../recording-engine-diagnostics.ts";
 import type { CaptureAccessMode } from "../recording-engine.ts";
@@ -41,7 +41,7 @@ const makeSessionHarness = (
 
     const fixturePath = yield* path.fromFileUrl(
       new URL(
-        "../../../tests/recorder/fixtures/fake-screenpipe.ts",
+        "../../../../tests/recorder/fixtures/fake-screenpipe.ts",
         import.meta.url
       )
     );

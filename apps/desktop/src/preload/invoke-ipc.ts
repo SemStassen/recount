@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import { ipcRenderer } from "electron";
 
-import type { ApplicationIpcOperation } from "../bridge/application-bridge.ts";
-import type { Invoke } from "../bridge/ipc-contract.ts";
+import type { ApplicationIpcOperation } from "../ipc/application-bridge.ts";
+import type { Invoke } from "../ipc/ipc-contract.ts";
 
 /** Checks transport replies as JSON; operation codecs validate their contents. */
 export const invokeIpc = async <Operation extends ApplicationIpcOperation>(

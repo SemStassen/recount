@@ -5,7 +5,7 @@ description: Query the user's screen recordings, audio, UI elements, and usage a
 
 # Screenpipe API
 
-Set `SCREENPIPE_BASE_URL` to the selected collector session’s actual base URL. Use this fork’s Rust routes (`crates/screenpipe-engine/src/server.rs` and `routes/`) as the API reference; Recount itself consumes only `/capture`, `/health`, `/activity-summary` and `/search` (see `apps/desktop/src/recorder/screenpipe/client.ts`). Public upstream documentation may describe code outside Recount’s approved MIT boundary. Confirm the recorder’s actual endpoint and credentials; Recount uses a dynamically assigned port.
+Set `SCREENPIPE_BASE_URL` to the selected collector session’s actual base URL. Use this fork’s Rust routes (`crates/screenpipe-engine/src/server.rs` and `routes/`) as the API reference; Recount itself consumes only `/capture`, `/health`, `/activity-summary` and `/search` (see `apps/desktop/src/main/recorder/screenpipe/client.ts`). Public upstream documentation may describe code outside Recount’s approved MIT boundary. Confirm the recorder’s actual endpoint and credentials; Recount uses a dynamically assigned port.
 
 ## Authentication
 

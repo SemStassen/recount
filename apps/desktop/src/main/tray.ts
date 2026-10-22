@@ -3,9 +3,9 @@ import type { Context } from "effect";
 import { Effect, FiberSet, Layer } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
-import { Recorder } from "../recorder/recorder.ts";
 import { loginItemArguments } from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
+import { Recorder } from "./recorder/recorder.ts";
 
 const createTrayIcon = () => {
   // A template icon with a transparent margin, without a renderer or asset dependency.

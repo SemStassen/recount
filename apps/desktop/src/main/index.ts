@@ -2,9 +2,9 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Cause, ConfigProvider, Deferred, Effect, Exit, Layer } from "effect";
 import { app } from "electron";
 
-import { DesktopLayer } from "./main/composition.ts";
-import { desktopLifecycle } from "./main/lifecycle.ts";
-import { desktopDataDirectory } from "./main/paths.ts";
+import { DesktopLayer } from "./composition.ts";
+import { desktopLifecycle } from "./lifecycle.ts";
+import { desktopDataDirectory } from "./paths.ts";
 
 const program = Effect.gen(function* () {
   // Profile and singleton setup must finish synchronously, before Electron readiness.

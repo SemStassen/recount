@@ -1,9 +1,9 @@
 import { Cause, Effect, FiberSet } from "effect";
 import { app, dialog, Menu } from "electron";
 
-import { Recorder } from "../recorder/recorder.ts";
 import { isOpenedAtLogin } from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
+import { Recorder } from "./recorder/recorder.ts";
 
 const failed = (message: string) => (cause: Cause.Cause<unknown>) =>
   Effect.gen(function* () {

@@ -1,9 +1,9 @@
 import { Config, Effect, Layer, Path } from "effect";
 
-import { RecorderPreferenceStore } from "../../../src/recorder/preference-store.ts";
-import { Recorder } from "../../../src/recorder/recorder.ts";
-import { RecordingEngineDiagnostics } from "../../../src/recorder/recording-engine-diagnostics.ts";
-import { recordingEngineScreenpipeLayer } from "../../../src/recorder/screenpipe/session.ts";
+import { RecorderPreferenceStore } from "../../../src/main/recorder/preference-store.ts";
+import { Recorder } from "../../../src/main/recorder/recorder.ts";
+import { RecordingEngineDiagnostics } from "../../../src/main/recorder/recording-engine-diagnostics.ts";
+import { recordingEngineScreenpipeLayer } from "../../../src/main/recorder/screenpipe/session.ts";
 
 /** The production Recorder over a configured engine executable, without Electron consent checks. */
 export const screenpipeRecorderLayer = Layer.unwrap(

@@ -1,7 +1,7 @@
 import { contextBridge } from "electron";
 
-import type { ApplicationBridge } from "../bridge/application-bridge.ts";
-import { applicationIpc } from "../bridge/application-bridge.ts";
+import type { ApplicationBridge } from "../ipc/application-bridge.ts";
+import { applicationIpc } from "../ipc/application-bridge.ts";
 import { invokeIpc } from "./invoke-ipc.ts";
 
 const bridge: ApplicationBridge = {

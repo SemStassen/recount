@@ -6,12 +6,12 @@ import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Effect } from "effect";
 import type { Context, Schema } from "effect";
 
-import { applicationIpc } from "../bridge/application-bridge.ts";
+import { applicationIpc } from "../ipc/application-bridge.ts";
 import type {
   RecorderError,
   RecorderPreferenceStoreError,
-} from "../recorder/errors.ts";
-import type { Recorder } from "../recorder/recorder.ts";
+} from "./recorder/errors.ts";
+import type { Recorder } from "./recorder/recorder.ts";
 
 /** Main-process execution policy; wire contracts remain independent of lifetime. */
 export interface ApplicationIpcHandler {

@@ -3,8 +3,8 @@ import { Effect, Result, Schema } from "effect";
 import type { ipcRenderer } from "electron";
 import { afterEach, vi } from "vite-plus/test";
 
-import type { ApplicationBridge } from "../../src/bridge/application-bridge.ts";
-import { applicationIpc } from "../../src/bridge/application-bridge.ts";
+import type { ApplicationBridge } from "../../src/ipc/application-bridge.ts";
+import { applicationIpc } from "../../src/ipc/application-bridge.ts";
 import { applicationRecordedActivity } from "../../src/renderer/recorded-activity.ts";
 import {
   recordedActivityQuery,

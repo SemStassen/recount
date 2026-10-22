@@ -2,8 +2,8 @@ import { WorkSuggestionError } from "@recount/app-ui/host";
 import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Effect, Schema } from "effect";
 
-import type { ApplicationBridge } from "../bridge/application-bridge.ts";
-import { applicationIpc } from "../bridge/application-bridge.ts";
+import type { ApplicationBridge } from "../ipc/application-bridge.ts";
+import { applicationIpc } from "../ipc/application-bridge.ts";
 
 const invoke = <A, E>(
   call: (bridge: ApplicationBridge["workSuggestions"]) => Promise<Schema.Json>,

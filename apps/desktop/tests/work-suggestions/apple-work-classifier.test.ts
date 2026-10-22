@@ -13,7 +13,7 @@ import {
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { acquireAppleWorkClassifier } from "../../src/work-suggestions/apple-work-classifier.ts";
+import { acquireAppleWorkClassifier } from "../../src/main/work-suggestions/apple-work-classifier.ts";
 
 const request = {
   runId: "run",

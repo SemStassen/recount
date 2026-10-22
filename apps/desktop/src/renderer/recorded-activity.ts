@@ -5,8 +5,8 @@ import type {
 } from "@recount/app-ui/host";
 import { DateTime, Effect, Schema } from "effect";
 
-import type { ApplicationBridge } from "../bridge/application-bridge.ts";
-import { applicationIpc } from "../bridge/application-bridge.ts";
+import type { ApplicationBridge } from "../ipc/application-bridge.ts";
+import { applicationIpc } from "../ipc/application-bridge.ts";
 
 const invoke = <A, E, Encoded extends Schema.Json>(
   operation: (

@@ -20,7 +20,7 @@
       "entry": ["src/worker.ts"]
     },
     "apps/desktop": {
-      "entry": ["src/main.ts"]
+      "entry": ["src/main/index.ts"]
     },
     "apps/notifications": {
       "entry": ["src/worker.ts"]

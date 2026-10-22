@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 
-import { Recorder } from "../../src/recorder/recorder.ts";
+import { Recorder } from "../../src/main/recorder/recorder.ts";
 import { createCallLog } from "./call-log.ts";
 
 type RecorderShape = Context.Service.Shape<typeof Recorder>;

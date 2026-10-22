@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { powerMonitor } from "electron";
 import { vi } from "vite-plus/test";
 
-import { RecorderSpy } from "../../tests/services/recorder.ts";
+import { RecorderSpy } from "../../../tests/services/recorder.ts";
 import { RecorderPowerEventsLayer } from "./power-events.ts";
 
 vi.mock(import("electron"), async (importOriginal) => {

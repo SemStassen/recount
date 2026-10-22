@@ -3,13 +3,13 @@ import { Cause, Deferred, Effect, Exit, Fiber, Layer } from "effect";
 import type { Context } from "effect";
 import { TestClock } from "effect/testing";
 
-import { RecorderPreferenceStore } from "../../src/recorder/preference-store.ts";
-import { Recorder } from "../../src/recorder/recorder.ts";
+import { RecorderPreferenceStore } from "../../src/main/recorder/preference-store.ts";
+import { Recorder } from "../../src/main/recorder/recorder.ts";
 import {
   RecordingEngineFailure,
   RecordingEngine,
-} from "../../src/recorder/recording-engine.ts";
-import type { RecordedActivityEvidenceQuery } from "../../src/recorder/recording-engine.ts";
+} from "../../src/main/recorder/recording-engine.ts";
+import type { RecordedActivityEvidenceQuery } from "../../src/main/recorder/recording-engine.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
