@@ -5,12 +5,10 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { Data, Effect, Schedule } from "effect";
+import { Effect, Schedule } from "effect";
 import { _electron as electron } from "playwright";
 
 import { desktopIpc } from "../src/ipc/contracts.ts";
-
-class HistoryStartingError extends Data.TaggedError("HistoryStartingError") {}
 
 if (process.platform !== "darwin" || process.arch !== "arm64") {
   throw new Error("The packaged smoke test requires Apple Silicon macOS.");
@@ -176,11 +174,10 @@ try {
           })
       ).pipe(
         Effect.flatMap(desktopIpc.recordedActivity.getCaptureStatus.decode),
-        Effect.filterOrFail(
-          (value) => value.historyAvailability === "available",
-          () => new HistoryStartingError()
-        ),
-        Effect.retry(Schedule.spaced("100 millis")),
+        Effect.repeat({
+          schedule: Schedule.spaced("100 millis"),
+          until: (value) => value.historyAvailability === "available",
+        }),
         Effect.timeout("15 seconds")
       )
     );

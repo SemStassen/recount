@@ -3,28 +3,21 @@ import { createRequire } from "node:module";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Path, Schema, Stream } from "effect";
+import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
 import { productionApiDomain } from "../../../deployment/domains.ts";
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
-class PackagingError extends Schema.TaggedError<PackagingError>()(
-  "PackagingError",
-  {
-    message: Schema.String,
-  }
-) {}
-
 const program = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   if (process.platform !== "darwin" || process.arch !== "arm64") {
-    return yield* new PackagingError({
-      message: "Local packaging requires an Apple Silicon Mac.",
-    });
+    return yield* Effect.die(
+      new Error("Local packaging requires an Apple Silicon Mac.")
+    );
   }
 
   const desktop = path.resolve(import.meta.dirname, "..");
@@ -62,9 +55,9 @@ const program = Effect.gen(function* () {
         const exitCode = yield* child.exitCode;
 
         if (exitCode !== 0) {
-          return yield* new PackagingError({
-            message: `${command} exited with status ${exitCode}.`,
-          });
+          return yield* Effect.die(
+            new Error(`${command} exited with status ${exitCode}.`)
+          );
         }
 
         return stdout;
@@ -113,10 +106,11 @@ const program = Effect.gen(function* () {
     (yield* fileSystem.readFileString(`${screenpipe}.revision`)) !==
     screenpipeSourceStamp
   ) {
-    return yield* new PackagingError({
-      message:
-        "Screenpipe does not match the local release source/host build stamp.",
-    });
+    return yield* Effect.die(
+      new Error(
+        "Screenpipe does not match the local release source/host build stamp."
+      )
+    );
   }
 
   // Include the verified media tools, revision and separate license/provenance notices.
@@ -149,9 +143,9 @@ const program = Effect.gen(function* () {
       )).trim();
 
       if (architecture !== "arm64") {
-        return yield* new PackagingError({
-          message: `${relativePath} must be arm64, got ${architecture}.`,
-        });
+        return yield* Effect.die(
+          new Error(`${relativePath} must be arm64, got ${architecture}.`)
+        );
       }
 
       const libraries = yield* run("otool", ["-L", binary], true);
@@ -165,9 +159,9 @@ const program = Effect.gen(function* () {
           !library.startsWith("/usr/lib/") &&
           !library.startsWith("/System/Library/")
         ) {
-          return yield* new PackagingError({
-            message: `${relativePath} has an unbundled library: ${library}`,
-          });
+          return yield* Effect.die(
+            new Error(`${relativePath} has an unbundled library: ${library}`)
+          );
         }
       }
 
@@ -202,9 +196,9 @@ const program = Effect.gen(function* () {
   )?.groups?.version;
 
   if (electronVersion === undefined) {
-    return yield* new PackagingError({
-      message: "Cannot determine the installed Electron version.",
-    });
+    return yield* Effect.die(
+      new Error("Cannot determine the installed Electron version.")
+    );
   }
 
   // Builder exposes a Promise API without cancellation; finish it before releasing staging.
