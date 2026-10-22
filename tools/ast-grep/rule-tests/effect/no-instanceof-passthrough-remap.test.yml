@@ -1,8 +1,0 @@
-id: no-instanceof-passthrough-remap
-valid:
-  - "Effect.mapError((cause) => new ScreenpipeError({ cause }));"
-  - 'Effect.catchTag(["HttpClientError", "SchemaError"], (cause) => Effect.fail(new ScreenpipeError({ cause })));'
-  - "Effect.mapError((cause) => (cause instanceof Error ? cause.message : String(cause)));"
-invalid:
-  - "Effect.mapError((cause) => cause instanceof ScreenpipeError ? cause : new ScreenpipeError({ cause }));"
-  - 'Effect.mapError((error) => (error instanceof WorkSuggestionError ? error : new WorkSuggestionError({ reason: "failed" })));'

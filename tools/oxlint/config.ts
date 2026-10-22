@@ -51,6 +51,7 @@ export const lintConfig = {
     "recount/boolean-naming": "warn",
     "recount/import-ownership": "error",
     "recount/no-direct-env": "error",
+    "recount/no-instanceof-passthrough-remap": "error",
     "recount/prefer-nullish-jsx-guard": "error",
     "@stylexjs/sort-keys": "error",
     "anti-slop-effect/no-manual-effect-error-tag": "error",
