@@ -18,6 +18,7 @@ import type {
   RecordingEngineSession,
 } from "../recording-engine.ts";
 import { acquireScreenpipeCapture } from "./capture-session.ts";
+import { ScreenpipeClient } from "./client.ts";
 import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
 import { awaitScreenpipeReadiness, launchScreenpipe } from "./process.ts";
 
@@ -60,22 +61,33 @@ export const acquireScreenpipeSession = (
 
       yield* recordEngine({ event: "spawned" });
 
-      yield* awaitScreenpipeReadiness(engine, engine.client.checkHistoryReady);
+      // Each launch has its own port and token, so its client lives in this scope.
+      const clientContext = yield* Layer.build(
+        ScreenpipeClient.layer({
+          baseUrl: engine.baseUrl,
+          apiKey: engine.apiKey,
+        })
+      );
+
+      const client = yield* ScreenpipeClient.pipe(
+        Effect.provide(clientContext)
+      );
+
+      yield* awaitScreenpipeReadiness(engine, client.checkHistoryReady);
       yield* recordEngine({ event: "ready" });
 
       const health = yield* acquireScreenpipeHealthObservation(
-        engine.client.getHealth,
         recordEngine
-      );
+      ).pipe(Effect.provide(clientContext));
 
       return {
         acquireCapture: (access) =>
           acquireScreenpipeCapture(
             { engine, health, record: recordEngine, requireAccess },
             access
-          ),
+          ).pipe(Effect.provide(clientContext)),
         getRecordedActivitySummary: (query) =>
-          engine.client
+          client
             .getRecordedActivitySummary(query)
             .pipe(
               Effect.mapError(
@@ -83,7 +95,7 @@ export const acquireScreenpipeSession = (
               )
             ),
         getRecordedActivityEvidence: (query) =>
-          engine.client
+          client
             .getRecordedActivityEvidence(query)
             .pipe(
               Effect.catchTag("desktop/ScreenpipeError", (cause) =>
