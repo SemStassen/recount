@@ -7,18 +7,14 @@ export const ThemePreference = Schema.Literals(["light", "dark", "system"]);
 
 export type ThemePreference = typeof ThemePreference.Type;
 
-/** A missing or unreadable field falls back on its own, so one bad value never resets the others. */
-const withFallback =
-  <S extends Schema.Top>(fallback: S["Type"] & S["Encoded"]) =>
-  (schema: S) =>
-    schema.pipe(
-      Schema.catchDecoding(() => Effect.succeedSome(fallback)),
-      Schema.withDecodingDefaultKey(Effect.succeed(fallback))
-    );
-
+// Each key has its own default, so a setting added later doesn't reset what is already stored.
 const Settings = Schema.Struct({
-  theme: ThemePreference.pipe(withFallback("system")),
-  sidebarOpen: Schema.Boolean.pipe(withFallback(true)),
+  theme: ThemePreference.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("system" as const))
+  ),
+  isSidebarOpen: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(true))
+  ),
 });
 
 export const settingsAtom = Atom.kvs({
@@ -29,37 +25,16 @@ export const settingsAtom = Atom.kvs({
   mode: "sync",
 }).pipe(Atom.keepAlive);
 
-const settingAtom = <K extends keyof typeof Settings.Type>(key: K) =>
-  Atom.writable(
-    (get) => get(settingsAtom)[key],
-    (ctx, value: (typeof Settings.Type)[K]) => {
-      ctx.set(settingsAtom, { ...ctx.get(settingsAtom), [key]: value });
-    }
-  );
+export const themePreferenceAtom = Atom.writable(
+  (get) => get(settingsAtom).theme,
+  (ctx, theme: ThemePreference) => {
+    ctx.set(settingsAtom, { ...ctx.get(settingsAtom), theme });
+  }
+);
 
-export const themePreferenceAtom = settingAtom("theme");
-
-export const sidebarOpenAtom = settingAtom("sidebarOpen");
-
-const systemPrefersDarkAtom = Atom.make((get) => {
-  const query = window.matchMedia("(prefers-color-scheme: dark)");
-
-  const onChange = (event: MediaQueryListEvent) => {
-    get.setSelf(event.matches);
-  };
-
-  query.addEventListener("change", onChange);
-  get.addFinalizer(() => {
-    query.removeEventListener("change", onChange);
-  });
-
-  return query.matches;
-});
-
-export const isDarkThemeAtom = Atom.make((get) => {
-  const preference = get(themePreferenceAtom);
-
-  return preference === "system"
-    ? get(systemPrefersDarkAtom)
-    : preference === "dark";
-});
+export const sidebarOpenAtom = Atom.writable(
+  (get) => get(settingsAtom).isSidebarOpen,
+  (ctx, isSidebarOpen: boolean) => {
+    ctx.set(settingsAtom, { ...ctx.get(settingsAtom), isSidebarOpen });
+  }
+);

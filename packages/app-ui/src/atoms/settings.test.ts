@@ -31,9 +31,9 @@ describe("device settings", () => {
     vi.unstubAllGlobals();
   });
 
-  it("falls back per field, so one unreadable value keeps the others", () => {
+  it("defaults a setting that is missing from storage and keeps the stored ones", () => {
     stubLocalStorage({
-      "recount.settings": JSON.stringify({ theme: "neon", sidebarOpen: false }),
+      "recount.settings": JSON.stringify({ isSidebarOpen: false }),
     });
 
     const registry = AtomRegistry.make();
@@ -51,11 +51,11 @@ describe("device settings", () => {
 
     expect(registry.get(settingsAtom)).toStrictEqual({
       theme: "dark",
-      sidebarOpen: false,
+      isSidebarOpen: false,
     });
     expect(JSON.parse(values.get("recount.settings") ?? "null")).toStrictEqual({
       theme: "dark",
-      sidebarOpen: false,
+      isSidebarOpen: false,
     });
   });
 });
