@@ -35,6 +35,8 @@
     "./workspace-member": "./src/capabilities/workspace-member/index.ts",
     "./workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "./tests/fixtures/workspace": "./tests/fixtures/workspace.ts",
+    "./tests/fixtures/user": "./tests/fixtures/user.ts",
+    "./tests/fixtures/workspace-member": "./tests/fixtures/workspace-member.ts",
     "./tests/harness/runtime": "./tests/harness/runtime.ts",
     "./activity/adapters": "./src/capabilities/activity/adapters.ts",
     "./project/adapters": "./src/capabilities/project/adapters.ts",

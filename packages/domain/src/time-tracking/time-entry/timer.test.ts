@@ -1,0 +1,49 @@
+import { describe, expect, it } from "@effect/vitest";
+import {
+  ActivityId,
+  generateUUID,
+  ProjectId,
+  TimeEntryId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import { DateTime, Effect } from "effect";
+
+import { stopTimer, Timer } from "./timer.ts";
+
+const timer = Timer.make({
+  id: TimeEntryId.make(generateUUID()),
+  workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
+  projectId: ProjectId.make(generateUUID()),
+  activityId: ActivityId.make(generateUUID()),
+  startedAt: DateTime.makeUnsafe("2026-10-19T09:00:00Z"),
+});
+
+describe("stopping a Timer", () => {
+  it.effect(
+    "completes the same entry with its owner, project and activity",
+    () =>
+      Effect.gen(function* () {
+        const stoppedAt = DateTime.makeUnsafe("2026-10-19T10:00:00Z");
+
+        expect(yield* stopTimer(timer, stoppedAt)).toMatchObject({
+          id: timer.id,
+          workspaceMemberId: timer.workspaceMemberId,
+          projectId: timer.projectId,
+          activityId: timer.activityId,
+          startedAt: timer.startedAt,
+          stoppedAt,
+        });
+      })
+  );
+
+  it.effect("rejects a stop before the start", () =>
+    Effect.gen(function* () {
+      const error = yield* stopTimer(
+        timer,
+        DateTime.makeUnsafe("2026-10-19T08:00:00Z")
+      ).pipe(Effect.flip);
+
+      expect(error._tag).toBe("time-tracking/InvalidTimeEntryIntervalError");
+    })
+  );
+});

@@ -134,8 +134,12 @@ export function importOwnershipViolation(
     return "Packages depend on shared contracts, not application implementations.";
   }
 
+  const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
+    source.file
+  );
+
   if (
-    !/(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(source.file) &&
+    !isTestSource &&
     /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(targetPath)
   ) {
     return "Production modules cannot import test support.";
@@ -145,7 +149,9 @@ export function importOwnershipViolation(
     const allowed = target
       ? target.kind === "packages" &&
         (target.name === "domain" || target.name === "kernel")
-      : specifier === "effect" || specifier.startsWith("effect/");
+      : specifier === "effect" ||
+        specifier.startsWith("effect/") ||
+        (isTestSource && specifier === "@effect/vitest");
 
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";

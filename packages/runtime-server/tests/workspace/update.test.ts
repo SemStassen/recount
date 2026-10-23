@@ -1,76 +1,75 @@
-import { expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 
-import { WorkspaceRepositoryPgLayer } from "../../src/capabilities/workspace/workspace-repository.pg.ts";
-import {
-  makeUserFixture,
-  makeWorkspaceFixture,
-  makeWorkspaceMemberFixture,
-} from "../fixtures/workspace.ts";
+import { makeUserFixture } from "../fixtures/user.ts";
+import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
 import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
-for (const role of ["owner", "admin", "member"] as const) {
-  it.effect(`renaming as ${role} preserves Workspace scope`, () => {
-    const workspace = makeWorkspaceFixture({ name: "Original" });
-    const otherWorkspace = makeWorkspaceFixture({ name: "Other" });
+describe("renaming a Workspace", () => {
+  it.effect.each(["owner", "admin", "member"] as const)(
+    "as %s preserves Workspace scope",
+    (role) => {
+      const workspace = makeWorkspaceFixture({ name: "Original" });
+      const otherWorkspace = makeWorkspaceFixture({ name: "Other" });
 
-    const member = makeWorkspaceMemberFixture({
-      workspace,
-      user: makeUserFixture(),
-      role,
-    });
-
-    const harness = makeRuntimeTestHarness({
-      database: pgliteDatabaseLayer,
-      workspaces: [
-        { workspace, members: [member] },
-        { workspace: otherWorkspace },
-      ],
-      services: WorkspaceOperations.layer.pipe(
-        Layer.provide(WorkspaceRepositoryPgLayer)
-      ),
-    });
-
-    const rename = Effect.gen(function* () {
-      const workspaceOperations = yield* WorkspaceOperations;
-
-      return yield* workspaceOperations.update(
-        WorkspacePatch.make({ name: "Renamed" })
-      );
-    });
-
-    return Effect.gen(function* () {
-      const database = yield* Database;
-
-      expect(yield* rename.pipe(harness.as(member))).toStrictEqual({
-        ...workspace,
-        name: "Renamed",
+      const member = makeWorkspaceMemberFixture({
+        workspace,
+        user: makeUserFixture(),
+        role,
       });
 
-      // An omitted name preserves the existing value.
-      expect(
-        yield* Effect.gen(function* () {
-          const workspaceOperations = yield* WorkspaceOperations;
-
-          return yield* workspaceOperations.update(WorkspacePatch.make({}));
-        }).pipe(harness.as(member))
-      ).toStrictEqual({ ...workspace, name: "Renamed" });
-
-      const stored = yield* database.drizzle
-        .select()
-        .from(workspacesTable)
-        .execute();
-
-      expect(stored.find((row) => row.id === workspace.id)).toMatchObject({
-        ...workspace,
-        name: "Renamed",
+      const harness = makeRuntimeTestHarness({
+        given: [workspace, otherWorkspace, member.user, member],
       });
-      expect(stored.find((row) => row.id === otherWorkspace.id)).toMatchObject(
-        otherWorkspace
-      );
-    }).pipe(Effect.provide(harness.layer));
-  });
-}
+
+      const renamed = {
+        id: workspace.id,
+        name: "Renamed",
+        slug: workspace.slug,
+      };
+
+      const rename = Effect.gen(function* () {
+        const workspaceOperations = yield* WorkspaceOperations;
+
+        return yield* workspaceOperations.update(
+          WorkspacePatch.make({ name: "Renamed" })
+        );
+      });
+
+      return Effect.gen(function* () {
+        const database = yield* Database;
+
+        expect(yield* rename.pipe(harness.asMember(member))).toStrictEqual(
+          renamed
+        );
+
+        // An omitted name preserves the existing value.
+        expect(
+          yield* Effect.gen(function* () {
+            const workspaceOperations = yield* WorkspaceOperations;
+
+            return yield* workspaceOperations.update(WorkspacePatch.make({}));
+          }).pipe(harness.asMember(member))
+        ).toStrictEqual(renamed);
+
+        const stored = yield* database.drizzle
+          .select()
+          .from(workspacesTable)
+          .execute();
+
+        expect(stored.find((row) => row.id === workspace.id)).toMatchObject(
+          renamed
+        );
+        expect(
+          stored.find((row) => row.id === otherWorkspace.id)
+        ).toMatchObject({
+          name: "Other",
+          slug: otherWorkspace.slug,
+        });
+      }).pipe(Effect.provide(harness.layer));
+    }
+  );
+});

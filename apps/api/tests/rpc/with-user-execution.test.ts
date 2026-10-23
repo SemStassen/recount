@@ -6,12 +6,17 @@ import {
 } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { Workspace } from "@recount/domain/workspace";
-import { generateUUID, SessionId, Slug, UserActor } from "@recount/kernel";
+import {
+  generateUUID,
+  SessionId,
+  Slug,
+  UserActor,
+  WorkspaceId,
+} from "@recount/kernel";
 import {
   makeUserActorFixture,
   makeUserFixture,
-  makeWorkspaceFixture,
-} from "@recount/runtime-server/tests/fixtures/workspace";
+} from "@recount/runtime-server/tests/fixtures/user";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
@@ -34,12 +39,14 @@ describe(withUserExecution, () => {
     const secondSessionId = SessionId.make(generateUUID());
 
     const firstWorkspace = Workspace.make({
-      ...makeWorkspaceFixture(),
+      id: WorkspaceId.make(generateUUID()),
+      name: "First workspace",
       slug: Slug.make("first-workspace"),
     });
 
     const secondWorkspace = Workspace.make({
-      ...makeWorkspaceFixture(),
+      id: WorkspaceId.make(generateUUID()),
+      name: "Second workspace",
       slug: Slug.make("second-workspace"),
     });
 
@@ -48,7 +55,16 @@ describe(withUserExecution, () => {
         const database = yield* Database;
         yield* database.drizzle
           .insert(usersTable)
-          .values([firstUser, secondUser])
+          .values(
+            [firstUser, secondUser].map(
+              ({ id, fullName, email, emailVerified }) => ({
+                id,
+                fullName,
+                email,
+                emailVerified,
+              })
+            )
+          )
           .execute();
         yield* database.drizzle
           .insert(sessionsTable)

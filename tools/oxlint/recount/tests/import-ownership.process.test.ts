@@ -44,6 +44,7 @@ describe("import ownership", () => {
       "packages/runtime-server/tests/project.test.ts",
       "@recount/db/tests/harness/pglite",
     ],
+    ["packages/domain/src/project/project.test.ts", "@effect/vitest"],
     ["apps/api/src/worker.ts", "../../notifications/deployment.ts"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
@@ -53,6 +54,7 @@ describe("import ownership", () => {
 
   test.each([
     ["packages/domain/src/project/project.ts", "@recount/db"],
+    ["packages/domain/src/project/project.test.ts", "@recount/db"],
     ["packages/domain/src/project/project.ts", "@recount/api"],
     ["packages/domain/src/project/project.ts", "../../../db/src/database.ts"],
     ["packages/domain/src/project/project.ts", "react"],

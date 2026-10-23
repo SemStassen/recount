@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import type { Database } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import {
   AuthorizationError,
@@ -8,35 +7,17 @@ import {
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Option } from "effect";
 
-import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
-import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
-import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import {
-  makeWorkspaceFixture,
-  makeUserFixture,
-  makeWorkspaceMemberFixture,
-} from "../fixtures/workspace.ts";
+import { makeUserFixture } from "../fixtures/user.ts";
+import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
 import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
 ) {}
-
-const services = Layer.merge(
-  TimeTrackingOperations.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        ActivityLookupRepositoryPgLayer,
-        ProjectLookupRepositoryPgLayer,
-        TimeEntryRepositoryPgLayer
-      )
-    )
-  ),
-  TimeTrackingQueries.layer
-);
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
 
@@ -59,13 +40,11 @@ describe("time-tracking ownership in one Workspace", () => {
       });
 
       const harness = makeRuntimeTestHarness({
-        database: pgliteDatabaseLayer,
-        workspaces: [{ workspace, members: [alice, bob] }],
-        services,
+        given: [workspace, alice.user, bob.user, alice, bob],
       });
 
-      const asAlice = harness.as(alice);
-      const asBob = harness.as(bob);
+      const asAlice = harness.asMember(alice);
+      const asBob = harness.asMember(bob);
 
       const read = Effect.gen(function* () {
         const timeTrackingQueries = yield* TimeTrackingQueries;
@@ -155,12 +134,10 @@ describe("time-tracking ownership in one Workspace", () => {
       });
 
       const harness = makeRuntimeTestHarness({
-        database: pgliteDatabaseLayer,
-        workspaces: [{ workspace, members: [alice, bob, admin] }],
-        services,
+        given: [workspace, alice.user, bob.user, admin.user, alice, bob, admin],
       });
 
-      const asAlice = harness.as(alice);
+      const asAlice = harness.asMember(alice);
 
       return Effect.gen(function* () {
         const timer = yield* TimeTrackingOperations.pipe(
@@ -192,7 +169,7 @@ describe("time-tracking ownership in one Workspace", () => {
                 .deleteTimeEntry(timer.id)
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
-          }).pipe(harness.as(member));
+          }).pipe(harness.asMember(member));
         }
 
         const completed = yield* TimeTrackingOperations.pipe(
@@ -220,7 +197,7 @@ describe("time-tracking ownership in one Workspace", () => {
                 .deleteTimeEntry(completed.id)
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
-          }).pipe(harness.as(member));
+          }).pipe(harness.asMember(member));
         }
 
         yield* Effect.gen(function* () {

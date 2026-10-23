@@ -1,4 +1,3 @@
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import {
   Client,
   ClientOperations,
@@ -6,17 +5,15 @@ import {
   CreateClientCommand,
 } from "@recount/domain/client";
 import { WorkspaceActor, UserActor } from "@recount/kernel";
-import { Mailer } from "@recount/notifications-shared";
 import { ClientQueries } from "@recount/runtime-server/client";
-import { Encryption } from "@recount/runtime-server/encryption";
 import {
   makeUserActorFixture,
   makeUserFixture,
-  makeWorkspaceFixture,
-  makeWorkspaceMemberFixture,
-} from "@recount/runtime-server/tests/fixtures/workspace";
+} from "@recount/runtime-server/tests/fixtures/user";
+import { makeWorkspaceFixture } from "@recount/runtime-server/tests/fixtures/workspace";
+import { makeWorkspaceMemberFixture } from "@recount/runtime-server/tests/fixtures/workspace-member";
 import { makeRuntimeTestHarness } from "@recount/runtime-server/tests/harness/runtime";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";
@@ -24,27 +21,6 @@ import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.t
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "test/RequestLabel"
 ) {}
-
-const encryptionLayer = Layer.succeed(
-  Encryption,
-  Encryption.of({
-    encrypt: () => Effect.die(new Error("Client requests must not encrypt")),
-    decrypt: () => Effect.die(new Error("Client requests must not decrypt")),
-  })
-);
-
-const deliveryLayer = Layer.succeed(
-  Mailer,
-  Mailer.of({
-    sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
-    sendEmailVerificationOtp: () =>
-      Effect.die(new Error("Unexpected verification OTP")),
-    sendPasswordResetOtp: () =>
-      Effect.die(new Error("Unexpected password reset OTP")),
-    sendWorkspaceInvitation: () =>
-      Effect.die(new Error("Unexpected workspace invitation")),
-  })
-);
 
 const createClient = withWorkspaceExecution(
   Effect.fn("test.createClient")(function* (name: string) {
@@ -85,12 +61,7 @@ describe(withWorkspaceExecution, () => {
     });
 
     const harness = makeRuntimeTestHarness({
-      database: pgliteDatabaseLayer,
-      workspaces: [
-        { workspace: firstWorkspace, members: [firstMember] },
-        { workspace: secondWorkspace, members: [secondMember] },
-      ],
-      services: Layer.empty,
+      given: [firstWorkspace, secondWorkspace, user, firstMember, secondMember],
     });
 
     await Effect.runPromise(
@@ -143,9 +114,7 @@ describe(withWorkspaceExecution, () => {
         expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
       }).pipe(
         Effect.provideService(UserActor, makeUserActorFixture(user)),
-        Effect.provide(
-          Layer.mergeAll(harness.layer, encryptionLayer, deliveryLayer)
-        )
+        Effect.provide(harness.layer)
       )
     );
   });

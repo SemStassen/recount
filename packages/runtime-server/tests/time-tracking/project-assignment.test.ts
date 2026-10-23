@@ -1,28 +1,31 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database, projectsTable, timeEntriesTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import { Database, timeEntriesTable } from "@recount/db";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import { generateUUID, ProjectId, TimeEntryId } from "@recount/kernel";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect } from "effect";
 
-import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
-import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
-import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
-import {
-  makeUserFixture,
-  makeWorkspaceFixture,
-  makeWorkspaceMemberFixture,
-} from "../fixtures/workspace.ts";
+import { makeProjectFixture } from "../fixtures/project.ts";
+import { makeUserFixture } from "../fixtures/user.ts";
+import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
 import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
 const otherWorkspace = makeWorkspaceFixture();
 
-const localProjectId = ProjectId.make(generateUUID());
+const member = makeWorkspaceMemberFixture({
+  workspace,
+  user: makeUserFixture(),
+});
 
-const foreignProjectId = ProjectId.make(generateUUID());
+const local = makeProjectFixture({ workspace, name: "Local" });
+
+const foreign = makeProjectFixture({
+  workspace: otherWorkspace,
+  name: "Foreign",
+});
 
 const missingProjectId = ProjectId.make(generateUUID());
 
@@ -30,44 +33,8 @@ const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
 
 const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
 
-const member = makeWorkspaceMemberFixture({
-  workspace,
-  user: makeUserFixture(),
-});
-
 const harness = makeRuntimeTestHarness({
-  database: pgliteDatabaseLayer,
-  workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
-  services: TimeTrackingOperations.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        ActivityLookupRepositoryPgLayer,
-        ProjectLookupRepositoryPgLayer,
-        TimeEntryRepositoryPgLayer
-      )
-    )
-  ),
-});
-
-const setup = Effect.gen(function* () {
-  const database = yield* Database;
-  yield* database.drizzle
-    .insert(projectsTable)
-    .values([
-      {
-        id: localProjectId,
-        workspaceId: workspace.id,
-        name: "Local",
-      },
-      {
-        id: foreignProjectId,
-        workspaceId: otherWorkspace.id,
-        name: "Foreign",
-      },
-    ])
-    .execute();
-
-  return { database, timeTrackingOperations: yield* TimeTrackingOperations };
+  given: [workspace, otherWorkspace, member.user, member, local, foreign],
 });
 
 describe("time-tracking project assignment", () => {
@@ -75,9 +42,10 @@ describe("time-tracking project assignment", () => {
     "rejects missing and foreign projects before starting a timer",
     () =>
       Effect.gen(function* () {
-        const { database, timeTrackingOperations } = yield* setup;
+        const database = yield* Database;
+        const timeTrackingOperations = yield* TimeTrackingOperations;
 
-        for (const projectId of [missingProjectId, foreignProjectId]) {
+        for (const projectId of [missingProjectId, foreign.id]) {
           const error = yield* timeTrackingOperations
             .startTimer({
               id: TimeEntryId.make(generateUUID()),
@@ -96,22 +64,23 @@ describe("time-tracking project assignment", () => {
 
         const timer = yield* timeTrackingOperations.startTimer({
           id: TimeEntryId.make(generateUUID()),
-          projectId: localProjectId,
+          projectId: local.id,
           activityId: null,
           startedAt,
         });
 
-        expect(timer.projectId).toBe(localProjectId);
-      }).pipe(harness.as(member), Effect.provide(harness.layer))
+        expect(timer.projectId).toBe(local.id);
+      }).pipe(harness.asMember(member), Effect.provide(harness.layer))
   );
 
   it.effect(
     "validates projects when creating completed entries and allows no project",
     () =>
       Effect.gen(function* () {
-        const { database, timeTrackingOperations } = yield* setup;
+        const database = yield* Database;
+        const timeTrackingOperations = yield* TimeTrackingOperations;
 
-        for (const projectId of [missingProjectId, foreignProjectId]) {
+        for (const projectId of [missingProjectId, foreign.id]) {
           const error = yield* timeTrackingOperations
             .createCompletedTimeEntry({
               id: TimeEntryId.make(generateUUID()),
@@ -129,7 +98,7 @@ describe("time-tracking project assignment", () => {
           yield* database.drizzle.select().from(timeEntriesTable).execute()
         ).toHaveLength(0);
 
-        for (const projectId of [localProjectId, null]) {
+        for (const projectId of [local.id, null]) {
           const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
             id: TimeEntryId.make(generateUUID()),
             projectId,
@@ -140,14 +109,15 @@ describe("time-tracking project assignment", () => {
 
           expect(entry.projectId).toBe(projectId);
         }
-      }).pipe(harness.as(member), Effect.provide(harness.layer))
+      }).pipe(harness.asMember(member), Effect.provide(harness.layer))
   );
 
   it.effect(
     "validates reassignment, preserves failed updates, and permits unlinking",
     () =>
       Effect.gen(function* () {
-        const { database, timeTrackingOperations } = yield* setup;
+        const database = yield* Database;
+        const timeTrackingOperations = yield* TimeTrackingOperations;
 
         const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
           id: TimeEntryId.make(generateUUID()),
@@ -157,7 +127,7 @@ describe("time-tracking project assignment", () => {
           stoppedAt,
         });
 
-        for (const projectId of [missingProjectId, foreignProjectId]) {
+        for (const projectId of [missingProjectId, foreign.id]) {
           const error = yield* timeTrackingOperations
             .updateCompletedTimeEntry(entry.id, { projectId })
             .pipe(Effect.flip);
@@ -175,11 +145,11 @@ describe("time-tracking project assignment", () => {
         const assigned = yield* timeTrackingOperations.updateCompletedTimeEntry(
           entry.id,
           {
-            projectId: localProjectId,
+            projectId: local.id,
           }
         );
 
-        expect(assigned.projectId).toBe(localProjectId);
+        expect(assigned.projectId).toBe(local.id);
         expect(
           yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {})
         ).toStrictEqual(assigned);
@@ -188,6 +158,6 @@ describe("time-tracking project assignment", () => {
             projectId: null,
           })).projectId
         ).toBeNull();
-      }).pipe(harness.as(member), Effect.provide(harness.layer))
+      }).pipe(harness.asMember(member), Effect.provide(harness.layer))
   );
 });

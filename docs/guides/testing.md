@@ -17,42 +17,49 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` implementation on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)), listed in each using package's `vite.config.ts`, migrates once per run and hands workers the files of that migrated data directory. Each acquisition copies them into an in-memory filesystem of its own, so no test migrates, unpacks an archive, or shares a database with another, and the scope closes it.
-- [`makeUserFixture`, `makeWorkspaceFixture`, and `makeWorkspaceMemberFixture`](../../packages/runtime-server/tests/fixtures/workspace.ts), exported through `@recount/runtime-server/tests/fixtures/workspace`, construct separate entities without writes. A Workspace contains no implicit User or membership. The membership constructor takes `{ workspace, user, role?, username? }`, defaults to the least-privileged `member` role, and returns the membership, its supplied User, and derived actor. Generated IDs avoid collisions.
-- [`makeRuntimeTestHarness`](../../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, accepts an explicit database Layer, Workspace groups with membership arrays, and still-unbound capability services. Its `layer` acquires infrastructure and seeds identities without selecting authority; `as(workspaceMember)` rebuilds actor-bound services per execution against that infrastructure. Each shared User is inserted once; inconsistent User definitions and wrongly grouped memberships fail setup. A Workspace may have no memberships, and the Workspace collection may be empty.
+- [Fixtures](../../packages/runtime-server/tests/fixtures) construct entities without writes: `makeUserFixture` (`user.ts`), `makeWorkspaceFixture` (`workspace.ts`) and `makeWorkspaceMemberFixture` (`workspace-member.ts`), plus one file each for Clients, Projects and Activities. A Workspace contains no implicit User or membership. The membership constructor takes `{ workspace, user, role?, username? }`, defaults to the least-privileged `member` role, and returns the membership, its supplied User, and derived actor. Client, Project and Activity fixtures take the Workspace they belong to (a Project optionally takes its Client) and build the value through the domain constructor. Every fixture carries a `_tag` naming its kind, and generated IDs avoid collisions. Add a fixture only when tests need to start from that entity.
+- [`makeRuntimeTestHarness`](../../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, takes `given`: one flat list of the fixtures that exist before the test acts, Users included. Its `layer` acquires fresh PGlite storage and inserts `given` in dependency order whatever order it is listed in; a fixture whose parent is missing from `given` fails setup on its foreign key. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own.
+- `harness.asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to that member's `WorkspaceActor` and `UserActor`. `harness.asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
 
-Construct people explicitly, then group their memberships under the Workspace. The same User can participate in several Workspaces through separate membership fixtures:
+Declare the world, then act as one person and assert:
 
 ```ts
 const workspace = makeWorkspaceFixture();
+const otherWorkspace = makeWorkspaceFixture();
 const alice = makeWorkspaceMemberFixture({
   workspace,
   user: makeUserFixture({ fullName: "Alice" }),
 });
-const bob = makeWorkspaceMemberFixture({
-  workspace,
-  user: makeUserFixture({ fullName: "Bob" }),
-});
+const foreign = makeActivityFixture({ workspace: otherWorkspace });
 
 const harness = makeRuntimeTestHarness({
-  database: pgliteDatabaseLayer,
-  workspaces: [{ workspace, members: [alice, bob] }],
-  services: Layer.merge(ActivityOperations.layer, ActivityQueries.layer).pipe(
-    Layer.provide(ActivityRepositoryPgLayer)
-  ),
+  given: [workspace, otherWorkspace, alice.user, alice, foreign],
 });
 
-it.effect("activity behavior", () =>
-  scenario.pipe(harness.as(alice), Effect.provide(harness.layer))
+it.effect("a member cannot archive another Workspace's Activity", () =>
+  Effect.gen(function* () {
+    const activityOperations = yield* ActivityOperations;
+
+    const error = yield* activityOperations
+      .archive(foreign.id)
+      .pipe(Effect.flip);
+
+    expect(error).toStrictEqual(
+      new ActivityNotFoundError({ activityId: foreign.id })
+    );
+  }).pipe(harness.asMember(alice), Effect.provide(harness.layer))
 );
 ```
 
-This shares the **definition**, not a live database between tests. Capability-specific repositories, queries, and operations remain visible rather than hiding all capabilities and provider configuration in one app-wide test layer. Request-composition tests can use the real `WorkspaceExecutionLayer` via the existing backend wrapper and explicitly provide each request's actor; see [the backend example](../../apps/api/tests/rpc/with-workspace-execution.test.ts).
+`given` is the starting state, not behaviour under test, so the harness writes rows directly instead of calling operations: a test of `archive` should not also depend on `create`, and some starting states (another Workspace's rows, an archived Client) are not reachable through one actor's operations. The action and its assertions stay in the test.
 
-`harness.as(workspaceMember)` is an Effect transformer. It provides the same actor to service construction and the request body, preserves extra requirements, and reuses the caller's database/transaction services. It neither seeds identities nor creates another database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
+Tests run the production capability graph so they exercise the wiring that ships. A test about a substituted dependency assembles that one graph itself and provides it explicitly, as the invitation rollback test does with a failing repository. To expect, observe or fail mail, provide a `Mailer` between `harness.asMember(...)` and `Effect.provide(harness.layer)`, as the invitation tests do; the same goes for `Encryption`. Request-composition tests use only `harness.layer` with the real backend wrapper, which binds each request's actor itself; see [the backend example](../../apps/api/tests/rpc/with-workspace-execution.test.ts).
+
+`harness.asMember(member)` is an Effect transformer. It rebuilds actor-bound services per execution, preserves extra requirements, and reuses the caller's database/transaction services. It neither seeds identities nor creates another database, which is why `Effect.provide(harness.layer)` stays a separate step: several people can act against one acquired database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
 
 ```ts
-const asAlice = harness.as(alice);
-const asBob = harness.as(bob);
+const asAlice = harness.asMember(alice);
+const asBob = harness.asMember(bob);
 
 yield * read.pipe(asAlice);
 yield * read.pipe(asBob);
@@ -101,7 +108,7 @@ it.effect("capture starts only when the user enables it", () =>
 - Use `it.effect` for controlled Effect time and test services; use `it.live` deliberately when real scheduling is the subject. Native `Date`, Vitest timers, and Effect's clock are not interchangeable.
 - Effect 4's `it.effect` scopes each test. **`layer(...)` / `it.layer(...)` share acquired services across their block** despite the separate inner test scopes. Do not move stateful tests to those blocks without an explicit reset/isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers, or child processes before removing their files. Avoid arbitrary sleeps as readiness signals.
-- Pure schemas, synchronous atoms, and value utilities do not need test Layers. Preserve registry disposal and mock restoration where those resources are used.
+- Pure schemas, domain entity functions, synchronous atoms, and value utilities do not need test Layers. Test a domain rule beside its file in `packages/domain` (for example [`completed-time-entry.test.ts`](../../packages/domain/src/time-tracking/time-entry/completed-time-entry.test.ts)). Preserve registry disposal and mock restoration where those resources are used.
 
 ## Verification
 
