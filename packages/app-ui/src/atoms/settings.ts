@@ -17,12 +17,10 @@ const withFallback =
     );
 
 const Settings = Schema.Struct({
-  /** How Recount looks; "system" follows the operating system. */
   theme: ThemePreference.pipe(withFallback("system")),
   sidebarOpen: Schema.Boolean.pipe(withFallback(true)),
 });
 
-/** Settings that belong to this device rather than to the signed-in person. */
 export const settingsAtom = Atom.kvs({
   runtime: localStorageAtomRuntime,
   key: "recount.settings",

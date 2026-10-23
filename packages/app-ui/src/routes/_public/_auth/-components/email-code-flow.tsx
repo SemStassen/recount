@@ -254,7 +254,6 @@ const checkVerificationOtpSchema = Schema.Struct({
   otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
 });
 
-/** Better Auth's email code errors a person can act on; the rest get the shared copy. */
 const codeFailureMessages: ReadonlyMap<string, string> = new Map([
   ["INVALID_OTP", "That code isn't right. Check the email and try again."],
   ["OTP_EXPIRED", "That code has expired. Go back to request a new one."],
