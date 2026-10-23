@@ -383,12 +383,20 @@ describe("chronological day view", () => {
 
   it("uses a Monday-to-Sunday calendar week across the transition", () => {
     const calendarDay = day("2026-10-25T12:00:00Z");
-    const days = getCalendarDays(calendarDay, "week");
+    const days = getCalendarDays(calendarDay, "week", 1);
     expect(days.map((date) => DateTime.toParts(date).day)).toStrictEqual([
       19, 20, 21, 22, 23, 24, 25,
     ]);
     expect(days.every((date) => DateTime.toParts(date).hour === 0)).toBe(true);
-    expect(getCalendarDays(calendarDay, "day")).toHaveLength(1);
+    expect(getCalendarDays(calendarDay, "day", 1)).toHaveLength(1);
+  });
+
+  it("starts the week on the Workspace's chosen weekday", () => {
+    const calendarDay = day("2026-10-25T12:00:00Z");
+    const days = getCalendarDays(calendarDay, "week", 0);
+    expect(days.map((date) => DateTime.toParts(date).day)).toStrictEqual([
+      25, 26, 27, 28, 29, 30, 31,
+    ]);
   });
 });
 

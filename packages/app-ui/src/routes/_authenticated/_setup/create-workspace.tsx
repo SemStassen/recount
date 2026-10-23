@@ -35,6 +35,7 @@ const createWorkspaceSchema = Schema.Struct({
 
 function RouteComponent() {
   const { auth } = Route.useRouteContext();
+  const navigate = Route.useNavigate();
   const toastManager = useToastManager();
 
   const createWorkspace = useAtomSet(createWorkspaceMutation, {
@@ -61,7 +62,7 @@ function RouteComponent() {
 
       Exit.match(exit, {
         onSuccess: (workspace) => {
-          Route.redirect({
+          void navigate({
             to: "/$workspaceSlug",
             params: {
               workspaceSlug: workspace.slug,
@@ -73,8 +74,8 @@ function RouteComponent() {
             type: "error",
             title: "Couldn't create workspace",
             description: failureMessage(cause, {
-              "rpc/v1/WorkspaceSlugReservedError":
-                "That slug is reserved. Choose a different one.",
+              "rpc/v1/WorkspaceSlugTakenError":
+                "That slug is already in use. Choose a different one.",
             }),
           });
         },
@@ -152,9 +153,9 @@ function RouteComponent() {
               </FormField>
             )}
           />
-          <Button size="xl" type="submit">
-            Create workspace
-          </Button>
+          <form.AppForm>
+            <form.SubmitButton size="xl">Create workspace</form.SubmitButton>
+          </form.AppForm>
         </form>
       </div>
     </div>

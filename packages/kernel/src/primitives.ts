@@ -37,3 +37,8 @@ export type HexColor = typeof HexColor.Type;
 export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceRole = typeof WorkspaceRole.Type;
+
+/** The weekday a week starts on, numbered as Effect's DateTime does: 0 is Sunday, 1 is Monday. */
+export const WeekStartsOn = Schema.Literals([0, 1, 2, 3, 4, 5, 6]);
+
+export type WeekStartsOn = typeof WeekStartsOn.Type;

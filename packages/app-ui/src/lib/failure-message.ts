@@ -1,6 +1,8 @@
 import { Cause, Option, Predicate } from "effect";
 import { RpcClientError } from "effect/rpc";
 
+import { BetterAuthClientError } from "#runtime/better-auth-client-error.ts";
+
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
@@ -23,6 +25,7 @@ const sharedMessages = {
   signedOut: "Your session has ended. Sign in again to continue.",
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
+  rateLimited: "Too many attempts. Wait a minute and try again.",
   unexpected: "Something went wrong. Try again.",
 };
 
@@ -51,6 +54,10 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
       : sharedMessages.unavailable;
   }
 
+  if (Option.isSome(error) && error.value instanceof BetterAuthClientError) {
+    return authFailureMessage(error.value);
+  }
+
   const tag = failureTag(cause);
 
   return (
@@ -73,6 +80,22 @@ const failureTag = (cause: Cause.Cause<unknown>) => {
     Predicate.isString(error.value._tag)
     ? error.value._tag
     : undefined;
+};
+
+const authFailureMessage = ({ status }: BetterAuthClientError) => {
+  if (status === undefined) {
+    return sharedMessages.offline;
+  }
+
+  if (status === 401) {
+    return sharedMessages.signedOut;
+  }
+
+  if (status === 429) {
+    return sharedMessages.rateLimited;
+  }
+
+  return status >= 500 ? sharedMessages.unavailable : sharedMessages.unexpected;
 };
 
 const isTransportFailure = (error: RpcClientError.RpcClientError) =>

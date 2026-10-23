@@ -238,9 +238,11 @@ function RouteComponent() {
               />
             )}
           />
-          <Button type="submit" variant="primary">
-            Update activity
-          </Button>
+          <form.AppForm>
+            <form.SubmitButton variant="primary">
+              Update activity
+            </form.SubmitButton>
+          </form.AppForm>
         </Form>
       </AppPageContent>
     </AppPage>

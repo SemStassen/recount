@@ -1,14 +1,8 @@
 import type { BetterFetchResponse } from "better-auth/react";
-import { Effect, Context, Schema, Layer } from "effect";
+import { Effect, Context, Layer, Predicate } from "effect";
 
 import { authClient } from "./auth-client.ts";
-
-export class BetterAuthClientError extends Schema.TaggedError<BetterAuthClientError>()(
-  "BetterAuthClientError",
-  {
-    cause: Schema.Unknown,
-  }
-) {}
+import { BetterAuthClientError } from "./better-auth-client-error.ts";
 
 export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
   "@recount/BetterAuthClient",
@@ -25,8 +19,16 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
             });
 
             if (response.error !== null) {
+              const { error } = response;
+
               return yield* new BetterAuthClientError({
-                cause: response.error,
+                code:
+                  Predicate.hasProperty(error, "code") &&
+                  Predicate.isString(error.code)
+                    ? error.code
+                    : undefined,
+                status: error.status,
+                cause: error,
               });
             }
 

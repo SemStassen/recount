@@ -1,14 +1,17 @@
 import "./index.css";
-import { RegistryContext } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { Spinner } from "@recount/ui/spinner";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
+import { darkTheme, $color } from "@recount/ui/tokens.stylex";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
+import { useLayoutEffect } from "react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
+import { isDarkThemeAtom } from "./atoms/theme.ts";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";
 import { RoutePending } from "./components/route-fallback/route-pending.tsx";
@@ -39,42 +42,68 @@ declare module "@tanstack/react-router" {
 export function App({ host }: { readonly host: AppHost }) {
   const auth = authClient.useSession();
 
-  if (auth.isPending) {
-    return (
-      <div aria-busy="true" {...stylex.props(styles.loading)}>
-        <Spinner />
-        <span {...stylex.props(a11yStyles.visuallyHidden)}>
-          Loading Recount
-        </span>
-      </div>
-    );
-  }
-
   return (
     <AppHostProvider host={host}>
       <RegistryContext.Provider value={appAtomRegistry}>
-        <MotionConfig reducedMotion="user">
-          <TooltipProvider delay={800}>
-            <ToastProvider>
-              <RouterProvider
-                router={router}
-                context={{
-                  auth: {
-                    data: auth.data,
-                    error: auth.error,
-                  },
-                }}
-              />
-              <Toaster />
-            </ToastProvider>
-          </TooltipProvider>
-        </MotionConfig>
+        <DocumentTheme />
+        {auth.isPending ? (
+          <div aria-busy="true" {...stylex.props(styles.loading)}>
+            <Spinner />
+            <span {...stylex.props(a11yStyles.visuallyHidden)}>
+              Loading Recount
+            </span>
+          </div>
+        ) : (
+          <MotionConfig reducedMotion="user">
+            <TooltipProvider delay={800}>
+              <ToastProvider>
+                <RouterProvider
+                  router={router}
+                  context={{
+                    auth: {
+                      data: auth.data,
+                      error: auth.error,
+                    },
+                  }}
+                />
+                <Toaster />
+              </ToastProvider>
+            </TooltipProvider>
+          </MotionConfig>
+        )}
       </RegistryContext.Provider>
     </AppHostProvider>
   );
 }
 
+/**
+ * Themes the document element, not a wrapper, so portalled popups, dialogs, and toasts
+ * share the theme, and native controls and scrollbars follow it through color-scheme.
+ */
+function DocumentTheme() {
+  const isDark = useAtomValue(isDarkThemeAtom);
+
+  useLayoutEffect(() => {
+    const { className = "" } = stylex.props(
+      styles.document,
+      isDark && [darkTheme, styles.darkDocument]
+    );
+
+    document.documentElement.className = className;
+  }, [isDark]);
+
+  return null;
+}
+
 const styles = stylex.create({
+  document: {
+    backgroundColor: $color.background,
+    color: $color.foreground,
+    colorScheme: "light",
+  },
+  darkDocument: {
+    colorScheme: "dark",
+  },
   loading: {
     alignItems: "center",
     display: "flex",
