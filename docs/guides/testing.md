@@ -17,7 +17,7 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` implementation on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)), listed in each using package's `vite.config.ts`, migrates once per run and hands workers the files of that migrated data directory. Each acquisition copies them into an in-memory filesystem of its own, so no test migrates, unpacks an archive, or shares a database with another, and the scope closes it.
-- [Seeds](../../packages/runtime-server/tests/seed) store the data a test starts from. Each is an Effect over `Database` that builds a domain value through its constructor, writes it (through the repository's row schema where one exists), and returns it: `seedUser`, `seedWorkspace`, `seedWorkspaceMember`, `seedClient`, `seedProject`, `seedActivity`. A Workspace-scoped seed takes the Workspace, so a parent is a type requirement rather than an ordering rule. `seedWorkspaceMember({ workspace, user?, role? })` stores a new User unless one is passed, defaults to the least-privileged `member` role, and returns the `user`, `member` and the `actor` they act with. Add a seed only when tests need to start from that entity; nothing else changes.
+- [Seeds](../../packages/runtime-server/tests/seed) store the data a test starts from. Each is an Effect over `Database` that builds a domain value through its constructor, writes it (through the repository's row schema where one exists), and returns it: `seedUser`, `seedWorkspace`, `seedWorkspaceMember`, `seedClient`, `seedProject`, `seedActivity`, `seedCompletedTimeEntry`. A Workspace-scoped seed takes the Workspace (a Time Entry takes its seeded member, and so its member's Workspace), so a parent is a type requirement rather than an ordering rule. Every insert lists its columns and `satisfies` the domain or row type plus `workspaceId`, so a missing, misnamed or mistyped field fails the typecheck instead of being dropped. `seedWorkspaceMember({ workspace, user?, role? })` stores a new User unless one is passed, defaults to the least-privileged `member` role, and returns the `user`, `member` and the `actor` they act with. Add a seed only when tests need to start from that entity; nothing else changes.
 - [`RuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own before providing the layer.
 - `asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to a seeded member's `WorkspaceActor` and `UserActor`. `asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
 
@@ -32,13 +32,13 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
       workspace: yield* seedWorkspace(),
     });
 
-    const error = yield* ActivityOperations.pipe(
-      Effect.flatMap((activityOperations) =>
-        activityOperations.archive(otherWorkspaceActivity.id)
-      ),
-      asMember(actingMember),
-      Effect.flip
+    const activityOperations = yield* ActivityOperations.pipe(
+      asMember(actingMember)
     );
+
+    const error = yield* activityOperations
+      .archive(otherWorkspaceActivity.id)
+      .pipe(Effect.flip);
 
     expect(error).toStrictEqual(
       new ActivityNotFoundError({ activityId: otherWorkspaceActivity.id })
@@ -49,7 +49,7 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
 
 Several tests sharing a world share a `setup` Effect that seeds it and returns what they refer to; each test runs it inside its own fresh storage. Name seeded values for their role in the test, not with sample names: `workspaceClient` and `otherWorkspaceArchivedClient`, `projectWithClient`, `timerOwner` and `adminMember`, so a reader knows what each is without scrolling to the setup.
 
-Seeds are starting state, not behaviour under test, so they write rows directly instead of calling operations: a test of `archive` should not also depend on `create`, and some starting states (another Workspace's rows, an archived Client) are not reachable through one actor's operations. Seeds run with no actor; only the action runs `asMember(...)`.
+Seeds are starting state, not behaviour under test, so they write rows directly instead of calling operations: a test of `archive` should not also depend on `create`, and some starting states (another Workspace's rows, an archived Client) are not reachable through one actor's operations. Seeds run with no actor. A test acting as one person binds the services it uses with `yield* ClientOperations.pipe(asMember(ownerMember))`: operations capture their actor when built, and calling them needs nothing else, so the test body stays flat. A test switching between people wraps each effect instead (`read.pipe(asMember(memberWithEntry))`).
 
 Tests run the production capability graph so they exercise the wiring that ships. A test about a substituted dependency assembles that one graph itself and provides it explicitly, as the invitation rollback test does with a failing repository. To expect, observe or fail mail, provide a `Mailer` before `Effect.provide(RuntimeTestLayer)`, as the invitation tests do; the same goes for `Encryption`. Request-composition tests use only `RuntimeTestLayer` with the real backend wrapper, which binds each request's actor itself; see [the backend example](../../apps/api/tests/rpc/with-workspace-execution.test.ts).
 

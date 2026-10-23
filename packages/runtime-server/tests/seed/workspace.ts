@@ -20,7 +20,14 @@ export const seedWorkspace = Effect.fn("seedWorkspace")(function* ({
     slug: Slug.make(slug ?? `test-${id}`),
   });
 
-  yield* database.drizzle.insert(workspacesTable).values(workspace).execute();
+  yield* database.drizzle
+    .insert(workspacesTable)
+    .values({
+      id: workspace.id,
+      name: workspace.name,
+      slug: workspace.slug,
+    } satisfies Workspace)
+    .execute();
 
   return workspace;
 });

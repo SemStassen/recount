@@ -37,43 +37,45 @@ describe("activity lifecycle and workspace isolation", () => {
       Effect.gen(function* () {
         const { ownerMember, workspaceActivity } = yield* setup;
 
-        yield* Effect.gen(function* () {
-          const activityOperations = yield* ActivityOperations;
-          const activityQueries = yield* ActivityQueries;
+        const activityOperations = yield* ActivityOperations.pipe(
+          asMember(ownerMember)
+        );
 
-          const archived = yield* activityOperations.archive(
-            workspaceActivity.id
-          );
+        const activityQueries = yield* ActivityQueries.pipe(
+          asMember(ownerMember)
+        );
 
-          expect(archived.archivedAt).not.toBeNull();
+        const archived = yield* activityOperations.archive(
+          workspaceActivity.id
+        );
 
-          yield* TestClock.adjust("1 minute");
+        expect(archived.archivedAt).not.toBeNull();
 
-          const repeated = yield* activityOperations.archive(
-            workspaceActivity.id
-          );
+        yield* TestClock.adjust("1 minute");
 
-          expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
-          expect(
-            (yield* activityQueries.getById(workspaceActivity.id)).archivedAt
-          ).toStrictEqual(archived.archivedAt);
-          expect(
-            (yield* activityQueries.list).map((entry) => entry.id)
-          ).toStrictEqual([workspaceActivity.id]);
+        const repeated = yield* activityOperations.archive(
+          workspaceActivity.id
+        );
 
-          const unarchived = yield* activityOperations.unarchive(
-            workspaceActivity.id
-          );
+        expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
+        expect(
+          (yield* activityQueries.getById(workspaceActivity.id)).archivedAt
+        ).toStrictEqual(archived.archivedAt);
+        expect(
+          (yield* activityQueries.list).map((entry) => entry.id)
+        ).toStrictEqual([workspaceActivity.id]);
 
-          expect(unarchived.archivedAt).toBeNull();
-          expect(
-            (yield* activityQueries.getById(workspaceActivity.id)).archivedAt
-          ).toBeNull();
-          expect(
-            (yield* activityOperations.unarchive(workspaceActivity.id))
-              .archivedAt
-          ).toBeNull();
-        }).pipe(asMember(ownerMember));
+        const unarchived = yield* activityOperations.unarchive(
+          workspaceActivity.id
+        );
+
+        expect(unarchived.archivedAt).toBeNull();
+        expect(
+          (yield* activityQueries.getById(workspaceActivity.id)).archivedAt
+        ).toBeNull();
+        expect(
+          (yield* activityOperations.unarchive(workspaceActivity.id)).archivedAt
+        ).toBeNull();
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
@@ -83,42 +85,43 @@ describe("activity lifecycle and workspace isolation", () => {
       Effect.gen(function* () {
         const { ownerMember, workspaceActivity } = yield* setup;
 
-        yield* Effect.gen(function* () {
-          const activityOperations = yield* ActivityOperations;
-          const activityQueries = yield* ActivityQueries;
+        const activityOperations = yield* ActivityOperations.pipe(
+          asMember(ownerMember)
+        );
 
-          const created = yield* activityOperations.create(
-            Activity.make({
-              id: ActivityId.make(generateUUID()),
-              name: ActivityName.make("Research"),
-            })
-          );
+        const activityQueries = yield* ActivityQueries.pipe(
+          asMember(ownerMember)
+        );
 
-          expect(yield* activityQueries.getById(created.id)).toStrictEqual(
-            created
-          );
+        const created = yield* activityOperations.create(
+          Activity.make({
+            id: ActivityId.make(generateUUID()),
+            name: ActivityName.make("Research"),
+          })
+        );
 
-          const renamed = yield* activityOperations.update(created.id, {
-            name: ActivityName.make("Development"),
-          });
+        expect(yield* activityQueries.getById(created.id)).toStrictEqual(
+          created
+        );
 
-          expect(renamed.name).toBe("Development");
-          expect(yield* activityQueries.getById(created.id)).toStrictEqual(
-            renamed
-          );
-          expect(
-            yield* activityOperations.update(created.id, {})
-          ).toStrictEqual(renamed);
-          yield* activityOperations.delete(created.id);
-          expect(
-            (yield* activityQueries.list).map((entry) => entry.id)
-          ).toStrictEqual([workspaceActivity.id]);
-          expect(
-            yield* activityQueries.getById(created.id).pipe(Effect.flip)
-          ).toStrictEqual(
-            new ActivityNotFoundError({ activityId: created.id })
-          );
-        }).pipe(asMember(ownerMember));
+        const renamed = yield* activityOperations.update(created.id, {
+          name: ActivityName.make("Development"),
+        });
+
+        expect(renamed.name).toBe("Development");
+        expect(yield* activityQueries.getById(created.id)).toStrictEqual(
+          renamed
+        );
+        expect(yield* activityOperations.update(created.id, {})).toStrictEqual(
+          renamed
+        );
+        yield* activityOperations.delete(created.id);
+        expect(
+          (yield* activityQueries.list).map((entry) => entry.id)
+        ).toStrictEqual([workspaceActivity.id]);
+        expect(
+          yield* activityQueries.getById(created.id).pipe(Effect.flip)
+        ).toStrictEqual(new ActivityNotFoundError({ activityId: created.id }));
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
@@ -129,52 +132,57 @@ describe("activity lifecycle and workspace isolation", () => {
         const { ownerMember, workspaceActivity, otherWorkspaceActivity } =
           yield* setup;
 
-        yield* Effect.gen(function* () {
-          const database = yield* Database;
-          const activityOperations = yield* ActivityOperations;
-          const activityQueries = yield* ActivityQueries;
-          const missingId = ActivityId.make(generateUUID());
+        const database = yield* Database;
 
+        const activityOperations = yield* ActivityOperations.pipe(
+          asMember(ownerMember)
+        );
+
+        const activityQueries = yield* ActivityQueries.pipe(
+          asMember(ownerMember)
+        );
+
+        const missingId = ActivityId.make(generateUUID());
+
+        expect(
+          (yield* activityQueries.list).map((entry) => entry.id)
+        ).toStrictEqual([workspaceActivity.id]);
+
+        for (const id of [otherWorkspaceActivity.id, missingId]) {
+          const expected = new ActivityNotFoundError({ activityId: id });
           expect(
-            (yield* activityQueries.list).map((entry) => entry.id)
-          ).toStrictEqual([workspaceActivity.id]);
-
-          for (const id of [otherWorkspaceActivity.id, missingId]) {
-            const expected = new ActivityNotFoundError({ activityId: id });
-            expect(
-              yield* activityQueries.getById(id).pipe(Effect.flip)
-            ).toStrictEqual(expected);
-            expect(
-              yield* activityOperations
-                .update(id, { name: ActivityName.make("Changed") })
-                .pipe(Effect.flip)
-            ).toStrictEqual(expected);
-            expect(
-              yield* activityOperations.archive(id).pipe(Effect.flip)
-            ).toStrictEqual(expected);
-            expect(
-              yield* activityOperations.unarchive(id).pipe(Effect.flip)
-            ).toStrictEqual(expected);
-            expect(
-              yield* activityOperations.delete(id).pipe(Effect.flip)
-            ).toStrictEqual(expected);
-          }
-
-          const rows = yield* database.drizzle
-            .select()
-            .from(activitiesTable)
-            .execute();
-
-          expect(rows.map((row) => row.id).toSorted()).toStrictEqual(
-            [workspaceActivity.id, otherWorkspaceActivity.id].toSorted()
-          );
+            yield* activityQueries.getById(id).pipe(Effect.flip)
+          ).toStrictEqual(expected);
           expect(
-            rows.find((row) => row.id === otherWorkspaceActivity.id)
-          ).toMatchObject({
-            name: "Other workspace activity",
-            archivedAt: null,
-          });
-        }).pipe(asMember(ownerMember));
+            yield* activityOperations
+              .update(id, { name: ActivityName.make("Changed") })
+              .pipe(Effect.flip)
+          ).toStrictEqual(expected);
+          expect(
+            yield* activityOperations.archive(id).pipe(Effect.flip)
+          ).toStrictEqual(expected);
+          expect(
+            yield* activityOperations.unarchive(id).pipe(Effect.flip)
+          ).toStrictEqual(expected);
+          expect(
+            yield* activityOperations.delete(id).pipe(Effect.flip)
+          ).toStrictEqual(expected);
+        }
+
+        const rows = yield* database.drizzle
+          .select()
+          .from(activitiesTable)
+          .execute();
+
+        expect(rows.map((row) => row.id).toSorted()).toStrictEqual(
+          [workspaceActivity.id, otherWorkspaceActivity.id].toSorted()
+        );
+        expect(
+          rows.find((row) => row.id === otherWorkspaceActivity.id)
+        ).toMatchObject({
+          name: "Other workspace activity",
+          archivedAt: null,
+        });
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
 });

@@ -11,6 +11,7 @@ import { Context, DateTime, Effect, Option } from "effect";
 
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { seedCompletedTimeEntry } from "../seed/time-entry.ts";
 import { seedWorkspaceMember } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
@@ -57,18 +58,11 @@ describe("time-tracking ownership in one Workspace", () => {
           Extract<Effect.Services<typeof memberWithoutEntryRead>, Database>
         >().toEqualTypeOf<Database>();
 
-        const entry = yield* TimeTrackingOperations.pipe(
-          Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.createCompletedTimeEntry({
-              id: TimeEntryId.make(generateUUID()),
-              projectId: null,
-              activityId: null,
-              startedAt,
-              stoppedAt,
-            })
-          ),
-          asMemberWithEntry
-        );
+        const entry = yield* seedCompletedTimeEntry({
+          member: memberWithEntry,
+          startedAt,
+          stoppedAt,
+        });
 
         const memberWithEntryRead = read.pipe(asMemberWithEntry);
 

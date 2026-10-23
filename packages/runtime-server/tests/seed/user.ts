@@ -25,7 +25,15 @@ export const seedUser = Effect.fn("seedUser")(function* ({
     emailVerified: true,
   });
 
-  yield* database.drizzle.insert(usersTable).values(user).execute();
+  yield* database.drizzle
+    .insert(usersTable)
+    .values({
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      emailVerified: user.emailVerified,
+    } satisfies User)
+    .execute();
 
   return user;
 });

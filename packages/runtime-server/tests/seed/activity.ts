@@ -2,6 +2,7 @@ import { activitiesTable, Database } from "@recount/db";
 import { Activity, ActivityName } from "@recount/domain/activity";
 import { ActivityRow } from "@recount/domain/activity/ports";
 import type { Workspace } from "@recount/domain/workspace";
+import type { WorkspaceId } from "@recount/kernel";
 import { ActivityId, generateUUID } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
@@ -24,11 +25,19 @@ export const seedActivity = Effect.fn("seedActivity")(function* ({
     archivedAt,
   });
 
+  const row = yield* Schema.encodeEffect(ActivityRow)(activity).pipe(
+    Effect.orDie
+  );
+
   yield* database.drizzle
     .insert(activitiesTable)
     .values({
-      ...(yield* Schema.encodeEffect(ActivityRow)(activity).pipe(Effect.orDie)),
+      id: row.id,
       workspaceId: workspace.id,
+      name: row.name,
+      archivedAt: row.archivedAt,
+    } satisfies typeof ActivityRow.Encoded & {
+      readonly workspaceId: WorkspaceId;
     })
     .execute();
 

@@ -38,41 +38,37 @@ describe("time-tracking project assignment", () => {
         const { member, workspaceProject, otherWorkspaceProject } =
           yield* setup;
 
-        yield* Effect.gen(function* () {
-          const database = yield* Database;
-          const timeTrackingOperations = yield* TimeTrackingOperations;
+        const database = yield* Database;
 
-          for (const projectId of [
-            missingProjectId,
-            otherWorkspaceProject.id,
-          ]) {
-            const error = yield* timeTrackingOperations
-              .startTimer({
-                id: TimeEntryId.make(generateUUID()),
-                projectId,
-                activityId: null,
-                startedAt,
-              })
-              .pipe(Effect.flip);
+        const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
+          asMember(member)
+        );
 
-            expect(error).toStrictEqual(
-              new ProjectNotFoundError({ projectId })
-            );
-          }
+        for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
+          const error = yield* timeTrackingOperations
+            .startTimer({
+              id: TimeEntryId.make(generateUUID()),
+              projectId,
+              activityId: null,
+              startedAt,
+            })
+            .pipe(Effect.flip);
 
-          expect(
-            yield* database.drizzle.select().from(timeEntriesTable).execute()
-          ).toHaveLength(0);
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
+        }
 
-          const timer = yield* timeTrackingOperations.startTimer({
-            id: TimeEntryId.make(generateUUID()),
-            projectId: workspaceProject.id,
-            activityId: null,
-            startedAt,
-          });
+        expect(
+          yield* database.drizzle.select().from(timeEntriesTable).execute()
+        ).toHaveLength(0);
 
-          expect(timer.projectId).toBe(workspaceProject.id);
-        }).pipe(asMember(member));
+        const timer = yield* timeTrackingOperations.startTimer({
+          id: TimeEntryId.make(generateUUID()),
+          projectId: workspaceProject.id,
+          activityId: null,
+          startedAt,
+        });
+
+        expect(timer.projectId).toBe(workspaceProject.id);
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
@@ -83,46 +79,41 @@ describe("time-tracking project assignment", () => {
         const { member, workspaceProject, otherWorkspaceProject } =
           yield* setup;
 
-        yield* Effect.gen(function* () {
-          const database = yield* Database;
-          const timeTrackingOperations = yield* TimeTrackingOperations;
+        const database = yield* Database;
 
-          for (const projectId of [
-            missingProjectId,
-            otherWorkspaceProject.id,
-          ]) {
-            const error = yield* timeTrackingOperations
-              .createCompletedTimeEntry({
-                id: TimeEntryId.make(generateUUID()),
-                projectId,
-                activityId: null,
-                startedAt,
-                stoppedAt,
-              })
-              .pipe(Effect.flip);
+        const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
+          asMember(member)
+        );
 
-            expect(error).toStrictEqual(
-              new ProjectNotFoundError({ projectId })
-            );
-          }
+        for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
+          const error = yield* timeTrackingOperations
+            .createCompletedTimeEntry({
+              id: TimeEntryId.make(generateUUID()),
+              projectId,
+              activityId: null,
+              startedAt,
+              stoppedAt,
+            })
+            .pipe(Effect.flip);
 
-          expect(
-            yield* database.drizzle.select().from(timeEntriesTable).execute()
-          ).toHaveLength(0);
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
+        }
 
-          for (const projectId of [workspaceProject.id, null]) {
-            const entry =
-              yield* timeTrackingOperations.createCompletedTimeEntry({
-                id: TimeEntryId.make(generateUUID()),
-                projectId,
-                activityId: null,
-                startedAt,
-                stoppedAt,
-              });
+        expect(
+          yield* database.drizzle.select().from(timeEntriesTable).execute()
+        ).toHaveLength(0);
 
-            expect(entry.projectId).toBe(projectId);
-          }
-        }).pipe(asMember(member));
+        for (const projectId of [workspaceProject.id, null]) {
+          const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
+            id: TimeEntryId.make(generateUUID()),
+            projectId,
+            activityId: null,
+            startedAt,
+            stoppedAt,
+          });
+
+          expect(entry.projectId).toBe(projectId);
+        }
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
@@ -133,53 +124,51 @@ describe("time-tracking project assignment", () => {
         const { member, workspaceProject, otherWorkspaceProject } =
           yield* setup;
 
-        yield* Effect.gen(function* () {
-          const database = yield* Database;
-          const timeTrackingOperations = yield* TimeTrackingOperations;
+        const database = yield* Database;
 
-          const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
-            id: TimeEntryId.make(generateUUID()),
-            projectId: null,
-            activityId: null,
-            startedAt,
-            stoppedAt,
-          });
+        const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
+          asMember(member)
+        );
 
-          for (const projectId of [
-            missingProjectId,
-            otherWorkspaceProject.id,
-          ]) {
-            const error = yield* timeTrackingOperations
-              .updateCompletedTimeEntry(entry.id, { projectId })
-              .pipe(Effect.flip);
+        const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
+          id: TimeEntryId.make(generateUUID()),
+          projectId: null,
+          activityId: null,
+          startedAt,
+          stoppedAt,
+        });
 
-            expect(error).toStrictEqual(
-              new ProjectNotFoundError({ projectId })
-            );
+        for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
+          const error = yield* timeTrackingOperations
+            .updateCompletedTimeEntry(entry.id, { projectId })
+            .pipe(Effect.flip);
+
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
+        }
+
+        const [persisted] = yield* database.drizzle
+          .select()
+          .from(timeEntriesTable)
+          .execute();
+
+        expect(persisted?.projectId).toBeNull();
+
+        const assigned = yield* timeTrackingOperations.updateCompletedTimeEntry(
+          entry.id,
+          {
+            projectId: workspaceProject.id,
           }
+        );
 
-          const [persisted] = yield* database.drizzle
-            .select()
-            .from(timeEntriesTable)
-            .execute();
-
-          expect(persisted?.projectId).toBeNull();
-
-          const assigned =
-            yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {
-              projectId: workspaceProject.id,
-            });
-
-          expect(assigned.projectId).toBe(workspaceProject.id);
-          expect(
-            yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {})
-          ).toStrictEqual(assigned);
-          expect(
-            (yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {
-              projectId: null,
-            })).projectId
-          ).toBeNull();
-        }).pipe(asMember(member));
+        expect(assigned.projectId).toBe(workspaceProject.id);
+        expect(
+          yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {})
+        ).toStrictEqual(assigned);
+        expect(
+          (yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {
+            projectId: null,
+          })).projectId
+        ).toBeNull();
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
 });

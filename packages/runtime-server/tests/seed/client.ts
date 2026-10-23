@@ -2,6 +2,7 @@ import { clientsTable, Database } from "@recount/db";
 import { Client, ClientName } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
 import type { Workspace } from "@recount/domain/workspace";
+import type { WorkspaceId } from "@recount/kernel";
 import { ClientId, generateUUID } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
@@ -24,11 +25,17 @@ export const seedClient = Effect.fn("seedClient")(function* ({
     archivedAt,
   });
 
+  const row = yield* Schema.encodeEffect(ClientRow)(client).pipe(Effect.orDie);
+
   yield* database.drizzle
     .insert(clientsTable)
     .values({
-      ...(yield* Schema.encodeEffect(ClientRow)(client).pipe(Effect.orDie)),
+      id: row.id,
       workspaceId: workspace.id,
+      name: row.name,
+      archivedAt: row.archivedAt,
+    } satisfies typeof ClientRow.Encoded & {
+      readonly workspaceId: WorkspaceId;
     })
     .execute();
 

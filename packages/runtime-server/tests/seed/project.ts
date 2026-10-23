@@ -2,6 +2,7 @@ import { Database, projectsTable } from "@recount/db";
 import type { Client } from "@recount/domain/client";
 import { Project, ProjectName, projectDefaults } from "@recount/domain/project";
 import type { Workspace } from "@recount/domain/workspace";
+import type { WorkspaceId } from "@recount/kernel";
 import { generateUUID, ProjectId } from "@recount/kernel";
 import { Effect } from "effect";
 
@@ -26,7 +27,15 @@ export const seedProject = Effect.fn("seedProject")(function* ({
 
   yield* database.drizzle
     .insert(projectsTable)
-    .values({ ...project, workspaceId: workspace.id })
+    .values({
+      id: project.id,
+      workspaceId: workspace.id,
+      clientId: project.clientId,
+      name: project.name,
+      isBillable: project.isBillable,
+      color: project.color,
+      summary: project.summary,
+    } satisfies Project & { readonly workspaceId: WorkspaceId })
     .execute();
 
   return project;
