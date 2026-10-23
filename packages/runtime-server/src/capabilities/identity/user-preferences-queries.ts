@@ -32,12 +32,12 @@ export class UserPreferencesQueries extends Context.Service<
       });
 
       return UserPreferencesQueries.of({
-        // A user who never chose anything has no row and sees the defaults.
-        get: findPreferences().pipe(
-          Effect.orDie,
-          Effect.map(Option.getOrElse(() => UserPreferences.make({}))),
-          Effect.withSpan("UserPreferencesQueries.get")
-        ),
+        get: Effect.gen(function* () {
+          const preferences = yield* findPreferences().pipe(Effect.orDie);
+
+          // A user who never chose anything has no row and sees the defaults.
+          return Option.getOrElse(preferences, () => UserPreferences.make({}));
+        }).pipe(Effect.withSpan("UserPreferencesQueries.get")),
       });
     })
   );
