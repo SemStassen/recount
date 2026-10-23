@@ -7,8 +7,7 @@ import {
   ActivityOperations,
 } from "@recount/domain/activity";
 import { ActivityId, generateUUID } from "@recount/kernel";
-import { Effect } from "effect";
-import { TestClock } from "effect/testing";
+import { DateTime, Effect } from "effect";
 
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
@@ -48,16 +47,18 @@ describe("activity lifecycle and workspace isolation", () => {
           asMember(ownerMember)
         );
 
+        const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
+
         const archived = yield* activityOperations.archive(
-          workspaceActivity.id
+          workspaceActivity.id,
+          firstArchivedAt
         );
 
-        expect(archived.archivedAt).not.toBeNull();
-
-        yield* TestClock.adjust("1 minute");
+        expect(archived.archivedAt).toStrictEqual(firstArchivedAt);
 
         const repeated = yield* activityOperations.archive(
-          workspaceActivity.id
+          workspaceActivity.id,
+          DateTime.makeUnsafe("2026-10-02T09:00:00Z")
         );
 
         expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
@@ -162,7 +163,9 @@ describe("activity lifecycle and workspace isolation", () => {
               .pipe(Effect.flip)
           ).toStrictEqual(expected);
           expect(
-            yield* activityOperations.archive(id).pipe(Effect.flip)
+            yield* activityOperations
+              .archive(id, DateTime.makeUnsafe("2026-10-01T09:00:00Z"))
+              .pipe(Effect.flip)
           ).toStrictEqual(expected);
           expect(
             yield* activityOperations.unarchive(id).pipe(Effect.flip)
