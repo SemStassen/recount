@@ -22,7 +22,7 @@ Existing tests already used real migrated storage and actor-bound execution. Rep
 
 Focused setup stays explicit while repeated mechanics become reusable. A global test-support package, all-capabilities harness, generic fixture DSL, and blanket repository/transaction mocks would obscure ownership and fidelity. Small local substitutes remain appropriate for narrow guarantees.
 
-At acceptance, database snapshot optimization was deferred until setup cost was measured. The current PGlite helper now restores a migrated snapshot into a fresh connection per acquisition; it shares no live writes. [Test support](../guides/testing.md) owns current APIs, lifetime rules, examples, and verification. [Testing scope](../../AGENTS.md#testing-scope) determines when new coverage is warranted.
+At acceptance, database snapshot optimization was deferred until setup cost was measured. Measured on 2026-10-22, restoring the archived snapshot took 0.6 to 4.6 seconds per test under load, so the helper now migrates once per run in a global setup and copies the migrated files into a fresh in-memory database per acquisition; no live database is shared. [Test support](../guides/testing.md) owns current APIs, lifetime rules, examples, and verification. [Testing scope](../../AGENTS.md#testing-scope) determines when new coverage is warranted.
 
 ## Remaining coverage work
 

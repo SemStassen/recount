@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vp build",
     "dev": "vp dev --port 3001 --strictPort",
-    "test": "vp test run --no-file-parallelism",
+    "test": "vp test run",
     "package:macos": "bun --no-env-file scripts/package-macos.ts",
     "smoke:packaged": "bun --no-env-file scripts/smoke-packaged.ts",
     "native:build:screenpipe": "bun scripts/screenpipe/build.ts",

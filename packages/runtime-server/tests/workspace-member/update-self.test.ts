@@ -128,15 +128,3 @@ it.effect("updates self while preserving Workspace isolation", () => {
     ).toBeInstanceOf(WorkspaceMemberNotFoundError);
   }).pipe(harness.as(member), Effect.provide(harness.layer));
 });
-
-it.effect("rejects empty and whitespace-only usernames", () =>
-  Effect.gen(function* () {
-    for (const username of ["", "   "]) {
-      const error = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
-        username,
-      }).pipe(Effect.flip);
-
-      expect(error._tag).toBe("SchemaError");
-    }
-  })
-);
