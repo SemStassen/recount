@@ -238,9 +238,11 @@ function RouteComponent() {
               />
             )}
           />
-          <Button type="submit" variant="primary">
-            Update client
-          </Button>
+          <form.AppForm>
+            <form.SubmitButton variant="primary">
+              Update client
+            </form.SubmitButton>
+          </form.AppForm>
         </Form>
       </AppPageContent>
     </AppPage>

@@ -118,9 +118,11 @@ export function CreateProjectDialog() {
           </DialogBody>
           <DialogFooter>
             <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-            <Button type="submit" variant="primary">
-              Create project
-            </Button>
+            <form.AppForm>
+              <form.SubmitButton variant="primary">
+                Create project
+              </form.SubmitButton>
+            </form.AppForm>
           </DialogFooter>
         </Form>
       </DialogContent>

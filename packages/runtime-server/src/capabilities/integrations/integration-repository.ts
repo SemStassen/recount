@@ -14,8 +14,6 @@ import type { Option } from "effect";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
 import {
   IntegrationCredentialsUnreadableError,
@@ -96,7 +94,7 @@ export class IntegrationRepository extends Context.Service<
             .execute(),
       });
 
-      const findCredentialsByIntegrationId = SqlSchema.findOne({
+      const findCredentialsByIntegrationId = SqlSchema.findOneOption({
         Request: IntegrationId,
         Result: IntegrationCredentialsRow,
         execute: (integrationId) =>
@@ -177,10 +175,12 @@ export class IntegrationRepository extends Context.Service<
             const storedCredentials = yield* findCredentialsByIntegrationId(
               integrationId
             ).pipe(
-              mapFindOneErrors({
-                onEmptyResult: () =>
-                  new IntegrationNotFoundError({ integrationId }),
-              })
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () => new IntegrationNotFoundError({ integrationId })
+                )
+              )
             );
 
             const plaintext = yield* encryption.decrypt(

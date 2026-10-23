@@ -128,7 +128,11 @@ interface HarnessProps {
 function Harness({ entries, onRender }: HarnessProps) {
   const editor = useTimeEntryEditor();
 
-  const interaction = useCalendarInteraction({ timeEntries: entries, editor });
+  const interaction = useCalendarInteraction({
+    timeEntries: entries,
+    editor,
+    weekStartsOn: "monday",
+  });
 
   useLayoutEffect(() => {
     onRender({ editor, draft: interaction.draft });

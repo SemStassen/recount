@@ -15,6 +15,7 @@
     "./client": "./src/client/index.ts",
     "./client/ports": "./src/client/ports.ts",
     "./identity": "./src/identity/index.ts",
+    "./identity/ports": "./src/identity/ports.ts",
     "./integrations": "./src/integrations/index.ts",
     "./project": "./src/project/index.ts",
     "./project/ports": "./src/project/ports.ts",

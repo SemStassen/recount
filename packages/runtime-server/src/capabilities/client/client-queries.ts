@@ -8,8 +8,6 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 interface ClientQueriesShape {
   readonly getById: (
     id: ClientId
@@ -28,7 +26,7 @@ export class ClientQueries extends Context.Service<
 
       const workspaceActor = yield* WorkspaceActor;
 
-      const getClient = SqlSchema.findOne({
+      const getClient = SqlSchema.findOneOption({
         Request: ClientRow.fields.id,
         Result: ClientRow,
         execute: (id) =>
@@ -59,9 +57,10 @@ export class ClientQueries extends Context.Service<
       return ClientQueries.of({
         getById: Effect.fn("ClientQueries.getById")(function* (id) {
           return yield* getClient(id).pipe(
-            mapFindOneErrors({
-              onEmptyResult: () => new ClientNotFoundError({ clientId: id }),
-            })
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(() => new ClientNotFoundError({ clientId: id }))
+            )
           );
         }),
         list: listClients().pipe(

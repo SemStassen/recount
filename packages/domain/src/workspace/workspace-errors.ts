@@ -6,7 +6,7 @@ export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFound
   { workspaceId: WorkspaceId }
 ) {}
 
-export class WorkspaceSlugReservedError extends Schema.TaggedError<WorkspaceSlugReservedError>()(
-  "workspace/WorkspaceSlugReservedError",
+export class WorkspaceSlugTakenError extends Schema.TaggedError<WorkspaceSlugTakenError>()(
+  "workspace/WorkspaceSlugTakenError",
   { slug: Slug }
 ) {}
