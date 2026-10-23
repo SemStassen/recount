@@ -59,7 +59,6 @@ const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
           yield* copy(entry);
         } else {
           yield* fs.writeFile(target, memory.readFile(source));
-          yield* fs.utimes(target, stat.atime, stat.mtime);
         }
       }),
       { concurrency: 1, discard: true }

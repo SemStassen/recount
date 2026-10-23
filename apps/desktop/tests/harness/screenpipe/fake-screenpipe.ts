@@ -12,6 +12,8 @@ export const FakeScreenpipeMode = Schema.Literals([
   "drop-first-request",
   /** Refuses to stop capture. */
   "stop-rejected",
+  /** Exits right after it starts, as a bad binary or a taken port would. */
+  "exits",
 ]);
 
 export type FakeScreenpipeMode = typeof FakeScreenpipeMode.Type;

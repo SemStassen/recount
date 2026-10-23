@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { assert, it } from "@effect/vitest";
 import { Effect, Path, Schedule, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 
@@ -41,13 +41,17 @@ it.live("Screenpipe exits when Recount crashes", () =>
       Stream.runHead
     );
     const [screenpipe] = yield* fake.pids;
-    expect(screenpipe).toBeDefined();
+
+    assert.isDefined(
+      screenpipe,
+      "Recount reported ready without starting Screenpipe."
+    );
 
     // The crash skips Recount's finalizers; this one keeps a regression from leaking the fake.
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
         try {
-          process.kill(screenpipe ?? -1, "SIGKILL");
+          process.kill(screenpipe, "SIGKILL");
         } catch {
           // Already gone, as expected.
         }

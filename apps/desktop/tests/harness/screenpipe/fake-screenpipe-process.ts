@@ -60,6 +60,10 @@ const program = Effect.gen(function* () {
     Effect.forkChild
   );
 
+  if (mode === "exits") {
+    return yield* Effect.sync(() => process.exit(1));
+  }
+
   // Screenpipe exits on SIGTERM, even with a request in flight; the stubborn
   // fake ignores it so only a forced kill ends it.
   process.on("SIGTERM", () => {
