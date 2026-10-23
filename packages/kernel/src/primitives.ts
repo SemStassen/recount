@@ -38,7 +38,7 @@ export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceRole = typeof WorkspaceRole.Type;
 
-/** The weekday a week starts on, numbered as Effect's DateTime does: 0 is Sunday, 1 is Monday. */
-export const WeekStartsOn = Schema.Literals([0, 1, 2, 3, 4, 5, 6]);
+/** A day of the week, numbered as Effect's DateTime does: 0 is Sunday, 1 is Monday. */
+export const Weekday = Schema.Literals([0, 1, 2, 3, 4, 5, 6]);
 
-export type WeekStartsOn = typeof WeekStartsOn.Type;
+export type Weekday = typeof Weekday.Type;

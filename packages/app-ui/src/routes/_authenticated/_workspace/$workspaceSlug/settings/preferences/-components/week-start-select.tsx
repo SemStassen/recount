@@ -1,5 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
-import { WeekStartsOn } from "@recount/kernel";
+import { Weekday } from "@recount/kernel";
 import {
   Select,
   SelectContent,
@@ -19,7 +19,7 @@ import {
 import { useQuerySuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-const ITEMS = WeekStartsOn.literals.map((weekday) => ({
+const ITEMS = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday, weekday 0.
   label: DateTime.format(DateTime.makeUnsafe(Date.UTC(1970, 0, 4 + weekday)), {
     weekday: "long",
@@ -36,7 +36,7 @@ export function WeekStartSelect() {
     mode: "promiseExit",
   });
 
-  const handleChange = async (value: WeekStartsOn) => {
+  const handleChange = async (value: Weekday) => {
     const exit = await updatePreferences({ weekStartsOn: value });
 
     if (Exit.isFailure(exit)) {

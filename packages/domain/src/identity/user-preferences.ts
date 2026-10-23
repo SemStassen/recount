@@ -1,9 +1,9 @@
-import { WeekStartsOn } from "@recount/kernel";
+import { Weekday } from "@recount/kernel";
 import { Schema } from "effect";
 
 /** A person's own choices that follow them across Workspaces and devices. */
 export const UserPreferences = Schema.Struct({
-  weekStartsOn: WeekStartsOn,
+  weekStartsOn: Weekday,
 });
 
 export type UserPreferences = typeof UserPreferences.Type;
