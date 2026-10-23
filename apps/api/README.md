@@ -10,6 +10,6 @@ The [application secret bindings](./src/application-secrets.ts) read local doten
 
 [API error reporting](./src/error-reporter.ts) logs failures through Effect's `ErrorReporter`. [Composition](./src/composition.ts) supplies the reporter to RPC handlers and the HTTP request boundary, before failures become responses.
 
-Run `vp run @recount/api#dev` to select the API and its dependencies. Run `vp run @recount/api#test`; the [Workspace execution test](./src/rpc/with-workspace-execution.test.ts) exercises per-request actor isolation and preservation of additional handler dependencies. Full verification is `vp run ready`.
+Run `vp run @recount/api#dev` to select the API and its dependencies. Run `vp run @recount/api#test`; the [Workspace execution test](./tests/rpc/with-workspace-execution.test.ts) exercises per-request actor isolation and preservation of additional handler dependencies. Full verification is `vp run ready`.
 
 The [HTTP composition](./src/composition.ts) and Better Auth share the deployment-derived web origin; local development also trusts desktop at `http://localhost:3001`. `/health` checks database access. The Worker supplies `Mailer` through a private service binding to the [notifications Worker](../notifications/src/worker.ts), which owns email rendering and the Cloudflare email binding; see [email deployment](../../docs/guides/deployment.md#email-sending).

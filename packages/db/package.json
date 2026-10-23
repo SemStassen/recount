@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./tests/harness/pglite": "./tests/harness/pglite.ts"
+    "./tests/harness/pglite": "./tests/harness/pglite.ts",
+    "./tests/harness/pglite-setup": "./tests/harness/pglite-setup.ts"
   },
   "scripts": {
     "db:generate": "bun --no-env-file run --bun drizzle-kit generate --config=drizzle-dev.config.ts",
@@ -22,8 +23,11 @@
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:effect",
+    "@effect/platform-node": "catalog:effect",
     "@effect/sql-pglite": "catalog:effect",
+    "@electric-sql/pglite": "catalog:effect",
     "@recount/config": "workspace:*",
+    "@types/emscripten": "^1.41.1",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "catalog:"
   }

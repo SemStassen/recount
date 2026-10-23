@@ -6,7 +6,7 @@
     "#*": "./src/*"
   },
   "scripts": {
-    "test": "vp test run --no-file-parallelism",
+    "test": "vp test run",
     "dev": "vp run -w dev --include ClientApi"
   },
   "dependencies": {

@@ -13,7 +13,14 @@ export const testLint = {
       "vitest/consistent-test-it": "off",
       "vitest/no-standalone-expect": [
         "error",
-        { additionalTestBlockFunctions: ["it.effect", "it.live"] },
+        {
+          additionalTestBlockFunctions: [
+            "it.effect",
+            "it.live",
+            "it.effect.each",
+            "it.live.each",
+          ],
+        },
       ],
       // Workflow tests need their scenario assertions, not an arbitrary assertion quota.
       "vitest/max-expects": "off",

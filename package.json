@@ -16,7 +16,6 @@
     "dev": "vpx alchemy dev --stage local",
     "dev:all": "vp run --parallel --filter recount --filter @recount/desktop dev",
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
-    "test": "vp test run deployment",
     "deploy:prod": "vp run ready && vpx alchemy deploy --stage prod --profile prod",
     "deploy:plan": "vpx alchemy plan --stage prod --profile prod",
     "deploy:preview": "vpx alchemy deploy --profile default --stage",
@@ -36,7 +35,6 @@
     "@ast-grep/cli": "^0.50.0",
     "@effect/tsgo": "catalog:effect",
     "@recount/config": "workspace:*",
-    "@recount/db": "workspace:*",
     "@stylexjs/eslint-plugin": "catalog:react",
     "@tools/oxfmt": "workspace:*",
     "@tools/oxlint": "workspace:*",
@@ -79,6 +77,7 @@
       "@effect/platform-node": "4.0.4",
       "@effect/sql-pg": "4.0.4",
       "@effect/sql-pglite": "4.0.4",
+      "@electric-sql/pglite": "0.5.9",
       "@effect/tsgo": "0.51.1",
       "effect": "4.0.4"
     },

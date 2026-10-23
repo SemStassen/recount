@@ -1,49 +1,87 @@
+/// <reference types="emscripten" />
+
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as PgliteClient from "@effect/sql-pglite/PgliteClient";
+import { MemoryFS } from "@electric-sql/pglite";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
-import { migrate } from "drizzle-orm/effect-pglite/migrator";
-import { Effect, Layer } from "effect";
+import { Effect, FileSystem, Layer, Path } from "effect";
+import { inject } from "vite-plus/test";
 
 import { Database } from "../../src/database.ts";
 import { TransactionPgLayer } from "../../src/transaction.pg.ts";
 
-const migrationsFolder = `${import.meta.dirname}/../../migrations`;
+// Read once per test file; every database copies these bytes into its own filesystem.
+const migratedData = await Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const source = inject("pgliteDataDirectory");
 
-// Cache only immutable database bytes. The template connection closes before its image is returned.
-const migratedSnapshot = Effect.runSync(
-  Effect.cached(
-    Effect.gen(function* () {
-      const drizzle = yield* PgliteDrizzle.makeWithDefaults();
+  if (source === undefined) {
+    return yield* Effect.die(
+      new Error(
+        "List @recount/db/tests/harness/pglite-setup as globalSetup in this package's vite.config.ts."
+      )
+    );
+  }
 
-      yield* migrate(drizzle, {
-        migrationsFolder,
-        migrationsTable: "__drizzle_migrations__",
+  const directories = ["/pglite/data"];
+
+  const files: Array<{ readonly path: string; readonly bytes: Uint8Array }> =
+    [];
+
+  for (const entry of yield* fs.readDirectory(source, { recursive: true })) {
+    const target = `/pglite/data/${entry}`;
+    const info = yield* fs.stat(path.join(source, entry));
+
+    if (info.type === "Directory") {
+      directories.push(target);
+    } else {
+      files.push({
+        path: target,
+        bytes: yield* fs.readFile(path.join(source, entry)),
       });
+    }
+  }
 
-      const client = yield* PgliteClient.PgliteClient;
+  return { directories, files };
+}).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);
 
-      return yield* client.dumpDataDir("none");
-    }).pipe(Effect.provide(PgliteClient.layer()))
-  )
-);
+/** An in-memory filesystem of its own, starting with the migrated data files. */
+class MigratedMemoryFS extends MemoryFS {
+  override async initialSyncFs() {
+    if (this.pg === undefined) {
+      throw new Error("PGlite restores its filesystem only after mounting it.");
+    }
 
-const snapshotClientLayer = Layer.unwrap(
-  migratedSnapshot.pipe(
-    Effect.map((loadDataDir) => PgliteClient.layer({ loadDataDir }))
-  )
-);
+    const fs = this.pg.Module.FS;
 
-const databaseLayer = Database.layerFromDrizzle(
-  PgliteDrizzle.makeWithDefaults()
-).pipe(Layer.provide(snapshotClientLayer));
+    for (const directory of migratedData.directories) {
+      fs.mkdirTree(directory);
+    }
+
+    // Copies, never owns, the shared bytes: Postgres writes must not reach other tests.
+    for (const file of migratedData.files) {
+      fs.writeFile(file.path, file.bytes);
+    }
+
+    await Promise.resolve();
+  }
+}
 
 /**
- * Provides a fresh `Database` backed by a migrated PGlite image.
+ * Provides a fresh `Database` over its own PGlite, already migrated, and the
+ * real SQL `Transaction` implementation. Each acquisition owns its database and
+ * closes it with the surrounding scope; no state is shared between tests.
  *
- * The layer owns the PGlite connection. It closes the database when the
- * surrounding Effect scope ends. Provide it inside each test for fresh state;
- * a suite-level `layer(...)` block deliberately shares the acquired database.
- * Acquisitions reuse immutable snapshot bytes, never a live connection.
+ * The package's Vitest config lists `pglite-setup.ts` as global setup.
  */
 export const pgliteDatabaseLayer = TransactionPgLayer.pipe(
-  Layer.provideMerge(databaseLayer)
+  Layer.provideMerge(
+    Database.layerFromDrizzle(PgliteDrizzle.makeWithDefaults())
+  ),
+  Layer.provide(
+    Layer.unwrap(
+      Effect.sync(() => PgliteClient.layer({ fs: new MigratedMemoryFS() }))
+    )
+  )
 );
