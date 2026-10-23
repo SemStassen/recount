@@ -1,4 +1,16 @@
+import type { Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
+
+/** Effect's DateTime numbers weekdays from 0, Sunday. */
+export const effectWeekdayNumbers = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+} as const satisfies Record<Weekday, number>;
 
 export function startOfDayInZone(
   instant: DateTime.DateTime,

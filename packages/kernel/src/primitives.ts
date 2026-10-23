@@ -38,7 +38,14 @@ export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceRole = typeof WorkspaceRole.Type;
 
-/** A day of the week, numbered as Effect's DateTime does: 0 is Sunday, 1 is Monday. */
-export const Weekday = Schema.Literals([0, 1, 2, 3, 4, 5, 6]);
+export const Weekday = Schema.Literals([
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+]);
 
 export type Weekday = typeof Weekday.Type;

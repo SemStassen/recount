@@ -1,2 +1,0 @@
-ALTER TABLE "users" ADD COLUMN "week_starts_on" smallint DEFAULT 1 NOT NULL;--> statement-breakpoint
-ALTER TABLE "users" ADD CONSTRAINT "users_week_starts_on_check" CHECK ("week_starts_on" between 0 and 6);

@@ -1,9 +1,23 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "48228b7d-1c5d-4695-a10c-9c16b1962349",
+  "id": "ec0d9557-8c57-460c-8839-0ec8cb55b2b0",
   "prevIds": ["aa2f59b8-0876-4a2a-bfb6-fd6070147d76"],
   "ddl": [
+    {
+      "values": [
+        "sunday",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday"
+      ],
+      "name": "weekday",
+      "entityType": "enums",
+      "schema": "public"
+    },
     {
       "values": ["pending", "accepted", "revoked"],
       "name": "workspace_invitation_status",
@@ -1102,11 +1116,11 @@
       "table": "users"
     },
     {
-      "type": "smallint",
-      "typeSchema": null,
+      "type": "weekday",
+      "typeSchema": "public",
       "notNull": true,
       "dimensions": 0,
-      "default": "1",
+      "default": "'monday'",
       "generated": null,
       "identity": null,
       "name": "week_starts_on",
@@ -2167,13 +2181,6 @@
       "entityType": "checks",
       "schema": "public",
       "table": "time_entries"
-    },
-    {
-      "value": "\"week_starts_on\" between 0 and 6",
-      "name": "users_week_starts_on_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "users"
     }
   ],
   "renames": []

@@ -131,7 +131,7 @@ function Harness({ entries, onRender }: HarnessProps) {
   const interaction = useCalendarInteraction({
     timeEntries: entries,
     editor,
-    weekStartsOn: 1,
+    weekStartsOn: "monday",
   });
 
   useLayoutEffect(() => {

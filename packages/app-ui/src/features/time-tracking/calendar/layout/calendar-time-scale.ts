@@ -3,6 +3,7 @@ import { DateTime, Duration } from "effect";
 
 import {
   addCalendarDays,
+  effectWeekdayNumbers,
   getOffsetTransitions,
   zonedDayBounds,
 } from "#lib/utils/date-time.ts";
@@ -28,7 +29,9 @@ export function getCalendarDays(
   const start =
     view === "day"
       ? DateTime.startOf(day, "day")
-      : DateTime.startOf(day, "week", { weekStartsOn });
+      : DateTime.startOf(day, "week", {
+          weekStartsOn: effectWeekdayNumbers[weekStartsOn],
+        });
 
   return Array.from({ length: view === "day" ? 1 : 7 }, (_, index) =>
     addCalendarDays(start, index)
