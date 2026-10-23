@@ -78,8 +78,8 @@ export function App({ host }: { readonly host: AppHost }) {
 /**
  * Sets color-scheme on the document element, which every color token resolves through,
  * so portalled popups, dialogs, and toasts follow the theme too. "system" removes it and
- * leaves the stylesheet's `light dark`. The stored-theme script that vite.config.ts puts
- * in index.html applies the same rule before first paint.
+ * leaves the stylesheet's `light dark`. public/stored-theme.js applies the same rule
+ * before first paint.
  */
 function DocumentTheme() {
   const theme = useAtomValue(themePreferenceAtom);
