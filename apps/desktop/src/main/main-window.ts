@@ -114,6 +114,8 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
             const window = new BrowserWindow({
               width: 800,
               height: 600,
+              // Shown once the page has painted, so the window never flashes an empty frame.
+              show: false,
               webPreferences: {
                 contextIsolation: true,
                 nodeIntegration: false,
@@ -123,6 +125,10 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
             });
 
             mainWindow = window;
+
+            window.once("ready-to-show", () => {
+              window.show();
+            });
 
             window.once("closed", () => {
               if (mainWindow === window) {
