@@ -1,3 +1,4 @@
+import { describe, expect, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import {
@@ -12,7 +13,6 @@ import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime"
 import { seedUser } from "@recount/runtime-server/tests/seed/user";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
 import { Effect } from "effect";
-import { describe, expect, it } from "vite-plus/test";
 
 import { withUserExecution } from "../../src/rpc/with-user-execution.ts";
 
@@ -25,24 +25,25 @@ const createWorkspace = withUserExecution(
 );
 
 describe(withUserExecution, () => {
-  it("lets users without a membership create Workspaces they then own, binding reused handlers to each user and session", async () => {
-    const firstSessionId = SessionId.make(generateUUID());
-    const secondSessionId = SessionId.make(generateUUID());
-
-    const firstWorkspace = Workspace.make({
-      id: WorkspaceId.make(generateUUID()),
-      name: "First workspace",
-      slug: Slug.make("first-workspace"),
-    });
-
-    const secondWorkspace = Workspace.make({
-      id: WorkspaceId.make(generateUUID()),
-      name: "Second workspace",
-      slug: Slug.make("second-workspace"),
-    });
-
-    await Effect.runPromise(
+  it.effect(
+    "lets users without a membership create Workspaces they then own, binding reused handlers to each user and session",
+    () =>
       Effect.gen(function* () {
+        const firstSessionId = SessionId.make(generateUUID());
+        const secondSessionId = SessionId.make(generateUUID());
+
+        const firstWorkspace = Workspace.make({
+          id: WorkspaceId.make(generateUUID()),
+          name: "First workspace",
+          slug: Slug.make("first-workspace"),
+        });
+
+        const secondWorkspace = Workspace.make({
+          id: WorkspaceId.make(generateUUID()),
+          name: "Second workspace",
+          slug: Slug.make("second-workspace"),
+        });
+
         const database = yield* Database;
         const firstCreator = yield* seedUser({ fullName: "Alice First" });
         const secondCreator = yield* seedUser({ fullName: "Bob Second" });
@@ -113,6 +114,5 @@ describe(withUserExecution, () => {
           ])
         );
       }).pipe(Effect.provide(RuntimeTestLayer))
-    );
-  });
+  );
 });

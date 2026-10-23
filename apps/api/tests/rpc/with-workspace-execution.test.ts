@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import {
   Client,
   ClientOperations,
@@ -12,7 +13,6 @@ import { seedUser } from "@recount/runtime-server/tests/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/tests/seed/workspace";
 import { seedWorkspaceMember } from "@recount/runtime-server/tests/seed/workspace-member";
 import { Context, Effect } from "effect";
-import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";
 
@@ -43,8 +43,9 @@ const listClients = withWorkspaceExecution(
 );
 
 describe(withWorkspaceExecution, () => {
-  it("binds reused handlers to each request's actor and preserves extra dependencies", async () => {
-    await Effect.runPromise(
+  it.effect(
+    "binds reused handlers to each request's actor and preserves extra dependencies",
+    () =>
       Effect.gen(function* () {
         const sharedUser = yield* seedUser();
 
@@ -109,6 +110,5 @@ describe(withWorkspaceExecution, () => {
           expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
         }).pipe(Effect.provideService(UserActor, makeUserActor(sharedUser)));
       }).pipe(Effect.provide(RuntimeTestLayer))
-    );
-  });
+  );
 });
