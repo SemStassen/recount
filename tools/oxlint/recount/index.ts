@@ -4,10 +4,14 @@ import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { effectAllRequiresConcurrencyRule } from "./rules/effect-all-requires-concurrency.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
+import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
+import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
+import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
 
 export default eslintCompatPlugin({
   meta: { name: "recount" },
@@ -16,9 +20,13 @@ export default eslintCompatPlugin({
     "effect-all-requires-concurrency": effectAllRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
     "import-ownership": importOwnershipRule,
+    "layer-naming": layerNamingRule,
     "no-direct-env": noDirectEnvRule,
     "no-dynamic-import": noDynamicImportRule,
     "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
+    "no-service-params": noServiceParamsRule,
+    "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
+    "repository-verbs": repositoryVerbsRule,
   },
 });

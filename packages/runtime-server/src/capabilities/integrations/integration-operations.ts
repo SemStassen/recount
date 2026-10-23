@@ -103,7 +103,7 @@ export class IntegrationOperations extends Context.Service<
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
           function* (integrationId) {
             const credentials =
-              yield* integrationRepository.loadCredentials(integrationId);
+              yield* integrationRepository.getCredentials(integrationId);
 
             const { externalScopeId, projects } =
               yield* linearProvider.listProjects(credentials);
