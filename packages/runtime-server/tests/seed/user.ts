@@ -1,4 +1,4 @@
-import { usersTable } from "@recount/db";
+import { Database, usersTable } from "@recount/db";
 import { User } from "@recount/domain/identity";
 import {
   EmailAddress,
@@ -7,27 +7,31 @@ import {
   UserActor,
   UserId,
 } from "@recount/kernel";
+import { Effect } from "effect";
 
-import { given } from "./given.ts";
-
-/** Construct a User without persisting it or creating memberships. */
-export const makeUserFixture = ({
+/** Store a User with no memberships. */
+export const seedUser = Effect.fn("seedUser")(function* ({
   fullName = "Test user",
 }: {
   readonly fullName?: string;
-} = {}) => {
+} = {}) {
+  const database = yield* Database;
   const id = UserId.make(generateUUID());
 
-  return User.make({
+  const user = User.make({
     id,
     fullName,
     email: EmailAddress.make(`${id}@example.test`),
     emailVerified: true,
   });
-};
 
-/** Derive session authority without persisting a User or session. */
-export const makeUserActorFixture = (
+  yield* database.drizzle.insert(usersTable).values(user).execute();
+
+  return user;
+});
+
+/** Derive session authority for a User without storing a session. */
+export const makeUserActor = (
   user: User,
   {
     sessionId = SessionId.make(generateUUID()),
@@ -42,5 +46,3 @@ export const makeUserActorFixture = (
     email: user.email,
     emailVerified: user.emailVerified,
   });
-
-export const givenUser = (user: User) => given(usersTable, user);

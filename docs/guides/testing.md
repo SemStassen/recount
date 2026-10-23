@@ -17,53 +17,45 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` implementation on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)), listed in each using package's `vite.config.ts`, migrates once per run and hands workers the files of that migrated data directory. Each acquisition copies them into an in-memory filesystem of its own, so no test migrates, unpacks an archive, or shares a database with another, and the scope closes it.
-- [Fixtures](../../packages/runtime-server/tests/fixtures) build plain domain values through the domain constructors, without writes: `makeUserFixture`, `makeWorkspaceFixture`, `makeWorkspaceMemberFixture` (a User's membership, defaulting to the least-privileged `member` role), plus Clients, Projects (optionally for a Client) and Activities. They fill generated IDs and defaults and nothing else. Beside each sits a `given…` function (`givenClient({ workspace, client })`) that turns the value into the row it is stored as, encoding through the same row schema the repository uses and adding the Workspace the domain value does not carry. `makeUserActorFixture` and `makeWorkspaceActorFixture` derive the authority a test asserts against. Add a fixture and its `given…` function only when tests need to start from that entity; nothing else changes.
-- [`makeRuntimeTestHarness`](../../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, takes `given`: one flat list of rows, each a table and a row built by [`given`](../../packages/runtime-server/tests/fixtures/given.ts). The harness knows no entities. Its `layer` acquires fresh PGlite storage and inserts one statement per table, parents first, an order it reads from the schema's foreign keys, so listing order never matters; a row whose parent is missing fails setup on its foreign key. Scenario helpers compose by returning arrays that tests spread into `given`. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own.
-- `harness.asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` read from that member's rows in `given`, so the actor cannot disagree with storage. `harness.asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
+- [Seeds](../../packages/runtime-server/tests/seed) store the data a test starts from. Each is an Effect over `Database` that builds a domain value through its constructor, writes it (through the repository's row schema where one exists), and returns it: `seedUser`, `seedWorkspace`, `seedWorkspaceMember`, `seedClient`, `seedProject`, `seedActivity`. A Workspace-scoped seed takes the Workspace, so a parent is a type requirement rather than an ordering rule. `seedWorkspaceMember({ workspace, user?, role? })` stores a new User unless one is passed, defaults to the least-privileged `member` role, and returns the `user`, `member` and the `actor` they act with. Add a seed only when tests need to start from that entity; nothing else changes.
+- [`RuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own before providing the layer.
+- `asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to a seeded member's `WorkspaceActor` and `UserActor`. `asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
 
-Declare the world, then act as one person and assert:
+Seed the world, act as one person, and assert:
 
 ```ts
-const workspace = makeWorkspaceFixture();
-const otherWorkspace = makeWorkspaceFixture();
-const alice = makeUserFixture({ fullName: "Alice" });
-const aliceMember = makeWorkspaceMemberFixture({ user: alice });
-const foreign = makeActivityFixture();
-
-const harness = makeRuntimeTestHarness({
-  given: [
-    givenWorkspace(workspace),
-    givenWorkspace(otherWorkspace),
-    givenUser(alice),
-    givenWorkspaceMember({ workspace, member: aliceMember }),
-    givenActivity({ workspace: otherWorkspace, activity: foreign }),
-  ],
-});
-
 it.effect("a member cannot archive another Workspace's Activity", () =>
   Effect.gen(function* () {
-    const activityOperations = yield* ActivityOperations;
+    const workspace = yield* seedWorkspace();
+    const alice = yield* seedWorkspaceMember({ workspace });
+    const foreign = yield* seedActivity({ workspace: yield* seedWorkspace() });
 
-    const error = yield* activityOperations
-      .archive(foreign.id)
-      .pipe(Effect.flip);
+    const error = yield* ActivityOperations.pipe(
+      Effect.flatMap((activityOperations) =>
+        activityOperations.archive(foreign.id)
+      ),
+      asMember(alice),
+      Effect.flip
+    );
 
     expect(error).toStrictEqual(
       new ActivityNotFoundError({ activityId: foreign.id })
     );
-  }).pipe(harness.asMember(aliceMember), Effect.provide(harness.layer))
+  }).pipe(Effect.provide(RuntimeTestLayer))
 );
 ```
 
-`given` is the starting state, not behaviour under test, so the harness writes rows directly instead of calling operations: a test of `archive` should not also depend on `create`, and some starting states (another Workspace's rows, an archived Client) are not reachable through one actor's operations. The action and its assertions stay in the test.
+Several tests sharing a world share a `setup` Effect that seeds it and returns what they refer to; each test runs it inside its own fresh storage.
 
-Tests run the production capability graph so they exercise the wiring that ships. A test about a substituted dependency assembles that one graph itself and provides it explicitly, as the invitation rollback test does with a failing repository. To expect, observe or fail mail, provide a `Mailer` between `harness.asMember(...)` and `Effect.provide(harness.layer)`, as the invitation tests do; the same goes for `Encryption`. Request-composition tests use only `harness.layer` with the real backend wrapper, which binds each request's actor itself; see [the backend example](../../apps/api/tests/rpc/with-workspace-execution.test.ts).
+Seeds are starting state, not behaviour under test, so they write rows directly instead of calling operations: a test of `archive` should not also depend on `create`, and some starting states (another Workspace's rows, an archived Client) are not reachable through one actor's operations. Seeds run with no actor; only the action runs `asMember(...)`.
 
-`harness.asMember(member)` is an Effect transformer. It rebuilds actor-bound services per execution, preserves extra requirements, and reuses the caller's database/transaction services. It neither seeds identities nor creates another database, which is why `Effect.provide(harness.layer)` stays a separate step: several people can act against one acquired database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
+Tests run the production capability graph so they exercise the wiring that ships. A test about a substituted dependency assembles that one graph itself and provides it explicitly, as the invitation rollback test does with a failing repository. To expect, observe or fail mail, provide a `Mailer` before `Effect.provide(RuntimeTestLayer)`, as the invitation tests do; the same goes for `Encryption`. Request-composition tests use only `RuntimeTestLayer` with the real backend wrapper, which binds each request's actor itself; see [the backend example](../../apps/api/tests/rpc/with-workspace-execution.test.ts).
+
+`asMember(member)` is an Effect transformer. It rebuilds actor-bound services per execution, preserves extra requirements, and reuses the caller's database/transaction services, so several people can act against one acquired database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
 
 ```ts
-const asAlice = harness.asMember(aliceMember);
-const asBob = harness.asMember(bobMember);
+const asAlice = asMember(alice);
+const asBob = asMember(bob);
 
 yield * read.pipe(asAlice);
 yield * read.pipe(asBob);

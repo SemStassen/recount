@@ -1,0 +1,33 @@
+import { Database, projectsTable } from "@recount/db";
+import type { Client } from "@recount/domain/client";
+import { Project, ProjectName, projectDefaults } from "@recount/domain/project";
+import type { Workspace } from "@recount/domain/workspace";
+import { generateUUID, ProjectId } from "@recount/kernel";
+import { Effect } from "effect";
+
+/** Store a Project in a Workspace, optionally for one of its Clients. */
+export const seedProject = Effect.fn("seedProject")(function* ({
+  workspace,
+  client,
+  name = "Test project",
+}: {
+  readonly workspace: Workspace;
+  readonly client?: Client;
+  readonly name?: string;
+}) {
+  const database = yield* Database;
+
+  const project = Project.make({
+    ...projectDefaults,
+    id: ProjectId.make(generateUUID()),
+    clientId: client?.id ?? null,
+    name: ProjectName.make(name),
+  });
+
+  yield* database.drizzle
+    .insert(projectsTable)
+    .values({ ...project, workspaceId: workspace.id })
+    .execute();
+
+  return project;
+});

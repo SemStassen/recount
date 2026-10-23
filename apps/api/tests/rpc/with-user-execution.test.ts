@@ -1,9 +1,4 @@
-import {
-  Database,
-  sessionsTable,
-  usersTable,
-  workspaceMembersTable,
-} from "@recount/db";
+import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { Workspace } from "@recount/domain/workspace";
 import {
@@ -14,9 +9,9 @@ import {
   WorkspaceId,
 } from "@recount/kernel";
 import {
-  makeUserActorFixture,
-  makeUserFixture,
-} from "@recount/runtime-server/tests/fixtures/user";
+  makeUserActor,
+  seedUser,
+} from "@recount/runtime-server/tests/seed/user";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
@@ -33,8 +28,6 @@ const createWorkspace = withUserExecution(
 
 describe(withUserExecution, () => {
   it("lets users without a membership create Workspaces they then own, binding reused handlers to each user and session", async () => {
-    const firstUser = makeUserFixture({ fullName: "Alice First" });
-    const secondUser = makeUserFixture({ fullName: "Bob Second" });
     const firstSessionId = SessionId.make(generateUUID());
     const secondSessionId = SessionId.make(generateUUID());
 
@@ -53,10 +46,9 @@ describe(withUserExecution, () => {
     await Effect.runPromise(
       Effect.gen(function* () {
         const database = yield* Database;
-        yield* database.drizzle
-          .insert(usersTable)
-          .values([firstUser, secondUser])
-          .execute();
+        const firstUser = yield* seedUser({ fullName: "Alice First" });
+        const secondUser = yield* seedUser({ fullName: "Bob Second" });
+
         yield* database.drizzle
           .insert(sessionsTable)
           .values(
@@ -78,10 +70,7 @@ describe(withUserExecution, () => {
           [secondUser, secondSessionId, secondWorkspace],
         ] as const) {
           yield* createWorkspace(workspace).pipe(
-            Effect.provideService(
-              UserActor,
-              makeUserActorFixture(user, { sessionId })
-            )
+            Effect.provideService(UserActor, makeUserActor(user, { sessionId }))
           );
         }
 

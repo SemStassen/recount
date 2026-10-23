@@ -6,21 +6,13 @@ import {
 } from "@recount/domain/client";
 import { WorkspaceActor, UserActor } from "@recount/kernel";
 import { ClientQueries } from "@recount/runtime-server/client";
+import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
 import {
-  makeUserActorFixture,
-  makeUserFixture,
-  givenUser,
-} from "@recount/runtime-server/tests/fixtures/user";
-import {
-  makeWorkspaceFixture,
-  givenWorkspace,
-} from "@recount/runtime-server/tests/fixtures/workspace";
-import {
-  makeWorkspaceActorFixture,
-  makeWorkspaceMemberFixture,
-  givenWorkspaceMember,
-} from "@recount/runtime-server/tests/fixtures/workspace-member";
-import { makeRuntimeTestHarness } from "@recount/runtime-server/tests/harness/runtime";
+  makeUserActor,
+  seedUser,
+} from "@recount/runtime-server/tests/seed/user";
+import { seedWorkspace } from "@recount/runtime-server/tests/seed/workspace";
+import { seedWorkspaceMember } from "@recount/runtime-server/tests/seed/workspace-member";
 import { Context, Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
@@ -54,88 +46,69 @@ const listClients = withWorkspaceExecution(
 
 describe(withWorkspaceExecution, () => {
   it("binds reused handlers to each request's actor and preserves extra dependencies", async () => {
-    const firstWorkspace = makeWorkspaceFixture({ name: "First" });
-    const secondWorkspace = makeWorkspaceFixture({ name: "Second" });
-    const user = makeUserFixture();
-
-    const firstMember = makeWorkspaceMemberFixture({ user });
-    const secondMember = makeWorkspaceMemberFixture({ user });
-
-    const harness = makeRuntimeTestHarness({
-      given: [
-        givenWorkspace(firstWorkspace),
-        givenWorkspace(secondWorkspace),
-        givenUser(user),
-        givenWorkspaceMember({
-          workspace: firstWorkspace,
-          member: firstMember,
-        }),
-        givenWorkspaceMember({
-          workspace: secondWorkspace,
-          member: secondMember,
-        }),
-      ],
-    });
-
     await Effect.runPromise(
       Effect.gen(function* () {
-        const first = makeWorkspaceActorFixture({
-          workspace: firstWorkspace,
-          member: firstMember,
+        const user = yield* seedUser();
+
+        const { actor: first } = yield* seedWorkspaceMember({
+          workspace: yield* seedWorkspace({ name: "First" }),
+          user,
         });
 
-        const second = makeWorkspaceActorFixture({
-          workspace: secondWorkspace,
-          member: secondMember,
+        const { actor: second } = yield* seedWorkspaceMember({
+          workspace: yield* seedWorkspace({ name: "Second" }),
+          user,
         });
 
-        const firstClient = yield* createClient("First client").pipe(
-          Effect.provideService(WorkspaceActor, first)
-        );
+        yield* Effect.gen(function* () {
+          const firstClient = yield* createClient("First client").pipe(
+            Effect.provideService(WorkspaceActor, first)
+          );
 
-        const secondClient = yield* createClient("Second client").pipe(
-          Effect.provideService(WorkspaceActor, second)
-        );
+          const secondClient = yield* createClient("Second client").pipe(
+            Effect.provideService(WorkspaceActor, second)
+          );
 
-        // Reuse the same effect, including after another actor has executed it.
-        const request = listClients("request:");
-        expectTypeOf<
-          Extract<Effect.Services<typeof request>, RequestLabel>
-        >().toEqualTypeOf<RequestLabel>();
-        expectTypeOf<
-          Extract<Effect.Services<typeof request>, ClientQueries>
-        >().toEqualTypeOf<never>();
+          // Reuse the same effect, including after another actor has executed it.
+          const request = listClients("request:");
+          expectTypeOf<
+            Extract<Effect.Services<typeof request>, RequestLabel>
+          >().toEqualTypeOf<RequestLabel>();
+          expectTypeOf<
+            Extract<Effect.Services<typeof request>, ClientQueries>
+          >().toEqualTypeOf<never>();
 
-        const firstRead = request.pipe(
-          Effect.provideService(WorkspaceActor, first),
-          Effect.provideService(RequestLabel, "first")
-        );
+          const firstRead = request.pipe(
+            Effect.provideService(WorkspaceActor, first),
+            Effect.provideService(RequestLabel, "first")
+          );
 
-        const secondRead = request.pipe(
-          Effect.provideService(WorkspaceActor, second),
-          Effect.provideService(RequestLabel, "second")
-        );
+          const secondRead = request.pipe(
+            Effect.provideService(WorkspaceActor, second),
+            Effect.provideService(RequestLabel, "second")
+          );
 
-        const firstResult = { label: "request:first", clients: [firstClient] };
+          const firstResult = {
+            label: "request:first",
+            clients: [firstClient],
+          };
 
-        const secondResult = {
-          label: "request:second",
-          clients: [secondClient],
-        };
+          const secondResult = {
+            label: "request:second",
+            clients: [secondClient],
+          };
 
-        expect(yield* firstRead).toStrictEqual(firstResult);
-        expect(yield* secondRead).toStrictEqual(secondResult);
-        expect(yield* firstRead).toStrictEqual(firstResult);
+          expect(yield* firstRead).toStrictEqual(firstResult);
+          expect(yield* secondRead).toStrictEqual(secondResult);
+          expect(yield* firstRead).toStrictEqual(firstResult);
 
-        const concurrentReads = yield* Effect.all([firstRead, secondRead], {
-          concurrency: "unbounded",
-        });
+          const concurrentReads = yield* Effect.all([firstRead, secondRead], {
+            concurrency: "unbounded",
+          });
 
-        expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
-      }).pipe(
-        Effect.provideService(UserActor, makeUserActorFixture(user)),
-        Effect.provide(harness.layer)
-      )
+          expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
+        }).pipe(Effect.provideService(UserActor, makeUserActor(user)));
+      }).pipe(Effect.provide(RuntimeTestLayer))
     );
   });
 });

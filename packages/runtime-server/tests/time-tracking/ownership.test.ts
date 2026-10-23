@@ -10,14 +10,9 @@ import {
 import { Context, DateTime, Effect, Option } from "effect";
 
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { makeUserFixture, givenUser } from "../fixtures/user.ts";
-import {
-  makeWorkspaceActorFixture,
-  makeWorkspaceMemberFixture,
-  givenWorkspaceMember,
-} from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedWorkspace } from "../seed/workspace.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -31,26 +26,6 @@ describe("time-tracking ownership in one Workspace", () => {
   it.effect(
     "rebinds the same read to each actor without losing shared storage or extra requirements",
     () => {
-      const workspace = makeWorkspaceFixture();
-
-      const alice = makeUserFixture({ fullName: "Alice" });
-      const bob = makeUserFixture({ fullName: "Bob" });
-      const aliceMember = makeWorkspaceMemberFixture({ user: alice });
-      const bobMember = makeWorkspaceMemberFixture({ user: bob });
-
-      const harness = makeRuntimeTestHarness({
-        given: [
-          givenWorkspace(workspace),
-          givenUser(alice),
-          givenUser(bob),
-          givenWorkspaceMember({ workspace, member: aliceMember }),
-          givenWorkspaceMember({ workspace, member: bobMember }),
-        ],
-      });
-
-      const asAlice = harness.asMember(aliceMember);
-      const asBob = harness.asMember(bobMember);
-
       const read = Effect.gen(function* () {
         const timeTrackingQueries = yield* TimeTrackingQueries;
 
@@ -61,21 +36,27 @@ describe("time-tracking ownership in one Workspace", () => {
         };
       });
 
-      const bobRead = read.pipe(asBob);
-      expectTypeOf<
-        Extract<Effect.Services<typeof bobRead>, RequestLabel>
-      >().toEqualTypeOf<RequestLabel>();
-      expectTypeOf<
-        Extract<
-          Effect.Services<typeof bobRead>,
-          WorkspaceActor | TimeTrackingQueries
-        >
-      >().toEqualTypeOf<never>();
-      expectTypeOf<
-        Extract<Effect.Services<typeof bobRead>, Database>
-      >().toEqualTypeOf<Database>();
-
       return Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const alice = yield* seedWorkspaceMember({ workspace });
+
+        const bob = yield* seedWorkspaceMember({ workspace });
+        const asAlice = asMember(alice);
+        const bobRead = read.pipe(asMember(bob));
+        expectTypeOf<
+          Extract<Effect.Services<typeof bobRead>, RequestLabel>
+        >().toEqualTypeOf<RequestLabel>();
+        expectTypeOf<
+          Extract<
+            Effect.Services<typeof bobRead>,
+            WorkspaceActor | TimeTrackingQueries
+          >
+        >().toEqualTypeOf<never>();
+        expectTypeOf<
+          Extract<Effect.Services<typeof bobRead>, Database>
+        >().toEqualTypeOf<Database>();
+
         const entry = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
             timeTrackingOperations.createCompletedTimeEntry({
@@ -92,7 +73,7 @@ describe("time-tracking ownership in one Workspace", () => {
         const aliceRead = read.pipe(asAlice);
 
         const expectedAlice = {
-          actor: makeWorkspaceActorFixture({ workspace, member: aliceMember }),
+          actor: alice.actor,
           label: "request",
           entries: [entry],
         };
@@ -103,55 +84,34 @@ describe("time-tracking ownership in one Workspace", () => {
         ).toStrictEqual([
           expectedAlice,
           {
-            actor: makeWorkspaceActorFixture({ workspace, member: bobMember }),
+            actor: bob.actor,
             label: "request",
             entries: [],
           },
         ]);
         expect(yield* bobRead).toStrictEqual({
-          actor: makeWorkspaceActorFixture({ workspace, member: bobMember }),
+          actor: bob.actor,
           label: "request",
           entries: [],
         });
         expect(yield* aliceRead).toStrictEqual(expectedAlice);
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
-        Effect.provide(harness.layer)
+        Effect.provide(RuntimeTestLayer)
       );
     }
   );
 
   it.effect(
     "denies other Members and admins writes while letting the owning Member stop, edit, and delete",
-    () => {
-      const workspace = makeWorkspaceFixture();
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+        const alice = yield* seedWorkspaceMember({ workspace });
+        const bob = yield* seedWorkspaceMember({ workspace });
+        const admin = yield* seedWorkspaceMember({ workspace, role: "admin" });
+        const asAlice = asMember(alice);
 
-      const alice = makeUserFixture({ fullName: "Alice" });
-      const bob = makeUserFixture({ fullName: "Bob" });
-      const admin = makeUserFixture({ fullName: "Admin" });
-      const aliceMember = makeWorkspaceMemberFixture({ user: alice });
-      const bobMember = makeWorkspaceMemberFixture({ user: bob });
-
-      const adminMember = makeWorkspaceMemberFixture({
-        user: admin,
-        role: "admin",
-      });
-
-      const harness = makeRuntimeTestHarness({
-        given: [
-          givenWorkspace(workspace),
-          givenUser(alice),
-          givenUser(bob),
-          givenUser(admin),
-          givenWorkspaceMember({ workspace, member: aliceMember }),
-          givenWorkspaceMember({ workspace, member: bobMember }),
-          givenWorkspaceMember({ workspace, member: adminMember }),
-        ],
-      });
-
-      const asAlice = harness.asMember(aliceMember);
-
-      return Effect.gen(function* () {
         const timer = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
             timeTrackingOperations.startTimer({
@@ -164,7 +124,7 @@ describe("time-tracking ownership in one Workspace", () => {
           asAlice
         );
 
-        for (const member of [bobMember, adminMember]) {
+        for (const other of [bob, admin]) {
           yield* Effect.gen(function* () {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             const timeTrackingQueries = yield* TimeTrackingQueries;
@@ -181,7 +141,7 @@ describe("time-tracking ownership in one Workspace", () => {
                 .deleteTimeEntry(timer.id)
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
-          }).pipe(harness.asMember(member));
+          }).pipe(asMember(other));
         }
 
         const completed = yield* TimeTrackingOperations.pipe(
@@ -192,9 +152,9 @@ describe("time-tracking ownership in one Workspace", () => {
         );
 
         expect(completed.id).toBe(timer.id);
-        expect(completed.workspaceMemberId).toBe(aliceMember.id);
+        expect(completed.workspaceMemberId).toBe(alice.member.id);
 
-        for (const member of [bobMember, adminMember]) {
+        for (const other of [bob, admin]) {
           yield* Effect.gen(function* () {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             expect(
@@ -209,7 +169,7 @@ describe("time-tracking ownership in one Workspace", () => {
                 .deleteTimeEntry(completed.id)
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
-          }).pipe(harness.asMember(member));
+          }).pipe(asMember(other));
         }
 
         yield* Effect.gen(function* () {
@@ -238,7 +198,6 @@ describe("time-tracking ownership in one Workspace", () => {
           yield* timeTrackingOperations.deleteTimeEntry(completed.id);
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asAlice);
-      }).pipe(Effect.provide(harness.layer));
-    }
+      }).pipe(Effect.provide(RuntimeTestLayer))
   );
 });

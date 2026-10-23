@@ -12,114 +12,110 @@ import { Effect, Schema } from "effect";
 
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { WorkspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import { makeUserFixture, givenUser } from "../fixtures/user.ts";
-import {
-  makeWorkspaceMemberFixture,
-  givenWorkspaceMember,
-} from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { seedUser } from "../seed/user.ts";
+import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedWorkspace } from "../seed/workspace.ts";
 
 describe("updating one's own Workspace membership", () => {
-  it.effect("updates self while preserving Workspace isolation", () => {
-    const workspace = makeWorkspaceFixture();
-    const otherWorkspace = makeWorkspaceFixture();
-    const user = makeUserFixture();
+  it.effect("updates self while preserving Workspace isolation", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+      const otherWorkspace = yield* seedWorkspace();
+      const user = yield* seedUser();
 
-    const peerUser = makeUserFixture();
-    const member = makeWorkspaceMemberFixture({ user, username: "Original" });
-
-    const peer = makeWorkspaceMemberFixture({
-      user: peerUser,
-      username: "Peer",
-    });
-
-    const other = makeWorkspaceMemberFixture({ user, username: "Other" });
-
-    const harness = makeRuntimeTestHarness({
-      given: [
-        givenWorkspace(workspace),
-        givenWorkspace(otherWorkspace),
-        givenUser(user),
-        givenUser(peerUser),
-        givenWorkspaceMember({ workspace, member }),
-        givenWorkspaceMember({ workspace, member: peer }),
-        givenWorkspaceMember({ workspace: otherWorkspace, member: other }),
-      ],
-    });
-
-    return Effect.gen(function* () {
-      const workspaceMemberOperations = yield* WorkspaceMemberOperations;
-      const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-      const workspaceMemberRepository = yield* WorkspaceMemberRepository;
-      const database = yield* Database;
-
-      const patch = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
-        username: "  Renamed  ",
+      const member = yield* seedWorkspaceMember({
+        workspace,
+        user,
+        username: "Original",
       });
 
-      const updated = yield* workspaceMemberOperations.updateSelf(patch);
-      expect(updated).toMatchObject({
-        id: member.id,
-        username: "Renamed",
-        role: "member",
-        userId: user.id,
+      const peer = yield* seedWorkspaceMember({ workspace, username: "Peer" });
+
+      const other = yield* seedWorkspaceMember({
+        workspace: otherWorkspace,
+        user,
+        username: "Other",
       });
-      expect(yield* workspaceMemberQueries.getById(member.id)).toMatchObject(
-        updated
+
+      yield* Effect.gen(function* () {
+        const workspaceMemberOperations = yield* WorkspaceMemberOperations;
+        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+        const workspaceMemberRepository = yield* WorkspaceMemberRepository;
+        const database = yield* Database;
+
+        const patch = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
+          username: "  Renamed  ",
+        });
+
+        const updated = yield* workspaceMemberOperations.updateSelf(patch);
+        expect(updated).toMatchObject({
+          id: member.member.id,
+          username: "Renamed",
+          role: "member",
+          userId: user.id,
+        });
+        expect(
+          yield* workspaceMemberQueries.getById(member.member.id)
+        ).toMatchObject(updated);
+        expect(
+          yield* workspaceMemberQueries.getById(peer.member.id)
+        ).toMatchObject({
+          username: "Peer",
+        });
+        expect(
+          yield* workspaceMemberOperations.updateSelf(
+            WorkspaceMemberPatch.make({})
+          )
+        ).toStrictEqual(updated);
+
+        const queryError = yield* workspaceMemberQueries
+          .getById(other.member.id)
+          .pipe(Effect.flip);
+
+        const readError = yield* workspaceMemberRepository
+          .getById(other.member.id)
+          .pipe(Effect.flip);
+
+        const updateError = yield* workspaceMemberRepository
+          .update({
+            ...updated,
+            id: other.member.id,
+            username: WorkspaceMemberUsername.make("Blocked"),
+          })
+          .pipe(Effect.flip);
+
+        for (const error of [queryError, readError, updateError]) {
+          expect(error).toBeInstanceOf(WorkspaceMemberNotFoundError);
+        }
+
+        const stored = yield* database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .execute();
+
+        expect(stored.find((row) => row.id === other.member.id)?.username).toBe(
+          "Other"
+        );
+
+        // A membership may disappear after middleware resolves the actor.
+        yield* database.drizzle
+          .delete(workspaceMembersTable)
+          .where(eq(workspaceMembersTable.id, member.member.id))
+          .execute();
+        expect(
+          yield* workspaceMemberQueries
+            .getById(member.member.id)
+            .pipe(Effect.flip)
+        ).toBeInstanceOf(WorkspaceMemberNotFoundError);
+        expect(
+          yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)
+        ).toBeInstanceOf(WorkspaceMemberNotFoundError);
+      }).pipe(
+        // The repository is checked directly as well as through the operations.
+        Effect.provide(WorkspaceMemberRepositoryPgLayer),
+        asMember(member)
       );
-      expect(yield* workspaceMemberQueries.getById(peer.id)).toMatchObject({
-        username: "Peer",
-      });
-      expect(
-        yield* workspaceMemberOperations.updateSelf(
-          WorkspaceMemberPatch.make({})
-        )
-      ).toStrictEqual(updated);
-
-      const queryError = yield* workspaceMemberQueries
-        .getById(other.id)
-        .pipe(Effect.flip);
-
-      const readError = yield* workspaceMemberRepository
-        .getById(other.id)
-        .pipe(Effect.flip);
-
-      const updateError = yield* workspaceMemberRepository
-        .update({
-          ...updated,
-          id: other.id,
-          username: WorkspaceMemberUsername.make("Blocked"),
-        })
-        .pipe(Effect.flip);
-
-      for (const error of [queryError, readError, updateError]) {
-        expect(error).toBeInstanceOf(WorkspaceMemberNotFoundError);
-      }
-
-      const stored = yield* database.drizzle
-        .select()
-        .from(workspaceMembersTable)
-        .execute();
-
-      expect(stored.find((row) => row.id === other.id)?.username).toBe("Other");
-
-      // A membership may disappear after middleware resolves the actor.
-      yield* database.drizzle
-        .delete(workspaceMembersTable)
-        .where(eq(workspaceMembersTable.id, member.id))
-        .execute();
-      expect(
-        yield* workspaceMemberQueries.getById(member.id).pipe(Effect.flip)
-      ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-      expect(
-        yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)
-      ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-    }).pipe(
-      // The repository is checked directly as well as through the operations.
-      Effect.provide(WorkspaceMemberRepositoryPgLayer),
-      harness.asMember(member),
-      Effect.provide(harness.layer)
-    );
-  });
+    }).pipe(Effect.provide(RuntimeTestLayer))
+  );
 });
