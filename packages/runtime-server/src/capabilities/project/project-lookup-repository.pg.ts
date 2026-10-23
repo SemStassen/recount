@@ -9,15 +9,13 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 export const ProjectLookupRepositoryPgLayer = Layer.effect(
   ProjectLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getProjectById = SqlSchema.findOne({
+    const getProjectById = SqlSchema.findOneOption({
       Request: ProjectId,
       Result: Project,
       execute: (projectId) =>
@@ -38,9 +36,10 @@ export const ProjectLookupRepositoryPgLayer = Layer.effect(
     return ProjectLookupRepository.of({
       getById: Effect.fn("ProjectLookupRepository.getById")(function* (id) {
         return yield* getProjectById(id).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () => new ProjectNotFoundError({ projectId: id }),
-          })
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(() => new ProjectNotFoundError({ projectId: id }))
+          )
         );
       }),
     });

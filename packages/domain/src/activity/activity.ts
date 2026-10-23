@@ -24,13 +24,6 @@ export const ActivityPatch = Schema.Struct({
 
 export type ActivityPatch = typeof ActivityPatch.Type;
 
-export function updateActivity(
-  activity: Activity,
-  patch: ActivityPatch
-): Activity {
-  return Activity.make({ ...activity, ...patch });
-}
-
 export function archiveActivity(
   activity: Activity,
   archivedAt: DateTime.Utc

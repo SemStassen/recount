@@ -2,6 +2,7 @@ import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
 import { Effect, Exit } from "effect";
 
+import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -24,8 +25,12 @@ export function useSignOut() {
       onSuccess: () => {
         void navigate({ to: "/login", reloadDocument: true });
       },
-      onFailure: () => {
-        toastManager.add({ type: "error", title: "Couldn't sign out" });
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't sign out",
+          description: sharedFailureMessage(cause),
+        });
       },
     });
   };

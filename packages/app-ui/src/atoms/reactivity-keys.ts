@@ -2,6 +2,8 @@ import type { WorkspaceId } from "@recount/kernel";
 
 export const workspacesReactivityKeys = () => ["workspaces"];
 
+export const userPreferencesReactivityKeys = () => ["user-preferences"];
+
 type WorkspaceData =
   | "activities"
   | "clients"

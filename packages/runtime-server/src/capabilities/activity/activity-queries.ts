@@ -8,8 +8,6 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 interface ActivityQueriesShape {
   readonly getById: (
     id: ActivityId
@@ -28,7 +26,7 @@ export class ActivityQueries extends Context.Service<
 
       const workspaceActor = yield* WorkspaceActor;
 
-      const getActivity = SqlSchema.findOne({
+      const getActivity = SqlSchema.findOneOption({
         Request: ActivityRow.fields.id,
         Result: ActivityRow,
         execute: (id) =>
@@ -59,10 +57,12 @@ export class ActivityQueries extends Context.Service<
       return ActivityQueries.of({
         getById: Effect.fn("ActivityQueries.getById")(function* (id) {
           return yield* getActivity(id).pipe(
-            mapFindOneErrors({
-              onEmptyResult: () =>
-                new ActivityNotFoundError({ activityId: id }),
-            })
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new ActivityNotFoundError({ activityId: id })
+              )
+            )
           );
         }),
         list: listActivities().pipe(

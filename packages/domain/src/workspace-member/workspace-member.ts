@@ -19,10 +19,3 @@ export const WorkspaceMemberPatch = Schema.Struct({
 });
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
-
-export function updateWorkspaceMember(
-  member: WorkspaceMember,
-  patch: WorkspaceMemberPatch
-): WorkspaceMember {
-  return WorkspaceMember.make({ ...member, ...patch });
-}

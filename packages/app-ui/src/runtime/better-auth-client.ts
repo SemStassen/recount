@@ -6,6 +6,7 @@ import { authClient } from "./auth-client.ts";
 export class BetterAuthClientError extends Schema.TaggedError<BetterAuthClientError>()(
   "BetterAuthClientError",
   {
+    code: Schema.optional(Schema.String),
     cause: Schema.Unknown,
   }
 ) {}
@@ -15,7 +16,7 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
   {
     make: Effect.succeed({
       use: Effect.fn("BetterAuthClient.use")(
-        <A extends BetterFetchResponse<unknown>>(
+        <A extends BetterFetchResponse<unknown, { code?: string | undefined }>>(
           fn: (client: typeof authClient) => Promise<A>
         ): Effect.Effect<A, BetterAuthClientError> =>
           Effect.gen(function* () {
@@ -26,6 +27,7 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
 
             if (response.error !== null) {
               return yield* new BetterAuthClientError({
+                code: response.error.code,
                 cause: response.error,
               });
             }

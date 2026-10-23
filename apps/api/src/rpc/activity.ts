@@ -66,7 +66,10 @@ export const ActivityRpcHandlersLayer = ActivityRpcs.toLayer({
         const activityOperations = yield* ActivityOperations;
         const command = yield* ArchiveActivityCommand.makeEffect(payload);
 
-        return yield* activityOperations.archive(command.id);
+        return yield* activityOperations.archive(
+          command.id,
+          command.archivedAt
+        );
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

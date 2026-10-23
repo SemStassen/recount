@@ -66,7 +66,7 @@ export const ClientRpcHandlersLayer = ClientRpcs.toLayer({
         const clientOperations = yield* ClientOperations;
         const command = yield* ArchiveClientCommand.makeEffect(payload);
 
-        return yield* clientOperations.archive(command.id);
+        return yield* clientOperations.archive(command.id, command.archivedAt);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

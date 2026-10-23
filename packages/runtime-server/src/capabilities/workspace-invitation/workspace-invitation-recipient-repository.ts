@@ -6,8 +6,6 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRecipientRepositoryShape {
@@ -27,7 +25,7 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
   static readonly make = Effect.gen(function* () {
     const database = yield* Database;
 
-    const getById = SqlSchema.findOne({
+    const getById = SqlSchema.findOneOption({
       Request: WorkspaceInvitationId,
       Result: WorkspaceInvitationRow,
       execute: (id) =>
@@ -64,10 +62,12 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
       getById: Effect.fn("WorkspaceInvitationRecipientRepository.getById")(
         function* (id) {
           return yield* getById(id).pipe(
-            mapFindOneErrors({
-              onEmptyResult: () =>
-                new WorkspaceInvitationNotFoundError({ invitationId: id }),
-            })
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new WorkspaceInvitationNotFoundError({ invitationId: id })
+              )
+            )
           );
         }
       ),

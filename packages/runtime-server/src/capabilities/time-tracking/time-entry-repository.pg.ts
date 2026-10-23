@@ -13,8 +13,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 export const TimeEntryRepositoryPgLayer = Layer.effect(
   TimeEntryRepository,
   Effect.gen(function* () {
@@ -72,7 +70,7 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateTimeEntry = SqlSchema.findOne({
+    const updateTimeEntry = SqlSchema.findOneOption({
       Request: Schema.Struct({
         id: TimeEntryRow.fields.id,
         workspaceMemberId: TimeEntryRow.fields.workspaceMemberId,
@@ -99,7 +97,7 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteTimeEntry = SqlSchema.findOne({
+    const deleteTimeEntry = SqlSchema.findOneOption({
       Request: TimeEntryRow,
       Result: TimeEntryRow,
       execute: (timeEntry) =>
@@ -129,18 +127,22 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
           workspaceMemberId: timeEntry.workspaceMemberId,
           values: timeEntry,
         }).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () =>
-              new TimeEntryNotFoundError({ timeEntryId: timeEntry.id }),
-          })
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new TimeEntryNotFoundError({ timeEntryId: timeEntry.id })
+            )
+          )
         );
       }),
       delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
         return yield* deleteTimeEntry(timeEntry).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () =>
-              new TimeEntryNotFoundError({ timeEntryId: timeEntry.id }),
-          })
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new TimeEntryNotFoundError({ timeEntryId: timeEntry.id })
+            )
+          )
         );
       }),
       findActiveTimer: Effect.fn("TimeEntryRepository.findActiveTimer")(

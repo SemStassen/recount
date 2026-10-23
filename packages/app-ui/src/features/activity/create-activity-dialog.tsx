@@ -105,9 +105,11 @@ export function CreateActivityDialog() {
           </DialogBody>
           <DialogFooter>
             <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-            <Button type="submit" variant="primary">
-              Create activity
-            </Button>
+            <form.AppForm>
+              <form.SubmitButton variant="primary">
+                Create activity
+              </form.SubmitButton>
+            </form.AppForm>
           </DialogFooter>
         </Form>
       </DialogContent>

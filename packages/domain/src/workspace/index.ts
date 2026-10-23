@@ -1,4 +1,4 @@
-export { Workspace, WorkspacePatch, updateWorkspace } from "./workspace.ts";
+export { Workspace, WorkspacePatch } from "./workspace.ts";
 
 export { UpdateWorkspaceCommand } from "./commands.ts";
 
@@ -6,7 +6,7 @@ export { WorkspaceOperations } from "./workspace-operations.ts";
 
 export {
   WorkspaceNotFoundError,
-  WorkspaceSlugReservedError,
+  WorkspaceSlugTakenError,
 } from "./workspace-errors.ts";
 
 export { WorkspaceLookupRepository } from "./workspace-lookup-repository.ts";

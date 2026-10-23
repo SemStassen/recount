@@ -14,8 +14,6 @@ import { and, eq, isNull, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 interface TimeTrackingQueriesShape {
   readonly getActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly getTimeEntry: (
@@ -63,7 +61,7 @@ export class TimeTrackingQueries extends Context.Service<
             .execute(),
       });
 
-      const getCompletedTimeEntry = SqlSchema.findOne({
+      const getCompletedTimeEntry = SqlSchema.findOneOption({
         Request: TimeEntryId,
         Result: TimeEntryRow,
         execute: (id) =>
@@ -129,10 +127,12 @@ export class TimeTrackingQueries extends Context.Service<
         getTimeEntry: Effect.fn("TimeTrackingQueries.getTimeEntry")(
           function* (id) {
             const timeEntryRow = yield* getCompletedTimeEntry(id).pipe(
-              mapFindOneErrors({
-                onEmptyResult: () =>
-                  new TimeEntryNotFoundError({ timeEntryId: id }),
-              })
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () => new TimeEntryNotFoundError({ timeEntryId: id })
+                )
+              )
             );
 
             const timeEntry = timeEntryFromRow(timeEntryRow);

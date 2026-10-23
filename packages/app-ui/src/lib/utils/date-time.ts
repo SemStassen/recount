@@ -1,4 +1,16 @@
+import type { Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
+
+/** Position of each weekday as JavaScript `Date.getDay` counts them (Sunday is 0), which Effect DateTime follows. */
+export const weekdayIndex = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+} as const satisfies Record<Weekday, number>;
 
 export function startOfDayInZone(
   instant: DateTime.DateTime,

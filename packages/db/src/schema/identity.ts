@@ -1,5 +1,7 @@
+import { Weekday } from "@recount/kernel";
 import {
   boolean,
+  pgEnum,
   pgTable,
   timestamp,
   uuid,
@@ -9,6 +11,8 @@ import {
 import { primaryIdColumn, metadataColumns } from "../snippets.ts";
 import { workspacesTable } from "./workspace.ts";
 
+export const weekdayEnum = pgEnum("weekday", Weekday.literals);
+
 export const usersTable = pgTable("users", {
   ...primaryIdColumn(),
   // Columns
@@ -17,6 +21,19 @@ export const usersTable = pgTable("users", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   /** @deprecated Moved to `workspace_member`. Kept for Better Auth compatibility.  */
   imageUrl: varchar("image_url"),
+  ...metadataColumns(),
+});
+
+export const userPreferencesTable = pgTable("user_preferences", {
+  // References
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => usersTable.id, {
+      name: "user_preferences_user_id_fkey",
+      onDelete: "cascade",
+    }),
+  // Columns
+  weekStartsOn: weekdayEnum("week_starts_on").notNull(),
   ...metadataColumns(),
 });
 
