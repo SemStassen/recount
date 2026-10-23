@@ -1,6 +1,6 @@
+import { describe, expect, it } from "@effect/vitest";
 import { Deferred, Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { describe, expect, it } from "vite-plus/test";
 
 import { WorkSuggestionError } from "#host/work-suggestions.ts";
 import type {

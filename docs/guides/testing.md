@@ -4,7 +4,7 @@ Use existing checks and tests first. Add coverage for substantial behavior, inte
 
 All Recount test-support directories and package subpaths use **`tests`**, not `testing`. Reusable helpers are ordinary `.ts` files; do not import a `*.test.ts` file for its exports. Keep helpers package-local unless there is an actual cross-package consumer, and keep them out of production entry points.
 
-Every test file has a top-level `describe`, and table cases use `it.each` (`it.effect.each` for Effect tests), with tuple elements only the title needs left unnamed (`([, reason]) =>`). The lint preset enforces both for plain Vitest tests and knows Effect's test functions.
+Every test imports its test API from `@effect/vitest`, which re-exports Vitest and adds `it.effect`; lint rejects `vitest` and `vite-plus/test`. The one exception is `vi` in a file that calls `vi.mock`, because Vitest hoists the mock only when `vi` comes from its own entry. Every test file has a top-level `describe`, and table cases use `it.each` (`it.effect.each` for Effect tests), with tuple elements only the title needs left unnamed (`([, reason]) =>`). The lint preset enforces both for plain Vitest tests and knows Effect's test functions.
 
 ## Three kinds of support
 

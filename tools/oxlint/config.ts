@@ -54,6 +54,22 @@ export const lintConfig = {
     "recount/no-dynamic-import": "error",
     "recount/no-instanceof-passthrough-remap": "error",
     "recount/prefer-nullish-jsx-guard": "error",
+    // One test API everywhere: @effect/vitest re-exports Vitest and adds it.effect.
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "vitest",
+            message: "Import test APIs from @effect/vitest.",
+          },
+          {
+            name: "vite-plus/test",
+            message: "Import test APIs from @effect/vitest.",
+          },
+        ],
+      },
+    ],
     "@stylexjs/sort-keys": "error",
     "anti-slop-effect/no-manual-effect-error-tag": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",

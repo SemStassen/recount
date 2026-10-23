@@ -1,17 +1,12 @@
+import { afterEach, describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Activity } from "@recount/domain/activity";
 import { ActivityId, WorkspaceId, generateUUID } from "@recount/kernel";
 import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
 import { Duration, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
-import {
-  afterEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vite-plus/test";
+// oxlint-disable-next-line no-restricted-imports -- Vitest hoists vi.mock only when vi comes from its own entry.
+import { vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import type { RpcPayload } from "../../src/atoms/rpc.ts";

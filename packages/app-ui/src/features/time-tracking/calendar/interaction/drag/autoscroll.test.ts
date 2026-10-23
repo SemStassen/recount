@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "@effect/vitest";
 
 import { startDragAutoscroll } from "./autoscroll.ts";
 import type { AnimationFrames } from "./autoscroll.ts";

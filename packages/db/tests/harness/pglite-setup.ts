@@ -9,7 +9,7 @@ import type { PlatformError } from "effect";
 import { Effect, Exit, FileSystem, Path, Scope } from "effect";
 import type { TestProject } from "vite-plus/test/node";
 
-declare module "vite-plus/test" {
+declare module "@effect/vitest" {
   interface ProvidedContext {
     pgliteDataDirectory: string;
   }

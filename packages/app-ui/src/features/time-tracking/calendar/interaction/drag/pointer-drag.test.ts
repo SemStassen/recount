@@ -5,7 +5,7 @@ import {
   expect,
   it,
   vi,
-} from "vite-plus/test";
+} from "@effect/vitest";
 
 import { startPointerDrag } from "./pointer-drag.ts";
 import type { DragPointerEvent } from "./pointer-drag.ts";
