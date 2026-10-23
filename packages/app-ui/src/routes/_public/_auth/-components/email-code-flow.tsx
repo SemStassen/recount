@@ -307,19 +307,17 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
       await Exit.match(exit, {
         onSuccess: resumeNavigation,
         onFailure: (cause) => {
+          const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+
+          const code =
+            error instanceof BetterAuthClientError ? error.code : undefined;
+
           toastManager.add({
             type: "error",
             title: "Couldn't verify the code",
-            description: Cause.findErrorOption(cause).pipe(
-              Option.filter(Schema.is(BetterAuthClientError)),
-              Option.flatMap((error) =>
-                Schema.decodeUnknownOption(EmailOtpErrorCode)(error.code)
-              ),
-              Option.match({
-                onNone: () => sharedFailureMessage(cause),
-                onSome: (code) => codeFailureMessages[code],
-              })
-            ),
+            description: Schema.is(EmailOtpErrorCode)(code)
+              ? codeFailureMessages[code]
+              : sharedFailureMessage(cause),
           });
         },
       });
