@@ -1,6 +1,6 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import type { WeekStartsOn } from "@recount/kernel";
+import type { Weekday } from "@recount/kernel";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 
@@ -38,7 +38,7 @@ export type CalendarEditor = Pick<
 interface CalendarInteractionProps {
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
   readonly editor: CalendarEditor;
-  readonly weekStartsOn: WeekStartsOn;
+  readonly weekStartsOn: Weekday;
 }
 
 /** Binds calendar gestures to React: the gesture module owns policy, this hook owns lifetimes. */

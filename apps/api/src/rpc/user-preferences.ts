@@ -19,8 +19,7 @@ export const UserPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
       function* (payload) {
         const userPreferencesRepository = yield* UserPreferencesRepository;
 
-        const patch =
-          yield* Schema.decodeUnknownEffect(UserPreferencesPatch)(payload);
+        const patch = yield* Schema.decodeEffect(UserPreferencesPatch)(payload);
 
         return yield* userPreferencesRepository.update(patch);
       },

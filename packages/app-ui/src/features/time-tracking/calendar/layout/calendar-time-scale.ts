@@ -1,4 +1,4 @@
-import type { WeekStartsOn } from "@recount/kernel";
+import type { Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import {
@@ -23,7 +23,7 @@ export type CalendarView = "day" | "week";
 export function getCalendarDays(
   day: DateTime.Zoned,
   view: CalendarView,
-  weekStartsOn: WeekStartsOn
+  weekStartsOn: Weekday
 ) {
   const start =
     view === "day"
