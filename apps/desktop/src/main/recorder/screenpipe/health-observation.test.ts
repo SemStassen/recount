@@ -2,9 +2,30 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
+import { ScreenpipeClient } from "./client.ts";
+import type { ScreenpipeHealth } from "./client.ts";
+import type { ScreenpipeError } from "./errors.ts";
 import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
 
+// The sampler reads only health; any other request is a test bug.
+const unused = Effect.die(
+  new Error("The health sampler made another request.")
+);
+
+const healthOnlyClient = (
+  getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>
+) =>
+  ScreenpipeClient.of({
+    getHealth,
+    setCaptureEnabled: () => unused,
+    checkHistoryReady: unused,
+    checkCaptureReady: unused,
+    getRecordedActivityEvidence: () => unused,
+    getRecordedActivitySummary: () => unused,
+  });
+
 const observeCaptureHealth = (
+  getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>,
   ...args: Parameters<typeof acquireScreenpipeHealthObservation>
 ) =>
   Effect.gen(function* () {
@@ -13,7 +34,10 @@ const observeCaptureHealth = (
     const capture = yield* health.observeCapture;
 
     return yield* capture.waitForFailure;
-  }).pipe(Effect.scoped);
+  }).pipe(
+    Effect.scoped,
+    Effect.provideService(ScreenpipeClient, healthOnlyClient(getHealth))
+  );
 
 describe("Screenpipe health observation", () => {
   it.effect(
@@ -70,11 +94,11 @@ describe("Screenpipe health observation", () => {
       );
 
       const observation = yield* acquireScreenpipeHealthObservation(
-        check,
         () => Effect.void
       ).pipe(
         Effect.flatMap((health) => health.waitForFailure),
         Effect.scoped,
+        Effect.provideService(ScreenpipeClient, healthOnlyClient(check)),
         Effect.forkChild
       );
 
@@ -86,11 +110,11 @@ describe("Screenpipe health observation", () => {
       expect(stopped).toBe(3);
 
       const cancelled = yield* acquireScreenpipeHealthObservation(
-        check,
         () => Effect.void
       ).pipe(
         Effect.flatMap((health) => health.waitForFailure),
         Effect.scoped,
+        Effect.provideService(ScreenpipeClient, healthOnlyClient(check)),
         Effect.forkChild
       );
 
