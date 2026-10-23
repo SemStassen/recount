@@ -24,10 +24,6 @@ export const ClientPatch = Schema.Struct({
 
 export type ClientPatch = typeof ClientPatch.Type;
 
-export function updateClient(client: Client, patch: ClientPatch): Client {
-  return Client.make({ ...client, ...patch });
-}
-
 export function archiveClient(
   client: Client,
   archivedAt: DateTime.Utc

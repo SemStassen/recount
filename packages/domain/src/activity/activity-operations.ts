@@ -1,16 +1,13 @@
 import { Transaction } from "@recount/kernel";
 import type { ActivityId } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
+import type { DateTime } from "effect";
 
 import type { ActivityNotFoundError } from "./activity-errors.ts";
 import { ActivityLookupRepository } from "./activity-lookup-repository.ts";
 import { ActivityRepository } from "./activity-repository.ts";
-import {
-  archiveActivity,
-  unarchiveActivity,
-  updateActivity,
-} from "./activity.ts";
-import type { Activity, ActivityPatch } from "./activity.ts";
+import { Activity, archiveActivity, unarchiveActivity } from "./activity.ts";
+import type { ActivityPatch } from "./activity.ts";
 
 interface ActivityOperationsShape {
   readonly create: (activity: Activity) => Effect.Effect<Activity>;
@@ -19,7 +16,8 @@ interface ActivityOperationsShape {
     patch: ActivityPatch
   ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly archive: (
-    activityId: ActivityId
+    activityId: ActivityId,
+    archivedAt: DateTime.Utc
   ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly unarchive: (
     activityId: ActivityId
@@ -50,7 +48,7 @@ export class ActivityOperations extends Context.Service<
               Effect.gen(function* () {
                 const activity = yield* activityLookup.getById(activityId);
 
-                const updated = updateActivity(activity, patch);
+                const updated = Activity.make({ ...activity, ...patch });
 
                 return yield* activityRepository.update(updated);
               })
@@ -58,12 +56,12 @@ export class ActivityOperations extends Context.Service<
           }
         ),
         archive: Effect.fn("ActivityOperations.archive")(
-          function* (activityId) {
+          function* (activityId, archivedAt) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 const activity = yield* activityLookup.getById(activityId);
 
-                const archived = archiveActivity(activity, yield* DateTime.now);
+                const archived = archiveActivity(activity, archivedAt);
 
                 return yield* activityRepository.update(archived);
               })
