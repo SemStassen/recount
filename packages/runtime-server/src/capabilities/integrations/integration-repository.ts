@@ -39,8 +39,8 @@ interface IntegrationRepositoryShape {
     integrationId: IntegrationId;
     credentials: ProviderCredentials;
   }) => Effect.Effect<void>;
-  /** Loads a serialized credential payload only for server-side provider execution. */
-  readonly loadCredentials: (
+  /** Reads a serialized credential payload only for server-side provider execution. */
+  readonly getCredentials: (
     integrationId: IntegrationId
   ) => Effect.Effect<
     ProviderCredentials,
@@ -170,7 +170,7 @@ export class IntegrationRepository extends Context.Service<
             ).pipe(Effect.orDie);
           }
         ),
-        loadCredentials: Effect.fn("IntegrationRepository.loadCredentials")(
+        getCredentials: Effect.fn("IntegrationRepository.getCredentials")(
           function* (integrationId) {
             const storedCredentials = yield* findCredentialsByIntegrationId(
               integrationId

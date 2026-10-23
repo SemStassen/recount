@@ -1,20 +1,10 @@
 import { generateUUID } from "@recount/kernel";
-import {
-  Config,
-  Context,
-  Effect,
-  FileSystem,
-  Layer,
-  Option,
-  Schedule,
-} from "effect";
+import { Config, Effect, FileSystem, Option, Schedule } from "effect";
 import type { Path, Scope } from "effect";
-import type { HttpClient } from "effect/http";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { RecordingEngineFailure } from "../recording-engine.ts";
-import { ScreenpipeClient } from "./client.ts";
 import { findAvailablePort } from "./find-available-port.ts";
 
 const screenpipeLoopbackAddress = "127.0.0.1";
@@ -69,12 +59,11 @@ export const screenpipeRecordArguments = (
     : ["--auto-destruct-pid", String(options.ownerPid)]),
 ];
 
-/** A spawned engine and its authenticated client. Closing the launch scope terminates the child. */
+/** A spawned engine and the credentials for its client. Closing the launch scope terminates the child. */
 export interface ScreenpipeProcess {
   readonly pid: number;
   readonly baseUrl: URL;
   readonly apiKey: string;
-  readonly client: Context.Service.Shape<typeof ScreenpipeClient>;
   readonly isRunning: Effect.Effect<boolean>;
   /** Forcefully ends the engine and joins its exit. */
   readonly kill: Effect.Effect<void>;
@@ -96,10 +85,7 @@ export const launchScreenpipe = (
 ): Effect.Effect<
   ScreenpipeProcess,
   RecordingEngineFailure,
-  | Scope.Scope
-  | FileSystem.FileSystem
-  | HttpClient.HttpClient
-  | ChildProcessSpawner.ChildProcessSpawner
+  Scope.Scope | FileSystem.FileSystem | ChildProcessSpawner.ChildProcessSpawner
 > =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
@@ -132,11 +118,6 @@ export const launchScreenpipe = (
     const inheritedSearchPath = yield* readOptionalConfig("PATH");
     const systemRoot = yield* readOptionalConfig("SystemRoot");
 
-    const client = Context.get(
-      yield* Layer.build(ScreenpipeClient.layer({ baseUrl, apiKey })),
-      ScreenpipeClient
-    );
-
     const child = yield* ChildProcess.make(
       executablePath,
       screenpipeRecordArguments({ ...options, port }),
@@ -164,7 +145,6 @@ export const launchScreenpipe = (
       pid: child.pid,
       baseUrl,
       apiKey,
-      client,
       isRunning: child.isRunning.pipe(Effect.orDie),
       kill: Effect.gen(function* () {
         yield* child.kill({ killSignal: "SIGKILL" }).pipe(Effect.orDie);

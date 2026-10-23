@@ -533,7 +533,7 @@ describe("workspace invitation lifecycle", () => {
 
         const defect = new Error("acceptance write failed");
 
-        const failingRepository = Layer.effect(
+        const failingRepositoryLayer = Layer.effect(
           WorkspaceInvitationRecipientRepository,
           Effect.gen(function* () {
             const workspaceInvitationRecipientRepository =
@@ -549,7 +549,7 @@ describe("workspace invitation lifecycle", () => {
         // Substitutes one repository, so the operations are assembled here.
         const failingOperations =
           WorkspaceInvitationRecipientOperations.layer.pipe(
-            Layer.provide(failingRepository),
+            Layer.provide(failingRepositoryLayer),
             Layer.provide(
               WorkspaceMemberCreationOperations.layer.pipe(
                 Layer.provide(WorkspaceMemberCreationRepository.layer)

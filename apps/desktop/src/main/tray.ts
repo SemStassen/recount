@@ -1,5 +1,4 @@
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
-import type { Context } from "effect";
 import { Effect, FiberSet, Layer, Stream } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
@@ -46,74 +45,6 @@ const captureStatusLabel = ({
     : "Screen capture failed";
 };
 
-const createTrayMenu = (
-  status: RecordedActivityStatus,
-  recorder: Context.Service.Shape<typeof Recorder>,
-  window: Context.Service.Shape<typeof MainWindow>,
-  run: (effect: Effect.Effect<unknown, unknown>) => void
-) => {
-  const label = captureStatusLabel(status);
-
-  const menu = Menu.buildFromTemplate([
-    { label, enabled: false },
-    {
-      label: "Open Dashboard",
-      click: () => {
-        run(window.openOrFocus);
-      },
-    },
-    {
-      label: status.captureEnabled
-        ? "Disable Screen Capture"
-        : "Enable Screen Capture",
-      click: () => {
-        run(recorder.setCaptureEnabled(!status.captureEnabled));
-      },
-    },
-    {
-      label: "Retry startup",
-      enabled:
-        status.capture.phase === "failed" ||
-        status.historyAvailability !== "available",
-      click: () => {
-        run(recorder.retryCapture);
-      },
-    },
-    ...(process.platform === "darwin" || process.platform === "win32"
-      ? [
-          {
-            id: "start-at-login",
-            label: "Start at Login",
-            type: "checkbox" as const,
-            checked: isStartAtLoginEnabled(),
-            enabled: app.isPackaged,
-            click: (item: Electron.MenuItem) => {
-              setStartAtLogin(item.checked);
-            },
-          },
-        ]
-      : []),
-    { type: "separator" },
-    {
-      label: "Quit Recount",
-      click: () => {
-        app.quit();
-      },
-    },
-  ]);
-
-  // The login item can change in System Settings while the menu stays built.
-  menu.on("menu-will-show", () => {
-    const startAtLogin = menu.getMenuItemById("start-at-login");
-
-    if (startAtLogin) {
-      startAtLogin.checked = isStartAtLoginEnabled();
-    }
-  });
-
-  return menu;
-};
-
 /** Menu-bar controls that stay available while the dashboard is closed. */
 export const TrayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -131,6 +62,69 @@ export const TrayLayer = Layer.effectDiscard(
       );
     };
 
+    const createTrayMenu = (status: RecordedActivityStatus) => {
+      const label = captureStatusLabel(status);
+
+      const menu = Menu.buildFromTemplate([
+        { label, enabled: false },
+        {
+          label: "Open Dashboard",
+          click: () => {
+            run(window.openOrFocus);
+          },
+        },
+        {
+          label: status.captureEnabled
+            ? "Disable Screen Capture"
+            : "Enable Screen Capture",
+          click: () => {
+            run(recorder.setCaptureEnabled(!status.captureEnabled));
+          },
+        },
+        {
+          label: "Retry startup",
+          enabled:
+            status.capture.phase === "failed" ||
+            status.historyAvailability !== "available",
+          click: () => {
+            run(recorder.retryCapture);
+          },
+        },
+        ...(process.platform === "darwin" || process.platform === "win32"
+          ? [
+              {
+                id: "start-at-login",
+                label: "Start at Login",
+                type: "checkbox" as const,
+                checked: isStartAtLoginEnabled(),
+                enabled: app.isPackaged,
+                click: (item: Electron.MenuItem) => {
+                  setStartAtLogin(item.checked);
+                },
+              },
+            ]
+          : []),
+        { type: "separator" },
+        {
+          label: "Quit Recount",
+          click: () => {
+            app.quit();
+          },
+        },
+      ]);
+
+      // The login item can change in System Settings while the menu stays built.
+      menu.on("menu-will-show", () => {
+        const startAtLogin = menu.getMenuItemById("start-at-login");
+
+        if (startAtLogin) {
+          startAtLogin.checked = isStartAtLoginEnabled();
+        }
+      });
+
+      return menu;
+    };
+
     const tray = new Tray(createTrayIcon());
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
@@ -142,7 +136,7 @@ export const TrayLayer = Layer.effectDiscard(
       Stream.runForEach((status) =>
         Effect.sync(() => {
           tray.setToolTip(`Recount — ${captureStatusLabel(status)}`);
-          tray.setContextMenu(createTrayMenu(status, recorder, window, run));
+          tray.setContextMenu(createTrayMenu(status));
         })
       ),
       Effect.tapCause((cause) =>

@@ -21,7 +21,7 @@ import { isPreviewStage, productionStage } from "./deployment/stage.ts";
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
 
-const deploymentProviders = Layer.mergeAll(
+const deploymentProvidersLayer = Layer.mergeAll(
   Cloudflare.providers(),
   // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
   Planetscale.providers(),
@@ -42,7 +42,7 @@ const secretsFileForStage = (stage: string, isLocalDevelopment: boolean) => {
 export default Alchemy.Stack(
   "Recount",
   {
-    providers: deploymentProviders,
+    providers: deploymentProvidersLayer,
     secrets: Secrets.DotEnv(({ stage, alchemyContext }) => ({
       path: secretsFileForStage(stage, alchemyContext.dev),
     })),

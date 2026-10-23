@@ -4,10 +4,8 @@ status: accepted
 
 # Command workflows, repository ports, and runtime-owned reads
 
-A capability repository port contains only the reads and writes needed by its write operations. It is implemented by each runtime that executes those operations.
+A capability's repository port holds only the reads and writes its operations need, and each runtime that executes those operations implements it. Caller-facing reads belong to runtime query services shaped for that runtime's UI or API; they are not shared domain contracts.
 
-Caller-facing reads belong to runtime query services. They are shaped for that runtime's UI or API and are not shared domain contracts.
+A capability's public operations own its decisions and atomic workflows ([ADR-0008](0008-authoritative-capability-operations.md)). Delete methods that only forward to a repository.
 
-A capability's public operation interface owns shared decisions and atomic workflows, including behavior intended for the deferred client executor in [ADR-0003](0003-defer-optimistic-runtime-preserve-command-seam.md). [ADR-0008](0008-authoritative-capability-operations.md) refines the original command-Facade interface so other capabilities can invoke that behavior without synthetic Commands. Delete methods that only forward to repositories; preserve operations and ports that own policy or atomic scope.
-
-Operations declare atomic scope through the environment-agnostic `Transaction` port: repository reads, decisions, and writes must succeed or fail together. Nested operations participate in the outer atomic scope. Runtime adapters implement atomicity and rollback; `Database` remains a database-query adapter. This preserves shared execution without implying that every runtime provides SQL isolation or locking.
+Operations declare atomic scope through the runtime-agnostic `Transaction` port, and nested operations join the outer scope. Runtime adapters implement atomicity and rollback; `Database` stays a query adapter. This keeps workflows shareable without assuming every runtime has SQL isolation or locking.

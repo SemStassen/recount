@@ -5,6 +5,7 @@ import { failureDiagnostic } from "../recording-engine-diagnostics.ts";
 import type { RecordingEngineDiagnostic } from "../recording-engine-diagnostics.ts";
 import { RecordingEngineFailure } from "../recording-engine.ts";
 import type { CaptureAccessMode, CaptureSession } from "../recording-engine.ts";
+import { ScreenpipeClient } from "./client.ts";
 import type { ScreenpipeHealthObservation } from "./health-observation.ts";
 import { awaitScreenpipeReadiness } from "./process.ts";
 import type { ScreenpipeProcess } from "./process.ts";
@@ -26,15 +27,21 @@ export interface ScreenpipeCaptureOptions {
 export const acquireScreenpipeCapture = (
   { engine, health, record, requireAccess }: ScreenpipeCaptureOptions,
   access: CaptureAccessMode
-): Effect.Effect<CaptureSession, RecordingEngineFailure, Scope.Scope> =>
+): Effect.Effect<
+  CaptureSession,
+  RecordingEngineFailure,
+  Scope.Scope | ScreenpipeClient
+> =>
   Effect.gen(function* () {
+    const client = yield* ScreenpipeClient;
+
     yield* requireAccess(access);
     yield* record({ event: "starting", capture: "starting" });
 
     yield* Effect.addFinalizer(() =>
       Effect.gen(function* () {
         if (yield* engine.isRunning) {
-          const stopped = yield* engine.client
+          const stopped = yield* client
             .setCaptureEnabled(false)
             .pipe(Effect.result);
 
@@ -48,7 +55,7 @@ export const acquireScreenpipeCapture = (
       })
     );
 
-    yield* engine.client
+    yield* client
       .setCaptureEnabled(true, access === "request")
       .pipe(
         Effect.mapError(
@@ -56,7 +63,7 @@ export const acquireScreenpipeCapture = (
             new RecordingEngineFailure({ reason: "unavailable", cause })
         )
       );
-    yield* awaitScreenpipeReadiness(engine, engine.client.checkCaptureReady);
+    yield* awaitScreenpipeReadiness(engine, client.checkCaptureReady);
     yield* record({ event: "ready", capture: "ready" });
 
     const captureHealth = yield* health.observeCapture;

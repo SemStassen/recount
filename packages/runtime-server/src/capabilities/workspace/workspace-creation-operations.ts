@@ -61,7 +61,7 @@ export class WorkspaceCreationOperations extends Context.Service<
                 role: "owner",
               });
 
-              yield* sessionRepository.setLastActiveWorkspace({
+              yield* sessionRepository.updateLastActiveWorkspace({
                 id: user.sessionId,
                 userId: user.userId,
                 workspaceId: createdWorkspace.id,
