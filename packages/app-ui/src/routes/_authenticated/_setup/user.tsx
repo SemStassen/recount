@@ -1,12 +1,13 @@
 import { User } from "@recount/domain/identity";
-import { Button } from "@recount/ui/button";
+import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Effect, Schema } from "effect";
+import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { useResumeNavigation } from "#lib/return-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -21,6 +22,7 @@ const updateUserSchema = Schema.Struct({
 
 function RouteComponent() {
   const resumeNavigation = useResumeNavigation();
+  const toastManager = useToastManager();
 
   const defaultValues: typeof updateUserSchema.Encoded = {
     fullName: "",
@@ -33,7 +35,7 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(updateUserSchema),
     },
     onSubmit: async ({ value }) => {
-      await appRuntime.runPromise(
+      const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
           const input = yield* Schema.decodeEffect(updateUserSchema)(value);
 
@@ -48,7 +50,16 @@ function RouteComponent() {
         })
       );
 
-      await resumeNavigation();
+      await Exit.match(exit, {
+        onSuccess: resumeNavigation,
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't save your name",
+            description: sharedFailureMessage(cause),
+          });
+        },
+      });
     },
   });
 
@@ -75,9 +86,9 @@ function RouteComponent() {
               />
             )}
           />
-          <Button size="xl" type="submit">
-            Confirm
-          </Button>
+          <form.AppForm>
+            <form.SubmitButton size="xl">Confirm</form.SubmitButton>
+          </form.AppForm>
         </form>
       </div>
     </div>

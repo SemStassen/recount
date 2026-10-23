@@ -15,6 +15,7 @@ import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
+import { useWeekStartsOn } from "./use-week-starts-on.ts";
 
 interface CalendarNowIndicatorProps {
   readonly day: DateTime.Zoned;
@@ -29,11 +30,12 @@ export function CalendarNowIndicator({
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
   const scale = useAtomValue(calendarScaleAtom(day));
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const weekStartsOn = useWeekStartsOn();
 
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
 
-  const hasToday = getCalendarDays(focusedDay, view).some((visibleDay) =>
-    isSameDayInZone(nowUtc, visibleDay, day.zone)
+  const hasToday = getCalendarDays(focusedDay, view, weekStartsOn).some(
+    (visibleDay) => isSameDayInZone(nowUtc, visibleDay, day.zone)
   );
 
   if (!hasToday) {

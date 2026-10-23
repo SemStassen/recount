@@ -105,7 +105,9 @@ function CreateLinearIntegrationForm() {
           />
         )}
       />
-      <Button type="submit">Create</Button>
+      <form.AppForm>
+        <form.SubmitButton>Create</form.SubmitButton>
+      </form.AppForm>
     </Form>
   );
 }

@@ -1,4 +1,4 @@
-import { $color, darkTheme } from "@recount/ui/tokens.stylex";
+import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
   HeadContent,
@@ -60,21 +60,17 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootLayout() {
-  const isDark = false;
-
   return (
     <>
       <HeadContent />
       <PostHogProvider>
-        <div {...stylex.props(styles.root, isDark && darkTheme)}>
-          <div {...stylex.props(styles.content)}>
-            <Outlet />
-            {DeveloperTools && (
-              <Suspense fallback={null}>
-                <DeveloperTools />
-              </Suspense>
-            )}
-          </div>
+        <div {...stylex.props(styles.content)}>
+          <Outlet />
+          {DeveloperTools && (
+            <Suspense fallback={null}>
+              <DeveloperTools />
+            </Suspense>
+          )}
         </div>
       </PostHogProvider>
     </>
@@ -82,12 +78,7 @@ function RootLayout() {
 }
 
 const styles = stylex.create({
-  root: {
-    display: "contents",
-  },
   content: {
-    backgroundColor: $color.background,
-    color: $color.foreground,
     display: "flex",
     flexDirection: "column",
     scrollbarColor: `${$color.borderStrong} transparent`,

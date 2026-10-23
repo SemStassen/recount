@@ -1,5 +1,6 @@
 import { Layer } from "effect";
 
+import { UserPreferencesRepository } from "#capabilities/identity";
 import { SessionRepository } from "#capabilities/identity/adapters";
 import {
   WorkspaceCreationOperations,
@@ -38,6 +39,7 @@ const operationsLayer = Layer.mergeAll(
 
 /** Request-scoped user services; no Workspace membership is required. */
 export const UserExecutionLayer = Layer.mergeAll(
+  UserPreferencesRepository.layer,
   WorkspaceQueries.layer,
   operationsLayer
 );

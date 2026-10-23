@@ -35,7 +35,14 @@ export function useWorkspaceAtomValue<A>(atom: WorkspaceAtom<Atom.Atom<A>>): A {
 export function useWorkspaceAtomSuspense<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): A {
-  const result = useAtomSuspense(useScopedAtom(atom), { includeFailure: true });
+  return useQuerySuspense(useScopedAtom(atom));
+}
+
+/** The same Suspense read for a query that belongs to the user rather than a Workspace. */
+export function useQuerySuspense<A, E>(
+  atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>
+): A {
+  const result = useAtomSuspense(atom, { includeFailure: true });
 
   if (AsyncResult.isSuccess(result)) {
     return result.value;

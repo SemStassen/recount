@@ -1,3 +1,4 @@
+import { useAtom } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
 import {
   Select,
@@ -9,23 +10,32 @@ import {
   SelectItemIndicator,
 } from "@recount/ui/select";
 
-const ITEMS = [
-  {
-    Icon: Icons.Sun,
-    label: "Light",
-    value: "light",
-  },
+import { themePreferenceAtom } from "#atoms/theme.ts";
+import type { ThemePreference } from "#atoms/theme.ts";
+
+const ITEMS: ReadonlyArray<{
+  Icon: typeof Icons.Sun;
+  label: string;
+  value: ThemePreference;
+}> = [
+  { Icon: Icons.Sun, label: "Light", value: "light" },
   { Icon: Icons.Moon, label: "Dark", value: "dark" },
-  {
-    Icon: Icons.Computer,
-    label: "System",
-    value: "system",
-  },
+  { Icon: Icons.Computer, label: "System", value: "system" },
 ];
 
 export function ThemeSelect() {
+  const [theme, setTheme] = useAtom(themePreferenceAtom);
+
   return (
-    <Select defaultValue="light">
+    <Select
+      items={ITEMS}
+      value={theme}
+      onValueChange={(value) => {
+        if (value !== null) {
+          setTheme(value);
+        }
+      }}
+    >
       <SelectTrigger aria-label="Theme">
         <SelectValue />
       </SelectTrigger>

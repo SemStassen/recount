@@ -105,9 +105,11 @@ export function CreateClientDialog() {
           </DialogBody>
           <DialogFooter>
             <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-            <Button type="submit" variant="primary">
-              Create client
-            </Button>
+            <form.AppForm>
+              <form.SubmitButton variant="primary">
+                Create client
+              </form.SubmitButton>
+            </form.AppForm>
           </DialogFooter>
         </Form>
       </DialogContent>
