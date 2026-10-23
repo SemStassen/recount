@@ -7,11 +7,12 @@ import { darkTheme, $color } from "@recount/ui/tokens.stylex";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { Atom } from "effect/reactivity";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
-import { isDarkThemeAtom } from "./atoms/theme.ts";
+import { themePreferenceAtom } from "./atoms/settings.ts";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";
 import { RoutePending } from "./components/route-fallback/route-pending.tsx";
@@ -75,6 +76,29 @@ export function App({ host }: { readonly host: AppHost }) {
     </AppHostProvider>
   );
 }
+
+const systemPrefersDarkAtom = Atom.make((get) => {
+  const query = window.matchMedia("(prefers-color-scheme: dark)");
+
+  const onChange = (event: MediaQueryListEvent) => {
+    get.setSelf(event.matches);
+  };
+
+  query.addEventListener("change", onChange);
+  get.addFinalizer(() => {
+    query.removeEventListener("change", onChange);
+  });
+
+  return query.matches;
+});
+
+const isDarkThemeAtom = Atom.make((get) => {
+  const preference = get(themePreferenceAtom);
+
+  return preference === "system"
+    ? get(systemPrefersDarkAtom)
+    : preference === "dark";
+});
 
 /**
  * Themes the document element, not a wrapper, so portalled popups, dialogs, and toasts
