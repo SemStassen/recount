@@ -34,7 +34,6 @@ describe("user preferences", () => {
         yield* update(UserPreferencesPatch.make({ weekStartsOn: "sunday" }))
       ).toStrictEqual({ weekStartsOn: "sunday" });
 
-      // An omitted week start preserves the existing value.
       expect(yield* update(UserPreferencesPatch.make({}))).toStrictEqual({
         weekStartsOn: "sunday",
       });

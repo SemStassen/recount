@@ -24,7 +24,6 @@ export const usersTable = pgTable("users", {
   ...metadataColumns(),
 });
 
-/** App-owned choices of a user; kept apart from the auth-owned `users` table. */
 export const userPreferencesTable = pgTable("user_preferences", {
   // References
   userId: uuid("user_id")

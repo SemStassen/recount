@@ -28,7 +28,6 @@ export function useWorkspaceAtomValue<A>(atom: WorkspaceAtom<Atom.Atom<A>>): A {
   return useAtomValue(useScopedAtom(atom));
 }
 
-/** `useQuerySuspense` for the current Workspace's query. */
 export function useWorkspaceAtomSuspense<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): A {

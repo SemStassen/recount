@@ -10,7 +10,6 @@ interface UserPreferencesRepositoryShape {
   ) => Effect.Effect<UserPreferences>;
 }
 
-/** The acting user's own preferences; no Workspace is involved. */
 export class UserPreferencesRepository extends Context.Service<
   UserPreferencesRepository,
   UserPreferencesRepositoryShape
