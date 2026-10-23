@@ -96,12 +96,15 @@ export function SelectLabel(props: SelectLabelProps) {
 
 export type SelectTriggerProps = BaseProps<SelectPrimitive.Trigger.Props>;
 
-export function SelectTrigger(props: SelectTriggerProps) {
+export function SelectTrigger({ children, ...props }: SelectTriggerProps) {
   return (
     <SelectPrimitive.Trigger
       {...props}
       {...stylex.props(styles.trigger, focusStyles.insetRing)}
-    />
+    >
+      {children}
+      <Icons.ChevronDown />
+    </SelectPrimitive.Trigger>
   );
 }
 
