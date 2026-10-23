@@ -18,12 +18,12 @@ import {
 } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { effectWeekdayNumbers } from "#lib/utils/date-time.ts";
+import { weekdayIndex } from "#lib/utils/date-time.ts";
 
 const ITEMS = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday.
   label: DateTime.format(
-    DateTime.makeUnsafe(Date.UTC(1970, 0, 4 + effectWeekdayNumbers[weekday])),
+    DateTime.makeUnsafe(Date.UTC(1970, 0, 4 + weekdayIndex[weekday])),
     { weekday: "long", timeZone: "UTC" }
   ),
   value: weekday,
