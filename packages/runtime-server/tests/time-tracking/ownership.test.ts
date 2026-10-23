@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import type { Database } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import {
   AuthorizationError,
@@ -8,35 +7,17 @@ import {
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Option } from "effect";
 
-import { ActivityLookupRepositoryPgLayer } from "../../src/capabilities/activity/activity-lookup-repository.pg.ts";
-import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
-import { TimeEntryRepositoryPgLayer } from "../../src/capabilities/time-tracking/time-entry-repository.pg.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import {
-  makeWorkspaceFixture,
-  makeUserFixture,
-  makeWorkspaceMemberFixture,
-} from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { seedCompletedTimeEntry } from "../seed/time-entry.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
+import { seedWorkspace } from "../seed/workspace.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
 ) {}
-
-const services = Layer.merge(
-  TimeTrackingOperations.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        ActivityLookupRepositoryPgLayer,
-        ProjectLookupRepositoryPgLayer,
-        TimeEntryRepositoryPgLayer
-      )
-    )
-  ),
-  TimeTrackingQueries.layer
-);
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
 
@@ -46,27 +27,6 @@ describe("time-tracking ownership in one Workspace", () => {
   it.effect(
     "rebinds the same read to each actor without losing shared storage or extra requirements",
     () => {
-      const workspace = makeWorkspaceFixture();
-
-      const alice = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Alice" }),
-      });
-
-      const bob = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Bob" }),
-      });
-
-      const harness = makeRuntimeTestHarness({
-        database: pgliteDatabaseLayer,
-        workspaces: [{ workspace, members: [alice, bob] }],
-        services,
-      });
-
-      const asAlice = harness.as(alice);
-      const asBob = harness.as(bob);
-
       const read = Effect.gen(function* () {
         const timeTrackingQueries = yield* TimeTrackingQueries;
 
@@ -77,92 +37,101 @@ describe("time-tracking ownership in one Workspace", () => {
         };
       });
 
-      const bobRead = read.pipe(asBob);
-      expectTypeOf<
-        Extract<Effect.Services<typeof bobRead>, RequestLabel>
-      >().toEqualTypeOf<RequestLabel>();
-      expectTypeOf<
-        Extract<
-          Effect.Services<typeof bobRead>,
-          WorkspaceActor | TimeTrackingQueries
-        >
-      >().toEqualTypeOf<never>();
-      expectTypeOf<
-        Extract<Effect.Services<typeof bobRead>, Database>
-      >().toEqualTypeOf<Database>();
-
       return Effect.gen(function* () {
-        const entry = yield* TimeTrackingOperations.pipe(
-          Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.createCompletedTimeEntry({
-              id: TimeEntryId.make(generateUUID()),
-              projectId: null,
-              activityId: null,
-              startedAt,
-              stoppedAt,
-            })
-          ),
-          asAlice
-        );
+        const workspace = yield* seedWorkspace();
 
-        const aliceRead = read.pipe(asAlice);
+        const memberWithEntry = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-        const expectedAlice = {
-          actor: alice.actor,
+        const memberWithoutEntry = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const asMemberWithEntry = asMember(memberWithEntry);
+        const memberWithoutEntryRead = read.pipe(asMember(memberWithoutEntry));
+        expectTypeOf<
+          Extract<Effect.Services<typeof memberWithoutEntryRead>, RequestLabel>
+        >().toEqualTypeOf<RequestLabel>();
+        expectTypeOf<
+          Extract<
+            Effect.Services<typeof memberWithoutEntryRead>,
+            WorkspaceActor | TimeTrackingQueries
+          >
+        >().toEqualTypeOf<never>();
+        expectTypeOf<
+          Extract<Effect.Services<typeof memberWithoutEntryRead>, Database>
+        >().toEqualTypeOf<Database>();
+
+        const entry = yield* seedCompletedTimeEntry({
+          member: memberWithEntry,
+          startedAt,
+          stoppedAt,
+        });
+
+        const memberWithEntryRead = read.pipe(asMemberWithEntry);
+
+        const expectedMemberWithEntryRead = {
+          actor: memberWithEntry.actor,
           label: "request",
           entries: [entry],
         };
 
-        expect(yield* aliceRead).toStrictEqual(expectedAlice);
+        expect(yield* memberWithEntryRead).toStrictEqual(
+          expectedMemberWithEntryRead
+        );
         expect(
-          yield* Effect.all([aliceRead, bobRead], { concurrency: "unbounded" })
+          yield* Effect.all([memberWithEntryRead, memberWithoutEntryRead], {
+            concurrency: "unbounded",
+          })
         ).toStrictEqual([
-          expectedAlice,
-          { actor: bob.actor, label: "request", entries: [] },
+          expectedMemberWithEntryRead,
+          {
+            actor: memberWithoutEntry.actor,
+            label: "request",
+            entries: [],
+          },
         ]);
-        expect(yield* bobRead).toStrictEqual({
-          actor: bob.actor,
+        expect(yield* memberWithoutEntryRead).toStrictEqual({
+          actor: memberWithoutEntry.actor,
           label: "request",
           entries: [],
         });
-        expect(yield* aliceRead).toStrictEqual(expectedAlice);
+        expect(yield* memberWithEntryRead).toStrictEqual(
+          expectedMemberWithEntryRead
+        );
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
-        Effect.provide(harness.layer)
+        Effect.provide(RuntimeTestLayer)
       );
     }
   );
 
   it.effect(
     "denies other Members and admins writes while letting the owning Member stop, edit, and delete",
-    () => {
-      const workspace = makeWorkspaceFixture();
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
 
-      const alice = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Alice" }),
-      });
+        const timerOwner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-      const bob = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Bob" }),
-      });
+        const otherMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-      const admin = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture(),
-        role: "admin",
-      });
+        const adminMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
 
-      const harness = makeRuntimeTestHarness({
-        database: pgliteDatabaseLayer,
-        workspaces: [{ workspace, members: [alice, bob, admin] }],
-        services,
-      });
+        const asTimerOwner = asMember(timerOwner);
 
-      const asAlice = harness.as(alice);
-
-      return Effect.gen(function* () {
         const timer = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
             timeTrackingOperations.startTimer({
@@ -172,10 +141,10 @@ describe("time-tracking ownership in one Workspace", () => {
               startedAt,
             })
           ),
-          asAlice
+          asTimerOwner
         );
 
-        for (const member of [bob, admin]) {
+        for (const nonOwner of [otherMember, adminMember]) {
           yield* Effect.gen(function* () {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             const timeTrackingQueries = yield* TimeTrackingQueries;
@@ -192,20 +161,20 @@ describe("time-tracking ownership in one Workspace", () => {
                 .deleteTimeEntry(timer.id)
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
-          }).pipe(harness.as(member));
+          }).pipe(asMember(nonOwner));
         }
 
         const completed = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
             timeTrackingOperations.stopTimer(timer.id, stoppedAt)
           ),
-          asAlice
+          asTimerOwner
         );
 
         expect(completed.id).toBe(timer.id);
-        expect(completed.workspaceMemberId).toBe(alice.member.id);
+        expect(completed.workspaceMemberId).toBe(timerOwner.member.id);
 
-        for (const member of [bob, admin]) {
+        for (const nonOwner of [otherMember, adminMember]) {
           yield* Effect.gen(function* () {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             expect(
@@ -220,7 +189,7 @@ describe("time-tracking ownership in one Workspace", () => {
                 .deleteTimeEntry(completed.id)
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
-          }).pipe(harness.as(member));
+          }).pipe(asMember(nonOwner));
         }
 
         yield* Effect.gen(function* () {
@@ -248,8 +217,7 @@ describe("time-tracking ownership in one Workspace", () => {
           ]);
           yield* timeTrackingOperations.deleteTimeEntry(completed.id);
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
-        }).pipe(asAlice);
-      }).pipe(Effect.provide(harness.layer));
-    }
+        }).pipe(asTimerOwner);
+      }).pipe(Effect.provide(RuntimeTestLayer))
   );
 });

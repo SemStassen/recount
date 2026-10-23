@@ -1,4 +1,4 @@
-import { afterEach } from "vite-plus/test";
+import { afterEach } from "@effect/vitest";
 
 import { fakeElectron } from "./electron.ts";
 

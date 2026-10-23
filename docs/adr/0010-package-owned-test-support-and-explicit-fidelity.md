@@ -13,7 +13,7 @@ Existing tests already used real migrated storage and actor-bound execution. Rep
 ## Decision
 
 - Keep fixtures, test services, and focused scoped harnesses with the package owning their behavior. Use `tests` directories and dedicated `./tests/...` exports for actual cross-package consumers; production entry points exclude helpers.
-- Fixtures construct values and relationships. Harnesses own resource acquisition and cleanup. Each test chooses its actor explicitly; seeding chooses no authority. Rebuild actor-bound services per execution while reusing the acquired infrastructure.
+- Fixtures construct values, seeds store starting rows and their relationships, and harnesses own resource acquisition and cleanup. Each test chooses its actor explicitly; seeding chooses no authority. Rebuild actor-bound services per execution while reusing the acquired infrastructure.
 - Share definitions rather than live mutable runtimes. Allocate substitute state during acquisition, record calls on execution, return observation snapshots, and fail descriptively for unconfigured methods.
 - Keep real operations, SQL adapters, transactions, and transport when those are the guarantees being tested. PGlite does not establish native PostgreSQL contention, pool behavior, or real Electron process lifetime.
 - Use the existing Effect runner and time/synchronization facilities. Test-local scopes do not reset suite-shared services. Cleanup belongs to the acquirer and runs before deleting resource files.
@@ -21,6 +21,8 @@ Existing tests already used real migrated storage and actor-bound execution. Rep
 ## Consequences and alternatives
 
 Focused setup stays explicit while repeated mechanics become reusable. A global test-support package, all-capabilities harness, generic fixture DSL, and blanket repository/transaction mocks would obscure ownership and fidelity. Small local substitutes remain appropriate for narrow guarantees.
+
+Amended 2026-10-23: server tests run the production execution graph through one runtime layer, with `asMember` and `asUser` choosing the actor per execution, instead of a harness per capability. This is not the all-capabilities harness rejected above, which meant test-only stand-ins for every capability. The runtime layer adds no capabilities of its own: it is the graph that ships, with real storage, and its external ports (mail, encryption) die unless a test provides them.
 
 At acceptance, database snapshot optimization was deferred until setup cost was measured. Measured on 2026-10-22, restoring the archived snapshot took 0.6 to 4.6 seconds per test under load, so the helper now migrates once per run in a global setup and copies the migrated files into a fresh in-memory database per acquisition; no live database is shared. [Test support](../guides/testing.md) owns current APIs, lifetime rules, examples, and verification. [Testing scope](../../AGENTS.md#testing-scope) determines when new coverage is warranted.
 

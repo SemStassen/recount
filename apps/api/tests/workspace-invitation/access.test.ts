@@ -1,9 +1,9 @@
+import { describe, expect, it } from "@effect/vitest";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
 import {
   SessionRpcMiddleware,
   WorkspaceRpcMiddleware,
 } from "@recount/protocol/rpc/v1/middleware";
-import { describe, expect, it } from "vite-plus/test";
 
 describe("invitation RPC access", () => {
   it("allows anonymous invitation previews", () => {

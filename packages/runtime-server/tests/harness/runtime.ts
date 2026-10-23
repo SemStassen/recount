@@ -1,102 +1,72 @@
-import {
-  Database,
-  usersTable,
-  workspaceMembersTable,
-  workspacesTable,
-} from "@recount/db";
-import { WorkspaceActor } from "@recount/kernel";
+import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import type { User } from "@recount/domain/identity";
+import { UserActor, WorkspaceActor } from "@recount/kernel";
+import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 
-import type {
-  UserFixture,
-  WorkspaceFixture,
-  WorkspaceMemberFixture,
-} from "../fixtures/workspace.ts";
+import { Encryption } from "../../src/encryption/encryption.ts";
+import { UserExecutionLayer } from "../../src/execution/user-execution-layer.ts";
+import { WorkspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
+import { makeUserActor } from "../fixtures/user-actor.ts";
+import type { WorkspaceMemberSeed } from "../seed/workspace-member.ts";
 
-/** Share infrastructure within an acquisition; rebuild authority-bound services per execution. */
-export const makeRuntimeTestHarness = <
-  DatabaseOut,
-  DatabaseError,
-  DatabaseIn,
-  Services,
-  ServiceError,
-  ServiceIn,
->({
-  database,
-  workspaces,
-  services,
-}: {
-  readonly database: Layer.Layer<DatabaseOut, DatabaseError, DatabaseIn>;
-  readonly workspaces: ReadonlyArray<{
-    readonly workspace: WorkspaceFixture;
-    readonly members?: ReadonlyArray<WorkspaceMemberFixture>;
-  }>;
-  readonly services: Layer.Layer<Services, ServiceError, ServiceIn>;
-}) => {
-  const layer = Layer.effectDiscard(
-    Effect.gen(function* () {
-      const db = yield* Database;
-      const users = new Map<string, UserFixture>();
+/** Mail that no test expects; a test that sends mail spreads this and replaces the method it expects. */
+export const unexpectedMailer = Mailer.of({
+  sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
+  sendEmailVerificationOtp: () =>
+    Effect.die(new Error("Unexpected verification OTP")),
+  sendPasswordResetOtp: () =>
+    Effect.die(new Error("Unexpected password reset OTP")),
+  sendWorkspaceInvitation: () =>
+    Effect.die(new Error("Unexpected workspace invitation")),
+});
 
-      for (const { workspace, members = [] } of workspaces) {
-        for (const { user, member } of members) {
-          if (
-            member.workspaceId !== workspace.id ||
-            member.userId !== user.id
-          ) {
-            return yield* Effect.die(
-              new Error(
-                "Runtime test fixture has a mismatched Workspace membership"
-              )
-            );
-          }
-
-          const existing = users.get(user.id);
-
-          if (
-            existing &&
-            (existing.fullName !== user.fullName ||
-              existing.email !== user.email)
-          ) {
-            return yield* Effect.die(
-              new Error(
-                "Runtime test fixtures contain conflicting definitions of one User"
-              )
-            );
-          }
-
-          users.set(user.id, user);
-        }
-      }
-
-      for (const user of users.values()) {
-        yield* db.drizzle.insert(usersTable).values(user).execute();
-      }
-
-      for (const { workspace, members = [] } of workspaces) {
-        yield* db.drizzle.insert(workspacesTable).values(workspace).execute();
-
-        for (const { member } of members) {
-          yield* db.drizzle
-            .insert(workspaceMembersTable)
-            .values(member)
-            .execute();
-        }
-      }
-
-      return yield* Effect.void;
+/**
+ * Fresh storage per provide, for seeds and the actions under test. Mail and
+ * encryption fail fast: a test that expects them provides its own `Mailer` or
+ * `Encryption` before providing this layer.
+ */
+export const RuntimeTestLayer = Layer.mergeAll(
+  pgliteDatabaseLayer,
+  Layer.succeed(Mailer, unexpectedMailer),
+  Layer.succeed(
+    Encryption,
+    Encryption.of({
+      encrypt: () => Effect.die(new Error("Unexpected encryption")),
+      decrypt: () => Effect.die(new Error("Unexpected decryption")),
     })
-  ).pipe(Layer.provideMerge(database));
+  )
+);
 
-  return {
-    layer,
-    as: ({ actor }: WorkspaceMemberFixture) => {
-      const actorLayer = Layer.fresh(services).pipe(
-        Layer.provideMerge(Layer.succeed(WorkspaceActor, actor))
-      );
+/**
+ * Run through the production capability graph as a seeded member. Each call
+ * builds the graph afresh into the test's scope, so services bound with
+ * `yield* ClientOperations.pipe(asMember(member))` live until the test ends.
+ */
+export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
+  const actorLayer = Layer.fresh(WorkspaceExecutionLayer).pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Layer.succeed(WorkspaceActor, actor),
+        Layer.succeed(UserActor, makeUserActor(user))
+      )
+    )
+  );
 
-      return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-        effect.pipe(Effect.provide(actorLayer));
-    },
-  };
+  return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Layer.build(actorLayer).pipe(
+      Effect.flatMap((context) => Effect.provide(effect, context))
+    );
+};
+
+/** Run as a signed-in User with no Workspace authority, built into the test's scope like `asMember`. */
+export const asUser = (user: User) => {
+  const actorLayer = Layer.fresh(UserExecutionLayer).pipe(
+    Layer.provideMerge(Layer.succeed(UserActor, makeUserActor(user)))
+  );
+
+  return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Layer.build(actorLayer).pipe(
+      Effect.flatMap((context) => Effect.provide(effect, context))
+    );
 };

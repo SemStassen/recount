@@ -1,7 +1,6 @@
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, afterEach, vi } from "@effect/vitest";
 import { RecordedActivityFailedError } from "@recount/app-ui/host";
 import { Effect, Result, Schema } from "effect";
-import { afterEach, vi } from "vite-plus/test";
 
 import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { desktopRecordedActivity } from "../../src/renderer/recorded-activity.ts";
