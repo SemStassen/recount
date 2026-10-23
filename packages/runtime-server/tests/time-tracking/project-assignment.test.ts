@@ -22,23 +22,30 @@ const setup = Effect.gen(function* () {
 
   return {
     member: yield* seedWorkspaceMember({ workspace }),
-    local: yield* seedProject({ workspace, name: "Local" }),
-    foreign: yield* seedProject({ workspace: otherWorkspace, name: "Foreign" }),
+    workspaceProject: yield* seedProject({ workspace, name: "Project" }),
+    otherWorkspaceProject: yield* seedProject({
+      workspace: otherWorkspace,
+      name: "Other workspace project",
+    }),
   };
 });
 
 describe("time-tracking project assignment", () => {
   it.effect(
-    "rejects missing and foreign projects before starting a timer",
+    "rejects missing and other-Workspace projects before starting a timer",
     () =>
       Effect.gen(function* () {
-        const { member, local, foreign } = yield* setup;
+        const { member, workspaceProject, otherWorkspaceProject } =
+          yield* setup;
 
         yield* Effect.gen(function* () {
           const database = yield* Database;
           const timeTrackingOperations = yield* TimeTrackingOperations;
 
-          for (const projectId of [missingProjectId, foreign.id]) {
+          for (const projectId of [
+            missingProjectId,
+            otherWorkspaceProject.id,
+          ]) {
             const error = yield* timeTrackingOperations
               .startTimer({
                 id: TimeEntryId.make(generateUUID()),
@@ -59,12 +66,12 @@ describe("time-tracking project assignment", () => {
 
           const timer = yield* timeTrackingOperations.startTimer({
             id: TimeEntryId.make(generateUUID()),
-            projectId: local.id,
+            projectId: workspaceProject.id,
             activityId: null,
             startedAt,
           });
 
-          expect(timer.projectId).toBe(local.id);
+          expect(timer.projectId).toBe(workspaceProject.id);
         }).pipe(asMember(member));
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
@@ -73,13 +80,17 @@ describe("time-tracking project assignment", () => {
     "validates projects when creating completed entries and allows no project",
     () =>
       Effect.gen(function* () {
-        const { member, local, foreign } = yield* setup;
+        const { member, workspaceProject, otherWorkspaceProject } =
+          yield* setup;
 
         yield* Effect.gen(function* () {
           const database = yield* Database;
           const timeTrackingOperations = yield* TimeTrackingOperations;
 
-          for (const projectId of [missingProjectId, foreign.id]) {
+          for (const projectId of [
+            missingProjectId,
+            otherWorkspaceProject.id,
+          ]) {
             const error = yield* timeTrackingOperations
               .createCompletedTimeEntry({
                 id: TimeEntryId.make(generateUUID()),
@@ -99,7 +110,7 @@ describe("time-tracking project assignment", () => {
             yield* database.drizzle.select().from(timeEntriesTable).execute()
           ).toHaveLength(0);
 
-          for (const projectId of [local.id, null]) {
+          for (const projectId of [workspaceProject.id, null]) {
             const entry =
               yield* timeTrackingOperations.createCompletedTimeEntry({
                 id: TimeEntryId.make(generateUUID()),
@@ -119,7 +130,8 @@ describe("time-tracking project assignment", () => {
     "validates reassignment, preserves failed updates, and permits unlinking",
     () =>
       Effect.gen(function* () {
-        const { member, local, foreign } = yield* setup;
+        const { member, workspaceProject, otherWorkspaceProject } =
+          yield* setup;
 
         yield* Effect.gen(function* () {
           const database = yield* Database;
@@ -133,7 +145,10 @@ describe("time-tracking project assignment", () => {
             stoppedAt,
           });
 
-          for (const projectId of [missingProjectId, foreign.id]) {
+          for (const projectId of [
+            missingProjectId,
+            otherWorkspaceProject.id,
+          ]) {
             const error = yield* timeTrackingOperations
               .updateCompletedTimeEntry(entry.id, { projectId })
               .pipe(Effect.flip);
@@ -152,10 +167,10 @@ describe("time-tracking project assignment", () => {
 
           const assigned =
             yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {
-              projectId: local.id,
+              projectId: workspaceProject.id,
             });
 
-          expect(assigned.projectId).toBe(local.id);
+          expect(assigned.projectId).toBe(workspaceProject.id);
           expect(
             yield* timeTrackingOperations.updateCompletedTimeEntry(entry.id, {})
           ).toStrictEqual(assigned);

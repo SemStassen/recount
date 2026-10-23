@@ -24,20 +24,24 @@ describe("runtime test harness", () => {
           yield* database.drizzle.select().from(clientsTable).execute()
         ).toStrictEqual([]);
 
-        const workspace = yield* seedWorkspace();
-        const otherWorkspace = yield* seedWorkspace();
-        const user = yield* seedUser();
-        const member = yield* seedWorkspaceMember({ workspace, user });
+        const firstWorkspace = yield* seedWorkspace();
+        const secondWorkspace = yield* seedWorkspace();
+        const sharedUser = yield* seedUser();
 
-        const otherMember = yield* seedWorkspaceMember({
-          workspace: otherWorkspace,
-          user,
+        const firstWorkspaceMembership = yield* seedWorkspaceMember({
+          workspace: firstWorkspace,
+          user: sharedUser,
+        });
+
+        const secondWorkspaceMembership = yield* seedWorkspaceMember({
+          workspace: secondWorkspace,
+          user: sharedUser,
           role: "admin",
         });
 
-        expect(yield* WorkspaceActor.pipe(asMember(otherMember))).toStrictEqual(
-          otherMember.actor
-        );
+        expect(
+          yield* WorkspaceActor.pipe(asMember(secondWorkspaceMembership))
+        ).toStrictEqual(secondWorkspaceMembership.actor);
         expect(
           yield* database.drizzle
             .select({
@@ -48,7 +52,11 @@ describe("runtime test harness", () => {
             .from(usersTable)
             .execute()
         ).toStrictEqual([
-          { id: user.id, fullName: user.fullName, email: user.email },
+          {
+            id: sharedUser.id,
+            fullName: sharedUser.fullName,
+            email: sharedUser.email,
+          },
         ]);
 
         const members = yield* database.drizzle
@@ -60,11 +68,14 @@ describe("runtime test harness", () => {
           .from(workspaceMembersTable)
           .execute();
 
-        assert.sameDeepMembers(members, [member.actor, otherMember.actor]);
+        assert.sameDeepMembers(members, [
+          firstWorkspaceMembership.actor,
+          secondWorkspaceMembership.actor,
+        ]);
 
         yield* database.drizzle
           .insert(clientsTable)
-          .values({ workspaceId: workspace.id, name: "Should not leak" })
+          .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
           .execute();
       }).pipe(Effect.provide(RuntimeTestLayer));
 

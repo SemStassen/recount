@@ -22,20 +22,23 @@ describe("updating one's own Workspace membership", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
       const otherWorkspace = yield* seedWorkspace();
-      const user = yield* seedUser();
+      const actingUser = yield* seedUser();
 
-      const member = yield* seedWorkspaceMember({
+      const actingMember = yield* seedWorkspaceMember({
         workspace,
-        user,
+        user: actingUser,
         username: "Original",
       });
 
-      const peer = yield* seedWorkspaceMember({ workspace, username: "Peer" });
+      const sameWorkspaceMember = yield* seedWorkspaceMember({
+        workspace,
+        username: "Same workspace member",
+      });
 
-      const other = yield* seedWorkspaceMember({
+      const otherWorkspaceMembership = yield* seedWorkspaceMember({
         workspace: otherWorkspace,
-        user,
-        username: "Other",
+        user: actingUser,
+        username: "Other workspace membership",
       });
 
       yield* Effect.gen(function* () {
@@ -50,18 +53,18 @@ describe("updating one's own Workspace membership", () => {
 
         const updated = yield* workspaceMemberOperations.updateSelf(patch);
         expect(updated).toMatchObject({
-          id: member.member.id,
+          id: actingMember.member.id,
           username: "Renamed",
           role: "member",
-          userId: user.id,
+          userId: actingUser.id,
         });
         expect(
-          yield* workspaceMemberQueries.getById(member.member.id)
+          yield* workspaceMemberQueries.getById(actingMember.member.id)
         ).toMatchObject(updated);
         expect(
-          yield* workspaceMemberQueries.getById(peer.member.id)
+          yield* workspaceMemberQueries.getById(sameWorkspaceMember.member.id)
         ).toMatchObject({
-          username: "Peer",
+          username: "Same workspace member",
         });
         expect(
           yield* workspaceMemberOperations.updateSelf(
@@ -70,17 +73,17 @@ describe("updating one's own Workspace membership", () => {
         ).toStrictEqual(updated);
 
         const queryError = yield* workspaceMemberQueries
-          .getById(other.member.id)
+          .getById(otherWorkspaceMembership.member.id)
           .pipe(Effect.flip);
 
         const readError = yield* workspaceMemberRepository
-          .getById(other.member.id)
+          .getById(otherWorkspaceMembership.member.id)
           .pipe(Effect.flip);
 
         const updateError = yield* workspaceMemberRepository
           .update({
             ...updated,
-            id: other.member.id,
+            id: otherWorkspaceMembership.member.id,
             username: WorkspaceMemberUsername.make("Blocked"),
           })
           .pipe(Effect.flip);
@@ -94,18 +97,19 @@ describe("updating one's own Workspace membership", () => {
           .from(workspaceMembersTable)
           .execute();
 
-        expect(stored.find((row) => row.id === other.member.id)?.username).toBe(
-          "Other"
-        );
+        expect(
+          stored.find((row) => row.id === otherWorkspaceMembership.member.id)
+            ?.username
+        ).toBe("Other workspace membership");
 
         // A membership may disappear after middleware resolves the actor.
         yield* database.drizzle
           .delete(workspaceMembersTable)
-          .where(eq(workspaceMembersTable.id, member.member.id))
+          .where(eq(workspaceMembersTable.id, actingMember.member.id))
           .execute();
         expect(
           yield* workspaceMemberQueries
-            .getById(member.member.id)
+            .getById(actingMember.member.id)
             .pipe(Effect.flip)
         ).toBeInstanceOf(WorkspaceMemberNotFoundError);
         expect(
@@ -114,7 +118,7 @@ describe("updating one's own Workspace membership", () => {
       }).pipe(
         // The repository is checked directly as well as through the operations.
         Effect.provide(WorkspaceMemberRepositoryPgLayer),
-        asMember(member)
+        asMember(actingMember)
       );
     }).pipe(Effect.provide(RuntimeTestLayer))
   );

@@ -27,25 +27,27 @@ Seed the world, act as one person, and assert:
 it.effect("a member cannot archive another Workspace's Activity", () =>
   Effect.gen(function* () {
     const workspace = yield* seedWorkspace();
-    const alice = yield* seedWorkspaceMember({ workspace });
-    const foreign = yield* seedActivity({ workspace: yield* seedWorkspace() });
+    const actingMember = yield* seedWorkspaceMember({ workspace });
+    const otherWorkspaceActivity = yield* seedActivity({
+      workspace: yield* seedWorkspace(),
+    });
 
     const error = yield* ActivityOperations.pipe(
       Effect.flatMap((activityOperations) =>
-        activityOperations.archive(foreign.id)
+        activityOperations.archive(otherWorkspaceActivity.id)
       ),
-      asMember(alice),
+      asMember(actingMember),
       Effect.flip
     );
 
     expect(error).toStrictEqual(
-      new ActivityNotFoundError({ activityId: foreign.id })
+      new ActivityNotFoundError({ activityId: otherWorkspaceActivity.id })
     );
   }).pipe(Effect.provide(RuntimeTestLayer))
 );
 ```
 
-Several tests sharing a world share a `setup` Effect that seeds it and returns what they refer to; each test runs it inside its own fresh storage.
+Several tests sharing a world share a `setup` Effect that seeds it and returns what they refer to; each test runs it inside its own fresh storage. Name seeded values for their role in the test, not with sample names: `workspaceClient` and `otherWorkspaceArchivedClient`, `projectWithClient`, `timerOwner` and `adminMember`, so a reader knows what each is without scrolling to the setup.
 
 Seeds are starting state, not behaviour under test, so they write rows directly instead of calling operations: a test of `archive` should not also depend on `create`, and some starting states (another Workspace's rows, an archived Client) are not reachable through one actor's operations. Seeds run with no actor; only the action runs `asMember(...)`.
 
@@ -54,11 +56,11 @@ Tests run the production capability graph so they exercise the wiring that ships
 `asMember(member)` is an Effect transformer. It rebuilds actor-bound services per execution, preserves extra requirements, and reuses the caller's database/transaction services, so several people can act against one acquired database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
 
 ```ts
-const asAlice = asMember(alice);
-const asBob = asMember(bob);
+const asMemberWithEntry = asMember(memberWithEntry);
+const asMemberWithoutEntry = asMember(memberWithoutEntry);
 
-yield * read.pipe(asAlice);
-yield * read.pipe(asBob);
+yield * read.pipe(asMemberWithEntry);
+yield * read.pipe(asMemberWithoutEntry);
 ```
 
 Replacing `WorkspaceActor` on an already-built operation does not rebind the actor captured by its repositories. Do not supply Layers whose actor has already been hard-wired internally. [The ownership tests](../../packages/runtime-server/tests/time-tracking/ownership.test.ts) exercise repeated/concurrent actor switching, Member-filtered lists, and stop/edit/delete authorization with real operations and storage.

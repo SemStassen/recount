@@ -15,7 +15,7 @@ describe("renaming a Workspace", () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace({ name: "Original" });
         const otherWorkspace = yield* seedWorkspace({ name: "Other" });
-        const member = yield* seedWorkspaceMember({ workspace, role });
+        const actingMember = yield* seedWorkspaceMember({ workspace, role });
         const renamed = { ...workspace, name: "Renamed" };
 
         const update = (patch: WorkspacePatch) =>
@@ -23,7 +23,7 @@ describe("renaming a Workspace", () => {
             Effect.flatMap((workspaceOperations) =>
               workspaceOperations.update(patch)
             ),
-            asMember(member)
+            asMember(actingMember)
           );
 
         expect(

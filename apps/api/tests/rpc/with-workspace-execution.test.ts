@@ -48,25 +48,25 @@ describe(withWorkspaceExecution, () => {
   it("binds reused handlers to each request's actor and preserves extra dependencies", async () => {
     await Effect.runPromise(
       Effect.gen(function* () {
-        const user = yield* seedUser();
+        const sharedUser = yield* seedUser();
 
-        const { actor: first } = yield* seedWorkspaceMember({
+        const { actor: firstWorkspaceActor } = yield* seedWorkspaceMember({
           workspace: yield* seedWorkspace({ name: "First" }),
-          user,
+          user: sharedUser,
         });
 
-        const { actor: second } = yield* seedWorkspaceMember({
+        const { actor: secondWorkspaceActor } = yield* seedWorkspaceMember({
           workspace: yield* seedWorkspace({ name: "Second" }),
-          user,
+          user: sharedUser,
         });
 
         yield* Effect.gen(function* () {
           const firstClient = yield* createClient("First client").pipe(
-            Effect.provideService(WorkspaceActor, first)
+            Effect.provideService(WorkspaceActor, firstWorkspaceActor)
           );
 
           const secondClient = yield* createClient("Second client").pipe(
-            Effect.provideService(WorkspaceActor, second)
+            Effect.provideService(WorkspaceActor, secondWorkspaceActor)
           );
 
           // Reuse the same effect, including after another actor has executed it.
@@ -79,12 +79,12 @@ describe(withWorkspaceExecution, () => {
           >().toEqualTypeOf<never>();
 
           const firstRead = request.pipe(
-            Effect.provideService(WorkspaceActor, first),
+            Effect.provideService(WorkspaceActor, firstWorkspaceActor),
             Effect.provideService(RequestLabel, "first")
           );
 
           const secondRead = request.pipe(
-            Effect.provideService(WorkspaceActor, second),
+            Effect.provideService(WorkspaceActor, secondWorkspaceActor),
             Effect.provideService(RequestLabel, "second")
           );
 
@@ -107,7 +107,7 @@ describe(withWorkspaceExecution, () => {
           });
 
           expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
-        }).pipe(Effect.provideService(UserActor, makeUserActor(user)));
+        }).pipe(Effect.provideService(UserActor, makeUserActor(sharedUser)));
       }).pipe(Effect.provide(RuntimeTestLayer))
     );
   });
