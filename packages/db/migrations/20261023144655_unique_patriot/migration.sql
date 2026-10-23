@@ -1,2 +1,0 @@
-CREATE TYPE "weekday" AS ENUM('sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday');--> statement-breakpoint
-ALTER TABLE "users" ADD COLUMN "week_starts_on" "weekday" DEFAULT 'monday'::"weekday" NOT NULL;
