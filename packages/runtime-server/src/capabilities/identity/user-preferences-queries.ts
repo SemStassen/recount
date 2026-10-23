@@ -34,8 +34,8 @@ export class UserPreferencesQueries extends Context.Service<
       return UserPreferencesQueries.of({
         // A user who never chose anything has no row and sees the defaults.
         get: findPreferences().pipe(
-          Effect.map(Option.getOrElse(() => UserPreferences.make({}))),
           Effect.orDie,
+          Effect.map(Option.getOrElse(() => UserPreferences.make({}))),
           Effect.withSpan("UserPreferencesQueries.get")
         ),
       });
