@@ -2,16 +2,16 @@ import {
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
 } from "@recount/app-ui/host";
-import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Effect } from "effect";
-import type { Context, Schema } from "effect";
+import type { Schema } from "effect";
 
 import { desktopIpc } from "../ipc/contracts.ts";
 import type {
   RecorderError,
   RecorderPreferenceStoreError,
 } from "./recorder/errors.ts";
-import type { Recorder } from "./recorder/recorder.ts";
+import { Recorder } from "./recorder/recorder.ts";
+import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 
 /** Main-process execution policy; wire contracts remain independent of lifetime. */
 export interface DesktopIpcHandler {
@@ -53,10 +53,10 @@ const captureError = <A>(
   );
 
 /** Capability handlers return Effects; operation contracts own IPC encoding. */
-export const createRecordedActivityIpcHandlers = (
-  recorder: Context.Service.Shape<typeof Recorder>
-) =>
-  ({
+export const recordedActivityIpcHandlers = Effect.gen(function* () {
+  const recorder = yield* Recorder;
+
+  return {
     [recordedActivity.getRecordedActivitySummary.channel]: {
       lifetime: "document",
       handle: recordedActivity.getRecordedActivitySummary.handle(({ query }) =>
@@ -84,10 +84,13 @@ export const createRecordedActivityIpcHandlers = (
         captureError(recorder.setCaptureEnabled(enabled))
       ),
     },
-  }) satisfies Record<string, DesktopIpcHandler>;
+  } satisfies Record<string, DesktopIpcHandler>;
+});
 
-export const createWorkSuggestionIpcHandlers = (host: WorkSuggestions) =>
-  ({
+export const workSuggestionIpcHandlers = Effect.gen(function* () {
+  const host = yield* WorkSuggestionHost;
+
+  return {
     [workSuggestions.generate.channel]: {
       lifetime: "document",
       handle: workSuggestions.generate.handle((request) =>
@@ -104,4 +107,5 @@ export const createWorkSuggestionIpcHandlers = (host: WorkSuggestions) =>
       lifetime: "document",
       handle: workSuggestions.cancel.handle(({ runId }) => host.cancel(runId)),
     },
-  }) satisfies Record<string, DesktopIpcHandler>;
+  } satisfies Record<string, DesktopIpcHandler>;
+});
