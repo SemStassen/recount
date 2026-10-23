@@ -3,11 +3,9 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { Spinner } from "@recount/ui/spinner";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
-import { darkTheme, $color } from "@recount/ui/tokens.stylex";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { Atom } from "effect/reactivity";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 
@@ -77,57 +75,24 @@ export function App({ host }: { readonly host: AppHost }) {
   );
 }
 
-const systemPrefersDarkAtom = Atom.make((get) => {
-  const query = window.matchMedia("(prefers-color-scheme: dark)");
-
-  const onChange = (event: MediaQueryListEvent) => {
-    get.setSelf(event.matches);
-  };
-
-  query.addEventListener("change", onChange);
-  get.addFinalizer(() => {
-    query.removeEventListener("change", onChange);
-  });
-
-  return query.matches;
-});
-
-const isDarkThemeAtom = Atom.make((get) => {
-  const preference = get(themePreferenceAtom);
-
-  return preference === "system"
-    ? get(systemPrefersDarkAtom)
-    : preference === "dark";
-});
-
 /**
- * Themes the document element, not a wrapper, so portalled popups, dialogs, and toasts
- * share the theme, and native controls and scrollbars follow it through color-scheme.
+ * Sets color-scheme on the document element, which every color token resolves through,
+ * so portalled popups, dialogs, and toasts follow the theme too. "system" removes it and
+ * leaves the stylesheet's `light dark`. The stored-theme script that vite.config.ts puts
+ * in index.html applies the same rule before first paint.
  */
 function DocumentTheme() {
-  const isDark = useAtomValue(isDarkThemeAtom);
+  const theme = useAtomValue(themePreferenceAtom);
 
   useLayoutEffect(() => {
-    const { className = "" } = stylex.props(
-      styles.document,
-      isDark && [darkTheme, styles.darkDocument]
-    );
-
-    document.documentElement.className = className;
-  }, [isDark]);
+    document.documentElement.style.colorScheme =
+      theme === "system" ? "" : theme;
+  }, [theme]);
 
   return null;
 }
 
 const styles = stylex.create({
-  document: {
-    backgroundColor: $color.background,
-    color: $color.foreground,
-    colorScheme: "light",
-  },
-  darkDocument: {
-    colorScheme: "dark",
-  },
   loading: {
     alignItems: "center",
     display: "flex",

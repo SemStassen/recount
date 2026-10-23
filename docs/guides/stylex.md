@@ -9,6 +9,7 @@ Project rules:
 - Put conditions, media queries, and pseudo-classes inside their property values.
 - Use `null` to unset a property.
 - Use `defineConsts` for shared static values and `defineVars` for themeable values.
+- Write each color token as a `light-dark(light, dark)` pair. Dark mode is the `color-scheme` on `<html>`, not a theme class, so the page is right before React mounts.
 - Do not combine `className` or inline `style` with a `stylex.props` spread on the same element.
 
 Motion:
