@@ -1,1 +1,1 @@
-export { UserPreferencesRepository } from "./user-preferences-repository.ts";
+export { UserPreferencesQueries } from "./user-preferences-queries.ts";
