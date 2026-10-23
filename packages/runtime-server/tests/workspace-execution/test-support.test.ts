@@ -31,6 +31,7 @@ describe("runtime test harness", () => {
         const firstWorkspaceMembership = yield* seedWorkspaceMember({
           workspace: firstWorkspace,
           user: sharedUser,
+          role: "member",
         });
 
         const secondWorkspaceMembership = yield* seedWorkspaceMember({

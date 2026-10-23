@@ -12,7 +12,7 @@ import { Context, DateTime, Effect, Option } from "effect";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
 import { seedCompletedTimeEntry } from "../seed/time-entry.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
@@ -40,9 +40,16 @@ describe("time-tracking ownership in one Workspace", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const memberWithEntry = yield* seedWorkspaceMember({ workspace });
+        const memberWithEntry = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-        const memberWithoutEntry = yield* seedWorkspaceMember({ workspace });
+        const memberWithoutEntry = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
         const asMemberWithEntry = asMember(memberWithEntry);
         const memberWithoutEntryRead = read.pipe(asMember(memberWithoutEntry));
         expectTypeOf<
@@ -107,10 +114,18 @@ describe("time-tracking ownership in one Workspace", () => {
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
-        const timerOwner = yield* seedWorkspaceMember({ workspace });
-        const otherMember = yield* seedWorkspaceMember({ workspace });
 
-        const adminMember = yield* seedWorkspaceMember({
+        const timerOwner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const otherMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const adminMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "admin",
         });

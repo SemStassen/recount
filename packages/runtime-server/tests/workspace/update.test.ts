@@ -4,7 +4,7 @@ import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
 import { Effect } from "effect";
 
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
 describe("renaming a Workspace", () => {
@@ -15,7 +15,12 @@ describe("renaming a Workspace", () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace({ name: "Original" });
         const otherWorkspace = yield* seedWorkspace({ name: "Other" });
-        const actingMember = yield* seedWorkspaceMember({ workspace, role });
+
+        const actingMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role,
+        });
+
         const renamed = { ...workspace, name: "Renamed" };
 
         const update = (patch: WorkspacePatch) =>

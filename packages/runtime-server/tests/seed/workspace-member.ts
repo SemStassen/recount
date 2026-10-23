@@ -19,29 +19,25 @@ export type WorkspaceMemberSeed = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
 >;
 
-/**
- * Store a membership, and a new User unless one is passed, and return both
- * with the authority they act with. The least-privileged role is the default.
- */
+/** Store an existing User's membership of a Workspace, with the authority it acts with. */
 export const seedWorkspaceMember = Effect.fn("seedWorkspaceMember")(function* ({
-  workspace,
   user,
-  role = "member",
-  username,
+  workspace,
+  role,
+  username = `test-${user.id}`,
 }: {
+  readonly user: User;
   readonly workspace: Workspace;
-  readonly user?: User;
-  readonly role?: WorkspaceRole;
+  readonly role: WorkspaceRole;
   readonly username?: string;
 }) {
   const database = yield* Database;
-  const memberUser = user ?? (yield* seedUser());
 
   const member = WorkspaceMember.make({
     id: WorkspaceMemberId.make(generateUUID()),
-    userId: memberUser.id,
+    userId: user.id,
     role,
-    username: WorkspaceMemberUsername.make(username ?? `test-${memberUser.id}`),
+    username: WorkspaceMemberUsername.make(username),
   });
 
   yield* database.drizzle
@@ -56,7 +52,7 @@ export const seedWorkspaceMember = Effect.fn("seedWorkspaceMember")(function* ({
     .execute();
 
   return {
-    user: memberUser,
+    user,
     member,
     actor: WorkspaceActor.of({
       workspaceId: workspace.id,
@@ -64,4 +60,21 @@ export const seedWorkspaceMember = Effect.fn("seedWorkspaceMember")(function* ({
       role,
     }),
   };
+});
+
+/** Store a new User together with their membership of a Workspace. */
+export const seedUserWithWorkspaceMembership = Effect.fn(
+  "seedUserWithWorkspaceMembership"
+)(function* ({
+  workspace,
+  role,
+}: {
+  readonly workspace: Workspace;
+  readonly role: WorkspaceRole;
+}) {
+  return yield* seedWorkspaceMember({
+    user: yield* seedUser(),
+    workspace,
+    role,
+  });
 });

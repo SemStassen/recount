@@ -53,11 +53,13 @@ describe(withWorkspaceExecution, () => {
         const { actor: firstWorkspaceActor } = yield* seedWorkspaceMember({
           workspace: yield* seedWorkspace({ name: "First" }),
           user: sharedUser,
+          role: "member",
         });
 
         const { actor: secondWorkspaceActor } = yield* seedWorkspaceMember({
           workspace: yield* seedWorkspace({ name: "Second" }),
           user: sharedUser,
+          role: "member",
         });
 
         yield* Effect.gen(function* () {

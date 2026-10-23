@@ -28,17 +28,21 @@ describe("updating one's own Workspace membership", () => {
         workspace,
         user: actingUser,
         username: "Original",
+        role: "member",
       });
 
       const sameWorkspaceMember = yield* seedWorkspaceMember({
+        user: yield* seedUser(),
         workspace,
         username: "Same workspace member",
+        role: "member",
       });
 
       const otherWorkspaceMembership = yield* seedWorkspaceMember({
         workspace: otherWorkspace,
         user: actingUser,
         username: "Other workspace membership",
+        role: "member",
       });
 
       const workspaceMemberOperations = yield* WorkspaceMemberOperations.pipe(

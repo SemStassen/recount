@@ -36,7 +36,7 @@ import { WorkspaceMemberCreationRepository } from "../../src/capabilities/worksp
 import { WorkspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
 import { asMember, asUser, RuntimeTestLayer } from "../harness/runtime.ts";
 import { makeUserActor, seedUser } from "../seed/user.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
 // Invitations are delivered; any other mail is unexpected here.
@@ -59,9 +59,15 @@ const setup = Effect.fn("setup")(function* ({
 
   return {
     workspace,
-    inviter: yield* seedWorkspaceMember({ workspace, role: inviterRole }),
-    existingMember: yield* seedWorkspaceMember({ workspace }),
-    otherWorkspaceOwner: yield* seedWorkspaceMember({
+    inviter: yield* seedUserWithWorkspaceMembership({
+      workspace,
+      role: inviterRole,
+    }),
+    existingMember: yield* seedUserWithWorkspaceMembership({
+      workspace,
+      role: "member",
+    }),
+    otherWorkspaceOwner: yield* seedUserWithWorkspaceMembership({
       workspace: otherWorkspace,
       role: "owner",
     }),

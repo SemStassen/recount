@@ -29,7 +29,7 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
 import { seedClient } from "../seed/client.ts";
 import { seedProject } from "../seed/project.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
 const setup = Effect.gen(function* () {
@@ -40,7 +40,10 @@ const setup = Effect.gen(function* () {
   return {
     workspace,
     otherWorkspace,
-    ownerMember: yield* seedWorkspaceMember({ workspace, role: "owner" }),
+    ownerMember: yield* seedUserWithWorkspaceMembership({
+      workspace,
+      role: "owner",
+    }),
     workspaceClient,
     projectWithClient: yield* seedProject({
       workspace,

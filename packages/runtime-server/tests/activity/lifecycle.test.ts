@@ -13,7 +13,7 @@ import { TestClock } from "effect/testing";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
 import { seedActivity } from "../seed/activity.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
 const setup = Effect.gen(function* () {
@@ -21,7 +21,10 @@ const setup = Effect.gen(function* () {
   const otherWorkspace = yield* seedWorkspace();
 
   return {
-    ownerMember: yield* seedWorkspaceMember({ workspace, role: "owner" }),
+    ownerMember: yield* seedUserWithWorkspaceMembership({
+      workspace,
+      role: "owner",
+    }),
     workspaceActivity: yield* seedActivity({ workspace, name: "Activity" }),
     otherWorkspaceActivity: yield* seedActivity({
       workspace: otherWorkspace,

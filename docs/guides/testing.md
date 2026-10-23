@@ -17,7 +17,7 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` implementation on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)), listed in each using package's `vite.config.ts`, migrates once per run and hands workers the files of that migrated data directory. Each acquisition copies them into an in-memory filesystem of its own, so no test migrates, unpacks an archive, or shares a database with another, and the scope closes it.
-- [Seeds](../../packages/runtime-server/tests/seed) store the data a test starts from. Each is an Effect over `Database` that builds a domain value through its constructor, writes it (through the repository's row schema where one exists), and returns it: `seedUser`, `seedWorkspace`, `seedWorkspaceMember`, `seedClient`, `seedProject`, `seedActivity`, `seedCompletedTimeEntry`. A Workspace-scoped seed takes the Workspace (a Time Entry takes its seeded member, and so its member's Workspace), so a parent is a type requirement rather than an ordering rule. Every insert lists its columns and `satisfies` the domain or row type plus `workspaceId`, so a missing, misnamed or mistyped field fails the typecheck instead of being dropped. `seedWorkspaceMember({ workspace, user?, role? })` stores a new User unless one is passed, defaults to the least-privileged `member` role, and returns the `user`, `member` and the `actor` they act with. Add a seed only when tests need to start from that entity; nothing else changes.
+- [Seeds](../../packages/runtime-server/tests/seed) store the data a test starts from. Each is an Effect over `Database` that builds a domain value through its constructor, writes it (through the repository's row schema where one exists), and returns it: `seedUser`, `seedWorkspace`, `seedWorkspaceMember`, `seedUserWithWorkspaceMembership`, `seedClient`, `seedProject`, `seedActivity`, `seedCompletedTimeEntry`. A Workspace-scoped seed takes the Workspace (a Time Entry takes its seeded member, and so its member's Workspace), so a parent is a type requirement rather than an ordering rule. Every insert lists its columns and `satisfies` the domain or row type plus `workspaceId`, so a missing, misnamed or mistyped field fails the typecheck instead of being dropped. `seedWorkspaceMember({ user, workspace, role })` stores an existing User's membership; `seedUserWithWorkspaceMembership({ workspace, role })` stores a new User with it. Both return the `user`, `member` and the `actor` they act with, and neither picks a role for you. Add a seed only when tests need to start from that entity; nothing else changes.
 - [`RuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own before providing the layer.
 - `asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to a seeded member's `WorkspaceActor` and `UserActor`. `asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
 
@@ -27,7 +27,10 @@ Seed the world, act as one person, and assert:
 it.effect("a member cannot archive another Workspace's Activity", () =>
   Effect.gen(function* () {
     const workspace = yield* seedWorkspace();
-    const actingMember = yield* seedWorkspaceMember({ workspace });
+    const actingMember = yield* seedUserWithWorkspaceMembership({
+      workspace,
+      role: "member",
+    });
     const otherWorkspaceActivity = yield* seedActivity({
       workspace: yield* seedWorkspace(),
     });

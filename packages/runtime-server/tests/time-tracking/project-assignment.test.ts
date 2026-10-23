@@ -7,7 +7,7 @@ import { DateTime, Effect } from "effect";
 
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
 import { seedProject } from "../seed/project.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
 const missingProjectId = ProjectId.make(generateUUID());
@@ -21,7 +21,10 @@ const setup = Effect.gen(function* () {
   const otherWorkspace = yield* seedWorkspace();
 
   return {
-    member: yield* seedWorkspaceMember({ workspace }),
+    member: yield* seedUserWithWorkspaceMembership({
+      workspace,
+      role: "member",
+    }),
     workspaceProject: yield* seedProject({ workspace, name: "Project" }),
     otherWorkspaceProject: yield* seedProject({
       workspace: otherWorkspace,
