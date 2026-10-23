@@ -1,24 +1,35 @@
 /// <reference types="emscripten" />
 
-import { readFileSync } from "node:fs";
-import { deserialize } from "node:v8";
-
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as PgliteClient from "@effect/sql-pglite/PgliteClient";
 import { MemoryFS } from "@electric-sql/pglite";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, FileSystem, Layer, Option, Path } from "effect";
 import { inject } from "vite-plus/test";
 
 import { Database } from "../../src/database.ts";
 import { TransactionPgLayer } from "../../src/transaction.pg.ts";
-import { PgliteImage } from "./pglite-setup.ts";
 
-const image = Schema.decodeUnknownSync(PgliteImage)(
-  deserialize(readFileSync(inject("pgliteImage")))
-);
+interface DataFile {
+  readonly path: string;
+  readonly bytes: Uint8Array;
+  readonly modifiedAt: Date;
+}
 
-/** An in-memory filesystem of its own, starting as a copy of the migrated image. */
+/** An in-memory filesystem of its own, starting with the migrated data files. */
 class MigratedMemoryFS extends MemoryFS {
+  private readonly directories: ReadonlyArray<string>;
+  private readonly files: ReadonlyArray<DataFile>;
+
+  constructor(
+    directories: ReadonlyArray<string>,
+    files: ReadonlyArray<DataFile>
+  ) {
+    super();
+    this.directories = directories;
+    this.files = files;
+  }
+
   override async initialSyncFs() {
     if (this.pg === undefined) {
       throw new Error("PGlite restores its filesystem only after mounting it.");
@@ -26,14 +37,13 @@ class MigratedMemoryFS extends MemoryFS {
 
     const fs = this.pg.Module.FS;
 
-    for (const directory of image.directories) {
+    for (const directory of this.directories) {
       fs.mkdirTree(directory);
     }
 
-    // Copies, never owns, the shared bytes: Postgres writes must not reach other tests.
-    for (const file of image.files) {
+    for (const file of this.files) {
       fs.writeFile(file.path, file.bytes);
-      fs.utime(file.path, file.modifiedAt, file.modifiedAt);
+      fs.utime(file.path, file.modifiedAt.getTime(), file.modifiedAt.getTime());
     }
 
     await Promise.resolve();
@@ -53,7 +63,35 @@ export const pgliteDatabaseLayer = TransactionPgLayer.pipe(
   ),
   Layer.provide(
     Layer.unwrap(
-      Effect.sync(() => PgliteClient.layer({ fs: new MigratedMemoryFS() }))
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const source = inject("pgliteDataDirectory");
+        const directories = ["/pglite/data"];
+        const files: Array<DataFile> = [];
+
+        for (const entry of yield* fs.readDirectory(source, {
+          recursive: true,
+        })) {
+          const target = `/pglite/data/${entry}`;
+          const info = yield* fs.stat(path.join(source, entry));
+
+          if (info.type === "Directory") {
+            directories.push(target);
+          } else {
+            files.push({
+              path: target,
+              bytes: yield* fs.readFile(path.join(source, entry)),
+              modifiedAt: Option.getOrThrow(info.mtime),
+            });
+          }
+        }
+
+        return PgliteClient.layer({
+          fs: new MigratedMemoryFS(directories, files),
+        });
+      })
     )
-  )
+  ),
+  Layer.provide(NodeServices.layer)
 );
