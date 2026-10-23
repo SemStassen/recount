@@ -14,7 +14,8 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Cause, Effect, Exit, Option, Schema } from "effect";
+import { EMAIL_OTP_ERROR_CODES } from "better-auth/client/plugins";
+import { Cause, Effect, Exit, Option, Schema, Struct } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
@@ -256,11 +257,13 @@ const checkVerificationOtpSchema = Schema.Struct({
   otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
 });
 
-const codeFailureMessages: ReadonlyMap<string, string> = new Map([
-  ["INVALID_OTP", "That code isn't right. Check the email and try again."],
-  ["OTP_EXPIRED", "That code has expired. Go back to request a new one."],
-  ["TOO_MANY_ATTEMPTS", "Too many wrong codes. Go back to request a new one."],
-]);
+const EmailOtpErrorCode = Schema.Literals(Struct.keys(EMAIL_OTP_ERROR_CODES));
+
+const codeFailureMessages: Record<typeof EmailOtpErrorCode.Type, string> = {
+  INVALID_OTP: "That code isn't right. Check the email and try again.",
+  OTP_EXPIRED: "That code has expired. Go back to request a new one.",
+  TOO_MANY_ATTEMPTS: "Too many wrong codes. Go back to request a new one.",
+};
 
 interface ConfirmEmailStepProps {
   email: EmailAddress;
@@ -304,20 +307,19 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
       await Exit.match(exit, {
         onSuccess: resumeNavigation,
         onFailure: (cause) => {
-          const error = Cause.findErrorOption(cause);
-
-          const code =
-            Option.isSome(error) && error.value instanceof BetterAuthClientError
-              ? error.value.code
-              : undefined;
-
           toastManager.add({
             type: "error",
             title: "Couldn't verify the code",
-            description:
-              (code === undefined
-                ? undefined
-                : codeFailureMessages.get(code)) ?? sharedFailureMessage(cause),
+            description: Cause.findErrorOption(cause).pipe(
+              Option.filter(Schema.is(BetterAuthClientError)),
+              Option.flatMap((error) =>
+                Schema.decodeUnknownOption(EmailOtpErrorCode)(error.code)
+              ),
+              Option.match({
+                onNone: () => sharedFailureMessage(cause),
+                onSome: (code) => codeFailureMessages[code],
+              })
+            ),
           });
         },
       });
