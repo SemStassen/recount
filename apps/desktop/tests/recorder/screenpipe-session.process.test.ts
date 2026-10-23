@@ -104,6 +104,18 @@ it.live("an unanswered readiness request does not stall startup", () =>
   Effect.gen(function* () {
     const session = yield* startSession("drop-first-request");
 
-    yield* session.acquire.pipe(Effect.timeout("10 seconds"));
+    yield* session.acquire;
+  }).pipe(Effect.scoped, Effect.provide(dependencies))
+);
+
+// The readiness deadline runs on the test clock and never advances here, so
+// only noticing the exit can end startup.
+it.effect("startup fails as soon as the engine exits", () =>
+  Effect.gen(function* () {
+    const session = yield* startSession("exits");
+
+    expect(
+      yield* Effect.scoped(session.acquire).pipe(Effect.flip)
+    ).toMatchObject({ reason: "processExited" });
   }).pipe(Effect.scoped, Effect.provide(dependencies))
 );

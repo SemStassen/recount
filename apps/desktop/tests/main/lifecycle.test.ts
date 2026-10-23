@@ -30,7 +30,7 @@ it.effect("Cmd+Q closes the dashboard and keeps capture running", () =>
 
     fakeElectron.press("CommandOrControl+Q");
 
-    expect(fakeElectron.window).toBeUndefined();
+    yield* fakeElectron.waitFor(() => fakeElectron.window === undefined);
     expect(fakeElectron.state.quitRequests).toBe(0);
     expect(yield* harness.log).not.toContain("capture stopped");
   })

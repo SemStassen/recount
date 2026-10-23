@@ -4,25 +4,30 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as PgliteClient from "@effect/sql-pglite/PgliteClient";
 import { MemoryFS } from "@electric-sql/pglite";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
-import { Effect, FileSystem, Layer, Option, Path } from "effect";
+import { Effect, FileSystem, Layer, Path } from "effect";
 import { inject } from "vite-plus/test";
 
 import { Database } from "../../src/database.ts";
 import { TransactionPgLayer } from "../../src/transaction.pg.ts";
-
-interface DataFile {
-  readonly path: string;
-  readonly bytes: Uint8Array;
-  readonly modifiedAt: Date;
-}
 
 // Read once per test file; every database copies these bytes into its own filesystem.
 const migratedData = await Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const source = inject("pgliteDataDirectory");
+
+  if (source === undefined) {
+    return yield* Effect.die(
+      new Error(
+        "List @recount/db/tests/harness/pglite-setup as globalSetup in this package's vite.config.ts."
+      )
+    );
+  }
+
   const directories = ["/pglite/data"];
-  const files: Array<DataFile> = [];
+
+  const files: Array<{ readonly path: string; readonly bytes: Uint8Array }> =
+    [];
 
   for (const entry of yield* fs.readDirectory(source, { recursive: true })) {
     const target = `/pglite/data/${entry}`;
@@ -34,7 +39,6 @@ const migratedData = await Effect.gen(function* () {
       files.push({
         path: target,
         bytes: yield* fs.readFile(path.join(source, entry)),
-        modifiedAt: Option.getOrThrow(info.mtime),
       });
     }
   }
@@ -58,7 +62,6 @@ class MigratedMemoryFS extends MemoryFS {
     // Copies, never owns, the shared bytes: Postgres writes must not reach other tests.
     for (const file of migratedData.files) {
       fs.writeFile(file.path, file.bytes);
-      fs.utime(file.path, file.modifiedAt.getTime(), file.modifiedAt.getTime());
     }
 
     await Promise.resolve();
