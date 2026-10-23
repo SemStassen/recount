@@ -37,7 +37,7 @@ import { WorkspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspa
 import { makeUserActorFixture, makeUserFixture } from "../fixtures/user.ts";
 import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 // Invitations are delivered; any other mail is unexpected here.
 const invitationMailer = Mailer.of({
@@ -57,41 +57,40 @@ function setup({
   const workspace = makeWorkspaceFixture();
   const otherWorkspace = makeWorkspaceFixture();
 
+  const inviterUser = makeUserFixture({ fullName: "Inviter" });
+  const memberUser = makeUserFixture({ fullName: "Member" });
+  const otherOwnerUser = makeUserFixture({ fullName: "Other owner" });
+  const recipient = makeUserFixture({ fullName: "Invited Person" });
+
   const inviter = makeWorkspaceMemberFixture({
-    workspace,
-    user: makeUserFixture(),
+    user: inviterUser,
     role: inviterRole,
   });
 
-  const member = makeWorkspaceMemberFixture({
-    workspace,
-    user: makeUserFixture(),
-  });
+  const member = makeWorkspaceMemberFixture({ user: memberUser });
 
   const otherOwner = makeWorkspaceMemberFixture({
-    workspace: otherWorkspace,
-    user: makeUserFixture(),
+    user: otherOwnerUser,
     role: "owner",
   });
 
-  const recipient = makeUserFixture({ fullName: "Invited Person" });
-
   const harness = makeRuntimeTestHarness({
     given: [
-      workspace,
-      otherWorkspace,
-      inviter.user,
-      member.user,
-      otherOwner.user,
-      recipient,
-      inviter,
-      member,
-      otherOwner,
+      Given.Workspace({ workspace }),
+      Given.Workspace({ workspace: otherWorkspace }),
+      Given.User({ user: inviterUser }),
+      Given.User({ user: memberUser }),
+      Given.User({ user: otherOwnerUser }),
+      Given.User({ user: recipient }),
+      Given.WorkspaceMember({ workspace, member: inviter }),
+      Given.WorkspaceMember({ workspace, member }),
+      Given.WorkspaceMember({ workspace: otherWorkspace, member: otherOwner }),
     ],
   });
 
   return {
     workspace,
+    inviterUser,
     inviter,
     member,
     otherOwner,
@@ -149,9 +148,9 @@ describe("workspace invitation lifecycle", () => {
       const fixture = setup();
 
       return Effect.gen(function* () {
-        const existingInvitation = yield* invite(
-          EmailAddress.make(fixture.recipient.email)
-        ).pipe(fixture.harness.asMember(fixture.inviter));
+        const existingInvitation = yield* invite(fixture.recipient.email).pipe(
+          fixture.harness.asMember(fixture.inviter)
+        );
 
         const newInvitation = yield* invite(
           EmailAddress.make("new-recipient@example.com")
@@ -188,9 +187,9 @@ describe("workspace invitation lifecycle", () => {
       return Effect.gen(function* () {
         const database = yield* Database;
 
-        const invitationRequest = invite(
-          EmailAddress.make(fixture.recipient.email)
-        ).pipe(fixture.harness.asMember(fixture.inviter));
+        const invitationRequest = invite(fixture.recipient.email).pipe(
+          fixture.harness.asMember(fixture.inviter)
+        );
 
         yield* invitationRequest;
         const invitation = yield* invitationRequest;
@@ -231,9 +230,7 @@ describe("workspace invitation lifecycle", () => {
         const database = yield* Database;
         const deliveryAttempts = yield* Ref.make(0);
 
-        const invitation = yield* invite(
-          EmailAddress.make(fixture.recipient.email)
-        ).pipe(
+        const invitation = yield* invite(fixture.recipient.email).pipe(
           fixture.harness.asMember(fixture.inviter),
           Effect.provideService(
             Mailer,
@@ -369,9 +366,9 @@ describe("workspace invitation lifecycle", () => {
     const fixture = setup();
 
     return Effect.gen(function* () {
-      const invitation = yield* invite(
-        EmailAddress.make(fixture.recipient.email)
-      ).pipe(fixture.harness.asMember(fixture.inviter));
+      const invitation = yield* invite(fixture.recipient.email).pipe(
+        fixture.harness.asMember(fixture.inviter)
+      );
 
       yield* Effect.gen(function* () {
         const workspaceInvitationManagementOperations =
@@ -380,7 +377,7 @@ describe("workspace invitation lifecycle", () => {
         yield* workspaceInvitationManagementOperations.revoke(invitation.id);
         yield* workspaceInvitationManagementOperations.invite({
           id: newId(),
-          email: EmailAddress.make(fixture.recipient.email),
+          email: fixture.recipient.email,
         });
       }).pipe(fixture.harness.asMember(fixture.member));
 
@@ -408,10 +405,7 @@ describe("workspace invitation lifecycle", () => {
       );
 
       expect(members.map((member) => member.id).toSorted()).toStrictEqual(
-        [
-          fixture.inviter.actor.workspaceMemberId,
-          fixture.member.actor.workspaceMemberId,
-        ].toSorted()
+        [fixture.inviter.id, fixture.member.id].toSorted()
       );
     }).pipe(
       Effect.provideService(Mailer, invitationMailer),
@@ -423,9 +417,9 @@ describe("workspace invitation lifecycle", () => {
     const fixture = setup();
 
     return Effect.gen(function* () {
-      const invitation = yield* invite(
-        EmailAddress.make(fixture.recipient.email)
-      ).pipe(fixture.harness.asMember(fixture.inviter));
+      const invitation = yield* invite(fixture.recipient.email).pipe(
+        fixture.harness.asMember(fixture.inviter)
+      );
 
       const error = yield* revoke(invitation.id).pipe(
         fixture.harness.asMember(fixture.otherOwner),
@@ -449,11 +443,11 @@ describe("workspace invitation lifecycle", () => {
       return Effect.gen(function* () {
         const database = yield* Database;
 
-        const invitation = yield* invite(
-          EmailAddress.make(fixture.recipient.email)
-        ).pipe(fixture.harness.asMember(fixture.inviter));
+        const invitation = yield* invite(fixture.recipient.email).pipe(
+          fixture.harness.asMember(fixture.inviter)
+        );
 
-        for (const user of [fixture.recipient, fixture.inviter.user]) {
+        for (const user of [fixture.recipient, fixture.inviterUser]) {
           yield* database.drizzle
             .update(usersTable)
             .set({ emailVerified: user !== fixture.recipient })
@@ -493,9 +487,9 @@ describe("workspace invitation lifecycle", () => {
       return Effect.gen(function* () {
         const database = yield* Database;
 
-        const invitation = yield* invite(
-          EmailAddress.make(fixture.recipient.email)
-        ).pipe(fixture.harness.asMember(fixture.inviter));
+        const invitation = yield* invite(fixture.recipient.email).pipe(
+          fixture.harness.asMember(fixture.inviter)
+        );
 
         yield* database.drizzle
           .update(workspaceInvitationsTable)
@@ -582,9 +576,9 @@ describe("workspace invitation lifecycle", () => {
       return Effect.gen(function* () {
         const database = yield* Database;
 
-        const invitation = yield* invite(
-          EmailAddress.make(fixture.recipient.email)
-        ).pipe(fixture.harness.asMember(fixture.inviter));
+        const invitation = yield* invite(fixture.recipient.email).pipe(
+          fixture.harness.asMember(fixture.inviter)
+        );
 
         const defect = new Error("acceptance write failed");
 

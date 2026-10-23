@@ -9,9 +9,12 @@ import { WorkspaceActor } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
+import {
+  makeWorkspaceActorFixture,
+  makeWorkspaceMemberFixture,
+} from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 describe("runtime test harness", () => {
   it.effect(
@@ -20,23 +23,32 @@ describe("runtime test harness", () => {
       const workspace = makeWorkspaceFixture();
       const otherWorkspace = makeWorkspaceFixture();
       const user = makeUserFixture();
-      const member = makeWorkspaceMemberFixture({ workspace, user });
+      const member = makeWorkspaceMemberFixture({ user });
+      const otherMember = makeWorkspaceMemberFixture({ user, role: "admin" });
+      const actor = makeWorkspaceActorFixture({ workspace, member });
 
-      const otherMember = makeWorkspaceMemberFixture({
+      const otherActor = makeWorkspaceActorFixture({
         workspace: otherWorkspace,
-        user,
-        role: "admin",
+        member: otherMember,
       });
 
       // Children listed before their parents still seed in dependency order.
       const harness = makeRuntimeTestHarness({
-        given: [member, otherMember, otherWorkspace, workspace, user],
+        given: [
+          Given.WorkspaceMember({ workspace, member }),
+          Given.WorkspaceMember({
+            workspace: otherWorkspace,
+            member: otherMember,
+          }),
+          Given.Workspace({ workspace: otherWorkspace }),
+          Given.Workspace({ workspace }),
+          Given.User({ user }),
+        ],
       });
 
       const probe = Effect.gen(function* () {
         const database = yield* Database;
-        const actor = yield* WorkspaceActor;
-        expect(actor).toStrictEqual(otherMember.actor);
+        expect(yield* WorkspaceActor).toStrictEqual(otherActor);
         expect(
           yield* database.drizzle
             .select({
@@ -62,11 +74,11 @@ describe("runtime test harness", () => {
           .from(workspaceMembersTable)
           .execute();
 
-        assert.sameDeepMembers(members, [member.actor, otherMember.actor]);
+        assert.sameDeepMembers(members, [actor, otherActor]);
 
         yield* database.drizzle
           .insert(clientsTable)
-          .values({ workspaceId: actor.workspaceId, name: "Should not leak" })
+          .values({ workspaceId: otherWorkspace.id, name: "Should not leak" })
           .execute();
       }).pipe(harness.asMember(otherMember), Effect.provide(harness.layer));
 

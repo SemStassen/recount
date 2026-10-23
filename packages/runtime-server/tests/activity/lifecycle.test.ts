@@ -15,27 +15,29 @@ import { makeActivityFixture } from "../fixtures/activity.ts";
 import { makeUserFixture } from "../fixtures/user.ts";
 import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
 const otherWorkspace = makeWorkspaceFixture();
 
-const owner = makeWorkspaceMemberFixture({
-  workspace,
-  user: makeUserFixture(),
-  role: "owner",
-});
+const user = makeUserFixture();
 
-const design = makeActivityFixture({ workspace, name: "Design" });
+const owner = makeWorkspaceMemberFixture({ user, role: "owner" });
 
-const foreign = makeActivityFixture({
-  workspace: otherWorkspace,
-  name: "Foreign",
-});
+const design = makeActivityFixture({ name: "Design" });
+
+const foreign = makeActivityFixture({ name: "Foreign" });
 
 const harness = makeRuntimeTestHarness({
-  given: [workspace, otherWorkspace, owner.user, owner, design, foreign],
+  given: [
+    Given.Workspace({ workspace }),
+    Given.Workspace({ workspace: otherWorkspace }),
+    Given.User({ user }),
+    Given.WorkspaceMember({ workspace, member: owner }),
+    Given.Activity({ workspace, activity: design }),
+    Given.Activity({ workspace: otherWorkspace, activity: foreign }),
+  ],
 });
 
 describe("activity lifecycle and workspace isolation", () => {

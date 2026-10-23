@@ -15,7 +15,7 @@ import { WorkspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspa
 import { makeUserFixture } from "../fixtures/user.ts";
 import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () => {
@@ -23,26 +23,26 @@ describe("updating one's own Workspace membership", () => {
     const otherWorkspace = makeWorkspaceFixture();
     const user = makeUserFixture();
 
-    const member = makeWorkspaceMemberFixture({
-      workspace,
-      user,
-      username: "Original",
-    });
+    const peerUser = makeUserFixture();
+    const member = makeWorkspaceMemberFixture({ user, username: "Original" });
 
     const peer = makeWorkspaceMemberFixture({
-      workspace,
-      user: makeUserFixture(),
+      user: peerUser,
       username: "Peer",
     });
 
-    const other = makeWorkspaceMemberFixture({
-      workspace: otherWorkspace,
-      user,
-      username: "Other",
-    });
+    const other = makeWorkspaceMemberFixture({ user, username: "Other" });
 
     const harness = makeRuntimeTestHarness({
-      given: [workspace, otherWorkspace, user, peer.user, member, peer, other],
+      given: [
+        Given.Workspace({ workspace }),
+        Given.Workspace({ workspace: otherWorkspace }),
+        Given.User({ user }),
+        Given.User({ user: peerUser }),
+        Given.WorkspaceMember({ workspace, member }),
+        Given.WorkspaceMember({ workspace, member: peer }),
+        Given.WorkspaceMember({ workspace: otherWorkspace, member: other }),
+      ],
     });
 
     return Effect.gen(function* () {
@@ -57,17 +57,15 @@ describe("updating one's own Workspace membership", () => {
 
       const updated = yield* workspaceMemberOperations.updateSelf(patch);
       expect(updated).toMatchObject({
-        id: member.member.id,
+        id: member.id,
         username: "Renamed",
         role: "member",
         userId: user.id,
       });
-      expect(
-        yield* workspaceMemberQueries.getById(member.member.id)
-      ).toMatchObject(updated);
-      expect(
-        yield* workspaceMemberQueries.getById(peer.member.id)
-      ).toMatchObject({
+      expect(yield* workspaceMemberQueries.getById(member.id)).toMatchObject(
+        updated
+      );
+      expect(yield* workspaceMemberQueries.getById(peer.id)).toMatchObject({
         username: "Peer",
       });
       expect(
@@ -77,17 +75,17 @@ describe("updating one's own Workspace membership", () => {
       ).toStrictEqual(updated);
 
       const queryError = yield* workspaceMemberQueries
-        .getById(other.member.id)
+        .getById(other.id)
         .pipe(Effect.flip);
 
       const readError = yield* workspaceMemberRepository
-        .getById(other.member.id)
+        .getById(other.id)
         .pipe(Effect.flip);
 
       const updateError = yield* workspaceMemberRepository
         .update({
           ...updated,
-          id: other.member.id,
+          id: other.id,
           username: WorkspaceMemberUsername.make("Blocked"),
         })
         .pipe(Effect.flip);
@@ -101,19 +99,15 @@ describe("updating one's own Workspace membership", () => {
         .from(workspaceMembersTable)
         .execute();
 
-      expect(stored.find((row) => row.id === other.member.id)?.username).toBe(
-        "Other"
-      );
+      expect(stored.find((row) => row.id === other.id)?.username).toBe("Other");
 
       // A membership may disappear after middleware resolves the actor.
       yield* database.drizzle
         .delete(workspaceMembersTable)
-        .where(eq(workspaceMembersTable.id, member.member.id))
+        .where(eq(workspaceMembersTable.id, member.id))
         .execute();
       expect(
-        yield* workspaceMemberQueries
-          .getById(member.member.id)
-          .pipe(Effect.flip)
+        yield* workspaceMemberQueries.getById(member.id).pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
       expect(
         yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)

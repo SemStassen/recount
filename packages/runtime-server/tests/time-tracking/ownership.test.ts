@@ -11,9 +11,12 @@ import { Context, DateTime, Effect, Option } from "effect";
 
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
 import { makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
+import {
+  makeWorkspaceActorFixture,
+  makeWorkspaceMemberFixture,
+} from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -29,22 +32,23 @@ describe("time-tracking ownership in one Workspace", () => {
     () => {
       const workspace = makeWorkspaceFixture();
 
-      const alice = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Alice" }),
-      });
-
-      const bob = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Bob" }),
-      });
+      const alice = makeUserFixture({ fullName: "Alice" });
+      const bob = makeUserFixture({ fullName: "Bob" });
+      const aliceMember = makeWorkspaceMemberFixture({ user: alice });
+      const bobMember = makeWorkspaceMemberFixture({ user: bob });
 
       const harness = makeRuntimeTestHarness({
-        given: [workspace, alice.user, bob.user, alice, bob],
+        given: [
+          Given.Workspace({ workspace }),
+          Given.User({ user: alice }),
+          Given.User({ user: bob }),
+          Given.WorkspaceMember({ workspace, member: aliceMember }),
+          Given.WorkspaceMember({ workspace, member: bobMember }),
+        ],
       });
 
-      const asAlice = harness.asMember(alice);
-      const asBob = harness.asMember(bob);
+      const asAlice = harness.asMember(aliceMember);
+      const asBob = harness.asMember(bobMember);
 
       const read = Effect.gen(function* () {
         const timeTrackingQueries = yield* TimeTrackingQueries;
@@ -87,7 +91,7 @@ describe("time-tracking ownership in one Workspace", () => {
         const aliceRead = read.pipe(asAlice);
 
         const expectedAlice = {
-          actor: alice.actor,
+          actor: makeWorkspaceActorFixture({ workspace, member: aliceMember }),
           label: "request",
           entries: [entry],
         };
@@ -97,10 +101,14 @@ describe("time-tracking ownership in one Workspace", () => {
           yield* Effect.all([aliceRead, bobRead], { concurrency: "unbounded" })
         ).toStrictEqual([
           expectedAlice,
-          { actor: bob.actor, label: "request", entries: [] },
+          {
+            actor: makeWorkspaceActorFixture({ workspace, member: bobMember }),
+            label: "request",
+            entries: [],
+          },
         ]);
         expect(yield* bobRead).toStrictEqual({
-          actor: bob.actor,
+          actor: makeWorkspaceActorFixture({ workspace, member: bobMember }),
           label: "request",
           entries: [],
         });
@@ -117,27 +125,30 @@ describe("time-tracking ownership in one Workspace", () => {
     () => {
       const workspace = makeWorkspaceFixture();
 
-      const alice = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Alice" }),
-      });
+      const alice = makeUserFixture({ fullName: "Alice" });
+      const bob = makeUserFixture({ fullName: "Bob" });
+      const admin = makeUserFixture({ fullName: "Admin" });
+      const aliceMember = makeWorkspaceMemberFixture({ user: alice });
+      const bobMember = makeWorkspaceMemberFixture({ user: bob });
 
-      const bob = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture({ fullName: "Bob" }),
-      });
-
-      const admin = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture(),
+      const adminMember = makeWorkspaceMemberFixture({
+        user: admin,
         role: "admin",
       });
 
       const harness = makeRuntimeTestHarness({
-        given: [workspace, alice.user, bob.user, admin.user, alice, bob, admin],
+        given: [
+          Given.Workspace({ workspace }),
+          Given.User({ user: alice }),
+          Given.User({ user: bob }),
+          Given.User({ user: admin }),
+          Given.WorkspaceMember({ workspace, member: aliceMember }),
+          Given.WorkspaceMember({ workspace, member: bobMember }),
+          Given.WorkspaceMember({ workspace, member: adminMember }),
+        ],
       });
 
-      const asAlice = harness.asMember(alice);
+      const asAlice = harness.asMember(aliceMember);
 
       return Effect.gen(function* () {
         const timer = yield* TimeTrackingOperations.pipe(
@@ -152,7 +163,7 @@ describe("time-tracking ownership in one Workspace", () => {
           asAlice
         );
 
-        for (const member of [bob, admin]) {
+        for (const member of [bobMember, adminMember]) {
           yield* Effect.gen(function* () {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             const timeTrackingQueries = yield* TimeTrackingQueries;
@@ -180,9 +191,9 @@ describe("time-tracking ownership in one Workspace", () => {
         );
 
         expect(completed.id).toBe(timer.id);
-        expect(completed.workspaceMemberId).toBe(alice.member.id);
+        expect(completed.workspaceMemberId).toBe(aliceMember.id);
 
-        for (const member of [bob, admin]) {
+        for (const member of [bobMember, adminMember]) {
           yield* Effect.gen(function* () {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             expect(

@@ -17,23 +17,27 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` implementation on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)), listed in each using package's `vite.config.ts`, migrates once per run and hands workers the files of that migrated data directory. Each acquisition copies them into an in-memory filesystem of its own, so no test migrates, unpacks an archive, or shares a database with another, and the scope closes it.
-- [Fixtures](../../packages/runtime-server/tests/fixtures) construct entities without writes: `makeUserFixture` (`user.ts`), `makeWorkspaceFixture` (`workspace.ts`) and `makeWorkspaceMemberFixture` (`workspace-member.ts`), plus one file each for Clients, Projects and Activities. A Workspace contains no implicit User or membership. The membership constructor takes `{ workspace, user, role?, username? }`, defaults to the least-privileged `member` role, and returns the membership, its supplied User, and derived actor. Client, Project and Activity fixtures take the Workspace they belong to (a Project optionally takes its Client) and build the value through the domain constructor. Every fixture carries a `_tag` naming its kind, and generated IDs avoid collisions. Add a fixture only when tests need to start from that entity.
-- [`makeRuntimeTestHarness`](../../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, takes `given`: one flat list of the fixtures that exist before the test acts, Users included. Its `layer` acquires fresh PGlite storage and inserts `given` in dependency order whatever order it is listed in; a fixture whose parent is missing from `given` fails setup on its foreign key. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own.
-- `harness.asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to that member's `WorkspaceActor` and `UserActor`. `harness.asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
+- [Fixtures](../../packages/runtime-server/tests/fixtures) build plain domain values through the domain constructors, without writes: `makeUserFixture`, `makeWorkspaceFixture`, `makeWorkspaceMemberFixture` (a User's membership, defaulting to the least-privileged `member` role), plus Clients, Projects (optionally for a Client) and Activities. They fill generated IDs and defaults and nothing else. `makeUserActorFixture` and `makeWorkspaceActorFixture` derive the authority a test asserts against. Add a fixture only when tests need to start from that entity.
+- [`makeRuntimeTestHarness`](../../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, takes `given`: one flat list of `Given` entries, a `Data.TaggedEnum` that says what each value is and, for Workspace-scoped values, which Workspace holds it (`Given.Client({ workspace, client })`). Domain entities carry no tag and no Workspace, so the entry supplies both. Its `layer` acquires fresh PGlite storage and inserts `given` in dependency order whatever order it is listed in, encoding through the same row schemas the repositories use; an entry whose parent is missing fails setup on its foreign key. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own.
+- `harness.asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` that `given` implies for that member, so the actor cannot disagree with storage. `harness.asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
 
 Declare the world, then act as one person and assert:
 
 ```ts
 const workspace = makeWorkspaceFixture();
 const otherWorkspace = makeWorkspaceFixture();
-const alice = makeWorkspaceMemberFixture({
-  workspace,
-  user: makeUserFixture({ fullName: "Alice" }),
-});
-const foreign = makeActivityFixture({ workspace: otherWorkspace });
+const alice = makeUserFixture({ fullName: "Alice" });
+const aliceMember = makeWorkspaceMemberFixture({ user: alice });
+const foreign = makeActivityFixture();
 
 const harness = makeRuntimeTestHarness({
-  given: [workspace, otherWorkspace, alice.user, alice, foreign],
+  given: [
+    Given.Workspace({ workspace }),
+    Given.Workspace({ workspace: otherWorkspace }),
+    Given.User({ user: alice }),
+    Given.WorkspaceMember({ workspace, member: aliceMember }),
+    Given.Activity({ workspace: otherWorkspace, activity: foreign }),
+  ],
 });
 
 it.effect("a member cannot archive another Workspace's Activity", () =>
@@ -47,7 +51,7 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
     expect(error).toStrictEqual(
       new ActivityNotFoundError({ activityId: foreign.id })
     );
-  }).pipe(harness.asMember(alice), Effect.provide(harness.layer))
+  }).pipe(harness.asMember(aliceMember), Effect.provide(harness.layer))
 );
 ```
 
@@ -58,8 +62,8 @@ Tests run the production capability graph so they exercise the wiring that ships
 `harness.asMember(member)` is an Effect transformer. It rebuilds actor-bound services per execution, preserves extra requirements, and reuses the caller's database/transaction services. It neither seeds identities nor creates another database, which is why `Effect.provide(harness.layer)` stays a separate step: several people can act against one acquired database. It is test authority selection, not authentication; use real middleware and transport when those are the subject. For several actors within one acquired environment:
 
 ```ts
-const asAlice = harness.asMember(alice);
-const asBob = harness.asMember(bob);
+const asAlice = harness.asMember(aliceMember);
+const asBob = harness.asMember(bobMember);
 
 yield * read.pipe(asAlice);
 yield * read.pipe(asBob);

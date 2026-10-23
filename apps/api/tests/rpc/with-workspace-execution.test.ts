@@ -11,8 +11,14 @@ import {
   makeUserFixture,
 } from "@recount/runtime-server/tests/fixtures/user";
 import { makeWorkspaceFixture } from "@recount/runtime-server/tests/fixtures/workspace";
-import { makeWorkspaceMemberFixture } from "@recount/runtime-server/tests/fixtures/workspace-member";
-import { makeRuntimeTestHarness } from "@recount/runtime-server/tests/harness/runtime";
+import {
+  makeWorkspaceActorFixture,
+  makeWorkspaceMemberFixture,
+} from "@recount/runtime-server/tests/fixtures/workspace-member";
+import {
+  Given,
+  makeRuntimeTestHarness,
+} from "@recount/runtime-server/tests/harness/runtime";
 import { Context, Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
@@ -50,24 +56,36 @@ describe(withWorkspaceExecution, () => {
     const secondWorkspace = makeWorkspaceFixture({ name: "Second" });
     const user = makeUserFixture();
 
-    const firstMember = makeWorkspaceMemberFixture({
-      workspace: firstWorkspace,
-      user,
-    });
-
-    const secondMember = makeWorkspaceMemberFixture({
-      workspace: secondWorkspace,
-      user,
-    });
+    const firstMember = makeWorkspaceMemberFixture({ user });
+    const secondMember = makeWorkspaceMemberFixture({ user });
 
     const harness = makeRuntimeTestHarness({
-      given: [firstWorkspace, secondWorkspace, user, firstMember, secondMember],
+      given: [
+        Given.Workspace({ workspace: firstWorkspace }),
+        Given.Workspace({ workspace: secondWorkspace }),
+        Given.User({ user }),
+        Given.WorkspaceMember({
+          workspace: firstWorkspace,
+          member: firstMember,
+        }),
+        Given.WorkspaceMember({
+          workspace: secondWorkspace,
+          member: secondMember,
+        }),
+      ],
     });
 
     await Effect.runPromise(
       Effect.gen(function* () {
-        const first = firstMember.actor;
-        const second = secondMember.actor;
+        const first = makeWorkspaceActorFixture({
+          workspace: firstWorkspace,
+          member: firstMember,
+        });
+
+        const second = makeWorkspaceActorFixture({
+          workspace: secondWorkspace,
+          member: secondMember,
+        });
 
         const firstClient = yield* createClient("First client").pipe(
           Effect.provideService(WorkspaceActor, first)

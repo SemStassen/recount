@@ -1,3 +1,9 @@
+import type { User } from "@recount/domain/identity";
+import type { Workspace } from "@recount/domain/workspace";
+import {
+  WorkspaceMember,
+  WorkspaceMemberUsername,
+} from "@recount/domain/workspace-member";
 import {
   generateUUID,
   WorkspaceActor,
@@ -5,35 +11,33 @@ import {
 } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 
-import type { UserFixture } from "./user.ts";
-import type { WorkspaceFixture } from "./workspace.ts";
-
-export type WorkspaceMemberFixture = ReturnType<
-  typeof makeWorkspaceMemberFixture
->;
-
-/** Link an existing User and Workspace; derive authority without persisting it. */
+/** Construct a User's membership without persisting it; `Given.WorkspaceMember` places it in a Workspace. */
 export const makeWorkspaceMemberFixture = ({
-  workspace,
   user,
   role = "member",
   username = `test-${user.id}`,
 }: {
-  readonly workspace: WorkspaceFixture;
-  readonly user: UserFixture;
+  readonly user: User;
   readonly role?: WorkspaceRole;
   readonly username?: string;
-}) => {
-  const id = WorkspaceMemberId.make(generateUUID());
+}) =>
+  WorkspaceMember.make({
+    id: WorkspaceMemberId.make(generateUUID()),
+    userId: user.id,
+    role,
+    username: WorkspaceMemberUsername.make(username),
+  });
 
-  return {
-    _tag: "WorkspaceMember" as const,
-    user,
-    member: { id, workspaceId: workspace.id, userId: user.id, role, username },
-    actor: WorkspaceActor.of({
-      workspaceId: workspace.id,
-      workspaceMemberId: id,
-      role,
-    }),
-  };
-};
+/** Derive a member's Workspace authority without persisting it. */
+export const makeWorkspaceActorFixture = ({
+  workspace,
+  member,
+}: {
+  readonly workspace: Workspace;
+  readonly member: WorkspaceMember;
+}) =>
+  WorkspaceActor.of({
+    workspaceId: workspace.id,
+    workspaceMemberId: member.id,
+    role: member.role,
+  });

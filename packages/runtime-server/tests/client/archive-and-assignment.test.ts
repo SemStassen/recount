@@ -31,40 +31,37 @@ import { makeProjectFixture } from "../fixtures/project.ts";
 import { makeUserFixture } from "../fixtures/user.ts";
 import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
 const otherWorkspace = makeWorkspaceFixture();
 
-const owner = makeWorkspaceMemberFixture({
-  workspace,
-  user: makeUserFixture(),
-  role: "owner",
-});
+const user = makeUserFixture();
 
-const acme = makeClientFixture({ workspace, name: "Acme" });
+const owner = makeWorkspaceMemberFixture({ user, role: "owner" });
 
-const linked = makeProjectFixture({ workspace, client: acme, name: "Linked" });
+const acme = makeClientFixture({ name: "Acme" });
 
-const unlinked = makeProjectFixture({ workspace, name: "Unlinked" });
+const linked = makeProjectFixture({ client: acme, name: "Linked" });
+
+const unlinked = makeProjectFixture({ name: "Unlinked" });
 
 const foreign = makeClientFixture({
-  workspace: otherWorkspace,
   name: "Foreign",
   archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
 });
 
 const harness = makeRuntimeTestHarness({
   given: [
-    workspace,
-    otherWorkspace,
-    owner.user,
-    owner,
-    acme,
-    linked,
-    unlinked,
-    foreign,
+    Given.Workspace({ workspace }),
+    Given.Workspace({ workspace: otherWorkspace }),
+    Given.User({ user }),
+    Given.WorkspaceMember({ workspace, member: owner }),
+    Given.Client({ workspace, client: acme }),
+    Given.Project({ workspace, project: linked }),
+    Given.Project({ workspace, project: unlinked }),
+    Given.Client({ workspace: otherWorkspace, client: foreign }),
   ],
 });
 

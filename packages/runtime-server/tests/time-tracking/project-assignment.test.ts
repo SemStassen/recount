@@ -9,23 +9,19 @@ import { makeProjectFixture } from "../fixtures/project.ts";
 import { makeUserFixture } from "../fixtures/user.ts";
 import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
 const otherWorkspace = makeWorkspaceFixture();
 
-const member = makeWorkspaceMemberFixture({
-  workspace,
-  user: makeUserFixture(),
-});
+const user = makeUserFixture();
 
-const local = makeProjectFixture({ workspace, name: "Local" });
+const member = makeWorkspaceMemberFixture({ user });
 
-const foreign = makeProjectFixture({
-  workspace: otherWorkspace,
-  name: "Foreign",
-});
+const local = makeProjectFixture({ name: "Local" });
+
+const foreign = makeProjectFixture({ name: "Foreign" });
 
 const missingProjectId = ProjectId.make(generateUUID());
 
@@ -34,7 +30,14 @@ const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
 const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
 
 const harness = makeRuntimeTestHarness({
-  given: [workspace, otherWorkspace, member.user, member, local, foreign],
+  given: [
+    Given.Workspace({ workspace }),
+    Given.Workspace({ workspace: otherWorkspace }),
+    Given.User({ user }),
+    Given.WorkspaceMember({ workspace, member }),
+    Given.Project({ workspace, project: local }),
+    Given.Project({ workspace: otherWorkspace, project: foreign }),
+  ],
 });
 
 describe("time-tracking project assignment", () => {

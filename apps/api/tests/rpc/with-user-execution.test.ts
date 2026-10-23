@@ -55,16 +55,7 @@ describe(withUserExecution, () => {
         const database = yield* Database;
         yield* database.drizzle
           .insert(usersTable)
-          .values(
-            [firstUser, secondUser].map(
-              ({ id, fullName, email, emailVerified }) => ({
-                id,
-                fullName,
-                email,
-                emailVerified,
-              })
-            )
-          )
+          .values([firstUser, secondUser])
           .execute();
         yield* database.drizzle
           .insert(sessionsTable)

@@ -1,20 +1,15 @@
-import { generateUUID, WorkspaceId } from "@recount/kernel";
-
-export type WorkspaceFixture = ReturnType<typeof makeWorkspaceFixture>;
+import { Workspace } from "@recount/domain/workspace";
+import { generateUUID, Slug, WorkspaceId } from "@recount/kernel";
 
 /** Construct only a Workspace; people and authority are explicit. */
-export const makeWorkspaceFixture = (
-  options: {
-    readonly name?: string;
-    readonly slug?: string;
-  } = {}
-) => {
+export const makeWorkspaceFixture = ({
+  name = "Test workspace",
+  slug,
+}: {
+  readonly name?: string;
+  readonly slug?: string;
+} = {}) => {
   const id = WorkspaceId.make(generateUUID());
 
-  return {
-    _tag: "Workspace" as const,
-    id,
-    name: options.name ?? "Test workspace",
-    slug: options.slug ?? `test-${id}`,
-  };
+  return Workspace.make({ id, name, slug: Slug.make(slug ?? `test-${id}`) });
 };

@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import { makeUserFixture } from "../fixtures/user.ts";
 import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
 import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 describe("renaming a Workspace", () => {
   it.effect.each(["owner", "admin", "member"] as const)(
@@ -15,21 +15,19 @@ describe("renaming a Workspace", () => {
       const workspace = makeWorkspaceFixture({ name: "Original" });
       const otherWorkspace = makeWorkspaceFixture({ name: "Other" });
 
-      const member = makeWorkspaceMemberFixture({
-        workspace,
-        user: makeUserFixture(),
-        role,
-      });
+      const user = makeUserFixture();
+      const member = makeWorkspaceMemberFixture({ user, role });
 
       const harness = makeRuntimeTestHarness({
-        given: [workspace, otherWorkspace, member.user, member],
+        given: [
+          Given.Workspace({ workspace }),
+          Given.Workspace({ workspace: otherWorkspace }),
+          Given.User({ user }),
+          Given.WorkspaceMember({ workspace, member }),
+        ],
       });
 
-      const renamed = {
-        id: workspace.id,
-        name: "Renamed",
-        slug: workspace.slug,
-      };
+      const renamed = { ...workspace, name: "Renamed" };
 
       const rename = Effect.gen(function* () {
         const workspaceOperations = yield* WorkspaceOperations;
