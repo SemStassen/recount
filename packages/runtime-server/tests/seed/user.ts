@@ -11,10 +11,12 @@ import { Effect } from "effect";
 
 /** Store a User with no memberships. */
 export const seedUser = Effect.fn("seedUser")(function* ({
+  emailVerified,
   fullName = "Test user",
 }: {
+  readonly emailVerified: boolean;
   readonly fullName?: string;
-} = {}) {
+}) {
   const database = yield* Database;
   const id = UserId.make(generateUUID());
 
@@ -22,7 +24,7 @@ export const seedUser = Effect.fn("seedUser")(function* ({
     id,
     fullName,
     email: EmailAddress.make(`${id}@example.test`),
-    emailVerified: true,
+    emailVerified,
   });
 
   yield* database.drizzle

@@ -11,11 +11,11 @@ import type { DateTime } from "effect";
 export const seedActivity = Effect.fn("seedActivity")(function* ({
   workspace,
   name = "Test activity",
-  archivedAt = null,
+  archivedAt,
 }: {
   readonly workspace: Workspace;
   readonly name?: string;
-  readonly archivedAt?: DateTime.Utc | null;
+  readonly archivedAt: DateTime.Utc | null;
 }) {
   const database = yield* Database;
 

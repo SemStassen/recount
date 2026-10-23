@@ -22,7 +22,7 @@ describe("updating one's own Workspace membership", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
       const otherWorkspace = yield* seedWorkspace();
-      const actingUser = yield* seedUser();
+      const actingUser = yield* seedUser({ emailVerified: true });
 
       const actingMember = yield* seedWorkspaceMember({
         workspace,
@@ -32,7 +32,7 @@ describe("updating one's own Workspace membership", () => {
       });
 
       const sameWorkspaceMember = yield* seedWorkspaceMember({
-        user: yield* seedUser(),
+        user: yield* seedUser({ emailVerified: true }),
         workspace,
         username: "Same workspace member",
         role: "member",

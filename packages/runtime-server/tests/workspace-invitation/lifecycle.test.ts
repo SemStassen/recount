@@ -50,10 +50,10 @@ const invitationMailer = Mailer.of({
 });
 
 const setup = Effect.fn("setup")(function* ({
-  inviterRole = "owner",
+  inviterRole,
 }: {
-  readonly inviterRole?: "owner" | "admin";
-} = {}) {
+  readonly inviterRole: "owner" | "admin";
+}) {
   const workspace = yield* seedWorkspace();
   const otherWorkspace = yield* seedWorkspace();
 
@@ -71,7 +71,10 @@ const setup = Effect.fn("setup")(function* ({
       workspace: otherWorkspace,
       role: "owner",
     }),
-    invitedUser: yield* seedUser({ fullName: "Invited Person" }),
+    invitedUser: yield* seedUser({
+      emailVerified: true,
+      fullName: "Invited Person",
+    }),
   };
 });
 
@@ -122,7 +125,7 @@ describe("workspace invitation lifecycle", () => {
     "invitation previews work without an actor and do not expose account existence",
     () =>
       Effect.gen(function* () {
-        const seeded = yield* setup();
+        const seeded = yield* setup({ inviterRole: "owner" });
 
         const existingInvitation = yield* invite(seeded.invitedUser.email).pipe(
           asMember(seeded.inviter)
@@ -158,7 +161,7 @@ describe("workspace invitation lifecycle", () => {
     "sequential replacement and repeated acceptance leave one invitation and one membership",
     () =>
       Effect.gen(function* () {
-        const seeded = yield* setup();
+        const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
 
@@ -239,7 +242,7 @@ describe("workspace invitation lifecycle", () => {
     "re-invitation replaces the link; acceptance is session-authorized and safely repeatable",
     () =>
       Effect.gen(function* () {
-        const seeded = yield* setup();
+        const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
 
@@ -336,7 +339,7 @@ describe("workspace invitation lifecycle", () => {
 
   it.effect("Members can manage invitations and list memberships", () =>
     Effect.gen(function* () {
-      const seeded = yield* setup();
+      const seeded = yield* setup({ inviterRole: "owner" });
 
       const invitation = yield* invite(seeded.invitedUser.email).pipe(
         asMember(seeded.inviter)
@@ -383,7 +386,7 @@ describe("workspace invitation lifecycle", () => {
 
   it.effect("another Workspace cannot revoke an invitation", () =>
     Effect.gen(function* () {
-      const seeded = yield* setup();
+      const seeded = yield* setup({ inviterRole: "owner" });
 
       const invitation = yield* invite(seeded.invitedUser.email).pipe(
         asMember(seeded.inviter)
@@ -407,7 +410,7 @@ describe("workspace invitation lifecycle", () => {
     "inspection is unrestricted while acceptance requires a verified matching email",
     () =>
       Effect.gen(function* () {
-        const seeded = yield* setup();
+        const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
 
@@ -450,7 +453,7 @@ describe("workspace invitation lifecycle", () => {
     "expired invitations stay visible but expired and revoked links cannot create membership",
     () =>
       Effect.gen(function* () {
-        const seeded = yield* setup();
+        const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
 
@@ -505,7 +508,7 @@ describe("workspace invitation lifecycle", () => {
       const id = newId();
 
       return Effect.gen(function* () {
-        const seeded = yield* setup();
+        const seeded = yield* setup({ inviterRole: "owner" });
 
         const inspectionRequest = inspect(id);
 
@@ -533,7 +536,7 @@ describe("workspace invitation lifecycle", () => {
     "a failure after membership creation rolls back both membership and acceptance",
     () =>
       Effect.gen(function* () {
-        const seeded = yield* setup();
+        const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
 

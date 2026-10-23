@@ -11,11 +11,11 @@ import type { DateTime } from "effect";
 export const seedClient = Effect.fn("seedClient")(function* ({
   workspace,
   name = "Test client",
-  archivedAt = null,
+  archivedAt,
 }: {
   readonly workspace: Workspace;
   readonly name?: string;
-  readonly archivedAt?: DateTime.Utc | null;
+  readonly archivedAt: DateTime.Utc | null;
 }) {
   const database = yield* Database;
 

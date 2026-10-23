@@ -26,7 +26,7 @@ describe("runtime test harness", () => {
 
         const firstWorkspace = yield* seedWorkspace();
         const secondWorkspace = yield* seedWorkspace();
-        const sharedUser = yield* seedUser();
+        const sharedUser = yield* seedUser({ emailVerified: true });
 
         const firstWorkspaceMembership = yield* seedWorkspaceMember({
           workspace: firstWorkspace,

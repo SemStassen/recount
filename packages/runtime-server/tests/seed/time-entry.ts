@@ -23,8 +23,8 @@ export const seedCompletedTimeEntry = Effect.fn("seedCompletedTimeEntry")(
     stoppedAt,
   }: {
     readonly member: WorkspaceMemberSeed;
-    readonly project?: Project;
-    readonly activity?: Activity;
+    readonly project: Project | null;
+    readonly activity: Activity | null;
     readonly startedAt: DateTime.Utc;
     readonly stoppedAt: DateTime.Utc;
   }) {
