@@ -1,9 +1,8 @@
 import { Deferred, Effect, Predicate, Result } from "effect";
-import type { Context } from "effect";
 
 import type { RecordingEngineDiagnostic } from "../recording-engine-diagnostics.ts";
 import { RecordingEngineFailure } from "../recording-engine.ts";
-import type { ScreenpipeClient } from "./client.ts";
+import { ScreenpipeClient } from "./client.ts";
 
 type HealthState =
   | "healthy"
@@ -18,10 +17,11 @@ export type ScreenpipeHealthObservation = Effect.Success<
 
 /** One recording engine-owned sampler. Capture observation exists only after fresh readiness. */
 export const acquireScreenpipeHealthObservation = (
-  check: Context.Service.Shape<typeof ScreenpipeClient>["getHealth"],
   record: (event: RecordingEngineDiagnostic) => Effect.Effect<void>
 ) =>
-  Effect.sync(() => {
+  Effect.gen(function* () {
+    const { getHealth } = yield* ScreenpipeClient;
+
     let processFailures = 0;
     let previousProcess: HealthState = "healthy";
 
@@ -57,7 +57,7 @@ export const acquireScreenpipeHealthObservation = (
 
       const observed = capture;
 
-      const health = yield* check.pipe(
+      const health = yield* getHealth.pipe(
         Effect.timeout("5 seconds"),
         Effect.result
       );
