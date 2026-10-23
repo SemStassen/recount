@@ -7,6 +7,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activity/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -53,6 +54,10 @@ export const Route = createFileRoute(
             listActivitiesQuery(workspace.id),
             { suspendOnWaiting: true }
           ),
+          // The calendar's week start reads it, so the first render is already right.
+          AtomRegistry.getResult(appAtomRegistry, getUserPreferencesQuery, {
+            suspendOnWaiting: true,
+          }),
         ],
         { concurrency: "unbounded", discard: true }
       )

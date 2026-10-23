@@ -1,65 +1,42 @@
 import * as stylex from "@stylexjs/stylex";
 
-export const $color = stylex.defineVars({
-  background: "oklch(1 0 0)",
-  foreground: "oklch(0.145 0 0)",
-  card: "oklch(1 0 0)",
-  cardForeground: "oklch(0.145 0 0)",
-  popover: "oklch(1 0 0)",
-  popoverForeground: "oklch(0.145 0 0)",
-
-  primary: "oklch(0.555 0.163 48.998)",
-  primaryHover: "oklch(0.555 0.163 48.998 / 0.8)",
-  primaryForeground: "oklch(0.987 0.022 95.277)",
-
-  secondary: "oklch(0.967 0.001 286.375)",
-  secondaryHover: "oklch(0.935 0 0)",
-  secondaryForeground: "oklch(0.21 0.006 285.885)",
-
-  muted: "oklch(0.965 0 0)",
-  mutedForeground: "oklch(0.556 0 0)",
-  accent: "oklch(0.94 0 0)",
-  accentForeground: "oklch(0.205 0 0)",
-  destructive: "oklch(0.577 0.245 27.325)",
-  destructiveHover: "oklch(0.52 0.245 27.325)",
-  destructiveForeground: "oklch(1 0 0)",
-  success: "oklch(0.55 0.14 155)",
-  warning: "oklch(0.68 0.15 75)",
-  border: "oklch(0.9 0 0)",
-  borderStrong: "oklch(0.82 0 0)",
-  input: "oklch(0.88 0 0)",
-  ring: "oklch(0.555 0.163 48.998)",
+// Named literally, so plain CSS can paint the page before the app mounts.
+export const $documentColor = stylex.defineVars({
+  "--document-background": "light-dark(oklch(1 0 0), oklch(0.145 0 0))",
+  "--document-foreground": "light-dark(oklch(0.145 0 0), oklch(0.985 0 0))",
 });
 
-export const darkTheme = stylex.createTheme($color, {
-  background: "oklch(0.145 0 0)",
-  foreground: "oklch(0.985 0 0)",
-  card: "oklch(0.18 0 0)",
-  cardForeground: "oklch(0.985 0 0)",
-  popover: "oklch(0.18 0 0)",
-  popoverForeground: "oklch(0.985 0 0)",
-
-  primary: "oklch(0.646 0.222 41.116)",
-  primaryHover: "oklch(0.646 0.222 41.116 / 0.8)",
-  primaryForeground: "oklch(0.205 0 0)",
-
-  secondary: "oklch(0.269 0 0)",
-  secondaryHover: "oklch(0.31 0 0)",
-  secondaryForeground: "oklch(0.985 0 0)",
-
-  muted: "oklch(0.24 0 0)",
-  mutedForeground: "oklch(0.708 0 0)",
-  accent: "oklch(0.29 0 0)",
-  accentForeground: "oklch(0.985 0 0)",
-  destructive: "oklch(0.704 0.191 22.216)",
-  destructiveHover: "oklch(0.76 0.191 22.216)",
-  destructiveForeground: "oklch(0.205 0 0)",
-  success: "oklch(0.7 0.14 155)",
-  warning: "oklch(0.78 0.14 75)",
-  border: "oklch(1 0 0 / 0.12)",
-  borderStrong: "oklch(1 0 0 / 0.24)",
-  input: "oklch(1 0 0 / 0.2)",
-  ring: "oklch(0.646 0.222 41.116)",
+// Every color resolves through the color-scheme in effect, so dark mode needs no theme class.
+export const $color = stylex.defineVars({
+  background: $documentColor["--document-background"],
+  foreground: $documentColor["--document-foreground"],
+  card: "light-dark(oklch(1 0 0), oklch(0.18 0 0))",
+  cardForeground: "light-dark(oklch(0.145 0 0), oklch(0.985 0 0))",
+  popover: "light-dark(oklch(1 0 0), oklch(0.18 0 0))",
+  popoverForeground: "light-dark(oklch(0.145 0 0), oklch(0.985 0 0))",
+  primary: "light-dark(oklch(0.555 0.163 48.998), oklch(0.646 0.222 41.116))",
+  primaryHover:
+    "light-dark(oklch(0.555 0.163 48.998 / 0.8), oklch(0.646 0.222 41.116 / 0.8))",
+  primaryForeground: "light-dark(oklch(0.987 0.022 95.277), oklch(0.205 0 0))",
+  secondary: "light-dark(oklch(0.967 0.001 286.375), oklch(0.269 0 0))",
+  secondaryHover: "light-dark(oklch(0.935 0 0), oklch(0.31 0 0))",
+  secondaryForeground:
+    "light-dark(oklch(0.21 0.006 285.885), oklch(0.985 0 0))",
+  muted: "light-dark(oklch(0.965 0 0), oklch(0.24 0 0))",
+  mutedForeground: "light-dark(oklch(0.556 0 0), oklch(0.708 0 0))",
+  accent: "light-dark(oklch(0.94 0 0), oklch(0.29 0 0))",
+  accentForeground: "light-dark(oklch(0.205 0 0), oklch(0.985 0 0))",
+  destructive:
+    "light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216))",
+  destructiveHover:
+    "light-dark(oklch(0.52 0.245 27.325), oklch(0.76 0.191 22.216))",
+  destructiveForeground: "light-dark(oklch(1 0 0), oklch(0.205 0 0))",
+  success: "light-dark(oklch(0.55 0.14 155), oklch(0.7 0.14 155))",
+  warning: "light-dark(oklch(0.68 0.15 75), oklch(0.78 0.14 75))",
+  border: "light-dark(oklch(0.9 0 0), oklch(1 0 0 / 0.12))",
+  borderStrong: "light-dark(oklch(0.82 0 0), oklch(1 0 0 / 0.24))",
+  input: "light-dark(oklch(0.88 0 0), oklch(1 0 0 / 0.2))",
+  ring: "light-dark(oklch(0.555 0.163 48.998), oklch(0.646 0.222 41.116))",
 });
 
 export const $radius = stylex.defineConsts({

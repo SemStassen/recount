@@ -1,6 +1,11 @@
+import { UserPreferencesOperations } from "@recount/domain/identity";
 import { Layer } from "effect";
 
-import { SessionRepository } from "#capabilities/identity/adapters";
+import { UserPreferencesQueries } from "#capabilities/identity";
+import {
+  SessionRepository,
+  UserPreferencesRepositoryPgLayer,
+} from "#capabilities/identity/adapters";
 import {
   WorkspaceCreationOperations,
   WorkspaceQueries,
@@ -19,6 +24,9 @@ import {
 import { WorkspaceInvitationRecipientRepository } from "../capabilities/workspace-invitation/adapters.ts";
 
 const operationsLayer = Layer.mergeAll(
+  UserPreferencesOperations.layer.pipe(
+    Layer.provide(UserPreferencesRepositoryPgLayer)
+  ),
   WorkspaceCreationOperations.layer.pipe(
     Layer.provide(SessionRepository.layer),
     Layer.provide(WorkspaceCreationRepository.layer)
@@ -38,6 +46,7 @@ const operationsLayer = Layer.mergeAll(
 
 /** Request-scoped user services; no Workspace membership is required. */
 export const UserExecutionLayer = Layer.mergeAll(
+  UserPreferencesQueries.layer,
   WorkspaceQueries.layer,
   operationsLayer
 );

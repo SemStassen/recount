@@ -6,7 +6,7 @@ export { WorkspaceOperations } from "./workspace-operations.ts";
 
 export {
   WorkspaceNotFoundError,
-  WorkspaceSlugReservedError,
+  WorkspaceSlugTakenError,
 } from "./workspace-errors.ts";
 
 export { WorkspaceLookupRepository } from "./workspace-lookup-repository.ts";

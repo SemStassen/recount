@@ -3,7 +3,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 
-import { sidebarOpenAtom } from "#atoms/sidebar.ts";
+import { sidebarOpenAtom } from "#atoms/settings.ts";
 
 export function SidebarToggle() {
   const [isOpen, setIsOpen] = useAtom(sidebarOpenAtom);

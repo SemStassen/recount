@@ -152,6 +152,11 @@
   :root {
     --font-sans: "Geist Variable";
     --font-monospace: "Geist Mono Variable";
+
+    /* Painted before the app mounts and inherited by portalled UI. */
+    color-scheme: light dark;
+    background-color: var(--document-background);
+    color: var(--document-foreground);
   }
 
   body {

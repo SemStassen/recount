@@ -1,3 +1,4 @@
+import type { Weekday } from "@recount/kernel";
 import type { DateTime } from "effect";
 
 import { getCalendarDays } from "./calendar-time-scale.ts";
@@ -12,11 +13,13 @@ interface CalendarLaneDescriptor {
 export function getCalendarLanes(
   focusedDay: DateTime.Zoned,
   view: CalendarView,
+  weekStartsOn: Weekday,
   hasWorkSuggestions: boolean
 ): Array<CalendarLaneDescriptor> {
   const lanes: Array<CalendarLaneDescriptor> = getCalendarDays(
     focusedDay,
-    view
+    view,
+    weekStartsOn
   ).map((day) => ({ kind: "recorded", day }));
 
   if (view === "day" && hasWorkSuggestions) {

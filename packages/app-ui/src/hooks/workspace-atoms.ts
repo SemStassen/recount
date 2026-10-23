@@ -1,9 +1,9 @@
-import { useAtomSet, useAtomSuspense, useAtomValue } from "@effect/atom-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
 import { getRouteApi } from "@tanstack/react-router";
-import { Cause, Option } from "effect";
-import { AsyncResult } from "effect/reactivity";
-import type { Atom } from "effect/reactivity";
+import type { AsyncResult, Atom } from "effect/reactivity";
+
+import { useQuerySuspense } from "./use-query-suspense.ts";
 
 /** Returns a stable atom for each workspace, usually through Atom.family. */
 type WorkspaceAtom<A extends Atom.Atom<unknown>> = (
@@ -28,22 +28,10 @@ export function useWorkspaceAtomValue<A>(atom: WorkspaceAtom<Atom.Atom<A>>): A {
   return useAtomValue(useScopedAtom(atom));
 }
 
-/**
- * Reads a query with Suspense. A failed refresh keeps the last value; only a failed first read
- * throws to the error boundary.
- */
 export function useWorkspaceAtomSuspense<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): A {
-  const result = useAtomSuspense(useScopedAtom(atom), { includeFailure: true });
-
-  if (AsyncResult.isSuccess(result)) {
-    return result.value;
-  }
-
-  return Option.getOrThrowWith(AsyncResult.value(result), () =>
-    Cause.squash(result.cause)
-  );
+  return useQuerySuspense(useScopedAtom(atom));
 }
 
 export function useWorkspaceAtomSet<
