@@ -1,95 +1,92 @@
 /// <reference types="emscripten" />
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { serialize } from "node:v8";
-
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as PgliteClient from "@effect/sql-pglite/PgliteClient";
 import { PGlite } from "@electric-sql/pglite";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
 import { migrate } from "drizzle-orm/effect-pglite/migrator";
-import { Effect, Schema } from "effect";
+import type { PlatformError } from "effect";
+import { Effect, Exit, FileSystem, Path, Scope } from "effect";
 import type { TestProject } from "vite-plus/test/node";
-
-/** PGlite's data directory after every migration, as plain files. */
-export const PgliteImage = Schema.Struct({
-  directories: Schema.Array(Schema.String),
-  files: Schema.Array(
-    Schema.Struct({
-      path: Schema.String,
-      bytes: Schema.Uint8Array,
-      modifiedAt: Schema.Finite,
-    })
-  ),
-});
 
 declare module "vite-plus/test" {
   interface ProvidedContext {
-    pgliteImage: string;
+    pgliteDataDirectory: string;
   }
 }
 
 /**
  * Vitest global setup: migrates PGlite once per run, before any test starts,
- * and hands every worker the path of that run's image.
+ * and hands every worker a directory holding the migrated data files.
  */
 export default async function setup(project: TestProject) {
-  const directory = await mkdtemp(path.join(tmpdir(), "recount-pglite-"));
-  const imagePath = path.join(directory, "migrated.bin");
-  const pglite = new PGlite();
+  const scope = Scope.makeUnsafe();
 
-  try {
-    await Effect.runPromise(
-      Effect.gen(function* () {
-        yield* migrate(yield* PgliteDrizzle.makeWithDefaults(), {
-          migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
-          migrationsTable: "__drizzle_migrations__",
-        });
-      }).pipe(Effect.provide(PgliteClient.layer({ liveClient: pglite })))
-    );
+  const dataDirectory = await Effect.runPromise(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
 
-    // Files are captured once here so each test copies them instead of
-    // unpacking a tar archive.
-    const fs = pglite.Module.FS;
-    const directories: Array<string> = [];
-    const files: Array<(typeof PgliteImage.Type)["files"][number]> = [];
+      const directory = yield* fs.makeTempDirectoryScoped({
+        prefix: "recount-pglite-",
+      });
 
-    const capture = (current: string) => {
-      directories.push(current);
+      yield* Effect.gen(function* () {
+        const pglite = yield* Effect.acquireRelease(
+          Effect.sync(() => new PGlite()),
+          (client) =>
+            Effect.promise(async () => {
+              await client.close();
+            })
+        );
 
-      for (const name of fs.readdir(current)) {
-        const entry = `${current}/${name}`;
-        const stat = fs.stat(entry);
-
-        if (name === "." || name === "..") {
-          continue;
-        }
-
-        if (fs.isDir(stat.mode)) {
-          capture(entry);
-        } else {
-          files.push({
-            path: entry,
-            bytes: fs.readFile(entry),
-            modifiedAt: stat.mtime.getTime(),
+        yield* Effect.gen(function* () {
+          yield* migrate(yield* PgliteDrizzle.makeWithDefaults(), {
+            migrationsFolder: path.join(
+              import.meta.dirname,
+              "../../migrations"
+            ),
+            migrationsTable: "__drizzle_migrations__",
           });
-        }
-      }
-    };
+        }).pipe(Effect.provide(PgliteClient.layer({ liveClient: pglite })));
 
-    capture("/pglite/data");
-    await writeFile(
-      imagePath,
-      serialize({ directories, files } satisfies typeof PgliteImage.Type)
-    );
-  } finally {
-    await pglite.close();
-  }
+        // Plain files, so each test copies them instead of unpacking a tar archive.
+        const memory = pglite.Module.FS;
 
-  project.provide("pgliteImage", imagePath);
+        const copy = (
+          relative: string
+        ): Effect.Effect<void, PlatformError.PlatformError> =>
+          Effect.forEach(
+            memory
+              .readdir(`/pglite/data${relative}`)
+              .filter((name) => name !== "." && name !== ".."),
+            Effect.fnUntraced(function* (name) {
+              const entry = `${relative}/${name}`;
+              const source = `/pglite/data${entry}`;
+              const target = path.join(directory, entry);
+              const stat = memory.stat(source);
+
+              if (memory.isDir(stat.mode)) {
+                yield* fs.makeDirectory(target);
+                yield* copy(entry);
+              } else {
+                yield* fs.writeFile(target, memory.readFile(source));
+                yield* fs.utimes(target, stat.atime, stat.mtime);
+              }
+            }),
+            { concurrency: 1, discard: true }
+          );
+
+        yield* copy("");
+      }).pipe(Effect.scoped);
+
+      return directory;
+    }).pipe(Scope.provide(scope), Effect.provide(NodeServices.layer))
+  );
+
+  project.provide("pgliteDataDirectory", dataDirectory);
 
   return async () => {
-    await rm(directory, { recursive: true, force: true });
+    await Effect.runPromise(Scope.close(scope, Exit.void));
   };
 }

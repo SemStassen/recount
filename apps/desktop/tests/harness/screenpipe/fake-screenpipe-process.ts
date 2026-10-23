@@ -4,12 +4,12 @@
 // capture routes, without capturing anything. Every start and request is appended
 // to FAKE_SCREENPIPE_LOG as a JSON line so the test can see what crossed the boundary.
 
-import { appendFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Config, Effect, Schema } from "effect";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Config, Effect, FileSystem, Schema } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { encodedRecordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
@@ -41,11 +41,12 @@ const program = Effect.gen(function* () {
   const logPath = yield* Config.String("FAKE_SCREENPIPE_LOG");
   const apiKey = yield* Config.String("SCREENPIPE_API_KEY");
 
-  const log = (entry: FakeScreenpipeLogEntry) => {
-    appendFileSync(logPath, `${JSON.stringify(entry)}\n`);
-  };
+  const fs = yield* FileSystem.FileSystem;
 
-  log({ event: "started", pid: process.pid });
+  const log = (entry: FakeScreenpipeLogEntry) =>
+    fs.writeFileString(logPath, `${JSON.stringify(entry)}\n`, { flag: "a" });
+
+  yield* log({ event: "started", pid: process.pid });
 
   // Screenpipe exits on SIGTERM, even with a request in flight; the stubborn
   // fake ignores it so only a forced kill ends it.
@@ -72,7 +73,12 @@ const program = Effect.gen(function* () {
           )(yield* request.json)
         : undefined;
 
-    log({ event: "request", method: request.method, url: request.url, body });
+    yield* log({
+      event: "request",
+      method: request.method,
+      url: request.url,
+      body,
+    });
 
     if (request.headers.authorization !== `Bearer ${apiKey}`) {
       return HttpServerResponse.empty({ status: 401 });
@@ -138,4 +144,4 @@ const program = Effect.gen(function* () {
   );
 });
 
-NodeRuntime.runMain(program);
+NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));

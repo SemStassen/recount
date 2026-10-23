@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:effect",
+    "@effect/platform-node": "catalog:effect",
     "@effect/sql-pglite": "catalog:effect",
     "@electric-sql/pglite": "catalog:effect",
     "@recount/config": "workspace:*",
