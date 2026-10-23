@@ -1,12 +1,9 @@
 import { Transaction } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import { UserPreferencesRepository } from "./user-preferences-repository.ts";
-import { updateUserPreferences } from "./user-preferences.ts";
-import type {
-  UserPreferences,
-  UserPreferencesPatch,
-} from "./user-preferences.ts";
+import { UserPreferences, updateUserPreferences } from "./user-preferences.ts";
+import type { UserPreferencesPatch } from "./user-preferences.ts";
 
 interface UserPreferencesOperationsShape {
   readonly update: (
@@ -29,9 +26,13 @@ export class UserPreferencesOperations extends Context.Service<
           function* (patch) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                const preferences = yield* userPreferencesRepository.get;
+                // A user who never chose anything has no stored preferences yet.
+                const preferences = Option.getOrElse(
+                  yield* userPreferencesRepository.find,
+                  () => UserPreferences.make({})
+                );
 
-                return yield* userPreferencesRepository.update(
+                return yield* userPreferencesRepository.save(
                   updateUserPreferences(preferences, patch)
                 );
               })
