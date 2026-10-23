@@ -10,8 +10,8 @@ import {
   SelectItemIndicator,
 } from "@recount/ui/select";
 
-import { themePreferenceAtom } from "#atoms/theme.ts";
-import type { ThemePreference } from "#atoms/theme.ts";
+import { themePreferenceAtom } from "#atoms/settings.ts";
+import type { ThemePreference } from "#atoms/settings.ts";
 
 const ITEMS: ReadonlyArray<{
   Icon: typeof Icons.Sun;

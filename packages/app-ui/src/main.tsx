@@ -11,7 +11,7 @@ import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
-import { isDarkThemeAtom } from "./atoms/theme.ts";
+import { isDarkThemeAtom } from "./atoms/settings.ts";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";
 import { RoutePending } from "./components/route-fallback/route-pending.tsx";
