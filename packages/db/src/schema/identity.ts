@@ -1,9 +1,8 @@
-import { sql } from "drizzle-orm";
+import { Weekday } from "@recount/kernel";
 import {
   boolean,
-  check,
+  pgEnum,
   pgTable,
-  smallint,
   timestamp,
   uuid,
   varchar,
@@ -12,27 +11,19 @@ import {
 import { primaryIdColumn, metadataColumns } from "../snippets.ts";
 import { workspacesTable } from "./workspace.ts";
 
-export const usersTable = pgTable(
-  "users",
-  {
-    ...primaryIdColumn(),
-    // Columns
-    fullName: varchar("full_name").notNull(),
-    email: varchar("email").notNull(),
-    emailVerified: boolean("email_verified").default(false).notNull(),
-    /** @deprecated Moved to `workspace_member`. Kept for Better Auth compatibility.  */
-    imageUrl: varchar("image_url"),
-    // Weekday the user's calendar weeks start on: 0 is Sunday, 1 is Monday.
-    weekStartsOn: smallint("week_starts_on").notNull().default(1),
-    ...metadataColumns(),
-  },
-  (table) => [
-    check(
-      "users_week_starts_on_check",
-      sql`${table.weekStartsOn} between 0 and 6`
-    ),
-  ]
-);
+export const weekdayEnum = pgEnum("weekday", Weekday.literals);
+
+export const usersTable = pgTable("users", {
+  ...primaryIdColumn(),
+  // Columns
+  fullName: varchar("full_name").notNull(),
+  email: varchar("email").notNull(),
+  emailVerified: boolean("email_verified").default(false).notNull(),
+  /** @deprecated Moved to `workspace_member`. Kept for Better Auth compatibility.  */
+  imageUrl: varchar("image_url"),
+  weekStartsOn: weekdayEnum("week_starts_on").default("monday").notNull(),
+  ...metadataColumns(),
+});
 
 export const sessionsTable = pgTable("sessions", {
   ...primaryIdColumn(),
