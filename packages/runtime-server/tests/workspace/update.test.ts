@@ -3,10 +3,13 @@ import { Database, workspacesTable } from "@recount/db";
 import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
 import { Effect } from "effect";
 
-import { makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { makeUserFixture, givenUser } from "../fixtures/user.ts";
+import {
+  makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
+} from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 describe("renaming a Workspace", () => {
   it.effect.each(["owner", "admin", "member"] as const)(
@@ -20,10 +23,10 @@ describe("renaming a Workspace", () => {
 
       const harness = makeRuntimeTestHarness({
         given: [
-          Given.Workspace({ workspace }),
-          Given.Workspace({ workspace: otherWorkspace }),
-          Given.User({ user }),
-          Given.WorkspaceMember({ workspace, member }),
+          givenWorkspace(workspace),
+          givenWorkspace(otherWorkspace),
+          givenUser(user),
+          givenWorkspaceMember({ workspace, member }),
         ],
       });
 

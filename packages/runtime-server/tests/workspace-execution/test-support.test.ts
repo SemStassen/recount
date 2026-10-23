@@ -8,13 +8,14 @@ import {
 import { WorkspaceActor } from "@recount/kernel";
 import { Effect } from "effect";
 
-import { makeUserFixture } from "../fixtures/user.ts";
+import { makeUserFixture, givenUser } from "../fixtures/user.ts";
 import {
   makeWorkspaceActorFixture,
   makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
 } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 describe("runtime test harness", () => {
   it.effect(
@@ -35,14 +36,14 @@ describe("runtime test harness", () => {
       // Children listed before their parents still seed in dependency order.
       const harness = makeRuntimeTestHarness({
         given: [
-          Given.WorkspaceMember({ workspace, member }),
-          Given.WorkspaceMember({
+          givenWorkspaceMember({ workspace, member }),
+          givenWorkspaceMember({
             workspace: otherWorkspace,
             member: otherMember,
           }),
-          Given.Workspace({ workspace: otherWorkspace }),
-          Given.Workspace({ workspace }),
-          Given.User({ user }),
+          givenWorkspace(otherWorkspace),
+          givenWorkspace(workspace),
+          givenUser(user),
         ],
       });
 

@@ -10,13 +10,14 @@ import {
 import { Context, DateTime, Effect, Option } from "effect";
 
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { makeUserFixture } from "../fixtures/user.ts";
+import { makeUserFixture, givenUser } from "../fixtures/user.ts";
 import {
   makeWorkspaceActorFixture,
   makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
 } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -39,11 +40,11 @@ describe("time-tracking ownership in one Workspace", () => {
 
       const harness = makeRuntimeTestHarness({
         given: [
-          Given.Workspace({ workspace }),
-          Given.User({ user: alice }),
-          Given.User({ user: bob }),
-          Given.WorkspaceMember({ workspace, member: aliceMember }),
-          Given.WorkspaceMember({ workspace, member: bobMember }),
+          givenWorkspace(workspace),
+          givenUser(alice),
+          givenUser(bob),
+          givenWorkspaceMember({ workspace, member: aliceMember }),
+          givenWorkspaceMember({ workspace, member: bobMember }),
         ],
       });
 
@@ -138,13 +139,13 @@ describe("time-tracking ownership in one Workspace", () => {
 
       const harness = makeRuntimeTestHarness({
         given: [
-          Given.Workspace({ workspace }),
-          Given.User({ user: alice }),
-          Given.User({ user: bob }),
-          Given.User({ user: admin }),
-          Given.WorkspaceMember({ workspace, member: aliceMember }),
-          Given.WorkspaceMember({ workspace, member: bobMember }),
-          Given.WorkspaceMember({ workspace, member: adminMember }),
+          givenWorkspace(workspace),
+          givenUser(alice),
+          givenUser(bob),
+          givenUser(admin),
+          givenWorkspaceMember({ workspace, member: aliceMember }),
+          givenWorkspaceMember({ workspace, member: bobMember }),
+          givenWorkspaceMember({ workspace, member: adminMember }),
         ],
       });
 

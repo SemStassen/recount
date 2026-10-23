@@ -9,16 +9,18 @@ import { ClientQueries } from "@recount/runtime-server/client";
 import {
   makeUserActorFixture,
   makeUserFixture,
+  givenUser,
 } from "@recount/runtime-server/tests/fixtures/user";
-import { makeWorkspaceFixture } from "@recount/runtime-server/tests/fixtures/workspace";
+import {
+  makeWorkspaceFixture,
+  givenWorkspace,
+} from "@recount/runtime-server/tests/fixtures/workspace";
 import {
   makeWorkspaceActorFixture,
   makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
 } from "@recount/runtime-server/tests/fixtures/workspace-member";
-import {
-  Given,
-  makeRuntimeTestHarness,
-} from "@recount/runtime-server/tests/harness/runtime";
+import { makeRuntimeTestHarness } from "@recount/runtime-server/tests/harness/runtime";
 import { Context, Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
@@ -61,14 +63,14 @@ describe(withWorkspaceExecution, () => {
 
     const harness = makeRuntimeTestHarness({
       given: [
-        Given.Workspace({ workspace: firstWorkspace }),
-        Given.Workspace({ workspace: secondWorkspace }),
-        Given.User({ user }),
-        Given.WorkspaceMember({
+        givenWorkspace(firstWorkspace),
+        givenWorkspace(secondWorkspace),
+        givenUser(user),
+        givenWorkspaceMember({
           workspace: firstWorkspace,
           member: firstMember,
         }),
-        Given.WorkspaceMember({
+        givenWorkspaceMember({
           workspace: secondWorkspace,
           member: secondMember,
         }),

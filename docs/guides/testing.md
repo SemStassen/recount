@@ -17,9 +17,9 @@ Share a helper when repeated setup has the same meaning. Keep unusual relationsh
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` implementation on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)), listed in each using package's `vite.config.ts`, migrates once per run and hands workers the files of that migrated data directory. Each acquisition copies them into an in-memory filesystem of its own, so no test migrates, unpacks an archive, or shares a database with another, and the scope closes it.
-- [Fixtures](../../packages/runtime-server/tests/fixtures) build plain domain values through the domain constructors, without writes: `makeUserFixture`, `makeWorkspaceFixture`, `makeWorkspaceMemberFixture` (a User's membership, defaulting to the least-privileged `member` role), plus Clients, Projects (optionally for a Client) and Activities. They fill generated IDs and defaults and nothing else. `makeUserActorFixture` and `makeWorkspaceActorFixture` derive the authority a test asserts against. Add a fixture only when tests need to start from that entity.
-- [`makeRuntimeTestHarness`](../../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, takes `given`: one flat list of `Given` entries, a `Data.TaggedEnum` that says what each value is and, for Workspace-scoped values, which Workspace holds it (`Given.Client({ workspace, client })`). Domain entities carry no tag and no Workspace, so the entry supplies both. Its `layer` acquires fresh PGlite storage and inserts `given` in dependency order whatever order it is listed in, encoding through the same row schemas the repositories use; an entry whose parent is missing fails setup on its foreign key. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own.
-- `harness.asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` that `given` implies for that member, so the actor cannot disagree with storage. `harness.asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
+- [Fixtures](../../packages/runtime-server/tests/fixtures) build plain domain values through the domain constructors, without writes: `makeUserFixture`, `makeWorkspaceFixture`, `makeWorkspaceMemberFixture` (a User's membership, defaulting to the least-privileged `member` role), plus Clients, Projects (optionally for a Client) and Activities. They fill generated IDs and defaults and nothing else. Beside each sits a `given…` function (`givenClient({ workspace, client })`) that turns the value into the row it is stored as, encoding through the same row schema the repository uses and adding the Workspace the domain value does not carry. `makeUserActorFixture` and `makeWorkspaceActorFixture` derive the authority a test asserts against. Add a fixture and its `given…` function only when tests need to start from that entity; nothing else changes.
+- [`makeRuntimeTestHarness`](../../packages/runtime-server/tests/harness/runtime.ts), exported through `@recount/runtime-server/tests/harness/runtime`, takes `given`: one flat list of rows, each a table and a row built by [`given`](../../packages/runtime-server/tests/fixtures/given.ts). The harness knows no entities. Its `layer` acquires fresh PGlite storage and inserts one statement per table, parents first, an order it reads from the schema's foreign keys, so listing order never matters; a row whose parent is missing fails setup on its foreign key. Scenario helpers compose by returning arrays that tests spread into `given`. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own.
+- `harness.asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` read from that member's rows in `given`, so the actor cannot disagree with storage. `harness.asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient.
 
 Declare the world, then act as one person and assert:
 
@@ -32,11 +32,11 @@ const foreign = makeActivityFixture();
 
 const harness = makeRuntimeTestHarness({
   given: [
-    Given.Workspace({ workspace }),
-    Given.Workspace({ workspace: otherWorkspace }),
-    Given.User({ user: alice }),
-    Given.WorkspaceMember({ workspace, member: aliceMember }),
-    Given.Activity({ workspace: otherWorkspace, activity: foreign }),
+    givenWorkspace(workspace),
+    givenWorkspace(otherWorkspace),
+    givenUser(alice),
+    givenWorkspaceMember({ workspace, member: aliceMember }),
+    givenActivity({ workspace: otherWorkspace, activity: foreign }),
   ],
 });
 

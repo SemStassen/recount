@@ -1,55 +1,18 @@
-import {
-  activitiesTable,
-  clientsTable,
-  Database,
-  projectsTable,
-  usersTable,
-  workspaceMembersTable,
-  workspacesTable,
-} from "@recount/db";
+import { Database, usersTable, workspaceMembersTable } from "@recount/db";
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
-import type { Activity } from "@recount/domain/activity";
-import { ActivityRow } from "@recount/domain/activity/ports";
-import type { Client } from "@recount/domain/client";
-import { ClientRow } from "@recount/domain/client/ports";
-import type { User } from "@recount/domain/identity";
-import type { Project } from "@recount/domain/project";
-import type { Workspace } from "@recount/domain/workspace";
+import { User } from "@recount/domain/identity";
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
-import { UserActor, WorkspaceActor } from "@recount/kernel";
+import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { Data, Effect, Layer, Schema } from "effect";
+import { getTableConfig } from "drizzle-orm/pg-core";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { Effect, Layer, Schema } from "effect";
 
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { UserExecutionLayer } from "../../src/execution/user-execution-layer.ts";
 import { WorkspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
+import type { Given } from "../fixtures/given.ts";
 import { makeUserActorFixture } from "../fixtures/user.ts";
-import { makeWorkspaceActorFixture } from "../fixtures/workspace-member.ts";
-
-/** Data that exists before a test acts; Workspace-scoped values name their Workspace. */
-export type Given = Data.TaggedEnum<{
-  User: { readonly user: User };
-  Workspace: { readonly workspace: Workspace };
-  WorkspaceMember: {
-    readonly workspace: Workspace;
-    readonly member: WorkspaceMember;
-  };
-  Client: { readonly workspace: Workspace; readonly client: Client };
-  Project: { readonly workspace: Workspace; readonly project: Project };
-  Activity: { readonly workspace: Workspace; readonly activity: Activity };
-}>;
-
-export const Given = Data.taggedEnum<Given>();
-
-// Parents before children, whatever order a test lists them in.
-const insertionOrder = {
-  User: 0,
-  Workspace: 1,
-  WorkspaceMember: 2,
-  Client: 3,
-  Project: 4,
-  Activity: 5,
-} satisfies Record<Given["_tag"], number>;
 
 /**
  * Seed `given` into fresh storage on each acquisition, and run requests
@@ -60,58 +23,57 @@ export const makeRuntimeTestHarness = ({
 }: {
   readonly given: ReadonlyArray<Given>;
 }) => {
+  const tables = new Set(given.map((entry) => entry.table));
+
+  // Parents before children, read from the schema's foreign keys, so no
+  // entity needs registering here and listing order never matters.
+  const insertionOrder: Array<PgTable> = [];
+
+  const visit = (table: PgTable) => {
+    if (insertionOrder.includes(table)) {
+      return;
+    }
+
+    for (const foreignKey of getTableConfig(table).foreignKeys) {
+      const parent = foreignKey.reference().foreignTable;
+
+      if (parent !== table && tables.has(parent)) {
+        visit(parent);
+      }
+    }
+
+    insertionOrder.push(table);
+  };
+
+  for (const table of tables) {
+    visit(table);
+  }
+
   const seedLayer = Layer.effectDiscard(
     Effect.gen(function* () {
       const database = yield* Database;
 
       return yield* Effect.forEach(
-        given.toSorted(
-          (left, right) =>
-            insertionOrder[left._tag] - insertionOrder[right._tag]
-        ),
-        Given.$match({
-          User: ({ user }) =>
-            database.drizzle.insert(usersTable).values(user).execute(),
-          Workspace: ({ workspace }) =>
-            database.drizzle
-              .insert(workspacesTable)
-              .values(workspace)
-              .execute(),
-          WorkspaceMember: ({ workspace, member }) =>
-            database.drizzle
-              .insert(workspaceMembersTable)
-              .values({ ...member, workspaceId: workspace.id })
-              .execute(),
-          Client: ({ workspace, client }) =>
-            Schema.encodeEffect(ClientRow)(client).pipe(
-              Effect.orDie,
-              Effect.flatMap((row) =>
-                database.drizzle
-                  .insert(clientsTable)
-                  .values({ ...row, workspaceId: workspace.id })
-                  .execute()
-              )
-            ),
-          Project: ({ workspace, project }) =>
-            database.drizzle
-              .insert(projectsTable)
-              .values({ ...project, workspaceId: workspace.id })
-              .execute(),
-          Activity: ({ workspace, activity }) =>
-            Schema.encodeEffect(ActivityRow)(activity).pipe(
-              Effect.orDie,
-              Effect.flatMap((row) =>
-                database.drizzle
-                  .insert(activitiesTable)
-                  .values({ ...row, workspaceId: workspace.id })
-                  .execute()
-              )
-            ),
-        }),
+        insertionOrder,
+        (table) =>
+          database.drizzle
+            .insert(table)
+            .values(
+              given
+                .filter((entry) => entry.table === table)
+                .map((entry) => entry.row)
+            )
+            .execute(),
         { discard: true }
       );
     })
   );
+
+  const rowOf = (table: PgTable, id: string) =>
+    given.find(
+      (entry) =>
+        entry.table === table && "id" in entry.row && entry.row.id === id
+    )?.row;
 
   return {
     /**
@@ -143,37 +105,38 @@ export const makeRuntimeTestHarness = ({
     ),
     /** Run as a member listed in `given`, rebuilding actor-bound services per execution. */
     asMember: (member: WorkspaceMember) => {
-      const placement = given
-        .filter(Given.$is("WorkspaceMember"))
-        .find((entry) => entry.member.id === member.id);
-
-      const person = given
-        .filter(Given.$is("User"))
-        .find((entry) => entry.user.id === member.userId);
-
       const actorLayer = Layer.unwrap(
         Effect.gen(function* () {
-          if (placement === undefined || person === undefined) {
-            return yield* Effect.die(
-              new Error(`Member ${member.id} and their User must be in given`)
-            );
-          }
+          const { workspaceId } = yield* Schema.decodeUnknownEffect(
+            Schema.Struct({ workspaceId: WorkspaceId })
+          )(rowOf(workspaceMembersTable, member.id));
+
+          const user = yield* Schema.decodeUnknownEffect(User)(
+            rowOf(usersTable, member.userId)
+          );
 
           return Layer.fresh(WorkspaceExecutionLayer).pipe(
             Layer.provideMerge(
               Layer.mergeAll(
                 Layer.succeed(
                   WorkspaceActor,
-                  makeWorkspaceActorFixture({
-                    workspace: placement.workspace,
-                    member,
+                  WorkspaceActor.of({
+                    workspaceId,
+                    workspaceMemberId: member.id,
+                    role: member.role,
                   })
                 ),
-                Layer.succeed(UserActor, makeUserActorFixture(person.user))
+                Layer.succeed(UserActor, makeUserActorFixture(user))
               )
             )
           );
-        })
+        }).pipe(
+          Effect.mapError(
+            () =>
+              new Error(`Member ${member.id} and their User must be in given`)
+          ),
+          Effect.orDie
+        )
       );
 
       return <A, E, R>(effect: Effect.Effect<A, E, R>) =>

@@ -1,8 +1,12 @@
+import { projectsTable } from "@recount/db";
 import type { Client } from "@recount/domain/client";
 import { Project, ProjectName, projectDefaults } from "@recount/domain/project";
+import type { Workspace } from "@recount/domain/workspace";
 import { generateUUID, ProjectId } from "@recount/kernel";
 
-/** Construct a Project, optionally for a Client, without persisting it; `Given.Project` places it in a Workspace. */
+import { given } from "./given.ts";
+
+/** Construct a Project, optionally for a Client, without persisting it; `givenProject` places it in a Workspace. */
 export const makeProjectFixture = ({
   client,
   name = "Test project",
@@ -16,3 +20,11 @@ export const makeProjectFixture = ({
     clientId: client?.id ?? null,
     name: ProjectName.make(name),
   });
+
+export const givenProject = ({
+  workspace,
+  project,
+}: {
+  readonly workspace: Workspace;
+  readonly project: Project;
+}) => given(projectsTable, { ...project, workspaceId: workspace.id });

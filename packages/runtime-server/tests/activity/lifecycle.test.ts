@@ -11,11 +11,14 @@ import { Effect } from "effect";
 import { TestClock } from "effect/testing";
 
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
-import { makeActivityFixture } from "../fixtures/activity.ts";
-import { makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { makeActivityFixture, givenActivity } from "../fixtures/activity.ts";
+import { makeUserFixture, givenUser } from "../fixtures/user.ts";
+import {
+  makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
+} from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
@@ -31,12 +34,12 @@ const foreign = makeActivityFixture({ name: "Foreign" });
 
 const harness = makeRuntimeTestHarness({
   given: [
-    Given.Workspace({ workspace }),
-    Given.Workspace({ workspace: otherWorkspace }),
-    Given.User({ user }),
-    Given.WorkspaceMember({ workspace, member: owner }),
-    Given.Activity({ workspace, activity: design }),
-    Given.Activity({ workspace: otherWorkspace, activity: foreign }),
+    givenWorkspace(workspace),
+    givenWorkspace(otherWorkspace),
+    givenUser(user),
+    givenWorkspaceMember({ workspace, member: owner }),
+    givenActivity({ workspace, activity: design }),
+    givenActivity({ workspace: otherWorkspace, activity: foreign }),
   ],
 });
 

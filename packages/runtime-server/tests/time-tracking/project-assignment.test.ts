@@ -5,11 +5,14 @@ import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import { generateUUID, ProjectId, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
-import { makeProjectFixture } from "../fixtures/project.ts";
-import { makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { makeProjectFixture, givenProject } from "../fixtures/project.ts";
+import { makeUserFixture, givenUser } from "../fixtures/user.ts";
+import {
+  makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
+} from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
@@ -31,12 +34,12 @@ const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
 
 const harness = makeRuntimeTestHarness({
   given: [
-    Given.Workspace({ workspace }),
-    Given.Workspace({ workspace: otherWorkspace }),
-    Given.User({ user }),
-    Given.WorkspaceMember({ workspace, member }),
-    Given.Project({ workspace, project: local }),
-    Given.Project({ workspace: otherWorkspace, project: foreign }),
+    givenWorkspace(workspace),
+    givenWorkspace(otherWorkspace),
+    givenUser(user),
+    givenWorkspaceMember({ workspace, member }),
+    givenProject({ workspace, project: local }),
+    givenProject({ workspace: otherWorkspace, project: foreign }),
   ],
 });
 

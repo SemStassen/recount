@@ -12,10 +12,13 @@ import { Effect, Schema } from "effect";
 
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { WorkspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import { makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { makeUserFixture, givenUser } from "../fixtures/user.ts";
+import {
+  makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
+} from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () => {
@@ -35,13 +38,13 @@ describe("updating one's own Workspace membership", () => {
 
     const harness = makeRuntimeTestHarness({
       given: [
-        Given.Workspace({ workspace }),
-        Given.Workspace({ workspace: otherWorkspace }),
-        Given.User({ user }),
-        Given.User({ user: peerUser }),
-        Given.WorkspaceMember({ workspace, member }),
-        Given.WorkspaceMember({ workspace, member: peer }),
-        Given.WorkspaceMember({ workspace: otherWorkspace, member: other }),
+        givenWorkspace(workspace),
+        givenWorkspace(otherWorkspace),
+        givenUser(user),
+        givenUser(peerUser),
+        givenWorkspaceMember({ workspace, member }),
+        givenWorkspaceMember({ workspace, member: peer }),
+        givenWorkspaceMember({ workspace: otherWorkspace, member: other }),
       ],
     });
 

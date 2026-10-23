@@ -1,3 +1,4 @@
+import { workspaceMembersTable } from "@recount/db";
 import type { User } from "@recount/domain/identity";
 import type { Workspace } from "@recount/domain/workspace";
 import {
@@ -11,7 +12,9 @@ import {
 } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 
-/** Construct a User's membership without persisting it; `Given.WorkspaceMember` places it in a Workspace. */
+import { given } from "./given.ts";
+
+/** Construct a User's membership without persisting it; `givenWorkspaceMember` places it in a Workspace. */
 export const makeWorkspaceMemberFixture = ({
   user,
   role = "member",
@@ -41,3 +44,11 @@ export const makeWorkspaceActorFixture = ({
     workspaceMemberId: member.id,
     role: member.role,
   });
+
+export const givenWorkspaceMember = ({
+  workspace,
+  member,
+}: {
+  readonly workspace: Workspace;
+  readonly member: WorkspaceMember;
+}) => given(workspaceMembersTable, { ...member, workspaceId: workspace.id });

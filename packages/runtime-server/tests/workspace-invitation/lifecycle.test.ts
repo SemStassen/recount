@@ -34,10 +34,17 @@ import {
 } from "../../src/capabilities/workspace-member/index.ts";
 import { WorkspaceMemberCreationRepository } from "../../src/capabilities/workspace-member/workspace-member-creation-repository.ts";
 import { WorkspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
-import { makeUserActorFixture, makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import {
+  makeUserActorFixture,
+  makeUserFixture,
+  givenUser,
+} from "../fixtures/user.ts";
+import {
+  makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
+} from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 // Invitations are delivered; any other mail is unexpected here.
 const invitationMailer = Mailer.of({
@@ -76,15 +83,15 @@ function setup({
 
   const harness = makeRuntimeTestHarness({
     given: [
-      Given.Workspace({ workspace }),
-      Given.Workspace({ workspace: otherWorkspace }),
-      Given.User({ user: inviterUser }),
-      Given.User({ user: memberUser }),
-      Given.User({ user: otherOwnerUser }),
-      Given.User({ user: recipient }),
-      Given.WorkspaceMember({ workspace, member: inviter }),
-      Given.WorkspaceMember({ workspace, member }),
-      Given.WorkspaceMember({ workspace: otherWorkspace, member: otherOwner }),
+      givenWorkspace(workspace),
+      givenWorkspace(otherWorkspace),
+      givenUser(inviterUser),
+      givenUser(memberUser),
+      givenUser(otherOwnerUser),
+      givenUser(recipient),
+      givenWorkspaceMember({ workspace, member: inviter }),
+      givenWorkspaceMember({ workspace, member }),
+      givenWorkspaceMember({ workspace: otherWorkspace, member: otherOwner }),
     ],
   });
 

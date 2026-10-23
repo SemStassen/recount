@@ -1,3 +1,4 @@
+import { usersTable } from "@recount/db";
 import { User } from "@recount/domain/identity";
 import {
   EmailAddress,
@@ -6,6 +7,8 @@ import {
   UserActor,
   UserId,
 } from "@recount/kernel";
+
+import { given } from "./given.ts";
 
 /** Construct a User without persisting it or creating memberships. */
 export const makeUserFixture = ({
@@ -39,3 +42,5 @@ export const makeUserActorFixture = (
     email: user.email,
     emailVerified: user.emailVerified,
   });
+
+export const givenUser = (user: User) => given(usersTable, user);

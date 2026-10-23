@@ -26,12 +26,15 @@ import { TestClock } from "effect/testing";
 
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { makeClientFixture } from "../fixtures/client.ts";
-import { makeProjectFixture } from "../fixtures/project.ts";
-import { makeUserFixture } from "../fixtures/user.ts";
-import { makeWorkspaceMemberFixture } from "../fixtures/workspace-member.ts";
-import { makeWorkspaceFixture } from "../fixtures/workspace.ts";
-import { Given, makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { makeClientFixture, givenClient } from "../fixtures/client.ts";
+import { makeProjectFixture, givenProject } from "../fixtures/project.ts";
+import { makeUserFixture, givenUser } from "../fixtures/user.ts";
+import {
+  makeWorkspaceMemberFixture,
+  givenWorkspaceMember,
+} from "../fixtures/workspace-member.ts";
+import { makeWorkspaceFixture, givenWorkspace } from "../fixtures/workspace.ts";
+import { makeRuntimeTestHarness } from "../harness/runtime.ts";
 
 const workspace = makeWorkspaceFixture();
 
@@ -54,14 +57,14 @@ const foreign = makeClientFixture({
 
 const harness = makeRuntimeTestHarness({
   given: [
-    Given.Workspace({ workspace }),
-    Given.Workspace({ workspace: otherWorkspace }),
-    Given.User({ user }),
-    Given.WorkspaceMember({ workspace, member: owner }),
-    Given.Client({ workspace, client: acme }),
-    Given.Project({ workspace, project: linked }),
-    Given.Project({ workspace, project: unlinked }),
-    Given.Client({ workspace: otherWorkspace, client: foreign }),
+    givenWorkspace(workspace),
+    givenWorkspace(otherWorkspace),
+    givenUser(user),
+    givenWorkspaceMember({ workspace, member: owner }),
+    givenClient({ workspace, client: acme }),
+    givenProject({ workspace, project: linked }),
+    givenProject({ workspace, project: unlinked }),
+    givenClient({ workspace: otherWorkspace, client: foreign }),
   ],
 });
 
