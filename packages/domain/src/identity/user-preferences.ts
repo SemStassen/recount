@@ -1,15 +1,20 @@
 import { Weekday } from "@recount/kernel";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-/** A person's own choices that follow them across Workspaces and devices. */
+/**
+ * A person's own choices that follow them across Workspaces and devices. The defaults here are
+ * what a person has before choosing anything.
+ */
 export const UserPreferences = Schema.Struct({
-  weekStartsOn: Weekday,
+  weekStartsOn: Weekday.pipe(
+    Schema.withConstructorDefault(Effect.succeed("monday" as const))
+  ),
 });
 
 export type UserPreferences = typeof UserPreferences.Type;
 
 export const UserPreferencesPatch = Schema.Struct({
-  weekStartsOn: Schema.optionalKey(UserPreferences.fields.weekStartsOn),
+  weekStartsOn: Schema.optionalKey(Weekday),
 });
 
 export type UserPreferencesPatch = typeof UserPreferencesPatch.Type;

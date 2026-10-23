@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "ec0d9557-8c57-460c-8839-0ec8cb55b2b0",
+  "id": "9e899a8f-5f44-40ff-bff2-775549fac5f2",
   "prevIds": ["aa2f59b8-0876-4a2a-bfb6-fd6070147d76"],
   "ddl": [
     {
@@ -81,6 +81,12 @@
     {
       "isRlsEnabled": false,
       "name": "time_entries",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "user_preferences",
       "entityType": "tables",
       "schema": "public"
     },
@@ -1055,6 +1061,58 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "user_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "user_preferences"
+    },
+    {
+      "type": "weekday",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "week_starts_on",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "user_preferences"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "user_preferences"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "user_preferences"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
       "default": "uuidv7()",
       "generated": null,
       "identity": null,
@@ -1111,19 +1169,6 @@
       "generated": null,
       "identity": null,
       "name": "image_url",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "weekday",
-      "typeSchema": "public",
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'monday'",
-      "generated": null,
-      "identity": null,
-      "name": "week_starts_on",
       "entityType": "columns",
       "schema": "public",
       "table": "users"
@@ -2017,6 +2062,19 @@
     },
     {
       "nameExplicit": true,
+      "columns": ["user_id"],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "user_preferences_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "user_preferences"
+    },
+    {
+      "nameExplicit": true,
       "columns": ["workspace_id"],
       "schemaTo": "public",
       "tableTo": "workspaces",
@@ -2124,6 +2182,14 @@
       "name": "time_entries_pkey",
       "schema": "public",
       "table": "time_entries",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["user_id"],
+      "nameExplicit": false,
+      "name": "user_preferences_pkey",
+      "schema": "public",
+      "table": "user_preferences",
       "entityType": "pks"
     },
     {

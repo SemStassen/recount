@@ -21,7 +21,20 @@ export const usersTable = pgTable("users", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   /** @deprecated Moved to `workspace_member`. Kept for Better Auth compatibility.  */
   imageUrl: varchar("image_url"),
-  weekStartsOn: weekdayEnum("week_starts_on").default("monday").notNull(),
+  ...metadataColumns(),
+});
+
+/** App-owned choices of a user; kept apart from the auth-owned `users` table. */
+export const userPreferencesTable = pgTable("user_preferences", {
+  // References
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => usersTable.id, {
+      name: "user_preferences_user_id_fkey",
+      onDelete: "cascade",
+    }),
+  // Columns
+  weekStartsOn: weekdayEnum("week_starts_on").notNull(),
   ...metadataColumns(),
 });
 

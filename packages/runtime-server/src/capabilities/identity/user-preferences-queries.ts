@@ -1,8 +1,8 @@
-import { Database, usersTable } from "@recount/db";
+import { Database, userPreferencesTable } from "@recount/db";
 import { UserPreferences } from "@recount/domain/identity";
 import { UserActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface UserPreferencesQueriesShape {
@@ -19,21 +19,22 @@ export class UserPreferencesQueries extends Context.Service<
       const database = yield* Database;
       const user = yield* UserActor;
 
-      const getPreferences = SqlSchema.findOne({
+      const findPreferences = SqlSchema.findOneOption({
         Request: Schema.Void,
         Result: UserPreferences,
         execute: () =>
           database.drizzle
-            .select({ weekStartsOn: usersTable.weekStartsOn })
-            .from(usersTable)
-            .where(eq(usersTable.id, user.userId))
+            .select({ weekStartsOn: userPreferencesTable.weekStartsOn })
+            .from(userPreferencesTable)
+            .where(eq(userPreferencesTable.userId, user.userId))
             .limit(1)
             .execute(),
       });
 
       return UserPreferencesQueries.of({
-        // The session proves the user exists, so a missing row is a defect.
-        get: getPreferences().pipe(
+        // A user who never chose anything has no row and sees the defaults.
+        get: findPreferences().pipe(
+          Effect.map(Option.getOrElse(() => UserPreferences.make({}))),
           Effect.orDie,
           Effect.withSpan("UserPreferencesQueries.get")
         ),
