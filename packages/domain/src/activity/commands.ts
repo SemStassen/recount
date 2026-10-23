@@ -1,5 +1,5 @@
 import { generateUUID, ActivityId } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { Activity, ActivityPatch } from "./activity.ts";
 
@@ -27,7 +27,12 @@ export const DeleteActivityCommand = Schema.Struct({
 
 export type DeleteActivityCommand = typeof DeleteActivityCommand.Type;
 
-export const ArchiveActivityCommand = Schema.Struct({ id: ActivityId });
+export const ArchiveActivityCommand = Schema.Struct({
+  id: ActivityId,
+  archivedAt: Schema.DateTimeUtc.pipe(
+    Schema.withConstructorDefault(DateTime.now)
+  ),
+});
 
 export type ArchiveActivityCommand = typeof ArchiveActivityCommand.Type;
 

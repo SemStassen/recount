@@ -3,11 +3,8 @@ import { Context, Effect, Layer } from "effect";
 
 import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 import { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
-import { updateWorkspaceMember } from "./workspace-member.ts";
-import type {
-  WorkspaceMember,
-  WorkspaceMemberPatch,
-} from "./workspace-member.ts";
+import { WorkspaceMember } from "./workspace-member.ts";
+import type { WorkspaceMemberPatch } from "./workspace-member.ts";
 
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: (
@@ -36,7 +33,7 @@ export class WorkspaceMemberOperations extends Context.Service<
                 );
 
                 return yield* workspaceMemberRepository.update(
-                  updateWorkspaceMember(member, patch)
+                  WorkspaceMember.make({ ...member, ...patch })
                 );
               })
             );

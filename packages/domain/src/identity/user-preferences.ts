@@ -14,10 +14,3 @@ export const UserPreferencesPatch = Schema.Struct({
 });
 
 export type UserPreferencesPatch = typeof UserPreferencesPatch.Type;
-
-export function updateUserPreferences(
-  preferences: UserPreferences,
-  patch: UserPreferencesPatch
-): UserPreferences {
-  return UserPreferences.make({ ...preferences, ...patch });
-}

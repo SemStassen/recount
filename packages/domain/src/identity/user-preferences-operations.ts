@@ -2,7 +2,7 @@ import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { UserPreferencesRepository } from "./user-preferences-repository.ts";
-import { UserPreferences, updateUserPreferences } from "./user-preferences.ts";
+import { UserPreferences } from "./user-preferences.ts";
 import type { UserPreferencesPatch } from "./user-preferences.ts";
 
 interface UserPreferencesOperationsShape {
@@ -33,7 +33,7 @@ export class UserPreferencesOperations extends Context.Service<
                 );
 
                 return yield* userPreferencesRepository.upsert(
-                  updateUserPreferences(preferences, patch)
+                  UserPreferences.make({ ...preferences, ...patch })
                 );
               })
             );

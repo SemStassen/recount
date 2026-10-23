@@ -1,5 +1,5 @@
 import { generateUUID, ClientId } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { Client, ClientPatch } from "./client.ts";
 
@@ -27,7 +27,12 @@ export const DeleteClientCommand = Schema.Struct({
 
 export type DeleteClientCommand = typeof DeleteClientCommand.Type;
 
-export const ArchiveClientCommand = Schema.Struct({ id: ClientId });
+export const ArchiveClientCommand = Schema.Struct({
+  id: ClientId,
+  archivedAt: Schema.DateTimeUtc.pipe(
+    Schema.withConstructorDefault(DateTime.now)
+  ),
+});
 
 export type ArchiveClientCommand = typeof ArchiveClientCommand.Type;
 
