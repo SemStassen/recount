@@ -3,8 +3,6 @@ import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 interface WorkspaceCreationRepositoryShape {
   readonly insert: (
     workspace: Workspace
@@ -20,7 +18,7 @@ export class WorkspaceCreationRepository extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const insertWorkspace = SqlSchema.findOne({
+      const insertWorkspace = SqlSchema.findOneOption({
         Request: Workspace,
         Result: Workspace,
         execute: (workspace) =>
@@ -36,10 +34,12 @@ export class WorkspaceCreationRepository extends Context.Service<
         insert: Effect.fn("WorkspaceCreationRepository.insert")(
           function* (workspace) {
             return yield* insertWorkspace(workspace).pipe(
-              mapFindOneErrors({
-                onEmptyResult: () =>
-                  new WorkspaceSlugTakenError({ slug: workspace.slug }),
-              })
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () => new WorkspaceSlugTakenError({ slug: workspace.slug })
+                )
+              )
             );
           }
         ),
