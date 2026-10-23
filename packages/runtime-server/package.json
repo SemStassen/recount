@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#shared/*": "./src/shared/*",
     "#capabilities/activity": "./src/capabilities/activity/index.ts",
     "#capabilities/client": "./src/capabilities/client/index.ts",
     "#capabilities/identity": "./src/capabilities/identity/index.ts",

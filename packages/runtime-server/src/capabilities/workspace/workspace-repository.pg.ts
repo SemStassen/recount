@@ -6,15 +6,13 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 export const WorkspaceRepositoryPgLayer = Layer.effect(
   WorkspaceRepository,
   Effect.gen(function* () {
     const database = yield* Database;
     const actor = yield* WorkspaceActor;
 
-    const getWorkspace = SqlSchema.findOne({
+    const getWorkspace = SqlSchema.findOneOption({
       Request: Schema.Void,
       Result: Workspace,
       execute: () =>
@@ -27,7 +25,7 @@ export const WorkspaceRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateWorkspace = SqlSchema.findOne({
+    const updateWorkspace = SqlSchema.findOneOption({
       Request: Schema.Struct({
         values: Schema.Struct({
           name: Workspace.fields.name,
@@ -45,19 +43,24 @@ export const WorkspaceRepositoryPgLayer = Layer.effect(
 
     return WorkspaceRepository.of({
       getByWorkspaceId: getWorkspace().pipe(
-        mapFindOneErrors({
-          onEmptyResult: () =>
-            new WorkspaceNotFoundError({ workspaceId: actor.workspaceId }),
-        })
+        Effect.orDie,
+        Effect.flatMap(
+          Effect.fromOption(
+            () => new WorkspaceNotFoundError({ workspaceId: actor.workspaceId })
+          )
+        )
       ),
       update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
         return yield* updateWorkspace({
           values: workspace,
         }).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () =>
-              new WorkspaceNotFoundError({ workspaceId: actor.workspaceId }),
-          })
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () =>
+                new WorkspaceNotFoundError({ workspaceId: actor.workspaceId })
+            )
+          )
         );
       }),
     });
