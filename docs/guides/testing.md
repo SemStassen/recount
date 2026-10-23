@@ -2,7 +2,7 @@
 
 When to add tests: [testing scope](../../AGENTS.md#testing-scope). Where they go: [conventions](../../AGENTS.md#conventions). Why helpers are shaped this way: [ADR-0010](../adr/0010-package-owned-test-support-and-explicit-fidelity.md).
 
-Test-support directories and subpaths are named `tests`. Helpers are ordinary `.ts` files, never exports of a `*.test.ts` file. Tests import from `@effect/vitest` (adds `it.effect`); frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`. Every file has a top-level `describe`, and table cases use `it.each` / `it.effect.each`, leaving tuple elements only the title uses unnamed (`([, reason]) =>`). Lint enforces all of this.
+Test-support directories and subpaths are named `tests`. Helpers are ordinary `.ts` files, never exports of a `*.test.ts` file. Tests import from `@effect/vitest` (adds `it.effect`); frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`. Every file has a top-level `describe`, and table cases use `it.each` / `it.effect.each`, leaving tuple elements only the title uses unnamed (`([, reason]) =>`). Lint enforces the imports, `describe` and `each`.
 
 Share a helper when repeated setup means the same thing. Keep unusual relationships, malformed payloads, the action under test and assertions visible in the test.
 
