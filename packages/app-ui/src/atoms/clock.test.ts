@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "@effect/vitest";
 import { DateTime } from "effect";
 import { AtomRegistry } from "effect/reactivity";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   clockOffsetMillisAtom,

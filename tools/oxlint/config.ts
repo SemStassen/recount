@@ -54,7 +54,7 @@ export const lintConfig = {
     "recount/no-dynamic-import": "error",
     "recount/no-instanceof-passthrough-remap": "error",
     "recount/prefer-nullish-jsx-guard": "error",
-    // One test API everywhere: @effect/vitest re-exports Vitest and adds it.effect.
+    // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
     "eslint/no-restricted-imports": [
       "error",
       {
@@ -129,7 +129,25 @@ export const lintConfig = {
     },
     {
       files: ["packages/app-ui/**", "packages/ui/**"],
-      rules: { "eslint/no-console": "off" },
+      rules: {
+        "eslint/no-console": "off",
+        // Frontend tests exercise plain functions and components, so they use plain Vitest.
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "vitest",
+                message: "Import test APIs from vite-plus/test.",
+              },
+              {
+                name: "@effect/vitest",
+                message: "Frontend tests import test APIs from vite-plus/test.",
+              },
+            ],
+          },
+        ],
+      },
     },
     {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],

@@ -1,15 +1,20 @@
 // @vitest-environment happy-dom
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
-import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-// oxlint-disable-next-line no-restricted-imports -- Vitest hoists vi.mock only when vi comes from its own entry.
-import { vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 import { calendarSelectionAtom } from "../../../src/features/time-tracking/calendar/calendar-state.ts";
 import {

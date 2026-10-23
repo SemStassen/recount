@@ -1,5 +1,5 @@
-import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Duration } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   formatDuration,
