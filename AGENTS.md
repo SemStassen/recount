@@ -60,3 +60,22 @@ Use the [task map](docs/README.md) to find implementation, tests, and guides. Re
 - For StyleX authoring, read [StyleX guidance](docs/guides/stylex.md).
 - For forms, query state, route loading, or UI composition, read [the frontend guide](docs/guides/frontend.md). For time fields, calendar-day bounds, or display zones, read [time-zone guidance](docs/guides/time-zones.md). For reusable test support, actor isolation, or resource lifetime, read [test support](docs/guides/testing.md).
 - Leave docs unchanged by default. Update them only when explicitly requested or when behavior changes substantially enough to make existing guidance materially misleading. Small fixes, UI/copy/styling changes, new local components, tests, and routine refactors do not require documentation updates. When an update is warranted, change only the affected guidance; follow [documentation maintenance](docs/documentation.md). Research records evidence and proposals; it is not implementation policy.
+
+## Review standards
+
+Check every change against these before handing it over. Rules marked (lint) are enforced by `recount/*` Oxlint rules; when a new rule can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/` rather than only writing it down.
+
+- Every new file, helper, hook, option, test or plugin serves a caller or failure that exists today. Delete the rest.
+- Handle a failure specifically only when the user can act on it differently; everything else gets the generic error.
+- Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
+- Names say what a thing is, not where it came from or a sample value. One function does one thing; no "creates X unless you pass one" options.
+- Repository Shape methods start with a storage verb: `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
+- Variables that hold a Layer end in `Layer`. (lint: `recount/layer-naming`)
+- Read Effect services from context (`yield* Service`, or provide them to a scope); never pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)
+- Write Effect logic with more than one inline step as `Effect.gen` or `Effect.fn`; pipes are for short operators like `orDie` and `withSpan`. (lint: `recount/prefer-effect-gen`)
+- Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
+- Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
+- Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
+- Prefer plain Effect and library idioms over project helpers that only rename them; reuse an existing helper before writing a new one.
+- Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime).
+- Never mention other apps or projects in code, docs or pull request text; give the reason itself.

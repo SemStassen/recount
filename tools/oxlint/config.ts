@@ -50,10 +50,14 @@ export const lintConfig = {
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "warn",
     "recount/import-ownership": "error",
+    "recount/layer-naming": "error",
     "recount/no-direct-env": "error",
     "recount/no-dynamic-import": "error",
     "recount/no-instanceof-passthrough-remap": "error",
+    "recount/no-service-params": "error",
+    "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
+    "recount/repository-verbs": "error",
     // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
     "eslint/no-restricted-imports": [
       "error",

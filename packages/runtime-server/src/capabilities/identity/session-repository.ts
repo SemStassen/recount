@@ -5,7 +5,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface SessionRepositoryShape {
-  readonly setLastActiveWorkspace: (params: {
+  readonly updateLastActiveWorkspace: (params: {
     id: SessionId;
     userId: UserId;
     workspaceId: WorkspaceId;
@@ -21,7 +21,7 @@ export class SessionRepository extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const setLastActiveWorkspace = SqlSchema.void({
+      const updateLastActiveWorkspace = SqlSchema.void({
         Request: Schema.Struct({
           id: SessionId,
           userId: UserId,
@@ -53,10 +53,10 @@ export class SessionRepository extends Context.Service<
       });
 
       return SessionRepository.of({
-        setLastActiveWorkspace: Effect.fn(
-          "SessionRepository.setLastActiveWorkspace"
+        updateLastActiveWorkspace: Effect.fn(
+          "SessionRepository.updateLastActiveWorkspace"
         )(function* (params) {
-          return yield* setLastActiveWorkspace(params).pipe(Effect.orDie);
+          return yield* updateLastActiveWorkspace(params).pipe(Effect.orDie);
         }),
       });
     })
