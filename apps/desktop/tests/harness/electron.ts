@@ -31,18 +31,8 @@ type IpcHandler = (
   ...args: ReadonlyArray<Schema.Json | undefined>
 ) => IpcValue | Promise<IpcValue>;
 
-type ProtocolHandler = (request: Request) => Promise<Response>;
-
 type WindowOpenHandler = Parameters<
   Electron.WebContents["setWindowOpenHandler"]
->[0];
-
-type PermissionRequestHandler = Parameters<
-  Electron.Session["setPermissionRequestHandler"]
->[0];
-
-type PermissionCheckHandler = Parameters<
-  Electron.Session["setPermissionCheckHandler"]
 >[0];
 
 /** The keyboard shortcuts Electron gives menu roles that have none of their own. */
@@ -67,7 +57,6 @@ interface FakeElectronState {
   readonly paths: Map<string, string>;
   dockShows: number;
   quitRequests: number;
-  idleState: "active" | "locked";
   screenAccess: "granted" | "denied" | "not-determined";
   /** What the user answers when macOS asks for Screen Recording access. */
   consentAnswer: "granted" | "denied";
@@ -78,7 +67,6 @@ interface FakeElectronState {
   readonly windows: Array<FakeBrowserWindow>;
   readonly trays: Array<FakeTray>;
   readonly ipcHandlers: Map<string, IpcHandler>;
-  readonly protocols: Map<string, ProtocolHandler>;
   readonly mainWorld: Map<string, DesktopBridge>;
 }
 
@@ -87,7 +75,6 @@ const initialState = (): FakeElectronState => ({
   paths: new Map(),
   dockShows: 0,
   quitRequests: 0,
-  idleState: "active",
   screenAccess: "granted",
   consentAnswer: "granted",
   consentPrompts: 0,
@@ -97,7 +84,6 @@ const initialState = (): FakeElectronState => ({
   windows: [],
   trays: [],
   ipcHandlers: new Map(),
-  protocols: new Map(),
   mainWorld: new Map(),
 });
 
@@ -204,25 +190,19 @@ class FakeTray extends EventEmitter {
   }
 }
 
-class FakeSession {
-  permissionRequestHandler: PermissionRequestHandler | undefined;
-  permissionCheckHandler: PermissionCheckHandler | undefined;
-
-  setPermissionRequestHandler(handler: PermissionRequestHandler) {
-    this.permissionRequestHandler = handler;
-  }
-
-  setPermissionCheckHandler(handler: PermissionCheckHandler) {
-    this.permissionCheckHandler = handler;
-  }
-}
-
 class FakeWebContents extends EventEmitter {
   readonly id: number;
   isDestroyedFlag = false;
   windowOpenHandler: WindowOpenHandler | undefined;
 
-  readonly session = new FakeSession();
+  readonly session = {
+    setPermissionRequestHandler: () => {
+      // No test asks for a browser permission.
+    },
+    setPermissionCheckHandler: () => {
+      // No test asks for a browser permission.
+    },
+  };
 
   constructor() {
     super();
@@ -296,9 +276,6 @@ export class FakeBrowserWindow extends EventEmitter {
   readonly options: Electron.BrowserWindowConstructorOptions;
   readonly webContents = new FakeWebContents();
   url: string | undefined;
-  isVisible = true;
-  isFocused = false;
-  isMinimizedFlag = false;
   isDestroyedFlag = false;
 
   constructor(options: Electron.BrowserWindowConstructorOptions) {
@@ -322,24 +299,23 @@ export class FakeBrowserWindow extends EventEmitter {
     return this.isDestroyedFlag;
   }
 
+  /* oxlint-disable class-methods-use-this -- Electron exposes these as window methods. */
   isMinimized() {
-    return this.isMinimizedFlag;
+    return false;
   }
 
   restore() {
-    this.isMinimizedFlag = false;
-    notify();
+    // Never minimized.
   }
 
   show() {
-    this.isVisible = true;
-    notify();
+    // Always shown.
   }
 
   focus() {
-    this.isFocused = true;
-    notify();
+    // Focus is not observed.
   }
+  /* oxlint-enable class-methods-use-this */
 
   close() {
     this.destroy();
@@ -462,16 +438,11 @@ export const Tray = FakeTray;
 export const BrowserWindow = FakeBrowserWindow;
 
 export const nativeImage = {
-  createFromBitmap: () => {
-    const image = {
-      isTemplate: false,
-      setTemplateImage: (isTemplate: boolean) => {
-        image.isTemplate = isTemplate;
-      },
-    };
-
-    return image;
-  },
+  createFromBitmap: () => ({
+    setTemplateImage: () => {
+      // Tray icons are not rendered.
+    },
+  }),
 };
 
 export const shell = {
@@ -483,13 +454,11 @@ export const shell = {
 };
 
 export const protocol = {
-  handle: (scheme: string, handler: ProtocolHandler) => {
-    state.protocols.set(scheme, handler);
-    notify();
+  handle: () => {
+    // Requests are not served; the renderer is never loaded.
   },
-  unhandle: (scheme: string) => {
-    state.protocols.delete(scheme);
-    notify();
+  unhandle: () => {
+    // See handle.
   },
 };
 
@@ -500,7 +469,7 @@ export const net = {
 };
 
 export const powerMonitor = Object.assign(new EventEmitter(), {
-  getSystemIdleState: () => state.idleState,
+  getSystemIdleState: () => "active",
 });
 
 export const dialog = {
@@ -532,7 +501,6 @@ export const desktopCapturer = {
 export const fakeElectron = {
   app,
   ipcMain,
-  powerMonitor,
   get state() {
     return state;
   },
