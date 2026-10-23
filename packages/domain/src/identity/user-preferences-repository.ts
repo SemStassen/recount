@@ -1,11 +1,11 @@
 import { Context } from "effect";
-import type { Effect } from "effect";
+import type { Effect, Option } from "effect";
 
 import type { UserPreferences } from "./user-preferences.ts";
 
 interface UserPreferencesRepositoryShape {
-  readonly get: Effect.Effect<UserPreferences>;
-  readonly update: (
+  readonly find: Effect.Effect<Option.Option<UserPreferences>>;
+  readonly save: (
     preferences: UserPreferences
   ) => Effect.Effect<UserPreferences>;
 }

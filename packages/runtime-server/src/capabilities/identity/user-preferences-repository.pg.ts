@@ -12,18 +12,7 @@ export const UserPreferencesRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const user = yield* UserActor;
 
-    // A user who never chose anything has no row yet; store the defaults so the row can be locked.
-    const ensurePreferences = SqlSchema.void({
-      Request: UserPreferences,
-      execute: (preferences) =>
-        database.drizzle
-          .insert(userPreferencesTable)
-          .values({ userId: user.userId, ...preferences })
-          .onConflictDoNothing({ target: userPreferencesTable.userId })
-          .execute(),
-    });
-
-    const getPreferences = SqlSchema.findOne({
+    const findPreferences = SqlSchema.findOneOption({
       Request: Schema.Void,
       Result: UserPreferences,
       execute: () =>
@@ -36,28 +25,29 @@ export const UserPreferencesRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updatePreferences = SqlSchema.findOne({
+    const savePreferences = SqlSchema.findOne({
       Request: UserPreferences,
       Result: UserPreferences,
       execute: (preferences) =>
         database.drizzle
-          .update(userPreferencesTable)
-          .set(preferences)
-          .where(eq(userPreferencesTable.userId, user.userId))
+          .insert(userPreferencesTable)
+          .values({ userId: user.userId, ...preferences })
+          .onConflictDoUpdate({
+            target: userPreferencesTable.userId,
+            set: preferences,
+          })
           .returning({ weekStartsOn: userPreferencesTable.weekStartsOn })
           .execute(),
     });
 
-    // The session proves the user exists, so a missing row after ensuring it is a defect.
     return UserPreferencesRepository.of({
-      get: ensurePreferences(UserPreferences.make({})).pipe(
-        Effect.andThen(getPreferences()),
+      find: findPreferences().pipe(
         Effect.orDie,
-        Effect.withSpan("UserPreferencesRepository.get")
+        Effect.withSpan("UserPreferencesRepository.find")
       ),
-      update: Effect.fn("UserPreferencesRepository.update")(
+      save: Effect.fn("UserPreferencesRepository.save")(
         function* (preferences) {
-          return yield* updatePreferences(preferences).pipe(Effect.orDie);
+          return yield* savePreferences(preferences).pipe(Effect.orDie);
         }
       ),
     });
