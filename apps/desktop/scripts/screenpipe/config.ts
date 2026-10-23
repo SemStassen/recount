@@ -5,7 +5,7 @@ import { Effect, Path } from "effect";
 import {
   screenpipeExecutableName,
   screenpipeExecutablePath,
-} from "../../src/recorder/screenpipe/process.ts";
+} from "../../src/main/recorder/screenpipe/process.ts";
 import { sourceIdentity } from "./source-identity.ts";
 
 /** Immutable MIT provenance boundary; builds use desktop-owned local source. */

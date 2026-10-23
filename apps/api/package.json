@@ -6,7 +6,7 @@
     "#*": "./src/*"
   },
   "scripts": {
-    "test": "vp test run --no-file-parallelism",
+    "test": "vp test run",
     "dev": "vp run -w dev --include ClientApi"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }

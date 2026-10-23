@@ -11,21 +11,14 @@ import { Arch, build, Platform } from "electron-builder";
 import { productionApiDomain } from "../../../deployment/domains.ts";
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
-class PackagingError extends Schema.TaggedError<PackagingError>()(
-  "PackagingError",
-  {
-    message: Schema.String,
-  }
-) {}
-
 const program = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   if (process.platform !== "darwin" || process.arch !== "arm64") {
-    return yield* new PackagingError({
-      message: "Local packaging requires an Apple Silicon Mac.",
-    });
+    return yield* Effect.die(
+      new Error("Local packaging requires an Apple Silicon Mac.")
+    );
   }
 
   const desktop = path.resolve(import.meta.dirname, "..");
@@ -81,9 +74,9 @@ const program = Effect.gen(function* () {
         const exitCode = yield* child.exitCode;
 
         if (exitCode !== 0) {
-          return yield* new PackagingError({
-            message: `${command} exited with status ${exitCode}.`,
-          });
+          return yield* Effect.die(
+            new Error(`${command} exited with status ${exitCode}.`)
+          );
         }
 
         return stdout;
@@ -99,9 +92,7 @@ const program = Effect.gen(function* () {
   // The packaged SPA has an HTTPS root, including when reloading a nested route.
   yield* run("vp", ["build", "--base", "/"]);
 
-  yield* run("vp", ["run", "build:recorder"]);
-
-  for (const directory of ["electron", "renderer", "recorder"]) {
+  for (const directory of ["electron", "renderer"]) {
     yield* fileSystem.copy(
       path.join(desktop, "dist", directory),
       path.join(stage, "dist", directory)
@@ -115,7 +106,7 @@ const program = Effect.gen(function* () {
       productName: "Recount",
       version,
       type: "module",
-      main: "dist/electron/main.js",
+      main: "dist/electron/index.js",
     })
   );
 
@@ -134,10 +125,11 @@ const program = Effect.gen(function* () {
     (yield* fileSystem.readFileString(`${screenpipe}.revision`)) !==
     screenpipeSourceStamp
   ) {
-    return yield* new PackagingError({
-      message:
-        "Screenpipe does not match the local release source/host build stamp.",
-    });
+    return yield* Effect.die(
+      new Error(
+        "Screenpipe does not match the local release source/host build stamp."
+      )
+    );
   }
 
   // Include the verified media tools, revision and separate license/provenance notices.
@@ -170,9 +162,9 @@ const program = Effect.gen(function* () {
       )).trim();
 
       if (architecture !== "arm64") {
-        return yield* new PackagingError({
-          message: `${relativePath} must be arm64, got ${architecture}.`,
-        });
+        return yield* Effect.die(
+          new Error(`${relativePath} must be arm64, got ${architecture}.`)
+        );
       }
 
       const libraries = yield* run("otool", ["-L", binary], true);
@@ -186,9 +178,9 @@ const program = Effect.gen(function* () {
           !library.startsWith("/usr/lib/") &&
           !library.startsWith("/System/Library/")
         ) {
-          return yield* new PackagingError({
-            message: `${relativePath} has an unbundled library: ${library}`,
-          });
+          return yield* Effect.die(
+            new Error(`${relativePath} has an unbundled library: ${library}`)
+          );
         }
       }
 
@@ -224,9 +216,9 @@ const program = Effect.gen(function* () {
   )?.groups?.version;
 
   if (electronVersion === undefined) {
-    return yield* new PackagingError({
-      message: "Cannot determine the installed Electron version.",
-    });
+    return yield* Effect.die(
+      new Error("Cannot determine the installed Electron version.")
+    );
   }
 
   // Builder exposes a Promise API without cancellation; finish it before releasing staging.
@@ -245,12 +237,7 @@ const program = Effect.gen(function* () {
             "dist"
           ),
           directories: { output },
-          files: [
-            "dist/electron/**",
-            "dist/recorder/**",
-            "dist/renderer/**",
-            "package.json",
-          ],
+          files: ["dist/electron/**", "dist/renderer/**", "package.json"],
           afterSign: async ({ appOutDir }) => {
             await notarize({
               tool: "notarytool",

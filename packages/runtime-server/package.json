@@ -34,8 +34,11 @@
     "./workspace-invitation/adapters": "./src/capabilities/workspace-invitation/adapters.ts",
     "./workspace-member": "./src/capabilities/workspace-member/index.ts",
     "./workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
-    "./tests/fixtures/workspace": "./tests/fixtures/workspace.ts",
     "./tests/harness/runtime": "./tests/harness/runtime.ts",
+    "./tests/fixtures/user-actor": "./tests/fixtures/user-actor.ts",
+    "./tests/seed/user": "./tests/seed/user.ts",
+    "./tests/seed/workspace": "./tests/seed/workspace.ts",
+    "./tests/seed/workspace-member": "./tests/seed/workspace-member.ts",
     "./activity/adapters": "./src/capabilities/activity/adapters.ts",
     "./project/adapters": "./src/capabilities/project/adapters.ts",
     "./integrations/adapters": "./src/capabilities/integrations/adapters.ts",
@@ -43,7 +46,7 @@
     "./client/adapters": "./src/capabilities/client/adapters.ts"
   },
   "scripts": {
-    "test": "vp test run --no-file-parallelism --testTimeout 15000"
+    "test": "vp test run"
   },
   "dependencies": {
     "@linear/sdk": "^97.1.0",

@@ -10,9 +10,11 @@
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:effect",
+    "@effect/vitest": "catalog:effect",
     "@oxlint/plugins": "1.87.0",
     "@recount/config": "workspace:*",
     "@types/node": "catalog:",
+    "effect": "catalog:effect",
     "ultracite": "catalog:",
     "vite-plus": "catalog:"
   }

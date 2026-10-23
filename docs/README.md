@@ -18,7 +18,7 @@ Choose the task below. [Product vocabulary](../CONTEXT.md) defines terms; [archi
 | Capture, history, tray, IPC, or native lifetime | [Desktop](../apps/desktop/README.md), [web host](../apps/web/README.md) | [Local ownership decision](adr/0007-separate-capture-intent-from-history-availability.md) |
 | Screenpipe build, HTTP contract, or fork cleanup | [Local fork build pipeline](../apps/desktop/scripts/screenpipe/README.md) | [Licensing boundary](../AGENTS.md#screenpipe-licensing-constraint), [history findings](research/screenpipe-pause-and-history.md), [desktop cleanup review](research/screenpipe-desktop-cleanup-2026-10.md) |
 | Fixtures, substitutes, harnesses, or test lifetime | [Test support](guides/testing.md) | [Testing scope](../AGENTS.md#testing-scope), relevant existing package suite |
-| AST lint rules | [Configuration](../sgconfig.yml), [rules](../tools/ast-grep/rules), [rule cases](../tools/ast-grep/rule-tests) | `vp run lint:ast-grep` |
+| Lint rules | [Configuration](../tools/oxlint/config.ts), [Recount rules](../tools/oxlint/recount/rules), [rule cases](../tools/oxlint/recount/tests) | `vp check`, `vp run @tools/oxlint#test` |
 | Product discovery or reference evidence | [Research](research/README.md) | Dated findings and unresolved proposals |
 | Documentation | [Maintenance rules](documentation.md) | `vp run docs:check` verifies local file destinations |
 

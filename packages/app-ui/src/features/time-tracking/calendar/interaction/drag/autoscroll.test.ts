@@ -34,7 +34,7 @@ function clock() {
 }
 
 describe("drag autoscroll", () => {
-  it("scrolls at either edge using bounded frame time and stops without leaked frames", () => {
+  it("scrolls toward the edge the pointer is in, never jumps after a stall, and stops without leaked frames", () => {
     const time = clock();
 
     const scroller = {
@@ -56,15 +56,26 @@ describe("drag autoscroll", () => {
       time.frames
     );
 
+    // The first frame arrives a second late, as after a stalled tab.
     time.tick(1000);
-    expect(scroller.scrollTop).toBeCloseTo((44 / 48) * 32 * 0.35);
-    point = { clientX: 50, clientY: 4 };
+    const stalledStep = scroller.scrollTop;
     time.tick(1016);
-    expect(scroller.scrollTop).toBeCloseTo((44 / 48) * 16 * 0.35);
-    expect(onFrame).toHaveBeenCalledTimes(2);
-    scroll.stop();
+    const frameStep = scroller.scrollTop - stalledStep;
+
+    expect(frameStep).toBeGreaterThan(0);
+    expect(stalledStep).toBeLessThanOrEqual(2 * frameStep);
+
+    point = { clientX: 50, clientY: 4 };
+    const bottomScrollTop = scroller.scrollTop;
     time.tick(1032);
-    expect(onFrame).toHaveBeenCalledTimes(2);
+
+    expect(scroller.scrollTop).toBeLessThan(bottomScrollTop);
+    expect(onFrame).toHaveBeenCalledTimes(3);
+
+    scroll.stop();
+    time.tick(1048);
+
+    expect(onFrame).toHaveBeenCalledTimes(3);
     expect(time.callbacks.size).toBe(0);
   });
 

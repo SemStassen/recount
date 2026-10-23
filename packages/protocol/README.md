@@ -12,4 +12,4 @@ This package is neither a shared command executor nor the desktop recorder's loc
 
 ## Verification
 
-There is no dedicated protocol test command. The [backend Workspace execution test](../../apps/api/src/rpc/with-workspace-execution.test.ts) exercises request-scoped execution; [interface RPC tests](../app-ui/src/atoms/rpc.test.ts) exercise client decoding. Run those relevant package tests and `vp check`; full verification is `vp run ready`.
+There is no dedicated protocol test command. The [backend Workspace execution test](../../apps/api/tests/rpc/with-workspace-execution.test.ts) exercises request-scoped execution; [interface RPC tests](../app-ui/tests/atoms/rpc.test.ts) exercise client decoding. Run those relevant package tests and `vp check`; full verification is `vp run ready`.
