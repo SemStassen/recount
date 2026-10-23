@@ -51,11 +51,13 @@ Shared UI → renderer/recorded-activity.ts → preload/main.ts
   → recorder/recorder.ts → recorder/screenpipe/session.ts → Screenpipe HTTP
 ```
 
-[ipc/contracts.ts](src/ipc/contracts.ts) declares each channel's payload, success and error schemas once, reusing app-ui host schemas; requests are objects, and no-input operations use `Schema.Void`. [register-ipc.ts](src/main/register-ipc.ts) validates the sender. [renderer-request-owner.ts](src/main/renderer-request-owner.ts) cancels reads and generation when the window or document goes away; capture mutations finish even if the renderer disappears. Handlers expose only errors the user can act on (`permissionRequired`, `unavailable`, `recordingEngineUnavailable`). Activity summaries expose only app/window metadata, frame counts and active time; Work Suggestion evidence, including captured text, goes only to the local renderer.
+[ipc/contracts.ts](src/ipc/contracts.ts) declares each channel's payload, success and error schemas once, reusing app-ui host schemas; requests are objects, and no-input operations use `Schema.Void`. [register-ipc.ts](src/main/register-ipc.ts) validates the sender. [renderer-request-owner.ts](src/main/renderer-request-owner.ts) cancels reads and generation when the window or document goes away; capture mutations finish even if the renderer disappears. Errors stay coarse: capture mutations fail with the generic `RecordedActivityFailedError` (details go to the log), history reads add `recordingEngineUnavailable`, and a failed capture's actionable reason (`permissionRequired` or `unavailable`) travels in the returned status. Activity summaries expose only app/window metadata, frame counts and active time; Work Suggestion evidence, including captured text, goes only to the local renderer.
 
-The [dashboard window](src/main/main-window.ts) is sandboxed with context isolation and no Node integration, denies permission requests and pop-ups, and allows navigation only to the dev server or packaged origin. External links pass [window-security.ts](src/main/window-security.ts).
+The [dashboard window](src/main/main-window.ts) is sandboxed with context isolation and no Node integration, denies permission requests and pop-ups, and allows navigation only to the dev server or packaged origin. External links pass [window-security.ts](src/main/window-security.ts). This is a navigation policy, not a full Electron security review.
 
 ## Work Suggestions (experimental, macOS)
+
+Inference stays in the main process: app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI, never prompts, model configuration or process protocols. The classifier is replaceable at the workflow's injected `classify` operation.
 
 Generation is explicit, for the selected Workspace and calendar day. [work-suggestion-host.ts](src/main/work-suggestions/work-suggestion-host.ts) reads chronological evidence from the Recorder (never a renderer channel), builds candidate intervals ([preparation limits](src/main/work-suggestions/work-suggestion-preparation.ts) are provisional), classifies them, and [validates and merges](src/main/work-suggestions/work-suggestion-generation.ts) the result. The evidence read pages OCR `/search` and fails rather than return partial evidence on pagination drift or past a 250 MB budget. It never enables capture.
 
@@ -65,7 +67,7 @@ Generation is explicit, for the selected Workspace and calendar day. [work-sugge
 
 - `vp run @recount/desktop#dev` runs the renderer dev server and Electron, restarting on main-process changes. Build the engine first with `native:build:screenpipe:dev` ([native build](scripts/screenpipe/README.md)).
 - Set `VITE_BACKEND_URL` for local development ([development](../../docs/guides/development.md#local-stack)).
-- `vp run @recount/desktop#test` runs the tests; real capture needs `RUN_SCREENPIPE_SMOKE=1`. [Test support](../../docs/guides/testing.md#desktop-a-harness-for-failure-conditions) describes the harness.
+- `vp run @recount/desktop#test` runs the tests; real capture needs `RUN_SCREENPIPE_SMOKE=1`. [Test support](../../docs/guides/testing.md#desktop-a-harness-for-failure-conditions) describes the harness. Process tests run under the default time budget: record a flake and fix the harness rather than raising timeouts or weakening cleanup assertions.
 - `vp run @recount/desktop#package:macos` (Apple Silicon, macOS 26 SDK) builds the fork, FFmpeg, classifier and app into an ad-hoc-signed `dist/package/mac-arm64/Recount.app`, fixed to the production API and served at the production web origin so auth cookies stay same-site. It is not a distribution build: copy it out of the checkout, and Quit Recount before replacing it. `smoke:packaged` checks it with capture disabled.
 
 macOS Screen Recording consent is checked through Electron before Screenpipe starts. Only explicit Enable or Retry may prompt; background starts leave capture failed with the setting preserved. Ad-hoc builds are signed by code hash, so a replaced app can leave a stale permission entry to remove. Screenpipe's own permission probe gives false positives and is not used.
@@ -73,5 +75,6 @@ macOS Screen Recording consent is checked through Electron before Screenpipe sta
 ## Before distribution
 
 - Developer ID signing, notarization, updates, uninstall, Linux login items, respecting OS-disabled background execution, and a crash-restart supervisor.
+- Electron security review: CSP, redirects and subframes, packaging, and IPC.
 - Screenpipe hardening: each launch gets a random `SCREENPIPE_API_KEY` sent as a Bearer token and never exposed to the renderer, but Screenpipe stores it in plaintext SQLite, still exempts `/health` and some routes from auth, and its CORS accepts any origin starting with `http://localhost`. Audit those and the recording directory's permissions.
 - Verify with the built product: capture after closing the dashboard, Dock icon hiding, login launches, classifier quality and resource use on target hardware.
