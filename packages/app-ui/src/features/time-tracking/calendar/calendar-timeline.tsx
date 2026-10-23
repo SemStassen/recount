@@ -3,7 +3,7 @@ import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import * as stylex from "@stylexjs/stylex";
 
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { useQuerySuspense } from "#hooks/workspace-atoms.ts";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
