@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   Database,
-  usersTable,
   workspaceInvitationsTable,
   workspaceMembersTable,
 } from "@recount/db";
@@ -34,18 +33,20 @@ import {
 } from "../../src/capabilities/workspace-member/index.ts";
 import { WorkspaceMemberCreationRepository } from "../../src/capabilities/workspace-member/workspace-member-creation-repository.ts";
 import { WorkspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
-import { asMember, asUser, RuntimeTestLayer } from "../harness/runtime.ts";
-import { makeUserActor, seedUser } from "../seed/user.ts";
+import { makeUserActor } from "../fixtures/user-actor.ts";
+import {
+  asMember,
+  asUser,
+  RuntimeTestLayer,
+  unexpectedMailer,
+} from "../harness/runtime.ts";
+import { seedUser } from "../seed/user.ts";
 import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
 import { seedWorkspace } from "../seed/workspace.ts";
 
 // Invitations are delivered; any other mail is unexpected here.
 const invitationMailer = Mailer.of({
-  sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
-  sendEmailVerificationOtp: () =>
-    Effect.die(new Error("Unexpected verification OTP")),
-  sendPasswordResetOtp: () =>
-    Effect.die(new Error("Unexpected password reset OTP")),
+  ...unexpectedMailer,
   sendWorkspaceInvitation: () => Effect.void,
 });
 
@@ -408,36 +409,25 @@ describe("workspace invitation lifecycle", () => {
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
+        const unverifiedInvitedUser = yield* seedUser({ emailVerified: false });
 
-        const database = yield* Database;
-
-        const invitation = yield* invite(seeded.invitedUser.email).pipe(
+        const invitation = yield* invite(unverifiedInvitedUser.email).pipe(
           asMember(seeded.inviter)
         );
 
-        for (const user of [seeded.invitedUser, seeded.inviter.user]) {
-          yield* database.drizzle
-            .update(usersTable)
-            .set({ emailVerified: user !== seeded.invitedUser })
-            .where(eq(usersTable.id, user.id))
-            .execute();
-
-          const inspection = yield* inspect(invitation.id);
-
-          expect(inspection.id).toBe(invitation.id);
+        // The invited email without verification, then a verified other email.
+        for (const user of [unverifiedInvitedUser, seeded.inviter.user]) {
+          expect((yield* inspect(invitation.id)).id).toBe(invitation.id);
 
           const error = yield* accept(invitation.id).pipe(
-            asUser({
-              ...user,
-              emailVerified: user !== seeded.invitedUser,
-            }),
+            asUser(user),
             Effect.flip
           );
 
           expect(error._tag).toBe("authorization/AuthorizationError");
         }
 
-        const members = yield* membershipsFor(seeded.invitedUser.id);
+        const members = yield* membershipsFor(unverifiedInvitedUser.id);
 
         expect(members).toStrictEqual([]);
       }).pipe(

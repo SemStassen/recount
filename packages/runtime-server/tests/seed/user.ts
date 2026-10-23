@@ -1,19 +1,15 @@
 import { Database, usersTable } from "@recount/db";
 import { User } from "@recount/domain/identity";
-import {
-  EmailAddress,
-  generateUUID,
-  SessionId,
-  UserActor,
-  UserId,
-} from "@recount/kernel";
+import { EmailAddress, generateUUID, UserId } from "@recount/kernel";
 import { Effect } from "effect";
 
-/** Store a User with a verified email and no memberships. */
+/** Store a User with no memberships; the email is verified unless the test says otherwise. */
 export const seedUser = Effect.fn("seedUser")(function* ({
   fullName = "Test user",
+  emailVerified = true,
 }: {
   readonly fullName?: string;
+  readonly emailVerified?: boolean;
 } = {}) {
   const database = yield* Database;
   const id = UserId.make(generateUUID());
@@ -22,7 +18,7 @@ export const seedUser = Effect.fn("seedUser")(function* ({
     id,
     fullName,
     email: EmailAddress.make(`${id}@example.test`),
-    emailVerified: true,
+    emailVerified,
   });
 
   yield* database.drizzle
@@ -37,20 +33,3 @@ export const seedUser = Effect.fn("seedUser")(function* ({
 
   return user;
 });
-
-/** Derive session authority for a User without storing a session. */
-export const makeUserActor = (
-  user: User,
-  {
-    sessionId = SessionId.make(generateUUID()),
-  }: {
-    readonly sessionId?: SessionId;
-  } = {}
-) =>
-  UserActor.of({
-    sessionId,
-    userId: user.id,
-    fullName: user.fullName,
-    email: user.email,
-    emailVerified: user.emailVerified,
-  });

@@ -6,11 +6,9 @@ import {
 } from "@recount/domain/client";
 import { WorkspaceActor, UserActor } from "@recount/kernel";
 import { ClientQueries } from "@recount/runtime-server/client";
+import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
 import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
-import {
-  makeUserActor,
-  seedUser,
-} from "@recount/runtime-server/tests/seed/user";
+import { seedUser } from "@recount/runtime-server/tests/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/tests/seed/workspace";
 import { seedWorkspaceMember } from "@recount/runtime-server/tests/seed/workspace-member";
 import { Context, Effect } from "effect";
@@ -51,13 +49,13 @@ describe(withWorkspaceExecution, () => {
         const sharedUser = yield* seedUser();
 
         const { actor: firstWorkspaceActor } = yield* seedWorkspaceMember({
-          workspace: yield* seedWorkspace({ name: "First" }),
+          workspace: yield* seedWorkspace(),
           user: sharedUser,
           role: "member",
         });
 
         const { actor: secondWorkspaceActor } = yield* seedWorkspaceMember({
-          workspace: yield* seedWorkspace({ name: "Second" }),
+          workspace: yield* seedWorkspace(),
           user: sharedUser,
           role: "member",
         });

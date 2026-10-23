@@ -1,5 +1,4 @@
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { Workspace } from "@recount/domain/workspace";
 import {
   generateUUID,
@@ -8,10 +7,9 @@ import {
   UserActor,
   WorkspaceId,
 } from "@recount/kernel";
-import {
-  makeUserActor,
-  seedUser,
-} from "@recount/runtime-server/tests/seed/user";
+import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
+import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
+import { seedUser } from "@recount/runtime-server/tests/seed/user";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
@@ -46,15 +44,15 @@ describe(withUserExecution, () => {
     await Effect.runPromise(
       Effect.gen(function* () {
         const database = yield* Database;
-        const firstUser = yield* seedUser({ fullName: "Alice First" });
-        const secondUser = yield* seedUser({ fullName: "Bob Second" });
+        const firstCreator = yield* seedUser({ fullName: "Alice First" });
+        const secondCreator = yield* seedUser({ fullName: "Bob Second" });
 
         yield* database.drizzle
           .insert(sessionsTable)
           .values(
             [
-              { id: firstSessionId, userId: firstUser.id },
-              { id: secondSessionId, userId: secondUser.id },
+              { id: firstSessionId, userId: firstCreator.id },
+              { id: secondSessionId, userId: secondCreator.id },
             ].map((session) => ({
               ...session,
               sessionToken: generateUUID(),
@@ -66,8 +64,8 @@ describe(withUserExecution, () => {
           .execute();
 
         for (const [user, sessionId, workspace] of [
-          [firstUser, firstSessionId, firstWorkspace],
-          [secondUser, secondSessionId, secondWorkspace],
+          [firstCreator, firstSessionId, firstWorkspace],
+          [secondCreator, secondSessionId, secondWorkspace],
         ] as const) {
           yield* createWorkspace(workspace).pipe(
             Effect.provideService(UserActor, makeUserActor(user, { sessionId }))
@@ -84,13 +82,13 @@ describe(withUserExecution, () => {
           expect.arrayContaining([
             expect.objectContaining({
               workspaceId: firstWorkspace.id,
-              userId: firstUser.id,
+              userId: firstCreator.id,
               username: "Alice",
               role: "owner",
             }),
             expect.objectContaining({
               workspaceId: secondWorkspace.id,
-              userId: secondUser.id,
+              userId: secondCreator.id,
               username: "Bob",
               role: "owner",
             }),
@@ -114,7 +112,7 @@ describe(withUserExecution, () => {
             }),
           ])
         );
-      }).pipe(Effect.provide(pgliteDatabaseLayer))
+      }).pipe(Effect.provide(RuntimeTestLayer))
     );
   });
 });

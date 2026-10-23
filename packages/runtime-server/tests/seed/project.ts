@@ -6,17 +6,15 @@ import type { WorkspaceId } from "@recount/kernel";
 import { generateUUID, ProjectId } from "@recount/kernel";
 import { Effect } from "effect";
 
-/** Store a Project in a Workspace, optionally for one of its Clients; unset fields take the domain defaults. */
+/** Store a Project in a Workspace, optionally for one of its Clients; other fields take the domain defaults. */
 export const seedProject = Effect.fn("seedProject")(function* ({
   workspace,
   client,
   name = "Test project",
-  ...overrides
 }: {
   readonly workspace: Workspace;
   readonly client?: Client;
   readonly name?: string;
-  readonly isBillable?: boolean;
 }) {
   const database = yield* Database;
 
@@ -25,7 +23,6 @@ export const seedProject = Effect.fn("seedProject")(function* ({
     id: ProjectId.make(generateUUID()),
     clientId: client?.id ?? projectDefaults.clientId,
     name: ProjectName.make(name),
-    ...overrides,
   });
 
   yield* database.drizzle

@@ -8,6 +8,7 @@ import {
 } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
+import { CompletedTimeEntry } from "./completed-time-entry.ts";
 import { stopTimer, Timer } from "./timer.ts";
 
 const timer = Timer.make({
@@ -25,14 +26,16 @@ describe("stopping a Timer", () => {
       Effect.gen(function* () {
         const stoppedAt = DateTime.makeUnsafe("2026-10-19T10:00:00Z");
 
-        expect(yield* stopTimer(timer, stoppedAt)).toMatchObject({
-          id: timer.id,
-          workspaceMemberId: timer.workspaceMemberId,
-          projectId: timer.projectId,
-          activityId: timer.activityId,
-          startedAt: timer.startedAt,
-          stoppedAt,
-        });
+        expect(yield* stopTimer(timer, stoppedAt)).toStrictEqual(
+          CompletedTimeEntry.make({
+            id: timer.id,
+            workspaceMemberId: timer.workspaceMemberId,
+            projectId: timer.projectId,
+            activityId: timer.activityId,
+            startedAt: timer.startedAt,
+            stoppedAt,
+          })
+        );
       })
   );
 

@@ -13,8 +13,8 @@ describe("renaming a Workspace", () => {
     (role) =>
       Effect.gen(function* () {
         const database = yield* Database;
-        const workspace = yield* seedWorkspace({ name: "Original" });
-        const otherWorkspace = yield* seedWorkspace({ name: "Other" });
+        const workspace = yield* seedWorkspace();
+        const otherWorkspace = yield* seedWorkspace();
 
         const actingMember = yield* seedUserWithWorkspaceMembership({
           workspace,
@@ -48,7 +48,7 @@ describe("renaming a Workspace", () => {
         );
         expect(
           stored.find((row) => row.id === otherWorkspace.id)
-        ).toMatchObject({ name: "Other", slug: otherWorkspace.slug });
+        ).toMatchObject(otherWorkspace);
       }).pipe(Effect.provide(RuntimeTestLayer))
   );
 });

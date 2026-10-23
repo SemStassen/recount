@@ -25,7 +25,7 @@ const setup = Effect.gen(function* () {
       workspace,
       role: "owner",
     }),
-    workspaceActivity: yield* seedActivity({ workspace, name: "Activity" }),
+    workspaceActivity: yield* seedActivity({ workspace }),
     otherWorkspaceActivity: yield* seedActivity({
       workspace: otherWorkspace,
       name: "Other workspace activity",
