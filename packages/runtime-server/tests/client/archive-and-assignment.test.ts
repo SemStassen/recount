@@ -22,7 +22,6 @@ import {
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
-import { TestClock } from "effect/testing";
 
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
@@ -161,13 +160,19 @@ describe("client archival and project assignment", () => {
 
         const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
 
-        const archived = yield* clientOperations.archive(workspaceClient.id);
+        const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
-        expect(archived.archivedAt).not.toBeNull();
+        const archived = yield* clientOperations.archive(
+          workspaceClient.id,
+          firstArchivedAt
+        );
 
-        yield* TestClock.adjust("1 minute");
+        expect(archived.archivedAt).toStrictEqual(firstArchivedAt);
 
-        const repeated = yield* clientOperations.archive(workspaceClient.id);
+        const repeated = yield* clientOperations.archive(
+          workspaceClient.id,
+          DateTime.makeUnsafe("2026-10-02T09:00:00Z")
+        );
 
         expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
         expect(
@@ -214,7 +219,10 @@ describe("client archival and project assignment", () => {
           asMember(ownerMember)
         );
 
-        yield* clientOperations.archive(workspaceClient.id);
+        yield* clientOperations.archive(
+          workspaceClient.id,
+          DateTime.makeUnsafe("2026-10-01T09:00:00Z")
+        );
 
         const rejectedCreate = yield* projectOperations
           .create(
@@ -316,7 +324,9 @@ describe("client archival and project assignment", () => {
 
         for (const id of [otherWorkspaceArchivedClient.id, missingId]) {
           expect(
-            yield* clientOperations.archive(id).pipe(Effect.flip)
+            yield* clientOperations
+              .archive(id, DateTime.makeUnsafe("2026-10-01T09:00:00Z"))
+              .pipe(Effect.flip)
           ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
           expect(
             yield* clientOperations.unarchive(id).pipe(Effect.flip)

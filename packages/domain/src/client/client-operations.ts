@@ -1,12 +1,13 @@
 import { Transaction } from "@recount/kernel";
 import type { ClientId } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
+import type { DateTime } from "effect";
 
 import type { ClientNotFoundError } from "./client-errors.ts";
 import { ClientLookupRepository } from "./client-lookup-repository.ts";
 import { ClientRepository } from "./client-repository.ts";
-import { archiveClient, unarchiveClient, updateClient } from "./client.ts";
-import type { Client, ClientPatch } from "./client.ts";
+import { archiveClient, Client, unarchiveClient } from "./client.ts";
+import type { ClientPatch } from "./client.ts";
 
 interface ClientOperationsShape {
   readonly create: (client: Client) => Effect.Effect<Client>;
@@ -15,7 +16,8 @@ interface ClientOperationsShape {
     patch: ClientPatch
   ) => Effect.Effect<Client, ClientNotFoundError>;
   readonly archive: (
-    clientId: ClientId
+    clientId: ClientId,
+    archivedAt: DateTime.Utc
   ) => Effect.Effect<Client, ClientNotFoundError>;
   readonly unarchive: (
     clientId: ClientId
@@ -46,24 +48,26 @@ export class ClientOperations extends Context.Service<
               Effect.gen(function* () {
                 const client = yield* clientLookup.getById(clientId);
 
-                const updated = updateClient(client, patch);
+                const updated = Client.make({ ...client, ...patch });
 
                 return yield* clientRepository.update(updated);
               })
             );
           }
         ),
-        archive: Effect.fn("ClientOperations.archive")(function* (clientId) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const client = yield* clientLookup.getById(clientId);
+        archive: Effect.fn("ClientOperations.archive")(
+          function* (clientId, archivedAt) {
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const client = yield* clientLookup.getById(clientId);
 
-              const archived = archiveClient(client, yield* DateTime.now);
+                const archived = archiveClient(client, archivedAt);
 
-              return yield* clientRepository.update(archived);
-            })
-          );
-        }),
+                return yield* clientRepository.update(archived);
+              })
+            );
+          }
+        ),
         unarchive: Effect.fn("ClientOperations.unarchive")(
           function* (clientId) {
             return yield* transaction.run(

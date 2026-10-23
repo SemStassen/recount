@@ -3,8 +3,8 @@ import { Context, Effect, Layer } from "effect";
 
 import type { WorkspaceNotFoundError } from "./workspace-errors.ts";
 import { WorkspaceRepository } from "./workspace-repository.ts";
-import { updateWorkspace } from "./workspace.ts";
-import type { Workspace, WorkspacePatch } from "./workspace.ts";
+import { Workspace } from "./workspace.ts";
+import type { WorkspacePatch } from "./workspace.ts";
 
 interface WorkspaceOperationsShape {
   readonly update: (
@@ -29,7 +29,7 @@ export class WorkspaceOperations extends Context.Service<
               const workspace = yield* workspaceRepository.getByWorkspaceId;
 
               return yield* workspaceRepository.update(
-                updateWorkspace(workspace, patch)
+                Workspace.make({ ...workspace, ...patch })
               );
             })
           );

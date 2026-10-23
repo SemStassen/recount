@@ -35,7 +35,3 @@ export const ProjectPatch = Schema.Struct({
 });
 
 export type ProjectPatch = typeof ProjectPatch.Type;
-
-export function updateProject(project: Project, patch: ProjectPatch): Project {
-  return Project.make({ ...project, ...patch });
-}

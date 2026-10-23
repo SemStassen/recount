@@ -1,10 +1,6 @@
 export { User } from "./user.ts";
 
-export {
-  UserPreferences,
-  UserPreferencesPatch,
-  updateUserPreferences,
-} from "./user-preferences.ts";
+export { UserPreferences, UserPreferencesPatch } from "./user-preferences.ts";
 
 export { UpdateUserPreferencesCommand } from "./commands.ts";
 
