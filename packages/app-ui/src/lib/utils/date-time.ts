@@ -1,7 +1,7 @@
 import type { Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
-/** Position of each weekday as Effect DateTime counts them, from Sunday at 0. */
+/** Position of each weekday as JavaScript `Date.getDay` counts them (Sunday is 0), which Effect DateTime follows. */
 export const weekdayIndex = {
   sunday: 0,
   monday: 1,
