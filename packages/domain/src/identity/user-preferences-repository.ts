@@ -5,7 +5,7 @@ import type { UserPreferences } from "./user-preferences.ts";
 
 interface UserPreferencesRepositoryShape {
   readonly find: Effect.Effect<Option.Option<UserPreferences>>;
-  readonly save: (
+  readonly upsert: (
     preferences: UserPreferences
   ) => Effect.Effect<UserPreferences>;
 }

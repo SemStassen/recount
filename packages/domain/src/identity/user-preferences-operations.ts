@@ -32,7 +32,7 @@ export class UserPreferencesOperations extends Context.Service<
                   () => UserPreferences.make({})
                 );
 
-                return yield* userPreferencesRepository.save(
+                return yield* userPreferencesRepository.upsert(
                   updateUserPreferences(preferences, patch)
                 );
               })
