@@ -16,7 +16,7 @@ import {
   getUserPreferencesQuery,
   updateUserPreferencesMutation,
 } from "#atoms/user-preferences.ts";
-import { useQuerySuspense } from "#hooks/workspace-atoms.ts";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { weekdayIndex } from "#lib/utils/date-time.ts";
 
