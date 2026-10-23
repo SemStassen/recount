@@ -1,5 +1,5 @@
 import type { BetterFetchResponse } from "better-auth/react";
-import { Effect, Context, Layer, Predicate, Schema } from "effect";
+import { Effect, Context, Schema, Layer } from "effect";
 
 import { authClient } from "./auth-client.ts";
 
@@ -16,7 +16,7 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
   {
     make: Effect.succeed({
       use: Effect.fn("BetterAuthClient.use")(
-        <A extends BetterFetchResponse<unknown>>(
+        <A extends BetterFetchResponse<unknown, { code?: string | undefined }>>(
           fn: (client: typeof authClient) => Promise<A>
         ): Effect.Effect<A, BetterAuthClientError> =>
           Effect.gen(function* () {
@@ -26,15 +26,9 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
             });
 
             if (response.error !== null) {
-              const { error } = response;
-
               return yield* new BetterAuthClientError({
-                code:
-                  Predicate.hasProperty(error, "code") &&
-                  Predicate.isString(error.code)
-                    ? error.code
-                    : undefined,
-                cause: error,
+                code: response.error.code,
+                cause: response.error,
               });
             }
 
