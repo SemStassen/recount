@@ -10,12 +10,13 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
+import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { useQuerySuspense } from "#hooks/workspace-atoms.ts";
 import { formatTimeWithMinutesParts } from "#lib/utils/date-time-format.ts";
 import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
-import { useWeekStartsOn } from "./use-week-starts-on.ts";
 
 interface CalendarNowIndicatorProps {
   readonly day: DateTime.Zoned;
@@ -30,7 +31,7 @@ export function CalendarNowIndicator({
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
   const scale = useAtomValue(calendarScaleAtom(day));
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const weekStartsOn = useWeekStartsOn();
+  const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
 

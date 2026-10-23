@@ -2,6 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import * as stylex from "@stylexjs/stylex";
 
+import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { useQuerySuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
@@ -18,7 +20,6 @@ import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
 import { useCalendarInteraction } from "./interaction/use-calendar-interaction.ts";
 import type { CalendarEditor } from "./interaction/use-calendar-interaction.ts";
 import { getCalendarLanes } from "./layout/calendar-lanes.ts";
-import { useWeekStartsOn } from "./use-week-starts-on.ts";
 
 interface CalendarTimelineProps {
   readonly editor: CalendarEditor;
@@ -32,7 +33,7 @@ export function CalendarTimeline({
 }: CalendarTimelineProps) {
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
 
-  const weekStartsOn = useWeekStartsOn();
+  const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   const interaction = useCalendarInteraction({
     timeEntries,
