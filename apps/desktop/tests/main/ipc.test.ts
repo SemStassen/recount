@@ -115,7 +115,7 @@ describe("IPC security", () => {
     })
   );
 
-  for (const [action, endDocument] of [
+  it.effect.each([
     [
       "reloading",
       (dashboard) => {
@@ -136,41 +136,39 @@ describe("IPC security", () => {
     ],
   ] satisfies ReadonlyArray<
     readonly [string, (dashboard: FakeBrowserWindow) => void]
-  >) {
-    it.effect(
-      `${action} the dashboard ends its requests but keeps an accepted capture change`,
-      () =>
-        Effect.gen(function* () {
-          const saving = yield* Deferred.make<boolean>();
-          const release = yield* Deferred.make<boolean>();
+  >)(
+    "%s the dashboard ends its requests but keeps an accepted capture change",
+    ([, endDocument]) =>
+      Effect.gen(function* () {
+        const saving = yield* Deferred.make<boolean>();
+        const release = yield* Deferred.make<boolean>();
 
-          const ipc = yield* startIpc({
-            savePreferences: () =>
-              Deferred.succeed(saving, true).pipe(
-                Effect.andThen(Deferred.await(release))
-              ),
-          });
+        const ipc = yield* startIpc({
+          savePreferences: () =>
+            Deferred.succeed(saving, true).pipe(
+              Effect.andThen(Deferred.await(release))
+            ),
+        });
 
-          const generating = yield* ipc
-            .invoke("workSuggestions:generate", generationRequest)
-            .pipe(Effect.forkChild({ startImmediately: true }));
+        const generating = yield* ipc
+          .invoke("workSuggestions:generate", generationRequest)
+          .pipe(Effect.forkChild({ startImmediately: true }));
 
-          const enabling = yield* ipc
-            .invoke("recordedActivity:setCaptureEnabled", { enabled: true })
-            .pipe(Effect.forkChild({ startImmediately: true }));
+        const enabling = yield* ipc
+          .invoke("recordedActivity:setCaptureEnabled", { enabled: true })
+          .pipe(Effect.forkChild({ startImmediately: true }));
 
-          yield* ipc.generating;
-          yield* Deferred.await(saving);
+        yield* ipc.generating;
+        yield* Deferred.await(saving);
 
-          endDocument(ipc.dashboard);
+        endDocument(ipc.dashboard);
 
-          assert.isTrue(Result.isFailure(yield* Fiber.join(generating)));
-          expect(ipc.isGenerationCleanedUp()).toBe(true);
+        assert.isTrue(Result.isFailure(yield* Fiber.join(generating)));
+        expect(ipc.isGenerationCleanedUp()).toBe(true);
 
-          yield* Deferred.succeed(release, true);
-          assert.isTrue(Result.isSuccess(yield* Fiber.join(enabling)));
-          yield* ipc.harness.awaitStatus({ capture: { phase: "ready" } });
-        })
-    );
-  }
+        yield* Deferred.succeed(release, true);
+        assert.isTrue(Result.isSuccess(yield* Fiber.join(enabling)));
+        yield* ipc.harness.awaitStatus({ capture: { phase: "ready" } });
+      })
+  );
 });

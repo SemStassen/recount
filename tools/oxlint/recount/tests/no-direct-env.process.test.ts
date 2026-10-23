@@ -4,8 +4,8 @@ import { reportsPerCase } from "./lint-fixture.ts";
 
 describe("no-direct-env", () => {
   test("requires Effect Config for direct, computed, optional, and destructured env access", () => {
-    expect(
-      reportsPerCase("no-direct-env", [
+    const reports = reportsPerCase("no-direct-env", {
+      allowed: [
         `import { Config } from "effect"; const key = Config.String("API_KEY");`,
         `import { ConfigProvider } from "effect"; const provider = ConfigProvider.fromEnv();`,
         `const mode = import.meta.url;`,
@@ -15,10 +15,8 @@ describe("no-direct-env", () => {
         `function localGlobal(globalThis: { process: { env: string } }) {
           return globalThis.process.env;
         }`,
-      ])
-    ).toStrictEqual([0, 0, 0, 0, 0, 0, 0]);
-    expect(
-      reportsPerCase("no-direct-env", [
+      ],
+      rejected: [
         `import nodeProcess from "node:process"; const h = nodeProcess.env;`,
         `import * as processModule from "process"; const i = processModule.env;`,
         `import { env as environment } from "node:process";`,
@@ -33,7 +31,12 @@ describe("no-direct-env", () => {
         `const { ["env"]: viteEnv } = import.meta;`,
         `({ env: assignedEnv } = process);`,
         `const { API_KEY } = process.env;`,
-      ])
-    ).toStrictEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
-  }, 20_000);
+      ],
+    });
+
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(reports.rejected).toStrictEqual([
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    ]);
+  });
 });

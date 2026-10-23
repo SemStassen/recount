@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import {
@@ -35,34 +35,34 @@ const searchPage = (
   pagination: { offset, limit: evidenceLimits.pageSize, total },
 });
 
-it.effect("a read spanning several pages keeps every page", () =>
-  Effect.gen(function* () {
-    const total = evidenceLimits.pageSize + 1;
+describe("recorded activity evidence", () => {
+  it.effect("a read spanning several pages keeps every page", () =>
+    Effect.gen(function* () {
+      const total = evidenceLimits.pageSize + 1;
 
-    const evidence = yield* readRecordedActivityEvidence(query, (offset) =>
-      Effect.succeed(searchPage(offset, total))
-    );
+      const evidence = yield* readRecordedActivityEvidence(query, (offset) =>
+        Effect.succeed(searchPage(offset, total))
+      );
 
-    expect(evidence.observations).toHaveLength(total);
-  })
-);
+      expect(evidence.observations).toHaveLength(total);
+    })
+  );
 
-for (const [condition, reason, page] of [
-  [
-    "rows arrive between pages",
-    "evidenceChanged",
-    (offset: number) =>
-      searchPage(offset, offset + evidenceLimits.pageSize + 1),
-  ],
-  [
-    "a timestamp is malformed",
-    "invalidResult",
-    (offset: number) => searchPage(offset, 1, () => "bad"),
-  ],
-] as const) {
-  it.effect(
-    `a read fails rather than returning partial evidence when ${condition}`,
-    () =>
+  it.effect.each([
+    [
+      "rows arrive between pages",
+      "evidenceChanged",
+      (offset: number) =>
+        searchPage(offset, offset + evidenceLimits.pageSize + 1),
+    ],
+    [
+      "a timestamp is malformed",
+      "invalidResult",
+      (offset: number) => searchPage(offset, 1, () => "bad"),
+    ],
+  ] as const)(
+    "a read fails rather than returning partial evidence when %s",
+    ([, reason, page]) =>
       Effect.gen(function* () {
         const error = yield* readRecordedActivityEvidence(query, (offset) =>
           Effect.succeed(page(offset))
@@ -71,4 +71,4 @@ for (const [condition, reason, page] of [
         expect(error).toMatchObject({ reason });
       })
   );
-}
+});

@@ -4,10 +4,10 @@ import { reportsPerCase } from "./lint-fixture.ts";
 
 describe("boolean-naming", () => {
   test("requires boolean bindings to read as predicates", () => {
-    expect(
-      reportsPerCase(
-        "boolean-naming",
-        [
+    const reports = reportsPerCase(
+      "boolean-naming",
+      {
+        allowed: [
           `const isActive = true;`,
           `let hasEntries: boolean;`,
           `const canEdit = !readOnly;`,
@@ -38,13 +38,7 @@ describe("boolean-naming", () => {
           `// oxlint-disable-next-line recount/boolean-naming
           const external = true;`,
         ],
-        "case.tsx"
-      )
-    ).toStrictEqual(Array.from({ length: 26 }, () => 0));
-    expect(
-      reportsPerCase(
-        "boolean-naming",
-        [
+        rejected: [
           `const active = true;`,
           `let enabled: boolean;`,
           `const editable = !readOnly;`,
@@ -65,8 +59,11 @@ describe("boolean-naming", () => {
           `const { [key]: checked = false } = props;`,
           `const [visible = false] = values;`,
         ],
-        "case.tsx"
-      )
-    ).toStrictEqual(Array.from({ length: 19 }, () => 1));
-  }, 20_000);
+      },
+      "case.tsx"
+    );
+
+    expect(reports.allowed).toStrictEqual(Array.from({ length: 26 }, () => 0));
+    expect(reports.rejected).toStrictEqual(Array.from({ length: 19 }, () => 1));
+  });
 });

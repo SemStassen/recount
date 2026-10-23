@@ -4,19 +4,20 @@ import { reportsPerCase } from "./lint-fixture.ts";
 
 describe("no-instanceof-passthrough-remap", () => {
   test("rejects mapError callbacks that hand an error back after an instanceof check", () => {
-    expect(
-      reportsPerCase("no-instanceof-passthrough-remap", [
+    const reports = reportsPerCase("no-instanceof-passthrough-remap", {
+      allowed: [
         `Effect.mapError((cause) => new ScreenpipeError({ cause }));`,
         `Effect.mapError((cause) => (cause instanceof Error ? cause.message : String(cause)));`,
         `Effect.catchTag(["HttpClientError", "SchemaError"], (cause) => Effect.fail(new ScreenpipeError({ cause })));`,
         `Effect.catch((cause) => (cause instanceof AppError ? Effect.fail(cause) : Effect.die(cause)));`,
-      ])
-    ).toStrictEqual([0, 0, 0, 0]);
-    expect(
-      reportsPerCase("no-instanceof-passthrough-remap", [
+      ],
+      rejected: [
         `Effect.mapError((cause) => cause instanceof ScreenpipeError ? cause : new ScreenpipeError({ cause }));`,
         `Effect.mapError((error) => (error instanceof AppError ? (error) : new AppError({ reason: "failed" })));`,
-      ])
-    ).toStrictEqual([1, 1]);
-  }, 20_000);
+      ],
+    });
+
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0]);
+    expect(reports.rejected).toStrictEqual([1, 1]);
+  });
 });
