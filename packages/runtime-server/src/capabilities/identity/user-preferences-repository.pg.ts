@@ -45,7 +45,7 @@ export const UserPreferencesRepositoryPgLayer = Layer.effect(
         Effect.orDie,
         Effect.withSpan("UserPreferencesRepository.find")
       ),
-      save: Effect.fn("UserPreferencesRepository.save")(
+      upsert: Effect.fn("UserPreferencesRepository.upsert")(
         function* (preferences) {
           return yield* upsertPreferences(preferences).pipe(Effect.orDie);
         }
