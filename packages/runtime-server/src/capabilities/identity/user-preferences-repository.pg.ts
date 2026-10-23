@@ -25,7 +25,7 @@ export const UserPreferencesRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const savePreferences = SqlSchema.findOne({
+    const upsertPreferences = SqlSchema.findOne({
       Request: UserPreferences,
       Result: UserPreferences,
       execute: (preferences) =>
@@ -47,7 +47,7 @@ export const UserPreferencesRepositoryPgLayer = Layer.effect(
       ),
       save: Effect.fn("UserPreferencesRepository.save")(
         function* (preferences) {
-          return yield* savePreferences(preferences).pipe(Effect.orDie);
+          return yield* upsertPreferences(preferences).pipe(Effect.orDie);
         }
       ),
     });
