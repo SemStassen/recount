@@ -1,9 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 
+// Named literally, so plain CSS can paint the page before the app mounts.
+export const $documentColor = stylex.defineVars({
+  "--document-background": "light-dark(oklch(1 0 0), oklch(0.145 0 0))",
+  "--document-foreground": "light-dark(oklch(0.145 0 0), oklch(0.985 0 0))",
+});
+
 // Every color resolves through the color-scheme in effect, so dark mode needs no theme class.
 export const $color = stylex.defineVars({
-  background: "light-dark(oklch(1 0 0), oklch(0.145 0 0))",
-  foreground: "light-dark(oklch(0.145 0 0), oklch(0.985 0 0))",
+  background: $documentColor["--document-background"],
+  foreground: $documentColor["--document-foreground"],
   card: "light-dark(oklch(1 0 0), oklch(0.18 0 0))",
   cardForeground: "light-dark(oklch(0.145 0 0), oklch(0.985 0 0))",
   popover: "light-dark(oklch(1 0 0), oklch(0.18 0 0))",

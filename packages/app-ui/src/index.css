@@ -153,13 +153,10 @@
     --font-sans: "Geist Variable";
     --font-monospace: "Geist Mono Variable";
 
-    /*
-     * Painted before the app mounts and inherited by portalled UI. The values repeat
-     * $color.background and $color.foreground, because StyleX hashes their names.
-     */
+    /* Painted before the app mounts and inherited by portalled UI. */
     color-scheme: light dark;
-    background-color: light-dark(oklch(1 0 0), oklch(0.145 0 0));
-    color: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+    background-color: var(--document-background);
+    color: var(--document-foreground);
   }
 
   body {
