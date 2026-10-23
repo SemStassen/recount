@@ -5,9 +5,8 @@
  */
 // oxlint-disable unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 import { EventEmitter } from "node:events";
-import { pathToFileURL } from "node:url";
 
-import { Deferred, Effect } from "effect";
+import { Deferred, Effect, Path } from "effect";
 import type { Schema } from "effect";
 
 import type { DesktopBridge } from "../../src/ipc/contracts.ts";
@@ -291,8 +290,14 @@ export class FakeBrowserWindow extends EventEmitter {
     await Promise.resolve();
   }
 
-  async loadFile(path: string) {
-    await this.loadURL(pathToFileURL(path).href);
+  async loadFile(file: string) {
+    const url = await Path.Path.pipe(
+      Effect.flatMap((path) => path.toFileUrl(file)),
+      Effect.provide(Path.layer),
+      Effect.runPromise
+    );
+
+    await this.loadURL(url.href);
   }
 
   isDestroyed() {
