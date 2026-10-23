@@ -21,8 +21,10 @@ import { useState } from "react";
 import { useAppForm } from "#components/app-form.tsx";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { useResumeNavigation } from "#lib/return-navigation.ts";
-import { BetterAuthClientError } from "#runtime/better-auth-client-error.ts";
-import { BetterAuthClient } from "#runtime/better-auth-client.ts";
+import {
+  BetterAuthClientError,
+  BetterAuthClient,
+} from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 const authRoute = getRouteApi("/_auth");
