@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import type { Cause } from "effect";
 import {
   ConfigProvider,
@@ -33,7 +33,7 @@ const encoder = new TextEncoder();
 
 const decoder = new TextDecoder();
 
-const makeClassifier = Effect.fn("desktop/makeClassifier")(function* (
+const makeClassifier = Effect.fnUntraced(function* (
   mode: "malformed" | "oversized" | "stalled"
 ) {
   const output = yield* Queue.unbounded<Uint8Array, Cause.Done>();
@@ -62,8 +62,6 @@ const makeClassifier = Effect.fn("desktop/makeClassifier")(function* (
 
   const spawner = ChildProcessSpawner.make((command) =>
     Effect.gen(function* () {
-      assert.ok(ChildProcess.isStandardCommand(command));
-
       if (!ChildProcess.isStandardCommand(command)) {
         return yield* Effect.die(new Error("Expected a standard command"));
       }
@@ -118,22 +116,21 @@ const makeClassifier = Effect.fn("desktop/makeClassifier")(function* (
 });
 
 describe("native classifier Effect adapter", () => {
-  it.effect(
-    "returns typed protocol errors and terminates malformed or oversized output",
-    () =>
+  it.effect.each([
+    ["malformed", "invalidResult"],
+    ["oversized", "failed"],
+  ] as const)(
+    "%s output fails with %s and terminates the classifier",
+    ([mode, reason]) =>
       Effect.gen(function* () {
-        for (const mode of ["malformed", "oversized"] as const) {
-          const host = yield* makeClassifier(mode);
+        const host = yield* makeClassifier(mode);
 
-          const error = yield* host.classifier
-            .classify(candidate, request)
-            .pipe(Effect.flip);
+        const error = yield* host.classifier
+          .classify(candidate, request)
+          .pipe(Effect.flip);
 
-          expect(error.reason).toBe(
-            mode === "malformed" ? "invalidResult" : "failed"
-          );
-          expect(host.stopped()).toBe(true);
-        }
+        expect(error.reason).toBe(reason);
+        expect(host.stopped()).toBe(true);
       })
   );
 

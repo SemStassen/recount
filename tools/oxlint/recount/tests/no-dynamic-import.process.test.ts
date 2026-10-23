@@ -4,17 +4,18 @@ import { reportsPerCase } from "./lint-fixture.ts";
 
 describe("no-dynamic-import", () => {
   test("rejects import() expressions", () => {
-    expect(
-      reportsPerCase("no-dynamic-import", [
+    const reports = reportsPerCase("no-dynamic-import", {
+      allowed: [
         `import { something } from "./module";`,
         `type Module = typeof import("./module");`,
-      ])
-    ).toStrictEqual([0, 0]);
-    expect(
-      reportsPerCase("no-dynamic-import", [
+      ],
+      rejected: [
         `const module = await import("./module");`,
         `await import(/* @vite-ignore */ entry.href);`,
-      ])
-    ).toStrictEqual([1, 1]);
-  }, 20_000);
+      ],
+    });
+
+    expect(reports.allowed).toStrictEqual([0, 0]);
+    expect(reports.rejected).toStrictEqual([1, 1]);
+  });
 });

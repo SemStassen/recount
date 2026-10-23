@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { ActivityId, ProjectId } from "@recount/kernel";
 import { Effect } from "effect";
 
@@ -201,55 +201,48 @@ const mergeRules: ReadonlyArray<{
   },
 ];
 
-for (const {
-  rule,
-  observations,
-  classify,
-  end,
-  suggestions,
-  excludedEvidence = [],
-} of mergeRules) {
-  it.effect(rule, () =>
-    Effect.gen(function* () {
-      const result = yield* generate(
-        observations,
-        classify ?? assign(recount, development),
-        end
-      );
+describe("work suggestion generation", () => {
+  it.effect.each(mergeRules)(
+    "$rule",
+    ({ observations, classify, end, suggestions, excludedEvidence = [] }) =>
+      Effect.gen(function* () {
+        const result = yield* generate(
+          observations,
+          classify ?? assign(recount, development),
+          end
+        );
 
-      expect(
-        result.suggestions.map((suggestion) => [
-          (suggestion.start - start) / minute,
-          (suggestion.end - start) / minute,
-        ])
-      ).toStrictEqual(suggestions);
-      expect(
-        result.suggestions.flatMap((suggestion) =>
-          suggestion.evidence.filter((evidence) =>
-            excludedEvidence.includes(evidence.id)
+        expect(
+          result.suggestions.map((suggestion) => [
+            (suggestion.start - start) / minute,
+            (suggestion.end - start) / minute,
+          ])
+        ).toStrictEqual(suggestions);
+        expect(
+          result.suggestions.flatMap((suggestion) =>
+            suggestion.evidence.filter((evidence) =>
+              excludedEvidence.includes(evidence.id)
+            )
           )
-        )
-      ).toStrictEqual([]);
-    })
+        ).toStrictEqual([]);
+      })
   );
-}
 
-for (const [naming, output] of [
-  [
-    "a foreign project",
-    { candidateId: "0", projectId: "foreign", activityId: null },
-  ],
-  [
-    "a foreign activity",
-    { candidateId: "0", projectId: null, activityId: "foreign" },
-  ],
-  [
-    "another candidate",
-    { candidateId: "missing", projectId: null, activityId: null },
-  ],
-  ["missing fields", { candidateId: "0" }],
-] as const) {
-  it.effect(`a classification naming ${naming} is rejected`, () =>
+  it.effect.each([
+    [
+      "a foreign project",
+      { candidateId: "0", projectId: "foreign", activityId: null },
+    ],
+    [
+      "a foreign activity",
+      { candidateId: "0", projectId: null, activityId: "foreign" },
+    ],
+    [
+      "another candidate",
+      { candidateId: "missing", projectId: null, activityId: null },
+    ],
+    ["missing fields", { candidateId: "0" }],
+  ] as const)("a classification naming %s is rejected", ([, output]) =>
     Effect.gen(function* () {
       const error = yield* generate(minutes(0, 2), () =>
         Effect.succeed(output)
@@ -258,4 +251,4 @@ for (const [naming, output] of [
       expect(error.reason).toBe("invalidResult");
     })
   );
-}
+});

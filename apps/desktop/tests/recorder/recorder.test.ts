@@ -57,7 +57,7 @@ describe("consent and privacy", () => {
       })
   );
 
-  for (const [action, stopCapture, historyAvailability] of [
+  it.effect.each([
     [
       "Disable",
       (harness) => harness.recorder.setCaptureEnabled(false),
@@ -86,71 +86,67 @@ describe("consent and privacy", () => {
       (harness: RecorderHarness) => Effect.Effect<void, unknown>,
       RecordedActivityStatus["historyAvailability"],
     ]
-  >) {
-    it.effect(`${action} stops capture`, () =>
+  >)("%s stops capture", ([action, stopCapture, historyAvailability]) =>
+    Effect.gen(function* () {
+      const harness = yield* makeRecorderHarness({
+        captureEnabled: true,
+        savePreferences: () =>
+          action === "Disable that cannot be saved"
+            ? Effect.fail(new RecorderPreferenceStoreError({ cause: "full" }))
+            : Effect.void,
+      });
+
+      yield* harness.awaitStatus({ capture: { phase: "ready" } });
+      yield* stopCapture(harness);
+
+      expect(yield* harness.log).toContain("capture stopped");
+      expect(yield* harness.recorder.getCaptureStatus).toMatchObject({
+        capture: { phase: "stopped" },
+        historyAvailability,
+      });
+    })
+  );
+
+  it.effect.each(["Disable", "quit"] as const)(
+    "a pending Enable overtaken by %s does not turn capture back on",
+    (overtakenBy) =>
       Effect.gen(function* () {
+        const saving = yield* Deferred.make<boolean>();
+        const release = yield* Deferred.make<boolean>();
+
         const harness = yield* makeRecorderHarness({
-          captureEnabled: true,
-          savePreferences: () =>
-            action === "Disable that cannot be saved"
-              ? Effect.fail(new RecorderPreferenceStoreError({ cause: "full" }))
+          savePreferences: ({ captureEnabled }) =>
+            captureEnabled
+              ? Deferred.succeed(saving, true).pipe(
+                  Effect.andThen(Deferred.await(release))
+                )
               : Effect.void,
         });
 
-        yield* harness.awaitStatus({ capture: { phase: "ready" } });
-        yield* stopCapture(harness);
+        yield* harness.awaitStatus({ historyAvailability: "available" });
 
-        expect(yield* harness.log).toContain("capture stopped");
-        expect(yield* harness.recorder.getCaptureStatus).toMatchObject({
-          capture: { phase: "stopped" },
-          historyAvailability,
-        });
+        const enabling = yield* harness.recorder
+          .setCaptureEnabled(true)
+          .pipe(Effect.forkChild);
+
+        yield* Deferred.await(saving);
+
+        const overtaking = yield* (
+          overtakenBy === "Disable"
+            ? harness.recorder.setCaptureEnabled(false)
+            : harness.shutdown
+        ).pipe(Effect.forkChild({ startImmediately: true }));
+
+        yield* Deferred.succeed(release, true);
+        yield* Fiber.await(enabling);
+        yield* Fiber.await(overtaking);
+
+        expect(yield* harness.log).not.toContain("capture started (request)");
+        expect((yield* harness.recorder.getCaptureStatus).capture.phase).toBe(
+          "stopped"
+        );
       })
-    );
-  }
-
-  for (const overtakenBy of ["Disable", "quit"] as const) {
-    it.effect(
-      `a pending Enable overtaken by ${overtakenBy} does not turn capture back on`,
-      () =>
-        Effect.gen(function* () {
-          const saving = yield* Deferred.make<boolean>();
-          const release = yield* Deferred.make<boolean>();
-
-          const harness = yield* makeRecorderHarness({
-            savePreferences: ({ captureEnabled }) =>
-              captureEnabled
-                ? Deferred.succeed(saving, true).pipe(
-                    Effect.andThen(Deferred.await(release))
-                  )
-                : Effect.void,
-          });
-
-          yield* harness.awaitStatus({ historyAvailability: "available" });
-
-          const enabling = yield* harness.recorder
-            .setCaptureEnabled(true)
-            .pipe(Effect.forkChild);
-
-          yield* Deferred.await(saving);
-
-          const overtaking = yield* (
-            overtakenBy === "Disable"
-              ? harness.recorder.setCaptureEnabled(false)
-              : harness.shutdown
-          ).pipe(Effect.forkChild({ startImmediately: true }));
-
-          yield* Deferred.succeed(release, true);
-          yield* Fiber.await(enabling);
-          yield* Fiber.await(overtaking);
-
-          expect(yield* harness.log).not.toContain("capture started (request)");
-          expect((yield* harness.recorder.getCaptureStatus).capture.phase).toBe(
-            "stopped"
-          );
-        })
-    );
-  }
+  );
 
   it.effect("a denied permission is not retried automatically", () =>
     Effect.gen(function* () {
@@ -185,34 +181,32 @@ describe("consent and privacy", () => {
 });
 
 describe("recovery", () => {
-  for (const failing of ["engine", "capture"] as const) {
-    it.effect(
-      `${failing} failures are retried within the recovery budget`,
-      () =>
-        Effect.gen(function* () {
-          const harness = yield* makeRecorderHarness({
-            captureEnabled: true,
-            recoveryAttempts: 2,
-            openEngine: () =>
-              failing === "engine" ? Effect.fail(unavailable) : Effect.void,
-            acquireCapture: () =>
-              failing === "capture" ? Effect.fail(unavailable) : Effect.void,
-          });
+  it.effect.each(["engine", "capture"] as const)(
+    "%s failures are retried within the recovery budget",
+    (failing) =>
+      Effect.gen(function* () {
+        const harness = yield* makeRecorderHarness({
+          captureEnabled: true,
+          recoveryAttempts: 2,
+          openEngine: () =>
+            failing === "engine" ? Effect.fail(unavailable) : Effect.void,
+          acquireCapture: () =>
+            failing === "capture" ? Effect.fail(unavailable) : Effect.void,
+        });
 
-          yield* TestClock.adjust("1 hour");
+        yield* TestClock.adjust("1 hour");
 
-          const failedAttempts = (yield* harness.log).filter((event) =>
-            event.includes("failed to")
-          );
+        const failedAttempts = (yield* harness.log).filter((event) =>
+          event.includes("failed to")
+        );
 
-          expect(failedAttempts).toHaveLength(3);
-          expect(yield* harness.recorder.getCaptureStatus).toMatchObject({
-            captureEnabled: true,
-            capture: { phase: "failed", reason: "unavailable" },
-          });
-        })
-    );
-  }
+        expect(failedAttempts).toHaveLength(3);
+        expect(yield* harness.recorder.getCaptureStatus).toMatchObject({
+          captureEnabled: true,
+          capture: { phase: "failed", reason: "unavailable" },
+        });
+      })
+  );
 
   it.effect(
     "a manual retry starts capture after the automatic budget is spent",
@@ -307,53 +301,51 @@ describe("recovery", () => {
       })
   );
 
-  for (const failing of ["capture", "engine"] as const) {
-    it.effect(
-      `a ${failing} cleanup defect surfaces instead of being retried away`,
-      () =>
-        Effect.gen(function* () {
-          const defect = new Error(`${failing} cleanup defect`);
-          const dieOnCleanup = Effect.addFinalizer(() => Effect.die(defect));
+  it.effect.each(["capture", "engine"] as const)(
+    "a %s cleanup defect surfaces instead of being retried away",
+    (failing) =>
+      Effect.gen(function* () {
+        const defect = new Error(`${failing} cleanup defect`);
+        const dieOnCleanup = Effect.addFinalizer(() => Effect.die(defect));
 
-          const harness = yield* makeRecorderHarness({
-            captureEnabled: failing === "capture",
-            recoveryAttempts: 3,
-            // A typed failure must not hide the defect of the same cleanup.
-            openEngine: () =>
-              failing === "engine"
-                ? dieOnCleanup.pipe(Effect.andThen(Effect.fail(unavailable)))
-                : Effect.void,
-            acquireCapture: () =>
-              failing === "capture" ? dieOnCleanup : Effect.void,
-          });
+        const harness = yield* makeRecorderHarness({
+          captureEnabled: failing === "capture",
+          recoveryAttempts: 3,
+          // A typed failure must not hide the defect of the same cleanup.
+          openEngine: () =>
+            failing === "engine"
+              ? dieOnCleanup.pipe(Effect.andThen(Effect.fail(unavailable)))
+              : Effect.void,
+          acquireCapture: () =>
+            failing === "capture" ? dieOnCleanup : Effect.void,
+        });
 
-          if (failing === "capture") {
-            yield* harness.awaitStatus({ capture: { phase: "ready" } });
+        if (failing === "capture") {
+          yield* harness.awaitStatus({ capture: { phase: "ready" } });
 
-            const disabled = yield* harness.recorder
-              .setCaptureEnabled(false)
-              .pipe(Effect.exit);
-
-            expect(
-              Exit.isFailure(disabled) && Cause.pretty(disabled.cause)
-            ).toContain(defect.message);
-          }
-
-          const run = yield* Fiber.await(harness.run);
-          const shutdown = yield* harness.shutdown.pipe(Effect.exit);
-
-          for (const exit of [run, shutdown]) {
-            expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
-              defect.message
-            );
-          }
+          const disabled = yield* harness.recorder
+            .setCaptureEnabled(false)
+            .pipe(Effect.exit);
 
           expect(
-            (yield* harness.log).filter((event) => event.includes("failed to"))
-          ).toHaveLength(failing === "engine" ? 1 : 0);
-        })
-    );
-  }
+            Exit.isFailure(disabled) && Cause.pretty(disabled.cause)
+          ).toContain(defect.message);
+        }
+
+        const run = yield* Fiber.await(harness.run);
+        const shutdown = yield* harness.shutdown.pipe(Effect.exit);
+
+        for (const exit of [run, shutdown]) {
+          expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
+            defect.message
+          );
+        }
+
+        expect(
+          (yield* harness.log).filter((event) => event.includes("failed to"))
+        ).toHaveLength(failing === "engine" ? 1 : 0);
+      })
+  );
 });
 
 describe("history", () => {

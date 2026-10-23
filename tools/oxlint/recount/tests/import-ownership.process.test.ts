@@ -8,16 +8,18 @@ describe("import ownership", () => {
     expect(
       reportsPerCase(
         "import-ownership",
-        [
-          `import { Database } from "@recount/db";`,
-          `export * from "../client/client.ts";`,
-          `const application = import("../../../../apps/api/src/worker.ts");`,
-          `type NativeBinding = import("electron").BrowserWindow;`,
-        ],
+        {
+          rejected: [
+            `import { Database } from "@recount/db";`,
+            `export * from "../client/client.ts";`,
+            `const application = import("../../../../apps/api/src/worker.ts");`,
+            `type NativeBinding = import("electron").BrowserWindow;`,
+          ],
+        },
         "packages/domain/src/project/project.ts"
-      )
+      ).rejected
     ).toStrictEqual([1, 1, 1, 1]);
-  }, 20_000);
+  });
 
   test.each([
     ["packages/domain/src/project/project.ts", "@recount/kernel"],

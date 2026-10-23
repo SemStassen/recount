@@ -6,16 +6,24 @@ import { fileURLToPath } from "node:url";
 
 const pluginPath = fileURLToPath(new URL("../index.ts", import.meta.url));
 
+interface Cases {
+  readonly allowed?: ReadonlyArray<string>;
+  readonly rejected?: ReadonlyArray<string>;
+}
+
 /**
  * Lints each source as its own file through the real Oxlint plugin, with only
  * `recount/<rule>` enabled, and returns how often the rule fired per source so
- * one case firing twice cannot hide another that never fires.
+ * one case firing twice cannot hide another that never fires. Both groups go
+ * through one lint run, since starting the linter is most of a test's time.
  */
 export function reportsPerCase(
   rule: string,
-  sources: ReadonlyArray<string>,
+  { allowed = [], rejected = [] }: Cases,
   filename = "case.ts"
 ) {
+  const sources = [...allowed, ...rejected];
+
   const directory = mkdtempSync(path.join(tmpdir(), `recount-${rule}-`));
 
   try {
@@ -57,7 +65,7 @@ export function reportsPerCase(
       }>;
     };
 
-    return sources.map(
+    const reports = sources.map(
       (_, index) =>
         diagnostics.filter(
           (diagnostic) =>
@@ -65,6 +73,11 @@ export function reportsPerCase(
             diagnostic.filename.startsWith(`case-${index}/`)
         ).length
     );
+
+    return {
+      allowed: reports.slice(0, allowed.length),
+      rejected: reports.slice(allowed.length),
+    };
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

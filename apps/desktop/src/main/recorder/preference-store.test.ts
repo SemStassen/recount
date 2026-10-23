@@ -39,55 +39,55 @@ describe("recorder preference persistence", () => {
         }).pipe(Effect.provide(RecorderPreferenceStore.layer(directory)));
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
-});
 
-it.effect(
-  "cleans partial writes and preserves typed failures when cleanup also fails",
-  () =>
-    Effect.gen(function* () {
-      const writeError = PlatformError.badArgument({
-        module: "FileSystem",
-        method: "writeFileString",
-      });
+  it.effect(
+    "cleans partial writes and preserves typed failures when cleanup also fails",
+    () =>
+      Effect.gen(function* () {
+        const writeError = PlatformError.badArgument({
+          module: "FileSystem",
+          method: "writeFileString",
+        });
 
-      const cleanupError = PlatformError.badArgument({
-        module: "FileSystem",
-        method: "remove",
-      });
+        const cleanupError = PlatformError.badArgument({
+          module: "FileSystem",
+          method: "remove",
+        });
 
-      const removed: Array<string> = [];
+        const removed: Array<string> = [];
 
-      const fs = FileSystem.makeNoop({
-        makeDirectory: () => Effect.void,
-        writeFileString: () => Effect.fail(writeError),
-        rename: () =>
-          Effect.die(new Error("A partial write must not be renamed")),
-        remove: (path) =>
-          Effect.sync(() => {
-            removed.push(path);
-          }).pipe(Effect.andThen(Effect.fail(cleanupError))),
-      });
+        const fs = FileSystem.makeNoop({
+          makeDirectory: () => Effect.void,
+          writeFileString: () => Effect.fail(writeError),
+          rename: () =>
+            Effect.die(new Error("A partial write must not be renamed")),
+          remove: (path) =>
+            Effect.sync(() => {
+              removed.push(path);
+            }).pipe(Effect.andThen(Effect.fail(cleanupError))),
+        });
 
-      const error = yield* Effect.gen(function* () {
-        const store = yield* RecorderPreferenceStore;
+        const error = yield* Effect.gen(function* () {
+          const store = yield* RecorderPreferenceStore;
 
-        return yield* store.save({ captureEnabled: false });
-      }).pipe(
-        Effect.flip,
-        Effect.provide(
-          RecorderPreferenceStore.layer("/test").pipe(
-            Layer.provide(
-              Layer.merge(
-                NodePath.layer,
-                Layer.succeed(FileSystem.FileSystem, fs)
+          return yield* store.save({ captureEnabled: false });
+        }).pipe(
+          Effect.flip,
+          Effect.provide(
+            RecorderPreferenceStore.layer("/test").pipe(
+              Layer.provide(
+                Layer.merge(
+                  NodePath.layer,
+                  Layer.succeed(FileSystem.FileSystem, fs)
+                )
               )
             )
           )
-        )
-      );
+        );
 
-      expect(error.cause).toBe(writeError);
-      expect(removed).toHaveLength(1);
-      expect(removed[0]).toContain(".recorder-preferences-");
-    })
-);
+        expect(error.cause).toBe(writeError);
+        expect(removed).toHaveLength(1);
+        expect(removed[0]).toContain(".recorder-preferences-");
+      })
+  );
+});
