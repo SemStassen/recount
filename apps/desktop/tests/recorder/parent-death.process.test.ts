@@ -55,23 +55,17 @@ it.live("Screenpipe exits when Recount crashes", () =>
     );
     yield* recount.kill({ killSignal: "SIGKILL" });
 
-    // Nothing signals another process's exit, so poll within a bound.
-    const isRunning = yield* Effect.sync(() => {
-      try {
-        process.kill(screenpipe ?? -1, 0);
-
-        return true;
-      } catch {
-        return false;
-      }
-    }).pipe(
+    // Nothing signals another process's exit, so poll the fake's log within a bound.
+    yield* fake.sawOwnerExit.pipe(
       Effect.repeat({
         schedule: Schedule.spaced("50 millis"),
-        until: (running) => !running,
+        until: (sawOwnerExit) => sawOwnerExit,
       }),
-      Effect.timeout("3 seconds")
+      Effect.timeoutOrElse({
+        duration: "3 seconds",
+        orElse: () =>
+          Effect.die(new Error("Screenpipe kept running after Recount died.")),
+      })
     );
-
-    expect(isRunning).toBe(false);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
 );

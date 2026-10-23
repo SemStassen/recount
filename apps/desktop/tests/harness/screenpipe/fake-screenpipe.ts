@@ -16,9 +16,10 @@ export const FakeScreenpipeMode = Schema.Literals([
 
 export type FakeScreenpipeMode = typeof FakeScreenpipeMode.Type;
 
-/** One line of the fake's log: a start, or a request that crossed the boundary. */
+/** One line of the fake's log: a start, a request that crossed the boundary, or its owner's exit. */
 export const FakeScreenpipeLogEntry = Schema.Union([
   Schema.Struct({ event: Schema.Literal("started"), pid: Schema.Finite }),
+  Schema.Struct({ event: Schema.Literal("owner exited") }),
   Schema.Struct({
     event: Schema.Literal("request"),
     method: Schema.String,
@@ -147,6 +148,12 @@ export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
         entries.flatMap((entry) =>
           entry.event === "started" ? [entry.pid] : []
         )
+      )
+    ),
+    /** Whether a fake saw the PID Recount passed exit, and is exiting itself. */
+    sawOwnerExit: log.pipe(
+      Effect.map((entries) =>
+        entries.some((entry) => entry.event === "owner exited")
       )
     ),
     /** Capture requests Recount sent, in order. */

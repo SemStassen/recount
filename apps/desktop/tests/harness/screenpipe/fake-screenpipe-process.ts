@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, Effect, FileSystem, Schema } from "effect";
+import { Config, Effect, FileSystem, Schedule, Schema } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { encodedRecordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
@@ -26,16 +26,6 @@ if (!Number.isInteger(watchedPid) || watchedPid <= 0) {
   throw new Error("Expected --auto-destruct-pid for the recorder owner.");
 }
 
-// Model Screenpipe's parent PID watcher. It also keeps a test runner that died
-// without running finalizers from leaving fakes behind.
-setInterval(() => {
-  try {
-    process.kill(watchedPid, 0);
-  } catch {
-    process.exit(1);
-  }
-}, 250).unref();
-
 const program = Effect.gen(function* () {
   const mode = yield* Config.schema(FakeScreenpipeMode, "FAKE_SCREENPIPE_MODE");
   const logPath = yield* Config.String("FAKE_SCREENPIPE_LOG");
@@ -47,6 +37,28 @@ const program = Effect.gen(function* () {
     fs.writeFileString(logPath, `${JSON.stringify(entry)}\n`, { flag: "a" });
 
   yield* log({ event: "started", pid: process.pid });
+
+  // Models Screenpipe's parent PID watcher. It also keeps a test runner that
+  // died without running finalizers from leaving fakes behind. An exited
+  // process still answers `kill(pid, 0)` until it is reaped, so the log entry,
+  // not the fake's PID, tells a test that the watcher fired.
+  yield* Effect.sync(() => {
+    try {
+      process.kill(watchedPid, 0);
+
+      return true;
+    } catch {
+      return false;
+    }
+  }).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced("250 millis"),
+      until: (isOwnerAlive) => !isOwnerAlive,
+    }),
+    Effect.andThen(log({ event: "owner exited" })),
+    Effect.andThen(Effect.sync(() => process.exit(1))),
+    Effect.forkChild
+  );
 
   // Screenpipe exits on SIGTERM, even with a request in flight; the stubborn
   // fake ignores it so only a forced kill ends it.
