@@ -1,31 +1,20 @@
-# Time Tracking calendar
+# Calendar
 
-Use this reference for calendar composition, selection/editor lifetimes, interval geometry, and Work Suggestions scope. [Time-zone guidance](../../../../../../docs/guides/time-zones.md) owns instant and wall-clock conversion rules. The Workspace home route renders [TimeTrackingPage](../time-tracking-page.tsx), which renders `<CalendarTimeline />` and places navigation independently.
+Calendar composition, draft and gesture lifetimes, interval geometry, and Work Suggestions scope. Instant and wall-clock rules: [time zones](../../../../../../docs/guides/time-zones.md). [TimeTrackingPage](../time-tracking-page.tsx) renders `<CalendarTimeline />` and the navigation.
+
+Compositions and cards sit at this folder's root, pure projection and geometry in `layout/`, the gesture pipeline and drag primitives in `interaction/`; suggestions live in `../work-suggestions/`.
 
 ## State and editor lifetime
 
-[calendarSelectionAtom](./calendar-state.ts) holds `focusedDay` and `view`. Day is the default; switching view retains the focused day and zone. Week view runs Monday–Sunday; navigation advances one calendar day or seven days. Visible days derive from the selection. `calendarScaleAtom(day)` shares each day's projection; the clock is not a scale dependency.
+[calendarSelectionAtom](./calendar-state.ts) holds `focusedDay` and `view`. Day is the default; switching view keeps the focused day and zone. Week view starts on the user's `weekStartsOn` preference; navigation moves one calendar day or seven. Visible days derive from the selection. `calendarScaleAtom(day)` shares each day's projection; the clock is not a scale dependency.
 
 Opening the editor captures a day independently of subsequent navigation: New time entry uses the focused day and [fills the gap after its last entry](../time-entry-editor/new-time-entry-interval.ts): on today it ends at the next 15-minute step after now, on other days it lasts an hour, and an empty day starts an hour before now or at 09:00; editing/review uses the interval's original start date in the calendar zone. Selecting a continuation on another date keeps that original day. Update/review forms are keyed by entry/suggestion ID, so selecting a different item resets the form while selecting the same item does not.
 
 ## Composition
 
-| Part | Responsibility |
-| --- | --- |
-| [CalendarTimeline](./calendar-timeline.tsx) | Complete timeline, selection/host reads, ordered lanes, headers, bodies, grid tracks |
-| [CalendarHeaderRow](./calendar-header-row.tsx) / [CalendarHeaderCell](./calendar-header-cell.tsx) | Sticky shared header row, column subgrid, day/control cells, time-axis spacer |
-| [CalendarTimeGrid](./calendar-time-grid.tsx) | One vertical scroller, shared time axis and column subgrid |
-| [CalendarLane](./calendar-lane.tsx) | One day's grid lines and clock-change overlay |
-| [CalendarDayHeader](./calendar-day-header.tsx) | Zoned date heading and today emphasis |
-| [CalendarTimeEntriesLane](./calendar-time-entries-lane.tsx) | Completed entries, gesture previews, endpoint handles, editor selection |
-| [CalendarNowIndicator](./calendar-now-indicator.tsx) | Current-time line or axis label for today |
-| [CalendarClockChangeOverlay](./calendar-clock-change-overlay.tsx) | Shading and labels for skipped/repeated clock ranges |
-| [CalendarNavigation](./calendar-navigation.tsx) | Previous, next, and today actions, placed outside the timeline |
-| [WorkSuggestionsControls](../work-suggestions/work-suggestions-controls.tsx) / [WorkSuggestionsLane](../work-suggestions/work-suggestions-lane.tsx) | Generation/cancellation and separate suggestion cards/review |
-
 [calendar-lanes.ts](./layout/calendar-lanes.ts) supplies one ordered lane description for header, body, and track construction. Week view has one recorded lane per day. Day view may add a suggestion lane for the same date on supported hosts. The time axis belongs to the grid, not a `CalendarLane`. Each content lane has a clock-change overlay and now indicator.
 
-The timeline owns grid tracks. Header/content rows inherit them through CSS subgrid, so headers share height even when controls wrap. Suggestions occupy at most 360px or half the content width, whichever is smaller; recorded entries fill the remainder and the full width on unsupported hosts. Calendar compositions and cards stay at this folder's root, pure projection and card geometry in `layout/`, and the gesture pipeline with its drag primitives in `interaction/`; suggestions stay in `../work-suggestions/`. Supporting components are implementation, not a page-level lane configuration API.
+The timeline owns grid tracks. Header/content rows inherit them through CSS subgrid, so headers share height even when controls wrap. Suggestions occupy at most 360px or half the content width, whichever is smaller; recorded entries fill the remainder and the full width on unsupported hosts.
 
 ## Pointer interactions
 
@@ -75,7 +64,3 @@ Name functions by operation/result, predicates with `is`/`has`, and numeric coor
 - [createCalendarEntrySurface](./layout/calendar-entry-surface.ts) joins pieces into a stepped outline while preserving skipped-hour/collision gaps. Labels use the largest piece. Rectangular cards use CSS; only non-rectangular surfaces require SVG and measurement for pixel-sized rounding/spacing.
 
 All pieces retain one entry identity, highlight together, and open the same editor. UTC endpoints own elapsed duration; visual height does not measure it. Query, privacy, and editor intent remain with the recorded/suggestion lane owners.
-
-## Verification
-
-[Pointer-drag tests](./interaction/drag/pointer-drag.test.ts) cover capture-loss recovery, quick and missed releases, unrelated pointers, cancellation, and cleanup. [Form-owned interaction tests](../../../../tests/calendar/interaction/interaction-state.test.tsx) exercise the actual editor and pointer hooks with TanStack's form store: explicit submission, continuous updates, pre-drag restoration, stable drafts, replacement, background-click closing, the in-flight write guard, and save failure. Their styled controls and transport are substituted; they do not establish browser usability. [Autoscroll tests](./interaction/drag/autoscroll.test.ts) cover bounded scrolling and explicit cleanup. [Interval proposal tests](../../../../tests/calendar/interaction/interval-proposal.test.ts) cover interval proposals and genuine endpoint handles. [Clock-change layout tests](../../../../tests/calendar/layout/clock-change-layout.test.ts) cover projection and its inverse, visual minimums, day clipping, transition offsets, and shared scale behavior. [Surface tests](./layout/calendar-entry-surface.test.ts) cover joined outlines. Run `vp run @recount/app-ui#test` for the existing suite.
