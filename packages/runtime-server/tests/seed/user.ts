@@ -9,14 +9,12 @@ import {
 } from "@recount/kernel";
 import { Effect } from "effect";
 
-/** Store a User with no memberships. */
+/** Store a User with a verified email and no memberships. */
 export const seedUser = Effect.fn("seedUser")(function* ({
-  emailVerified,
   fullName = "Test user",
 }: {
-  readonly emailVerified: boolean;
   readonly fullName?: string;
-}) {
+} = {}) {
   const database = yield* Database;
   const id = UserId.make(generateUUID());
 
@@ -24,7 +22,7 @@ export const seedUser = Effect.fn("seedUser")(function* ({
     id,
     fullName,
     email: EmailAddress.make(`${id}@example.test`),
-    emailVerified,
+    emailVerified: true,
   });
 
   yield* database.drizzle

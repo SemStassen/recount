@@ -71,10 +71,7 @@ const setup = Effect.fn("setup")(function* ({
       workspace: otherWorkspace,
       role: "owner",
     }),
-    invitedUser: yield* seedUser({
-      emailVerified: true,
-      fullName: "Invited Person",
-    }),
+    invitedUser: yield* seedUser({ fullName: "Invited Person" }),
   };
 });
 

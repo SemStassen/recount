@@ -46,16 +46,8 @@ describe(withUserExecution, () => {
     await Effect.runPromise(
       Effect.gen(function* () {
         const database = yield* Database;
-
-        const firstUser = yield* seedUser({
-          emailVerified: true,
-          fullName: "Alice First",
-        });
-
-        const secondUser = yield* seedUser({
-          emailVerified: true,
-          fullName: "Bob Second",
-        });
+        const firstUser = yield* seedUser({ fullName: "Alice First" });
+        const secondUser = yield* seedUser({ fullName: "Bob Second" });
 
         yield* database.drizzle
           .insert(sessionsTable)

@@ -48,7 +48,7 @@ describe(withWorkspaceExecution, () => {
   it("binds reused handlers to each request's actor and preserves extra dependencies", async () => {
     await Effect.runPromise(
       Effect.gen(function* () {
-        const sharedUser = yield* seedUser({ emailVerified: true });
+        const sharedUser = yield* seedUser();
 
         const { actor: firstWorkspaceActor } = yield* seedWorkspaceMember({
           workspace: yield* seedWorkspace({ name: "First" }),

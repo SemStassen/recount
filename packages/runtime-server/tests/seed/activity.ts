@@ -7,22 +7,22 @@ import { ActivityId, generateUUID } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
-/** Store an Activity in a Workspace through the row schema its repository uses. */
+/** Store an Activity in a Workspace through the row schema its repository uses; unset fields take the domain defaults. */
 export const seedActivity = Effect.fn("seedActivity")(function* ({
   workspace,
   name = "Test activity",
-  archivedAt,
+  ...overrides
 }: {
   readonly workspace: Workspace;
   readonly name?: string;
-  readonly archivedAt: DateTime.Utc | null;
+  readonly archivedAt?: DateTime.Utc | null;
 }) {
   const database = yield* Database;
 
   const activity = Activity.make({
     id: ActivityId.make(generateUUID()),
     name: ActivityName.make(name),
-    archivedAt,
+    ...overrides,
   });
 
   const row = yield* Schema.encodeEffect(ActivityRow)(activity).pipe(

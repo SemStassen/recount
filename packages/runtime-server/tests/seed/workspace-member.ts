@@ -62,7 +62,7 @@ export const seedWorkspaceMember = Effect.fn("seedWorkspaceMember")(function* ({
   };
 });
 
-/** Store a new User with a verified email together with their membership of a Workspace. */
+/** Store a new User together with their membership of a Workspace. */
 export const seedUserWithWorkspaceMembership = Effect.fn(
   "seedUserWithWorkspaceMembership"
 )(function* ({
@@ -73,7 +73,7 @@ export const seedUserWithWorkspaceMembership = Effect.fn(
   readonly role: WorkspaceRole;
 }) {
   return yield* seedWorkspaceMember({
-    user: yield* seedUser({ emailVerified: true }),
+    user: yield* seedUser(),
     workspace,
     role,
   });

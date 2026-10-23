@@ -25,16 +25,9 @@ const setup = Effect.gen(function* () {
       workspace,
       role: "member",
     }),
-    workspaceProject: yield* seedProject({
-      workspace,
-      client: null,
-      isBillable: true,
-      name: "Project",
-    }),
+    workspaceProject: yield* seedProject({ workspace, name: "Project" }),
     otherWorkspaceProject: yield* seedProject({
       workspace: otherWorkspace,
-      client: null,
-      isBillable: true,
       name: "Other workspace project",
     }),
   };

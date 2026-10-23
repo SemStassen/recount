@@ -35,12 +35,7 @@ import { seedWorkspace } from "../seed/workspace.ts";
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
   const otherWorkspace = yield* seedWorkspace();
-
-  const workspaceClient = yield* seedClient({
-    workspace,
-    name: "Client",
-    archivedAt: null,
-  });
+  const workspaceClient = yield* seedClient({ workspace, name: "Client" });
 
   return {
     workspace,
@@ -53,13 +48,10 @@ const setup = Effect.gen(function* () {
     projectWithClient: yield* seedProject({
       workspace,
       client: workspaceClient,
-      isBillable: true,
       name: "Project with client",
     }),
     projectWithoutClient: yield* seedProject({
       workspace,
-      client: null,
-      isBillable: true,
       name: "Project without client",
     }),
     otherWorkspaceArchivedClient: yield* seedClient({

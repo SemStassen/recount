@@ -67,8 +67,6 @@ describe("time-tracking ownership in one Workspace", () => {
 
         const entry = yield* seedCompletedTimeEntry({
           member: memberWithEntry,
-          project: null,
-          activity: null,
           startedAt,
           stoppedAt,
         });
