@@ -3,7 +3,7 @@ import { defineRule } from "@oxlint/plugins";
 import type { ESTree } from "@oxlint/plugins";
 
 const SERVICE_CONSTRUCTOR_NAME = /^make[A-Z]/u;
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const TEST_FILE = /(?:^|\/)tests\/|\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 
 function isProjectLocalImport(source: string): boolean {
 	return source.startsWith("./") || source.startsWith("../");
@@ -20,7 +20,7 @@ export const noServiceConstructorImportsRule = defineRule({
 		type: "problem",
 		docs: {
 			description:
-				"Disallow project-local make<CapabilityName> imports outside test and spec files.",
+				"Disallow project-local make<CapabilityName> imports outside test files and test support.",
 		},
 		messages: {
 			serviceConstructorImport:

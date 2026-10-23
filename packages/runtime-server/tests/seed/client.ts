@@ -1,0 +1,43 @@
+import { clientsTable, Database } from "@recount/db";
+import { Client, ClientName } from "@recount/domain/client";
+import { ClientRow } from "@recount/domain/client/ports";
+import type { Workspace } from "@recount/domain/workspace";
+import type { WorkspaceId } from "@recount/kernel";
+import { ClientId, generateUUID } from "@recount/kernel";
+import { Effect, Schema } from "effect";
+import type { DateTime } from "effect";
+
+/** Store a Client in a Workspace through the row schema its repository uses; unset fields take the domain defaults. */
+export const seedClient = Effect.fn("seedClient")(function* ({
+  workspace,
+  name = "Test client",
+  ...overrides
+}: {
+  readonly workspace: Workspace;
+  readonly name?: string;
+  readonly archivedAt?: DateTime.Utc | null;
+}) {
+  const database = yield* Database;
+
+  const client = Client.make({
+    id: ClientId.make(generateUUID()),
+    name: ClientName.make(name),
+    ...overrides,
+  });
+
+  const row = yield* Schema.encodeEffect(ClientRow)(client).pipe(Effect.orDie);
+
+  yield* database.drizzle
+    .insert(clientsTable)
+    .values({
+      id: row.id,
+      workspaceId: workspace.id,
+      name: row.name,
+      archivedAt: row.archivedAt,
+    } satisfies typeof ClientRow.Encoded & {
+      readonly workspaceId: WorkspaceId;
+    })
+    .execute();
+
+  return client;
+});

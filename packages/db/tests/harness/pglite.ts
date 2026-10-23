@@ -2,10 +2,10 @@
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as PgliteClient from "@effect/sql-pglite/PgliteClient";
+import { inject } from "@effect/vitest";
 import { MemoryFS } from "@electric-sql/pglite";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
 import { Effect, FileSystem, Layer, Path } from "effect";
-import { inject } from "vite-plus/test";
 
 import { Database } from "../../src/database.ts";
 import { TransactionPgLayer } from "../../src/transaction.pg.ts";

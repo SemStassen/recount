@@ -1,6 +1,5 @@
-import { expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import {
   WorkspaceMemberOperations,
   WorkspaceMemberPatch,
@@ -9,122 +8,127 @@ import {
 } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { eq } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { WorkspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import {
-  makeUserFixture,
-  makeWorkspaceFixture,
-  makeWorkspaceMemberFixture,
-} from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
+import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { seedUser } from "../seed/user.ts";
+import { seedWorkspaceMember } from "../seed/workspace-member.ts";
+import { seedWorkspace } from "../seed/workspace.ts";
 
-it.effect("updates self while preserving Workspace isolation", () => {
-  const workspace = makeWorkspaceFixture();
-  const otherWorkspace = makeWorkspaceFixture();
-  const user = makeUserFixture();
+describe("updating one's own Workspace membership", () => {
+  it.effect("updates self while preserving Workspace isolation", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+      const otherWorkspace = yield* seedWorkspace();
+      const actingUser = yield* seedUser();
 
-  const member = makeWorkspaceMemberFixture({
-    workspace,
-    user,
-    username: "Original",
-  });
+      const actingMember = yield* seedWorkspaceMember({
+        workspace,
+        user: actingUser,
+        username: "Original",
+        role: "member",
+      });
 
-  const peer = makeWorkspaceMemberFixture({
-    workspace,
-    user: makeUserFixture(),
-    username: "Peer",
-  });
+      const sameWorkspaceMember = yield* seedWorkspaceMember({
+        user: yield* seedUser(),
+        workspace,
+        username: "Same workspace member",
+        role: "member",
+      });
 
-  const other = makeWorkspaceMemberFixture({
-    workspace: otherWorkspace,
-    user,
-    username: "Other",
-  });
+      const otherWorkspaceMembership = yield* seedWorkspaceMember({
+        workspace: otherWorkspace,
+        user: actingUser,
+        username: "Other workspace membership",
+        role: "member",
+      });
 
-  const harness = makeRuntimeTestHarness({
-    database: pgliteDatabaseLayer,
-    workspaces: [
-      { workspace, members: [member, peer] },
-      { workspace: otherWorkspace, members: [other] },
-    ],
-    services: Layer.mergeAll(
-      WorkspaceMemberQueries.layer,
-      WorkspaceMemberOperations.layer.pipe(
-        Layer.provideMerge(WorkspaceMemberRepositoryPgLayer)
-      )
-    ),
-  });
+      const workspaceMemberOperations = yield* WorkspaceMemberOperations.pipe(
+        asMember(actingMember)
+      );
 
-  return Effect.gen(function* () {
-    const workspaceMemberOperations = yield* WorkspaceMemberOperations;
-    const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-    const workspaceMemberRepository = yield* WorkspaceMemberRepository;
-    const database = yield* Database;
+      const workspaceMemberQueries = yield* WorkspaceMemberQueries.pipe(
+        asMember(actingMember)
+      );
 
-    const patch = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
-      username: "  Renamed  ",
-    });
+      // The repository is checked directly as well as through the operations.
+      const workspaceMemberRepository = yield* WorkspaceMemberRepository.pipe(
+        Effect.provide(WorkspaceMemberRepositoryPgLayer),
+        asMember(actingMember)
+      );
 
-    const updated = yield* workspaceMemberOperations.updateSelf(patch);
-    expect(updated).toMatchObject({
-      id: member.member.id,
-      username: "Renamed",
-      role: "member",
-      userId: user.id,
-    });
-    expect(
-      yield* workspaceMemberQueries.getById(member.member.id)
-    ).toMatchObject(updated);
-    expect(yield* workspaceMemberQueries.getById(peer.member.id)).toMatchObject(
-      {
-        username: "Peer",
+      const database = yield* Database;
+
+      const patch = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
+        username: "  Renamed  ",
+      });
+
+      const updated = yield* workspaceMemberOperations.updateSelf(patch);
+      expect(updated).toMatchObject({
+        id: actingMember.member.id,
+        username: "Renamed",
+        role: "member",
+        userId: actingUser.id,
+      });
+      expect(
+        yield* workspaceMemberQueries.getById(actingMember.member.id)
+      ).toMatchObject(updated);
+      expect(
+        yield* workspaceMemberQueries.getById(sameWorkspaceMember.member.id)
+      ).toMatchObject({
+        username: "Same workspace member",
+      });
+      expect(
+        yield* workspaceMemberOperations.updateSelf(
+          WorkspaceMemberPatch.make({})
+        )
+      ).toStrictEqual(updated);
+
+      const queryError = yield* workspaceMemberQueries
+        .getById(otherWorkspaceMembership.member.id)
+        .pipe(Effect.flip);
+
+      const readError = yield* workspaceMemberRepository
+        .getById(otherWorkspaceMembership.member.id)
+        .pipe(Effect.flip);
+
+      const updateError = yield* workspaceMemberRepository
+        .update({
+          ...updated,
+          id: otherWorkspaceMembership.member.id,
+          username: WorkspaceMemberUsername.make("Blocked"),
+        })
+        .pipe(Effect.flip);
+
+      for (const error of [queryError, readError, updateError]) {
+        expect(error).toBeInstanceOf(WorkspaceMemberNotFoundError);
       }
-    );
-    expect(
-      yield* workspaceMemberOperations.updateSelf(WorkspaceMemberPatch.make({}))
-    ).toStrictEqual(updated);
 
-    const queryError = yield* workspaceMemberQueries
-      .getById(other.member.id)
-      .pipe(Effect.flip);
+      const stored = yield* database.drizzle
+        .select()
+        .from(workspaceMembersTable)
+        .execute();
 
-    const readError = yield* workspaceMemberRepository
-      .getById(other.member.id)
-      .pipe(Effect.flip);
+      expect(
+        stored.find((row) => row.id === otherWorkspaceMembership.member.id)
+          ?.username
+      ).toBe("Other workspace membership");
 
-    const updateError = yield* workspaceMemberRepository
-      .update({
-        ...updated,
-        id: other.member.id,
-        username: WorkspaceMemberUsername.make("Blocked"),
-      })
-      .pipe(Effect.flip);
-
-    for (const error of [queryError, readError, updateError]) {
-      expect(error).toBeInstanceOf(WorkspaceMemberNotFoundError);
-    }
-
-    const stored = yield* database.drizzle
-      .select()
-      .from(workspaceMembersTable)
-      .execute();
-
-    expect(stored.find((row) => row.id === other.member.id)?.username).toBe(
-      "Other"
-    );
-
-    // A membership may disappear after middleware resolves the actor.
-    yield* database.drizzle
-      .delete(workspaceMembersTable)
-      .where(eq(workspaceMembersTable.id, member.member.id))
-      .execute();
-    expect(
-      yield* workspaceMemberQueries.getById(member.member.id).pipe(Effect.flip)
-    ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-    expect(
-      yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)
-    ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-  }).pipe(harness.as(member), Effect.provide(harness.layer));
+      // A membership may disappear after middleware resolves the actor.
+      yield* database.drizzle
+        .delete(workspaceMembersTable)
+        .where(eq(workspaceMembersTable.id, actingMember.member.id))
+        .execute();
+      expect(
+        yield* workspaceMemberQueries
+          .getById(actingMember.member.id)
+          .pipe(Effect.flip)
+      ).toBeInstanceOf(WorkspaceMemberNotFoundError);
+      expect(
+        yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)
+      ).toBeInstanceOf(WorkspaceMemberNotFoundError);
+    }).pipe(Effect.provide(RuntimeTestLayer))
+  );
 });
