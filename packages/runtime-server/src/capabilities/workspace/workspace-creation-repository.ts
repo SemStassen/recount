@@ -3,6 +3,8 @@ import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { mapFindOneErrors } from "#shared/sql-errors.ts";
+
 interface WorkspaceCreationRepositoryShape {
   readonly insert: (
     workspace: Workspace
@@ -34,14 +36,10 @@ export class WorkspaceCreationRepository extends Context.Service<
         insert: Effect.fn("WorkspaceCreationRepository.insert")(
           function* (workspace) {
             return yield* insertWorkspace(workspace).pipe(
-              Effect.catchTags({
-                EffectDrizzleQueryError: Effect.die,
-                SchemaError: Effect.die,
+              mapFindOneErrors({
                 // Another Workspace already holds the slug, so nothing was inserted.
-                NoSuchElementError: () =>
-                  Effect.fail(
-                    new WorkspaceSlugTakenError({ slug: workspace.slug })
-                  ),
+                onEmptyResult: () =>
+                  new WorkspaceSlugTakenError({ slug: workspace.slug }),
               })
             );
           }
