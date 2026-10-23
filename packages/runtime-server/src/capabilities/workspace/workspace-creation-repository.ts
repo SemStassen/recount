@@ -37,7 +37,6 @@ export class WorkspaceCreationRepository extends Context.Service<
           function* (workspace) {
             return yield* insertWorkspace(workspace).pipe(
               mapFindOneErrors({
-                // Another Workspace already holds the slug, so nothing was inserted.
                 onEmptyResult: () =>
                   new WorkspaceSlugTakenError({ slug: workspace.slug }),
               })
