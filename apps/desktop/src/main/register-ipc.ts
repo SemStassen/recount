@@ -3,13 +3,11 @@ import { Data, Effect, FiberSet, Layer, Record } from "effect";
 
 import type { DesktopIpcOperation } from "../ipc/contracts.ts";
 import {
-  createRecordedActivityIpcHandlers,
-  createWorkSuggestionIpcHandlers,
+  recordedActivityIpcHandlers,
+  workSuggestionIpcHandlers,
 } from "./ipc-handlers.ts";
 import type { DesktopIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
-import { Recorder } from "./recorder/recorder.ts";
-import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 
 class DesktopIpcError extends Data.TaggedError("desktop/IpcError") {
   override readonly message = "Desktop request failed.";
@@ -37,14 +35,12 @@ interface IpcRegistration {
 export const desktopIpcLayer = (registration: IpcRegistration) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
-      const recorder = yield* Recorder;
       const window = yield* MainWindow;
-      const suggestions = yield* WorkSuggestionHost;
       const run = yield* FiberSet.makeRuntimePromise();
 
       const handlers = {
-        ...createRecordedActivityIpcHandlers(recorder),
-        ...createWorkSuggestionIpcHandlers(suggestions),
+        ...(yield* recordedActivityIpcHandlers),
+        ...(yield* workSuggestionIpcHandlers),
       } satisfies Record<DesktopIpcOperation["channel"], DesktopIpcHandler>;
 
       for (const [channel, handler] of Record.toEntries(handlers)) {
