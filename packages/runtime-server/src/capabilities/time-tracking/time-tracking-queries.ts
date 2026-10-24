@@ -22,29 +22,24 @@ import { SqlSchema } from "effect/sql";
 
 import { mapFindOneErrors } from "#shared/sql-errors.ts";
 
-/** Completed Time Entries that started in `[startedFrom, startedBefore)`. */
-interface TimeEntryRange {
-  readonly startedFrom: DateTime.Utc;
-  readonly startedBefore: DateTime.Utc;
-}
-
-/** Time recorded on one Project and Activity pair within a range. */
-interface TimeEntryTotal {
-  readonly projectId: ProjectId | null;
-  readonly activityId: ActivityId | null;
-  readonly duration: Duration.Duration;
-  readonly timeEntryCount: number;
-}
-
 interface TimeTrackingQueriesShape {
   readonly getActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly getTimeEntry: (
     id: TimeEntryId
   ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
   readonly listTimeEntries: Effect.Effect<Array<CompletedTimeEntry>>;
-  readonly summarizeTimeEntries: (
-    range: TimeEntryRange
-  ) => Effect.Effect<Array<TimeEntryTotal>>;
+  /** Totals per Project and Activity of Completed Time Entries that started in `[start, end)`. */
+  readonly listTimeEntryTotals: (range: {
+    readonly start: DateTime.Utc;
+    readonly end: DateTime.Utc;
+  }) => Effect.Effect<
+    Array<{
+      readonly projectId: ProjectId | null;
+      readonly activityId: ActivityId | null;
+      readonly duration: Duration.Duration;
+      readonly timeEntryCount: number;
+    }>
+  >;
 }
 
 /** Caller-facing time-tracking reads for one trusted workspace actor. */
@@ -133,8 +128,8 @@ export class TimeTrackingQueries extends Context.Service<
 
       const sumTimeEntries = SqlSchema.findAll({
         Request: Schema.Struct({
-          startedFrom: Schema.DateTimeUtcFromDate,
-          startedBefore: Schema.DateTimeUtcFromDate,
+          start: Schema.DateTimeUtcFromDate,
+          end: Schema.DateTimeUtcFromDate,
         }),
         Result: Schema.Struct({
           projectId: Schema.NullOr(ProjectId),
@@ -142,7 +137,7 @@ export class TimeTrackingQueries extends Context.Service<
           durationSeconds: Schema.Int,
           timeEntryCount: Schema.Int,
         }),
-        execute: ({ startedFrom, startedBefore }) =>
+        execute: ({ start, end }) =>
           database.drizzle
             .select({
               projectId: timeEntriesTable.projectId,
@@ -160,8 +155,8 @@ export class TimeTrackingQueries extends Context.Service<
                   workspaceActor.workspaceMemberId
                 ),
                 isNotNull(timeEntriesTable.stoppedAt),
-                gte(timeEntriesTable.startedAt, startedFrom),
-                lt(timeEntriesTable.startedAt, startedBefore)
+                gte(timeEntriesTable.startedAt, start),
+                lt(timeEntriesTable.startedAt, end)
               )
             )
             .groupBy(timeEntriesTable.projectId, timeEntriesTable.activityId)
@@ -225,8 +220,8 @@ export class TimeTrackingQueries extends Context.Service<
             { concurrency: 1 }
           );
         }).pipe(Effect.withSpan("TimeTrackingQueries.listTimeEntries")),
-        summarizeTimeEntries: Effect.fn(
-          "TimeTrackingQueries.summarizeTimeEntries"
+        listTimeEntryTotals: Effect.fn(
+          "TimeTrackingQueries.listTimeEntryTotals"
         )(function* (range) {
           const rows = yield* sumTimeEntries(range).pipe(Effect.orDie);
 

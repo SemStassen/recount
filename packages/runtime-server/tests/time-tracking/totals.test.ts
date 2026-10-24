@@ -34,7 +34,7 @@ const harness = makeRuntimeTestHarness({
 
 const at = (iso: string) => new Date(iso);
 
-describe("time-tracking summary", () => {
+describe("time-tracking totals", () => {
   it.effect(
     "totals the actor's Completed Time Entries that started in the range, per Project and Activity",
     () =>
@@ -79,9 +79,9 @@ describe("time-tracking summary", () => {
 
         const totals = yield* TimeTrackingQueries.pipe(
           Effect.flatMap((timeTrackingQueries) =>
-            timeTrackingQueries.summarizeTimeEntries({
-              startedFrom: DateTime.makeUnsafe("2026-10-12T00:00:00Z"),
-              startedBefore: DateTime.makeUnsafe("2026-10-19T00:00:00Z"),
+            timeTrackingQueries.listTimeEntryTotals({
+              start: DateTime.makeUnsafe("2026-10-12T00:00:00Z"),
+              end: DateTime.makeUnsafe("2026-10-19T00:00:00Z"),
             })
           ),
           harness.as(alice)
