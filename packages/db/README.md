@@ -4,7 +4,7 @@ The database client, tables, migrations and PGlite test support. Before changing
 
 - `Database.layer({ connectionString })` provides Effect Drizzle with its own native pool; `PgPool.layer(...)` provides the separate node-postgres pool Better Auth uses.
 - TLS: use `sslmode=verify-full` in connection URLs (`sslmode=disable` only for trusted local plaintext). Do not use node-postgres options like `ssl=true` or certificate-file parameters; the Effect driver ignores them.
-- Generate migrations with `vp run @recount/db#db:generate` and review the SQL. Local tools use the fixed [Docker connection](../../deployment/local-database.ts), not `DATABASE_URL`. Snapshots and migration metadata are generator-owned.
+- Generate migrations with `vp run @recount/db#db:generate` and review the SQL. Local tools use the fixed [Docker connection](../deployment/src/local-database.ts), not `DATABASE_URL`. Snapshots and migration metadata are generator-owned.
 - [PGlite support](tests/harness/pglite.ts) gives each acquisition its own in-memory copy of a database migrated once per run ([test support](../../docs/guides/testing.md)).
 
 ## Drizzle patch

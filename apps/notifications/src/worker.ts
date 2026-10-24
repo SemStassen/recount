@@ -1,13 +1,13 @@
+import {
+  NotificationEmail,
+  notificationSenderAddress,
+} from "@recount/deployment/email";
 import { Mailer } from "@recount/notifications-shared";
 import type { MailerShape } from "@recount/notifications-shared";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer } from "effect";
 
-import {
-  NotificationEmail,
-  notificationSenderAddress,
-} from "../../../deployment/email.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { NotificationsWorker } from "../deployment.ts";
 import { emailDeliveryCloudflareLayer } from "./email-delivery.cloudflare.ts";
