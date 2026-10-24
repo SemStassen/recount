@@ -4,16 +4,6 @@ import { Array, DateTime, Duration, Order } from "effect";
 import { resolveClassification } from "./report-catalog.ts";
 import type { ReportCatalog } from "./report-catalog.ts";
 
-const HEADER = [
-  "Start",
-  "Stop",
-  "Hours",
-  "Project",
-  "Client",
-  "Activity",
-  "Billable",
-];
-
 export function timeEntriesCsv(
   timeEntries: ReadonlyArray<CompletedTimeEntry>,
   catalog: ReportCatalog,
@@ -49,7 +39,10 @@ export function timeEntriesCsv(
     ];
   });
 
-  return [HEADER, ...rows]
+  return [
+    ["Start", "Stop", "Hours", "Project", "Client", "Activity", "Billable"],
+    ...rows,
+  ]
     .map((row) => row.map(csvField).join(","))
     .join("\r\n");
 }

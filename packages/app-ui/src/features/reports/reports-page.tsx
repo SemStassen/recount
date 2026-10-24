@@ -38,19 +38,17 @@ import {
   useWorkspaceAtomSuspense,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
-import { startOfDayInZone } from "#lib/utils/date-time.ts";
+import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
 import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
-import {
-  formatReportRange,
-  reportRange,
-  shiftReportRange,
-  ReportGrouping,
-  ReportPeriod,
-} from "./report-period.ts";
+import { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
 import { timeEntriesCsv } from "./time-entries-csv.ts";
+
+const ReportPeriod = Schema.Literals(["week", "month"]);
+
+type ReportPeriod = typeof ReportPeriod.Type;
 
 const ReportView = Schema.Struct({
   period: ReportPeriod.pipe(
@@ -105,16 +103,25 @@ export function ReportsPage() {
   const zone = DateTime.zoneMakeLocal();
   const today = startOfDayInZone(nowUtc, zone);
 
-  const range = reportRange(shownDay ?? today, period, weekStartsOn);
+  const start =
+    period === "week"
+      ? DateTime.startOf(shownDay ?? today, "week", {
+          weekStartsOn: weekdayIndex[weekStartsOn],
+        })
+      : DateTime.startOf(shownDay ?? today, "month");
+
+  const step = period === "week" ? { weeks: 1 } : { months: 1 };
+  // Normalize after calendar addition: a skipped midnight must not carry into the next start.
+  const end = DateTime.startOf(DateTime.add(start, step), "day");
+  const lastDay = DateTime.subtract(end, { days: 1 });
 
   const includesToday =
-    !DateTime.isLessThan(today, range.start) &&
-    DateTime.isLessThan(today, range.end);
+    !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
 
   const totalsResult = useWorkspaceAtomValue((workspaceId) =>
     listTimeEntryTotalsQuery(workspaceId, {
-      start: DateTime.toUtc(range.start),
-      end: DateTime.toUtc(range.end),
+      start: DateTime.toUtc(start),
+      end: DateTime.toUtc(end),
     })
   );
 
@@ -128,7 +135,9 @@ export function ReportsPage() {
         <AppPageHeaderStart>
           <AppBreadcrumbs page="Reports" />
           <h1 {...stylex.props(styles.title)}>
-            {formatReportRange(range, period)}
+            {period === "month"
+              ? DateTime.format(start, { month: "long", year: "numeric" })
+              : `${DateTime.format(start, { month: "short", day: "numeric" })} – ${DateTime.format(lastDay, { month: "short", day: "numeric", year: "numeric" })}`}
           </h1>
           <div {...stylex.props(styles.navigation)}>
             <Button
@@ -136,9 +145,7 @@ export function ReportsPage() {
               size="icon-sm"
               variant="ghost"
               onClick={() => {
-                setShownDay(
-                  shiftReportRange(range, period, weekStartsOn, -1).start
-                );
+                setShownDay(DateTime.subtract(start, step));
               }}
             >
               <Icons.ChevronLeft />
@@ -148,9 +155,7 @@ export function ReportsPage() {
               size="icon-sm"
               variant="ghost"
               onClick={() => {
-                setShownDay(
-                  shiftReportRange(range, period, weekStartsOn, 1).start
-                );
+                setShownDay(end);
               }}
             >
               <Icons.ChevronRight />
@@ -222,8 +227,8 @@ export function ReportsPage() {
               const csv = timeEntriesCsv(
                 timeEntries.value.filter(
                   (entry) =>
-                    !DateTime.isLessThan(entry.startedAt, range.start) &&
-                    DateTime.isLessThan(entry.startedAt, range.end)
+                    !DateTime.isLessThan(entry.startedAt, start) &&
+                    DateTime.isLessThan(entry.startedAt, end)
                 ),
                 catalog,
                 zone
@@ -236,7 +241,7 @@ export function ReportsPage() {
 
               const link = document.createElement("a");
               link.href = url;
-              link.download = `recount-time-entries-${DateTime.formatIsoDate(range.start)}-to-${DateTime.formatIsoDate(DateTime.subtract(range.end, { days: 1 }))}.csv`;
+              link.download = `recount-time-entries-${DateTime.formatIsoDate(start)}-to-${DateTime.formatIsoDate(lastDay)}.csv`;
               link.click();
               setTimeout(() => {
                 URL.revokeObjectURL(url);

@@ -20,8 +20,7 @@ import { formatDuration } from "#lib/utils/date-time-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import { groupTotals } from "./report-groups.ts";
-import type { ReportGroup } from "./report-groups.ts";
-import type { ReportGrouping } from "./report-period.ts";
+import type { ReportGroup, ReportGrouping } from "./report-groups.ts";
 
 const columnHelper = createAppColumnHelper<ReportGroup>();
 
@@ -31,16 +30,26 @@ const groupingLabels = {
   activity: "Activity",
 } satisfies Record<ReportGrouping, string>;
 
-const columnsByGrouping = {
-  project: groupColumns(groupingLabels.project),
-  client: groupColumns(groupingLabels.client),
-  activity: groupColumns(groupingLabels.activity),
-} satisfies Record<ReportGrouping, ReturnType<typeof groupColumns>>;
+interface ReportSummaryProps {
+  readonly totals: ReadonlyArray<TimeEntryTotal>;
+  readonly grouping: ReportGrouping;
+  readonly catalog: ReportCatalog;
+}
 
-function groupColumns(label: string) {
-  return columnHelper.columns([
+export function ReportSummary({
+  totals,
+  grouping,
+  catalog,
+}: ReportSummaryProps) {
+  const { groups, duration, billableDuration, timeEntryCount } = groupTotals(
+    totals,
+    grouping,
+    catalog
+  );
+
+  const columns = columnHelper.columns([
     columnHelper.accessor("name", {
-      header: label,
+      header: groupingLabels[grouping],
       sortFn: "text",
       cell: ({ row, table }) => (
         <span {...stylex.props(styles.name(row.depth))}>
@@ -111,28 +120,10 @@ function groupColumns(label: string) {
         ),
     }),
   ]);
-}
-
-interface ReportSummaryProps {
-  readonly totals: ReadonlyArray<TimeEntryTotal>;
-  readonly grouping: ReportGrouping;
-  readonly catalog: ReportCatalog;
-}
-
-export function ReportSummary({
-  totals,
-  grouping,
-  catalog,
-}: ReportSummaryProps) {
-  const { groups, duration, billableDuration, timeEntryCount } = groupTotals(
-    totals,
-    grouping,
-    catalog
-  );
 
   const table = useAppTable(
     {
-      columns: columnsByGrouping[grouping],
+      columns,
       data: groups,
       getRowId: (group) => group.id,
       getSubRows: (group) => group.subGroups,

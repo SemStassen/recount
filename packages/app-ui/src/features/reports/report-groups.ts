@@ -1,11 +1,18 @@
 import type { HexColor } from "@recount/kernel";
-import { Array, Duration, Match, Order } from "effect";
+import { Array, Duration, Match, Order, Schema } from "effect";
 
 import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
 
 import { resolveClassification } from "./report-catalog.ts";
 import type { ReportCatalog } from "./report-catalog.ts";
-import type { ReportGrouping } from "./report-period.ts";
+
+export const ReportGrouping = Schema.Literals([
+  "project",
+  "client",
+  "activity",
+]);
+
+export type ReportGrouping = typeof ReportGrouping.Type;
 
 export interface ReportGroup {
   readonly id: string;
@@ -19,11 +26,9 @@ export interface ReportGroup {
 
 type Classification = ReturnType<typeof resolveClassification>;
 
-interface ClassifiedTotal {
+type ClassifiedTotal = TimeEntryTotal & {
   readonly classification: Classification;
-  readonly duration: Duration.Duration;
-  readonly billableDuration: Duration.Duration;
-}
+};
 
 // A Project belongs to one Client, so nothing nests a Client under a Project.
 const levelsByGrouping = {
@@ -91,7 +96,10 @@ function groupLevel(
 
     for (const total of bucket.totals) {
       duration = Duration.sum(duration, total.duration);
-      billableDuration = Duration.sum(billableDuration, total.billableDuration);
+
+      if (total.classification.isBillable) {
+        billableDuration = Duration.sum(billableDuration, total.duration);
+      }
     }
 
     const [nextLevel] = nextLevels;
@@ -128,34 +136,36 @@ export function groupTotals(
   grouping: ReportGrouping,
   catalog: ReportCatalog
 ) {
+  const groups = groupLevel(
+    totals.map((total) => ({
+      ...total,
+      classification: resolveClassification(catalog, total),
+    })),
+    levelsByGrouping[grouping],
+    "report"
+  );
+
   let duration = Duration.zero;
   let billableDuration = Duration.zero;
+
+  for (const group of groups) {
+    duration = Duration.sum(duration, group.duration);
+    billableDuration = Duration.sum(billableDuration, group.billableDuration);
+  }
+
   let timeEntryCount = 0;
 
-  const classified = totals.map((total) => {
-    const classification = resolveClassification(catalog, total);
-    const billable = classification.isBillable ? total.duration : Duration.zero;
-
-    duration = Duration.sum(duration, total.duration);
-    billableDuration = Duration.sum(billableDuration, billable);
+  for (const total of totals) {
     timeEntryCount += total.timeEntryCount;
-
-    return {
-      classification,
-      duration: total.duration,
-      billableDuration: billable,
-    };
-  });
+  }
 
   return {
-    groups: groupLevel(classified, levelsByGrouping[grouping], "report").map(
-      (group) => ({
-        ...group,
-        share: Duration.isZero(duration)
-          ? 0
-          : Duration.toMillis(group.duration) / Duration.toMillis(duration),
-      })
-    ),
+    groups: groups.map((group) => ({
+      ...group,
+      share: Duration.isZero(duration)
+        ? 0
+        : Duration.toMillis(group.duration) / Duration.toMillis(duration),
+    })),
     duration,
     billableDuration,
     timeEntryCount,
