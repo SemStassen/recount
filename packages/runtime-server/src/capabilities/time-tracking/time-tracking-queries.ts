@@ -28,7 +28,7 @@ interface TimeTrackingQueriesShape {
     id: TimeEntryId
   ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
   readonly listTimeEntries: Effect.Effect<Array<CompletedTimeEntry>>;
-  /** Totals per Project and Activity of Completed Time Entries that started in `[start, end)`. */
+  // A Time Entry counts whole in the period it starts in.
   readonly listTimeEntryTotals: (range: {
     readonly start: DateTime.Utc;
     readonly end: DateTime.Utc;

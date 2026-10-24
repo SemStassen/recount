@@ -14,10 +14,6 @@ const HEADER = [
   "Billable",
 ];
 
-/**
- * One row per Completed Time Entry, oldest first. Start and Stop are local `YYYY-MM-DD HH:mm` in
- * `zone`, which spreadsheets read as date-times; Hours are decimal for summing.
- */
 export function timeEntriesCsv(
   timeEntries: ReadonlyArray<CompletedTimeEntry>,
   catalog: ReportCatalog,
@@ -53,7 +49,6 @@ export function timeEntriesCsv(
     ];
   });
 
-  // RFC 4180 uses CRLF line breaks.
   return [HEADER, ...rows]
     .map((row) => row.map(csvField).join(","))
     .join("\r\n");
