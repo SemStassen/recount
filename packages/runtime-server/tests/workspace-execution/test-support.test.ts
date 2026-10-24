@@ -8,10 +8,10 @@ import {
 import { WorkspaceActor } from "@recount/kernel";
 import { Effect } from "effect";
 
+import { seedUser } from "../../seed/user.ts";
+import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 describe("runtime test harness", () => {
   it.effect(

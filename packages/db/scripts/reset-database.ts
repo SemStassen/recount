@@ -1,10 +1,9 @@
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
+import { localApplicationHyperdriveUrl } from "@recount/deployment/local-database";
 import { Console, Effect, Redacted, Stdio } from "effect";
 import { Command, Prompt } from "effect/cli";
 import { Pool } from "pg";
-
-import { localApplicationHyperdriveUrl } from "../../../deployment/local-database.ts";
 
 const resetDatabase = Effect.fn("resetDatabase")(function* () {
   const stdio = yield* Stdio.Stdio;

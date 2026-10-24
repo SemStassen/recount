@@ -7,9 +7,9 @@ import { Effect } from "effect";
 
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
+import { seedUser } from "../../seed/user.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { asUser, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 describe("creating a Workspace", () => {
   it.effect.each([

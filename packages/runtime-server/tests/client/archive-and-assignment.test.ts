@@ -23,13 +23,13 @@ import {
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
+import { seedClient } from "../../seed/client.ts";
+import { seedProject } from "../../seed/project.ts";
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedClient } from "../seed/client.ts";
-import { seedProject } from "../seed/project.ts";
-import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();

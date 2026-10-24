@@ -1,10 +1,9 @@
-import { Effect, Path } from "effect";
-import { net, protocol } from "electron";
-
 import {
   productionApiDomain,
   productionWebDomain,
-} from "../../../../deployment/domains.ts";
+} from "@recount/deployment/domains";
+import { Effect, Path } from "effect";
+import { net, protocol } from "electron";
 
 export const bundledRendererOrigin = `https://${productionWebDomain}`;
 

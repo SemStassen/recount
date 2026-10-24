@@ -6,9 +6,11 @@ import { Effect } from "effect";
 /** Store a User with no memberships; the email is verified unless the test says otherwise. */
 export const seedUser = Effect.fn("seedUser")(function* ({
   fullName = "Test user",
+  email,
   emailVerified = true,
 }: {
   readonly fullName?: string;
+  readonly email?: string;
   readonly emailVerified?: boolean;
 } = {}) {
   const database = yield* Database;
@@ -17,7 +19,7 @@ export const seedUser = Effect.fn("seedUser")(function* ({
   const user = User.make({
     id,
     fullName,
-    email: EmailAddress.make(`${id}@example.test`),
+    email: EmailAddress.make(email ?? `${id}@example.test`),
     emailVerified,
   });
 

@@ -3,11 +3,11 @@ import { createRequire } from "node:module";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { productionApiDomain } from "@recount/deployment/domains";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
-import { productionApiDomain } from "../../../deployment/domains.ts";
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
