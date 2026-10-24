@@ -4,17 +4,12 @@ import type { ActivityId, ClientId, ProjectId } from "@recount/kernel";
 
 import type { ProjectView } from "#atoms/projects.ts";
 
-/** The Workspace catalogs a report resolves names, Clients, and billability from. */
 export interface ReportCatalog {
   readonly projects: ReadonlyMap<ProjectId, ProjectView>;
   readonly clients: ReadonlyMap<ClientId, Client>;
   readonly activities: ReadonlyMap<ActivityId, Activity>;
 }
 
-/**
- * The Project, its Client, and the Activity behind a Time Entry or total. Billability follows the
- * Project; time without a Project is not billable.
- */
 export function resolveClassification(
   catalog: ReportCatalog,
   {

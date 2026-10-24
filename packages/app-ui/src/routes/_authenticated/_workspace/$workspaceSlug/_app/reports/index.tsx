@@ -17,7 +17,6 @@ const defaultSearch = {
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/"
 )({
-  // The report's period and grouping live in the URL, so reloads and links keep them.
   validateSearch: (
     search: {
       period?: unknown;

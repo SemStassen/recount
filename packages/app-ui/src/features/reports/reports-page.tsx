@@ -69,7 +69,6 @@ export function ReportsPage() {
   const navigate = reportsRoute.useNavigate();
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
 
-  // The Workspace root preloads these catalogs.
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
@@ -80,7 +79,6 @@ export function ReportsPage() {
     activities: new Map(activities.map((activity) => [activity.id, activity])),
   };
 
-  // The browser zone, like the calendar's, until a time-zone preference exists.
   const zone = DateTime.zoneMakeLocal();
   const today = startOfDayInZone(nowUtc, zone);
 
@@ -105,7 +103,6 @@ export function ReportsPage() {
     })
   );
 
-  // Export takes the same entries the summary totals: completed and started in the range.
   const timeEntries = AsyncResult.value(
     useWorkspaceAtomValue(listTimeEntriesQuery)
   );

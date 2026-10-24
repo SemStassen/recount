@@ -12,18 +12,15 @@ export const ReportGrouping = Schema.Literals([
 
 export type ReportGrouping = typeof ReportGrouping.Type;
 
-/** A local date such as `2026-10-21`, without a zone. */
 export const ReportDate = Schema.String.check(
   Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)
 );
 
-/** The local days a report covers, from `start` up to but not including `end`. */
 export interface ReportRange {
   readonly start: DateTime.Zoned;
   readonly end: DateTime.Zoned;
 }
 
-/** The week (starting Monday, like the calendar) or month that contains `day`. */
 export function reportRange(
   day: DateTime.Zoned,
   period: ReportPeriod
@@ -42,7 +39,6 @@ export function reportRange(
   return { start, end };
 }
 
-/** The range `steps` periods before or after this one. */
 export function shiftReportRange(
   range: ReportRange,
   period: ReportPeriod,

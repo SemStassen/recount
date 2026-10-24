@@ -13,11 +13,9 @@ export interface ReportGroup {
   readonly color: HexColor | null;
   readonly duration: Duration.Duration;
   readonly billableDuration: Duration.Duration;
-  /** Fraction of the report's whole duration, from 0 to 1. */
   readonly share: number;
 }
 
-/** Rolls the server's per-Project-and-Activity totals up to one row per group, largest first. */
 export function groupTotals(
   totals: ReadonlyArray<TimeEntryTotal>,
   grouping: ReportGrouping,
@@ -76,7 +74,6 @@ export function groupTotals(
   const rows = Array.sort(
     Array.fromIterable(groups.values()).map((group) => ({
       ...group,
-      // Zero-length Time Entries can make the whole period zero.
       share: Duration.isZero(duration)
         ? 0
         : Duration.toMillis(group.duration) / Duration.toMillis(duration),

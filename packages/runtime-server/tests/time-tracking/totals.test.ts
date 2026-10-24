@@ -67,9 +67,7 @@ describe("time-tracking totals", () => {
             entry(alice, "2026-10-12T09:00:00Z", "2026-10-12T10:30:00Z"),
             entry(alice, "2026-10-13T09:00:00Z", "2026-10-13T09:45:00Z"),
             entry(alice, "2026-10-13T11:00:00Z", "2026-10-13T11:20:00Z", null),
-            // Starts in the range and ends after it: counted whole.
             entry(alice, "2026-10-18T23:30:00Z", "2026-10-19T00:30:00Z"),
-            // Starts at the exclusive end, before the range, or is still running.
             entry(alice, "2026-10-19T00:00:00Z", "2026-10-19T01:00:00Z"),
             entry(alice, "2026-10-11T23:00:00Z", "2026-10-12T01:00:00Z"),
             entry(alice, "2026-10-14T08:00:00Z", null),
