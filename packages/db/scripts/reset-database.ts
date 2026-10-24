@@ -1,7 +1,7 @@
-import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { Console, Effect, Redacted } from "effect";
+import * as BunRuntime from "@effect/platform-bun/BunRuntime";
+import * as BunServices from "@effect/platform-bun/BunServices";
+import { Console, Effect, Redacted, Stdio } from "effect";
 import { Command, Prompt } from "effect/cli";
-import * as Stdio from "effect/Stdio";
 import { Pool } from "pg";
 
 import { localApplicationHyperdriveUrl } from "../../../deployment/local-database.ts";

@@ -34,7 +34,7 @@
       {
         "name": "@effect/language-service",
         "diagnostics": false,
-        "namespaceImportPackages": ["effect"]
+        "barrelImportPackages": ["effect"]
       }
     ],
 
