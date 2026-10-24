@@ -1,12 +1,16 @@
 import type { HexColor } from "@recount/kernel";
+import { Button } from "@recount/ui/button";
+import { Icons } from "@recount/ui/icons";
 import {
   $color,
+  $controlHeight,
   $fontSize,
   $fontWeight,
   $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { Subscribe } from "@tanstack/react-table";
 import { Array, Duration } from "effect";
 
 import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
@@ -38,8 +42,29 @@ function groupColumns(label: string) {
     columnHelper.accessor("name", {
       header: label,
       sortFn: "text",
-      cell: ({ row }) => (
-        <span {...stylex.props(styles.name)}>
+      cell: ({ row, table }) => (
+        <span {...stylex.props(styles.name(row.depth))}>
+          {row.getCanExpand() ? (
+            <Subscribe source={table.atoms.expanded}>
+              {() => (
+                <Button
+                  aria-label={`${row.getIsExpanded() ? "Collapse" : "Expand"} ${row.original.name}`}
+                  aria-expanded={row.getIsExpanded()}
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={row.getToggleExpandedHandler()}
+                >
+                  {row.getIsExpanded() ? (
+                    <Icons.ChevronDown />
+                  ) : (
+                    <Icons.ChevronRight />
+                  )}
+                </Button>
+              )}
+            </Subscribe>
+          ) : (
+            <span {...stylex.props(styles.expanderSpace)} />
+          )}
           {row.original.color != null && (
             <span
               aria-hidden="true"
@@ -97,7 +122,7 @@ export function ReportSummary({
   grouping,
   catalog,
 }: ReportSummaryProps) {
-  const { rows, duration, billableDuration, timeEntryCount } = groupTotals(
+  const { groups, duration, billableDuration, timeEntryCount } = groupTotals(
     totals,
     grouping,
     catalog
@@ -106,13 +131,14 @@ export function ReportSummary({
   const table = useAppTable(
     {
       columns: columnsByGrouping[grouping],
-      data: rows,
+      data: groups,
       getRowId: (group) => group.id,
+      getSubRows: (group) => group.subGroups,
     },
     () => null
   );
 
-  if (!Array.isReadonlyArrayNonEmpty(rows)) {
+  if (!Array.isReadonlyArrayNonEmpty(groups)) {
     return (
       <AppEmptyState
         title="No time in this period"
@@ -180,10 +206,15 @@ const styles = stylex.create({
     fontSize: $fontSize.xl,
     fontWeight: $fontWeight.medium,
   },
-  name: {
+  name: (depth: number) => ({
     gap: $spacing[2],
     alignItems: "center",
     display: "flex",
+    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
+  }),
+  expanderSpace: {
+    flexShrink: 0,
+    width: $controlHeight.sm,
   },
   swatch: (color: HexColor) => ({
     borderRadius: $radius.full,

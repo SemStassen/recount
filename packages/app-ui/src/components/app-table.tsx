@@ -11,6 +11,7 @@ import {
 } from "@recount/ui/list";
 import {
   columnFilteringFeature,
+  createExpandedRowModel,
   createFilteredRowModel,
   createSortedRowModel,
   createTableHook,
@@ -18,6 +19,7 @@ import {
   FlexRender,
   filterFn_includesString,
   globalFilteringFeature,
+  rowExpandingFeature,
   rowSortingFeature,
   sortFn_text,
   sortFn_basic,
@@ -30,6 +32,8 @@ export const appTableFeatures = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
   filterFns: { includesString: filterFn_includesString },
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
@@ -126,7 +130,7 @@ type TableBodyProps = Omit<
   React.ComponentProps<typeof ListBody>,
   "children"
 > & {
-  /** Called again when sorting or filtering changes; read the current row model here. */
+  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
   children: () => React.ReactNode;
 };
 
@@ -142,6 +146,7 @@ function TableBody({ children, ...props }: TableBodyProps) {
           sorting: state.sorting,
           columnFilters: state.columnFilters,
           globalFilter,
+          expanded: state.expanded,
         };
       }}
     >
@@ -154,7 +159,7 @@ type TableGroupProps = Omit<
   React.ComponentProps<typeof ListGroup>,
   "children" | "colSpan"
 > & {
-  /** Called again when sorting or filtering changes; read the current row model here. */
+  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
   children: () => ReadonlyArray<React.ReactElement>;
 };
 
@@ -170,6 +175,7 @@ function TableGroup({ children, ...props }: TableGroupProps) {
           sorting: state.sorting,
           columnFilters: state.columnFilters,
           globalFilter,
+          expanded: state.expanded,
         };
       }}
     >
