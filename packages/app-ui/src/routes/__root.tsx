@@ -1,4 +1,4 @@
-import { $color, darkTheme } from "@recount/ui/tokens.stylex";
+import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
   HeadContent,
@@ -14,14 +14,14 @@ import type { authClient } from "#runtime/auth-client.ts";
 // React Scan hooks into React on import, so it loads before the app renders.
 // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate React Scan.
 if (import.meta.env.DEV) {
-  // ast-grep-ignore: no-dynamic-import -- Keep React Scan out of production bundles.
+  // oxlint-disable-next-line recount/no-dynamic-import -- Keep React Scan out of production bundles.
   await import("react-scan");
 }
 
 // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate development tools.
 const DeveloperTools = import.meta.env.DEV
   ? lazy(async () => {
-      // ast-grep-ignore: no-dynamic-import -- Lazy-load development-only tools.
+      // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load development-only tools.
       const module = await import("#components/developer-tools/index.tsx");
 
       return { default: module.DeveloperTools };
@@ -60,21 +60,17 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootLayout() {
-  const isDark = false;
-
   return (
     <>
       <HeadContent />
       <PostHogProvider>
-        <div {...stylex.props(styles.root, isDark && darkTheme)}>
-          <div {...stylex.props(styles.content)}>
-            <Outlet />
-            {DeveloperTools && (
-              <Suspense fallback={null}>
-                <DeveloperTools />
-              </Suspense>
-            )}
-          </div>
+        <div {...stylex.props(styles.content)}>
+          <Outlet />
+          {DeveloperTools && (
+            <Suspense fallback={null}>
+              <DeveloperTools />
+            </Suspense>
+          )}
         </div>
       </PostHogProvider>
     </>
@@ -82,12 +78,7 @@ function RootLayout() {
 }
 
 const styles = stylex.create({
-  root: {
-    display: "contents",
-  },
   content: {
-    backgroundColor: $color.background,
-    color: $color.foreground,
     display: "flex",
     flexDirection: "column",
     scrollbarColor: `${$color.borderStrong} transparent`,

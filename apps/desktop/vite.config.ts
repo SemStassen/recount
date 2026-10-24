@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import interfaceViteConfig from "@recount/app-ui/vite.config.ts";
 import electron from "vite-plugin-electron/simple";
 import { defineConfig, mergeConfig } from "vite-plus";
@@ -8,23 +10,46 @@ export default defineConfig(
     base: "./",
     build: { outDir: "dist/renderer" },
     test: {
-      include: [
-        "src/**/*.test.ts",
-        "tests/**/*.test.ts",
-        "scripts/**/*.test.ts",
-      ],
+      // Main-process code runs against one modelled Electron, never the real binary.
+      alias: {
+        electron: fileURLToPath(
+          new URL("tests/harness/electron.ts", import.meta.url)
+        ),
+      },
+      setupFiles: ["tests/harness/setup.ts"],
       // Bun creates a separate peer context for desktop's TypeScript 5 tooling.
       // Inline adapters so Vitest resolves their imports to the active runner.
       server: { deps: { inline: ["@effect/vitest", "vite-plus"] } },
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: "unit",
+            include: [
+              "src/**/*.test.ts",
+              "tests/**/*.test.ts",
+              "scripts/**/*.test.ts",
+            ],
+            exclude: ["**/*.process.test.ts"],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: "process",
+            include: ["tests/**/*.process.test.ts"],
+          },
+        },
+      ],
     },
     plugins: [
       electron({
         main: {
-          entry: "src/main.ts",
+          entry: "src/main/index.ts",
           vite: { build: { outDir: "dist/electron", emptyOutDir: true } },
         },
         preload: {
-          input: "src/application/preload/main.ts",
+          input: "src/preload/main.ts",
           vite: {
             build: {
               outDir: "dist/electron",

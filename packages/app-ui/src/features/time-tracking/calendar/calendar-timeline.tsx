@@ -2,6 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import * as stylex from "@stylexjs/stylex";
 
+import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
@@ -31,46 +33,55 @@ export function CalendarTimeline({
 }: CalendarTimelineProps) {
   const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
 
-  const interaction = useCalendarInteraction({ timeEntries, editor });
+  const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
+
+  const interaction = useCalendarInteraction({
+    timeEntries,
+    editor,
+    weekStartsOn,
+  });
 
   const hasWorkSuggestions = useAppHost().workSuggestions.kind === "supported";
 
-  const lanes = getCalendarLanes(focusedDay, view, hasWorkSuggestions).map(
-    ({ kind, day }) => {
-      const key = `${kind}:${day.epochMilliseconds}`;
-      const isRecorded = kind === "recorded";
+  const lanes = getCalendarLanes(
+    focusedDay,
+    view,
+    weekStartsOn,
+    hasWorkSuggestions
+  ).map(({ kind, day }) => {
+    const key = `${kind}:${day.epochMilliseconds}`;
+    const isRecorded = kind === "recorded";
 
-      return {
-        track: isRecorded
-          ? "minmax(0, 1fr)"
-          : `minmax(0, min(360px, calc((100% - ${$calendarLayout.timeAxisWidth}) / 2)))`,
-        header: (
-          <CalendarHeaderCell key={key}>
-            {isRecorded ? (
-              <CalendarDayHeader day={day} />
-            ) : (
-              <WorkSuggestionsControls />
-            )}
-          </CalendarHeaderCell>
-        ),
-        body: (
-          <CalendarLane key={key} day={day}>
-            {isRecorded ? (
-              <CalendarTimeEntriesLane
-                day={day}
-                timeEntries={timeEntries}
-                previews={interaction.previews}
-                onEdit={editor.handleEdit}
-              />
-            ) : (
-              <WorkSuggestionsLane onCreate={editor.handleCreateFrom} />
-            )}
-            <CalendarNowIndicator day={day} />
-          </CalendarLane>
-        ),
-      };
-    }
-  );
+    return {
+      track: isRecorded
+        ? "minmax(0, 1fr)"
+        : `minmax(0, min(360px, calc((100% - ${$calendarLayout.timeAxisWidth}) / 2)))`,
+      header: (
+        <CalendarHeaderCell key={key}>
+          {isRecorded ? (
+            <CalendarDayHeader day={day} />
+          ) : (
+            <WorkSuggestionsControls />
+          )}
+        </CalendarHeaderCell>
+      ),
+      body: (
+        <CalendarLane key={key} day={day}>
+          {isRecorded ? (
+            <CalendarTimeEntriesLane
+              day={day}
+              timeEntries={timeEntries}
+              previews={interaction.previews}
+              onEdit={editor.handleEdit}
+            />
+          ) : (
+            <WorkSuggestionsLane onCreate={editor.handleCreateFrom} />
+          )}
+          <CalendarNowIndicator day={day} />
+        </CalendarLane>
+      ),
+    };
+  });
 
   return (
     <section

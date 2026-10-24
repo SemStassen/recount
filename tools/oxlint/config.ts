@@ -15,6 +15,22 @@ const scopeOverrides = (
     files: override.files.map((file) => `${scope}/${file}`),
   }));
 
+// Effect's barrels tree-shake under Rolldown and load only installed code. The
+// platform barrels re-export every adapter, including ones whose optional peers
+// (such as redis) are not installed, so those import per module.
+const effectImportPatterns = [
+  {
+    regex: "^effect/([A-Z]|[a-z-]+/)",
+    message:
+      'Import Effect modules from "effect" or an "effect/<area>" barrel.',
+  },
+  {
+    regex: "^@effect/platform-[a-z]+$",
+    message:
+      'Import platform modules per module, e.g. "@effect/platform-node/NodeRuntime".',
+  },
+];
+
 export const lintConfig = {
   extends: [ultraciteOxlintCore, testLint, effectLint],
   ignorePatterns: [
@@ -50,8 +66,31 @@ export const lintConfig = {
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "warn",
     "recount/import-ownership": "error",
+    "recount/layer-naming": "error",
     "recount/no-direct-env": "error",
+    "recount/no-dynamic-import": "error",
+    "recount/no-instanceof-passthrough-remap": "error",
+    "recount/no-service-params": "error",
+    "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
+    "recount/repository-verbs": "error",
+    // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "vitest",
+            message: "Import test APIs from @effect/vitest.",
+          },
+          {
+            name: "vite-plus/test",
+            message: "Import test APIs from @effect/vitest.",
+          },
+        ],
+        patterns: effectImportPatterns,
+      },
+    ],
     "@stylexjs/sort-keys": "error",
     "anti-slop-effect/no-manual-effect-error-tag": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
@@ -100,6 +139,46 @@ export const lintConfig = {
     "typescript/no-deprecated": ["off"],
   },
   overrides: [
+    {
+      files: ["apps/**", "packages/**"],
+      rules: {
+        // Effect logging is configurable and testable; UI packages and tests are exempt below.
+        "eslint/no-console": "error",
+        "recount/effect-all-requires-concurrency": "error",
+        "recount/effect-die-requires-error": "error",
+      },
+    },
+    {
+      files: ["packages/app-ui/**", "packages/ui/**"],
+      rules: {
+        "eslint/no-console": "off",
+        // Frontend tests exercise plain functions and components, so they use plain Vitest.
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "vitest",
+                message: "Import test APIs from vite-plus/test.",
+              },
+              {
+                name: "@effect/vitest",
+                message: "Frontend tests import test APIs from vite-plus/test.",
+              },
+            ],
+            patterns: effectImportPatterns,
+          },
+        ],
+      },
+    },
+    {
+      files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+      rules: {
+        "eslint/no-console": "off",
+        "recount/effect-all-requires-concurrency": "off",
+        "recount/no-dynamic-import": "off",
+      },
+    },
     {
       files: ["**/*.ts", "**/*.tsx"],
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.

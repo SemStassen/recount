@@ -1,6 +1,6 @@
-# Workspace access workflows
+# Workspace access
 
-Use this reference for Workspace creation, membership self-updates, and invitations. [Architecture](../architecture.md#server-execution) owns request authority and lifetime; [the glossary](../../CONTEXT.md) defines product terms.
+Workspace creation, membership self-updates and invitations. Request authority: [architecture](../architecture.md#server-execution).
 
 ## Authority and entry points
 
@@ -23,7 +23,7 @@ Creation uses user-scoped `WorkspaceCreationOperations` and its insert-only repo
 
 ## Invitation acceptance and replacement
 
-`/invite/<ID>/accept` is public. Its preview exposes the Workspace name, invited email, and invitation status/expiry, but not whether the invited email belongs to an existing User. Anonymous visitors see Sign in, with the invited email prefilled and the invitation URL preserved through authentication. The email-code flow handles existing and new Users alike. Public invitation viewing does not require profile completion. Authentication and profile-completion route guards protect application entry; `/user` sits outside the profile guard so incomplete profiles can reach setup. The acceptance page checks profile completion before invoking acceptance. Profile completion resumes the original URL, but does not automatically accept the invitation. Workspace creation and profile setup are outside the workspace-scoped subtree, so an invitee need not create a workspace first. The preview creates no membership; acceptance remains session-protected and requires the matching verified email.
+`/invite/<ID>/accept` is public. Its preview shows the Workspace name, invited email and status, never whether that email has an account. Anonymous visitors sign in with the email prefilled and the URL preserved; the email-code flow serves new and existing Users alike. The page requires a completed profile before accepting (`/user` sits outside the profile guard so setup is reachable), and returns to the invitation afterwards without accepting automatically. An invitee never needs to create a Workspace first. Acceptance requires a session with the matching verified email.
 
 Browser-safe entities and pure rules are shared; Commands and execution are server-owned. State is `pending`, `accepted`, or `revoked`; expiry is derived from `expiresAt`. Re-inviting revokes the pending offer and creates a fresh seven-day link.
 
@@ -36,5 +36,3 @@ Membership creation and marking acceptance are atomic. Sequential reacceptance s
 ## Delivery and concurrency limits
 
 Uniqueness constraints remain enforced, but serialization of acceptance, revocation, and replacement is deferred. Concurrent requests can fail rather than reconcile automatically. Email uses best-effort `Mailer` after the current top-level mutation commits; durable delivery, delivery state, and automatic retries are deferred. This is not an outermost-commit guarantee for arbitrary nested callers.
-
-[Lifecycle tests](../../packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts) exercise sequential acceptance, replacement, and rollback. They do not establish native PostgreSQL race outcomes or durable delivery.

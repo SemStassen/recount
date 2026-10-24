@@ -14,8 +14,6 @@ import type { Option } from "effect";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
 import {
   IntegrationCredentialsUnreadableError,
@@ -41,8 +39,8 @@ interface IntegrationRepositoryShape {
     integrationId: IntegrationId;
     credentials: ProviderCredentials;
   }) => Effect.Effect<void>;
-  /** Loads a serialized credential payload only for server-side provider execution. */
-  readonly loadCredentials: (
+  /** Reads a serialized credential payload only for server-side provider execution. */
+  readonly getCredentials: (
     integrationId: IntegrationId
   ) => Effect.Effect<
     ProviderCredentials,
@@ -96,7 +94,7 @@ export class IntegrationRepository extends Context.Service<
             .execute(),
       });
 
-      const findCredentialsByIntegrationId = SqlSchema.findOne({
+      const findCredentialsByIntegrationId = SqlSchema.findOneOption({
         Request: IntegrationId,
         Result: IntegrationCredentialsRow,
         execute: (integrationId) =>
@@ -172,15 +170,17 @@ export class IntegrationRepository extends Context.Service<
             ).pipe(Effect.orDie);
           }
         ),
-        loadCredentials: Effect.fn("IntegrationRepository.loadCredentials")(
+        getCredentials: Effect.fn("IntegrationRepository.getCredentials")(
           function* (integrationId) {
             const storedCredentials = yield* findCredentialsByIntegrationId(
               integrationId
             ).pipe(
-              mapFindOneErrors({
-                onEmptyResult: () =>
-                  new IntegrationNotFoundError({ integrationId }),
-              })
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () => new IntegrationNotFoundError({ integrationId })
+                )
+              )
             );
 
             const plaintext = yield* encryption.decrypt(

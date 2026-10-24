@@ -1,5 +1,5 @@
 import type { Workspace } from "@recount/domain/workspace";
-import { WorkspaceSlugReservedError } from "@recount/domain/workspace";
+import { WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { UserActor, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -8,6 +8,7 @@ import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-membe
 
 import { WorkspaceCreationRepository } from "./workspace-creation-repository.ts";
 
+// App routes own these paths, so to anyone choosing a slug they are already taken.
 const reservedWorkspaceSlugs = new Set([
   "create-workspace",
   "login",
@@ -18,7 +19,7 @@ const reservedWorkspaceSlugs = new Set([
 interface WorkspaceCreationOperationsShape {
   readonly create: (
     workspace: Workspace
-  ) => Effect.Effect<Workspace, WorkspaceSlugReservedError>;
+  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError>;
 }
 
 export class WorkspaceCreationOperations extends Context.Service<
@@ -43,7 +44,7 @@ export class WorkspaceCreationOperations extends Context.Service<
           workspace: Workspace
         ) {
           if (reservedWorkspaceSlugs.has(workspace.slug)) {
-            return yield* new WorkspaceSlugReservedError({
+            return yield* new WorkspaceSlugTakenError({
               slug: workspace.slug,
             });
           }
@@ -60,7 +61,7 @@ export class WorkspaceCreationOperations extends Context.Service<
                 role: "owner",
               });
 
-              yield* sessionRepository.setLastActiveWorkspace({
+              yield* sessionRepository.updateLastActiveWorkspace({
                 id: user.sessionId,
                 userId: user.userId,
                 workspaceId: createdWorkspace.id,

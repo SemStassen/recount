@@ -2,7 +2,6 @@ export {
   WorkspaceMember,
   WorkspaceMemberUsername,
   WorkspaceMemberPatch,
-  updateWorkspaceMember,
 } from "./workspace-member.ts";
 
 export { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";

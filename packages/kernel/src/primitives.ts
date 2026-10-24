@@ -37,3 +37,15 @@ export type HexColor = typeof HexColor.Type;
 export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceRole = typeof WorkspaceRole.Type;
+
+export const Weekday = Schema.Literals([
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+]);
+
+export type Weekday = typeof Weekday.Type;

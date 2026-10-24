@@ -15,6 +15,7 @@
     "./client": "./src/client/index.ts",
     "./client/ports": "./src/client/ports.ts",
     "./identity": "./src/identity/index.ts",
+    "./identity/ports": "./src/identity/ports.ts",
     "./integrations": "./src/integrations/index.ts",
     "./project": "./src/project/index.ts",
     "./project/ports": "./src/project/ports.ts",
@@ -26,11 +27,15 @@
     "./workspace-member": "./src/workspace-member/index.ts",
     "./workspace-member/ports": "./src/workspace-member/ports.ts"
   },
+  "scripts": {
+    "test": "vp test run"
+  },
   "dependencies": {
     "@recount/kernel": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }

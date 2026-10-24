@@ -15,6 +15,7 @@ export {
   Slug,
   HexColor,
   WorkspaceRole,
+  Weekday,
   HttpUrlString,
   HttpUrlFromString,
 } from "./primitives.ts";

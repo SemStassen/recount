@@ -9,6 +9,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useState } from "react";
 import { scan, setOptions } from "react-scan";
 
+import { AnimationSpeedMenu } from "./animation-speed-menu.tsx";
 import { ClockMenu } from "./clock-menu.tsx";
 
 export function DeveloperTools() {
@@ -33,6 +34,7 @@ export function DeveloperTools() {
     <>
       <div {...stylex.props(styles.root)}>
         <ClockMenu />
+        <AnimationSpeedMenu />
         <Button
           variant="ghost"
           size="sm"

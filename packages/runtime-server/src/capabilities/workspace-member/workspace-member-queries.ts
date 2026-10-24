@@ -8,8 +8,6 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 const WorkspaceMemberView = Schema.Struct({
   ...WorkspaceMember.fields,
   createdAt: Schema.DateTimeUtcFromDate,
@@ -34,7 +32,7 @@ export class WorkspaceMemberQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const getWorkspaceMember = SqlSchema.findOne({
+      const getWorkspaceMember = SqlSchema.findOneOption({
         Request: WorkspaceMemberId,
         Result: WorkspaceMemberView,
         execute: (id) =>
@@ -76,12 +74,15 @@ export class WorkspaceMemberQueries extends Context.Service<
       return WorkspaceMemberQueries.of({
         getById: Effect.fn("WorkspaceMemberQueries.getById")(function* (id) {
           return yield* getWorkspaceMember(id).pipe(
-            mapFindOneErrors({
-              onEmptyResult: () =>
-                new WorkspaceMemberNotFoundError({
-                  workspaceMemberId: id,
-                }),
-            })
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () =>
+                  new WorkspaceMemberNotFoundError({
+                    workspaceMemberId: id,
+                  })
+              )
+            )
           );
         }),
         list: listWorkspaceMembers().pipe(

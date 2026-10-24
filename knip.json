@@ -5,6 +5,7 @@
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["vpx"],
   "ignoreDependencies": [
+    "@ast-grep/cli",
     "@effect/language-service",
     "@fontsource-variable/geist",
     "@fontsource-variable/geist-mono"
@@ -20,7 +21,7 @@
       "entry": ["src/worker.ts"]
     },
     "apps/desktop": {
-      "entry": ["src/main.ts", "vite.recorder.config.ts"]
+      "entry": ["src/main/index.ts"]
     },
     "apps/notifications": {
       "entry": ["src/worker.ts"]

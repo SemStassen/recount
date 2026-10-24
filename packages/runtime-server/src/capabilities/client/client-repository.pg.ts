@@ -6,8 +6,6 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 export const ClientRepositoryPgLayer = Layer.effect(
   ClientRepository,
   Effect.gen(function* () {
@@ -29,7 +27,7 @@ export const ClientRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateClient = SqlSchema.findOne({
+    const updateClient = SqlSchema.findOneOption({
       Request: Schema.Struct({
         clientId: ClientRow.fields.id,
         values: Schema.Struct({
@@ -76,10 +74,12 @@ export const ClientRepositoryPgLayer = Layer.effect(
           clientId: client.id,
           values: client,
         }).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () =>
-              new ClientNotFoundError({ clientId: client.id }),
-          })
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new ClientNotFoundError({ clientId: client.id })
+            )
+          )
         );
       }),
       delete: Effect.fn("ClientRepository.delete")(function* (client) {
