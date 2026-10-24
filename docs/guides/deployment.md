@@ -38,7 +38,7 @@ After deploying, test browser sign-in and reload; health checks do not prove aut
 
 ## Pull request previews
 
-The [preview workflow](../../.github/workflows/preview.yml) deploys `pr-<n>` on open and update, destroys it on close, and comments `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev` (same-site, so auth cookies work). Each preview gets an empty logical database `pr_<n>` on the production node ([declaration](../../deployment/preview-database.ts)). Its role inherits `postgres`, so a preview can reach production data; this is accepted for now. Cloudflare Access gates preview web apps to the emails in [preview access](../../deployment/preview-access.ts); preview APIs stay public behind Recount's login.
+The [preview workflow](../../.github/workflows/preview.yml) deploys `pr-<n>` on open and update, destroys it on close, and comments `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev` (same-site, so auth cookies work). Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../deployment/preview-database.ts)). The deploy that creates it [seeds](../../deployment/preview-seed.ts) it with a demo Workspace owned by the preview viewers, so reviewers sign in to weeks of Time Entries. Its role inherits `postgres`, so a preview can reach production data; this is accepted for now. Cloudflare Access gates preview web apps to the emails in [preview access](../../deployment/preview-access.ts); preview APIs stay public behind Recount's login.
 
 Run a preview locally from the pull request's branch with `vp run deploy:preview pr-24` or `vp run destroy:preview pr-24`. Local and workflow runs share state.
 
