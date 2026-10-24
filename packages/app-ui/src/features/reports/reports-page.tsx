@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
+import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Effect, Option, Schema } from "effect";
@@ -38,6 +39,7 @@ import {
   useWorkspaceAtomSuspense,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
+import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
 import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 
@@ -88,6 +90,7 @@ export function ReportsPage() {
   const { period, grouping } = view;
   const [shownDay, setShownDay] = useAtom(shownDayAtom);
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const toastManager = useToastManager();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
@@ -125,9 +128,46 @@ export function ReportsPage() {
     })
   );
 
-  const timeEntries = AsyncResult.value(
-    useWorkspaceAtomValue(listTimeEntriesQuery)
-  );
+  const timeEntriesResult = useWorkspaceAtomValue(listTimeEntriesQuery);
+
+  const handleExport = () => {
+    const timeEntries = AsyncResult.value(timeEntriesResult);
+
+    if (Option.isNone(timeEntries)) {
+      if (AsyncResult.isFailure(timeEntriesResult)) {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't export time entries",
+          description: sharedFailureMessage(timeEntriesResult.cause),
+        });
+      }
+
+      return;
+    }
+
+    const csv = timeEntriesCsv(
+      timeEntries.value.filter(
+        (entry) =>
+          !DateTime.isLessThan(entry.startedAt, start) &&
+          DateTime.isLessThan(entry.startedAt, end)
+      ),
+      catalog,
+      zone
+    );
+
+    // The byte order mark makes Excel read the file as UTF-8.
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" })
+    );
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `recount-time-entries-${DateTime.formatIsoDate(start)}-to-${DateTime.formatIsoDate(lastDay)}.csv`;
+    link.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 0);
+  };
 
   return (
     <AppPage>
@@ -218,35 +258,11 @@ export function ReportsPage() {
           </Select>
           <Button
             variant="secondary"
-            disabled={Option.isNone(timeEntries)}
-            onClick={() => {
-              if (Option.isNone(timeEntries)) {
-                return;
-              }
-
-              const csv = timeEntriesCsv(
-                timeEntries.value.filter(
-                  (entry) =>
-                    !DateTime.isLessThan(entry.startedAt, start) &&
-                    DateTime.isLessThan(entry.startedAt, end)
-                ),
-                catalog,
-                zone
-              );
-
-              // The byte order mark makes Excel read the file as UTF-8.
-              const url = URL.createObjectURL(
-                new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" })
-              );
-
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = `recount-time-entries-${DateTime.formatIsoDate(start)}-to-${DateTime.formatIsoDate(lastDay)}.csv`;
-              link.click();
-              setTimeout(() => {
-                URL.revokeObjectURL(url);
-              }, 0);
-            }}
+            disabled={
+              Option.isNone(AsyncResult.value(timeEntriesResult)) &&
+              !AsyncResult.isFailure(timeEntriesResult)
+            }
+            onClick={handleExport}
           >
             <Icons.Download />
             Export CSV
