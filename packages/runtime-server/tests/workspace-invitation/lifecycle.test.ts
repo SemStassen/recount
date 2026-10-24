@@ -19,6 +19,9 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Layer, Ref, Schema } from "effect";
 
+import { seedUser } from "../../seed/user.ts";
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
   WorkspaceInvitationManagementOperations,
@@ -40,9 +43,6 @@ import {
   RuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
-import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 // Invitations are delivered; any other mail is unexpected here.
 const invitationMailer = Mailer.of({
