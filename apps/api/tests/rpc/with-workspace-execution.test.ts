@@ -7,11 +7,11 @@ import {
 } from "@recount/domain/client";
 import { WorkspaceActor, UserActor } from "@recount/kernel";
 import { ClientQueries } from "@recount/runtime-server/client";
+import { seedUser } from "@recount/runtime-server/seed/user";
+import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
+import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
 import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
-import { seedUser } from "@recount/runtime-server/tests/seed/user";
-import { seedWorkspace } from "@recount/runtime-server/tests/seed/workspace";
-import { seedWorkspaceMember } from "@recount/runtime-server/tests/seed/workspace-member";
 import { Context, Effect } from "effect";
 
 import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";

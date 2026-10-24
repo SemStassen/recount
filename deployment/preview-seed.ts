@@ -1,12 +1,12 @@
 import { Database } from "@recount/db";
-import { seedActivity } from "@recount/runtime-server/tests/seed/activity";
-import { seedClient } from "@recount/runtime-server/tests/seed/client";
-import { seedProject } from "@recount/runtime-server/tests/seed/project";
-import { seedCompletedTimeEntry } from "@recount/runtime-server/tests/seed/time-entry";
-import { seedUser } from "@recount/runtime-server/tests/seed/user";
-import { seedWorkspace } from "@recount/runtime-server/tests/seed/workspace";
-import { seedWorkspaceMember } from "@recount/runtime-server/tests/seed/workspace-member";
-import type { WorkspaceMemberSeed } from "@recount/runtime-server/tests/seed/workspace-member";
+import { seedActivity } from "@recount/runtime-server/seed/activity";
+import { seedClient } from "@recount/runtime-server/seed/client";
+import { seedProject } from "@recount/runtime-server/seed/project";
+import { seedCompletedTimeEntry } from "@recount/runtime-server/seed/time-entry";
+import { seedUser } from "@recount/runtime-server/seed/user";
+import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
+import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
+import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
 import { DateTime, Effect, Random } from "effect";
 
