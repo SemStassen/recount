@@ -1,4 +1,7 @@
+import type { Weekday } from "@recount/kernel";
 import { DateTime, Schema } from "effect";
+
+import { weekdayIndex } from "#lib/utils/date-time.ts";
 
 export const ReportPeriod = Schema.Literals(["week", "month"]);
 
@@ -23,11 +26,14 @@ export interface ReportRange {
 
 export function reportRange(
   day: DateTime.Zoned,
-  period: ReportPeriod
+  period: ReportPeriod,
+  weekStartsOn: Weekday
 ): ReportRange {
   const start =
     period === "week"
-      ? DateTime.startOf(day, "week", { weekStartsOn: 1 })
+      ? DateTime.startOf(day, "week", {
+          weekStartsOn: weekdayIndex[weekStartsOn],
+        })
       : DateTime.startOf(day, "month");
 
   // Normalize after calendar addition: a skipped midnight must not carry into the next start.
@@ -42,6 +48,7 @@ export function reportRange(
 export function shiftReportRange(
   range: ReportRange,
   period: ReportPeriod,
+  weekStartsOn: Weekday,
   steps: number
 ): ReportRange {
   return reportRange(
@@ -49,7 +56,8 @@ export function shiftReportRange(
       range.start,
       period === "week" ? { weeks: steps } : { months: steps }
     ),
-    period
+    period,
+    weekStartsOn
   );
 }
 

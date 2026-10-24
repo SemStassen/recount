@@ -141,7 +141,7 @@ export class TimeTrackingQueries extends Context.Service<
               projectId: timeEntriesTable.projectId,
               activityId: timeEntriesTable.activityId,
               // Stored instants have whole-second precision.
-              durationSeconds: sql<number>`sum(extract(epoch from ${timeEntriesTable.stoppedAt} - ${timeEntriesTable.startedAt}))::integer`,
+              durationSeconds: sql<number>`extract(epoch from sum(${timeEntriesTable.stoppedAt} - ${timeEntriesTable.startedAt}))::integer`,
               timeEntryCount: count(),
             })
             .from(timeEntriesTable)
