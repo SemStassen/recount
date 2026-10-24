@@ -12,14 +12,13 @@ import {
 } from "@recount/ui/select";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Option } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { reportGroupingAtom, reportPeriodAtom } from "#atoms/settings.ts";
 import {
   listTimeEntriesQuery,
   listTimeEntryTotalsQuery,
@@ -40,16 +39,35 @@ import {
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
+import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import {
   formatReportRange,
   reportRange,
   shiftReportRange,
+  ReportGrouping,
+  ReportPeriod,
 } from "./report-period.ts";
-import type { ReportGrouping, ReportPeriod } from "./report-period.ts";
 import { ReportSummary } from "./report-summary.tsx";
 import { timeEntriesCsv } from "./time-entries-csv.ts";
+
+const ReportView = Schema.Struct({
+  period: ReportPeriod.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("week" as const))
+  ),
+  grouping: ReportGrouping.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("project" as const))
+  ),
+});
+
+const reportViewAtom = Atom.kvs({
+  runtime: localStorageAtomRuntime,
+  key: "recount.reports",
+  schema: ReportView,
+  defaultValue: () => Schema.decodeSync(ReportView)({}),
+  mode: "sync",
+}).pipe(Atom.keepAlive);
 
 // Kept for the session, so leaving Reports and coming back shows the same period.
 const shownDayAtom = Atom.make<DateTime.Zoned | null>(null).pipe(
@@ -68,8 +86,8 @@ const groupingItems = [
 ] satisfies ReadonlyArray<{ value: ReportGrouping; label: string }>;
 
 export function ReportsPage() {
-  const [period, setPeriod] = useAtom(reportPeriodAtom);
-  const [grouping, setGrouping] = useAtom(reportGroupingAtom);
+  const [view, setView] = useAtom(reportViewAtom);
+  const { period, grouping } = view;
   const [shownDay, setShownDay] = useAtom(shownDayAtom);
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
@@ -156,7 +174,7 @@ export function ReportsPage() {
             value={period}
             onValueChange={(next: ReportPeriod | null) => {
               if (next !== null) {
-                setPeriod(next);
+                setView({ ...view, period: next });
               }
             }}
           >
@@ -177,7 +195,7 @@ export function ReportsPage() {
             value={grouping}
             onValueChange={(next: ReportGrouping | null) => {
               if (next !== null) {
-                setGrouping(next);
+                setView({ ...view, grouping: next });
               }
             }}
           >
