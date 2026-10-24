@@ -13,7 +13,7 @@ export interface ReportGroup {
   readonly color: HexColor | null;
   readonly duration: Duration.Duration;
   readonly billableDuration: Duration.Duration;
-  readonly share: number;
+  readonly share: number | null;
   readonly subGroups: ReadonlyArray<ReportGroup>;
 }
 
@@ -58,8 +58,7 @@ function dimension(level: ReportGrouping, classification: Classification) {
 function groupLevel(
   totals: ReadonlyArray<ClassifiedTotal>,
   [level, ...nextLevels]: ReadonlyArray<ReportGrouping>,
-  parentId: string,
-  overallDuration: Duration.Duration
+  parentId: string
 ): ReadonlyArray<ReportGroup> {
   if (level === undefined) {
     return [];
@@ -110,12 +109,8 @@ function groupLevel(
       color: bucket.color,
       duration,
       billableDuration,
-      share: Duration.isZero(overallDuration)
-        ? 0
-        : Duration.toMillis(duration) / Duration.toMillis(overallDuration),
-      subGroups: splitsFurther
-        ? groupLevel(bucket.totals, nextLevels, id, overallDuration)
-        : [],
+      share: null,
+      subGroups: splitsFurther ? groupLevel(bucket.totals, nextLevels, id) : [],
     };
   });
 
@@ -153,11 +148,13 @@ export function groupTotals(
   });
 
   return {
-    groups: groupLevel(
-      classified,
-      levelsByGrouping[grouping],
-      "report",
-      duration
+    groups: groupLevel(classified, levelsByGrouping[grouping], "report").map(
+      (group) => ({
+        ...group,
+        share: Duration.isZero(duration)
+          ? 0
+          : Duration.toMillis(group.duration) / Duration.toMillis(duration),
+      })
     ),
     duration,
     billableDuration,
