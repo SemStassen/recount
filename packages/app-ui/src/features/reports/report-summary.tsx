@@ -93,20 +93,22 @@ function groupColumns(label: string) {
             : formatDuration(row.original.billableDuration),
       }
     ),
-    columnHelper.accessor("share", {
+    columnHelper.accessor((group) => Duration.toMillis(group.duration), {
+      id: "share",
       header: "Share",
       sortFn: "number",
-      cell: ({ row }) => (
-        <span {...stylex.props(styles.share)}>
-          <span {...stylex.props(styles.shareTrack)}>
-            <span {...stylex.props(styles.shareBar(row.original.share))} />
+      cell: ({ row }) =>
+        row.original.share === null ? null : (
+          <span {...stylex.props(styles.share)}>
+            <span {...stylex.props(styles.shareTrack)}>
+              <span {...stylex.props(styles.shareBar(row.original.share))} />
+            </span>
+            {row.original.share.toLocaleString(undefined, {
+              style: "percent",
+              maximumFractionDigits: 0,
+            })}
           </span>
-          {row.original.share.toLocaleString(undefined, {
-            style: "percent",
-            maximumFractionDigits: 0,
-          })}
-        </span>
-      ),
+        ),
     }),
   ]);
 }

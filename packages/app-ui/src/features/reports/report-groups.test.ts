@@ -81,7 +81,7 @@ const outline = (groups: ReadonlyArray<ReportGroup>): Array<unknown> =>
   }));
 
 describe("report groups", () => {
-  it("nests Projects and Activities under Clients, largest first, with shares of the whole period", () => {
+  it("nests Projects and Activities under Clients, largest first, with shares on top-level rows only", () => {
     const report = groupTotals(totals, "client", catalog);
 
     expect(Duration.toMinutes(report.duration)).toBe(240);
@@ -98,20 +98,20 @@ describe("report groups", () => {
             name: "Website",
             minutes: 180,
             billableMinutes: 180,
-            share: 0.75,
+            share: null,
             subGroups: [
               {
                 name: "Development",
                 minutes: 120,
                 billableMinutes: 120,
-                share: 0.5,
+                share: null,
                 subGroups: [],
               },
               {
                 name: "Design",
                 minutes: 60,
                 billableMinutes: 60,
-                share: 0.25,
+                share: null,
                 subGroups: [],
               },
             ],
