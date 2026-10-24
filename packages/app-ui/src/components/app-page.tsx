@@ -1,4 +1,9 @@
-import { $color, $spacing } from "@recount/ui/tokens.stylex";
+import {
+  $color,
+  $duration,
+  $easing,
+  $spacing,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
@@ -56,6 +61,9 @@ const styles = stylex.create({
     justifyContent: "space-between",
     paddingInlineEnd: $appPageHeader.paddingInline,
     paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
+    transitionDuration: $duration.normal,
+    transitionProperty: "padding-inline-start",
+    transitionTimingFunction: $easing.standard,
     borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,

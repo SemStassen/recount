@@ -1,77 +1,19 @@
-# Screenpipe build and API types
+# Screenpipe build
 
-The desktop pipeline exposes these commands:
+Desktop builds and stages its [Screenpipe fork](../../native/screenpipe/UPSTREAM.md) from tracked source, within the [licensing boundary](../../../../AGENTS.md#screenpipe-licensing-constraint). Tasks are in the [desktop manifest](../../package.json); run them as `vp run @recount/desktop#<task>`.
 
-| Command | Purpose |
-| --- | --- |
-| `vp run @recount/desktop#native:build:screenpipe:dev` | Build and stage the local fork with its incremental `release-dev` profile. |
-| `vp run @recount/desktop#native:build:screenpipe` | Build and stage the full `release` profile for packaging. |
+- `native:build:screenpipe:dev` builds the incremental `release-dev` profile for development; `native:build:screenpipe` builds `release` for packaging. Both stage the binary at the same path, so the last build wins; restart the Recorder to pick it up. Staging is atomic, so a running engine keeps its old executable.
+- `ready:native` (macOS, Xcode with the macOS 26 SDK) runs the Rust check, Swift typecheck and Clippy, the events tests, release builds, lifecycle tests and [HTTP integration](check-integration.ts). None of them start hardware capture or run inference. `vp run ready:all` adds this to `vp run ready`. Full packaging also needs Homebrew `cmake`, `pkg-config` and `ffmpeg`.
+- [build.ts](build.ts) runs Cargo from the fork's workspace so its pinned toolchain and `.cargo/config.toml` apply, keeping artifacts in `native/screenpipe/target/`. It always invokes Cargo; Vite+ task caching is off for native tasks. It builds for the current host only.
+- Staging copies the executable to `resources/screenpipe/<platform>/` and the fork's `LICENSE.md` and `UPSTREAM.md` to `licenses/`; distributions must keep them. A `.revision` stamp records the source digest, platform and profile for packaging checks; it never lets a build skip Cargo. Editing sources during a build fails it.
+- [stage-ffmpeg.ts](stage-ffmpeg.ts) downloads checksum-pinned Apple Silicon FFmpeg/ffprobe static builds once, next to the engine, which finds them before `PATH`. They are GPL, not MIT; their notices go in `licenses/ffmpeg/`.
 
-Run the development binary build before desktop development and after native changes. Both profiles stage the binary at the same recorder path; the last successful build selects which binary the recorder uses. Staging replaces the executable atomically so an existing recording engine can continue using its old executable. Restart the recorder after rebuilding to use the new binary. Build commands never start capture. The first build of a profile compiles its dependencies; later builds retain that profile’s Cargo artifacts.
+The fork is outside Bun's workspaces and Recount's formatting and linting, with its own Cargo lockfile. Don't reformat it wholesale in unrelated changes.
 
-## Desktop-owned native tasks
+## What Recount uses
 
-Invoke the tasks below from the monorepo root with `vp run @recount/desktop#<task>`, or from `apps/desktop` with `vp run <task>`.
+`screenpipe record` runs [`recording_engine`](../../native/screenpipe/crates/screenpipe-engine/src/recording_engine/mod.rs): the database, capture control, the authenticated HTTP server, 14-day retention, and shutdown on owner loss or signals. It starts with capture stopped and never starts it on its own. Telemetry, cloud sync, pipes, agents, meeting detection and PII workers are not started, and the engine builds without default Cargo features. The screen/UI controller requires `--disable-audio`.
 
-Run `vp run @recount/desktop#native:check` for the recording engine’s Rust check followed by Swift typechecking. Swift tasks and combined build/check tasks require macOS with Xcode and the macOS 26 SDK. Rust-only tasks work on the host platforms supported by the fork. Recording engine integration checks start a temporary real process with all capture inputs disabled; no task here runs classifier inference.
+The [client](../../src/main/recorder/screenpipe/client.ts) uses `/capture` status and control, `/health`, bounded `/activity-summary`, and paginated OCR `/search`. Responses enter as `unknown` and are decoded by runtime schemas; request parameters sit beside the calls. Recount never reads the Screenpipe database directly.
 
-| Task | Scope |
-| --- | --- |
-| `native:check:rust` | Locked Cargo check for the recording engine binary and its dependencies |
-| `native:lint:rust` | Clippy for the recording engine binary; inherited warnings remain visible |
-| `native:test:events` | Existing `screenpipe-events` library and integration tests; does not cover capture hardware |
-| `native:test:lifecycle` | Release-profile linker integration, focus-controller, and canceled-screenshot drain tests; never starts hardware capture |
-| `native:check:swift` | Typecheck the Swift classifier with the same deployment target as its build |
-| `native:build:dev` | Stage the `release-dev` recording engine and build the Swift helper |
-| `native:build:release` | Stage the full release recording engine and build the Swift helper |
-
-`vp check` and `vp run ready` retain their JavaScript/TypeScript scope. `vp run @recount/desktop#ready:native` runs native checks, Clippy, the scoped events tests, full release builds, focused lifecycle tests, and recording engine HTTP integration on macOS. The lifecycle tests reuse the release compilation profile and exclude manager tests that can start capture. `vp run ready:all` runs both verification sets. Run native checks explicitly after native changes. Rust checks/tests run from the nested Cargo workspace so its pinned toolchain and platform configuration apply. Use the desktop’s `native:build:screenpipe:dev` or `native:build:screenpipe` task directly for a Rust-only build. Rust formatting is supplied by rustfmt in the editor; avoid reformatting the entire imported snapshot as part of unrelated changes.
-
-## Consumed HTTP contract
-
-The [recorder client](../../src/main/recorder/screenpipe/client.ts) uses authenticated `/capture` status/control, `/health`, bounded `/activity-summary`, and paginated OCR `/search`. The recording engine always starts with capture stopped and serves history until the recorder explicitly enables capture; there is no automatic capture startup mode. The screen/UI controller currently requires `--disable-audio`. Request parameters stay beside those calls. Responses enter as `unknown` and pass through runtime schemas for capture control, visual health, summaries and evidence. The [session tests](../../tests/recorder/screenpipe-session.process.test.ts) run the client against a fake engine: permission requests, forced stops, the startup window and readiness retries. The [evidence test](../../src/main/recorder/screenpipe/recorded-activity-evidence.test.ts) covers pagination failures. The whole-API OpenAPI snapshot and type generator have been removed.
-
-## Recording engine entry point
-
-`screenpipe record` runs [`recording_engine`](../../native/screenpipe/crates/screenpipe-engine/src/recording_engine/mod.rs), which starts only what the recorder uses: the database, capture control, the authenticated HTTP server, retention (14 days by default), and shutdown on owner loss, SIGTERM, or Ctrl-C. Telemetry, cloud sync, pipes and agents, meeting detection, speaker identification, PII workers, and the timeline cache are not started, and `record` accepts no options for them. The engine builds with no default Cargo features, so ASR engines and the ONNX PII redactor are not compiled. Other subcommands remain local maintenance tools.
-
-## Files and lifecycle
-
-- `config.ts` owns the MIT provenance/import baseline, local source path, and artifact paths. Historical import identifiers remain provenance only; generation and builds have no snapshot revision gate.
-- `build.ts` compiles the tracked source in [`apps/desktop/native/screenpipe`](../../../../apps/desktop/native/screenpipe/UPSTREAM.md) with locked Cargo dependencies. It runs Cargo from that workspace so its toolchain and `.cargo/config.toml` apply, retaining intermediate artifacts in `apps/desktop/native/screenpipe/target/`. Root `clean` preserves this source tree and its Cargo cache, including imported tracked `dist/` assets. It always invokes Cargo; native edits, toolchain changes, and build flags are checked by Cargo rather than skipped using a fixed revision stamp. The pipeline builds for the current host.
-- After compilation, it stages the executable in `apps/desktop/resources/screenpipe/<platform>/` and copies `LICENSE.md` and `UPSTREAM.md` into the adjacent `licenses/` directory. Preserve these notices in distributions.
-- The `.revision` stamp identifies source bytes (including uncommitted/new files and notices), platform, architecture, and build profile. The release identity is checked during integration and packaging, and written only after staging succeeds. Generated Cargo output is excluded from this digest. It is an informational source identity, not a hermetic-build attestation or permission to skip Cargo. Source changes during compilation fail the build; run it again after editing stops.
-
-On Windows, the audio build downloads pinned ONNX Runtime 1.22.0 using `curl` and Windows PowerShell into `apps/desktop/native/screenpipe/target/native-deps/onnxruntime-win-<x64|arm64>-1.22.0/`. The desktop build stages its DLLs beside `screenpipe.exe` and its `LICENSE`/`ThirdPartyNotices.txt` under the adjacent `licenses/onnxruntime/` directory. Offline or download-disabled compilation can use a prepopulated cache; staging requires the runtime and notices to be present. These are runtime assets, not Tauri dependencies. Native compilation requires Cargo and the platform prerequisites of the pinned Screenpipe source; this pipeline builds for the current host, not cross-compilation.
-
-The fork was imported from Recount snapshot `96ef0e24147fc8895281f0ae3c549b480dbf605e`, based on the final MIT core revision `892199f742e46d0c5d9e8c06687b35ca7c2b6547`. Independently develop native behavior in `apps/desktop/native/screenpipe/` alongside Recount changes. Preserve its [license and provenance](../../../../apps/desktop/native/screenpipe/UPSTREAM.md) and follow the [upstream import boundary](../../../../AGENTS.md#screenpipe-licensing-constraint). No remote Screenpipe checkout or snapshot-pin update is required for local fork development.
-
-`apps/desktop/native/screenpipe/` is outside Bun's workspace globs and excluded from Recount's JavaScript formatting and linting. It retains a separate Cargo workspace and lockfile. The inherited Tauri application and its dedicated tooling have been removed. Native crates and their extraction, labelling/enrichment, storage, and query behavior remain; this cleanup does not narrow recorder functionality.
-
-## Local CLI and MCP maintenance
-
-Set `SCREENPIPE_EXECUTABLE` to the absolute locally staged recording engine path for CLI commands. The recorder also supplies its data directory. Upstream update checks and promotional reminders are retired. Pyannote model URLs are fixed to the approved MIT revision; no moving official Screenpipe source is used for setup.
-
-MCP is retained as local source under `apps/desktop/native/screenpipe/packages/screenpipe-mcp`. Build that package with its manifest, then configure an explicit local entry point:
-
-```sh
-"$SCREENPIPE_EXECUTABLE" mcp setup --server /absolute/path/to/recount/apps/desktop/native/screenpipe/packages/screenpipe-mcp/dist/cli.js --port 3030
-```
-
-Setup writes `config.json` and supplies this recording engine executable/data directory to the Node launcher. It does not install/update source or purge directories. Use explicit `SCREENPIPE_LOCAL_API_KEY` credentials where appropriate. See the [MCP guide](../../../../apps/desktop/native/screenpipe/packages/screenpipe-mcp/README.md). Calendar integration and the former notification/focus daemon remain separate [follow-ups](../../../../docs/research/screenpipe-desktop-cleanup-2026-10.md).
-
-## Packaging and CI
-
-Desktop owns native builds, staging, packaging, and release preparation. Bun manages TypeScript dependencies, Cargo owns Rust compilation and its persistent cache, and Vite+ orchestrates tasks; Nx is unnecessary for the current package graph. Outer task caching stays disabled (`run.cache.scripts: false`), so native tasks always consult Cargo. Development uses `release-dev`; packaging explicitly rebuilds `release` before including resources.
-
-Local packaging fixes the public backend URL to the repository production API, disables analytics and excludes dotenv files and backend secrets. The bundled renderer uses the existing production web origin through the application HTTPS handler. This prepares a local application, not a production distribution release.
-
-`vp run @recount/desktop#package:macos` builds the application and recorder bundles, release recording engine and Swift helper, stages a checksum-pinned static FFmpeg/ffprobe pair, then creates a Developer ID-signed, notarized Apple Silicon `.app` under `apps/desktop/dist/package/mac-arm64/Recount.app`, with a DMG and zip beside it. Native executables and notices live outside the application archive under `Contents/Resources/`.
-
-`vp run @recount/desktop#native:stage:ffmpeg` downloads the versioned Apple Silicon FFmpeg/ffprobe 8.0 static builds from [OSXExperts](https://www.osxexperts.net/), the provider already referenced by the engine. The staging script verifies archive and executable SHA-256 hashes, rejects non-system dylib dependencies and nonredistributable build flags, and reuses matching local executables. Both tools sit beside the recording engine in `screenpipe/darwin/`, where the engine discovers them before consulting PATH. The separate GPL license, build configuration, checksums and source/provider references are staged under `screenpipe/licenses/ffmpeg/`. These tools are not covered by the fork's MIT license. First staging needs network access; subsequent staging works offline with the verified binaries and notices present. Homebrew FFmpeg remains usable for development, but the packaged product requires neither Homebrew nor a runtime download. Packaging signs both tools with the hardened runtime and requires a successful `codesign --verify --deep --strict`. Releases and updates are described in the [desktop guide](../../README.md#releasing).
-
-`vp run @recount/desktop#native:check:integration` first verifies that ordinary recording engine startup serves history with capture stopped, without `--disable-vision`. It then runs with all capture inputs disabled to check authenticated health, summary and search through the production response decoders, unauthenticated rejection, repeated stops, and the `--disable-vision` safety guard. Both runs use scoped temporary directories and never enable capture. This verifies process/HTTP compatibility, not live capture or model inference. It is included in `ready:native` and `ready:all`.
-
-`vp run @recount/desktop#smoke:packaged` launches the packaged app with a fresh temporary profile explicitly seeded with `captureEnabled: false`. It checks native resources/notices and runs a synthetic H.265 encode, ffprobe inspection and JPEG frame extraction using the bundled tools with a minimal system PATH and no HOME. It drives the dashboard over the DevTools protocol to check the real renderer/preload-to-main IPC and disabled capture, and that closing the dashboard keeps the app running. It leaves the user's running product and data untouched.
-
-There is no CI. Full desktop verification runs on an Apple Silicon Mac with the macOS 26 SDK and Homebrew `cmake`, `pkg-config` and `ffmpeg`: run `vp run ready:all`, then `vp run @recount/desktop#package:macos` and `vp run @recount/desktop#smoke:packaged`. Packaging uses Electron Builder and verifies Apple Silicon architecture, system-only native library dependencies and the final code signature.
+For CLI maintenance, set `SCREENPIPE_EXECUTABLE` to the staged binary. The MCP server is local source in `native/screenpipe/packages/screenpipe-mcp`.

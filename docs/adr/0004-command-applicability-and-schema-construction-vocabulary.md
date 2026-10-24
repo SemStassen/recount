@@ -4,14 +4,14 @@ status: accepted
 
 # Commands only at intent seams; decode at edges, make inside
 
-Create a Command only for caller intent at a transport boundary or for intent another runtime will execute. System-derived consequences construct canonical domain values directly. Both invoke the owning capability's public operations, as formalized in [ADR-0008](0008-authoritative-capability-operations.md). Preserve runtime-agnostic policy and atomic behavior for the deferred client executor in [ADR-0003](0003-defer-optimistic-runtime-preserve-command-seam.md).
+Create a Command only for caller intent crossing a transport boundary, or intent another runtime will execute. System-derived work constructs canonical domain values directly. Both call the owning capability's operations ([ADR-0008](0008-authoritative-capability-operations.md)); internal callers never build synthetic Commands.
 
-Use `decodeUnknown` at untrusted edges, including payloads and persisted rows. Use `.make` for trusted canonical values; a failure is a defect. Use `.makeEffect` to materialize Commands and apply their defaults.
+- `decodeUnknown` at untrusted edges, including payloads and persisted rows.
+- `.make` for trusted canonical values; a failure is a defect.
+- `.makeEffect` to materialize a Command and apply its defaults, once. Decoding a materialized Command requires every field and never resamples defaults.
 
-Protocol handlers decode untrusted payloads, then materialize applicable capability Commands with `Command.makeEffect`. A server-only action with already canonical inputs and no defaults may invoke its operation directly; a copying Command adds no reusable intent representation. Commands at the deferred client/server seam remain explicit. Execution entrypoints adapt its values into canonical operation arguments. When a decoded wire value has weaker constraints than the domain, validate the relevant domain field or Patch before materialization. Internal callers invoke operations with canonical values rather than creating synthetic Commands.
+Protocol handlers decode the payload, validate any domain field stronger than its wire schema, materialize the Command, and adapt it into operation arguments. A server-only action whose decoded input is already canonical and has no defaults may call its operation directly. Commands never carry caller-supplied identity, role or Workspace scope.
 
-Command defaults generate or normalize caller intent once. Decoding an already-materialized Command requires every field and must not resample defaults. Commands contain no trusted identity, role, or Workspace scope supplied by the caller.
+V1 create payloads may omit generated IDs while there is no optimistic client; a future client must supply stable IDs first. Sharing a Command schema does not make it the wire contract.
 
-V1 create payloads may omit generated IDs while there is no first-party optimistic client. A future client must provide stable IDs before prediction or retry support is added. Sharing a Command schema does not make it the versioned wire contract.
-
-Brands do not exist at runtime. Pass derived strings through the branded schema constructor before using them as entity input.
+Brands do not exist at runtime: pass derived strings through the branded schema's constructor before using them as entity input.

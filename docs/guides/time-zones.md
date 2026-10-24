@@ -1,6 +1,6 @@
-# Time zones in Recount
+# Time zones
 
-Use this guide when adding time fields, calendar views, forms, or a time-zone preference. The core distinction is between **when something happened** and **which clock and calendar a person uses to view it**.
+Separate **when something happened** (an instant) from **which clock and calendar a person views it in** (a zone).
 
 ## Values and their jobs
 
@@ -62,11 +62,8 @@ A typed local time such as “09:00 on 25 October” is not yet an instant. It n
 
 The current time-entry combobox avoids that conversion: it offers already-resolved instants and stores their epoch-millisecond values. If free-text local time entry is added, define its DST gap and overlap behavior before converting it to `DateTime.Utc`.
 
-## When the calendar setting is added
+## A zone preference (not built yet)
 
-- Store a preference such as `browser` or a named IANA zone ID. Resolve `browser` to `DateTime.zoneMakeLocal()` at the interface edge. Do not persist today's numeric UTC offset as the zone preference.
-- Make the resolved zone the single source for the selected calendar day, navigation, “Today,” day bounds, entry labels, and picker labels. The selected day currently carries this zone; do not add an independent display-zone value that can drift from it.
-- Decide what changing the preference does to the selected day. **Recommended:** keep the selected year-month-day and reinterpret it in the new zone. `DateTime.setZone(selectedMidnightZoned, newZone)` alone preserves the instant and may show a different date. The zone-switch action and preference persistence are not implemented yet.
-- Test a normal day, a spring-forward day, and a fall-back day in a named zone. Do not make these tests depend on the machine's own zone.
+Persist `browser` or an IANA zone ID, never a numeric offset, and resolve `browser` with `DateTime.zoneMakeLocal()` at the UI edge. The selected day already carries the zone; keep it the only source rather than adding a display-zone value that can drift. On a zone change, keep the selected year-month-day and reinterpret it, since `DateTime.setZone` alone keeps the instant and may change the date. Test normal, spring-forward and fall-back days in a named zone, independent of the machine's zone.
 
-For day/week projection, repeated-hour lanes, clock-change overlays, and joined interval cards, read [the calendar reference](../../packages/app-ui/src/features/time-tracking/calendar/README.md#projection-and-card-geometry). UTC endpoints remain authoritative; visual height is not elapsed duration.
+Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-tracking/calendar/README.md#projection-and-card-geometry).

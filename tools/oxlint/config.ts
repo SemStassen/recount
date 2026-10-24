@@ -15,6 +15,22 @@ const scopeOverrides = (
     files: override.files.map((file) => `${scope}/${file}`),
   }));
 
+// Effect's barrels tree-shake under Rolldown and load only installed code. The
+// platform barrels re-export every adapter, including ones whose optional peers
+// (such as redis) are not installed, so those import per module.
+const effectImportPatterns = [
+  {
+    regex: "^effect/([A-Z]|[a-z-]+/)",
+    message:
+      'Import Effect modules from "effect" or an "effect/<area>" barrel.',
+  },
+  {
+    regex: "^@effect/platform-[a-z]+$",
+    message:
+      'Import platform modules per module, e.g. "@effect/platform-node/NodeRuntime".',
+  },
+];
+
 export const lintConfig = {
   extends: [ultraciteOxlintCore, testLint, effectLint],
   ignorePatterns: [
@@ -50,10 +66,14 @@ export const lintConfig = {
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "warn",
     "recount/import-ownership": "error",
+    "recount/layer-naming": "error",
     "recount/no-direct-env": "error",
     "recount/no-dynamic-import": "error",
     "recount/no-instanceof-passthrough-remap": "error",
+    "recount/no-service-params": "error",
+    "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
+    "recount/repository-verbs": "error",
     // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
     "eslint/no-restricted-imports": [
       "error",
@@ -68,6 +88,7 @@ export const lintConfig = {
             message: "Import test APIs from @effect/vitest.",
           },
         ],
+        patterns: effectImportPatterns,
       },
     ],
     "@stylexjs/sort-keys": "error",
@@ -145,6 +166,7 @@ export const lintConfig = {
                 message: "Frontend tests import test APIs from vite-plus/test.",
               },
             ],
+            patterns: effectImportPatterns,
           },
         ],
       },

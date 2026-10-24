@@ -44,7 +44,7 @@ const program = Effect.gen(function* () {
   yield* recorder.run.pipe(Effect.raceFirst(Deferred.await(stopping)));
 });
 
-const spawner = Layer.unwrap(
+const fakeScreenpipeSpawnerLayer = Layer.unwrap(
   Effect.gen(function* () {
     const logPath = yield* Config.String("FAKE_SCREENPIPE_LOG");
 
@@ -57,7 +57,7 @@ await Effect.runPromise(
     Effect.scoped,
     Effect.provide(
       screenpipeRecorderLayer.pipe(
-        Layer.provide(spawner),
+        Layer.provide(fakeScreenpipeSpawnerLayer),
         Layer.provideMerge(
           Layer.merge(NodeServices.layer, FetchHttpClient.layer)
         )

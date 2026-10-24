@@ -29,17 +29,20 @@ const startIpc = (options: RecorderHarnessOptions = {}) =>
 
     const harness = yield* makeRecorderHarness(options);
 
-    const generation = Layer.succeed(WorkSuggestionGeneration, {
-      generate: () =>
-        Deferred.succeed(generating, true).pipe(
-          Effect.andThen(Effect.never),
-          Effect.ensuring(
-            Effect.sync(() => {
-              isGenerationCleanedUp = true;
-            })
-          )
-        ),
-    });
+    const workSuggestionGenerationLayer = Layer.succeed(
+      WorkSuggestionGeneration,
+      {
+        generate: () =>
+          Deferred.succeed(generating, true).pipe(
+            Effect.andThen(Effect.never),
+            Effect.ensuring(
+              Effect.sync(() => {
+                isGenerationCleanedUp = true;
+              })
+            )
+          ),
+      }
+    );
 
     const context = yield* Layer.build(
       desktopIpcLayer(fakeElectron.ipcMain).pipe(
@@ -47,7 +50,9 @@ const startIpc = (options: RecorderHarnessOptions = {}) =>
           Layer.mergeAll(
             harness.layer,
             MainWindow.layer.pipe(Layer.provide(NodePath.layer)),
-            WorkSuggestionHost.layer.pipe(Layer.provide(generation))
+            WorkSuggestionHost.layer.pipe(
+              Layer.provide(workSuggestionGenerationLayer)
+            )
           )
         )
       )

@@ -10,7 +10,7 @@ import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { makeFakeScreenpipe } from "../harness/screenpipe/fake-screenpipe.ts";
 import type { FakeScreenpipeMode } from "../harness/screenpipe/fake-screenpipe.ts";
 
-const dependencies = Layer.mergeAll(
+const dependenciesLayer = Layer.mergeAll(
   NodeServices.layer,
   FetchHttpClient.layer,
   Layer.succeed(RecordingEngineDiagnostics, { record: () => Effect.void })
@@ -56,7 +56,7 @@ describe("Screenpipe session", () => {
         // Stopping capture leaves history to the same engine.
         yield* engine.getRecordedActivitySummary(recordedActivityQuery);
         expect(yield* session.fake.pids).toHaveLength(1);
-      }).pipe(Effect.scoped, Effect.provide(dependencies))
+      }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 
   it.live.each([
@@ -74,7 +74,7 @@ describe("Screenpipe session", () => {
       );
 
       expect(yield* session.isChildRunning).toBe(false);
-    }).pipe(Effect.scoped, Effect.provide(dependencies))
+    }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 
   it.effect("startup gives up after its window and releases the child", () =>
@@ -96,7 +96,7 @@ describe("Screenpipe session", () => {
         reason: "readinessTimeout",
       });
       expect(yield* session.isChildRunning).toBe(false);
-    }).pipe(Effect.scoped, Effect.provide(dependencies))
+    }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 
   it.live("an unanswered readiness request does not stall startup", () =>
@@ -104,7 +104,7 @@ describe("Screenpipe session", () => {
       const session = yield* startSession("drop-first-request");
 
       yield* session.acquire;
-    }).pipe(Effect.scoped, Effect.provide(dependencies))
+    }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 
   // The readiness deadline runs on the test clock and never advances here, so
@@ -116,6 +116,6 @@ describe("Screenpipe session", () => {
       expect(
         yield* Effect.scoped(session.acquire).pipe(Effect.flip)
       ).toMatchObject({ reason: "processExited" });
-    }).pipe(Effect.scoped, Effect.provide(dependencies))
+    }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 });

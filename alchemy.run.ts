@@ -6,8 +6,7 @@ import * as Docker from "alchemy/Docker";
 import * as GitHub from "alchemy/GitHub";
 import * as Planetscale from "alchemy/Planetscale";
 import * as Secrets from "alchemy/Secrets";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
+import { Effect, Layer } from "effect";
 
 import { ApiWorker } from "./apps/api/deployment.ts";
 import ApiWorkerLayer from "./apps/api/src/worker.ts";
@@ -21,7 +20,7 @@ import { isPreviewStage, productionStage } from "./deployment/stage.ts";
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
 
-const deploymentProviders = Layer.mergeAll(
+const deploymentProvidersLayer = Layer.mergeAll(
   Cloudflare.providers(),
   // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
   Planetscale.providers(),
@@ -42,7 +41,7 @@ const secretsFileForStage = (stage: string, isLocalDevelopment: boolean) => {
 export default Alchemy.Stack(
   "Recount",
   {
-    providers: deploymentProviders,
+    providers: deploymentProvidersLayer,
     secrets: Secrets.DotEnv(({ stage, alchemyContext }) => ({
       path: secretsFileForStage(stage, alchemyContext.dev),
     })),
