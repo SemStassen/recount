@@ -12,6 +12,7 @@ import { Client } from "pg";
 import { migrations } from "./planetscale-database.ts";
 import { PreviewDatabase } from "./preview-database.ts";
 import { seedPreviewDatabase } from "./preview-seed.ts";
+import { isPreviewDatabaseName } from "./stage.ts";
 
 const toMigrationError = (cause: unknown) =>
   new MigrationError({ message: String(cause), cause });
@@ -70,7 +71,7 @@ export const PreviewDatabaseProvider = Provider.effect(
         Effect.gen(function* () {
           // The admin role can reach production data, so only ever create,
           // migrate and seed a preview's own database.
-          if (!/^pr_[1-9]\d*$/u.test(news.name)) {
+          if (!isPreviewDatabaseName(news.name)) {
             return yield* Effect.die(
               new Error(`Refusing non-preview database "${news.name}"`)
             );
@@ -79,7 +80,7 @@ export const PreviewDatabaseProvider = Provider.effect(
           const adminUrl = Redacted.value(news.adminConnectionUrl);
           const previewUrl = databaseUrl(adminUrl, news.name);
 
-          const isCreated = yield* withClient(adminUrl, (client) =>
+          const isNew = yield* withClient(adminUrl, (client) =>
             Effect.gen(function* () {
               const existing = yield* query(
                 client,
@@ -110,7 +111,7 @@ export const PreviewDatabaseProvider = Provider.effect(
             )
           );
 
-          if (isCreated) {
+          if (isNew) {
             yield* seedPreviewDatabase().pipe(
               Effect.provide(
                 Database.layer({ connectionString: Redacted.make(previewUrl) })

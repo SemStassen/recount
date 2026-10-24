@@ -1,4 +1,8 @@
 import { Database } from "@recount/db";
+import type { Activity } from "@recount/domain/activity";
+import type { Project } from "@recount/domain/project";
+import { Weekday } from "@recount/kernel";
+import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
 import { seedProject } from "@recount/runtime-server/seed/project";
@@ -8,7 +12,7 @@ import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
 import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
-import { DateTime, Effect, Random } from "effect";
+import { DateTime, Duration, Effect, Random } from "effect";
 
 import { previewViewers } from "./preview-access.ts";
 
@@ -19,7 +23,7 @@ const workdayZone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 const members: ReadonlyArray<{
   readonly email: string;
   readonly fullName: string;
-  readonly role: Parameters<typeof seedWorkspaceMember>[0]["role"];
+  readonly role: WorkspaceRole;
 }> = [
   ...previewViewers.map((viewer) => ({ ...viewer, role: "owner" as const })),
   { email: "ava@example.com", fullName: "Ava Jansen", role: "admin" },
@@ -27,60 +31,81 @@ const members: ReadonlyArray<{
   { email: "noor@example.com", fullName: "Noor Bakker", role: "member" },
 ];
 
-type TimeEntrySeed = Parameters<typeof seedCompletedTimeEntry>[0];
+interface Work {
+  readonly project?: Project;
+  readonly activity: Activity;
+}
 
-/** What an entry was spent on; every entry names an Activity, most a Project too. */
-type Work = Pick<TimeEntrySeed, "project"> &
-  Required<Pick<TimeEntrySeed, "activity">>;
+const quarterHourMinutes = 15;
 
-/** Minutes after local midnight, in 15-minute steps like the calendar's. */
-const quarterHoursBetween = (from: number, to: number) =>
-  Effect.map(Random.nextIntBetween(from / 15, to / 15), (step) => step * 15);
+/** A random Duration between two bounds, in whole quarter hours like the calendar's grid. */
+const randomQuarterHourDuration = (
+  shortest: Duration.Duration,
+  longest: Duration.Duration
+) =>
+  Effect.map(
+    Random.nextIntBetween(
+      Duration.toMinutes(shortest) / quarterHourMinutes,
+      Duration.toMinutes(longest) / quarterHourMinutes
+    ),
+    (quarterHours) => Duration.minutes(quarterHours * quarterHourMinutes)
+  );
+
+const randomQuarterHourBetween = Effect.fn("randomQuarterHourBetween")(
+  function* (earliest: DateTime.Zoned, latest: DateTime.Zoned) {
+    return DateTime.addDuration(
+      earliest,
+      yield* randomQuarterHourDuration(
+        Duration.zero,
+        DateTime.distance(earliest, latest)
+      )
+    );
+  }
+);
 
 /** Fill one stretch of a workday with back-to-back entries and the odd short break. */
 const seedWorkStretch = Effect.fn("seedWorkStretch")(function* ({
   member,
   works,
-  day,
-  from,
-  to,
+  start,
+  end,
   now,
 }: {
   readonly member: WorkspaceMemberSeed;
   readonly works: Array.NonEmptyReadonlyArray<Work>;
-  readonly day: DateTime.Zoned;
-  readonly from: number;
-  readonly to: number;
+  readonly start: DateTime.Zoned;
+  readonly end: DateTime.Zoned;
   readonly now: DateTime.Utc;
 }) {
-  const at = (minutes: number) =>
-    DateTime.toUtc(
-      DateTime.setParts(day, {
-        hour: Math.floor(minutes / 60),
-        minute: minutes % 60,
-      })
+  let entryStart = start;
+
+  while (DateTime.isLessThan(entryStart, end)) {
+    const entryLength = yield* randomQuarterHourDuration(
+      Duration.minutes(30),
+      Duration.minutes(135)
     );
 
-  let start = from;
+    const entryStop = DateTime.min(
+      end,
+      DateTime.addDuration(entryStart, entryLength)
+    );
 
-  while (start < to) {
-    const stop = Math.min(to, start + (yield* quarterHoursBetween(30, 135)));
-    const stoppedAt = at(stop);
-
-    if (DateTime.isGreaterThan(stoppedAt, now)) {
+    if (DateTime.isGreaterThan(entryStop, now)) {
       return;
     }
 
-    const work = yield* Random.choice(works);
-
     yield* seedCompletedTimeEntry({
       member,
-      ...work,
-      startedAt: at(start),
-      stoppedAt,
+      ...(yield* Random.choice(works)),
+      startedAt: DateTime.toUtc(entryStart),
+      stoppedAt: DateTime.toUtc(entryStop),
     });
 
-    start = stop + ((yield* Random.nextBoolean) ? 0 : 15);
+    const isBreakNext = yield* Random.nextBoolean;
+
+    entryStart = isBreakNext
+      ? DateTime.addDuration(entryStop, Duration.minutes(quarterHourMinutes))
+      : entryStop;
   }
 });
 
@@ -164,11 +189,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     const today = DateTime.startOf(DateTime.setZone(now, workdayZone), "day");
 
-    const firstDay = DateTime.startOf(
-      DateTime.subtract(today, { weeks: weeksOfHistory }),
-      "week",
-      { weekStartsOn: 1 }
-    );
+    const firstDay = DateTime.subtract(today, { weeks: weeksOfHistory });
 
     for (const { email, fullName, role } of members) {
       const member = yield* seedWorkspaceMember({
@@ -191,27 +212,35 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         DateTime.isLessThanOrEqualTo(day, today);
         day = DateTime.add(day, { days: 1 })
       ) {
-        const weekDay = DateTime.getPart(day, "weekDay");
+        // Effect numbers weekdays from Sunday, the same order as Weekday.
+        const weekday = Weekday.literals[DateTime.getPart(day, "weekDay")];
 
-        if (weekDay === 0 || weekDay === 6) {
+        if (weekday === "saturday" || weekday === "sunday") {
           continue;
         }
 
         yield* seedWorkStretch({
           member,
           works,
-          day,
-          from: yield* quarterHoursBetween(8 * 60 + 30, 9 * 60 + 30),
-          to: 12 * 60 + 30,
+          start: yield* randomQuarterHourBetween(
+            DateTime.setParts(day, { hour: 8, minute: 30 }),
+            DateTime.setParts(day, { hour: 9, minute: 30 })
+          ),
+          end: DateTime.setParts(day, { hour: 12, minute: 30 }),
           now,
         });
 
         yield* seedWorkStretch({
           member,
           works,
-          day,
-          from: yield* quarterHoursBetween(13 * 60, 13 * 60 + 30),
-          to: yield* quarterHoursBetween(16 * 60 + 30, 18 * 60),
+          start: yield* randomQuarterHourBetween(
+            DateTime.setParts(day, { hour: 13 }),
+            DateTime.setParts(day, { hour: 13, minute: 30 })
+          ),
+          end: yield* randomQuarterHourBetween(
+            DateTime.setParts(day, { hour: 16, minute: 30 }),
+            DateTime.setParts(day, { hour: 18 })
+          ),
           now,
         });
       }

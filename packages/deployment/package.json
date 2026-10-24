@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@recount/db": "workspace:*",
+    "@recount/domain": "workspace:*",
+    "@recount/kernel": "workspace:*",
     "@recount/runtime-server": "workspace:*",
     "alchemy": "2.0.0-beta.83",
     "effect": "catalog:effect",
