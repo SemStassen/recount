@@ -1,4 +1,4 @@
-import { useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -12,14 +12,14 @@ import {
 } from "@recount/ui/select";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { getRouteApi } from "@tanstack/react-router";
 import { DateTime, Option } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { Atom, AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
+import { reportGroupingAtom, reportPeriodAtom } from "#atoms/settings.ts";
 import {
   listTimeEntriesQuery,
   listTimeEntryTotalsQuery,
@@ -51,8 +51,9 @@ import type { ReportGrouping, ReportPeriod } from "./report-period.ts";
 import { ReportSummary } from "./report-summary.tsx";
 import { timeEntriesCsv } from "./time-entries-csv.ts";
 
-const reportsRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/"
+// Kept for the session, so leaving Reports and coming back shows the same period.
+const shownDayAtom = Atom.make<DateTime.Zoned | null>(null).pipe(
+  Atom.keepAlive
 );
 
 const periodItems = [
@@ -67,8 +68,9 @@ const groupingItems = [
 ] satisfies ReadonlyArray<{ value: ReportGrouping; label: string }>;
 
 export function ReportsPage() {
-  const { period, date, grouping } = reportsRoute.useSearch();
-  const navigate = reportsRoute.useNavigate();
+  const [period, setPeriod] = useAtom(reportPeriodAtom);
+  const [grouping, setGrouping] = useAtom(reportGroupingAtom);
+  const [shownDay, setShownDay] = useAtom(shownDayAtom);
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
@@ -85,16 +87,7 @@ export function ReportsPage() {
   const zone = DateTime.zoneMakeLocal();
   const today = startOfDayInZone(nowUtc, zone);
 
-  const range = reportRange(
-    date === undefined
-      ? today
-      : DateTime.makeZoned(date, {
-          timeZone: zone,
-          adjustForTimeZone: true,
-        }).pipe(Option.getOrElse(() => today)),
-    period,
-    weekStartsOn
-  );
+  const range = reportRange(shownDay ?? today, period, weekStartsOn);
 
   const includesToday =
     !DateTime.isLessThan(today, range.start) &&
@@ -125,14 +118,9 @@ export function ReportsPage() {
               size="icon-sm"
               variant="ghost"
               onClick={() => {
-                void navigate({
-                  search: (previous) => ({
-                    ...previous,
-                    date: DateTime.formatIsoDate(
-                      shiftReportRange(range, period, weekStartsOn, -1).start
-                    ),
-                  }),
-                });
+                setShownDay(
+                  shiftReportRange(range, period, weekStartsOn, -1).start
+                );
               }}
             >
               <Icons.ChevronLeft />
@@ -142,14 +130,9 @@ export function ReportsPage() {
               size="icon-sm"
               variant="ghost"
               onClick={() => {
-                void navigate({
-                  search: (previous) => ({
-                    ...previous,
-                    date: DateTime.formatIsoDate(
-                      shiftReportRange(range, period, weekStartsOn, 1).start
-                    ),
-                  }),
-                });
+                setShownDay(
+                  shiftReportRange(range, period, weekStartsOn, 1).start
+                );
               }}
             >
               <Icons.ChevronRight />
@@ -159,9 +142,7 @@ export function ReportsPage() {
                 size="sm"
                 variant="ghost"
                 onClick={() => {
-                  void navigate({
-                    search: (previous) => ({ ...previous, date: undefined }),
-                  });
+                  setShownDay(null);
                 }}
               >
                 {period === "week" ? "This week" : "This month"}
@@ -175,9 +156,7 @@ export function ReportsPage() {
             value={period}
             onValueChange={(next: ReportPeriod | null) => {
               if (next !== null) {
-                void navigate({
-                  search: (previous) => ({ ...previous, period: next }),
-                });
+                setPeriod(next);
               }
             }}
           >
@@ -198,9 +177,7 @@ export function ReportsPage() {
             value={grouping}
             onValueChange={(next: ReportGrouping | null) => {
               if (next !== null) {
-                void navigate({
-                  search: (previous) => ({ ...previous, grouping: next }),
-                });
+                setGrouping(next);
               }
             }}
           >

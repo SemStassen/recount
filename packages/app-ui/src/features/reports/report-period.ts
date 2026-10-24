@@ -15,10 +15,6 @@ export const ReportGrouping = Schema.Literals([
 
 export type ReportGrouping = typeof ReportGrouping.Type;
 
-export const ReportDate = Schema.String.check(
-  Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)
-);
-
 export interface ReportRange {
   readonly start: DateTime.Zoned;
   readonly end: DateTime.Zoned;
