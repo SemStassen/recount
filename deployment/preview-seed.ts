@@ -16,7 +16,7 @@ const weeksOfHistory = 6;
 
 const workdayZone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 
-const team: ReadonlyArray<{
+const members: ReadonlyArray<{
   readonly email: string;
   readonly fullName: string;
   readonly role: Parameters<typeof seedWorkspaceMember>[0]["role"];
@@ -86,7 +86,7 @@ const seedWorkStretch = Effect.fn("seedWorkStretch")(function* ({
 
 /**
  * Fill a new preview database with a demo Workspace: the preview viewers
- * as owners beside a small team, Clients, Projects, Activities, and completed
+ * as owners beside three other members, Clients, Projects, Activities, and completed
  * Time Entries on every workday of the past weeks up to now.
  */
 export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
@@ -170,7 +170,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       { weekStartsOn: 1 }
     );
 
-    for (const { email, fullName, role } of team) {
+    for (const { email, fullName, role } of members) {
       const member = yield* seedWorkspaceMember({
         user: yield* seedUser({ email, fullName }),
         workspace,
