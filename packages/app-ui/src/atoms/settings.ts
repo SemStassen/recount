@@ -1,6 +1,10 @@
 import { Effect, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
+import {
+  ReportGrouping,
+  ReportPeriod,
+} from "#features/reports/report-period.ts";
 import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 
 export const ThemePreference = Schema.Literals(["light", "dark", "system"]);
@@ -14,6 +18,12 @@ const Settings = Schema.Struct({
   ),
   isSidebarOpen: Schema.Boolean.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(true))
+  ),
+  reportPeriod: ReportPeriod.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("week" as const))
+  ),
+  reportGrouping: ReportGrouping.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("project" as const))
   ),
 });
 
@@ -36,5 +46,19 @@ export const sidebarOpenAtom = Atom.writable(
   (get) => get(settingsAtom).isSidebarOpen,
   (ctx, isSidebarOpen: boolean) => {
     ctx.set(settingsAtom, { ...ctx.get(settingsAtom), isSidebarOpen });
+  }
+);
+
+export const reportPeriodAtom = Atom.writable(
+  (get) => get(settingsAtom).reportPeriod,
+  (ctx, reportPeriod: ReportPeriod) => {
+    ctx.set(settingsAtom, { ...ctx.get(settingsAtom), reportPeriod });
+  }
+);
+
+export const reportGroupingAtom = Atom.writable(
+  (get) => get(settingsAtom).reportGrouping,
+  (ctx, reportGrouping: ReportGrouping) => {
+    ctx.set(settingsAtom, { ...ctx.get(settingsAtom), reportGrouping });
   }
 );
