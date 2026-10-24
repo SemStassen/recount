@@ -3,9 +3,9 @@ import { Database, workspacesTable } from "@recount/db";
 import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
 import { Effect } from "effect";
 
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 describe("renaming a Workspace", () => {
   it.effect.each(["owner", "admin", "member"] as const)(

@@ -1,11 +1,11 @@
+import { ApplicationHyperdrive } from "@recount/deployment/database";
+import { apiDomainForStage } from "@recount/deployment/domains";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
-import { ApplicationHyperdrive } from "../../../deployment/database.ts";
-import { apiDomainForStage } from "../../../deployment/domains.ts";
 import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { ApiWorker } from "../deployment.ts";

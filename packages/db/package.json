@@ -28,6 +28,7 @@
     "@effect/vitest": "catalog:effect",
     "@electric-sql/pglite": "catalog:effect",
     "@recount/config": "workspace:*",
+    "@recount/deployment": "workspace:*",
     "@types/emscripten": "^1.41.1",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "catalog:"

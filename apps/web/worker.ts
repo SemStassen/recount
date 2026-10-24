@@ -1,10 +1,10 @@
+import { webDomainForStage } from "@recount/deployment/domains";
+import { previewAccess } from "@recount/deployment/preview-access";
+import { isPreviewStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
 import type * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect } from "effect";
 
-import { webDomainForStage } from "../../deployment/domains.ts";
-import { previewAccess } from "../../deployment/preview-access.ts";
-import { isPreviewStage } from "../../deployment/stage.ts";
 import { ApiWorker } from "../api/deployment.ts";
 import { WebWorker } from "./deployment.ts";
 

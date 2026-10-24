@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@recount/db": "workspace:*",
+    "@recount/deployment": "workspace:*",
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/notifications-shared": "workspace:*",

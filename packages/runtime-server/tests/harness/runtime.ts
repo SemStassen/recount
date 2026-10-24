@@ -4,11 +4,11 @@ import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 
+import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { UserExecutionLayer } from "../../src/execution/user-execution-layer.ts";
 import { WorkspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
-import type { WorkspaceMemberSeed } from "../seed/workspace-member.ts";
 
 /** Mail that no test expects; a test that sends mail spreads this and replaces the method it expects. */
 export const unexpectedMailer = Mailer.of({

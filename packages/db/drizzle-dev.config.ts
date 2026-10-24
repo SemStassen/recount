@@ -1,7 +1,6 @@
+import { localApplicationHyperdriveUrl } from "@recount/deployment/local-database";
 import { defineConfig } from "drizzle-kit";
 import { Redacted } from "effect";
-
-import { localApplicationHyperdriveUrl } from "../../deployment/local-database.ts";
 
 const databaseUrl = Redacted.value(localApplicationHyperdriveUrl);
 
