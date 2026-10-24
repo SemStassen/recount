@@ -1,6 +1,6 @@
 import { Transaction } from "@recount/kernel";
 import { Layer, Effect } from "effect";
-import * as SqlError from "effect/sql/SqlError";
+import { SqlError } from "effect/sql";
 
 import { Database } from "./database.ts";
 

@@ -1,7 +1,11 @@
 import { BetterAuth } from "@recount/runtime-server/auth";
 import { Effect } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { HttpServerError } from "effect/http/HttpServerError";
+import {
+  HttpRouter,
+  HttpServerError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
 
 export const BetterAuthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
@@ -10,7 +14,9 @@ export const BetterAuthRouterLayer = HttpRouter.use((router) =>
     yield* router.add("*", "/api/auth/*", (request) =>
       Effect.gen(function* () {
         const webRequest = yield* HttpServerRequest.toWeb(request).pipe(
-          Effect.mapError((reason) => new HttpServerError({ reason }))
+          Effect.mapError(
+            (reason) => new HttpServerError.HttpServerError({ reason })
+          )
         );
 
         const webResponse = yield* betterAuth.use(

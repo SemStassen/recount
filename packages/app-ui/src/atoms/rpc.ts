@@ -3,7 +3,6 @@ import { Exit, Schema } from "effect";
 import type { Duration } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { flatMap } from "effect/reactivity/AsyncResult";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -108,10 +107,12 @@ const flattenDecoded = <Success, Failure>(
     Failure
   >
 ): AsyncResult.AsyncResult<Success, Failure | Schema.SchemaError> =>
-  flatMap(result, (decoded, previous) =>
-    Exit.match(decoded, {
-      onSuccess: (value) => AsyncResult.success(value, previous),
-      onFailure: (cause) =>
-        AsyncResult.failure(cause, { waiting: previous.waiting }),
-    })
+  result.pipe(
+    AsyncResult.flatMap((decoded, previous) =>
+      Exit.match(decoded, {
+        onSuccess: (value) => AsyncResult.success(value, previous),
+        onFailure: (cause) =>
+          AsyncResult.failure(cause, { waiting: previous.waiting }),
+      })
+    )
   );

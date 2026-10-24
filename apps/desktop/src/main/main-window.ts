@@ -1,4 +1,5 @@
 import { HttpUrlFromString } from "@recount/kernel";
+import type { Cause } from "effect";
 import {
   Config,
   Context,
@@ -9,7 +10,6 @@ import {
   Semaphore,
   Scope,
 } from "effect";
-import type { UnknownError } from "effect/Cause";
 import { app, BrowserWindow, shell } from "electron";
 
 import {
@@ -30,7 +30,7 @@ const openExternal = (url: string) =>
   );
 
 interface MainWindowShape {
-  readonly openOrFocus: Effect.Effect<void, UnknownError>;
+  readonly openOrFocus: Effect.Effect<void, Cause.UnknownError>;
   readonly close: Effect.Effect<void>;
   readonly withRenderer: <A, E>(
     operation: Effect.Effect<A, E>
