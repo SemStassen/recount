@@ -8,9 +8,9 @@ import {
   UserActor,
   WorkspaceId,
 } from "@recount/kernel";
+import { seedUser } from "@recount/runtime-server/seed/user";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
 import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
-import { seedUser } from "@recount/runtime-server/tests/seed/user";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
 import { Effect } from "effect";
 

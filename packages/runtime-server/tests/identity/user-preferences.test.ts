@@ -7,8 +7,8 @@ import { Effect } from "effect";
 
 import { UserPreferencesQueries } from "#capabilities/identity";
 
+import { seedUser } from "../../seed/user.ts";
 import { asUser, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
 
 describe("user preferences", () => {
   it.effect("change only the acting user's week start", () =>

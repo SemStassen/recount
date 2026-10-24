@@ -10,12 +10,12 @@ import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/port
 import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 
+import { seedUser } from "../../seed/user.ts";
+import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { WorkspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () =>

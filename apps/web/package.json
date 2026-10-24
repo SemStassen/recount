@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@recount/app-ui": "workspace:*",
+    "@recount/deployment": "workspace:*",
     "react": "catalog:react",
     "react-dom": "catalog:react"
   },
