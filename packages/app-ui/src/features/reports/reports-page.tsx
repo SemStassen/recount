@@ -24,6 +24,7 @@ import {
   listTimeEntriesQuery,
   listTimeEntryTotalsQuery,
 } from "#atoms/time-tracking.ts";
+import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
   AppPage,
@@ -33,6 +34,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import {
   useWorkspaceAtomSuspense,
   useWorkspaceAtomValue,
@@ -68,6 +70,7 @@ export function ReportsPage() {
   const { period, date, grouping } = reportsRoute.useSearch();
   const navigate = reportsRoute.useNavigate();
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
@@ -89,7 +92,8 @@ export function ReportsPage() {
           timeZone: zone,
           adjustForTimeZone: true,
         }).pipe(Option.getOrElse(() => today)),
-    period
+    period,
+    weekStartsOn
   );
 
   const includesToday =
@@ -125,7 +129,7 @@ export function ReportsPage() {
                   search: (previous) => ({
                     ...previous,
                     date: DateTime.formatIsoDate(
-                      shiftReportRange(range, period, -1).start
+                      shiftReportRange(range, period, weekStartsOn, -1).start
                     ),
                   }),
                 });
@@ -142,7 +146,7 @@ export function ReportsPage() {
                   search: (previous) => ({
                     ...previous,
                     date: DateTime.formatIsoDate(
-                      shiftReportRange(range, period, 1).start
+                      shiftReportRange(range, period, weekStartsOn, 1).start
                     ),
                   }),
                 });
