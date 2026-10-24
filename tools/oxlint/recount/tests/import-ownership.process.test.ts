@@ -23,7 +23,7 @@ describe("import ownership", () => {
 
   test.each([
     ["packages/domain/src/project/project.ts", "@recount/kernel"],
-    ["packages/domain/src/project/project.ts", "effect/Schema"],
+    ["packages/domain/src/project/project.ts", "effect/sql"],
     ["packages/domain/src/project/project-operations.ts", "#client"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
