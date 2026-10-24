@@ -1,0 +1,114 @@
+import { describe, expect, expectTypeOf, it } from "@effect/vitest";
+import {
+  Client,
+  ClientOperations,
+  ClientName,
+  CreateClientCommand,
+} from "@recount/domain/client";
+import { WorkspaceActor, UserActor } from "@recount/kernel";
+import { ClientQueries } from "@recount/runtime-server/client";
+import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
+import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
+import { seedUser } from "@recount/runtime-server/tests/seed/user";
+import { seedWorkspace } from "@recount/runtime-server/tests/seed/workspace";
+import { seedWorkspaceMember } from "@recount/runtime-server/tests/seed/workspace-member";
+import { Context, Effect } from "effect";
+
+import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";
+
+class RequestLabel extends Context.Service<RequestLabel, string>()(
+  "test/RequestLabel"
+) {}
+
+const createClient = withWorkspaceExecution(
+  Effect.fn("test.createClient")(function* (name: string) {
+    const clientOperations = yield* ClientOperations;
+
+    const command = yield* CreateClientCommand.makeEffect({
+      name: ClientName.make(name),
+    });
+
+    return yield* clientOperations.create(Client.make(command));
+  })
+);
+
+const listClients = withWorkspaceExecution(
+  Effect.fn("test.listClients")(function* (prefix: string) {
+    const clientQueries = yield* ClientQueries;
+
+    const label = yield* RequestLabel;
+
+    return { label: `${prefix}${label}`, clients: yield* clientQueries.list };
+  })
+);
+
+describe(withWorkspaceExecution, () => {
+  it.effect(
+    "binds reused handlers to each request's actor and preserves extra dependencies",
+    () =>
+      Effect.gen(function* () {
+        const sharedUser = yield* seedUser();
+
+        const { actor: firstWorkspaceActor } = yield* seedWorkspaceMember({
+          workspace: yield* seedWorkspace(),
+          user: sharedUser,
+          role: "member",
+        });
+
+        const { actor: secondWorkspaceActor } = yield* seedWorkspaceMember({
+          workspace: yield* seedWorkspace(),
+          user: sharedUser,
+          role: "member",
+        });
+
+        yield* Effect.gen(function* () {
+          const firstClient = yield* createClient("First client").pipe(
+            Effect.provideService(WorkspaceActor, firstWorkspaceActor)
+          );
+
+          const secondClient = yield* createClient("Second client").pipe(
+            Effect.provideService(WorkspaceActor, secondWorkspaceActor)
+          );
+
+          // Reuse the same effect, including after another actor has executed it.
+          const request = listClients("request:");
+          expectTypeOf<
+            Extract<Effect.Services<typeof request>, RequestLabel>
+          >().toEqualTypeOf<RequestLabel>();
+          expectTypeOf<
+            Extract<Effect.Services<typeof request>, ClientQueries>
+          >().toEqualTypeOf<never>();
+
+          const firstRead = request.pipe(
+            Effect.provideService(WorkspaceActor, firstWorkspaceActor),
+            Effect.provideService(RequestLabel, "first")
+          );
+
+          const secondRead = request.pipe(
+            Effect.provideService(WorkspaceActor, secondWorkspaceActor),
+            Effect.provideService(RequestLabel, "second")
+          );
+
+          const firstResult = {
+            label: "request:first",
+            clients: [firstClient],
+          };
+
+          const secondResult = {
+            label: "request:second",
+            clients: [secondClient],
+          };
+
+          expect(yield* firstRead).toStrictEqual(firstResult);
+          expect(yield* secondRead).toStrictEqual(secondResult);
+          expect(yield* firstRead).toStrictEqual(firstResult);
+
+          const concurrentReads = yield* Effect.all([firstRead, secondRead], {
+            concurrency: "unbounded",
+          });
+
+          expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
+        }).pipe(Effect.provideService(UserActor, makeUserActor(sharedUser)));
+      }).pipe(Effect.provide(RuntimeTestLayer))
+  );
+});

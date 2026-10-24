@@ -9,8 +9,8 @@ import type { ProjectNotFoundError } from "./project-errors.ts";
 import { ClientNotAssignableError } from "./project-errors.ts";
 import { ProjectLookupRepository } from "./project-lookup-repository.ts";
 import { ProjectRepository } from "./project-repository.ts";
-import { updateProject } from "./project.ts";
-import type { Project, ProjectPatch } from "./project.ts";
+import { Project } from "./project.ts";
+import type { ProjectPatch } from "./project.ts";
 
 interface ProjectOperationsShape {
   readonly create: (
@@ -71,7 +71,7 @@ export class ProjectOperations extends Context.Service<
               Effect.gen(function* () {
                 const project = yield* projectLookup.getById(projectId);
 
-                const updated = updateProject(project, patch);
+                const updated = Project.make({ ...project, ...patch });
 
                 // Existing links remain valid after a client is archived.
                 if (

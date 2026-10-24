@@ -9,15 +9,13 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 export const WorkspaceMemberRepositoryPgLayer = Layer.effect(
   WorkspaceMemberRepository,
   Effect.gen(function* () {
     const database = yield* Database;
     const actor = yield* WorkspaceActor;
 
-    const getById = SqlSchema.findOne({
+    const getById = SqlSchema.findOneOption({
       Request: WorkspaceMemberId,
       Result: WorkspaceMember,
       execute: (id) =>
@@ -35,7 +33,7 @@ export const WorkspaceMemberRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const update = SqlSchema.findOne({
+    const update = SqlSchema.findOneOption({
       Request: Schema.Struct({
         id: WorkspaceMemberId,
         username: WorkspaceMember.fields.username,
@@ -58,20 +56,25 @@ export const WorkspaceMemberRepositoryPgLayer = Layer.effect(
     return WorkspaceMemberRepository.of({
       getById: Effect.fn("WorkspaceMemberRepository.getById")(function* (id) {
         return yield* getById(id).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () =>
-              new WorkspaceMemberNotFoundError({ workspaceMemberId: id }),
-          })
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new WorkspaceMemberNotFoundError({ workspaceMemberId: id })
+            )
+          )
         );
       }),
       update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
         return yield* update(member).pipe(
-          mapFindOneErrors({
-            onEmptyResult: () =>
-              new WorkspaceMemberNotFoundError({
-                workspaceMemberId: member.id,
-              }),
-          })
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () =>
+                new WorkspaceMemberNotFoundError({
+                  workspaceMemberId: member.id,
+                })
+            )
+          )
         );
       }),
     });

@@ -1,5 +1,5 @@
 import "./index.css";
-import { RegistryContext } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { Spinner } from "@recount/ui/spinner";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
@@ -7,8 +7,10 @@ import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
+import { useLayoutEffect } from "react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
+import { themePreferenceAtom } from "./atoms/settings.ts";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";
 import { RoutePending } from "./components/route-fallback/route-pending.tsx";
@@ -39,39 +41,55 @@ declare module "@tanstack/react-router" {
 export function App({ host }: { readonly host: AppHost }) {
   const auth = authClient.useSession();
 
-  if (auth.isPending) {
-    return (
-      <div aria-busy="true" {...stylex.props(styles.loading)}>
-        <Spinner />
-        <span {...stylex.props(a11yStyles.visuallyHidden)}>
-          Loading Recount
-        </span>
-      </div>
-    );
-  }
-
   return (
     <AppHostProvider host={host}>
       <RegistryContext.Provider value={appAtomRegistry}>
-        <MotionConfig reducedMotion="user">
-          <TooltipProvider delay={800}>
-            <ToastProvider>
-              <RouterProvider
-                router={router}
-                context={{
-                  auth: {
-                    data: auth.data,
-                    error: auth.error,
-                  },
-                }}
-              />
-              <Toaster />
-            </ToastProvider>
-          </TooltipProvider>
-        </MotionConfig>
+        <DocumentTheme />
+        {auth.isPending ? (
+          <div aria-busy="true" {...stylex.props(styles.loading)}>
+            <Spinner />
+            <span {...stylex.props(a11yStyles.visuallyHidden)}>
+              Loading Recount
+            </span>
+          </div>
+        ) : (
+          <MotionConfig reducedMotion="user">
+            <TooltipProvider delay={800}>
+              <ToastProvider>
+                <RouterProvider
+                  router={router}
+                  context={{
+                    auth: {
+                      data: auth.data,
+                      error: auth.error,
+                    },
+                  }}
+                />
+                <Toaster />
+              </ToastProvider>
+            </TooltipProvider>
+          </MotionConfig>
+        )}
       </RegistryContext.Provider>
     </AppHostProvider>
   );
+}
+
+/**
+ * Sets color-scheme on the document element, which every color token resolves through,
+ * so portalled popups, dialogs, and toasts follow the theme too. "system" removes it and
+ * leaves the stylesheet's `light dark`. public/stored-theme.js applies the same rule
+ * before first paint.
+ */
+function DocumentTheme() {
+  const theme = useAtomValue(themePreferenceAtom);
+
+  useLayoutEffect(() => {
+    document.documentElement.style.colorScheme =
+      theme === "system" ? "" : theme;
+  }, [theme]);
+
+  return null;
 }
 
 const styles = stylex.create({

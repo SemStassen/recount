@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
-import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import {
   Client,
   ClientName,
@@ -21,79 +20,66 @@ import {
   Transaction,
   generateUUID,
 } from "@recount/kernel";
-import { DateTime, Effect, Layer } from "effect";
-import { TestClock } from "effect/testing";
+import { eq } from "drizzle-orm";
+import { DateTime, Effect } from "effect";
 
-import { ClientLookupRepositoryPgLayer } from "../../src/capabilities/client/client-lookup-repository.pg.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ClientRepositoryPgLayer } from "../../src/capabilities/client/client-repository.pg.ts";
-import { ProjectLookupRepositoryPgLayer } from "../../src/capabilities/project/project-lookup-repository.pg.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { ProjectRepositoryPgLayer } from "../../src/capabilities/project/project-repository.pg.ts";
-import {
-  makeUserFixture,
-  makeWorkspaceFixture,
-  makeWorkspaceMemberFixture,
-} from "../fixtures/workspace.ts";
-import { makeRuntimeTestHarness } from "../harness/runtime.ts";
-
-const workspace = makeWorkspaceFixture();
-
-const otherWorkspace = makeWorkspaceFixture();
-
-const member = makeWorkspaceMemberFixture({
-  workspace,
-  user: makeUserFixture(),
-  role: "owner",
-});
-
-const harness = makeRuntimeTestHarness({
-  database: pgliteDatabaseLayer,
-  workspaces: [{ workspace, members: [member] }, { workspace: otherWorkspace }],
-  services: Layer.mergeAll(
-    ClientOperations.layer,
-    ProjectOperations.layer,
-    ClientQueries.layer,
-    ProjectQueries.layer
-  ).pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        ClientRepositoryPgLayer,
-        ClientLookupRepositoryPgLayer,
-        ProjectRepositoryPgLayer,
-        ProjectLookupRepositoryPgLayer
-      )
-    )
-  ),
-});
+import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { seedClient } from "../seed/client.ts";
+import { seedProject } from "../seed/project.ts";
+import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
+import { seedWorkspace } from "../seed/workspace.ts";
 
 const setup = Effect.gen(function* () {
-  const database = yield* Database;
-  const clientOperations = yield* ClientOperations;
-  const projectOperations = yield* ProjectOperations;
-
-  const client = yield* clientOperations.create(
-    Client.make({
-      id: ClientId.make(generateUUID()),
-      name: ClientName.make("Acme"),
-    })
-  );
+  const workspace = yield* seedWorkspace();
+  const otherWorkspace = yield* seedWorkspace();
+  const workspaceClient = yield* seedClient({ workspace });
 
   return {
-    database,
-    clientOperations,
-    projectOperations,
-    client,
+    workspace,
+    otherWorkspace,
+    ownerMember: yield* seedUserWithWorkspaceMembership({
+      workspace,
+      role: "owner",
+    }),
+    workspaceClient,
+    projectWithClient: yield* seedProject({
+      workspace,
+      client: workspaceClient,
+    }),
+    projectWithoutClient: yield* seedProject({
+      workspace,
+      name: "Project without client",
+    }),
+    otherWorkspaceArchivedClient: yield* seedClient({
+      workspace: otherWorkspace,
+      archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+    }),
   };
 });
 
 describe("client archival and project assignment", () => {
   it.effect("rolls back nested client and project workflows together", () =>
     Effect.gen(function* () {
-      const { clientOperations, projectOperations, client } = yield* setup;
+      const {
+        ownerMember,
+        workspaceClient,
+        projectWithClient,
+        projectWithoutClient,
+      } = yield* setup;
+
+      const clientOperations = yield* ClientOperations.pipe(
+        asMember(ownerMember)
+      );
+
+      const projectOperations = yield* ProjectOperations.pipe(
+        asMember(ownerMember)
+      );
+
       const transaction = yield* Transaction;
-      const clientQueries = yield* ClientQueries;
-      const projectQueries = yield* ProjectQueries;
+      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
       const error = yield* transaction
         .run(
@@ -120,21 +106,28 @@ describe("client archival and project assignment", () => {
         .pipe(Effect.flip);
 
       expect(error).toBe("abort outer workflow");
-      expect(yield* clientQueries.list).toStrictEqual([client]);
-      expect(yield* projectQueries.list).toStrictEqual([]);
-    }).pipe(harness.as(member), Effect.provide(harness.layer))
+      expect(
+        (yield* clientQueries.list).map((client) => client.id)
+      ).toStrictEqual([workspaceClient.id]);
+      expect(
+        (yield* projectQueries.list).map((project) => project.id).toSorted()
+      ).toStrictEqual(
+        [projectWithClient.id, projectWithoutClient.id].toSorted()
+      );
+    }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
   it.effect("enforces the project's client workspace in the database", () =>
     Effect.gen(function* () {
-      const { database, client } = yield* setup;
+      const database = yield* Database;
+      const { workspace, otherWorkspace, workspaceClient } = yield* setup;
 
       const rejected = yield* database.drizzle
         .insert(projectsTable)
         .values({
           workspaceId: otherWorkspace.id,
-          clientId: client.id,
-          name: "Foreign link",
+          clientId: workspaceClient.id,
+          name: "Cross-workspace link",
         })
         .execute()
         .pipe(Effect.exit);
@@ -145,89 +138,105 @@ describe("client archival and project assignment", () => {
         .insert(projectsTable)
         .values({
           workspaceId: workspace.id,
-          clientId: client.id,
-          name: "Local link",
+          clientId: workspaceClient.id,
+          name: "Same-workspace link",
         })
         .returning()
         .execute();
 
-      expect(project?.clientId).toBe(client.id);
-    }).pipe(harness.as(member), Effect.provide(harness.layer))
+      expect(project?.clientId).toBe(workspaceClient.id);
+    }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
   it.effect(
     "persists archive/unarchive, preserves the first archive time, and exposes archived clients in reads",
     () =>
       Effect.gen(function* () {
-        const { clientOperations, client } = yield* setup;
-        const clientQueries = yield* ClientQueries;
-        expect(client.archivedAt).toBeNull();
+        const { ownerMember, workspaceClient } = yield* setup;
 
-        const archived = yield* clientOperations.archive(client.id);
+        const clientOperations = yield* ClientOperations.pipe(
+          asMember(ownerMember)
+        );
 
-        expect(archived.archivedAt).not.toBeNull();
+        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
 
-        yield* TestClock.adjust("1 minute");
+        const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
-        const repeated = yield* clientOperations.archive(client.id);
+        const archived = yield* clientOperations.archive(
+          workspaceClient.id,
+          firstArchivedAt
+        );
+
+        expect(archived.archivedAt).toStrictEqual(firstArchivedAt);
+
+        const repeated = yield* clientOperations.archive(
+          workspaceClient.id,
+          DateTime.makeUnsafe("2026-10-02T09:00:00Z")
+        );
 
         expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
         expect(
-          (yield* clientQueries.getById(client.id)).archivedAt
+          (yield* clientQueries.getById(workspaceClient.id)).archivedAt
         ).toStrictEqual(archived.archivedAt);
         expect(
           (yield* clientQueries.list).map((entry) => entry.id)
-        ).toStrictEqual([client.id]);
+        ).toStrictEqual([workspaceClient.id]);
 
-        const unarchived = yield* clientOperations.unarchive(client.id);
+        const unarchived = yield* clientOperations.unarchive(
+          workspaceClient.id
+        );
 
         expect(unarchived.archivedAt).toBeNull();
-        expect((yield* clientQueries.getById(client.id)).archivedAt).toBeNull();
         expect(
-          (yield* clientOperations.unarchive(client.id)).archivedAt
+          (yield* clientQueries.getById(workspaceClient.id)).archivedAt
         ).toBeNull();
-      }).pipe(harness.as(member), Effect.provide(harness.layer))
+        expect(
+          (yield* clientOperations.unarchive(workspaceClient.id)).archivedAt
+        ).toBeNull();
+      }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
   it.effect(
     "rejects new archived-client assignments, preserves existing links, and permits reassignment after unarchive",
     () =>
       Effect.gen(function* () {
-        const { clientOperations, projectOperations, client } = yield* setup;
-        const projectQueries = yield* ProjectQueries;
+        const {
+          ownerMember,
+          workspaceClient,
+          projectWithClient,
+          projectWithoutClient,
+        } = yield* setup;
 
-        const linked = yield* projectOperations.create(
-          Project.make(
-            yield* CreateProjectCommand.makeEffect({
-              name: ProjectName.make("Linked"),
-              clientId: client.id,
-            })
-          )
+        const clientOperations = yield* ClientOperations.pipe(
+          asMember(ownerMember)
         );
 
-        const unlinked = yield* projectOperations.create(
-          Project.make(
-            yield* CreateProjectCommand.makeEffect({
-              name: ProjectName.make("Unlinked"),
-            })
-          )
+        const projectOperations = yield* ProjectOperations.pipe(
+          asMember(ownerMember)
         );
 
-        yield* clientOperations.archive(client.id);
+        const projectQueries = yield* ProjectQueries.pipe(
+          asMember(ownerMember)
+        );
+
+        yield* clientOperations.archive(
+          workspaceClient.id,
+          DateTime.makeUnsafe("2026-10-01T09:00:00Z")
+        );
 
         const rejectedCreate = yield* projectOperations
           .create(
             Project.make(
               yield* CreateProjectCommand.makeEffect({
                 name: ProjectName.make("Rejected"),
-                clientId: client.id,
+                clientId: workspaceClient.id,
               })
             )
           )
           .pipe(Effect.flip);
 
         expect(rejectedCreate).toStrictEqual(
-          new ClientNotAssignableError({ clientId: client.id })
+          new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
 
         const rejectedDerived = yield* projectOperations
@@ -237,79 +246,87 @@ describe("client archival and project assignment", () => {
               color: HexColor.make("#ffffff"),
               id: ProjectId.make(generateUUID()),
               name: ProjectName.make("Derived"),
-              clientId: client.id,
+              clientId: workspaceClient.id,
               summary: "",
             })
           )
           .pipe(Effect.flip);
 
         expect(rejectedDerived).toStrictEqual(
-          new ClientNotAssignableError({ clientId: client.id })
+          new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
 
         const rejectedUpdate = yield* projectOperations
-          .update(unlinked.id, {
-            clientId: client.id,
+          .update(projectWithoutClient.id, {
+            clientId: workspaceClient.id,
             name: ProjectName.make("Should not persist"),
           })
           .pipe(Effect.flip);
 
         expect(rejectedUpdate).toStrictEqual(
-          new ClientNotAssignableError({ clientId: client.id })
+          new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
         expect(yield* projectQueries.list).toHaveLength(2);
         expect(
-          (yield* projectQueries.getById(unlinked.id)).clientId
+          (yield* projectQueries.getById(projectWithoutClient.id)).clientId
         ).toBeNull();
-        expect((yield* projectQueries.getById(unlinked.id)).name).toBe(
-          "Unlinked"
-        );
+        expect(
+          (yield* projectQueries.getById(projectWithoutClient.id)).name
+        ).toBe("Project without client");
 
-        const renamed = yield* projectOperations.update(linked.id, {
+        const renamed = yield* projectOperations.update(projectWithClient.id, {
           name: ProjectName.make("Renamed"),
         });
 
-        expect(renamed.clientId).toBe(client.id);
+        expect(renamed.clientId).toBe(workspaceClient.id);
 
-        const unchanged = yield* projectOperations.update(linked.id, {
-          clientId: client.id,
-        });
+        const unchanged = yield* projectOperations.update(
+          projectWithClient.id,
+          {
+            clientId: workspaceClient.id,
+          }
+        );
 
-        expect(unchanged.clientId).toBe(client.id);
-        yield* projectOperations.update(linked.id, {
+        expect(unchanged.clientId).toBe(workspaceClient.id);
+        yield* projectOperations.update(projectWithClient.id, {
           clientId: null,
         });
-        expect((yield* projectQueries.getById(linked.id)).clientId).toBeNull();
-        yield* clientOperations.unarchive(client.id);
-        yield* projectOperations.update(unlinked.id, {
-          clientId: client.id,
+        expect(
+          (yield* projectQueries.getById(projectWithClient.id)).clientId
+        ).toBeNull();
+        yield* clientOperations.unarchive(workspaceClient.id);
+        yield* projectOperations.update(projectWithoutClient.id, {
+          clientId: workspaceClient.id,
         });
-        expect((yield* projectQueries.getById(unlinked.id)).clientId).toBe(
-          client.id
-        );
-      }).pipe(harness.as(member), Effect.provide(harness.layer))
+        expect(
+          (yield* projectQueries.getById(projectWithoutClient.id)).clientId
+        ).toBe(workspaceClient.id);
+      }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
   it.effect(
-    "treats foreign-workspace and missing clients as unavailable for assignment, archive, and unarchive",
+    "treats other-Workspace and missing clients as unavailable for assignment, archive, and unarchive",
     () =>
       Effect.gen(function* () {
-        const { database, clientOperations, projectOperations } = yield* setup;
-        const foreignId = ClientId.make(generateUUID());
-        const missingId = ClientId.make(generateUUID());
-        yield* database.drizzle
-          .insert(clientsTable)
-          .values({
-            id: foreignId,
-            workspaceId: otherWorkspace.id,
-            name: "Foreign",
-            archivedAt: DateTime.toDateUtc(yield* DateTime.now),
-          })
-          .execute();
+        const { ownerMember, otherWorkspaceArchivedClient } = yield* setup;
 
-        for (const id of [foreignId, missingId]) {
+        const database = yield* Database;
+
+        const clientOperations = yield* ClientOperations.pipe(
+          asMember(ownerMember)
+        );
+
+        const projectOperations = yield* ProjectOperations.pipe(
+          asMember(ownerMember)
+        );
+
+        const missingId = ClientId.make(generateUUID());
+
+        for (const id of [otherWorkspaceArchivedClient.id, missingId]) {
           expect(
-            yield* clientOperations.archive(id).pipe(Effect.flip)
+            yield* clientOperations
+              .archive(id, DateTime.makeUnsafe("2026-10-01T09:00:00Z"))
+              .pipe(Effect.flip)
           ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
           expect(
             yield* clientOperations.unarchive(id).pipe(Effect.flip)
@@ -327,6 +344,14 @@ describe("client archival and project assignment", () => {
               .pipe(Effect.flip)
           ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
         }
-      }).pipe(harness.as(member), Effect.provide(harness.layer))
+
+        const [stored] = yield* database.drizzle
+          .select()
+          .from(clientsTable)
+          .where(eq(clientsTable.id, otherWorkspaceArchivedClient.id))
+          .execute();
+
+        expect(stored?.archivedAt).not.toBeNull();
+      }).pipe(Effect.provide(RuntimeTestLayer))
   );
 });

@@ -1,5 +1,7 @@
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
+import { $radius, $spacing } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
@@ -15,8 +17,14 @@ const columnHelper = createAppColumnHelper<ProjectView>();
 
 const columns = columnHelper.columns([
   columnHelper.accessor("name", {
-    header: "Project",
+    header: "Name",
     sortFn: "text",
+    cell: ({ row }) => (
+      <div {...stylex.props(styles.nameColumnCell)}>
+        <div {...stylex.props(styles.colorSwatch(row.original.color))} />
+        <div>{row.original.name}</div>
+      </div>
+    ),
   }),
   columnHelper.accessor("isBillable", {
     header: "billable",
@@ -69,7 +77,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
 
   return (
     <table.AppTable>
-      <table.Content label="Projects">
+      <table.Content label="Projects" columns="1fr 1fr 1fr auto">
         <table.Header />
         <table.Body>
           {() =>
@@ -94,3 +102,17 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
     </table.AppTable>
   );
 }
+
+const styles = stylex.create({
+  nameColumnCell: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  colorSwatch: (color: string) => ({
+    borderRadius: $radius.full,
+    backgroundColor: color,
+    height: 24,
+    width: 24,
+  }),
+});

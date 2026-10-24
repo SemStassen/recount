@@ -5,6 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { DateTime, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpBody } from "effect/http";
 
+import { ScreenpipeClient } from "../../src/main/recorder/screenpipe/client.ts";
 import { acquireHeadlessScreenpipe } from "./headless.ts";
 
 const check = Effect.gen(function* () {
@@ -15,9 +16,13 @@ const check = Effect.gen(function* () {
   // must serve history with capture stopped, without needing capture consent.
   yield* Effect.scoped(
     Effect.gen(function* () {
-      const { client } = yield* acquireHeadlessScreenpipe({
+      const { clientContext } = yield* acquireHeadlessScreenpipe({
         disableVision: false,
       });
+
+      const client = yield* ScreenpipeClient.pipe(
+        Effect.provide(clientContext)
+      );
 
       assert.equal((yield* client.getHealth).frame_status, "disabled");
       assert.equal(
@@ -29,9 +34,12 @@ const check = Effect.gen(function* () {
     })
   );
 
-  const { client, baseUrl, apiKey } = yield* acquireHeadlessScreenpipe({
-    disableVision: true,
-  });
+  const {
+    engine: { baseUrl, apiKey },
+    clientContext,
+  } = yield* acquireHeadlessScreenpipe({ disableVision: true });
+
+  const client = yield* ScreenpipeClient.pipe(Effect.provide(clientContext));
 
   assert.equal((yield* client.getHealth).frame_status, "disabled");
   const summary = yield* client.getRecordedActivitySummary({ start, end });

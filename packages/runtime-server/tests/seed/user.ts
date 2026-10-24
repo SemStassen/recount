@@ -1,0 +1,35 @@
+import { Database, usersTable } from "@recount/db";
+import { User } from "@recount/domain/identity";
+import { EmailAddress, generateUUID, UserId } from "@recount/kernel";
+import { Effect } from "effect";
+
+/** Store a User with no memberships; the email is verified unless the test says otherwise. */
+export const seedUser = Effect.fn("seedUser")(function* ({
+  fullName = "Test user",
+  emailVerified = true,
+}: {
+  readonly fullName?: string;
+  readonly emailVerified?: boolean;
+} = {}) {
+  const database = yield* Database;
+  const id = UserId.make(generateUUID());
+
+  const user = User.make({
+    id,
+    fullName,
+    email: EmailAddress.make(`${id}@example.test`),
+    emailVerified,
+  });
+
+  yield* database.drizzle
+    .insert(usersTable)
+    .values({
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      emailVerified: user.emailVerified,
+    } satisfies User)
+    .execute();
+
+  return user;
+});

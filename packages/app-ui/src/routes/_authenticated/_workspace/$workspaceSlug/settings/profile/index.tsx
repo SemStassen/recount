@@ -144,7 +144,9 @@ function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
           />
         </SettingsGroupRow>
         <SettingsGroupRow>
-          <Button type="submit">Save</Button>
+          <form.AppForm>
+            <form.SubmitButton>Save</form.SubmitButton>
+          </form.AppForm>
         </SettingsGroupRow>
       </Form>
     </SettingsGroup>

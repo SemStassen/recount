@@ -1,5 +1,3 @@
-# Web composition
+# Web
 
-`@recount/web` is the browser composition root for [the shared interface](../../packages/app-ui/README.md). Start with [main.tsx](src/main.tsx). Shared routes and product UI live in interface; the host supplies browser-safe platform capabilities without introducing Electron dependencies.
-
-Run `vp run @recount/web#dev` (port 3000). The [manifest](package.json) defines available commands. Shared UI tests run with `vp run @recount/app-ui#test`; full repository verification is `vp run ready`.
+Browser host for [app-ui](../../packages/app-ui/README.md). [main.tsx](src/main.tsx) supplies the host capabilities; Recorded Activity and Work Suggestions are unsupported in the browser.

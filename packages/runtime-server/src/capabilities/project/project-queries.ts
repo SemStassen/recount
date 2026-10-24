@@ -6,8 +6,6 @@ import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { mapFindOneErrors } from "#shared/sql-errors.ts";
-
 const ProjectView = Schema.Struct({
   ...Project.fields,
   externalProject: Schema.NullOr(
@@ -37,7 +35,7 @@ export class ProjectQueries extends Context.Service<
 
       const workspaceActor = yield* WorkspaceActor;
 
-      const getProject = SqlSchema.findOne({
+      const getProject = SqlSchema.findOneOption({
         Request: ProjectId,
         Result: ProjectView,
         execute: (id) =>
@@ -98,9 +96,12 @@ export class ProjectQueries extends Context.Service<
       return ProjectQueries.of({
         getById: Effect.fn("ProjectQueries.getById")(function* (id) {
           return yield* getProject(id).pipe(
-            mapFindOneErrors({
-              onEmptyResult: () => new ProjectNotFoundError({ projectId: id }),
-            })
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new ProjectNotFoundError({ projectId: id })
+              )
+            )
           );
         }),
         list: listProjects().pipe(

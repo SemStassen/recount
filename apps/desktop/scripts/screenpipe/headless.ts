@@ -1,12 +1,17 @@
-import { Effect, FileSystem } from "effect";
+import { Context, Effect, FileSystem, Layer } from "effect";
 
+import { ScreenpipeClient } from "../../src/main/recorder/screenpipe/client.ts";
 import {
   awaitScreenpipeReadiness,
   launchScreenpipe,
-} from "../../src/recorder/screenpipe/process.ts";
+} from "../../src/main/recorder/screenpipe/process.ts";
 import { buildStamp, screenpipePaths } from "./config.ts";
 
-/** Scoped real recording engine for contract checks, launched exactly as the recorder does; capture is never enabled. */
+/**
+ * Scoped real recording engine for contract checks, launched exactly as the
+ * recorder does; capture is never enabled. Returns the engine and the context
+ * holding its client.
+ */
 export const acquireHeadlessScreenpipe = (options: {
   readonly disableVision: boolean;
 }) =>
@@ -35,7 +40,14 @@ export const acquireHeadlessScreenpipe = (options: {
       stderr: "inherit",
     });
 
-    yield* awaitScreenpipeReadiness(engine, engine.client.checkHistoryReady);
+    const clientContext = yield* Layer.build(
+      ScreenpipeClient.layer({ baseUrl: engine.baseUrl, apiKey: engine.apiKey })
+    );
 
-    return engine;
+    yield* awaitScreenpipeReadiness(
+      engine,
+      Context.get(clientContext, ScreenpipeClient).checkHistoryReady
+    );
+
+    return { engine, clientContext };
   }).pipe(Effect.orDie);

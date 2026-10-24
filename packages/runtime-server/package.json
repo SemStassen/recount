@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#shared/*": "./src/shared/*",
     "#capabilities/activity": "./src/capabilities/activity/index.ts",
     "#capabilities/client": "./src/capabilities/client/index.ts",
+    "#capabilities/identity": "./src/capabilities/identity/index.ts",
     "#capabilities/identity/adapters": "./src/capabilities/identity/adapters.ts",
     "#capabilities/integrations": "./src/capabilities/integrations/index.ts",
     "#capabilities/project": "./src/capabilities/project/index.ts",
@@ -24,6 +24,7 @@
     "./encryption": "./src/encryption/encryption.ts",
     "./activity": "./src/capabilities/activity/index.ts",
     "./client": "./src/capabilities/client/index.ts",
+    "./identity": "./src/capabilities/identity/index.ts",
     "./identity/adapters": "./src/capabilities/identity/adapters.ts",
     "./integrations": "./src/capabilities/integrations/index.ts",
     "./project": "./src/capabilities/project/index.ts",
@@ -34,8 +35,11 @@
     "./workspace-invitation/adapters": "./src/capabilities/workspace-invitation/adapters.ts",
     "./workspace-member": "./src/capabilities/workspace-member/index.ts",
     "./workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
-    "./tests/fixtures/workspace": "./tests/fixtures/workspace.ts",
     "./tests/harness/runtime": "./tests/harness/runtime.ts",
+    "./tests/fixtures/user-actor": "./tests/fixtures/user-actor.ts",
+    "./tests/seed/user": "./tests/seed/user.ts",
+    "./tests/seed/workspace": "./tests/seed/workspace.ts",
+    "./tests/seed/workspace-member": "./tests/seed/workspace-member.ts",
     "./activity/adapters": "./src/capabilities/activity/adapters.ts",
     "./project/adapters": "./src/capabilities/project/adapters.ts",
     "./integrations/adapters": "./src/capabilities/integrations/adapters.ts",
@@ -43,7 +47,7 @@
     "./client/adapters": "./src/capabilities/client/adapters.ts"
   },
   "scripts": {
-    "test": "vp test run --no-file-parallelism --testTimeout 15000"
+    "test": "vp test run"
   },
   "dependencies": {
     "@linear/sdk": "^97.1.0",

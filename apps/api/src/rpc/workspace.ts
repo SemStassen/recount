@@ -8,7 +8,7 @@ import { UserActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
 import {
   WorkspaceNotFoundError,
-  WorkspaceSlugReservedError,
+  WorkspaceSlugTakenError,
 } from "@recount/protocol/rpc/v1/errors";
 import {
   CreateWorkspaceCommand,
@@ -39,8 +39,8 @@ export const WorkspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
-        "workspace/WorkspaceSlugReservedError": () =>
-          Effect.fail(new WorkspaceSlugReservedError()),
+        "workspace/WorkspaceSlugTakenError": () =>
+          Effect.fail(new WorkspaceSlugTakenError()),
       })
     )
   ),

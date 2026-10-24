@@ -1,6 +1,5 @@
 import { Workspace } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
-import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import {
   InputGroup,
@@ -146,7 +145,9 @@ function RouteComponent() {
                   />
                 </SettingsGroupRow>
                 <SettingsGroupRow>
-                  <Button type="submit">Save</Button>
+                  <form.AppForm>
+                    <form.SubmitButton>Save</form.SubmitButton>
+                  </form.AppForm>
                 </SettingsGroupRow>
               </Form>
             </SettingsGroup>

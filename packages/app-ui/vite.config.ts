@@ -13,6 +13,17 @@ import { routes } from "./tsr.routes.ts";
 /* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin lacks a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
   const stylexPlugin: PluginOption = stylex({
+    // Color tokens follow color-scheme through light-dark(), which these browsers support
+    // natively. For older ones Lightning CSS polyfills it from the OS setting alone, which
+    // ignores a chosen theme. Versions are encoded as major * 2^16 + minor * 2^8.
+    lightningcssOptions: {
+      targets: {
+        chrome: 123 * 2 ** 16,
+        edge: 123 * 2 ** 16,
+        firefox: 120 * 2 ** 16,
+        safari: 17 * 2 ** 16 + 5 * 2 ** 8,
+      },
+    },
     useCSSLayers: {
       before: ["reset", "base"],
       prefix: "stylex",
@@ -42,5 +53,6 @@ const makePlugins = (): Array<PluginOption> => {
 export default defineConfig({
   envDir: fileURLToPath(new URL("../..", import.meta.url)),
   resolve: { tsconfigPaths: true },
+  publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],
 });

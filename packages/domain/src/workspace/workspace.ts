@@ -14,10 +14,3 @@ export const WorkspacePatch = Schema.Struct({
 });
 
 export type WorkspacePatch = typeof WorkspacePatch.Type;
-
-export function updateWorkspace(
-  workspace: Workspace,
-  patch: WorkspacePatch
-): Workspace {
-  return Workspace.make({ ...workspace, ...patch });
-}
