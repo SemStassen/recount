@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import type { Redacted } from "effect";
 
 import { databaseId } from "./planetscale-database.ts";
-import { productionStage } from "./stage.ts";
+import { previewDatabaseName, productionStage } from "./stage.ts";
 
 export interface PreviewDatabaseProps {
   /** Connection to the cluster's `postgres` database with CREATEDB. */
@@ -16,9 +16,9 @@ export interface PreviewDatabaseProps {
 }
 
 /**
- * One logical database on the production cluster. Reconcile creates it
- * and seeds demo data when missing, applies the application migrations on
- * every deploy; delete drops it.
+ * One logical database on the production cluster. Reconcile creates and
+ * seeds it when missing and applies the application migrations on every
+ * deploy; delete drops it.
  */
 export type PreviewDatabase = Resource<
   "Recount.PreviewDatabase",
@@ -46,7 +46,7 @@ export const PreviewDatabaseOrigin = Effect.gen(function* () {
 
   const previewDatabase = yield* PreviewDatabase("preview-database", {
     adminConnectionUrl: role.connectionUrl,
-    name: stack.stage.replaceAll("-", "_"),
+    name: previewDatabaseName(stack.stage),
   });
 
   return Output.all(role.origin, previewDatabase.name).pipe(
