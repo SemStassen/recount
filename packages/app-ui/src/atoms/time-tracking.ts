@@ -34,8 +34,8 @@ const TimeEntryTotal = Schema.Struct({
 
 export type TimeEntryTotal = typeof TimeEntryTotal.Type;
 
-export const summarizeTimeEntriesQuery = workspaceQuery(
-  "v1/time-tracking/summarize-time-entries",
+export const listTimeEntryTotalsQuery = workspaceQuery(
+  "v1/time-tracking/list-time-entry-totals",
   {
     schema: Schema.Array(TimeEntryTotal),
     reactivityKeys: timeTrackingReactivityKeys,

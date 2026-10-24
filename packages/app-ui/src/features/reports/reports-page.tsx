@@ -22,7 +22,7 @@ import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import {
   listTimeEntriesQuery,
-  summarizeTimeEntriesQuery,
+  listTimeEntryTotalsQuery,
 } from "#atoms/time-tracking.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
@@ -98,10 +98,10 @@ export function ReportsPage() {
     !DateTime.isLessThan(today, range.start) &&
     DateTime.isLessThan(today, range.end);
 
-  const summaryResult = useWorkspaceAtomValue((workspaceId) =>
-    summarizeTimeEntriesQuery(workspaceId, {
-      startedFrom: DateTime.toUtc(range.start),
-      startedBefore: DateTime.toUtc(range.end),
+  const totalsResult = useWorkspaceAtomValue((workspaceId) =>
+    listTimeEntryTotalsQuery(workspaceId, {
+      start: DateTime.toUtc(range.start),
+      end: DateTime.toUtc(range.end),
     })
   );
 
@@ -254,7 +254,7 @@ export function ReportsPage() {
       </AppPageHeader>
       <AppPageContent width="wide">
         <QueryResult
-          result={summaryResult}
+          result={totalsResult}
           failureTitle="Couldn't load the report"
         >
           {(totals) => (

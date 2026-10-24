@@ -157,11 +157,10 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  /** Totals per Project and Activity for Completed Time Entries started in the range. */
-  Rpc.make("v1/time-tracking/summarize-time-entries", {
+  Rpc.make("v1/time-tracking/list-time-entry-totals", {
     payload: Schema.Struct({
-      startedFrom: Schema.DateTimeUtc,
-      startedBefore: Schema.DateTimeUtc,
+      start: Schema.DateTimeUtc,
+      end: Schema.DateTimeUtc,
     }),
     success: Schema.Array(TimeEntryTotal),
     error: Schema.Union([
