@@ -1,0 +1,135 @@
+import { Database } from "@recount/db";
+import * as Provider from "alchemy/Provider";
+import {
+  applyMigrations,
+  makePgMigrationExecutor,
+  MigrationError,
+  quoteIdentifier,
+} from "alchemy/SQL/Migrations/index";
+import { Effect, FileSystem, Path, Redacted } from "effect";
+import { Client } from "pg";
+
+import { migrations } from "./planetscale-database.ts";
+import { PreviewDatabase } from "./preview-database.ts";
+import { seedPreviewDatabase } from "./preview-seed.ts";
+
+const toMigrationError = (cause: unknown) =>
+  new MigrationError({ message: String(cause), cause });
+
+const withClient = <A, E>(
+  connectionUrl: string,
+  use: (client: Client) => Effect.Effect<A, E>
+) =>
+  Effect.acquireUseRelease(
+    Effect.tryPromise({
+      try: async () => {
+        const url = new URL(connectionUrl);
+        url.searchParams.delete("sslmode");
+
+        const client = new Client({
+          connectionString: url.toString(),
+          ssl: { rejectUnauthorized: true },
+        });
+
+        await client.connect();
+
+        return client;
+      },
+      catch: toMigrationError,
+    }),
+    use,
+    (client) =>
+      Effect.promise(async () => {
+        await client.end();
+      })
+  );
+
+const databaseUrl = (adminConnectionUrl: string, database: string) => {
+  const url = new URL(adminConnectionUrl);
+  url.pathname = `/${database}`;
+
+  return url.toString();
+};
+
+const query = (client: Client, sql: string, values?: Array<unknown>) =>
+  Effect.tryPromise({
+    try: async () => await client.query(sql, values),
+    catch: toMigrationError,
+  });
+
+export const PreviewDatabaseProvider = Provider.effect(
+  PreviewDatabase,
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+
+    return {
+      // Reconcile on every deploy so new migrations reach the preview.
+      diff: () => Effect.succeed({ action: "update" as const }),
+      reconcile: ({ news }) =>
+        Effect.gen(function* () {
+          // The admin role can reach production data, so only ever create,
+          // migrate and seed a preview's own database.
+          if (!/^pr_[1-9]\d*$/u.test(news.name)) {
+            return yield* Effect.die(
+              new Error(`Refusing non-preview database "${news.name}"`)
+            );
+          }
+
+          const adminUrl = Redacted.value(news.adminConnectionUrl);
+          const previewUrl = databaseUrl(adminUrl, news.name);
+
+          const isCreated = yield* withClient(adminUrl, (client) =>
+            Effect.gen(function* () {
+              const existing = yield* query(
+                client,
+                "SELECT 1 FROM pg_database WHERE datname = $1",
+                [news.name]
+              );
+
+              if (existing.rowCount !== 0) {
+                return false;
+              }
+
+              yield* query(
+                client,
+                `CREATE DATABASE ${quoteIdentifier(news.name, "postgres")}`
+              );
+
+              return true;
+            })
+          );
+
+          yield* withClient(previewUrl, (client) =>
+            applyMigrations({
+              resolved: migrations,
+              executor: makePgMigrationExecutor(client),
+            }).pipe(
+              Effect.provideService(FileSystem.FileSystem, fileSystem),
+              Effect.provideService(Path.Path, path)
+            )
+          );
+
+          if (isCreated) {
+            yield* seedPreviewDatabase().pipe(
+              Effect.provide(
+                Database.layer({ connectionString: Redacted.make(previewUrl) })
+              ),
+              Effect.orDie
+            );
+          }
+
+          return { name: news.name };
+        }),
+      delete: ({ olds }) =>
+        withClient(Redacted.value(olds.adminConnectionUrl), (client) =>
+          query(
+            client,
+            `DROP DATABASE IF EXISTS ${quoteIdentifier(olds.name, "postgres")} WITH (FORCE)`
+          )
+        ).pipe(Effect.asVoid),
+      read: ({ output }) => Effect.succeed(output),
+      list: () => Effect.succeed([]),
+    };
+  })
+);

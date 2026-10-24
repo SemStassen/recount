@@ -14,7 +14,7 @@ import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebWorker } from "./apps/web/deployment.ts";
 import WebWorkerLayer from "./apps/web/worker.ts";
 import { PreviewComment } from "./deployment/preview-comment.ts";
-import { PreviewDatabaseProvider } from "./deployment/preview-database.ts";
+import { PreviewDatabaseProvider } from "./deployment/preview-database-provider.ts";
 import { isPreviewStage, productionStage } from "./deployment/stage.ts";
 
 // State/provider construction stays in the deployment root so shared config
