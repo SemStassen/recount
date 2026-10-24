@@ -58,6 +58,14 @@ const query = (client: Client, sql: string, values?: Array<unknown>) =>
     catch: toMigrationError,
   });
 
+const dropDatabase = (adminConnectionUrl: string, name: string) =>
+  withClient(adminConnectionUrl, (client) =>
+    query(
+      client,
+      `DROP DATABASE IF EXISTS ${quoteIdentifier(name, "postgres")} WITH (FORCE)`
+    )
+  ).pipe(Effect.asVoid);
+
 export const PreviewDatabaseProvider = Provider.effect(
   PreviewDatabase,
   Effect.gen(function* () {
@@ -101,34 +109,44 @@ export const PreviewDatabaseProvider = Provider.effect(
             })
           );
 
-          yield* withClient(previewUrl, (client) =>
-            applyMigrations({
-              resolved: migrations,
-              executor: makePgMigrationExecutor(client),
-            }).pipe(
-              Effect.provideService(FileSystem.FileSystem, fileSystem),
-              Effect.provideService(Path.Path, path)
-            )
-          );
-
-          if (isNew) {
-            yield* seedPreviewDatabase().pipe(
-              Effect.provide(
-                Database.layer({ connectionString: Redacted.make(previewUrl) })
-              ),
-              Effect.orDie
+          const migrateAndSeed = Effect.gen(function* () {
+            yield* withClient(previewUrl, (client) =>
+              applyMigrations({
+                resolved: migrations,
+                executor: makePgMigrationExecutor(client),
+              }).pipe(
+                Effect.provideService(FileSystem.FileSystem, fileSystem),
+                Effect.provideService(Path.Path, path)
+              )
             );
-          }
+
+            if (isNew) {
+              yield* seedPreviewDatabase().pipe(
+                Effect.provide(
+                  Database.layer({
+                    connectionString: Redacted.make(previewUrl),
+                  })
+                ),
+                Effect.orDie
+              );
+            }
+          });
+
+          // Only the deploy that creates the database seeds it, so a new
+          // database that fails to migrate or seed is dropped for the next
+          // deploy to create again.
+          yield* isNew
+            ? migrateAndSeed.pipe(
+                Effect.onError(() =>
+                  dropDatabase(adminUrl, news.name).pipe(Effect.orDie)
+                )
+              )
+            : migrateAndSeed;
 
           return { name: news.name };
         }),
       delete: ({ olds }) =>
-        withClient(Redacted.value(olds.adminConnectionUrl), (client) =>
-          query(
-            client,
-            `DROP DATABASE IF EXISTS ${quoteIdentifier(olds.name, "postgres")} WITH (FORCE)`
-          )
-        ).pipe(Effect.asVoid),
+        dropDatabase(Redacted.value(olds.adminConnectionUrl), olds.name),
       read: ({ output }) => Effect.succeed(output),
       list: () => Effect.succeed([]),
     };
