@@ -9,11 +9,11 @@ import {
 import { ActivityId, generateUUID } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
+import { seedActivity } from "../../seed/activity.ts";
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
 import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedActivity } from "../seed/activity.ts";
-import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
