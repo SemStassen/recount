@@ -20,7 +20,7 @@ import {
 } from "#lib/utils/date-time-format.ts";
 
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
-import { createCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
+import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 const entryGapPropertyName = "--calendar-entry-gap";
@@ -101,7 +101,7 @@ export function CalendarEntry({
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
 
-  const duration = formatDuration(startedAt, stoppedAt);
+  const duration = formatDuration(DateTime.distance(startedAt, stoppedAt));
 
   // The end is exclusive: stopping at the transition does not cross it.
   const lastInstantZoned = DateTime.setZone(
@@ -183,7 +183,7 @@ function getEntryGeometry(
     return { surface: null, position: first };
   }
 
-  const joined = createCalendarEntrySurface(
+  const joined = makeCalendarEntrySurface(
     pieces,
     size.width > 0 ? (size.gap / size.width) * 100 : 0,
     {
@@ -195,7 +195,7 @@ function getEntryGeometry(
   return { surface: joined.isRectangle ? null : joined, position: joined };
 }
 
-type CalendarEntrySurface = ReturnType<typeof createCalendarEntrySurface>;
+type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;
 
 function EntrySurface({
   surface,

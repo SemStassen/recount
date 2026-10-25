@@ -1,6 +1,6 @@
 import type { DateTime } from "effect";
 
-import type { createCalendarScale } from "../layout/calendar-time-scale.ts";
+import type { makeCalendarScale } from "../layout/calendar-time-scale.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import {
   closestCalendarDay,
@@ -69,7 +69,7 @@ export function readCalendarHit(
   root: HTMLElement | null,
   projections: ReadonlyArray<{
     readonly day: DateTime.Zoned;
-    readonly scale: ReturnType<typeof createCalendarScale>;
+    readonly scale: ReturnType<typeof makeCalendarScale>;
   }>,
   point: DragPoint
 ): CalendarHit | null {
