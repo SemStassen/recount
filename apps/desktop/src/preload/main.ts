@@ -16,18 +16,14 @@ const bridge: DesktopBridge = {
       await invokeIpc(desktopIpc.workSuggestions.getDay, payload),
     review: async (payload) =>
       await invokeIpc(desktopIpc.workSuggestions.review, payload),
-  },
-  dailyReview: {
     getSettings: async () =>
-      await invokeIpc(desktopIpc.dailyReview.getSettings),
+      await invokeIpc(desktopIpc.workSuggestions.getSettings),
     setSettings: async (payload) =>
-      await invokeIpc(desktopIpc.dailyReview.setSettings, payload),
+      await invokeIpc(desktopIpc.workSuggestions.setSettings, payload),
     setActiveWorkspace: async (payload) =>
-      await invokeIpc(desktopIpc.dailyReview.setActiveWorkspace, payload),
-    listSessions: async () =>
-      await invokeIpc(desktopIpc.dailyReview.listSessions),
+      await invokeIpc(desktopIpc.workSuggestions.setActiveWorkspace, payload),
     takeRequestedDay: async () =>
-      await invokeIpc(desktopIpc.dailyReview.takeRequestedDay),
+      await invokeIpc(desktopIpc.workSuggestions.takeRequestedDay),
   },
   recordedActivity: {
     getRecordedActivitySummary: async (payload) =>

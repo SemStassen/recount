@@ -1,8 +1,6 @@
 import {
   ActiveWorkspace,
-  DailyReviewError,
   DailyReviewSettings,
-  ReviewSession,
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
   RecordedActivityStatus,
@@ -79,39 +77,35 @@ export const desktopIpc = {
       success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
-  },
-  dailyReview: {
-    getSettings: defineIpcContract("dailyReview:getSettings", {
+    getSettings: defineIpcContract("workSuggestions:getSettings", {
       payload: Schema.Void,
       success: DailyReviewSettings,
-      error: DailyReviewError,
+      error: WorkSuggestionError,
     }),
-    setSettings: defineIpcContract("dailyReview:setSettings", {
+    setSettings: defineIpcContract("workSuggestions:setSettings", {
       payload: DailyReviewSettings,
       success: Schema.Void,
-      error: DailyReviewError,
+      error: WorkSuggestionError,
     }),
-    setActiveWorkspace: defineIpcContract("dailyReview:setActiveWorkspace", {
-      payload: ActiveWorkspace,
-      success: Schema.Void,
-      error: DailyReviewError,
-    }),
-    listSessions: defineIpcContract("dailyReview:listSessions", {
-      payload: Schema.Void,
-      success: Schema.Array(ReviewSession),
-      error: DailyReviewError,
-    }),
-    takeRequestedDay: defineIpcContract("dailyReview:takeRequestedDay", {
+    setActiveWorkspace: defineIpcContract(
+      "workSuggestions:setActiveWorkspace",
+      {
+        payload: ActiveWorkspace,
+        success: Schema.Void,
+        error: WorkSuggestionError,
+      }
+    ),
+    takeRequestedDay: defineIpcContract("workSuggestions:takeRequestedDay", {
       payload: Schema.Void,
       success: Schema.NullOr(WorkSuggestionDayKey),
-      error: DailyReviewError,
+      error: WorkSuggestionError,
     }),
   },
 };
 
 /** Main-to-renderer nudges without payloads; the renderer reads the details through requests. */
 export const desktopSignals = {
-  dayRequested: "dailyReview:dayRequested",
+  dayRequested: "workSuggestions:dayRequested",
   dayChanged: "workSuggestions:dayChanged",
 } as const;
 

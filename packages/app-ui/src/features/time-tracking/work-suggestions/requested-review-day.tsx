@@ -15,17 +15,17 @@ export function RequestedReviewDay({
 }: {
   readonly workspaces: ReadonlyArray<Workspace>;
 }) {
-  const { dailyReview } = useAppHost();
+  const { workSuggestions } = useAppHost();
   const setSelection = useAtomSet(calendarSelectionAtom);
   const navigate = useNavigate();
 
   const openRequestedDay = useEffectEvent(async () => {
-    if (dailyReview.kind === "unsupported") {
+    if (workSuggestions.kind === "unsupported") {
       return;
     }
 
     const exit = await Effect.runPromiseExit(
-      dailyReview.operations.takeRequestedDay
+      workSuggestions.operations.takeRequestedDay
     );
 
     const day = Exit.isSuccess(exit) ? exit.value : null;
@@ -52,12 +52,12 @@ export function RequestedReviewDay({
   useEffect(() => {
     void openRequestedDay();
 
-    return dailyReview.kind === "supported"
-      ? dailyReview.operations.onDayRequested(() => {
+    return workSuggestions.kind === "supported"
+      ? workSuggestions.operations.onDayRequested(() => {
           void openRequestedDay();
         })
       : undefined;
-  }, [dailyReview]);
+  }, [workSuggestions]);
 
   return null;
 }

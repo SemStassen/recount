@@ -250,13 +250,13 @@ describe("work suggestion generation", () => {
 
       expect(failure?.reason).toBe("invalidResult");
       expect(suggestions).toMatchObject([
-        { projectId: null, activityId: null, unclassifiedBlocks: 1 },
+        { projectId: null, activityId: null },
       ]);
     })
   );
 
   it.effect(
-    "a block the classifier fails on stays as work naming nothing, counted as failed",
+    "a block the classifier fails on stays as work naming nothing",
     () =>
       Effect.gen(function* () {
         const result = yield* generate(
@@ -268,14 +268,9 @@ describe("work suggestion generation", () => {
         );
 
         expect(
-          result.suggestions.map(({ projectId, unclassifiedBlocks }) => [
-            projectId,
-            unclassifiedBlocks,
-          ])
-        ).toStrictEqual([
-          [recount, 0],
-          [null, 1],
-        ]);
+          result.suggestions.map(({ projectId }) => projectId)
+        ).toStrictEqual([recount, null]);
+        expect(result.failure).toBeNull();
       })
   );
 

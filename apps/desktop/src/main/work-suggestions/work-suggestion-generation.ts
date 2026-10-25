@@ -195,10 +195,8 @@ export const generateWorkSuggestions = Effect.fn(
       start: candidate.start,
       end: candidate.end,
       evidence: candidate.evidence,
-      uncertainBoundaries: true,
       projectId: classification.projectId,
       activityId: classification.activityId,
-      unclassifiedBlocks: isUnclassified ? 1 : 0,
     };
 
     const previous = proposals.at(-1);
@@ -208,8 +206,6 @@ export const generateWorkSuggestions = Effect.fn(
         ...previous,
         end: suggestion.end,
         evidence: [...previous.evidence, ...suggestion.evidence],
-        unclassifiedBlocks:
-          previous.unclassifiedBlocks + suggestion.unclassifiedBlocks,
       };
     } else {
       proposals.push(suggestion);
@@ -224,11 +220,8 @@ export const generateWorkSuggestions = Effect.fn(
   });
 
   return {
-    runId: request.runId,
-    start: request.start,
     end: snapshot.end,
     suggestions: proposals,
-    observationCount: snapshot.observations.length,
     failure: unclassifiedBlocks === candidates.length ? lastBlockFailure : null,
   };
 });

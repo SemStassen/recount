@@ -37,7 +37,7 @@ function createHost() {
 
   let stored: WorkSuggestionDay = {
     ...key,
-    generation: null,
+    through: null,
     suggestions: [],
   };
 
@@ -48,7 +48,7 @@ function createHost() {
         completions.set(input.runId, () => {
           stored = {
             ...stored,
-            generation: { through: key.end, unclassifiedBlocks: 0 },
+            through: key.end,
             suggestions: [
               {
                 id: input.runId,
@@ -56,8 +56,6 @@ function createHost() {
                 end: key.end,
                 projectId: null,
                 activityId: null,
-                evidence: [],
-                uncertainBoundaries: false,
                 status: { kind: "pending" },
               },
             ],
@@ -74,6 +72,11 @@ function createHost() {
     getDay: () => Effect.sync(() => stored),
     review: () => Effect.sync(() => stored),
     onDayChanged: () => () => {},
+    getSettings: Effect.die(new Error("Not used by these tests")),
+    setSettings: () => Effect.die(new Error("Not used by these tests")),
+    setActiveWorkspace: () => Effect.die(new Error("Not used by these tests")),
+    takeRequestedDay: Effect.succeed(null),
+    onDayRequested: () => () => {},
   };
 
   const complete = (runId: string) => {

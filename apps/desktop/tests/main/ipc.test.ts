@@ -3,7 +3,6 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import { Context, Deferred, Effect, Fiber, Layer, Result } from "effect";
 import type { Schema } from "effect";
 
-import { DailyReviewHost } from "../../src/main/daily-review/daily-review-host.ts";
 import { MainWindow } from "../../src/main/main-window.ts";
 import { desktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
@@ -54,12 +53,10 @@ const startIpc = (options: RecorderHarnessOptions = {}) =>
           Layer.mergeAll(
             harness.layer,
             MainWindow.layer.pipe(Layer.provide(NodePath.layer)),
-            Layer.merge(
-              WorkSuggestionHost.layer.pipe(
-                Layer.provide(workSuggestionGenerationLayer)
-              ),
-              DailyReviewHost.layer
-            ).pipe(Layer.provide(dailyReviewStorageTempLayer))
+            WorkSuggestionHost.layer.pipe(
+              Layer.provide(workSuggestionGenerationLayer),
+              Layer.provideMerge(dailyReviewStorageTempLayer)
+            )
           )
         )
       )

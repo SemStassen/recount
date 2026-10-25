@@ -14,14 +14,14 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { dailyReview } = useAppHost();
+  const { workSuggestions } = useAppHost();
 
   return (
     <AppPage>
       <AppPageContent width="narrow">
         <SettingsContent title="Daily review">
-          {dailyReview.kind === "supported" ? (
-            <DailyReviewSettings operations={dailyReview.operations} />
+          {workSuggestions.kind === "supported" ? (
+            <DailyReviewSettings operations={workSuggestions.operations} />
           ) : (
             <AppEmptyState
               title="Daily review not available"

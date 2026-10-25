@@ -4,16 +4,7 @@ import type {
   WorkSuggestions,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import {
-  Cause,
-  Clock,
-  Context,
-  Deferred,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-} from "effect";
+import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer } from "effect";
 
 import { WorkSuggestionGeneration } from "./ports.ts";
 import { applyReview } from "./work-suggestion-review.ts";
@@ -26,7 +17,10 @@ import {
 
 export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHost,
-  Omit<WorkSuggestions, "onDayChanged">
+  Pick<
+    WorkSuggestions,
+    "generate" | "progress" | "cancel" | "getDay" | "review"
+  >
 >()("@recount/desktop/WorkSuggestionHost") {
   /**
    * One generation owner and the only writer of reviewed days; adapters supply local work,
@@ -66,7 +60,7 @@ export class WorkSuggestionHost extends Context.Service<
               };
 
               const operation = Effect.gen(function* () {
-                const stored = yield* store.read(request.workspaceId, request);
+                const stored = yield* store.read(request.workspaceId);
                 const from = generationStart(stored, request, request.scope);
                 const range = { start: from, end: request.end };
 
@@ -81,21 +75,15 @@ export class WorkSuggestionHost extends Context.Service<
                   }
                 );
 
-                const timeline = yield* store.update(
-                  request.workspaceId,
-                  range,
-                  (current) => withGeneratedSuggestions(current, result, range)
-                );
-
-                // A run that classified nothing reports why while its blocks wait to be retried.
-                if (
-                  result.failure !== null &&
-                  timeline.retry !== null &&
-                  timeline.retry.at >= from &&
-                  timeline.retry.at < request.end
-                ) {
+                // A run that classified nothing stores nothing, so the next run tries again.
+                if (result.failure !== null) {
                   return yield* result.failure;
                 }
+
+                const timeline = yield* store.update(
+                  request.workspaceId,
+                  (current) => withGeneratedSuggestions(current, result, range)
+                );
 
                 return dayView(timeline, request);
               });
@@ -144,20 +132,14 @@ export class WorkSuggestionHost extends Context.Service<
           ),
         getDay: (key) =>
           store
-            .read(key.workspaceId, key)
+            .read(key.workspaceId)
             .pipe(Effect.map((timeline) => dayView(timeline, key))),
         review: (key, review) =>
-          Effect.gen(function* () {
-            const now = yield* Clock.currentTimeMillis;
-
-            const timeline = yield* store.update(
-              key.workspaceId,
-              key,
-              (current) => applyReview(current, key, review, now)
-            );
-
-            return dayView(timeline, key);
-          }),
+          store
+            .update(key.workspaceId, (current) =>
+              applyReview(current, key, review)
+            )
+            .pipe(Effect.map((timeline) => dayView(timeline, key))),
         cancel: (runId) =>
           Effect.gen(function* () {
             const run = active;

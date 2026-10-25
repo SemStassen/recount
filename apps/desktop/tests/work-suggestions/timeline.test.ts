@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import type { WorkSuggestionReview } from "@recount/app-ui/host";
-import { ProjectId, TimeEntryId, WorkspaceId } from "@recount/kernel";
+import { ProjectId, WorkspaceId } from "@recount/kernel";
 
 import type { GeneratedSuggestion } from "../../src/main/work-suggestions/ports.ts";
 import { applyReview } from "../../src/main/work-suggestions/work-suggestion-review.ts";
@@ -20,8 +20,6 @@ const hour = (h: number) => dayStart + h * 60 * minute;
 
 const projectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 
-const timeEntryId = TimeEntryId.make("00000000-0000-7000-8000-000000000301");
-
 const day = {
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
   start: dayStart,
@@ -34,13 +32,7 @@ const suggestion = (
   id: string,
   from: number,
   to: number,
-  {
-    named = projectId,
-    unclassifiedBlocks = 0,
-  }: {
-    readonly named?: ProjectId | null;
-    readonly unclassifiedBlocks?: number;
-  } = {}
+  named: ProjectId | null = projectId
 ): GeneratedSuggestion => ({
   id,
   start: from,
@@ -48,8 +40,6 @@ const suggestion = (
   projectId: named,
   activityId: null,
   evidence: [],
-  uncertainBoundaries: false,
-  unclassifiedBlocks,
 });
 
 /** A run over the day's remaining time whose evidence ended at `end`. */
@@ -63,11 +53,8 @@ const run = (
   return withGeneratedSuggestions(
     timeline,
     {
-      runId: "run",
-      start,
       end,
       suggestions,
-      observationCount: 0,
       failure: null,
     },
     { start, end: day.end }
@@ -81,24 +68,18 @@ const regenerate = (
   withGeneratedSuggestions(
     timeline,
     {
-      runId: "run",
-      start: day.start,
       end: day.end,
       suggestions,
-      observationCount: 0,
       failure: null,
     },
     day
   );
 
-const review = (
-  timeline: WorkSuggestionTimeline,
-  step: WorkSuggestionReview,
-  at = 1
-) => applyReview(timeline, day, step, at);
+const review = (timeline: WorkSuggestionTimeline, step: WorkSuggestionReview) =>
+  applyReview(timeline, day, step);
 
 const through = (timeline: WorkSuggestionTimeline) =>
-  dayView(timeline, day).generation?.through;
+  dayView(timeline, day).through;
 
 const spans = (timeline: WorkSuggestionTimeline) =>
   timeline.suggestions.map(({ id, start, end, status }) => [
@@ -107,13 +88,6 @@ const spans = (timeline: WorkSuggestionTimeline) =>
     end,
     status.kind,
   ]);
-
-/** An hour of work starting at `from` that the classifier failed on. */
-const failedHour = (id: string, from: number) =>
-  suggestion(id, from, from + 60 * minute, {
-    named: null,
-    unclassifiedBlocks: 1,
-  });
 
 describe("generating a day in steps", () => {
   it("holds back the suggestion still in progress and starts the next run there", () => {
@@ -144,76 +118,20 @@ describe("generating a day in steps", () => {
     expect(through(over)).toBe(hour(24));
     expect(generationStart(over, day, "remaining")).toBe(day.end);
   });
-
-  it("tries a failed block again twice, then keeps it unclassified", () => {
-    const failed = failedHour("f", hour(9));
-    const later = suggestion("b", hour(10), hour(11));
-
-    const first = run(empty, hour(12), failed, later);
-    const second = run(first, hour(13), failed, later);
-
-    expect(spans(second)).toStrictEqual([]);
-    expect(through(second)).toBe(hour(9));
-    expect(second.retry).toStrictEqual({ at: hour(9), count: 2 });
-
-    const third = run(second, hour(14), failed, later);
-
-    expect(spans(third)).toStrictEqual([
-      ["f", hour(9), hour(10), "pending"],
-      ["b", hour(10), hour(11), "pending"],
-    ]);
-    expect(dayView(third, day).generation).toStrictEqual({
-      through: hour(14),
-      unclassifiedBlocks: 1,
-    });
-    expect(third.retry).toBeNull();
-  });
-
-  it("gives each failed block its own two retries", () => {
-    const first = run(empty, hour(12), failedHour("f", hour(9)));
-
-    const second = run(
-      first,
-      hour(13),
-      suggestion("a", hour(9), hour(10)),
-      failedHour("g", hour(10))
-    );
-
-    expect(second.retry).toStrictEqual({ at: hour(10), count: 1 });
-  });
-
-  it("counts unclassified blocks across runs until the day is generated again", () => {
-    let timeline = empty;
-
-    for (const at of [hour(11), hour(12), hour(13)]) {
-      timeline = run(timeline, at, failedHour("f", hour(9)));
-    }
-
-    for (const at of [hour(15), hour(16), hour(17)]) {
-      timeline = run(timeline, at, failedHour("g", hour(13)));
-    }
-
-    expect(dayView(timeline, day).generation?.unclassifiedBlocks).toBe(2);
-
-    const regenerated = regenerate(timeline, failedHour("h", hour(9)));
-
-    expect(dayView(regenerated, day).generation?.unclassifiedBlocks).toBe(0);
-    expect(regenerated.retry).toStrictEqual({ at: hour(9), count: 1 });
-  });
 });
 
 describe("viewing the timeline by day", () => {
   it("keeps decisions and progress when the calendar's zone changes", () => {
     const reviewed = review(
       run(empty, hour(13), suggestion("a", hour(9), hour(10))),
-      { kind: "accepted", suggestionId: "a", timeEntryId, edited: false }
+      { kind: "accepted", suggestionId: "a" }
     );
 
     // The same day two hours further east: it starts and ends two hours earlier.
     const east = { ...day, start: hour(-2), end: hour(22) };
 
     expect(dayView(reviewed, east)).toMatchObject({
-      generation: { through: hour(13) },
+      through: hour(13),
       suggestions: [{ id: "a", status: { kind: "accepted" } }],
     });
     expect(generationStart(reviewed, east, "remaining")).toBe(hour(13));
@@ -227,7 +145,7 @@ describe("viewing the timeline by day", () => {
         run(empty, hour(13), suggestion("a", hour(9), hour(10))),
         yesterday
       )
-    ).toStrictEqual({ ...yesterday, generation: null, suggestions: [] });
+    ).toStrictEqual({ ...yesterday, through: null, suggestions: [] });
   });
 });
 
@@ -235,8 +153,7 @@ describe("reviewing suggestions", () => {
   it("keeps a decision when the day is generated again", () => {
     const reviewed = review(
       regenerate(empty, suggestion("a", hour(9), hour(10))),
-      { kind: "accepted", suggestionId: "a", timeEntryId, edited: false },
-      1
+      { kind: "accepted", suggestionId: "a" }
     );
 
     expect(
@@ -268,11 +185,8 @@ describe("reviewing suggestions", () => {
     const earlier = withGeneratedSuggestions(
       empty,
       {
-        runId: "run",
-        start: hour(-2),
         end: hour(2),
         suggestions: [suggestion("a", hour(-1), hour(1))],
-        observationCount: 0,
         failure: null,
       },
       { start: hour(-2), end: hour(2) }
@@ -286,8 +200,7 @@ describe("reviewing suggestions", () => {
   it("drops pieces of new suggestions too short to review", () => {
     const reviewed = review(
       regenerate(empty, suggestion("a", hour(9), hour(10))),
-      { kind: "dismissed", suggestionId: "a" },
-      1
+      { kind: "dismissed", suggestionId: "a" }
     );
 
     const regenerated = regenerate(
@@ -301,8 +214,7 @@ describe("reviewing suggestions", () => {
   it("splits a pending suggestion and merges it back into the earlier piece", () => {
     const split = review(
       regenerate(empty, suggestion("a", hour(9), hour(11))),
-      { kind: "split", suggestionId: "a", at: hour(10) },
-      1
+      { kind: "split", suggestionId: "a", at: hour(10) }
     );
 
     expect(split.suggestions.map(({ id, end }) => [id, end])).toStrictEqual([
@@ -310,11 +222,11 @@ describe("reviewing suggestions", () => {
       [`a@${hour(10)}`, hour(11)],
     ]);
 
-    const merged = review(
-      split,
-      { kind: "merged", suggestionId: `a@${hour(10)}`, nextSuggestionId: "a" },
-      2
-    );
+    const merged = review(split, {
+      kind: "merged",
+      suggestionId: `a@${hour(10)}`,
+      nextSuggestionId: "a",
+    });
 
     expect(
       merged.suggestions.map(({ id, start, end }) => [id, start, end])
@@ -329,7 +241,7 @@ describe("reviewing suggestions", () => {
         suggestion("b", hour(10), hour(11)),
         suggestion("c", hour(11), hour(12))
       ),
-      { kind: "accepted", suggestionId: "b", timeEntryId, edited: false }
+      { kind: "accepted", suggestionId: "b" }
     );
 
     expect(
@@ -345,43 +257,24 @@ describe("reviewing suggestions", () => {
     const merged = review(
       regenerate(
         empty,
-        suggestion("a", hour(9), hour(10), { named: null }),
+        suggestion("a", hour(9), hour(10), null),
         suggestion("b", hour(10), hour(11))
       ),
-      { kind: "merged", suggestionId: "a", nextSuggestionId: "b" },
-      1
+      { kind: "merged", suggestionId: "a", nextSuggestionId: "b" }
     );
 
     expect(merged.suggestions).toMatchObject([{ id: "a", projectId }]);
   });
 
-  it("logs only steps that changed the day", () => {
-    const once = review(
-      regenerate(empty, suggestion("a", hour(9), hour(10))),
-      { kind: "dismissed", suggestionId: "a" },
-      1
-    );
+  it("leaves the day unchanged on a repeated or impossible step", () => {
+    const once = review(regenerate(empty, suggestion("a", hour(9), hour(10))), {
+      kind: "dismissed",
+      suggestionId: "a",
+    });
 
-    const twice = review(once, { kind: "dismissed", suggestionId: "a" }, 2);
-
-    const outside = review(
-      twice,
-      { kind: "split", suggestionId: "a", at: hour(12) },
-      3
-    );
-
-    expect(outside).toBe(once);
-    expect(review(once, { kind: "opened" }, 4).reviewLog).toStrictEqual([
-      {
-        at: 1,
-        day: { start: day.start, end: day.end },
-        review: { kind: "dismissed", suggestionId: "a" },
-      },
-      {
-        at: 4,
-        day: { start: day.start, end: day.end },
-        review: { kind: "opened" },
-      },
-    ]);
+    expect(review(once, { kind: "dismissed", suggestionId: "a" })).toBe(once);
+    expect(
+      review(once, { kind: "split", suggestionId: "a", at: hour(12) })
+    ).toBe(once);
   });
 });

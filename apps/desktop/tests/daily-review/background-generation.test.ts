@@ -33,18 +33,16 @@ const backgroundPass = (now: string, status: RecordedActivityStatus) => {
         requests.push(request);
 
         return {
-          runId: request.runId,
           start: request.start,
           end: request.end,
           suggestions: [],
-          observationCount: 0,
           failure: null,
         };
       }),
   });
 
   return Effect.gen(function* () {
-    yield* (yield* DailyReviewStore).state.update((current) => ({
+    yield* (yield* DailyReviewStore).update((current) => ({
       ...current,
       activeWorkspace: {
         workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
