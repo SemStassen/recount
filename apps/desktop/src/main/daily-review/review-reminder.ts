@@ -41,7 +41,7 @@ const shown = new Set<Notification>();
  * Prepares today's review for the active Workspace when it is due: adds what finished since
  * the last run, then notifies only if suggestions are waiting.
  */
-export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
+const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
   now: DateTime.DateTime
 ) {
   const store = yield* DailyReviewStore;

@@ -76,11 +76,9 @@ export const WorkSuggestion = Schema.Struct({
 export type WorkSuggestion = typeof WorkSuggestion.Type;
 
 /** What the owner decided. Only accepted suggestions ever reach the server, as Time Entries. */
-export const WorkSuggestionStatus = Schema.Struct({
+const WorkSuggestionStatus = Schema.Struct({
   kind: Schema.Literals(["pending", "accepted", "dismissed"]),
 });
-
-export type WorkSuggestionStatus = typeof WorkSuggestionStatus.Type;
 
 export const ReviewedWorkSuggestion = Schema.Struct({
   ...WorkSuggestion.fields,
