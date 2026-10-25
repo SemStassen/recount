@@ -8,15 +8,13 @@ import { getRouteApi } from "@tanstack/react-router";
 import { DateTime, Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
+import { calendarSelectionAtom } from "#features/time-tracking/calendar/calendar-state.ts";
 import type {
   DailyReview,
   DailyReviewSettings as Settings,
   ReviewSession,
 } from "#host/daily-review.ts";
-import {
-  formatDuration,
-  formatLocalDate,
-} from "#lib/utils/date-time-format.ts";
+import { formatDuration } from "#lib/utils/date-time-format.ts";
 
 import {
   SettingsGroup,
@@ -177,6 +175,8 @@ function SessionsSection({
     unknown
   >;
 }) {
+  const calendarZone = useAtomValue(calendarSelectionAtom).focusedDay.zone;
+
   return (
     <SettingsSection
       title="Recent reviews"
@@ -211,8 +211,11 @@ function SessionsSection({
                 return (
                   <SettingsGroupRow
                     key={`${session.day.workspaceId}:${session.startedAt}`}
-                    label={formatLocalDate(
-                      DateTime.makeUnsafe(session.day.start)
+                    label={DateTime.format(
+                      DateTime.makeZonedUnsafe(session.day.start, {
+                        timeZone: calendarZone,
+                      }),
+                      { dateStyle: "medium" }
                     )}
                     description={decisions.join(", ")}
                   >

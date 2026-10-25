@@ -10,6 +10,7 @@ import { DailyReviewPreferenceStore } from "../daily-review/daily-review-prefere
 import { MainWindow } from "../main-window.ts";
 import { Recorder } from "../recorder/recorder.ts";
 import { WorkSuggestionHost } from "./work-suggestion-host.ts";
+import { WorkSuggestionStore } from "./work-suggestion-store.ts";
 
 /** Whether the Mac can take on work nobody asked for right now, such as when it runs hot. */
 export class BackgroundWorkConditions extends Context.Service<
@@ -36,7 +37,7 @@ export function localDay(
 
 /**
  * Adds what finished since the day's last run and tells an open window to re-read it. Failures
- * are logged: the next run tries again, and a busy host means a run is already underway.
+ * are logged and the next run tries again. False when another run held the host.
  */
 export const continueDay = Effect.fn("desktop/continueDay")(function* (
   key: WorkSuggestionDayKey,
@@ -45,32 +46,38 @@ export const continueDay = Effect.fn("desktop/continueDay")(function* (
   const host = yield* WorkSuggestionHost;
   const window = yield* MainWindow;
 
-  yield* host
+  return yield* host
     .generate({ runId: generateUUID(), scope: "remaining", ...key, ...catalog })
     .pipe(
       Effect.andThen(
         Effect.sync(() => {
           window.signal(desktopSignals.dayChanged);
+
+          return true;
         })
       ),
       Effect.catch((error) =>
         error.reason === "busy"
-          ? Effect.void
+          ? Effect.succeed(false)
           : Effect.logWarning(
               "[desktop] background suggestion generation failed.",
               error.reason
-            )
+            ).pipe(Effect.as(true))
       )
     );
 });
 
 /**
- * One background pass for the active Workspace: finishes yesterday if a run left work in
- * progress at midnight, then brings today up to date. It runs only while recording is on,
- * background generation is enabled, and the Mac allows background work.
+ * One background pass. It removes expired suggestions, then, for the active Workspace, finishes
+ * yesterday if a run left work in progress at midnight and brings today up to date. Generation
+ * runs only while recording is on, background generation is enabled, and the Mac allows it.
  */
 export const generateInBackground = Effect.fn("desktop/generateInBackground")(
   function* (now: DateTime.DateTime) {
+    yield* (yield* WorkSuggestionStore)
+      .prune(now.epochMilliseconds)
+      .pipe(Effect.ignore);
+
     const { settings, activeWorkspace } =
       yield* (yield* DailyReviewPreferenceStore).get;
 

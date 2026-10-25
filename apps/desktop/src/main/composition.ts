@@ -70,7 +70,7 @@ export const DesktopLayer = Layer.unwrap(
       )
     );
 
-    // Reviewed days hold captured evidence; they stay beside the recorder's local data.
+    // Suggestions hold captured evidence; they stay beside the recorder's local data.
     const reviewDirectory = path.join(dataDirectory, "daily-review");
 
     return Layer.mergeAll(

@@ -80,12 +80,15 @@ export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
 
   const key = localDay(activeWorkspace.workspaceId, nowZoned);
 
+  // A run underway holds the host; the next check tries again while the reminder is due.
+  if (!(yield* continueDay(key, activeWorkspace))) {
+    return;
+  }
+
   yield* preferenceStore.update((current) => ({
     ...current,
     lastRemindedDayStart: key.start,
   }));
-
-  yield* continueDay(key, activeWorkspace);
 
   const pending = (yield* suggestions.getDay(key)).suggestions.filter(
     (suggestion) => suggestion.status.kind === "pending"

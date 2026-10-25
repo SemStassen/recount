@@ -59,7 +59,14 @@ const run = (
 
   return withGeneratedSuggestions(
     timeline,
-    { runId: "run", start, end, suggestions, observationCount: 0 },
+    {
+      runId: "run",
+      start,
+      end,
+      suggestions,
+      observationCount: 0,
+      failure: null,
+    },
     { start, end: day.end }
   );
 };
@@ -76,6 +83,7 @@ const regenerate = (
       end: day.end,
       suggestions,
       observationCount: 0,
+      failure: null,
     },
     day
   );
@@ -153,6 +161,19 @@ describe("generating a day in steps", () => {
       unclassifiedBlocks: 1,
     });
     expect(third.retry).toBeNull();
+  });
+
+  it("gives each failed block its own two retries", () => {
+    const first = run(empty, hour(12), failedHour("f", hour(9)));
+
+    const second = run(
+      first,
+      hour(13),
+      suggestion("a", hour(9), hour(10)),
+      failedHour("g", hour(10))
+    );
+
+    expect(second.retry).toStrictEqual({ at: hour(10), count: 1 });
   });
 
   it("counts unclassified blocks across runs until the day is generated again", () => {
@@ -237,6 +258,25 @@ describe("reviewing suggestions", () => {
     ).toStrictEqual([["c", hour(9), hour(11), "pending"]]);
   });
 
+  it("keeps the part of a pending suggestion before the day it regenerates", () => {
+    const earlier = withGeneratedSuggestions(
+      empty,
+      {
+        runId: "run",
+        start: hour(-2),
+        end: hour(2),
+        suggestions: [suggestion("a", hour(-1), hour(1))],
+        observationCount: 0,
+        failure: null,
+      },
+      { start: hour(-2), end: hour(2) }
+    );
+
+    expect(spans(regenerate(earlier))).toStrictEqual([
+      [`a@${hour(-1)}`, hour(-1), hour(0), "pending"],
+    ]);
+  });
+
   it("drops pieces of new suggestions too short to review", () => {
     const reviewed = review(
       regenerate(empty, suggestion("a", hour(9), hour(10))),
@@ -273,6 +313,26 @@ describe("reviewing suggestions", () => {
     expect(
       merged.suggestions.map(({ id, start, end }) => [id, start, end])
     ).toStrictEqual([["a", hour(9), hour(11)]]);
+  });
+
+  it("does not merge over a decided suggestion", () => {
+    const decided = review(
+      regenerate(
+        empty,
+        suggestion("a", hour(9), hour(10)),
+        suggestion("b", hour(10), hour(11)),
+        suggestion("c", hour(11), hour(12))
+      ),
+      { kind: "accepted", suggestionId: "b", timeEntryId, edited: false }
+    );
+
+    expect(
+      review(decided, {
+        kind: "merged",
+        suggestionId: "a",
+        nextSuggestionId: "c",
+      })
+    ).toBe(decided);
   });
 
   it("keeps the earlier suggestion's project and falls back to the later one's", () => {

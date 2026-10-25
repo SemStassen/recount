@@ -81,12 +81,23 @@ export class WorkSuggestionHost extends Context.Service<
                   }
                 );
 
-                return dayView(
-                  yield* store.update(request.workspaceId, range, (timeline) =>
-                    withGeneratedSuggestions(timeline, result, range)
-                  ),
-                  request
+                const timeline = yield* store.update(
+                  request.workspaceId,
+                  range,
+                  (current) => withGeneratedSuggestions(current, result, range)
                 );
+
+                // A run that classified nothing reports why while its blocks wait to be retried.
+                if (
+                  result.failure !== null &&
+                  timeline.retry !== null &&
+                  timeline.retry.at >= from &&
+                  timeline.retry.at < request.end
+                ) {
+                  return yield* result.failure;
+                }
+
+                return dayView(timeline, request);
               });
 
               const settled = yield* Deferred.make<boolean>();

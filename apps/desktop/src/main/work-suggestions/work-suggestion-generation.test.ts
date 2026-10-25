@@ -242,11 +242,14 @@ describe("work suggestion generation", () => {
     ["missing fields", { candidateId: "0" }],
   ] as const)("a classification naming %s is rejected", ([, output]) =>
     Effect.gen(function* () {
-      const error = yield* generate(minutes(0, 2), () =>
+      const { failure, suggestions } = yield* generate(minutes(0, 2), () =>
         Effect.succeed(output)
-      ).pipe(Effect.flip);
+      );
 
-      expect(error.reason).toBe("invalidResult");
+      expect(failure?.reason).toBe("invalidResult");
+      expect(suggestions).toMatchObject([
+        { projectId: null, activityId: null, failedBlocks: 1 },
+      ]);
     })
   );
 

@@ -1,6 +1,6 @@
 import { DailyReviewError } from "@recount/app-ui/host";
 import type { DailyReview, WorkSuggestionDayKey } from "@recount/app-ui/host";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import { WorkSuggestionStore } from "../work-suggestions/work-suggestion-store.ts";
 import { DailyReviewPreferenceStore } from "./daily-review-preferences.ts";
@@ -33,8 +33,7 @@ export class DailyReviewHost extends Context.Service<
           preferences
             .update((current) => ({ ...current, activeWorkspace }))
             .pipe(Effect.asVoid),
-        listSessions: Clock.currentTimeMillis.pipe(
-          Effect.flatMap(store.listReviewLogs),
+        listSessions: store.listReviewLogs.pipe(
           Effect.map(reviewSessions),
           Effect.mapError(() => new DailyReviewError())
         ),

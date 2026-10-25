@@ -29,6 +29,7 @@ describe("background generation", () => {
             end: request.end,
             suggestions: [],
             observationCount: 0,
+            failure: null,
           };
         }),
     });

@@ -105,6 +105,16 @@ export function WorkSuggestionsLane({
                 }}
                 keyShortcuts="Enter E S M Backspace"
                 onKeyDown={(event) => {
+                  // A held key repeats onto the next focused suggestion.
+                  if (
+                    event.repeat ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
+
                   const target = event.currentTarget;
 
                   const leave = async (step: Promise<void>) => {
