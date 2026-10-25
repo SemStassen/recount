@@ -1,23 +1,9 @@
+import { localDatabase } from "@recount/db/local-database";
 import * as Alchemy from "alchemy";
-import type * as Cloudflare from "alchemy/Cloudflare";
 import * as Command from "alchemy/Command";
 import * as Docker from "alchemy/Docker";
 import * as Output from "alchemy/Output";
-import { Effect, Redacted, Schedule } from "effect";
-
-const postgresOrigin = {
-  scheme: "postgres",
-  host: "127.0.0.1",
-  port: 15_432,
-  database: "recount",
-  user: "recount",
-  password: Redacted.make("password"),
-  sslmode: "disable",
-} satisfies Cloudflare.Hyperdrive.DevOrigin;
-
-export const localApplicationHyperdriveUrl = Redacted.make(
-  `${postgresOrigin.scheme}://${postgresOrigin.user}:${Redacted.value(postgresOrigin.password)}@${postgresOrigin.host}:${postgresOrigin.port}/${postgresOrigin.database}?sslmode=${postgresOrigin.sslmode}`
-);
+import { Effect, Schedule } from "effect";
 
 export const LocalDatabase = Effect.gen(function* () {
   const postgresImage = yield* Docker.RemoteImage("postgres-image", {
@@ -30,13 +16,13 @@ export const LocalDatabase = Effect.gen(function* () {
     name: "recount-postgres-1",
     image: postgresImage,
     environment: {
-      POSTGRES_DB: postgresOrigin.database,
-      POSTGRES_USER: postgresOrigin.user,
-      POSTGRES_PASSWORD: postgresOrigin.password,
+      POSTGRES_DB: localDatabase.database,
+      POSTGRES_USER: localDatabase.user,
+      POSTGRES_PASSWORD: localDatabase.password,
     },
     ports: [
       {
-        external: `${postgresOrigin.host}:${postgresOrigin.port}`,
+        external: `${localDatabase.host}:${localDatabase.port}`,
         internal: 5432,
       },
     ],
@@ -53,9 +39,9 @@ export const LocalDatabase = Effect.gen(function* () {
         "CMD",
         "pg_isready",
         "--username",
-        postgresOrigin.user,
+        localDatabase.user,
         "--dbname",
-        postgresOrigin.database,
+        localDatabase.database,
       ],
       interval: "5 seconds",
       timeout: "5 seconds",
@@ -118,7 +104,7 @@ export const LocalDatabase = Effect.gen(function* () {
   });
 
   return {
-    ...postgresOrigin,
-    port: appliedMigrations.hash.pipe(Output.map(() => postgresOrigin.port)),
+    ...localDatabase,
+    port: appliedMigrations.hash.pipe(Output.map(() => localDatabase.port)),
   };
 });

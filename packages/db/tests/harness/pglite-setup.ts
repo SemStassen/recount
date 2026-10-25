@@ -9,6 +9,8 @@ import type { PlatformError } from "effect";
 import { Effect, Exit, FileSystem, Path, Scope } from "effect";
 import type { TestProject } from "vite-plus/test/node";
 
+import { migrationsTable } from "../../src/migrations.ts";
+
 declare module "@effect/vitest" {
   interface ProvidedContext {
     pgliteDataDirectory: string;
@@ -32,7 +34,7 @@ const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
     Effect.flatMap((database) =>
       migrate(database, {
         migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
-        migrationsTable: "__drizzle_migrations__",
+        migrationsTable,
       })
     ),
     Effect.provide(PgliteClient.layer({ liveClient: pglite }))

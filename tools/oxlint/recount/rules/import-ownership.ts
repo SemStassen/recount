@@ -116,6 +116,18 @@ function importsServerImplementation(
   );
 }
 
+function dependsOnDeployment(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  return (
+    source.kind === "packages" &&
+    source.name !== "deployment" &&
+    target?.kind === "packages" &&
+    target.name === "deployment"
+  );
+}
+
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 export function importOwnershipViolation(
   filename: string,
@@ -132,6 +144,10 @@ export function importOwnershipViolation(
 
   if (source.kind === "packages" && target?.kind === "apps") {
     return "Packages depend on shared contracts, not application implementations.";
+  }
+
+  if (dependsOnDeployment(source, target)) {
+    return "Deployment composes packages, so packages never depend on deployment.";
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
