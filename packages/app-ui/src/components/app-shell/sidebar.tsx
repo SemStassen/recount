@@ -25,6 +25,13 @@ interface SidebarSlotProps {
   readonly children: React.ReactNode;
 }
 
+/** On mobile the sidebar opens as a sheet over the page instead. */
+export function FixedSidebar({ children }: SidebarSlotProps): React.ReactNode {
+  const isMobile = useIsMobile();
+
+  return isMobile ? <SidebarSheet>{children}</SidebarSheet> : children;
+}
+
 interface CollapsibleSidebarProps extends SidebarSlotProps {
   /** Whether the sidebar sits beside the page. On mobile it opens as a sheet over the page instead. */
   readonly isOpen: boolean;
@@ -36,68 +43,88 @@ export function CollapsibleSidebar({
   onOpenChange,
   children,
 }: CollapsibleSidebarProps) {
-  const isSheet = useIsMobile();
-  // The sheet covers the page, so it starts closed and isn't remembered.
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const isShown = isSheet ? isSheetOpen : isOpen;
-  const setIsShown = isSheet ? setIsSheetOpen : onOpenChange;
-  const toggleLabel = isShown ? "Close sidebar" : "Open sidebar";
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return <SidebarSheet>{children}</SidebarSheet>;
+  }
 
   return (
     <>
-      <div {...stylex.props(styles.toggle)}>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={toggleLabel}
-                onClick={() => {
-                  setIsShown(!isShown);
-                }}
-              >
-                <Icons.PanelLeft />
-              </Button>
-            }
-          />
-          <TooltipContent side="bottom">{toggleLabel}</TooltipContent>
-        </Tooltip>
-      </div>
-      {isSheet ? (
-        <Drawer open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-          <DrawerContent
-            aria-label="Sidebar"
-            // The sheet covers the page, so following any link in it closes it.
-            onClick={(event) => {
-              if (
-                event.target instanceof Element &&
-                event.target.closest("a") != null
-              ) {
-                setIsSheetOpen(false);
-              }
-            }}
+      <SidebarToggle isOpen={isOpen} onOpenChange={onOpenChange} />
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key="sidebar"
+            initial={{ width: 0 }}
+            animate={{ width: "auto" }}
+            exit={{ width: 0 }}
+            transition={motionTransitions.standard}
+            {...stylex.props(styles.collapsible)}
           >
-            <div {...stylex.props(styles.sheet)}>{children}</div>
-          </DrawerContent>
-        </Drawer>
-      ) : (
-        <AnimatePresence initial={false}>
-          {isOpen && (
-            <motion.div
-              key="sidebar"
-              initial={{ width: 0 }}
-              animate={{ width: "auto" }}
-              exit={{ width: 0 }}
-              transition={motionTransitions.standard}
-              {...stylex.props(styles.collapsible)}
-            >
-              {children}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      )}
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
+  );
+}
+
+function SidebarSheet({ children }: SidebarSlotProps) {
+  // The sheet covers the page, so it starts closed and isn't remembered.
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <SidebarToggle isOpen={isOpen} onOpenChange={setIsOpen} />
+      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+        <DrawerContent
+          aria-label="Sidebar"
+          // The sheet covers the page, so following any link in it closes it.
+          onClick={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest("a") != null
+            ) {
+              setIsOpen(false);
+            }
+          }}
+        >
+          <div {...stylex.props(styles.sheet)}>{children}</div>
+        </DrawerContent>
+      </Drawer>
+    </>
+  );
+}
+
+interface SidebarToggleProps {
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+}
+
+function SidebarToggle({ isOpen, onOpenChange }: SidebarToggleProps) {
+  const label = isOpen ? "Close sidebar" : "Open sidebar";
+
+  return (
+    <div {...stylex.props(styles.toggle)}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={label}
+              onClick={() => {
+                onOpenChange(!isOpen);
+              }}
+            >
+              <Icons.PanelLeft />
+            </Button>
+          }
+        />
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
+    </div>
   );
 }
 

@@ -1,7 +1,14 @@
 import type { StyleXProps } from "@recount/ui/base-props";
-import { $color, $radius } from "@recount/ui/tokens.stylex";
+import {
+  $breakpoint,
+  $color,
+  $controlHeight,
+  $radius,
+  $spacing,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
+import { $appPage } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps extends StyleXProps {
@@ -22,7 +29,12 @@ export function AppShellMain({ children }: AppShellMainProps) {
 }
 
 const styles = stylex.create({
+  // On mobile every sidebar is a sheet, so its toggle sits over the page header.
   root: {
+    [$appPage.headerInsetStart]: {
+      default: "0px",
+      [$breakpoint.mobile]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
+    },
     flex: 1,
     display: "flex",
     position: "relative",
