@@ -33,7 +33,6 @@ const backgroundPass = (now: string, status: RecordedActivityStatus) => {
         requests.push(request);
 
         return {
-          start: request.start,
           end: request.end,
           suggestions: [],
           failure: null,
