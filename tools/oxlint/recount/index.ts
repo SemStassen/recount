@@ -14,6 +14,7 @@ import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
 import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
+import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
 
 export default eslintCompatPlugin({
   meta: { name: "recount" },
@@ -32,5 +33,6 @@ export default eslintCompatPlugin({
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
     "service-shape-interface": serviceShapeInterfaceRule,
+    "service-static-layer": serviceStaticLayerRule,
   },
 });
