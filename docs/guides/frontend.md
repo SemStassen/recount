@@ -26,6 +26,8 @@ Routes own routing and persistent shells; `features/` owns capability screens an
 
 `@recount/ui` owns generic accessibility, positioning and control anatomy; features own copy, actions and outcomes. A repeated complete product pattern becomes an `App…` component in app-ui. Wrappers keep the wrapped primitive's props and children via `BaseProps`; `StyleXProps` is the separate styling contract. Use Base UI `render` for element substitution, and verify keyboard, focus and roles when changing interactive rows.
 
+Compose with children before adding config props. Pass state and handlers as props before reaching for context; context is for values many unrelated descendants read, like the app host. State lives in the component whose behavior it drives. Name props after state the caller already has (`isSidebarOpen`), not layout outcomes. Follow the library's documented composition, and say why when deviating.
+
 Effect atom values belong to the registry: remounting does not reset them and idle disposal is not a semantic boundary. Treat form visibility, draft identity and Workspace/day scope as separate lifetimes.
 
 Styling follows [StyleX](stylex.md): neutral hover and selection surfaces, orange for primary actions and emphasis, status colors always with text.
