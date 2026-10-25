@@ -43,7 +43,9 @@ type Observation = ReturnType<typeof observation>;
 const minutes = (from: number, count: number, app = "Editor") =>
   Array.from({ length: count }, (_, index) => observation(from + index, app));
 
-type Classify = Parameters<typeof generateWorkSuggestions>[1]["classify"];
+type Classify = Effect.Success<
+  Parameters<typeof generateWorkSuggestions>[1]["acquireClassifier"]
+>["classify"];
 
 const assign =
   (projectId: string | null, activityId: string | null = null): Classify =>
@@ -59,10 +61,10 @@ const generate = (
     { ...request, end },
     {
       readEvidence: () => Effect.succeed({ start, end, observations }),
-      classify,
+      acquireClassifier: Effect.succeed({ classify }),
       reportProgress: () => {},
     }
-  );
+  ).pipe(Effect.scoped);
 
 /** Each rule: the observed work, how the classifier labels it, and the suggestions expected, in minutes. */
 const mergeRules: ReadonlyArray<{
@@ -275,5 +277,21 @@ describe("work suggestion generation", () => {
           [null, 1],
         ]);
       })
+  );
+
+  it.effect("starts no classifier when nothing was recorded", () =>
+    Effect.gen(function* () {
+      const result = yield* generateWorkSuggestions(request, {
+        readEvidence: () =>
+          Effect.succeed({ start, end: request.end, observations: [] }),
+        acquireClassifier: Effect.die(
+          new Error("No classifier is needed without recorded work")
+        ),
+        reportProgress: () => {},
+      }).pipe(Effect.scoped);
+
+      expect(result.suggestions).toStrictEqual([]);
+      expect(result.failure).toBeNull();
+    })
   );
 });

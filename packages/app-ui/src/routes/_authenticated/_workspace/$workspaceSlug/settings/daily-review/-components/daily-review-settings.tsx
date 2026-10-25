@@ -96,8 +96,8 @@ export function DailyReviewSettings({
                   label="Suggest during the day"
                   description={
                     <>
-                      While recording is on, finished stretches of work become
-                      suggestions every 15 minutes, on this Mac only.
+                      Finished stretches of recorded work become suggestions
+                      every 15 minutes, on this Mac only.
                       {AsyncResult.isFailure(saveResult) && (
                         <span role="alert" {...stylex.props(styles.error)}>
                           {" "}

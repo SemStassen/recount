@@ -54,7 +54,8 @@ export const continueDay = Effect.fn("desktop/continueDay")(function* (
 /**
  * One background pass. It removes expired suggestions, then, for the active Workspace, finishes
  * yesterday if a run left work in progress at midnight and brings today up to date. Generation
- * runs only while recording is on, background generation is enabled, and the Mac allows it.
+ * runs only while recorded history can be read, background generation is enabled, and the Mac
+ * allows it. Recording may be off: work recorded earlier still needs suggestions.
  */
 export const generateInBackground = Effect.fn("desktop/generateInBackground")(
   function* (now: DateTime.DateTime) {
@@ -67,13 +68,13 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     const { activeWorkspace } = yield* store.state.get;
 
     const host = yield* WorkSuggestionHost;
-    const { captureEnabled } = yield* (yield* Recorder).getCaptureStatus;
+    const { historyAvailability } = yield* (yield* Recorder).getCaptureStatus;
     const conditions = yield* BackgroundWorkConditions;
 
     if (
       !settings.backgroundGeneration ||
       activeWorkspace === null ||
-      !captureEnabled ||
+      historyAvailability !== "available" ||
       !(yield* conditions.allowsWork)
     ) {
       return;
