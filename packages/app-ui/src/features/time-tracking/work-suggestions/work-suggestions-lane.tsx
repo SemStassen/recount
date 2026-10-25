@@ -91,7 +91,7 @@ export function WorkSuggestionsLane({
                 onClick={() => {
                   review.edit(day, suggestion, zone);
                 }}
-                keyShortcuts="Enter E S M Backspace"
+                keyShortcuts="Enter E Backspace"
                 onKeyDown={(event) => {
                   // A held key repeats onto the next focused suggestion.
                   if (
@@ -120,18 +120,6 @@ export function WorkSuggestionsLane({
                     case "e": {
                       event.preventDefault();
                       review.edit(day, suggestion, zone);
-                      break;
-                    }
-
-                    case "s": {
-                      event.preventDefault();
-                      void review.split(day, suggestion, zone);
-                      break;
-                    }
-
-                    case "m": {
-                      event.preventDefault();
-                      void review.merge(day, suggestion);
                       break;
                     }
 

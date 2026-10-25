@@ -93,26 +93,10 @@ export type ReviewedWorkSuggestion = typeof ReviewedWorkSuggestion.Type;
  * One review step on a day. Steps naming a suggestion that is gone or already decided leave
  * the day unchanged, so a repeated or late step is harmless.
  */
-export const WorkSuggestionReview = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal("accepted"),
-    suggestionId: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("dismissed"),
-    suggestionId: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("split"),
-    suggestionId: Schema.String,
-    at: instant,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("merged"),
-    suggestionId: Schema.String,
-    nextSuggestionId: Schema.String,
-  }),
-]);
+export const WorkSuggestionReview = Schema.Struct({
+  kind: Schema.Literals(["accepted", "dismissed"]),
+  suggestionId: Schema.String,
+});
 
 export type WorkSuggestionReview = typeof WorkSuggestionReview.Type;
 

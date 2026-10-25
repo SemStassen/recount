@@ -7,9 +7,9 @@ import type {
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer } from "effect";
 
 import { WorkSuggestionGeneration } from "./ports.ts";
-import { applyReview } from "./work-suggestion-review.ts";
 import { WorkSuggestionStore } from "./work-suggestion-store.ts";
 import {
+  applyReview,
   dayView,
   generationStart,
   withGeneratedSuggestions,
@@ -136,9 +136,7 @@ export class WorkSuggestionHost extends Context.Service<
             .pipe(Effect.map((timeline) => dayView(timeline, key))),
         review: (key, review) =>
           store
-            .update(key.workspaceId, (current) =>
-              applyReview(current, key, review)
-            )
+            .update(key.workspaceId, (current) => applyReview(current, review))
             .pipe(Effect.map((timeline) => dayView(timeline, key))),
         cancel: (runId) =>
           Effect.gen(function* () {

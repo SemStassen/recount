@@ -16,7 +16,6 @@ import type {
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
-import { splitInstant } from "../time-entry-interval.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
 const isPending = (suggestion: ReviewedWorkSuggestion) =>
@@ -216,50 +215,6 @@ export function useWorkSuggestionReview(
       suggestion: ReviewedWorkSuggestion
     ) => {
       await record(day, { kind: "dismissed", suggestionId: suggestion.id });
-    },
-    /** Splits in the middle, then opens the second part to give it its own Project. */
-    split: async (
-      day: WorkSuggestionDay,
-      suggestion: ReviewedWorkSuggestion,
-      zone: DateTime.TimeZone
-    ) => {
-      const at = splitInstant(suggestion.start, suggestion.end);
-
-      if (at === null) {
-        return;
-      }
-
-      const updated = await record(day, {
-        kind: "split",
-        suggestionId: suggestion.id,
-        at,
-      });
-
-      const second = Option.getOrUndefined(updated)?.suggestions.find(
-        (candidate) => isPending(candidate) && candidate.start === at
-      );
-
-      if (Option.isSome(updated) && second) {
-        edit(updated.value, second, zone);
-      }
-    },
-    /** Merges with the next suggestion of the day, when that one is still pending. */
-    merge: async (
-      day: WorkSuggestionDay,
-      suggestion: ReviewedWorkSuggestion
-    ) => {
-      const next = day.suggestions.find(
-        (candidate) =>
-          candidate !== suggestion && candidate.start >= suggestion.start
-      );
-
-      if (next && isPending(next)) {
-        await record(day, {
-          kind: "merged",
-          suggestionId: suggestion.id,
-          nextSuggestionId: next.id,
-        });
-      }
     },
   };
 }
