@@ -143,7 +143,7 @@ export function DailyReviewSettings({
                       save({
                         ...settings,
                         reminder: {
-                          enabled: true,
+                          ...reminder,
                           minutesAfterMidnight: hour * 60 + minute,
                         },
                       });

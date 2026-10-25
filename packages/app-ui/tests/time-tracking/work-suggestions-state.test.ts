@@ -192,7 +192,6 @@ describe("Work Suggestion generation", () => {
         kind: "cancelling",
         runId,
         dayRange,
-        error: null,
       });
 
       await Effect.runPromise(Deferred.succeed(cleanup, true));
@@ -221,7 +220,7 @@ describe("Work Suggestion generation", () => {
     }
   });
 
-  it("keeps a failed cancellation retryable without admitting another run", async () => {
+  it("keeps a run cancellable after a lost cancel request, without admitting another run", async () => {
     const registry = AtomRegistry.make();
     const host = createHost();
 
@@ -234,11 +233,9 @@ describe("Work Suggestion generation", () => {
       });
       await generateWorkSuggestions(registry, host.host, request);
       expect(host.requests).toHaveLength(1);
-      expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
-        kind: "cancelling",
+      expect(registry.get(workSuggestionGenerationAtom)).toMatchObject({
+        kind: "generating",
         runId,
-        dayRange,
-        error: "failed",
       });
       await cancelWorkSuggestions(registry, host.host);
       expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({

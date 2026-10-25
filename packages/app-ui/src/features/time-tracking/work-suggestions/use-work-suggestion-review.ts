@@ -1,12 +1,16 @@
-import { RegistryContext } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
+import { Atom } from "effect/reactivity";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
+import {
+  getActiveTimerQuery,
+  listTimeEntriesQuery,
+} from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { useAppHost } from "#host/app-host.tsx";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,
@@ -15,35 +19,32 @@ import type {
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
 const isPending = (suggestion: ReviewedWorkSuggestion) =>
   suggestion.status.kind === "pending";
 
+// Shared by every caller, so a second accept never starts while one is creating Time Entries.
+const isReviewingAtom = Atom.make(false).pipe(Atom.keepAlive);
+
 /**
- * Review steps on a stored day. Accepting writes the Time Entry first and records the decision
- * only after the server confirmed it, so a failed write leaves the suggestion pending. A Project
- * deleted or an Activity archived since generation counts as unknown, so accepting asks for
- * another one instead of failing on the server. Accepting creates Time Entries only for the time
- * no Time Entry covers yet, so time already logged is never counted twice.
+ * Review steps on a stored day. Accepting creates Time Entries only for the time no Time Entry or
+ * running timer covers yet, then records the decision, so a failed write leaves the suggestion
+ * pending and accepting it again fills only the rest. A Project deleted or an Activity archived
+ * since generation counts as unknown, so accepting asks for another one instead of failing on the
+ * server.
  */
-export function useWorkSuggestionReview(
-  editor: TimeEntryEditor,
-  timeEntries: ReadonlyArray<TimeEntryInterval>
-) {
-  const { workSuggestions } = useAppHost();
-
-  if (workSuggestions.kind === "unsupported") {
-    throw new Error("Work Suggestions are not supported by this host.");
-  }
-
-  const host = workSuggestions.operations;
+export function useWorkSuggestionReview(editor: TimeEntryEditor) {
+  const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
   const toast = useToastManager();
   const writes = useTimeEntryWrites();
+  const isReviewing = useAtomValue(isReviewingAtom);
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+  const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
+  const timer = useWorkspaceAtomSuspense(getActiveTimerQuery);
   const projectIds = new Set(projects.map(({ id }) => id));
 
   const activityIds = new Set(
@@ -51,6 +52,22 @@ export function useWorkSuggestionReview(
       .filter(({ archivedAt }) => archivedAt === null)
       .map(({ id }) => id)
   );
+
+  // A running timer logs everything from its start on.
+  const logged = [
+    ...timeEntries.map(({ startedAt, stoppedAt }) => ({
+      start: startedAt.epochMilliseconds,
+      end: stoppedAt.epochMilliseconds,
+    })),
+    ...(timer === null
+      ? []
+      : [
+          {
+            start: timer.startedAt.epochMilliseconds,
+            end: Number.POSITIVE_INFINITY,
+          },
+        ]),
+  ];
 
   const knownClassification = (suggestion: ReviewedWorkSuggestion) => ({
     projectId:
@@ -63,7 +80,7 @@ export function useWorkSuggestionReview(
         : null,
   });
 
-  // Known: its Project still exists, and its Activity, if it names one, is still in use.
+  /** Its Project still exists, and its Activity, if it names one, is still in use. */
   const isKnown = (suggestion: ReviewedWorkSuggestion) => {
     const { projectId, activityId } = knownClassification(suggestion);
 
@@ -72,6 +89,43 @@ export function useWorkSuggestionReview(
       (suggestion.activityId === null || activityId !== null)
     );
   };
+
+  /** The parts of a suggestion nothing logged covers. */
+  function unloggedParts(suggestion: ReviewedWorkSuggestion) {
+    let parts = [{ start: suggestion.start, end: suggestion.end }];
+
+    for (const interval of logged) {
+      parts = parts.flatMap((part) =>
+        interval.end <= part.start || part.end <= interval.start
+          ? [part]
+          : [
+              ...(part.start < interval.start
+                ? [{ start: part.start, end: interval.start }]
+                : []),
+              ...(interval.end < part.end
+                ? [{ start: interval.end, end: part.end }]
+                : []),
+            ]
+      );
+    }
+
+    // A sliver, such as a timer stopped a few seconds after the suggestion ends, is not an entry.
+    return parts.filter(({ start, end }) => end - start >= 60_000);
+  }
+
+  async function exclusively(step: () => Promise<void>) {
+    if (registry.get(isReviewingAtom)) {
+      return;
+    }
+
+    registry.set(isReviewingAtom, true);
+
+    try {
+      await step();
+    } finally {
+      registry.set(isReviewingAtom, false);
+    }
+  }
 
   async function record(
     day: WorkSuggestionDay,
@@ -88,71 +142,22 @@ export function useWorkSuggestionReview(
     // The suggestion may have been replaced meanwhile, such as by regenerating the day.
     const isRecorded =
       Exit.isSuccess(exit) &&
-      (decision.kind !== "accepted" ||
-        exit.value.suggestions.some(
-          ({ id, status }) =>
-            id === decision.suggestionId && status.kind === "accepted"
-        ));
+      exit.value.suggestions.some(
+        ({ id, status }) =>
+          id === decision.suggestionId && status.kind === decision.kind
+      );
 
     if (!isRecorded) {
       toast.add({
         type: "error",
         title: "Couldn't save your review",
-        description:
-          decision.kind === "accepted"
-            ? "The time entry was saved, but its suggestion is still open. Dismiss it so the time isn't counted twice."
-            : "The suggestion is unchanged. Try again.",
+        description: "The suggestion is still open. Try again.",
       });
     }
   }
 
-  /** Opens the suggestion as an editable draft; saving it accepts the suggestion. */
-  function edit(
-    day: WorkSuggestionDay,
-    suggestion: ReviewedWorkSuggestion,
-    zone: DateTime.TimeZone
-  ) {
-    editor.handleCreateFrom(
-      zone,
-      {
-        startedAt: DateTime.makeUnsafe(suggestion.start),
-        stoppedAt: DateTime.makeUnsafe(suggestion.end),
-        ...knownClassification(suggestion),
-      },
-      () => {
-        void record(day, { kind: "accepted", suggestionId: suggestion.id });
-      }
-    );
-  }
-
-  /** The parts of a suggestion no Time Entry covers. */
-  function unloggedParts(suggestion: ReviewedWorkSuggestion) {
-    let parts = [{ start: suggestion.start, end: suggestion.end }];
-
-    for (const { startedAt, stoppedAt } of timeEntries) {
-      const loggedStart = startedAt.epochMilliseconds;
-      const loggedEnd = stoppedAt.epochMilliseconds;
-
-      parts = parts.flatMap((part) =>
-        loggedEnd <= part.start || part.end <= loggedStart
-          ? [part]
-          : [
-              ...(part.start < loggedStart
-                ? [{ start: part.start, end: loggedStart }]
-                : []),
-              ...(loggedEnd < part.end
-                ? [{ start: loggedEnd, end: part.end }]
-                : []),
-            ]
-      );
-    }
-
-    // A sliver, such as a timer stopped a few seconds after the suggestion ends, is not an entry.
-    return parts.filter(({ start, end }) => end - start >= 60_000);
-  }
-
-  /** A suggestion whose time is all logged already is accepted without a new Time Entry. */
-  async function acceptAsIs(
+  /** Creates Time Entries for the unlogged parts, then records the acceptance. */
+  async function acceptUnlogged(
     day: WorkSuggestionDay,
     suggestion: ReviewedWorkSuggestion
   ) {
@@ -164,50 +169,90 @@ export function useWorkSuggestionReview(
         ...knownClassification(suggestion),
       });
 
-      // Parts already created are Time Entries now, so accepting again fills only the rest.
       if (!isCreated) {
-        return;
+        return false;
       }
     }
 
     await record(day, { kind: "accepted", suggestionId: suggestion.id });
+
+    return true;
+  }
+
+  /**
+   * Opens the suggestion as an editable draft; saving it accepts the suggestion. The draft spans
+   * the unlogged part when exactly one is left, otherwise the whole suggestion.
+   */
+  function edit(
+    day: WorkSuggestionDay,
+    suggestion: ReviewedWorkSuggestion,
+    zone: DateTime.TimeZone
+  ) {
+    const parts = unloggedParts(suggestion);
+    const [onlyPart] = parts;
+
+    const { start, end } =
+      parts.length === 1 && onlyPart !== undefined ? onlyPart : suggestion;
+
+    editor.handleCreateFrom(
+      zone,
+      {
+        startedAt: DateTime.makeUnsafe(start),
+        stoppedAt: DateTime.makeUnsafe(end),
+        ...knownClassification(suggestion),
+      },
+      () => {
+        void record(day, { kind: "accepted", suggestionId: suggestion.id });
+      }
+    );
   }
 
   return {
-    isWriting: writes.isWriting,
+    isReviewing,
     edit,
-    /** Accepts a known suggestion as suggested; otherwise opens the draft to pick. */
+    /**
+     * Accepts a known suggestion as suggested, and one already fully logged without a Time Entry;
+     * otherwise opens the draft to pick.
+     */
     accept: async (
       day: WorkSuggestionDay,
       suggestion: ReviewedWorkSuggestion,
       zone: DateTime.TimeZone
     ) => {
-      if (isKnown(suggestion)) {
-        await acceptAsIs(day, suggestion);
-      } else {
-        edit(day, suggestion, zone);
-      }
+      await exclusively(async () => {
+        if (isKnown(suggestion) || unloggedParts(suggestion).length === 0) {
+          await acceptUnlogged(day, suggestion);
+        } else {
+          edit(day, suggestion, zone);
+        }
+      });
     },
     /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
         (suggestion) => isPending(suggestion) && isKnown(suggestion)
       ),
-    /** One at a time, so each accepted suggestion is recorded against its own Time Entry. */
+    /** In order, stopping at the first failure so one problem shows one toast. */
     acceptAll: async (
       day: WorkSuggestionDay,
       suggestions: ReadonlyArray<ReviewedWorkSuggestion>
     ) => {
-      for (const suggestion of suggestions) {
-        // oxlint-disable-next-line no-await-in-loop -- Accepting in order keeps one write in flight.
-        await acceptAsIs(day, suggestion);
-      }
+      await exclusively(async () => {
+        for (const suggestion of suggestions) {
+          // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps them in order.
+          if (!(await acceptUnlogged(day, suggestion))) {
+            return;
+          }
+        }
+      });
     },
     dismiss: async (
       day: WorkSuggestionDay,
       suggestion: ReviewedWorkSuggestion
     ) => {
-      await record(day, { kind: "dismissed", suggestionId: suggestion.id });
+      await exclusively(async () => {
+        await record(day, { kind: "dismissed", suggestionId: suggestion.id });
+      });
     },
   };
 }

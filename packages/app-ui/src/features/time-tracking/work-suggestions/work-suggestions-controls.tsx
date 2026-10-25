@@ -1,4 +1,3 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
@@ -20,12 +19,10 @@ import {
 /** The day's review header: how many are pending, bulk acceptance, and generation. */
 export function WorkSuggestionsControls({
   editor,
-  timeEntries,
 }: {
   readonly editor: TimeEntryEditor;
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }) {
-  const review = useWorkSuggestionReview(editor, timeEntries);
+  const review = useWorkSuggestionReview(editor);
   const { dayRange, dayResult } = useWorkSuggestionDay();
   const day = AsyncResult.getOrElse(dayResult, () => null);
 
@@ -47,7 +44,7 @@ export function WorkSuggestionsControls({
           <Button
             variant="secondary"
             size="sm"
-            disabled={review.isWriting}
+            disabled={review.isReviewing}
             onClick={() => {
               void review.acceptAll(day, acceptable);
             }}
@@ -104,9 +101,7 @@ function GenerationControls({
       <div {...stylex.props(styles.row, styles.end)}>
         {canCancel && (
           <Button variant="ghost" size="sm" onClick={cancel}>
-            {generation?.kind === "cancelling"
-              ? "Retry cancellation"
-              : "Cancel"}
+            Cancel
           </Button>
         )}
         <Button
