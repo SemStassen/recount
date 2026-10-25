@@ -50,6 +50,7 @@ describe("work suggestion cancellation", () => {
                             end,
                             suggestions: [],
                             observationCount: 0,
+                            failure: null,
                           });
                     }),
                 })

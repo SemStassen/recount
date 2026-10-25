@@ -22,6 +22,8 @@ export interface WorkSuggestionResult {
   /** Merged and in order, the last one possibly still in progress at `end`. */
   readonly suggestions: ReadonlyArray<GeneratedSuggestion>;
   readonly observationCount: number;
+  /** Set when the classifier failed on every block, with the reason it gave. */
+  readonly failure: WorkSuggestionError | null;
 }
 
 /** Local generation supplied by the main process, scoped to each run. */

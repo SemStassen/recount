@@ -107,14 +107,15 @@ export class WorkSuggestionStore extends Context.Service<
       range: Interval,
       update: (timeline: WorkSuggestionTimeline) => WorkSuggestionTimeline
     ) => Effect.Effect<WorkSuggestionTimeline, WorkSuggestionError>;
-    /** Every Workspace's review log, after removing what is older than the retention period. */
-    readonly listReviewLogs: (now: number) => Effect.Effect<
+    readonly listReviewLogs: Effect.Effect<
       ReadonlyArray<{
         readonly workspaceId: WorkspaceId;
         readonly reviewLog: WorkSuggestionTimeline["reviewLog"];
       }>,
       WorkSuggestionError
     >;
+    /** Removes everything older than the retention period. */
+    readonly prune: (now: number) => Effect.Effect<void, WorkSuggestionError>;
   }
 >()("@recount/desktop/WorkSuggestionStore") {
   static readonly layer = (directory: string) =>
@@ -132,8 +133,11 @@ export class WorkSuggestionStore extends Context.Service<
         const statePath = (workspaceId: string) =>
           path.join(directory, workspaceId, "timeline.json");
 
+        const suggestionsDirectory = (workspaceId: string) =>
+          path.join(directory, workspaceId, "suggestions");
+
         const suggestionsPath = (workspaceId: string, date: string) =>
-          path.join(directory, workspaceId, "suggestions", `${date}.json`);
+          path.join(suggestionsDirectory(workspaceId), `${date}.json`);
 
         const read = (workspaceId: WorkspaceId, range: Interval) =>
           Effect.gen(function* () {
@@ -176,67 +180,63 @@ export class WorkSuggestionStore extends Context.Service<
             );
           }).pipe(Effect.provideContext(services));
 
-        const pruned = (now: number) =>
-          Effect.gen(function* () {
-            if (!(yield* fs.exists(directory))) {
-              return [];
-            }
+        const workspaceIds = Effect.gen(function* () {
+          if (!(yield* fs.exists(directory))) {
+            return [];
+          }
 
+          return (yield* fs.readDirectory(directory)).flatMap((name) =>
+            Option.toArray(Schema.decodeOption(WorkspaceId)(name))
+          );
+        });
+
+        const listReviewLogs = Effect.gen(function* () {
+          const logs: Array<{
+            workspaceId: WorkspaceId;
+            reviewLog: WorkSuggestionTimeline["reviewLog"];
+          }> = [];
+
+          for (const workspaceId of yield* workspaceIds) {
+            const state = yield* stateFile.read(statePath(workspaceId));
+
+            if (state !== null) {
+              logs.push({ workspaceId, reviewLog: state.reviewLog });
+            }
+          }
+
+          return logs;
+        }).pipe(Effect.provideContext(services));
+
+        const prune = (now: number) =>
+          Effect.gen(function* () {
             const cutoff = now - RETENTION_MILLIS;
 
-            const logs: Array<{
-              workspaceId: WorkspaceId;
-              reviewLog: WorkSuggestionTimeline["reviewLog"];
-            }> = [];
+            for (const workspaceId of yield* workspaceIds) {
+              const filed = suggestionsDirectory(workspaceId);
 
-            for (const name of yield* fs.readDirectory(directory)) {
-              const workspaceId = Schema.decodeOption(WorkspaceId)(name);
-
-              if (Option.isNone(workspaceId)) {
-                continue;
-              }
-
-              const suggestionsDirectory = path.join(
-                directory,
-                name,
-                "suggestions"
-              );
-
-              if (yield* fs.exists(suggestionsDirectory)) {
-                for (const file of yield* fs.readDirectory(
-                  suggestionsDirectory
-                )) {
+              if (yield* fs.exists(filed)) {
+                for (const file of yield* fs.readDirectory(filed)) {
                   const dayStart = Date.parse(path.basename(file, ".json"));
 
                   if (dayStart + DAY_MILLIS < cutoff) {
-                    yield* fs.remove(path.join(suggestionsDirectory, file));
+                    yield* fs.remove(path.join(filed, file));
                   }
                 }
               }
 
-              const state = yield* stateFile.read(statePath(name));
+              const state = yield* stateFile.read(statePath(workspaceId));
 
-              if (state === null) {
-                continue;
+              if (state !== null) {
+                yield* stateFile.write(statePath(workspaceId), {
+                  covered: state.covered.filter(({ end }) => end >= cutoff),
+                  retry: state.retry,
+                  unclassified: state.unclassified.filter(
+                    ({ end }) => end >= cutoff
+                  ),
+                  reviewLog: state.reviewLog.filter(({ at }) => at >= cutoff),
+                });
               }
-
-              const kept = {
-                covered: state.covered.filter(({ end }) => end >= cutoff),
-                retry: state.retry,
-                unclassified: state.unclassified.filter(
-                  ({ end }) => end >= cutoff
-                ),
-                reviewLog: state.reviewLog.filter(({ at }) => at >= cutoff),
-              };
-
-              yield* stateFile.write(statePath(name), kept);
-              logs.push({
-                workspaceId: workspaceId.value,
-                reviewLog: kept.reviewLog,
-              });
             }
-
-            return logs;
           }).pipe(Effect.provideContext(services));
 
         return WorkSuggestionStore.of({
@@ -253,7 +253,8 @@ export class WorkSuggestionStore extends Context.Service<
                 })
               )
             ),
-          listReviewLogs: (now) => failed(writes.withPermit(pruned(now))),
+          listReviewLogs: failed(listReviewLogs),
+          prune: (now) => failed(writes.withPermit(prune(now))),
         });
       })
     );

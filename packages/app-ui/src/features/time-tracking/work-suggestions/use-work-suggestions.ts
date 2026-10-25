@@ -68,7 +68,8 @@ export function useWorkSuggestionDay() {
 
 /**
  * Generate and cancel for `key`; another day's run shows only as busy. Showing a day whose
- * suggestions are not final yet adds what finished since its last run, once per day shown.
+ * suggestions are not final yet adds what finished since its last run, once per day shown, or
+ * once more after a background run that held the host changes the day.
  */
 export function useWorkSuggestionGeneration(
   key: WorkSuggestionDayKey,
@@ -111,15 +112,13 @@ export function useWorkSuggestionGeneration(
 
   const canGenerate = !isBusy && catalog !== null;
 
-  const generate = async (scope: WorkSuggestionRequest["scope"]) => {
-    if (catalog !== null) {
-      await generateWorkSuggestions(registry, host, {
-        scope,
-        ...key,
-        ...catalog,
-      });
-    }
-  };
+  const generate = async (scope: WorkSuggestionRequest["scope"]) =>
+    catalog !== null &&
+    (await generateWorkSuggestions(registry, host, {
+      scope,
+      ...key,
+      ...catalog,
+    }));
 
   const dayId = `${key.workspaceId}:${key.start}`;
 
@@ -134,7 +133,13 @@ export function useWorkSuggestionGeneration(
     }
 
     continuedDay.current = dayId;
-    void generate("remaining");
+
+    // When a background run held the host, try again once it changes the day.
+    void (async () => {
+      if (!(await generate("remaining")) && continuedDay.current === dayId) {
+        continuedDay.current = null;
+      }
+    })();
   });
 
   let error: string | null = null;

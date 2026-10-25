@@ -158,10 +158,10 @@ function slice<S extends WorkSuggestion>(
 }
 
 /** The parts of `suggestion` that no `settled` interval covers. */
-function outside(
-  suggestion: WorkSuggestion,
+function outside<S extends WorkSuggestion>(
+  suggestion: S,
   settled: ReadonlyArray<Interval>
-): Array<WorkSuggestion> {
+): Array<S> {
   let pieces: Array<Interval> = [suggestion];
 
   for (const covered of settled) {
@@ -187,7 +187,7 @@ function outside(
  * final: before `range.end`, a suggestion still in progress at the run's end waits for the next
  * run, and so does a block the classifier failed on, for a few runs. Decided time is settled:
  * new suggestions keep only the time no accepted or dismissed suggestion covers, so a decision
- * survives regeneration. Pending suggestions within `range` are replaced by the run.
+ * survives regeneration. The run replaces the parts of pending suggestions within `range`.
  */
 export function withGeneratedSuggestions(
   timeline: WorkSuggestionTimeline,
@@ -214,14 +214,16 @@ export function withGeneratedSuggestions(
     through = last.start;
   }
 
+  const failed = finished.find(({ failedBlocks }) => failedBlocks > 0);
+
   const previousRetries =
-    timeline.retry?.at === range.start ? timeline.retry.count : 0;
+    failed !== undefined && timeline.retry?.at === failed.start
+      ? timeline.retry.count
+      : 0;
 
-  const failed = finished.findIndex(({ failedBlocks }) => failedBlocks > 0);
-
-  if (failed !== -1 && previousRetries < FAILED_BLOCK_RETRIES) {
-    through = finished[failed]?.start ?? through;
-    finished = finished.slice(0, failed);
+  if (failed !== undefined && previousRetries < FAILED_BLOCK_RETRIES) {
+    through = failed.start;
+    finished = finished.filter(({ start }) => start < failed.start);
     retry = { at: through, count: previousRetries + 1 };
   }
 
@@ -229,10 +231,9 @@ export function withGeneratedSuggestions(
     (suggestion) => suggestion.status.kind !== "pending"
   );
 
-  const kept = timeline.suggestions.filter(
-    (suggestion) =>
-      suggestion.status.kind === "pending" && !overlaps(suggestion, range)
-  );
+  const kept = timeline.suggestions
+    .filter((suggestion) => suggestion.status.kind === "pending")
+    .flatMap((suggestion) => outside(suggestion, [range]));
 
   const pending = finished
     .map((suggestion) => Struct.omit(suggestion, ["failedBlocks"]))
@@ -291,10 +292,20 @@ function decide(
     : null;
 }
 
-function split(timeline: WorkSuggestionTimeline, id: string, at: number) {
+function split(
+  timeline: WorkSuggestionTimeline,
+  day: Interval,
+  id: string,
+  at: number
+) {
   const suggestion = findPending(timeline, id);
 
-  if (!suggestion || at <= suggestion.start || at >= suggestion.end) {
+  // Each part stays where the day can show it, and stored with the day's files.
+  if (
+    !suggestion ||
+    at <= Math.max(suggestion.start, day.start) ||
+    at >= Math.min(suggestion.end, day.end)
+  ) {
     return null;
   }
 
@@ -324,13 +335,25 @@ function merge(timeline: WorkSuggestionTimeline, id: string, nextId: string) {
   const [earlier, later] =
     byStart(first, second) <= 0 ? [first, second] : [second, first];
 
+  const span = { start: earlier.start, end: Math.max(earlier.end, later.end) };
+
+  // Merging over a decision would count the decided time twice.
+  if (
+    timeline.suggestions.some(
+      (suggestion) =>
+        suggestion.status.kind !== "pending" && overlaps(suggestion, span)
+    )
+  ) {
+    return null;
+  }
+
   return replace(
     timeline,
     [earlier, later],
     [
       {
         ...earlier,
-        end: Math.max(earlier.end, later.end),
+        end: span.end,
         projectId: earlier.projectId ?? later.projectId,
         activityId: earlier.activityId ?? later.activityId,
         evidence: [...earlier.evidence, ...later.evidence].toSorted(
@@ -362,7 +385,7 @@ export function applyReview(
       dismissed: ({ suggestionId }) =>
         decide(timeline, suggestionId, { kind: "dismissed" }),
       split: ({ suggestionId, at: splitAt }) =>
-        split(timeline, suggestionId, splitAt),
+        split(timeline, day, suggestionId, splitAt),
       merged: ({ suggestionId, nextSuggestionId }) =>
         merge(timeline, suggestionId, nextSuggestionId),
     })

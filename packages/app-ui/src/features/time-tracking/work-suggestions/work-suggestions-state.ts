@@ -55,6 +55,7 @@ const failureReason = (
 ): FailureReason =>
   Option.getOrUndefined(Cause.findErrorOption(cause))?.reason ?? "failed";
 
+/** Starts a run; false when another run held the host, so nothing was generated. */
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
   host: WorkSuggestions,
@@ -63,7 +64,7 @@ export async function generateWorkSuggestions(
   const generation = registry.get(workSuggestionGenerationAtom);
 
   if (generation.kind === "generating" || generation.kind === "cancelling") {
-    return;
+    return false;
   }
 
   const runId = crypto.randomUUID();
@@ -119,6 +120,11 @@ export async function generateWorkSuggestions(
     registry.refresh(workSuggestionDayAtom(host, key));
   }
 
+  const reason = Exit.isSuccess(exit) ? null : failureReason(exit.cause);
+
+  // A background run holds the host; the caller adds the remaining time once it is done.
+  const isBusyElsewhere = reason === "busy" && request.scope === "remaining";
+
   registry.update(workSuggestionGenerationAtom, (pending): Generation => {
     if (
       (pending.kind !== "generating" && pending.kind !== "cancelling") ||
@@ -128,20 +134,16 @@ export async function generateWorkSuggestions(
     }
 
     // Completion proves host cleanup finished.
-    if (pending.kind === "cancelling" || Exit.isSuccess(exit)) {
+    if (pending.kind === "cancelling" || reason === null) {
       return { kind: "idle" };
     }
 
-    const reason = failureReason(exit.cause);
-
-    // A background run holds the host; it fills in the same remaining time and nudges the lane.
-    const isCoveredElsewhere =
-      reason === "busy" && request.scope === "remaining";
-
-    return reason === "cancelled" || isCoveredElsewhere
+    return reason === "cancelled" || isBusyElsewhere
       ? { kind: "idle" }
       : { kind: "failed", key, reason };
   });
+
+  return !isBusyElsewhere;
 }
 
 export async function cancelWorkSuggestions(

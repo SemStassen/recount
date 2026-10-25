@@ -203,11 +203,6 @@ export const generateWorkSuggestions = Effect.fn(
     }
   }
 
-  // Nothing classified is a failed run, reported with the reason the blocks gave.
-  if (lastBlockFailure !== null && unclassifiedBlocks === candidates.length) {
-    return yield* lastBlockFailure;
-  }
-
   dependencies.reportProgress({
     runId: request.runId,
     phase: "complete",
@@ -221,5 +216,6 @@ export const generateWorkSuggestions = Effect.fn(
     end: snapshot.end,
     suggestions: proposals,
     observationCount: snapshot.observations.length,
+    failure: unclassifiedBlocks === candidates.length ? lastBlockFailure : null,
   };
 });
