@@ -147,8 +147,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
 
   /**
    * Opens the suggestion as an editable draft; saving it accepts the suggestion, and the panel can
-   * dismiss it. The draft spans
-   * the unlogged part when exactly one is left, otherwise the whole suggestion.
+   * dismiss it. The draft spans the unlogged part when exactly one is left, otherwise the whole
+   * suggestion.
    */
   function edit(
     day: WorkSuggestionDay,
