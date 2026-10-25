@@ -2,6 +2,10 @@ import { Config, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { app, ipcMain } from "electron";
 
+import { DailyReviewHost } from "./daily-review/daily-review-host.ts";
+import { DailyReviewPreferenceStore } from "./daily-review/daily-review-preferences.ts";
+import { ReviewNotifierElectronLayer } from "./daily-review/review-notifier.electron.ts";
+import { ReviewReminderLayer } from "./daily-review/review-reminder.ts";
 import { MainWindow } from "./main-window.ts";
 import { RecorderPowerEventsLayer } from "./recorder/power-events.ts";
 import { RecorderPreferenceStore } from "./recorder/preference-store.ts";
@@ -15,8 +19,11 @@ import { screenpipeExecutablePath } from "./recorder/screenpipe/process.ts";
 import { recordingEngineScreenpipeLayer } from "./recorder/screenpipe/session.ts";
 import { desktopIpcLayer } from "./register-ipc.ts";
 import { TrayLayer } from "./tray.ts";
+import { BackgroundGenerationLayer } from "./work-suggestions/background-generation.ts";
+import { BackgroundWorkConditionsElectronLayer } from "./work-suggestions/background-work-conditions.electron.ts";
 import { workSuggestionGenerationLocalLayer } from "./work-suggestions/work-suggestion-generation.local.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
+import { WorkSuggestionStore } from "./work-suggestions/work-suggestion-store.ts";
 
 export const DesktopLayer = Layer.unwrap(
   Effect.gen(function* () {
@@ -63,10 +70,30 @@ export const DesktopLayer = Layer.unwrap(
       )
     );
 
+    // Reviewed days hold captured evidence; they stay beside the recorder's local data.
+    const reviewDirectory = path.join(dataDirectory, "daily-review");
+
     return Layer.mergeAll(
-      desktopIpcLayer(ipcMain).pipe(Layer.provide(suggestions)),
+      desktopIpcLayer(ipcMain),
+      ReviewReminderLayer.pipe(Layer.provide(ReviewNotifierElectronLayer)),
+      BackgroundGenerationLayer.pipe(
+        Layer.provide(BackgroundWorkConditionsElectronLayer)
+      ),
       TrayLayer,
       RecorderPowerEventsLayer
-    ).pipe(Layer.provideMerge(MainWindow.layer), Layer.provideMerge(recorder));
+    ).pipe(
+      Layer.provideMerge(DailyReviewHost.layer),
+      Layer.provideMerge(suggestions),
+      Layer.provideMerge(
+        Layer.mergeAll(
+          WorkSuggestionStore.layer(path.join(reviewDirectory, "suggestions")),
+          DailyReviewPreferenceStore.layer(
+            path.join(reviewDirectory, "preferences.json")
+          )
+        )
+      ),
+      Layer.provideMerge(MainWindow.layer),
+      Layer.provideMerge(recorder)
+    );
   })
 ).pipe(Layer.provide(FetchHttpClient.layer));

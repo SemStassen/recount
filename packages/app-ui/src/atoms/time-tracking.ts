@@ -63,3 +63,19 @@ export const deleteTimeEntryMutation = workspaceMutation(
     reactivityKeys: timeTrackingReactivityKeys,
   }
 );
+
+export const splitTimeEntryMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/time-tracking/split-time-entry"),
+  {
+    schema: Schema.Tuple([CompletedTimeEntry, CompletedTimeEntry]),
+    reactivityKeys: timeTrackingReactivityKeys,
+  }
+);
+
+export const mergeTimeEntriesMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/time-tracking/merge-time-entries"),
+  {
+    schema: CompletedTimeEntry,
+    reactivityKeys: timeTrackingReactivityKeys,
+  }
+);

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
+import { WorkspaceId } from "@recount/kernel";
 import { Context, Deferred, Effect, Fiber, Layer } from "effect";
 
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
+import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 
 const request = {
   runId: "first",
+  scope: "day" as const,
+  workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
   start: 0,
   end: 60_000,
   projects: [],
@@ -45,12 +49,12 @@ describe("work suggestion cancellation", () => {
                             start,
                             end,
                             suggestions: [],
-                            gaps: [],
                             observationCount: 0,
                           });
                     }),
                 })
-              )
+              ),
+              Layer.provide(dailyReviewStorageTempLayer)
             )
           ),
           WorkSuggestionHost
@@ -76,8 +80,8 @@ describe("work suggestion cancellation", () => {
           reason: "cancelled",
         });
         expect(
-          (yield* host.generate({ ...request, runId: "next" })).runId
-        ).toBe("next");
+          (yield* host.generate({ ...request, runId: "next" })).generation
+        ).not.toBeNull();
         expect(runs).toBe(2);
       })
   );

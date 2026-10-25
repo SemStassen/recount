@@ -1,12 +1,18 @@
 import {
+  ActiveWorkspace,
+  DailyReviewError,
+  DailyReviewSettings,
+  ReviewSession,
   RecordedActivityFailedError,
   RecordedActivityHistoryUnavailableError,
   RecordedActivityStatus,
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
+  WorkSuggestionDay,
+  WorkSuggestionDayKey,
   WorkSuggestionRequest,
-  WorkSuggestionResult,
   WorkSuggestionProgress,
+  WorkSuggestionReview,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
 import { Schema } from "effect";
@@ -47,7 +53,7 @@ export const desktopIpc = {
   workSuggestions: {
     generate: defineIpcContract("workSuggestions:generate", {
       payload: WorkSuggestionRequest,
-      success: WorkSuggestionResult,
+      success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
     progress: defineIpcContract("workSuggestions:progress", {
@@ -60,9 +66,66 @@ export const desktopIpc = {
       success: Schema.Void,
       error: WorkSuggestionError,
     }),
+    getDay: defineIpcContract("workSuggestions:getDay", {
+      payload: WorkSuggestionDayKey,
+      success: WorkSuggestionDay,
+      error: WorkSuggestionError,
+    }),
+    review: defineIpcContract("workSuggestions:review", {
+      payload: Schema.Struct({
+        key: WorkSuggestionDayKey,
+        review: WorkSuggestionReview,
+      }),
+      success: WorkSuggestionDay,
+      error: WorkSuggestionError,
+    }),
+  },
+  dailyReview: {
+    getSettings: defineIpcContract("dailyReview:getSettings", {
+      payload: Schema.Void,
+      success: DailyReviewSettings,
+      error: DailyReviewError,
+    }),
+    setSettings: defineIpcContract("dailyReview:setSettings", {
+      payload: DailyReviewSettings,
+      success: Schema.Void,
+      error: DailyReviewError,
+    }),
+    setActiveWorkspace: defineIpcContract("dailyReview:setActiveWorkspace", {
+      payload: ActiveWorkspace,
+      success: Schema.Void,
+      error: DailyReviewError,
+    }),
+    listSessions: defineIpcContract("dailyReview:listSessions", {
+      payload: Schema.Void,
+      success: Schema.Array(ReviewSession),
+      error: DailyReviewError,
+    }),
+    takeRequestedDay: defineIpcContract("dailyReview:takeRequestedDay", {
+      payload: Schema.Void,
+      success: Schema.NullOr(WorkSuggestionDayKey),
+      error: DailyReviewError,
+    }),
   },
 };
 
-export type DesktopBridge = BridgeOf<typeof desktopIpc>;
+/** Main-to-renderer nudges without payloads; the renderer reads the details through requests. */
+export const desktopSignals = {
+  dayRequested: "dailyReview:dayRequested",
+  dayChanged: "workSuggestions:dayChanged",
+} as const;
+
+export type DesktopSignal =
+  (typeof desktopSignals)[keyof typeof desktopSignals];
+
+export type DesktopBridge = BridgeOf<typeof desktopIpc> & {
+  readonly signals: {
+    /** Returns an unsubscribe. */
+    readonly subscribe: (
+      signal: DesktopSignal,
+      listener: () => void
+    ) => () => void;
+  };
+};
 
 export type DesktopIpcOperation = OperationsOf<typeof desktopIpc>;

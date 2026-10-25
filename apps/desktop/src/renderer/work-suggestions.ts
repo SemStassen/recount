@@ -3,7 +3,7 @@ import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Effect, Schema } from "effect";
 
 import type { DesktopBridge } from "../ipc/contracts.ts";
-import { desktopIpc } from "../ipc/contracts.ts";
+import { desktopIpc, desktopSignals } from "../ipc/contracts.ts";
 
 const invoke = <A, E>(
   call: (bridge: DesktopBridge["workSuggestions"]) => Promise<Schema.Json>,
@@ -52,4 +52,23 @@ export const desktopWorkSuggestions: WorkSuggestions = {
       async (bridge) => await bridge.cancel({ runId }),
       desktopIpc.workSuggestions.cancel
     ),
+  getDay: (key) =>
+    invoke(
+      async (bridge) => await bridge.getDay(key),
+      desktopIpc.workSuggestions.getDay
+    ),
+  review: (key, review) =>
+    invoke(
+      async (bridge) => await bridge.review({ key, review }),
+      desktopIpc.workSuggestions.review
+    ),
+  onDayChanged: (listener) => {
+    const bridge = globalThis.window?.recount;
+
+    if (!bridge) {
+      throw new Error("The preload bridge is missing.");
+    }
+
+    return bridge.signals.subscribe(desktopSignals.dayChanged, listener);
+  },
 };

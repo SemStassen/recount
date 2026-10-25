@@ -6,6 +6,8 @@ export {
   CreateCompletedTimeEntryCommand,
   UpdateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
+  SplitTimeEntryCommand,
+  MergeTimeEntriesCommand,
 } from "./commands.ts";
 
 export { TimeTrackingOperations } from "./time-tracking-operations.ts";

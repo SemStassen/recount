@@ -3,7 +3,7 @@ import { Atom } from "effect/reactivity";
 import type { AtomRegistry } from "effect/reactivity";
 
 import type {
-  WorkSuggestion,
+  WorkSuggestionDayKey,
   WorkSuggestionError,
   WorkSuggestionProgress,
   WorkSuggestionRequest,
@@ -17,25 +17,38 @@ type Generation =
   | {
       readonly kind: "generating";
       readonly runId: string;
+      readonly key: WorkSuggestionDayKey;
       readonly progress: WorkSuggestionProgress | null;
     }
   | {
       readonly kind: "cancelling";
       readonly runId: string;
+      readonly key: WorkSuggestionDayKey;
       readonly error: FailureReason | null;
     }
-  | { readonly kind: "failed"; readonly reason: FailureReason };
+  | {
+      readonly kind: "failed";
+      readonly key: WorkSuggestionDayKey;
+      readonly reason: FailureReason;
+    };
 
-interface WorkSuggestionsState {
-  readonly generation: Generation;
-  readonly suggestions: ReadonlyArray<WorkSuggestion>;
-}
-
-/** Shared in-memory list and host execution state; nothing is persisted. */
-export const workSuggestionsAtom = Atom.make<WorkSuggestionsState>({
-  generation: { kind: "idle" },
-  suggestions: [],
+/** The host runs one generation at a time, whichever day it is for. */
+export const workSuggestionGenerationAtom = Atom.make<Generation>({
+  kind: "idle",
 }).pipe(Atom.keepAlive);
+
+const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
+  // Plain-object keys compare structurally, so equal bounds share one atom.
+  Atom.family((key: WorkSuggestionDayKey) =>
+    Atom.make(host.getDay(key).pipe(Effect.tapDefect(Effect.logError)))
+  )
+);
+
+/** A stored day as the host last returned it; generation and review steps refresh it. */
+export const workSuggestionDayAtom = (
+  host: WorkSuggestions,
+  { workspaceId, start, end }: WorkSuggestionDayKey
+) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
 
 const failureReason = (
   cause: Cause.Cause<WorkSuggestionError>
@@ -47,7 +60,7 @@ export async function generateWorkSuggestions(
   host: WorkSuggestions,
   request: Omit<WorkSuggestionRequest, "runId">
 ) {
-  const { generation } = registry.get(workSuggestionsAtom);
+  const generation = registry.get(workSuggestionGenerationAtom);
 
   if (generation.kind === "generating" || generation.kind === "cancelling") {
     return;
@@ -55,36 +68,39 @@ export async function generateWorkSuggestions(
 
   const runId = crypto.randomUUID();
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => ({
-    ...current,
-    generation: { kind: "generating", runId, progress: null },
-  }));
+  const key = {
+    workspaceId: request.workspaceId,
+    start: request.start,
+    end: request.end,
+  };
+
+  registry.set(workSuggestionGenerationAtom, {
+    kind: "generating",
+    runId,
+    key,
+    progress: null,
+  });
 
   // Progress is best-effort; a failed poll leaves the last known value.
   const progressPolling = Effect.runFork(
     host.progress(runId).pipe(
       Effect.tap((progress) =>
         Effect.sync(() => {
-          registry.update(
-            workSuggestionsAtom,
-            (current): WorkSuggestionsState => {
-              const pending = current.generation;
-
-              if (
-                pending.kind !== "generating" ||
-                pending.runId !== runId ||
-                progress.runId !== runId ||
-                // Keep the same state object while progress stands still to avoid re-renders.
-                (pending.progress?.phase === progress.phase &&
-                  pending.progress.completed === progress.completed &&
-                  pending.progress.total === progress.total)
-              ) {
-                return current;
-              }
-
-              return { ...current, generation: { ...pending, progress } };
+          registry.update(workSuggestionGenerationAtom, (pending) => {
+            if (
+              pending.kind !== "generating" ||
+              pending.runId !== runId ||
+              progress.runId !== runId ||
+              // Keep the same state object while progress stands still to avoid re-renders.
+              (pending.progress?.phase === progress.phase &&
+                pending.progress.completed === progress.completed &&
+                pending.progress.total === progress.total)
+            ) {
+              return pending;
             }
-          );
+
+            return { ...pending, progress };
+          });
         })
       ),
       Effect.ignore,
@@ -98,37 +114,33 @@ export async function generateWorkSuggestions(
 
   await Effect.runPromise(Fiber.interrupt(progressPolling));
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => {
-    const pending = current.generation;
+  // The host stores a finished run even when this window abandoned it.
+  if (Exit.isSuccess(exit)) {
+    registry.refresh(workSuggestionDayAtom(host, key));
+  }
 
+  registry.update(workSuggestionGenerationAtom, (pending): Generation => {
     if (
       (pending.kind !== "generating" && pending.kind !== "cancelling") ||
       pending.runId !== runId
     ) {
-      return current;
+      return pending;
     }
 
-    // Completion proves host cleanup finished, but an abandoned result cannot publish.
-    if (pending.kind === "cancelling") {
-      return { ...current, generation: { kind: "idle" } };
+    // Completion proves host cleanup finished.
+    if (pending.kind === "cancelling" || Exit.isSuccess(exit)) {
+      return { kind: "idle" };
     }
 
-    if (Exit.isSuccess(exit) && exit.value.runId === runId) {
-      return {
-        generation: { kind: "idle" },
-        suggestions: exit.value.suggestions,
-      };
-    }
+    const reason = failureReason(exit.cause);
 
-    const reason = Exit.isFailure(exit)
-      ? failureReason(exit.cause)
-      : "invalidResult";
+    // A background run holds the host; it fills in the same remaining time and nudges the lane.
+    const isCoveredElsewhere =
+      reason === "busy" && request.scope === "remaining";
 
-    return {
-      ...current,
-      generation:
-        reason === "cancelled" ? { kind: "idle" } : { kind: "failed", reason },
-    };
+    return reason === "cancelled" || isCoveredElsewhere
+      ? { kind: "idle" }
+      : { kind: "failed", key, reason };
   });
 }
 
@@ -136,7 +148,7 @@ export async function cancelWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
   host: WorkSuggestions
 ) {
-  const { generation } = registry.get(workSuggestionsAtom);
+  const generation = registry.get(workSuggestionGenerationAtom);
 
   if (
     generation.kind !== "generating" &&
@@ -148,39 +160,21 @@ export async function cancelWorkSuggestions(
   const cancelling: Generation = {
     kind: "cancelling",
     runId: generation.runId,
+    key: generation.key,
     error: null,
   };
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => ({
-    ...current,
-    generation: cancelling,
-  }));
+  registry.set(workSuggestionGenerationAtom, cancelling);
 
   const exit = await Effect.runPromiseExit(host.cancel(generation.runId));
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState =>
-    current.generation === cancelling
-      ? {
-          ...current,
-          generation: Exit.isSuccess(exit)
-            ? { kind: "idle" }
-            : { ...cancelling, error: failureReason(exit.cause) },
-        }
-      : current
-  );
-}
+  registry.update(workSuggestionGenerationAtom, (current): Generation => {
+    if (current !== cancelling) {
+      return current;
+    }
 
-export function clearWorkSuggestions(
-  registry: AtomRegistry.AtomRegistry,
-  host: WorkSuggestions
-) {
-  void cancelWorkSuggestions(registry, host);
-  // Keep the cancellation gate across view changes until the host releases its run.
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => ({
-    generation:
-      current.generation.kind === "failed"
-        ? { kind: "idle" }
-        : current.generation,
-    suggestions: [],
-  }));
+    return Exit.isSuccess(exit)
+      ? { kind: "idle" }
+      : { ...cancelling, error: failureReason(exit.cause) };
+  });
 }

@@ -1,20 +1,24 @@
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import type {
-  WorkSuggestion,
   WorkSuggestionRequest,
-  WorkSuggestionResult,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
 import { Effect, Schema } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
+import type { GeneratedSuggestion, WorkSuggestionResult } from "./ports.ts";
 import {
   prepareCandidates,
   preparationLimits,
 } from "./work-suggestion-preparation.ts";
 import type { Candidate } from "./work-suggestion-preparation.ts";
 
-const MINIMUM_SUGGESTION_DURATION = 10 * 60_000;
+/** Failures confined to one block; the rest of the day can still be classified. */
+const blockFailures: ReadonlySet<WorkSuggestionError["reason"]> = new Set([
+  "limitExceeded",
+  "invalidResult",
+  "failed",
+]);
 
 export const Classification = Schema.Struct({
   candidateId: Schema.String,
@@ -69,8 +73,8 @@ function validSnapshot(
 }
 
 function canMerge(
-  previous: WorkSuggestion,
-  suggestion: WorkSuggestion,
+  previous: GeneratedSuggestion,
+  suggestion: GeneratedSuggestion,
   snapshot: RecordedActivityEvidence
 ) {
   const previousContext = previous.evidence.at(-1);
@@ -134,7 +138,9 @@ export const generateWorkSuggestions = Effect.fn(
   }
 
   const { candidates } = prepareCandidates(snapshot);
-  const proposals: Array<WorkSuggestion> = [];
+  const proposals: Array<GeneratedSuggestion> = [];
+  let unclassifiedBlocks = 0;
+  let lastBlockFailure: WorkSuggestionError | null = null;
 
   for (const [index, candidate] of candidates.entries()) {
     dependencies.reportProgress({
@@ -144,15 +150,35 @@ export const generateWorkSuggestions = Effect.fn(
       total: candidates.length,
     });
 
-    const classification = yield* Schema.decodeUnknownEffect(
-      offeredClassification(candidate, request)
-    )(yield* dependencies.classify(candidate, request)).pipe(
-      Effect.mapError(
-        () => new WorkSuggestionError({ reason: "invalidResult" })
+    // One block the model cannot handle leaves that block unclassified, not the whole day.
+    const classified = yield* dependencies.classify(candidate, request).pipe(
+      Effect.flatMap((reply) =>
+        Schema.decodeUnknownEffect(offeredClassification(candidate, request))(
+          reply
+        ).pipe(
+          Effect.mapError(
+            () => new WorkSuggestionError({ reason: "invalidResult" })
+          )
+        )
+      ),
+      Effect.catchIf(
+        (error) => blockFailures.has(error.reason),
+        (error) => Effect.succeed(error)
       )
     );
 
-    const suggestion: WorkSuggestion = {
+    const isUnclassified = classified instanceof WorkSuggestionError;
+
+    if (isUnclassified) {
+      unclassifiedBlocks += 1;
+      lastBlockFailure = classified;
+    }
+
+    const classification = isUnclassified
+      ? { projectId: null, activityId: null }
+      : classified;
+
+    const suggestion: GeneratedSuggestion = {
       id: `${request.runId}:${candidate.id}`,
       start: candidate.start,
       end: candidate.end,
@@ -160,6 +186,7 @@ export const generateWorkSuggestions = Effect.fn(
       uncertainBoundaries: true,
       projectId: classification.projectId,
       activityId: classification.activityId,
+      failedBlocks: isUnclassified ? 1 : 0,
     };
 
     const previous = proposals.at(-1);
@@ -169,31 +196,16 @@ export const generateWorkSuggestions = Effect.fn(
         ...previous,
         end: suggestion.end,
         evidence: [...previous.evidence, ...suggestion.evidence],
+        failedBlocks: previous.failedBlocks + suggestion.failedBlocks,
       };
     } else {
       proposals.push(suggestion);
     }
   }
 
-  // Apply the minimum after merging so short, matching blocks can form one chunk.
-  const suggestions = proposals.filter(
-    (suggestion) =>
-      suggestion.end - suggestion.start >= MINIMUM_SUGGESTION_DURATION
-  );
-
-  const gaps: Array<WorkSuggestionResult["gaps"][number]> = [];
-  let cursor = request.start;
-
-  for (const suggestion of suggestions) {
-    if (suggestion.start > cursor) {
-      gaps.push({ start: cursor, end: suggestion.start });
-    }
-
-    cursor = suggestion.end;
-  }
-
-  if (cursor < request.end) {
-    gaps.push({ start: cursor, end: request.end });
+  // Nothing classified is a failed run, reported with the reason the blocks gave.
+  if (lastBlockFailure !== null && unclassifiedBlocks === candidates.length) {
+    return yield* lastBlockFailure;
   }
 
   dependencies.reportProgress({
@@ -206,9 +218,8 @@ export const generateWorkSuggestions = Effect.fn(
   return {
     runId: request.runId,
     start: request.start,
-    end: request.end,
-    suggestions,
-    gaps,
+    end: snapshot.end,
+    suggestions: proposals,
     observationCount: snapshot.observations.length,
   };
 });

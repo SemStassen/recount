@@ -94,7 +94,16 @@ enum BudgetError: Error { case exceeded }
                     try emit(Failure(requestId: requestId, error: "unavailable"))
                     continue
                 }
-                guard case .available = SystemLanguageModel.default.availability else {
+                switch SystemLanguageModel.default.availability {
+                case .available:
+                    break
+                case .unavailable(.appleIntelligenceNotEnabled):
+                    try emit(Failure(requestId: requestId, error: "appleIntelligenceOff"))
+                    continue
+                case .unavailable(.modelNotReady):
+                    try emit(Failure(requestId: requestId, error: "modelNotReady"))
+                    continue
+                default:
                     try emit(Failure(requestId: requestId, error: "unavailable"))
                     continue
                 }

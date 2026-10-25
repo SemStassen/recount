@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import type { Schema } from "effect";
 
 import { desktopIpc } from "../ipc/contracts.ts";
+import { DailyReviewHost } from "./daily-review/daily-review-host.ts";
 import type {
   RecorderError,
   RecorderPreferenceStoreError,
@@ -21,7 +22,7 @@ export interface DesktopIpcHandler {
   ) => Effect.Effect<Schema.Json, unknown>;
 }
 
-const { recordedActivity, workSuggestions } = desktopIpc;
+const { dailyReview, recordedActivity, workSuggestions } = desktopIpc;
 
 const historyError = (error: RecorderError) => {
   switch (error.reason) {
@@ -106,6 +107,48 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
     [workSuggestions.cancel.channel]: {
       lifetime: "document",
       handle: workSuggestions.cancel.handle(({ runId }) => host.cancel(runId)),
+    },
+    [workSuggestions.getDay.channel]: {
+      lifetime: "document",
+      handle: workSuggestions.getDay.handle((key) => host.getDay(key)),
+    },
+    // A decision the interface acted on must be stored even if the window closes.
+    [workSuggestions.review.channel]: {
+      lifetime: "process",
+      handle: workSuggestions.review.handle(({ key, review }) =>
+        host.review(key, review)
+      ),
+    },
+  } satisfies Record<string, DesktopIpcHandler>;
+});
+
+export const dailyReviewIpcHandlers = Effect.gen(function* () {
+  const host = yield* DailyReviewHost;
+
+  return {
+    [dailyReview.getSettings.channel]: {
+      lifetime: "document",
+      handle: dailyReview.getSettings.handle(() => host.getSettings),
+    },
+    [dailyReview.setSettings.channel]: {
+      lifetime: "process",
+      handle: dailyReview.setSettings.handle((settings) =>
+        host.setSettings(settings)
+      ),
+    },
+    [dailyReview.setActiveWorkspace.channel]: {
+      lifetime: "process",
+      handle: dailyReview.setActiveWorkspace.handle((workspace) =>
+        host.setActiveWorkspace(workspace)
+      ),
+    },
+    [dailyReview.listSessions.channel]: {
+      lifetime: "document",
+      handle: dailyReview.listSessions.handle(() => host.listSessions),
+    },
+    [dailyReview.takeRequestedDay.channel]: {
+      lifetime: "document",
+      handle: dailyReview.takeRequestedDay.handle(() => host.takeRequestedDay),
     },
   } satisfies Record<string, DesktopIpcHandler>;
 });
