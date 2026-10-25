@@ -1,6 +1,7 @@
-import { generateUUID } from "@recount/kernel";
-import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
+import { Context, Effect, Layer, Path, Schema } from "effect";
+import type { FileSystem } from "effect";
 
+import { jsonFile } from "../json-file.ts";
 import { RecorderPreferenceStoreError } from "./errors.ts";
 
 const recorderPreferencesFilename = "recorder-preferences.json";
@@ -10,6 +11,8 @@ const RecorderPreferencesSchema = Schema.Struct({
 });
 
 type RecorderPreferences = typeof RecorderPreferencesSchema.Type;
+
+const preferencesFile = jsonFile(RecorderPreferencesSchema);
 
 /** Persists capture intent for the local OS user on this device. */
 export class RecorderPreferenceStore extends Context.Service<
@@ -28,66 +31,28 @@ export class RecorderPreferenceStore extends Context.Service<
     Layer.effect(
       RecorderPreferenceStore,
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+
+        const services = yield* Effect.context<
+          FileSystem.FileSystem | Path.Path
+        >();
+
         const statePath = path.join(dataDirectory, recorderPreferencesFilename);
 
-        return RecorderPreferenceStore.of({
-          load: Effect.gen(function* () {
-            if (!(yield* fs.exists(statePath))) {
-              return null;
-            }
-
-            const contents = yield* fs.readFileString(statePath);
-
-            return yield* Schema.decodeEffect(
-              Schema.fromJsonString(RecorderPreferencesSchema)
-            )(contents);
-          }).pipe(
+        const failed = <A, E>(
+          effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>
+        ) =>
+          effect.pipe(
+            Effect.provideContext(services),
             Effect.mapError(
               (cause) => new RecorderPreferenceStoreError({ cause })
             )
-          ),
-          save: ({ captureEnabled }) =>
-            Effect.gen(function* () {
-              yield* fs.makeDirectory(dataDirectory, {
-                recursive: true,
-                mode: 0o700,
-              });
+          );
 
-              const temporaryPath = path.join(
-                dataDirectory,
-                `.recorder-preferences-${generateUUID()}.json`
-              );
-
-              yield* Effect.acquireUseRelease(
-                Effect.succeed(temporaryPath),
-                (temporary) =>
-                  fs
-                    .writeFileString(
-                      temporary,
-                      JSON.stringify({ captureEnabled }),
-                      { mode: 0o600 }
-                    )
-                    .pipe(Effect.andThen(fs.rename(temporary, statePath))),
-                (temporary) =>
-                  fs
-                    .remove(temporary, { force: true })
-                    .pipe(
-                      Effect.catch((error) =>
-                        Effect.logWarning(
-                          "[recorder] could not remove preference temporary file.",
-                          temporary,
-                          error
-                        )
-                      )
-                    )
-              );
-            }).pipe(
-              Effect.mapError(
-                (cause) => new RecorderPreferenceStoreError({ cause })
-              )
-            ),
+        return RecorderPreferenceStore.of({
+          load: failed(preferencesFile.read(statePath)),
+          save: (preferences) =>
+            failed(preferencesFile.write(statePath, preferences)),
         });
       })
     );

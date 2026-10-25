@@ -3,8 +3,8 @@ import type { ReviewedWorkSuggestion } from "@recount/app-ui/host";
 import { TimeEntryId, WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 
+import { applyReview } from "../../src/main/work-suggestions/work-suggestion-review.ts";
 import { WorkSuggestionStore } from "../../src/main/work-suggestions/work-suggestion-store.ts";
-import { applyReview } from "../../src/main/work-suggestions/work-suggestion-timeline.ts";
 import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 
 const workspaceId = WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057");

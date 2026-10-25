@@ -2,10 +2,10 @@ import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, FileSystem, Layer, Path } from "effect";
 
-import { DailyReviewPreferenceStore } from "../../src/main/daily-review/daily-review-preferences.ts";
+import { DailyReviewStore } from "../../src/main/daily-review/daily-review-store.ts";
 import { WorkSuggestionStore } from "../../src/main/work-suggestions/work-suggestion-store.ts";
 
-/** The suggestion day and review preference files, in a directory that lives as long as the layer. */
+/** The suggestion and daily review files, in a directory that lives as long as the layer. */
 export const dailyReviewStorageTempLayer = Layer.unwrap(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -17,7 +17,7 @@ export const dailyReviewStorageTempLayer = Layer.unwrap(
 
     return Layer.mergeAll(
       WorkSuggestionStore.layer(path.join(directory, "suggestions")),
-      DailyReviewPreferenceStore.layer(path.join(directory, "preferences.json"))
+      DailyReviewStore.layer(directory)
     );
   })
 ).pipe(Layer.provide(Layer.merge(NodeFileSystem.layer, NodePath.layer)));

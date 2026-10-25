@@ -248,7 +248,7 @@ describe("work suggestion generation", () => {
 
       expect(failure?.reason).toBe("invalidResult");
       expect(suggestions).toMatchObject([
-        { projectId: null, activityId: null, failedBlocks: 1 },
+        { projectId: null, activityId: null, unclassifiedBlocks: 1 },
       ]);
     })
   );
@@ -266,9 +266,9 @@ describe("work suggestion generation", () => {
         );
 
         expect(
-          result.suggestions.map(({ projectId, failedBlocks }) => [
+          result.suggestions.map(({ projectId, unclassifiedBlocks }) => [
             projectId,
-            failedBlocks,
+            unclassifiedBlocks,
           ])
         ).toStrictEqual([
           [recount, 0],

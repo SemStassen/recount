@@ -17,11 +17,11 @@ import {
 } from "effect";
 
 import { jsonFile } from "../json-file.ts";
+import type { Interval } from "./suggestion-intervals.ts";
 import {
   emptyWorkSuggestionTimeline,
   WorkSuggestionTimeline,
 } from "./work-suggestion-timeline.ts";
-import type { Interval } from "./work-suggestion-timeline.ts";
 
 const TimelineState = WorkSuggestionTimeline.mapFields(
   Struct.omit(["suggestions"])

@@ -1,15 +1,13 @@
+import { workSuggestionDayKey } from "@recount/app-ui/host";
 import type { DailyReviewSettings } from "@recount/app-ui/host";
 import { Context, DateTime, Effect, Layer, Schedule } from "effect";
 
 import { desktopSignals } from "../../ipc/contracts.ts";
 import { MainWindow } from "../main-window.ts";
-import {
-  continueDay,
-  localDay,
-} from "../work-suggestions/background-generation.ts";
 import { WorkSuggestionHost } from "../work-suggestions/work-suggestion-host.ts";
+import { continueDay } from "./background-generation.ts";
 import { DailyReviewHost } from "./daily-review-host.ts";
-import { DailyReviewPreferenceStore } from "./daily-review-preferences.ts";
+import { DailyReviewStore } from "./daily-review-store.ts";
 
 /** A reminder missed by more than this (the Mac slept, the app was closed) waits for tomorrow. */
 const LATE_LIMIT_MINUTES = 60;
@@ -54,13 +52,13 @@ export class ReviewNotifier extends Context.Service<
 export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
   now: DateTime.DateTime
 ) {
-  const preferenceStore = yield* DailyReviewPreferenceStore;
+  const store = yield* DailyReviewStore;
   const suggestions = yield* WorkSuggestionHost;
   const dailyReview = yield* DailyReviewHost;
   const notifier = yield* ReviewNotifier;
   const window = yield* MainWindow;
-  const preferences = yield* preferenceStore.get;
-  const { activeWorkspace } = preferences;
+  const { reminder } = yield* store.settings.get;
+  const { activeWorkspace, lastRemindedDayStart } = yield* store.state.get;
 
   if (activeWorkspace === null) {
     return;
@@ -68,24 +66,18 @@ export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
 
   const nowZoned = DateTime.setZone(now, activeWorkspace.calendarZone);
 
-  if (
-    !isReminderDue(
-      preferences.settings.reminder,
-      preferences.lastRemindedDayStart,
-      nowZoned
-    )
-  ) {
+  if (!isReminderDue(reminder, lastRemindedDayStart, nowZoned)) {
     return;
   }
 
-  const key = localDay(activeWorkspace.workspaceId, nowZoned);
+  const key = workSuggestionDayKey(activeWorkspace.workspaceId, nowZoned);
 
   // A run underway holds the host; the next check tries again while the reminder is due.
   if (!(yield* continueDay(key, activeWorkspace))) {
     return;
   }
 
-  yield* preferenceStore.update((current) => ({
+  yield* store.state.update((current) => ({
     ...current,
     lastRemindedDayStart: key.start,
   }));

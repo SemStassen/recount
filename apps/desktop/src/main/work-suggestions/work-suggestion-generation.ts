@@ -186,7 +186,7 @@ export const generateWorkSuggestions = Effect.fn(
       uncertainBoundaries: true,
       projectId: classification.projectId,
       activityId: classification.activityId,
-      failedBlocks: isUnclassified ? 1 : 0,
+      unclassifiedBlocks: isUnclassified ? 1 : 0,
     };
 
     const previous = proposals.at(-1);
@@ -196,7 +196,8 @@ export const generateWorkSuggestions = Effect.fn(
         ...previous,
         end: suggestion.end,
         evidence: [...previous.evidence, ...suggestion.evidence],
-        failedBlocks: previous.failedBlocks + suggestion.failedBlocks,
+        unclassifiedBlocks:
+          previous.unclassifiedBlocks + suggestion.unclassifiedBlocks,
       };
     } else {
       proposals.push(suggestion);

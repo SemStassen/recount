@@ -2,15 +2,15 @@ import { describe, expect, it } from "@effect/vitest";
 import type { WorkSuggestionReview } from "@recount/app-ui/host";
 import { ProjectId, TimeEntryId, WorkspaceId } from "@recount/kernel";
 
-import type { GeneratedSuggestion } from "./ports.ts";
+import type { GeneratedSuggestion } from "../../src/main/work-suggestions/ports.ts";
+import { applyReview } from "../../src/main/work-suggestions/work-suggestion-review.ts";
 import {
-  applyReview,
   dayView,
   emptyWorkSuggestionTimeline,
   generationStart,
   withGeneratedSuggestions,
-} from "./work-suggestion-timeline.ts";
-import type { WorkSuggestionTimeline } from "./work-suggestion-timeline.ts";
+} from "../../src/main/work-suggestions/work-suggestion-timeline.ts";
+import type { WorkSuggestionTimeline } from "../../src/main/work-suggestions/work-suggestion-timeline.ts";
 
 const minute = 60_000;
 
@@ -36,8 +36,11 @@ const suggestion = (
   to: number,
   {
     named = projectId,
-    failedBlocks = 0,
-  }: { readonly named?: ProjectId | null; readonly failedBlocks?: number } = {}
+    unclassifiedBlocks = 0,
+  }: {
+    readonly named?: ProjectId | null;
+    readonly unclassifiedBlocks?: number;
+  } = {}
 ): GeneratedSuggestion => ({
   id,
   start: from,
@@ -46,7 +49,7 @@ const suggestion = (
   activityId: null,
   evidence: [],
   uncertainBoundaries: false,
-  failedBlocks,
+  unclassifiedBlocks,
 });
 
 /** A run over the day's remaining time whose evidence ended at `end`. */
@@ -107,7 +110,10 @@ const spans = (timeline: WorkSuggestionTimeline) =>
 
 /** An hour of work starting at `from` that the classifier failed on. */
 const failedHour = (id: string, from: number) =>
-  suggestion(id, from, from + 60 * minute, { named: null, failedBlocks: 1 });
+  suggestion(id, from, from + 60 * minute, {
+    named: null,
+    unclassifiedBlocks: 1,
+  });
 
 describe("generating a day in steps", () => {
   it("holds back the suggestion still in progress and starts the next run there", () => {

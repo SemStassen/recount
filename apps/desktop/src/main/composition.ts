@@ -2,8 +2,10 @@ import { Config, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { app, ipcMain } from "electron";
 
+import { BackgroundGenerationLayer } from "./daily-review/background-generation.ts";
+import { BackgroundWorkConditionsElectronLayer } from "./daily-review/background-work-conditions.electron.ts";
 import { DailyReviewHost } from "./daily-review/daily-review-host.ts";
-import { DailyReviewPreferenceStore } from "./daily-review/daily-review-preferences.ts";
+import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
 import { ReviewNotifierElectronLayer } from "./daily-review/review-notifier.electron.ts";
 import { ReviewReminderLayer } from "./daily-review/review-reminder.ts";
 import { MainWindow } from "./main-window.ts";
@@ -19,8 +21,6 @@ import { screenpipeExecutablePath } from "./recorder/screenpipe/process.ts";
 import { recordingEngineScreenpipeLayer } from "./recorder/screenpipe/session.ts";
 import { desktopIpcLayer } from "./register-ipc.ts";
 import { TrayLayer } from "./tray.ts";
-import { BackgroundGenerationLayer } from "./work-suggestions/background-generation.ts";
-import { BackgroundWorkConditionsElectronLayer } from "./work-suggestions/background-work-conditions.electron.ts";
 import { workSuggestionGenerationLocalLayer } from "./work-suggestions/work-suggestion-generation.local.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 import { WorkSuggestionStore } from "./work-suggestions/work-suggestion-store.ts";
@@ -87,9 +87,7 @@ export const DesktopLayer = Layer.unwrap(
       Layer.provideMerge(
         Layer.mergeAll(
           WorkSuggestionStore.layer(path.join(reviewDirectory, "suggestions")),
-          DailyReviewPreferenceStore.layer(
-            path.join(reviewDirectory, "preferences.json")
-          )
+          DailyReviewStore.layer(reviewDirectory)
         )
       ),
       Layer.provideMerge(MainWindow.layer),

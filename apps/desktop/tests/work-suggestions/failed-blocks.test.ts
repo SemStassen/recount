@@ -60,7 +60,7 @@ describe("a block the classifier keeps failing on", () => {
                         activityId: null,
                         evidence: [],
                         uncertainBoundaries: true,
-                        failedBlocks: 1,
+                        unclassifiedBlocks: 1,
                       },
                     ],
                     observationCount: 1,

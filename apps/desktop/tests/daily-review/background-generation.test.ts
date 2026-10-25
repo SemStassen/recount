@@ -3,13 +3,13 @@ import type { WorkSuggestionRequest } from "@recount/app-ui/host";
 import { WorkspaceId } from "@recount/kernel";
 import { DateTime, Effect, Layer } from "effect";
 
-import { DailyReviewPreferenceStore } from "../../src/main/daily-review/daily-review-preferences.ts";
-import { MainWindow } from "../../src/main/main-window.ts";
-import { Recorder } from "../../src/main/recorder/recorder.ts";
 import {
   BackgroundWorkConditions,
   generateInBackground,
-} from "../../src/main/work-suggestions/background-generation.ts";
+} from "../../src/main/daily-review/background-generation.ts";
+import { DailyReviewStore } from "../../src/main/daily-review/daily-review-store.ts";
+import { MainWindow } from "../../src/main/main-window.ts";
+import { Recorder } from "../../src/main/recorder/recorder.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
 import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
@@ -35,7 +35,7 @@ describe("background generation", () => {
     });
 
     return Effect.gen(function* () {
-      yield* (yield* DailyReviewPreferenceStore).update((current) => ({
+      yield* (yield* DailyReviewStore).state.update((current) => ({
         ...current,
         activeWorkspace: {
           workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),

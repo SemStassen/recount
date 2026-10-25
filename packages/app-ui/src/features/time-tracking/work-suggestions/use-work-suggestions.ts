@@ -2,7 +2,6 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
 import { getRouteApi } from "@tanstack/react-router";
-import { Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { use, useEffect, useRef } from "react";
 
@@ -10,6 +9,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
+import { workSuggestionDayKey } from "#host/work-suggestions.ts";
 import type {
   WorkSuggestionCatalog,
   WorkSuggestionDay,
@@ -17,7 +17,6 @@ import type {
   WorkSuggestionError,
   WorkSuggestionRequest,
 } from "#host/work-suggestions.ts";
-import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
 import {
@@ -50,13 +49,7 @@ export function useWorkSuggestionDay() {
     select: ({ workspace }) => workspace.id,
   });
 
-  const { start, end } = zonedDayBounds(focusedDay);
-
-  const key: WorkSuggestionDayKey = {
-    workspaceId,
-    start: start.epochMilliseconds,
-    end: end.epochMilliseconds + 1,
-  };
+  const key = workSuggestionDayKey(workspaceId, focusedDay);
 
   return {
     host,
@@ -76,30 +69,13 @@ export function useWorkSuggestionGeneration(
   day: WorkSuggestionDay | null
 ) {
   const host = useWorkSuggestionsHost();
-  const { dailyReview } = useAppHost();
   const registry = use(RegistryContext);
   const generation = useAtomValue(workSuggestionGenerationAtom);
   const projects = useWorkspaceAtomValue(listProjectsQuery);
   const activities = useWorkspaceAtomValue(listActivitiesQuery);
   const continuedDay = useRef<string | null>(null);
-  const calendarZone = useAtomValue(calendarSelectionAtom).focusedDay.zone;
 
   const catalog = catalogOf(projects, activities);
-
-  // Background generation and the reminder follow the Workspace opened here.
-  useEffect(() => {
-    const seen = catalogOf(projects, activities);
-
-    if (dailyReview.kind === "supported" && seen !== null) {
-      void Effect.runPromiseExit(
-        dailyReview.operations.setActiveWorkspace({
-          workspaceId: key.workspaceId,
-          catalog: seen,
-          calendarZone,
-        })
-      );
-    }
-  }, [dailyReview, key.workspaceId, projects, activities, calendarZone]);
 
   const isThisDay =
     generation.kind !== "idle" &&
@@ -179,7 +155,7 @@ function isUnfinished(day: WorkSuggestionDay, now: number) {
 }
 
 /** What the classifier may choose from: every Project, and Activities still in use. */
-function catalogOf(
+export function catalogOf(
   projects: AsyncResult.AsyncResult<ReadonlyArray<Project>, unknown>,
   activities: AsyncResult.AsyncResult<ReadonlyArray<Activity>, unknown>
 ): WorkSuggestionCatalog | null {
