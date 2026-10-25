@@ -160,7 +160,6 @@ export const generateWorkSuggestions = Effect.fn(
       total: candidates.length,
     });
 
-    // One block the model cannot handle leaves that block unclassified, not the whole day.
     const { classify } = yield* classifier;
 
     const classified = yield* classify(candidate, request).pipe(
@@ -173,6 +172,7 @@ export const generateWorkSuggestions = Effect.fn(
           )
         )
       ),
+      // One block the model cannot handle leaves that block unclassified, not the whole day.
       Effect.catchIf(
         (error) => blockFailures.has(error.reason),
         (error) => Effect.succeed(error)

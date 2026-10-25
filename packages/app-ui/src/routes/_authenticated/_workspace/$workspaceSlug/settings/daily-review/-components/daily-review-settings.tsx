@@ -127,14 +127,19 @@ export function DailyReviewSettings({
                   type="time"
                   aria-label="Reminder time"
                   required={true}
-                  disabled={!reminder.enabled || saveResult.waiting}
-                  value={`${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}`}
-                  onChange={(event) => {
+                  disabled={!reminder.enabled}
+                  // Saved on blur: saving each change would interrupt typing the minutes.
+                  defaultValue={`${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}`}
+                  onBlur={(event) => {
                     const [hour, minute] = event.currentTarget.value
                       .split(":")
                       .map(Number);
 
-                    if (hour !== undefined && minute !== undefined) {
+                    if (
+                      hour !== undefined &&
+                      minute !== undefined &&
+                      hour * 60 + minute !== reminder.minutesAfterMidnight
+                    ) {
                       save({
                         ...settings,
                         reminder: {

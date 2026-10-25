@@ -24,7 +24,7 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
     [recordedActivity.getRecordedActivitySummary.channel]: {
       lifetime: "document",
       handle: recordedActivity.getRecordedActivitySummary.handle(({ query }) =>
-        recorder.getRecordedActivitySummary(query).pipe(Effect.orDie)
+        recorder.getRecordedActivitySummary(query)
       ),
     },
     [recordedActivity.getCaptureStatus.channel]: {
@@ -36,14 +36,12 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
     // Accepted capture mutations outlive the requesting document.
     [recordedActivity.retryCapture.channel]: {
       lifetime: "process",
-      handle: recordedActivity.retryCapture.handle(() =>
-        recorder.retryCapture.pipe(Effect.orDie)
-      ),
+      handle: recordedActivity.retryCapture.handle(() => recorder.retryCapture),
     },
     [recordedActivity.setCaptureEnabled.channel]: {
       lifetime: "process",
       handle: recordedActivity.setCaptureEnabled.handle(({ enabled }) =>
-        recorder.setCaptureEnabled(enabled).pipe(Effect.orDie)
+        recorder.setCaptureEnabled(enabled)
       ),
     },
   } satisfies Record<string, DesktopIpcHandler>;

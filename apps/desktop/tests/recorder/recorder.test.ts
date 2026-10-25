@@ -366,9 +366,9 @@ describe("history", () => {
       yield* Deferred.await(querying);
       yield* harness.crashEngine();
 
-      expect(yield* Fiber.join(query).pipe(Effect.flip)).toMatchObject({
-        reason: "queryCancelled",
-      });
+      const exit = yield* Fiber.await(query);
+
+      expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
     })
   );
 

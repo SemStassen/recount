@@ -88,7 +88,7 @@ export function WorkSuggestionsLane({
                 onClick={() => {
                   review.edit(day, suggestion, zone);
                 }}
-                keyShortcuts="Enter E Backspace"
+                keyShortcuts="Enter E Backspace Delete"
                 onKeyDown={(event) => {
                   // A held key repeats onto the next focused suggestion.
                   if (

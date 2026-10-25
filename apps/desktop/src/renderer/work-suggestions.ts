@@ -3,7 +3,7 @@ import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Schema } from "effect";
 
 import { desktopIpc, desktopSignals } from "../ipc/contracts.ts";
-import { invokeBridge } from "./invoke-bridge.ts";
+import { invokeBridge, subscribeToSignal } from "./invoke-bridge.ts";
 
 export const desktopWorkSuggestions: WorkSuggestions = {
   generate: (request) =>
@@ -32,15 +32,8 @@ export const desktopWorkSuggestions: WorkSuggestions = {
         await workSuggestions.recordDecision({ dayRange, decision }),
       desktopIpc.workSuggestions.recordDecision
     ),
-  onDayChanged: (listener) => {
-    const bridge = globalThis.window?.recount;
-
-    if (!bridge) {
-      throw new Error("The preload bridge is missing.");
-    }
-
-    return bridge.signals.subscribe(desktopSignals.dayChanged, listener);
-  },
+  onDayChanged: (listener) =>
+    subscribeToSignal(desktopSignals.dayChanged, listener),
   getSettings: invokeBridge(
     async ({ workSuggestions }) => await workSuggestions.getSettings(),
     desktopIpc.workSuggestions.getSettings
@@ -63,13 +56,6 @@ export const desktopWorkSuggestions: WorkSuggestions = {
     async ({ workSuggestions }) => await workSuggestions.takeDayToOpen(),
     desktopIpc.workSuggestions.takeDayToOpen
   ),
-  onDayToOpen: (listener) => {
-    const bridge = globalThis.window?.recount;
-
-    if (!bridge) {
-      throw new Error("The preload bridge is missing.");
-    }
-
-    return bridge.signals.subscribe(desktopSignals.dayToOpen, listener);
-  },
+  onDayToOpen: (listener) =>
+    subscribeToSignal(desktopSignals.dayToOpen, listener),
 };

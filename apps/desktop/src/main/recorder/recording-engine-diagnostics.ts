@@ -33,14 +33,14 @@ export const failureDiagnostic = (failure: RecordingEngineFailure) => ({
   exitCode: failure.exitCode,
 });
 
-// Lifecycle metadata only. Raw recording engine output can contain captured text and credentials.
-// Keep at most two 128 KiB files, including across recorder launches.
 interface RecordingEngineDiagnosticsShape {
   readonly record: (
     event: RecordingEngineDiagnostic & { readonly sessionId: string }
   ) => Effect.Effect<void>;
 }
 
+// Lifecycle metadata only. Raw recording engine output can contain captured text and credentials.
+// Keep at most two 128 KiB files, including across recorder launches.
 export class RecordingEngineDiagnostics extends Context.Service<
   RecordingEngineDiagnostics,
   RecordingEngineDiagnosticsShape

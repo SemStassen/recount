@@ -2,7 +2,7 @@ import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { ActivityId, ProjectId } from "@recount/kernel";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Option, Schema } from "effect";
+import { DateTime, Schema } from "effect";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
@@ -24,7 +24,7 @@ export interface TimeEntryEditorSelection {
   readonly zone: DateTime.TimeZone;
   readonly initialValues: TimeEntryFormValues;
   /** Runs once a new draft is saved, such as to mark its Work Suggestion accepted. */
-  readonly onCreated?: ((entry: CompletedTimeEntry) => void) | undefined;
+  readonly onCreated?: (() => void) | undefined;
 }
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
@@ -81,10 +81,8 @@ export function useTimeEntryEditor() {
       );
 
       if (!selection.entry) {
-        const created = await writes.create(input);
-
-        if (Option.isSome(created)) {
-          selection.onCreated?.(created.value);
+        if (await writes.create(input)) {
+          selection.onCreated?.();
           closeIfStillOpen(selection);
         }
 
@@ -99,7 +97,7 @@ export function useTimeEntryEditor() {
         return;
       }
 
-      if (Option.isSome(await writes.update(selection.id, patch))) {
+      if (await writes.update(selection.id, patch)) {
         closeIfStillOpen(selection);
       }
     },
@@ -197,7 +195,7 @@ export function useTimeEntryEditor() {
       return;
     }
 
-    if (Option.isSome(await writes.remove(selection.id))) {
+    if (await writes.remove(selection.id)) {
       closeIfStillOpen(selection);
     }
   }

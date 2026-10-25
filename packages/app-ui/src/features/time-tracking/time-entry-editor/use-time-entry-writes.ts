@@ -1,6 +1,6 @@
 import type { TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
-import { Exit, Option } from "effect";
+import { Exit } from "effect";
 import { useState } from "react";
 
 import {
@@ -30,8 +30,8 @@ const fieldFailureMessages = {
 const notFoundMessage = "This time entry no longer exists.";
 
 /**
- * Time Entry writes for the editor and review. Each resolves to its result, or None after
- * reporting the failure with a toast, so callers decide only what success means.
+ * Time Entry writes for the editor and review. Each resolves to whether it succeeded and reports
+ * failure with a toast, so callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
   // One write at a time keeps a draft's saves in the order they were made.
@@ -70,7 +70,7 @@ export function useTimeEntryWrites() {
       });
     }
 
-    return Exit.isSuccess(exit) ? Option.some(exit.value) : Option.none();
+    return Exit.isSuccess(exit);
   }
 
   async function create(input: TimeEntryFields) {

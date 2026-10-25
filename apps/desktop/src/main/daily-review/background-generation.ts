@@ -15,8 +15,8 @@ import { BackgroundWorkConditions } from "./background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
 
 /**
- * Adds what finished since the day's last run and tells an open window to re-read it. Failures
- * are logged and the next run tries again. False when another run held the host.
+ * Adds what finished since the day's last run and tells an open window to re-read it. Failures,
+ * defects included, are logged and the next run tries again. False when another run held the host.
  */
 export const continueDay = Effect.fn("desktop/continueDay")(function* (
   dayRange: WorkSuggestionDayRange,
@@ -47,6 +47,12 @@ export const continueDay = Effect.fn("desktop/continueDay")(function* (
               "[desktop] background suggestion generation failed.",
               error.reason
             ).pipe(Effect.as(true))
+      ),
+      Effect.catchDefect((defect) =>
+        Effect.logError(
+          "[desktop] background suggestion generation failed.",
+          defect
+        ).pipe(Effect.as(true))
       )
     );
 });
@@ -65,7 +71,7 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     const recorder = yield* Recorder;
     const conditions = yield* BackgroundWorkConditions;
 
-    yield* suggestionStore.prune(now.epochMilliseconds);
+    yield* suggestionStore.deleteExpired(now.epochMilliseconds);
 
     const { settings, activeWorkspace } = yield* dailyReviewStore.get;
     const { historyAvailability } = yield* recorder.getCaptureStatus;
