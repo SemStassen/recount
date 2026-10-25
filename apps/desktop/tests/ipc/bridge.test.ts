@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, vi } from "@effect/vitest";
 import { RecordedActivityFailedError } from "@recount/app-ui/host";
-import { Effect, Result, Schema } from "effect";
+import { Cause, Effect, Exit, Result, Schema } from "effect";
 
 import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { desktopRecordedActivity } from "../../src/renderer/recorded-activity.ts";
@@ -11,20 +11,13 @@ await import("../../src/preload/main.ts");
 
 const recount = fakeElectron.state.mainWorld.get("recount");
 
-/** Handler replies the dashboard must see as an expected failure. */
-const replies = [
+/** Replies that break the contract or never arrive: bugs, so the dashboard sees a defect. */
+const brokenReplies = [
   ["a reply that is not JSON", () => 1n],
   [
     "a malformed status",
     // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-construction -- A deliberately malformed wire reply.
     () => ({ _tag: "Success", success: { captureEnabled: "sometimes" } }),
-  ],
-  [
-    "an expected failure",
-    () =>
-      Schema.encodeSync(desktopIpc.recordedActivity.getCaptureStatus.reply)(
-        Result.fail(new RecordedActivityFailedError())
-      ),
   ],
   [
     "a failed handler",
@@ -39,18 +32,35 @@ describe("desktop bridge", () => {
     vi.unstubAllGlobals();
   });
 
-  it.effect.each(replies)(
-    "%s reaches the dashboard as an expected failure",
+  it.effect("an expected failure reaches the dashboard as that error", () =>
+    Effect.gen(function* () {
+      vi.stubGlobal("window", { recount });
+      fakeElectron.ipcMain.handle("recordedActivity:getCaptureStatus", () =>
+        Schema.encodeSync(desktopIpc.recordedActivity.getCaptureStatus.reply)(
+          Result.fail(new RecordedActivityFailedError())
+        )
+      );
+
+      const error = yield* desktopRecordedActivity.getCaptureStatus.pipe(
+        Effect.flip
+      );
+
+      expect(error).toBeInstanceOf(RecordedActivityFailedError);
+    })
+  );
+
+  it.effect.each(brokenReplies)(
+    "%s reaches the dashboard as a defect",
     ([, reply]) =>
       Effect.gen(function* () {
         vi.stubGlobal("window", { recount });
         fakeElectron.ipcMain.handle("recordedActivity:getCaptureStatus", reply);
 
-        const error = yield* desktopRecordedActivity.getCaptureStatus.pipe(
-          Effect.flip
+        const exit = yield* Effect.exit(
+          desktopRecordedActivity.getCaptureStatus
         );
 
-        expect(error).toBeInstanceOf(RecordedActivityFailedError);
+        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
       })
   );
 });

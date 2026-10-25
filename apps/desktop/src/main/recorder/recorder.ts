@@ -21,7 +21,6 @@ import {
 } from "effect";
 
 import { RecorderError } from "./errors.ts";
-import type { RecorderPreferenceStoreError } from "./errors.ts";
 import { RecorderPreferenceStore } from "./preference-store.ts";
 import { RecordingEngine } from "./recording-engine.ts";
 import type {
@@ -96,10 +95,7 @@ interface RecorderShape {
   readonly captureStatusChanges: Stream.Stream<RecordedActivityStatus>;
   readonly setCaptureEnabled: (
     isEnabled: boolean
-  ) => Effect.Effect<
-    RecordedActivityStatus,
-    RecorderError | RecorderPreferenceStoreError
-  >;
+  ) => Effect.Effect<RecordedActivityStatus, RecorderError>;
   readonly retryCapture: Effect.Effect<RecordedActivityStatus, RecorderError>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
@@ -151,8 +147,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
         // Capture belongs to this OS user and is independent of UI authentication.
         const captureIntent: CaptureIntentAndEligibilityState = {
-          captureEnabled:
-            (yield* capturePreferenceStore.load)?.captureEnabled ?? false,
+          captureEnabled: (yield* capturePreferenceStore.load).captureEnabled,
           isShuttingDown: false,
           isSuspended: false,
           isScreenLocked: false,
