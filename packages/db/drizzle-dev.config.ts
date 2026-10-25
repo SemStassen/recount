@@ -1,8 +1,9 @@
-import { localApplicationHyperdriveUrl } from "@recount/deployment/local-database";
 import { defineConfig } from "drizzle-kit";
 import { Redacted } from "effect";
 
-const databaseUrl = Redacted.value(localApplicationHyperdriveUrl);
+import { localDatabaseUrl } from "./src/local-database.ts";
+
+const databaseUrl = Redacted.value(localDatabaseUrl);
 
 export default defineConfig({
   out: "./migrations",
