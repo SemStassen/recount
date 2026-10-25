@@ -57,6 +57,7 @@ Check every change against these before handing it over. Rules marked (lint) are
 - Handle a failure specifically only when the user can act on it differently; everything else gets the generic error.
 - Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
 - Names say what a thing is, not where it came from or a sample value. One function does one thing; no "creates X unless you pass one" options.
+- `make…` builds a value, directly or as an Effect, and saves nothing (`makeCompletedTimeEntry`, `makeReportCatalog`). `create…` is a domain operation that persists (`TimeTrackingOperations.createCompletedTimeEntry`, `createProjectMutation`).
 - Repository Shape methods start with a storage verb: `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
 - Variables that hold a Layer end in `Layer`. (lint: `recount/layer-naming`)
 - Read Effect services from context (`yield* Service`, or provide them to a scope); never pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)

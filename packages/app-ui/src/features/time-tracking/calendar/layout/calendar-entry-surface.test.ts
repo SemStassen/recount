@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createCalendarEntrySurface } from "./calendar-entry-surface.ts";
+import { makeCalendarEntrySurface } from "./calendar-entry-surface.ts";
 
 function layoutPiece(
   topPercent: number,
@@ -13,7 +13,7 @@ function layoutPiece(
 
 describe("calendar entry surface", () => {
   it("joins both repeated occurrences without internal borders", () => {
-    const surface = createCalendarEntrySurface([
+    const surface = makeCalendarEntrySurface([
       layoutPiece(0, 20, 0, 100),
       layoutPiece(20, 10, 0, 50),
       layoutPiece(20, 10, 50, 50),
@@ -39,7 +39,7 @@ describe("calendar entry surface", () => {
   });
 
   it("keeps a step when only one repeated occurrence is occupied", () => {
-    const surface = createCalendarEntrySurface([
+    const surface = makeCalendarEntrySurface([
       layoutPiece(0, 20, 0, 100),
       layoutPiece(20, 20, 0, 50),
     ]);
@@ -54,7 +54,7 @@ describe("calendar entry surface", () => {
   it("joins fractional percentage boundaries without tiny seams", () => {
     const hour = 100 / 24;
 
-    const surface = createCalendarEntrySurface([
+    const surface = makeCalendarEntrySurface([
       layoutPiece(hour, hour, 0, 100),
       layoutPiece(hour * 2, hour, 0, 50),
       layoutPiece(hour * 2, hour, 50, 50),
@@ -66,7 +66,7 @@ describe("calendar entry surface", () => {
   });
 
   it("leaves spring-forward gaps open", () => {
-    const surface = createCalendarEntrySurface([
+    const surface = makeCalendarEntrySurface([
       layoutPiece(0, 10, 0, 100),
       layoutPiece(20, 10, 0, 100),
     ]);
@@ -84,7 +84,7 @@ describe("calendar entry surface", () => {
   });
 
   it("preserves gaps reserved for overlapping entries", () => {
-    const surface = createCalendarEntrySurface([
+    const surface = makeCalendarEntrySurface([
       layoutPiece(0, 10, 0, 25),
       layoutPiece(0, 20, 75, 25),
     ]);
@@ -107,7 +107,7 @@ describe("calendar entry surface", () => {
   });
 
   it("rounds outer and inset corners with independent view-box radii", () => {
-    const surface = createCalendarEntrySurface(
+    const surface = makeCalendarEntrySurface(
       [layoutPiece(0, 20, 0, 100), layoutPiece(20, 20, 0, 50)],
       2,
       { x: 2, y: 3 }
@@ -120,7 +120,7 @@ describe("calendar entry surface", () => {
   });
 
   it("limits corner radii to fit short pieces without joining gaps", () => {
-    const surface = createCalendarEntrySurface(
+    const surface = makeCalendarEntrySurface(
       [layoutPiece(0, 1, 0, 100), layoutPiece(20, 20, 0, 100)],
       0,
       { x: 6, y: 6 }
