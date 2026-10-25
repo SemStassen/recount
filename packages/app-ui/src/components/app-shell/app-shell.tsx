@@ -20,18 +20,18 @@ import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps {
-  /** Whether the sidebar sits beside the page on desktop; otherwise its toggle sits over the page header. */
-  readonly isSidebarBeside: boolean;
+  /** Whether the sidebar is open beside the page on desktop; otherwise its toggle sits over the page header. */
+  readonly isSidebarOpen: boolean;
   readonly children: React.ReactNode;
 }
 
 /** Frames a page with a sidebar beside it. */
-export function AppShell({ isSidebarBeside, children }: AppShellProps) {
+export function AppShell({ isSidebarOpen, children }: AppShellProps) {
   return (
     <div
       {...stylex.props(
         styles.root,
-        isSidebarBeside
+        isSidebarOpen
           ? styles.toggleOverHeaderOnMobile
           : styles.toggleOverHeader
       )}

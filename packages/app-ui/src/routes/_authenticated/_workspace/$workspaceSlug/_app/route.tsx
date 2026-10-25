@@ -20,7 +20,7 @@ function RouteComponent() {
   const [isSidebarOpen, setIsSidebarOpen] = useAtom(sidebarOpenAtom);
 
   return (
-    <AppShell isSidebarBeside={isSidebarOpen}>
+    <AppShell isSidebarOpen={isSidebarOpen}>
       <CollapsibleSidebar
         isOpen={isSidebarOpen}
         onOpenChange={setIsSidebarOpen}
