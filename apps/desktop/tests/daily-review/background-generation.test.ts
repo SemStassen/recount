@@ -39,7 +39,9 @@ const backgroundPass = (now: string, status: RecordedActivityStatus) => {
   });
 
   return Effect.gen(function* () {
-    yield* (yield* DailyReviewStore).update((current) => ({
+    const dailyReviewStore = yield* DailyReviewStore;
+
+    yield* dailyReviewStore.update((current) => ({
       ...current,
       activeWorkspace: {
         workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
