@@ -32,6 +32,7 @@ function RouteComponent() {
       collapsible={{
         isOpen,
         onOpenChange: setIsOpen,
+        isSheet: isMobile,
         toggle: <SidebarToggle isOpen={isOpen} onOpenChange={setIsOpen} />,
       }}
       xstyle={(isMobile || !isOpen) && styles.reserveSidebarToggleSpace}

@@ -5,8 +5,6 @@ import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 
-import { useIsMobile } from "#hooks/use-media-query.ts";
-
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 import { CloseSidebarSheetContext } from "./sidebar.tsx";
@@ -14,13 +12,15 @@ import { CloseSidebarSheetContext } from "./sidebar.tsx";
 interface CollapsibleSidebar {
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
+  /** Opens the sidebar as a sheet over the page instead of beside it. */
+  readonly isSheet: boolean;
   /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
   readonly toggle: React.ReactNode;
 }
 
 interface AppShellProps extends StyleXProps {
   readonly sidebar: React.ReactNode;
-  /** Leave out for a sidebar that is always open. On mobile, a collapsible sidebar opens as a sheet over the page. */
+  /** Leave out for a sidebar that is always open. */
   readonly collapsible?: CollapsibleSidebar;
   readonly children: React.ReactNode;
 }
@@ -32,16 +32,12 @@ export function AppShell({
   xstyle,
   children,
 }: AppShellProps) {
-  const isMobile = useIsMobile();
-
-  const toggle = collapsible != null && (
-    <div {...stylex.props(styles.sidebarToggle)}>{collapsible.toggle}</div>
-  );
-
   return (
     <div {...stylex.props(styles.root, xstyle)}>
-      {toggle}
-      {isMobile && collapsible != null ? (
+      {collapsible != null && (
+        <div {...stylex.props(styles.sidebarToggle)}>{collapsible.toggle}</div>
+      )}
+      {collapsible?.isSheet === true ? (
         <Drawer
           open={collapsible.isOpen}
           onOpenChange={(isOpen) => {
@@ -54,10 +50,7 @@ export function AppShell({
                 collapsible.onOpenChange(false);
               }}
             >
-              <div {...stylex.props(styles.sheetSidebar)}>
-                {toggle}
-                {sidebar}
-              </div>
+              <div {...stylex.props(styles.sheetSidebar)}>{sidebar}</div>
             </CloseSidebarSheetContext>
           </DrawerContent>
         </Drawer>
