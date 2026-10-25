@@ -1,16 +1,12 @@
 import type { HexColor } from "@recount/kernel";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import {
   $color,
-  $controlHeight,
   $fontSize,
   $fontWeight,
   $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Subscribe } from "@tanstack/react-table";
 import { Array, Duration } from "effect";
 
 import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
@@ -51,29 +47,8 @@ export function ReportSummary({
     columnHelper.accessor("name", {
       header: groupingLabels[grouping],
       sortFn: "text",
-      cell: ({ row, table }) => (
-        <span {...stylex.props(styles.name(row.depth))}>
-          {row.getCanExpand() ? (
-            <Subscribe source={table.atoms.expanded}>
-              {() => (
-                <Button
-                  aria-label={`${row.getIsExpanded() ? "Collapse" : "Expand"} ${row.original.name}`}
-                  aria-expanded={row.getIsExpanded()}
-                  size="icon-sm"
-                  variant="ghost"
-                  onClick={row.getToggleExpandedHandler()}
-                >
-                  {row.getIsExpanded() ? (
-                    <Icons.ChevronDown />
-                  ) : (
-                    <Icons.ChevronRight />
-                  )}
-                </Button>
-              )}
-            </Subscribe>
-          ) : (
-            <span {...stylex.props(styles.expanderSpace)} />
-          )}
+      cell: ({ cell, row }) => (
+        <cell.ExpandableCell label={row.original.name}>
           {row.original.color != null && (
             <span
               aria-hidden="true"
@@ -81,7 +56,7 @@ export function ReportSummary({
             />
           )}
           {row.original.name}
-        </span>
+        </cell.ExpandableCell>
       ),
     }),
     columnHelper.accessor((group) => Duration.toMillis(group.duration), {
@@ -198,16 +173,6 @@ const styles = stylex.create({
     margin: 0,
     fontSize: $fontSize.xl,
     fontWeight: $fontWeight.medium,
-  },
-  name: (depth: number) => ({
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
-  }),
-  expanderSpace: {
-    flexShrink: 0,
-    width: $controlHeight.sm,
   },
   swatch: (color: HexColor) => ({
     borderRadius: $radius.full,
