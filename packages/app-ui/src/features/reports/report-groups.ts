@@ -3,8 +3,7 @@ import { Array, Duration, Match, Order, Schema } from "effect";
 
 import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
 
-import { resolveClassification } from "./report-catalog.ts";
-import type { ReportCatalog } from "./report-catalog.ts";
+import type { Classification, ReportCatalog } from "./report-catalog.ts";
 
 export const ReportGrouping = Schema.Literals([
   "project",
@@ -23,8 +22,6 @@ export interface ReportGroup {
   readonly share: number | null;
   readonly subGroups: ReadonlyArray<ReportGroup>;
 }
-
-type Classification = ReturnType<typeof resolveClassification>;
 
 type ClassifiedTotal = TimeEntryTotal & {
   readonly classification: Classification;
@@ -139,7 +136,7 @@ export function groupTotals(
   const groups = groupLevel(
     totals.map((total) => ({
       ...total,
-      classification: resolveClassification(catalog, total),
+      classification: catalog.classify(total),
     })),
     levelsByGrouping[grouping],
     "report"

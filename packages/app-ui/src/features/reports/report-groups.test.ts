@@ -11,6 +11,7 @@ import {
 import { Duration } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
+import { createReportCatalog } from "./report-catalog.ts";
 import { groupTotals } from "./report-groups.ts";
 import type { ReportGroup } from "./report-groups.ts";
 
@@ -41,14 +42,11 @@ const development = Activity.make({
   name: Activity.fields.name.make("Development"),
 });
 
-const catalog = {
-  projects: new Map([[billableProject.id, billableProject]]),
-  clients: new Map([[client.id, client]]),
-  activities: new Map([
-    [design.id, design],
-    [development.id, development],
-  ]),
-};
+const catalog = createReportCatalog({
+  projects: [billableProject],
+  clients: [client],
+  activities: [design, development],
+});
 
 const totals = [
   {
