@@ -55,14 +55,7 @@ export function formatTimeWithMinutes(time: DateTime.Zoned) {
   return offset === null ? clock : `${clock} ${offset}`;
 }
 
-export function formatDuration(
-  start: DateTime.DateTime,
-  end: DateTime.DateTime
-) {
-  const duration = Duration.millis(
-    end.epochMilliseconds - start.epochMilliseconds
-  );
-
+export function formatDuration(duration: Duration.Duration) {
   const hours = Math.floor(Duration.toHours(duration));
   const { minutes } = Duration.parts(duration);
 
