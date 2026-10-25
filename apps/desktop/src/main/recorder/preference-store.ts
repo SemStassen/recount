@@ -8,13 +8,15 @@ const RecorderPreferences = Schema.Struct({
 
 type RecorderPreferences = typeof RecorderPreferences.Type;
 
+interface RecorderPreferenceStoreShape {
+  readonly load: Effect.Effect<RecorderPreferences>;
+  readonly save: (preferences: RecorderPreferences) => Effect.Effect<void>;
+}
+
 /** Persists capture intent for the local OS user on this device. */
 export class RecorderPreferenceStore extends Context.Service<
   RecorderPreferenceStore,
-  {
-    readonly load: Effect.Effect<RecorderPreferences>;
-    readonly save: (preferences: RecorderPreferences) => Effect.Effect<void>;
-  }
+  RecorderPreferenceStoreShape
 >()("@recount/desktop/RecorderPreferenceStore") {
   static readonly layer = (dataDirectory: string) =>
     Layer.effect(

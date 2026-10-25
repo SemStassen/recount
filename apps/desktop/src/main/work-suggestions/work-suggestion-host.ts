@@ -15,12 +15,14 @@ import {
   withGeneratedSuggestions,
 } from "./work-suggestion-timeline.ts";
 
+type WorkSuggestionHostShape = Pick<
+  WorkSuggestions,
+  "generate" | "progress" | "cancel" | "listForDay" | "recordDecision"
+>;
+
 export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHost,
-  Pick<
-    WorkSuggestions,
-    "generate" | "progress" | "cancel" | "listForDay" | "recordDecision"
-  >
+  WorkSuggestionHostShape
 >()("@recount/desktop/WorkSuggestionHost") {
   /**
    * One generation owner and the only writer of reviewed days; adapters supply local work,
