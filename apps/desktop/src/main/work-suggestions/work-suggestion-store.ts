@@ -1,4 +1,3 @@
-import { WorkSuggestionError } from "@recount/app-ui/host";
 import { WorkspaceId } from "@recount/kernel";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
@@ -11,14 +10,6 @@ import {
 /** Kept no longer than the local recording history the suggestions were read from. */
 const RETENTION_MILLIS = 14 * 24 * 60 * 60_000;
 
-const failed = <A, E>(effect: Effect.Effect<A, E>) =>
-  effect.pipe(
-    Effect.tapError((cause) =>
-      Effect.logError("[desktop] suggestion store failed.", cause)
-    ),
-    Effect.mapError(() => new WorkSuggestionError({ reason: "failed" }))
-  );
-
 /**
  * Every Workspace's suggestion timeline on this device, in one file. Updates are serialized so
  * the interface and background generation never overwrite each other's decisions.
@@ -28,13 +19,13 @@ export class WorkSuggestionStore extends Context.Service<
   {
     readonly read: (
       workspaceId: WorkspaceId
-    ) => Effect.Effect<WorkSuggestionTimeline, WorkSuggestionError>;
+    ) => Effect.Effect<WorkSuggestionTimeline>;
     readonly update: (
       workspaceId: WorkspaceId,
       update: (timeline: WorkSuggestionTimeline) => WorkSuggestionTimeline
-    ) => Effect.Effect<WorkSuggestionTimeline, WorkSuggestionError>;
+    ) => Effect.Effect<WorkSuggestionTimeline>;
     /** Removes everything older than the retention period. */
-    readonly prune: (now: number) => Effect.Effect<void, WorkSuggestionError>;
+    readonly prune: (now: number) => Effect.Effect<void>;
   }
 >()("@recount/desktop/WorkSuggestionStore") {
   static readonly layer = (directory: string) =>
@@ -51,33 +42,29 @@ export class WorkSuggestionStore extends Context.Service<
 
         return WorkSuggestionStore.of({
           read: (workspaceId) =>
-            failed(
-              document.get.pipe(
+            document.get.pipe(
+              Effect.map(
+                (timelines) =>
+                  timelines[workspaceId] ?? emptyWorkSuggestionTimeline
+              )
+            ),
+          update: (workspaceId, update) =>
+            document
+              .update((timelines) => ({
+                ...timelines,
+                [workspaceId]: update(
+                  timelines[workspaceId] ?? emptyWorkSuggestionTimeline
+                ),
+              }))
+              .pipe(
                 Effect.map(
                   (timelines) =>
                     timelines[workspaceId] ?? emptyWorkSuggestionTimeline
                 )
-              )
-            ),
-          update: (workspaceId, update) =>
-            failed(
-              document
-                .update((timelines) => ({
-                  ...timelines,
-                  [workspaceId]: update(
-                    timelines[workspaceId] ?? emptyWorkSuggestionTimeline
-                  ),
-                }))
-                .pipe(
-                  Effect.map(
-                    (timelines) =>
-                      timelines[workspaceId] ?? emptyWorkSuggestionTimeline
-                  )
-                )
-            ),
+              ),
           prune: (now) =>
-            failed(
-              document.update((timelines) =>
+            document
+              .update((timelines) =>
                 Object.fromEntries(
                   Object.entries(timelines).map(([workspaceId, timeline]) => [
                     workspaceId,
@@ -92,7 +79,7 @@ export class WorkSuggestionStore extends Context.Service<
                   ])
                 )
               )
-            ).pipe(Effect.asVoid),
+              .pipe(Effect.asVoid),
         });
       })
     );

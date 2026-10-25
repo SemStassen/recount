@@ -53,7 +53,8 @@ export const jsonFile = <A, I>(schema: Schema.Codec<A, I>) => {
 
 /**
  * One JSON file read and replaced as a whole, holding `initial` until the first write. Updates
- * are serialized, so two writers never lose each other's change.
+ * are serialized, so two writers never lose each other's change. The file is the app's own
+ * state, so failing to read or write it is a defect, not an error callers handle.
  */
 export const jsonDocument = <A, I>(
   schema: Schema.Codec<A, I>,
@@ -67,7 +68,8 @@ export const jsonDocument = <A, I>(
 
     const get = file.read(filePath).pipe(
       Effect.map((value) => value ?? initial),
-      Effect.provideContext(services)
+      Effect.provideContext(services),
+      Effect.orDie
     );
 
     return {
@@ -79,7 +81,7 @@ export const jsonDocument = <A, I>(
 
             yield* file
               .write(filePath, next)
-              .pipe(Effect.provideContext(services));
+              .pipe(Effect.provideContext(services), Effect.orDie);
 
             return next;
           })
