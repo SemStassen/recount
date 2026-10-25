@@ -1,4 +1,5 @@
 import {
+  $breakpoint,
   $color,
   $controlHeight,
   $fontFamily,
@@ -66,10 +67,13 @@ export function AppSidebar() {
 }
 
 const styles = stylex.create({
-  // Starts the title after the pinned sidebar toggle; the sidebar's own
-  // padding already covers the shell margin.
+  // Starts the title after the pinned sidebar toggle, which the mobile sheet
+  // doesn't show; the sidebar's own padding already covers the shell margin.
   header: {
-    paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
+    paddingInlineStart: {
+      default: `calc(${$appPageHeader.paddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
+      [$breakpoint.mobile]: "0px",
+    },
   },
   title: {
     fontFamily: $fontFamily.monospace,
