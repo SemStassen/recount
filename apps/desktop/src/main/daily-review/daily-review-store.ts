@@ -2,7 +2,7 @@ import { ActiveWorkspace, DailyReviewSettings } from "@recount/app-ui/host";
 import type { WorkSuggestionDayRange } from "@recount/app-ui/host";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
-import { jsonDocument } from "../json-file.ts";
+import { jsonDocument } from "../json-document.ts";
 
 const DailyReviewState = Schema.Struct({
   settings: DailyReviewSettings,
@@ -16,7 +16,7 @@ type DailyReviewState = typeof DailyReviewState.Type;
 const initialState: DailyReviewState = {
   settings: {
     backgroundGeneration: true,
-    // 17:30, the end of a usual workday.
+    // The end of a usual workday.
     reminder: { enabled: false, minutesAfterMidnight: 17 * 60 + 30 },
   },
   activeWorkspace: null,

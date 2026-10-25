@@ -31,7 +31,9 @@ export function WorkSuggestionsControls({
   const review = useWorkSuggestionReview(editor);
   const { dayRange, dayResult } = useWorkSuggestionDay();
   const day = AsyncResult.getOrElse(dayResult, () => null);
-  const known = day === null ? [] : review.knownSuggestions(day);
+
+  const acceptable =
+    day === null ? [] : review.acceptableSuggestions(day, timeEntries);
 
   return (
     <div {...stylex.props(styles.root)}>
@@ -39,16 +41,16 @@ export function WorkSuggestionsControls({
         {day != null && (
           <ReviewDaySummary day={day} timeEntries={timeEntries} />
         )}
-        {day != null && known.length > 0 && (
+        {day != null && acceptable.length > 0 && (
           <Button
             variant="secondary"
             size="sm"
             disabled={review.isWriting}
             onClick={() => {
-              void review.acceptAll(day, known);
+              void review.acceptAll(day, acceptable);
             }}
           >
-            {acceptAllLabel(day, known.length)}
+            {acceptAllLabel(day, acceptable.length)}
           </Button>
         )}
       </div>
@@ -57,15 +59,15 @@ export function WorkSuggestionsControls({
   );
 }
 
-/** Says what it will do before doing it, such as "Accept 6, skip 2 unknown". */
-function acceptAllLabel(day: WorkSuggestionDay, known: number) {
+/** Says what it will do before doing it, such as "Accept 6, skip 2 to check". */
+function acceptAllLabel(day: WorkSuggestionDay, acceptable: number) {
   const pending = day.suggestions.filter(
     ({ status }) => status.kind === "pending"
   ).length;
 
-  return pending > known
-    ? `Accept ${known}, skip ${pending - known} unknown`
-    : `Accept all ${known}`;
+  return pending > acceptable
+    ? `Accept ${acceptable}, skip ${pending - acceptable} to check`
+    : `Accept all ${acceptable}`;
 }
 
 /** Confirmed time and what is still waiting; a reviewed day reads as finished. */

@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
-import { jsonDocument } from "../json-file.ts";
+import { jsonDocument } from "../json-document.ts";
 
 const RecorderPreferences = Schema.Struct({
   captureEnabled: Schema.Boolean,
