@@ -24,7 +24,7 @@ import type { CalendarPointerTarget } from "./calendar-hit-test.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
 /** The editor members the calendar uses: it reads the draft and opens, moves, or closes it, never saves. */
-export type CalendarEditor = Pick<
+type CalendarEditor = Pick<
   TimeEntryEditor,
   | "draftState"
   | "selection"
