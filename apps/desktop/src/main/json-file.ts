@@ -1,5 +1,5 @@
 import { generateUUID } from "@recount/kernel";
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Path, Schema, Semaphore } from "effect";
 
 /** Owner-only JSON files for local application state. Writes replace the file atomically. */
 export const jsonFile = <A, I>(schema: Schema.Codec<A, I>) => {
@@ -50,3 +50,39 @@ export const jsonFile = <A, I>(schema: Schema.Codec<A, I>) => {
       }),
   };
 };
+
+/**
+ * One JSON file read and replaced as a whole, holding `initial` until the first write. Updates
+ * are serialized, so two writers never lose each other's change.
+ */
+export const jsonDocument = <A, I>(
+  schema: Schema.Codec<A, I>,
+  filePath: string,
+  initial: A
+) =>
+  Effect.gen(function* () {
+    const file = jsonFile(schema);
+    const writes = yield* Semaphore.make(1);
+    const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+
+    const get = file.read(filePath).pipe(
+      Effect.map((value) => value ?? initial),
+      Effect.provideContext(services)
+    );
+
+    return {
+      get,
+      update: (update: (current: A) => A) =>
+        writes.withPermit(
+          Effect.gen(function* () {
+            const next = update(yield* get);
+
+            yield* file
+              .write(filePath, next)
+              .pipe(Effect.provideContext(services));
+
+            return next;
+          })
+        ),
+    };
+  });

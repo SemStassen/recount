@@ -10,7 +10,7 @@ import { Context } from "effect";
 /** A suggestion as one run proposed it, before the day's minimum length and decisions apply. */
 export interface GeneratedSuggestion extends WorkSuggestion {
   /** Blocks in it the classifier failed on; it then names no Project or Activity. */
-  readonly failedBlocks: number;
+  readonly unclassifiedBlocks: number;
 }
 
 /** One generation run's output, before it joins the day's earlier decisions. */

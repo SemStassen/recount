@@ -16,9 +16,9 @@ import {
 } from "effect";
 
 import { WorkSuggestionGeneration } from "./ports.ts";
+import { applyReview } from "./work-suggestion-review.ts";
 import { WorkSuggestionStore } from "./work-suggestion-store.ts";
 import {
-  applyReview,
   dayView,
   generationStart,
   withGeneratedSuggestions,

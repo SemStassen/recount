@@ -23,6 +23,7 @@ export {
   WorkSuggestionStatus,
   WorkSuggestionError,
   WorkSuggestionProgress,
+  workSuggestionDayKey,
 } from "./work-suggestions.ts";
 
 export type { WorkSuggestions } from "./work-suggestions.ts";

@@ -87,7 +87,7 @@ describe("recorder preference persistence", () => {
 
         expect(error.cause).toBe(writeError);
         expect(removed).toHaveLength(1);
-        expect(removed[0]).toContain(".recorder-preferences-");
+        expect(removed[0]).toMatch(/\/test\/\..+\.tmp$/u);
       })
   );
 });

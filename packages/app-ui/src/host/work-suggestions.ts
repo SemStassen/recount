@@ -4,8 +4,10 @@ import {
   TimeEntryId,
   WorkspaceId,
 } from "@recount/kernel";
-import type { Effect } from "effect";
+import type { DateTime, Effect } from "effect";
 import { Schema } from "effect";
+
+import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
 const instant = Schema.Finite;
 
@@ -17,6 +19,20 @@ export const WorkSuggestionDayKey = Schema.Struct({
 });
 
 export type WorkSuggestionDayKey = typeof WorkSuggestionDayKey.Type;
+
+/** The key of the calendar day containing `day`, in `day`'s zone. */
+export function workSuggestionDayKey(
+  workspaceId: WorkspaceId,
+  day: DateTime.Zoned
+): WorkSuggestionDayKey {
+  const { start, end } = zonedDayBounds(day);
+
+  return {
+    workspaceId,
+    start: start.epochMilliseconds,
+    end: end.epochMilliseconds + 1,
+  };
+}
 
 /** The Projects and Activities a suggestion may name. */
 export const WorkSuggestionCatalog = Schema.Struct({

@@ -1,3 +1,4 @@
+import { workSuggestionDayKey } from "@recount/app-ui/host";
 import type {
   ActiveWorkspace,
   WorkSuggestionDayKey,
@@ -6,34 +7,17 @@ import { generateUUID } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Schedule } from "effect";
 
 import { desktopSignals } from "../../ipc/contracts.ts";
-import { DailyReviewPreferenceStore } from "../daily-review/daily-review-preferences.ts";
 import { MainWindow } from "../main-window.ts";
 import { Recorder } from "../recorder/recorder.ts";
-import { WorkSuggestionHost } from "./work-suggestion-host.ts";
-import { WorkSuggestionStore } from "./work-suggestion-store.ts";
+import { WorkSuggestionHost } from "../work-suggestions/work-suggestion-host.ts";
+import { WorkSuggestionStore } from "../work-suggestions/work-suggestion-store.ts";
+import { DailyReviewStore } from "./daily-review-store.ts";
 
 /** Whether the Mac can take on work nobody asked for right now, such as when it runs hot. */
 export class BackgroundWorkConditions extends Context.Service<
   BackgroundWorkConditions,
   { readonly allowsWork: Effect.Effect<boolean> }
 >()("@recount/desktop/BackgroundWorkConditions") {}
-
-/** The calendar day containing `now` in its zone; `end` is the next day's start. */
-export function localDay(
-  workspaceId: WorkSuggestionDayKey["workspaceId"],
-  now: DateTime.Zoned
-): WorkSuggestionDayKey {
-  const start = DateTime.startOf(now, "day");
-
-  // Midnight may not exist locally; adding a calendar day lands on the next day's start.
-  const end = DateTime.startOf(DateTime.add(start, { days: 1 }), "day");
-
-  return {
-    workspaceId,
-    start: start.epochMilliseconds,
-    end: end.epochMilliseconds,
-  };
-}
 
 /**
  * Adds what finished since the day's last run and tells an open window to re-read it. Failures
@@ -78,8 +62,9 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
       .prune(now.epochMilliseconds)
       .pipe(Effect.ignore);
 
-    const { settings, activeWorkspace } =
-      yield* (yield* DailyReviewPreferenceStore).get;
+    const store = yield* DailyReviewStore;
+    const settings = yield* store.settings.get;
+    const { activeWorkspace } = yield* store.state.get;
 
     const host = yield* WorkSuggestionHost;
     const { captureEnabled } = yield* (yield* Recorder).getCaptureStatus;
@@ -95,9 +80,9 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     }
 
     const nowZoned = DateTime.setZone(now, activeWorkspace.calendarZone);
-    const today = localDay(activeWorkspace.workspaceId, nowZoned);
+    const today = workSuggestionDayKey(activeWorkspace.workspaceId, nowZoned);
 
-    const yesterday = localDay(
+    const yesterday = workSuggestionDayKey(
       activeWorkspace.workspaceId,
       DateTime.subtract(DateTime.startOf(nowZoned, "day"), { hours: 12 })
     );
