@@ -10,23 +10,25 @@ import {
 /** Kept no longer than the local recording history the suggestions were read from. */
 const RETENTION_MILLIS = 14 * 24 * 60 * 60_000;
 
+interface WorkSuggestionStoreShape {
+  readonly read: (
+    workspaceId: WorkspaceId
+  ) => Effect.Effect<WorkSuggestionTimeline>;
+  readonly update: (
+    workspaceId: WorkspaceId,
+    update: (timeline: WorkSuggestionTimeline) => WorkSuggestionTimeline
+  ) => Effect.Effect<WorkSuggestionTimeline>;
+  /** Removes everything older than the retention period. */
+  readonly prune: (now: number) => Effect.Effect<void>;
+}
+
 /**
  * Every Workspace's suggestion timeline on this device, in one file. Updates are serialized so
  * the interface and background generation never overwrite each other's decisions.
  */
 export class WorkSuggestionStore extends Context.Service<
   WorkSuggestionStore,
-  {
-    readonly read: (
-      workspaceId: WorkspaceId
-    ) => Effect.Effect<WorkSuggestionTimeline>;
-    readonly update: (
-      workspaceId: WorkspaceId,
-      update: (timeline: WorkSuggestionTimeline) => WorkSuggestionTimeline
-    ) => Effect.Effect<WorkSuggestionTimeline>;
-    /** Removes everything older than the retention period. */
-    readonly prune: (now: number) => Effect.Effect<void>;
-  }
+  WorkSuggestionStoreShape
 >()("@recount/desktop/WorkSuggestionStore") {
   static readonly layer = (directory: string) =>
     Layer.effect(

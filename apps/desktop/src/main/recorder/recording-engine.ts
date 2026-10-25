@@ -90,14 +90,16 @@ export interface RecordingEngineSession {
   readonly waitForFailure: Effect.Effect<never, RecordingEngineFailure>;
 }
 
+interface RecordingEngineShape {
+  readonly open: Effect.Effect<
+    RecordingEngineSession,
+    RecordingEngineFailure,
+    Scope.Scope
+  >;
+}
+
 /** Recorder-owned port for acquiring the capture and local-history engine. */
 export class RecordingEngine extends Context.Service<
   RecordingEngine,
-  {
-    readonly open: Effect.Effect<
-      RecordingEngineSession,
-      RecordingEngineFailure,
-      Scope.Scope
-    >;
-  }
+  RecordingEngineShape
 >()("@recount/desktop/RecordingEngine") {}

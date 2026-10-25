@@ -23,23 +23,25 @@ const initialState: DailyReviewState = {
   lastRemindedDayStart: null,
 };
 
+interface DailyReviewStoreShape {
+  readonly get: Effect.Effect<DailyReviewState>;
+  readonly update: (
+    update: (current: DailyReviewState) => DailyReviewState
+  ) => Effect.Effect<DailyReviewState>;
+  /** Holds a day for the interface to open, replacing any day still waiting. */
+  readonly requestDayToOpen: (
+    dayRange: WorkSuggestionDayRange
+  ) => Effect.Effect<void>;
+  readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
+}
+
 /**
  * The daily review on this device: the user's settings and what background generation and the
  * reminder work from, in one file, plus the day a notification asked the interface to open.
  */
 export class DailyReviewStore extends Context.Service<
   DailyReviewStore,
-  {
-    readonly get: Effect.Effect<DailyReviewState>;
-    readonly update: (
-      update: (current: DailyReviewState) => DailyReviewState
-    ) => Effect.Effect<DailyReviewState>;
-    /** Holds a day for the interface to open, replacing any day still waiting. */
-    readonly requestDayToOpen: (
-      dayRange: WorkSuggestionDayRange
-    ) => Effect.Effect<void>;
-    readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
-  }
+  DailyReviewStoreShape
 >()("@recount/desktop/DailyReviewStore") {
   static readonly layer = (directory: string) =>
     Layer.effect(

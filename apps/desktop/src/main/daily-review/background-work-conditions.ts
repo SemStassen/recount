@@ -2,6 +2,10 @@ import { Context, Effect, Layer } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { powerMonitor } from "electron";
 
+interface BackgroundWorkConditionsShape {
+  readonly allowsWork: Effect.Effect<boolean>;
+}
+
 /**
  * Whether the Mac can take on work nobody asked for: not while it runs hot or Low Power Mode is
  * on. Electron exposes no Low Power Mode state, so it is read from `pmset`; Macs that do not
@@ -9,7 +13,7 @@ import { powerMonitor } from "electron";
  */
 export class BackgroundWorkConditions extends Context.Service<
   BackgroundWorkConditions,
-  { readonly allowsWork: Effect.Effect<boolean> }
+  BackgroundWorkConditionsShape
 >()("@recount/desktop/BackgroundWorkConditions") {
   static readonly layer = Layer.effect(
     BackgroundWorkConditions,

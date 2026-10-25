@@ -60,6 +60,7 @@ Check every change against these before handing it over. Rules marked (lint) are
 - `make…` builds a value, directly or as an Effect, and saves nothing (`makeCompletedTimeEntry`, `makeReportCatalog`). `create…` is a domain operation that persists (`TimeTrackingOperations.createCompletedTimeEntry`, `createProjectMutation`).
 - Repository Shape methods start with a storage verb: `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
 - Variables that hold a Layer end in `Layer`. (lint: `recount/layer-naming`)
+- Declare a service's shape as `interface <Service>Shape` above the class and pass it to `Context.Service<Service, ServiceShape>()`. (lint: `recount/service-shape-interface`)
 - Read Effect services from context (`yield* Service`, or provide them to a scope); never pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)
 - Yield each service into a named const at the top of the generator (`const store = yield* Store;`), never `yield* (yield* Store).get`. (lint: `recount/no-inline-service-yield`)
 - Type only the failures the interface shows a specific message for or a caller recovers from; everything else dies (`Effect.orDie`, `Effect.die`), and the interface shows its generic retry. Never log an error and then swap it for a generic one.
