@@ -12,15 +12,9 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { createContext, use } from "react";
 
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
-
-/** Set while the sidebar is a sheet over the page, which following a link closes. */
-const SidebarSheetOpenChangeContext = createContext<
-  ((isOpen: boolean) => void) | undefined
->(undefined);
 
 interface SidebarSlotProps {
   readonly children: React.ReactNode;
@@ -46,10 +40,19 @@ export function CollapsibleSidebar({
       <div {...stylex.props(styles.toggle)}>{toggle}</div>
       {isSheet ? (
         <Drawer open={isOpen} onOpenChange={onOpenChange}>
-          <DrawerContent aria-label="Sidebar">
-            <SidebarSheetOpenChangeContext value={onOpenChange}>
-              <div {...stylex.props(styles.sheet)}>{children}</div>
-            </SidebarSheetOpenChangeContext>
+          <DrawerContent
+            aria-label="Sidebar"
+            // The sheet covers the page, so following any link in it closes it.
+            onClick={(event) => {
+              if (
+                event.target instanceof Element &&
+                event.target.closest("a") != null
+              ) {
+                onOpenChange(false);
+              }
+            }}
+          >
+            <div {...stylex.props(styles.sheet)}>{children}</div>
           </DrawerContent>
         </Drawer>
       ) : (
@@ -109,24 +112,13 @@ type SidebarLinkProps = LinkProps & {
 };
 
 export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
-  const onSheetOpenChange = use(SidebarSheetOpenChangeContext);
-
   return (
     <li>
       <Button
         nativeButton={false}
         variant="ghost"
         xstyle={styles.link}
-        render={
-          <Link
-            {...linkProps}
-            onClick={() => {
-              onSheetOpenChange?.(false);
-            }}
-          >
-            {label}
-          </Link>
-        }
+        render={<Link {...linkProps}>{label}</Link>}
       />
     </li>
   );
