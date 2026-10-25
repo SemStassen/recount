@@ -187,4 +187,11 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       return yield* timeTrackingQueries.listTimeEntries;
     })
   ),
+  "v1/time-tracking/list-time-entry-totals": withWorkspaceExecution(
+    Effect.fn("Rpc.TimeTracking.listTimeEntryTotals")(function* (payload) {
+      const timeTrackingQueries = yield* TimeTrackingQueries;
+
+      return yield* timeTrackingQueries.listTimeEntryTotals(payload);
+    })
+  ),
 });
