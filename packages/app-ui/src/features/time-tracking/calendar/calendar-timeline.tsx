@@ -18,7 +18,6 @@ import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { calendarSelectionAtom } from "./calendar-state.ts";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
-import { calendarRootProps } from "./interaction/calendar-dom.ts";
 import { useCalendarInteraction } from "./interaction/use-calendar-interaction.ts";
 import { getCalendarLanes } from "./layout/calendar-lanes.ts";
 
@@ -73,7 +72,7 @@ export function CalendarTimeline({
               day={day}
               timeEntries={timeEntries}
               previews={interaction.previews}
-              editor={editor}
+              onEdit={editor.handleEdit}
             />
           ) : (
             <WorkSuggestionsLane editor={editor} />
@@ -87,7 +86,6 @@ export function CalendarTimeline({
   return (
     <section
       {...interaction.rootProps}
-      {...calendarRootProps}
       {...stylex.props(
         styles.root,
         styles.columns(lanes.map((lane) => lane.track).join(" "))

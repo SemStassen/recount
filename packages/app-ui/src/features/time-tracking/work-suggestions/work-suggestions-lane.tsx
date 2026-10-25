@@ -10,7 +10,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
 import { calendarScaleAtom } from "../calendar/calendar-state.ts";
-import { focusCalendarItemAfter } from "../calendar/interaction/calendar-dom.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useWorkSuggestionReview } from "./use-work-suggestion-review.ts";
 import { useWorkSuggestionDay } from "./use-work-suggestions.ts";
@@ -87,48 +86,6 @@ export function WorkSuggestionsLane({
                 disabled={review.isWriting}
                 onClick={() => {
                   review.edit(day, suggestion, zone);
-                }}
-                keyShortcuts="Enter E Backspace Delete"
-                onKeyDown={(event) => {
-                  // A held key repeats onto the next focused suggestion.
-                  if (
-                    event.repeat ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.altKey
-                  ) {
-                    return;
-                  }
-
-                  const target = event.currentTarget;
-
-                  const leave = async (step: Promise<void>) => {
-                    await step;
-                    focusCalendarItemAfter(target, suggestion.start);
-                  };
-
-                  switch (event.key) {
-                    case "Enter": {
-                      event.preventDefault();
-                      void leave(review.accept(day, suggestion, zone));
-                      break;
-                    }
-
-                    case "e": {
-                      event.preventDefault();
-                      review.edit(day, suggestion, zone);
-                      break;
-                    }
-
-                    case "Backspace":
-                    case "Delete": {
-                      event.preventDefault();
-                      void leave(review.dismiss(day, suggestion));
-                      break;
-                    }
-
-                    default:
-                  }
                 }}
               />
             );

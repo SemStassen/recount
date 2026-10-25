@@ -18,7 +18,7 @@ interface CalendarTimeEntriesLaneProps {
   readonly day: DateTime.Zoned;
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
   readonly previews: ReadonlyArray<TimeEntryPreview>;
-  readonly editor: TimeEntryEditor;
+  readonly onEdit: TimeEntryEditor["handleEdit"];
 }
 
 type LaneEntry =
@@ -30,7 +30,7 @@ export function CalendarTimeEntriesLane({
   day,
   timeEntries,
   previews,
-  editor,
+  onEdit,
 }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
 
@@ -78,12 +78,9 @@ export function CalendarTimeEntriesLane({
           const openEditor =
             laneEntry.kind === "recorded"
               ? () => {
-                  editor.handleEdit(laneEntry.entry, day.zone);
+                  onEdit(laneEntry.entry, day.zone);
                 }
               : undefined;
-
-          const recorded =
-            laneEntry.kind === "recorded" ? laneEntry.entry : null;
 
           return (
             <Fragment key={entry.id}>
@@ -98,17 +95,6 @@ export function CalendarTimeEntriesLane({
                 }}
                 onClick={openEditor}
                 layoutPieces={layoutPieces}
-                keyShortcuts={recorded ? "Enter E" : undefined}
-                onKeyDown={(event) => {
-                  if (!recorded || event.repeat) {
-                    return;
-                  }
-
-                  if (event.key === "e") {
-                    event.preventDefault();
-                    editor.handleEdit(recorded, day.zone);
-                  }
-                }}
               />
               <CalendarResizeHandles
                 id={entry.id}

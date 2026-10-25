@@ -12,7 +12,6 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useCallback, useId, useState } from "react";
-import type { KeyboardEventHandler } from "react";
 
 import {
   formatDuration,
@@ -20,11 +19,7 @@ import {
   formatTimeWithMinutes,
 } from "#lib/utils/date-time-format.ts";
 
-import {
-  calendarEntryProps,
-  calendarItemProps,
-  focusAdjacentCalendarItem,
-} from "./interaction/calendar-dom.ts";
+import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
@@ -45,9 +40,6 @@ interface CalendarEntryProps {
   readonly zone: DateTime.TimeZone;
   readonly disabled?: boolean;
   readonly onClick?: (() => void) | undefined;
-  readonly onKeyDown?: KeyboardEventHandler<HTMLButtonElement> | undefined;
-  /** The keys `onKeyDown` handles beside J/K navigation, announced to assistive technology. */
-  readonly keyShortcuts?: string | undefined;
 }
 
 /** One entry identity and action, even when its visual interval has several pieces. */
@@ -59,8 +51,6 @@ export function CalendarEntry({
   zone,
   disabled,
   onClick,
-  onKeyDown,
-  keyShortcuts,
 }: CalendarEntryProps) {
   const [surfaceSize, setSurfaceSize] = useState({
     width: 0,
@@ -135,30 +125,7 @@ export function CalendarEntry({
       disabled={disabled}
       tabIndex={isPreview ? -1 : undefined}
       {...calendarEntryProps(entryId, "move")}
-      {...(isPreview ? {} : calendarItemProps(startedAt.epochMilliseconds))}
       onClick={onClick}
-      onKeyDown={(event) => {
-        let step: 1 | -1 | null = null;
-
-        if (event.key === "j" || event.key === "ArrowDown") {
-          step = 1;
-        }
-
-        if (event.key === "k" || event.key === "ArrowUp") {
-          step = -1;
-        }
-
-        if (step === null) {
-          onKeyDown?.(event);
-        } else if (focusAdjacentCalendarItem(event.currentTarget, step)) {
-          event.preventDefault();
-        }
-      }}
-      aria-keyshortcuts={
-        isPreview
-          ? undefined
-          : ["J K ArrowDown ArrowUp", keyShortcuts].filter(Boolean).join(" ")
-      }
       aria-label={`${isSuggested ? "Review suggested time entry" : "Edit time entry"}: ${description}`}
       title={description}
       {...stylex.props(
