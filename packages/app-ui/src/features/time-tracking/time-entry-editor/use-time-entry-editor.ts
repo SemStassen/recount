@@ -23,8 +23,13 @@ export interface TimeEntryEditorSelection {
   readonly entry: CompletedTimeEntry | null;
   readonly zone: DateTime.TimeZone;
   readonly initialValues: TimeEntryFormValues;
-  /** Runs once a new draft is saved, such as to mark its Work Suggestion accepted. */
-  readonly onCreated?: (() => void) | undefined;
+  readonly suggestion?: SuggestionDraftSteps | undefined;
+}
+
+/** A draft opened from a Work Suggestion: saving it accepts the suggestion, or it is dismissed. */
+export interface SuggestionDraftSteps {
+  readonly onAccepted: () => void;
+  readonly dismiss: () => Promise<void>;
 }
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
@@ -82,7 +87,7 @@ export function useTimeEntryEditor() {
 
       if (!selection.entry) {
         if (await writes.create(input)) {
-          selection.onCreated?.();
+          selection.suggestion?.onAccepted();
           closeIfStillOpen(selection);
         }
 
@@ -128,13 +133,13 @@ export function useTimeEntryEditor() {
   function handleCreateFrom(
     zone: DateTime.TimeZone,
     draft: NewTimeEntryDraft,
-    onCreated?: TimeEntryEditorSelection["onCreated"]
+    suggestion?: SuggestionDraftSteps
   ) {
     open({
       id: TimeEntryId.make(generateUUID()),
       entry: null,
       zone,
-      onCreated,
+      suggestion,
       initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
         startedAt: draft.startedAt,
         stoppedAt: draft.stoppedAt,
@@ -200,6 +205,15 @@ export function useTimeEntryEditor() {
     }
   }
 
+  async function handleDismissSuggestion() {
+    if (!selection?.suggestion) {
+      return;
+    }
+
+    await selection.suggestion.dismiss();
+    closeIfStillOpen(selection);
+  }
+
   /** Read-only form state, for draft subscribers that must not edit or submit. */
   const draftState: TimeEntryDraftState = form.store;
 
@@ -215,6 +229,7 @@ export function useTimeEntryEditor() {
     handleSave,
     handleClose,
     handleDelete,
+    handleDismissSuggestion,
   };
 }
 

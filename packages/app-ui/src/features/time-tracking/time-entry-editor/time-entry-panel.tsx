@@ -65,6 +65,15 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
                       <Icons.Delete /> Delete
                     </MenuItem>
                   )}
+                  {selection.suggestion && (
+                    <MenuItem
+                      onClick={() => {
+                        void editor.handleDismissSuggestion();
+                      }}
+                    >
+                      <Icons.Close /> Dismiss suggestion
+                    </MenuItem>
+                  )}
                 </MenuContent>
               </Menu>
             </div>

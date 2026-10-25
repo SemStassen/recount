@@ -146,7 +146,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   }
 
   /**
-   * Opens the suggestion as an editable draft; saving it accepts the suggestion. The draft spans
+   * Opens the suggestion as an editable draft; saving it accepts the suggestion, and the panel can
+   * dismiss it. The draft spans
    * the unlogged part when exactly one is left, otherwise the whole suggestion.
    */
   function edit(
@@ -167,8 +168,13 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         stoppedAt: DateTime.makeUnsafe(end),
         ...knownClassification(suggestion),
       },
-      () => {
-        void record(day, { kind: "accepted", suggestionId: suggestion.id });
+      {
+        onAccepted: () => {
+          void record(day, { kind: "accepted", suggestionId: suggestion.id });
+        },
+        dismiss: async () => {
+          await record(day, { kind: "dismissed", suggestionId: suggestion.id });
+        },
       }
     );
   }
@@ -176,21 +182,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   return {
     isWriting: writes.isWriting,
     edit,
-    /**
-     * Accepts a known suggestion as suggested, and one already fully logged without a Time Entry;
-     * otherwise opens the draft to pick.
-     */
-    accept: async (
-      day: WorkSuggestionDay,
-      suggestion: ReviewedWorkSuggestion,
-      zone: DateTime.TimeZone
-    ) => {
-      if (isKnown(suggestion) || unloggedParts(suggestion).length === 0) {
-        await acceptUnlogged(day, suggestion);
-      } else {
-        edit(day, suggestion, zone);
-      }
-    },
     /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
@@ -207,12 +198,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
           return;
         }
       }
-    },
-    dismiss: async (
-      day: WorkSuggestionDay,
-      suggestion: ReviewedWorkSuggestion
-    ) => {
-      await record(day, { kind: "dismissed", suggestionId: suggestion.id });
     },
   };
 }
