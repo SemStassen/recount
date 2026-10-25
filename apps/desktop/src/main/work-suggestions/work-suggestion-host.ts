@@ -9,7 +9,7 @@ import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer } from "effect";
 import { WorkSuggestionGeneration } from "./ports.ts";
 import { WorkSuggestionStore } from "./work-suggestion-store.ts";
 import {
-  applyReview,
+  applyDecision,
   dayView,
   generationStart,
   withGeneratedSuggestions,
@@ -19,7 +19,7 @@ export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHost,
   Pick<
     WorkSuggestions,
-    "generate" | "progress" | "cancel" | "getDay" | "review"
+    "generate" | "progress" | "cancel" | "listForDay" | "recordDecision"
   >
 >()("@recount/desktop/WorkSuggestionHost") {
   /**
@@ -130,13 +130,15 @@ export class WorkSuggestionHost extends Context.Service<
               ? Effect.succeed(progress)
               : Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
           ),
-        getDay: (key) =>
+        listForDay: (key) =>
           store
             .read(key.workspaceId)
             .pipe(Effect.map((timeline) => dayView(timeline, key))),
-        review: (key, review) =>
+        recordDecision: (key, decision) =>
           store
-            .update(key.workspaceId, (current) => applyReview(current, review))
+            .update(key.workspaceId, (current) =>
+              applyDecision(current, decision)
+            )
             .pipe(Effect.map((timeline) => dayView(timeline, key))),
         cancel: (runId) =>
           Effect.gen(function* () {

@@ -69,14 +69,14 @@ function createHost() {
       }),
     progress: () =>
       Effect.fail(new WorkSuggestionError({ reason: "unavailable" })),
-    getDay: () => Effect.sync(() => stored),
-    review: () => Effect.sync(() => stored),
+    listForDay: () => Effect.sync(() => stored),
+    recordDecision: () => Effect.sync(() => stored),
     onDayChanged: () => () => {},
     getSettings: Effect.die(new Error("Not used by these tests")),
     setSettings: () => Effect.die(new Error("Not used by these tests")),
     setActiveWorkspace: () => Effect.die(new Error("Not used by these tests")),
-    takeRequestedDay: Effect.succeed(null),
-    onDayRequested: () => () => {},
+    takeDayToOpen: Effect.succeed(null),
+    onDayToOpen: () => () => {},
   };
 
   const complete = (runId: string) => {

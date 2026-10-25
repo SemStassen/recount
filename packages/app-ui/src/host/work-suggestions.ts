@@ -90,15 +90,15 @@ export const ReviewedWorkSuggestion = Schema.Struct({
 export type ReviewedWorkSuggestion = typeof ReviewedWorkSuggestion.Type;
 
 /**
- * One review step on a day. Steps naming a suggestion that is gone or already decided leave
- * the day unchanged, so a repeated or late step is harmless.
+ * A decision on one suggestion. A decision naming a suggestion that is gone or already decided
+ * leaves the day unchanged, so a repeated or late one is harmless.
  */
-export const WorkSuggestionReview = Schema.Struct({
+export const WorkSuggestionDecision = Schema.Struct({
   kind: Schema.Literals(["accepted", "dismissed"]),
   suggestionId: Schema.String,
 });
 
-export type WorkSuggestionReview = typeof WorkSuggestionReview.Type;
+export type WorkSuggestionDecision = typeof WorkSuggestionDecision.Type;
 
 /**
  * A day's view of the Workspace's suggestions on this device: those overlapping the day, with
@@ -181,12 +181,12 @@ export interface WorkSuggestions {
     runId: string
   ) => Effect.Effect<WorkSuggestionProgress, WorkSuggestionError>;
   readonly cancel: (runId: string) => Effect.Effect<void, WorkSuggestionError>;
-  readonly getDay: (
+  readonly listForDay: (
     key: WorkSuggestionDayKey
   ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
-  readonly review: (
+  readonly recordDecision: (
     key: WorkSuggestionDayKey,
-    review: WorkSuggestionReview
+    decision: WorkSuggestionDecision
   ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
   /** Called when a run the interface did not start stored a day; returns an unsubscribe. */
   readonly onDayChanged: (listener: () => void) => () => void;
@@ -199,10 +199,10 @@ export interface WorkSuggestions {
     workspace: ActiveWorkspace
   ) => Effect.Effect<void, WorkSuggestionError>;
   /** The day a notification asked to review, once; null when none is waiting. */
-  readonly takeRequestedDay: Effect.Effect<
+  readonly takeDayToOpen: Effect.Effect<
     WorkSuggestionDayKey | null,
     WorkSuggestionError
   >;
   /** Called when a day is requested while the interface is open; returns an unsubscribe. */
-  readonly onDayRequested: (listener: () => void) => () => void;
+  readonly onDayToOpen: (listener: () => void) => () => void;
 }

@@ -25,7 +25,7 @@ export function RequestedReviewDay({
     }
 
     const exit = await Effect.runPromiseExit(
-      workSuggestions.operations.takeRequestedDay
+      workSuggestions.operations.takeDayToOpen
     );
 
     const day = Exit.isSuccess(exit) ? exit.value : null;
@@ -53,7 +53,7 @@ export function RequestedReviewDay({
     void openRequestedDay();
 
     return workSuggestions.kind === "supported"
-      ? workSuggestions.operations.onDayRequested(() => {
+      ? workSuggestions.operations.onDayToOpen(() => {
           void openRequestedDay();
         })
       : undefined;

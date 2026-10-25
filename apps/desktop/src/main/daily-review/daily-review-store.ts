@@ -47,8 +47,10 @@ export class DailyReviewStore extends Context.Service<
       update: (current: DailyReviewState) => DailyReviewState
     ) => Effect.Effect<DailyReviewState, WorkSuggestionError>;
     /** Holds a day for the interface to open, replacing any day still waiting. */
-    readonly requestDay: (key: WorkSuggestionDayKey) => Effect.Effect<void>;
-    readonly takeRequestedDay: Effect.Effect<WorkSuggestionDayKey | null>;
+    readonly requestDayToOpen: (
+      key: WorkSuggestionDayKey
+    ) => Effect.Effect<void>;
+    readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayKey | null>;
   }
 >()("@recount/desktop/DailyReviewStore") {
   static readonly layer = (directory: string) =>
@@ -56,7 +58,7 @@ export class DailyReviewStore extends Context.Service<
       DailyReviewStore,
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        let requestedDay: WorkSuggestionDayKey | null = null;
+        let dayToOpen: WorkSuggestionDayKey | null = null;
 
         const document = yield* jsonDocument(
           DailyReviewState,
@@ -67,13 +69,13 @@ export class DailyReviewStore extends Context.Service<
         return DailyReviewStore.of({
           get: failed(document.get),
           update: (update) => failed(document.update(update)),
-          requestDay: (key) =>
+          requestDayToOpen: (key) =>
             Effect.sync(() => {
-              requestedDay = key;
+              dayToOpen = key;
             }),
-          takeRequestedDay: Effect.sync(() => {
-            const day = requestedDay;
-            requestedDay = null;
+          takeDayToOpen: Effect.sync(() => {
+            const day = dayToOpen;
+            dayToOpen = null;
 
             return day;
           }),

@@ -28,7 +28,7 @@ describe("a run the classifier failed on throughout", () => {
         .pipe(Effect.flip);
 
       expect(failure.reason).toBe("limitExceeded");
-      expect((yield* host.getDay(request)).through).toBeNull();
+      expect((yield* host.listForDay(request)).through).toBeNull();
     }).pipe(
       Effect.provide(
         WorkSuggestionHost.layer.pipe(
