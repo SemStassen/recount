@@ -106,7 +106,7 @@ export function ReportSummary({
     () => null
   );
 
-  if (!Array.isReadonlyArrayNonEmpty(groups)) {
+  if (Array.isReadonlyArrayEmpty(groups)) {
     return (
       <AppEmptyState
         title="No time in this period"
