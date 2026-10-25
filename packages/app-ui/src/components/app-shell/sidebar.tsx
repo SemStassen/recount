@@ -1,21 +1,76 @@
 import type { StyleXProps } from "@recount/ui/base-props";
 import { Button } from "@recount/ui/button";
-import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
+import { Drawer, DrawerContent } from "@recount/ui/drawer";
+import { motionTransitions } from "@recount/ui/motion";
+import {
+  $color,
+  $controlHeight,
+  $fontSize,
+  $spacing,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "motion/react";
 import { createContext, use } from "react";
 
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
-/** Set while the sidebar is open as a sheet over the page, which following a link closes. */
-export const CloseSidebarSheetContext = createContext<(() => void) | undefined>(
-  undefined
-);
+/** Set while the sidebar is a sheet over the page, which following a link closes. */
+const SidebarSheetOpenChangeContext = createContext<
+  ((isOpen: boolean) => void) | undefined
+>(undefined);
 
 interface SidebarSlotProps {
   readonly children: React.ReactNode;
+}
+
+interface CollapsibleSidebarProps extends SidebarSlotProps {
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+  /** Opens the sidebar as a sheet over the page instead of beside it. */
+  readonly isSheet: boolean;
+  /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
+  readonly toggle: React.ReactNode;
+}
+
+export function CollapsibleSidebar({
+  isOpen,
+  onOpenChange,
+  isSheet,
+  toggle,
+  children,
+}: CollapsibleSidebarProps) {
+  return (
+    <>
+      <div {...stylex.props(styles.toggle)}>{toggle}</div>
+      {isSheet ? (
+        <Drawer open={isOpen} onOpenChange={onOpenChange}>
+          <DrawerContent aria-label="Sidebar">
+            <SidebarSheetOpenChangeContext value={onOpenChange}>
+              <div {...stylex.props(styles.sheet)}>{children}</div>
+            </SidebarSheetOpenChangeContext>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              key="sidebar"
+              initial={{ width: 0 }}
+              animate={{ width: "auto" }}
+              exit={{ width: 0 }}
+              transition={motionTransitions.standard}
+              {...stylex.props(styles.collapsible)}
+            >
+              {children}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
+    </>
+  );
 }
 
 export function Sidebar({ children }: SidebarSlotProps) {
@@ -55,7 +110,7 @@ type SidebarLinkProps = LinkProps & {
 };
 
 export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
-  const closeSidebarSheet = use(CloseSidebarSheetContext);
+  const onSheetOpenChange = use(SidebarSheetOpenChangeContext);
 
   return (
     <li>
@@ -64,7 +119,12 @@ export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
         variant="ghost"
         xstyle={styles.link}
         render={
-          <Link {...linkProps} onClick={closeSidebarSheet}>
+          <Link
+            {...linkProps}
+            onClick={() => {
+              onSheetOpenChange?.(false);
+            }}
+          >
             {label}
           </Link>
         }
@@ -74,6 +134,23 @@ export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
 }
 
 const styles = stylex.create({
+  // Pinned where the page header's content starts when the sidebar is closed,
+  // vertically centered in the header. Positioned against the AppShell.
+  toggle: {
+    insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
+    insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
+    position: "absolute",
+  },
+  // The sidebar keeps no gap on its right, where the page's margin provides one.
+  sheet: {
+    display: "flex",
+    paddingInlineEnd: $appShell.margin,
+  },
+  collapsible: {
+    overflow: "hidden",
+    display: "flex",
+    flexShrink: 0,
+  },
   // The page's left margin provides the gap on the right.
   root: {
     gap: $spacing[3],
