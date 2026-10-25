@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 import type { ReactNode } from "react";
 
 import type { RecordedActivity } from "./recorded-activity.ts";
@@ -30,7 +30,7 @@ export function AppHostProvider({
 }
 
 export const useAppHost = (): AppHost => {
-  const host = useContext(AppHostContext);
+  const host = use(AppHostContext);
 
   if (host === null) {
     throw new Error("The app host has not been provided.");
