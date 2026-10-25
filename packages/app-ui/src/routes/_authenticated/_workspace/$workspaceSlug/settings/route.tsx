@@ -1,7 +1,10 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { AppShell, AppShellMain } from "#components/app-shell/app-shell.tsx";
-import { FixedSidebar } from "#components/app-shell/sidebar.tsx";
+import {
+  AppShell,
+  AppShellMain,
+  FixedSidebar,
+} from "#components/app-shell/app-shell.tsx";
 
 import { SettingsSidebar } from "./-components/settings-sidebar.tsx";
 
