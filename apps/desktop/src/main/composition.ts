@@ -4,10 +4,8 @@ import { app, ipcMain } from "electron";
 
 import { BackgroundGenerationLayer } from "./daily-review/background-generation.ts";
 import { BackgroundWorkConditionsElectronLayer } from "./daily-review/background-work-conditions.electron.ts";
-import { DailyReviewHost } from "./daily-review/daily-review-host.ts";
 import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
-import { ReviewNotifierElectronLayer } from "./daily-review/review-notifier.electron.ts";
-import { ReviewReminderLayer } from "./daily-review/review-reminder.ts";
+import { ReviewReminderLayer } from "./daily-review/review-reminder.electron.ts";
 import { MainWindow } from "./main-window.ts";
 import { RecorderPowerEventsLayer } from "./recorder/power-events.ts";
 import { RecorderPreferenceStore } from "./recorder/preference-store.ts";
@@ -70,23 +68,21 @@ export const DesktopLayer = Layer.unwrap(
       )
     );
 
-    // Suggestions hold captured evidence; they stay beside the recorder's local data.
     const reviewDirectory = path.join(dataDirectory, "daily-review");
 
     return Layer.mergeAll(
       desktopIpcLayer(ipcMain),
-      ReviewReminderLayer.pipe(Layer.provide(ReviewNotifierElectronLayer)),
+      ReviewReminderLayer,
       BackgroundGenerationLayer.pipe(
         Layer.provide(BackgroundWorkConditionsElectronLayer)
       ),
       TrayLayer,
       RecorderPowerEventsLayer
     ).pipe(
-      Layer.provideMerge(DailyReviewHost.layer),
       Layer.provideMerge(suggestions),
       Layer.provideMerge(
         Layer.mergeAll(
-          WorkSuggestionStore.layer(path.join(reviewDirectory, "suggestions")),
+          WorkSuggestionStore.layer(reviewDirectory),
           DailyReviewStore.layer(reviewDirectory)
         )
       ),

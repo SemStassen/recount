@@ -3,7 +3,7 @@ import { HexColor } from "@recount/kernel";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { use, useEffect, useEffectEvent } from "react";
+import { use, useEffect } from "react";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -33,8 +33,6 @@ export function WorkSuggestionsLane({
   const pending =
     day?.suggestions.filter(({ status }) => status.kind === "pending") ?? [];
 
-  const hasPending = pending.length > 0;
-
   // Background runs store days on their own; the shown day re-reads after any of them.
   useEffect(
     () =>
@@ -49,19 +47,6 @@ export function WorkSuggestionsLane({
       }),
     [host, registry, key.workspaceId, key.start, key.end]
   );
-
-  const logOpened = useEffectEvent((workspaceId: string, start: number) => {
-    if (day?.workspaceId === workspaceId && day.start === start) {
-      void review.opened(day);
-    }
-  });
-
-  // A sitting starts when a day with something to review is shown, not on every stored update.
-  useEffect(() => {
-    if (hasPending) {
-      logOpened(key.workspaceId, key.start);
-    }
-  }, [key.workspaceId, key.start, hasPending]);
 
   const projectsById = new Map(
     projects.map((project) => [project.id, project])

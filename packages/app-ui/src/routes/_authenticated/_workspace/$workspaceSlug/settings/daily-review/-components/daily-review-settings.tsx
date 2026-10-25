@@ -5,16 +5,13 @@ import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { DateTime, Duration, Effect } from "effect";
+import { Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { calendarSelectionAtom } from "#features/time-tracking/calendar/calendar-state.ts";
 import type {
-  DailyReview,
   DailyReviewSettings as Settings,
-  ReviewSession,
-} from "#host/daily-review.ts";
-import { formatDuration } from "#lib/utils/date-time-format.ts";
+  WorkSuggestions,
+} from "#host/work-suggestions.ts";
 
 import {
   SettingsGroup,
@@ -26,8 +23,8 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-/** Each host gets its own settings and history state, owned by atom subscribers. */
-const dailyReviewAtoms = Atom.family((operations: DailyReview) => {
+/** Each host gets its own settings state, owned by atom subscribers. */
+const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   const settings = Atom.make(
     operations.getSettings.pipe(Effect.tapDefect(Effect.logError))
   );
@@ -43,17 +40,13 @@ const dailyReviewAtoms = Atom.family((operations: DailyReview) => {
     )
   );
 
-  const sessions = Atom.make(
-    operations.listSessions.pipe(Effect.tapDefect(Effect.logError))
-  );
-
-  return { settings, setSettings, sessions };
+  return { settings, setSettings };
 });
 
 export function DailyReviewSettings({
   operations,
 }: {
-  readonly operations: DailyReview;
+  readonly operations: WorkSuggestions;
 }) {
   const atoms = dailyReviewAtoms(operations);
   const settingsResult = useAtomValue(atoms.settings);
@@ -64,171 +57,99 @@ export function DailyReviewSettings({
   });
 
   return (
-    <>
-      <SettingsSection
-        title="Suggestions"
-        description={`Recount follows the Workspace you open in the calendar, now ${workspaceName}.`}
-      >
-        {AsyncResult.match(settingsResult, {
-          onInitial: () => (
-            <output aria-label="Loading the daily review settings">
-              <Spinner size="sm" />
-            </output>
-          ),
-          onFailure: () => (
-            <p role="alert" {...stylex.props(styles.error)}>
-              The daily review settings could not be read. Restart Recount and
-              try again.
-            </p>
-          ),
-          onSuccess: ({ value: settings }) => {
-            const { reminder } = settings;
-
-            const hours = String(
-              Math.floor(reminder.minutesAfterMidnight / 60)
-            );
-
-            const minutes = String(reminder.minutesAfterMidnight % 60);
-
-            return (
-              <SettingsGroup>
-                <SettingsGroupRow
-                  label="Suggest during the day"
-                  description={
-                    <>
-                      Finished stretches of recorded work become suggestions
-                      every 15 minutes, on this Mac only.
-                      {AsyncResult.isFailure(saveResult) && (
-                        <span role="alert" {...stylex.props(styles.error)}>
-                          {" "}
-                          Could not save. Try again.
-                        </span>
-                      )}
-                    </>
-                  }
-                >
-                  <Switch
-                    aria-label="Suggest during the day"
-                    checked={settings.backgroundGeneration}
-                    disabled={saveResult.waiting}
-                    onCheckedChange={(backgroundGeneration) => {
-                      save({ ...settings, backgroundGeneration });
-                    }}
-                  />
-                </SettingsGroupRow>
-                <SettingsGroupRow
-                  label="Remind me to review"
-                  description="On workdays, a notification when suggestions are waiting. Nothing waiting, no notification."
-                >
-                  <Switch
-                    aria-label="Remind me to review the day"
-                    checked={reminder.enabled}
-                    disabled={saveResult.waiting}
-                    onCheckedChange={(enabled) => {
-                      save({ ...settings, reminder: { ...reminder, enabled } });
-                    }}
-                  />
-                </SettingsGroupRow>
-                <SettingsGroupRow
-                  label="Reminder time"
-                  description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
-                >
-                  <Input
-                    type="time"
-                    aria-label="Reminder time"
-                    required={true}
-                    disabled={!reminder.enabled || saveResult.waiting}
-                    value={`${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}`}
-                    onChange={(event) => {
-                      const [hour, minute] = event.currentTarget.value
-                        .split(":")
-                        .map(Number);
-
-                      if (hour !== undefined && minute !== undefined) {
-                        save({
-                          ...settings,
-                          reminder: {
-                            enabled: true,
-                            minutesAfterMidnight: hour * 60 + minute,
-                          },
-                        });
-                      }
-                    }}
-                    xstyle={styles.time}
-                  />
-                </SettingsGroupRow>
-              </SettingsGroup>
-            );
-          },
-        })}
-      </SettingsSection>
-      <SessionsSection result={useAtomValue(atoms.sessions)} />
-    </>
-  );
-}
-
-function SessionsSection({
-  result,
-}: {
-  readonly result: AsyncResult.AsyncResult<
-    ReadonlyArray<ReviewSession>,
-    unknown
-  >;
-}) {
-  const calendarZone = useAtomValue(calendarSelectionAtom).focusedDay.zone;
-
-  return (
     <SettingsSection
-      title="Recent reviews"
-      description="How long your last ten reviews took, measured on this Mac only."
+      title="Suggestions"
+      description={`Recount follows the Workspace you open in the calendar, now ${workspaceName}.`}
     >
-      {AsyncResult.match(result, {
+      {AsyncResult.match(settingsResult, {
         onInitial: () => (
-          <output aria-label="Loading recent reviews">
+          <output aria-label="Loading the daily review settings">
             <Spinner size="sm" />
           </output>
         ),
         onFailure: () => (
           <p role="alert" {...stylex.props(styles.error)}>
-            Recent reviews could not be read.
+            The daily review settings could not be read. Restart Recount and try
+            again.
           </p>
         ),
-        onSuccess: ({ value: sessions }) =>
-          sessions.length === 0 ? (
-            <p {...stylex.props(styles.muted)}>
-              Nothing reviewed yet. Accept or dismiss a suggestion to start.
-            </p>
-          ) : (
-            <SettingsGroup>
-              {sessions.map((session) => {
-                const decisions = [
-                  session.accepted > 0 && `${session.accepted} accepted`,
-                  session.acceptedWithEdits > 0 &&
-                    `${session.acceptedWithEdits} edited`,
-                  session.dismissed > 0 && `${session.dismissed} dismissed`,
-                ].filter((part) => part !== false);
+        onSuccess: ({ value: settings }) => {
+          const { reminder } = settings;
 
-                return (
-                  <SettingsGroupRow
-                    key={`${session.day.workspaceId}:${session.startedAt}`}
-                    label={DateTime.format(
-                      DateTime.makeZonedUnsafe(session.day.start, {
-                        timeZone: calendarZone,
-                      }),
-                      { dateStyle: "medium" }
+          const hours = String(Math.floor(reminder.minutesAfterMidnight / 60));
+
+          const minutes = String(reminder.minutesAfterMidnight % 60);
+
+          return (
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Suggest during the day"
+                description={
+                  <>
+                    Finished stretches of recorded work become suggestions every
+                    15 minutes, on this Mac only.
+                    {AsyncResult.isFailure(saveResult) && (
+                      <span role="alert" {...stylex.props(styles.error)}>
+                        {" "}
+                        Could not save. Try again.
+                      </span>
                     )}
-                    description={decisions.join(", ")}
-                  >
-                    <span {...stylex.props(styles.muted)}>
-                      {formatDuration(
-                        Duration.millis(session.endedAt - session.startedAt)
-                      )}
-                    </span>
-                  </SettingsGroupRow>
-                );
-              })}
+                  </>
+                }
+              >
+                <Switch
+                  aria-label="Suggest during the day"
+                  checked={settings.backgroundGeneration}
+                  disabled={saveResult.waiting}
+                  onCheckedChange={(backgroundGeneration) => {
+                    save({ ...settings, backgroundGeneration });
+                  }}
+                />
+              </SettingsGroupRow>
+              <SettingsGroupRow
+                label="Remind me to review"
+                description="On workdays, a notification when suggestions are waiting. Nothing waiting, no notification."
+              >
+                <Switch
+                  aria-label="Remind me to review the day"
+                  checked={reminder.enabled}
+                  disabled={saveResult.waiting}
+                  onCheckedChange={(enabled) => {
+                    save({ ...settings, reminder: { ...reminder, enabled } });
+                  }}
+                />
+              </SettingsGroupRow>
+              <SettingsGroupRow
+                label="Reminder time"
+                description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
+              >
+                <Input
+                  type="time"
+                  aria-label="Reminder time"
+                  required={true}
+                  disabled={!reminder.enabled || saveResult.waiting}
+                  value={`${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}`}
+                  onChange={(event) => {
+                    const [hour, minute] = event.currentTarget.value
+                      .split(":")
+                      .map(Number);
+
+                    if (hour !== undefined && minute !== undefined) {
+                      save({
+                        ...settings,
+                        reminder: {
+                          enabled: true,
+                          minutesAfterMidnight: hour * 60 + minute,
+                        },
+                      });
+                    }
+                  }}
+                  xstyle={styles.time}
+                />
+              </SettingsGroupRow>
             </SettingsGroup>
-          ),
+          );
+        },
       })}
     </SettingsSection>
   );
@@ -237,10 +158,6 @@ function SessionsSection({
 const styles = stylex.create({
   time: {
     width: "auto",
-  },
-  muted: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
   },
   error: {
     color: $color.destructive,

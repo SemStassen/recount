@@ -31,7 +31,7 @@ describe("work suggestion cancellation", () => {
             WorkSuggestionHost.layer.pipe(
               Layer.provide(
                 Layer.succeed(WorkSuggestionGeneration, {
-                  generate: ({ runId, start, end }) =>
+                  generate: ({ end }) =>
                     Effect.suspend(() => {
                       runs += 1;
 
@@ -45,11 +45,8 @@ describe("work suggestion cancellation", () => {
                             )
                           )
                         : Effect.succeed({
-                            runId,
-                            start,
                             end,
                             suggestions: [],
-                            observationCount: 0,
                             failure: null,
                           });
                     }),
@@ -81,7 +78,7 @@ describe("work suggestion cancellation", () => {
           reason: "cancelled",
         });
         expect(
-          (yield* host.generate({ ...request, runId: "next" })).generation
+          (yield* host.generate({ ...request, runId: "next" })).through
         ).not.toBeNull();
         expect(runs).toBe(2);
       })

@@ -1,7 +1,6 @@
 import { createContext, use } from "react";
 import type { ReactNode } from "react";
 
-import type { DailyReview } from "./daily-review.ts";
 import type { RecordedActivity } from "./recorded-activity.ts";
 import type { WorkSuggestions } from "./work-suggestions.ts";
 
@@ -10,9 +9,6 @@ export interface AppHost {
   readonly workSuggestions:
     | { readonly kind: "unsupported" }
     | { readonly kind: "supported"; readonly operations: WorkSuggestions };
-  readonly dailyReview:
-    | { readonly kind: "unsupported" }
-    | { readonly kind: "supported"; readonly operations: DailyReview };
   readonly recordedActivity:
     | { readonly kind: "unsupported" }
     | {

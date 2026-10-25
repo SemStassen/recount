@@ -3,9 +3,9 @@ import type {
   WorkSuggestionReview,
   WorkSuggestionStatus,
 } from "@recount/app-ui/host";
-import { Match, Struct } from "effect";
+import { Match } from "effect";
 
-import { byStart, overlaps, slice } from "./suggestion-intervals.ts";
+import { byStart, overlaps } from "./suggestion-intervals.ts";
 import type { Interval } from "./suggestion-intervals.ts";
 import type { WorkSuggestionTimeline } from "./work-suggestion-timeline.ts";
 
@@ -48,7 +48,7 @@ function split(
 ) {
   const suggestion = findPending(timeline, id);
 
-  // Each part stays where the day can show it, and stored with the day's files.
+  // Each part stays where the day can show it.
   if (
     !suggestion ||
     at <= Math.max(suggestion.start, day.start) ||
@@ -61,12 +61,8 @@ function split(
     timeline,
     [suggestion],
     [
-      slice(suggestion, { start: suggestion.start, end: at }, suggestion.id),
-      slice(
-        suggestion,
-        { start: at, end: suggestion.end },
-        `${suggestion.id}@${at}`
-      ),
+      { ...suggestion, end: at },
+      { ...suggestion, id: `${suggestion.id}@${at}`, start: at },
     ]
   );
 }
@@ -104,32 +100,21 @@ function merge(timeline: WorkSuggestionTimeline, id: string, nextId: string) {
         end: span.end,
         projectId: earlier.projectId ?? later.projectId,
         activityId: earlier.activityId ?? later.activityId,
-        evidence: [...earlier.evidence, ...later.evidence].toSorted(
-          (a, b) => a.timestamp - b.timestamp
-        ),
-        uncertainBoundaries:
-          earlier.uncertainBoundaries || later.uncertainBoundaries,
       },
     ]
   );
 }
 
-/** Applies one review step taken at `at` on `day`; the log records only steps that changed something. */
+/** Applies one review step on `day`. */
 export function applyReview(
   timeline: WorkSuggestionTimeline,
   day: Interval,
-  review: WorkSuggestionReview,
-  at: number
+  review: WorkSuggestionReview
 ): WorkSuggestionTimeline {
   const suggestions = Match.value(review).pipe(
     Match.discriminatorsExhaustive("kind")({
-      opened: () => timeline.suggestions,
-      accepted: ({ suggestionId, timeEntryId, edited }) =>
-        decide(timeline, suggestionId, {
-          kind: "accepted",
-          timeEntryId,
-          edited,
-        }),
+      accepted: ({ suggestionId }) =>
+        decide(timeline, suggestionId, { kind: "accepted" }),
       dismissed: ({ suggestionId }) =>
         decide(timeline, suggestionId, { kind: "dismissed" }),
       split: ({ suggestionId, at: splitAt }) =>
@@ -139,14 +124,5 @@ export function applyReview(
     })
   );
 
-  return suggestions === null
-    ? timeline
-    : {
-        ...timeline,
-        suggestions,
-        reviewLog: [
-          ...timeline.reviewLog,
-          { at, day: Struct.pick(day, ["start", "end"]), review },
-        ],
-      };
+  return suggestions === null ? timeline : { ...timeline, suggestions };
 }

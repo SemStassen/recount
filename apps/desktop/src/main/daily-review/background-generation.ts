@@ -63,9 +63,7 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
       .prune(now.epochMilliseconds)
       .pipe(Effect.ignore);
 
-    const store = yield* DailyReviewStore;
-    const settings = yield* store.settings.get;
-    const { activeWorkspace } = yield* store.state.get;
+    const { settings, activeWorkspace } = yield* (yield* DailyReviewStore).get;
 
     const host = yield* WorkSuggestionHost;
     const { historyAvailability } = yield* (yield* Recorder).getCaptureStatus;
@@ -88,9 +86,9 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
       DateTime.subtract(DateTime.startOf(nowZoned, "day"), { hours: 12 })
     );
 
-    const { generation } = yield* host.getDay(yesterday);
+    const { through } = yield* host.getDay(yesterday);
 
-    if (generation !== null && generation.through < yesterday.end) {
+    if (through !== null && through < yesterday.end) {
       yield* continueDay(yesterday, activeWorkspace);
     }
 

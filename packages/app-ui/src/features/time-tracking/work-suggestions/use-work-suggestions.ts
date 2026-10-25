@@ -3,7 +3,7 @@ import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
 import { getRouteApi } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
-import { use, useEffect, useRef } from "react";
+import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -12,10 +12,8 @@ import { useAppHost } from "#host/app-host.tsx";
 import { workSuggestionDayKey } from "#host/work-suggestions.ts";
 import type {
   WorkSuggestionCatalog,
-  WorkSuggestionDay,
   WorkSuggestionDayKey,
   WorkSuggestionError,
-  WorkSuggestionRequest,
 } from "#host/work-suggestions.ts";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
@@ -59,21 +57,13 @@ export function useWorkSuggestionDay() {
   };
 }
 
-/**
- * Generate and cancel for `key`; another day's run shows only as busy. Showing a day whose
- * suggestions are not final yet adds what finished since its last run, once per day shown, or
- * once more after a background run that held the host changes the day.
- */
-export function useWorkSuggestionGeneration(
-  key: WorkSuggestionDayKey,
-  day: WorkSuggestionDay | null
-) {
+/** Generate and cancel for `key`; another day's run shows only as busy. */
+export function useWorkSuggestionGeneration(key: WorkSuggestionDayKey) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
   const generation = useAtomValue(workSuggestionGenerationAtom);
   const projects = useWorkspaceAtomValue(listProjectsQuery);
   const activities = useWorkspaceAtomValue(listActivitiesQuery);
-  const continuedDay = useRef<string | null>(null);
 
   const catalog = catalogOf(projects, activities);
 
@@ -87,36 +77,6 @@ export function useWorkSuggestionGeneration(
     generation.kind === "generating" || generation.kind === "cancelling";
 
   const canGenerate = !isBusy && catalog !== null;
-
-  const generate = async (scope: WorkSuggestionRequest["scope"]) =>
-    catalog !== null &&
-    (await generateWorkSuggestions(registry, host, {
-      scope,
-      ...key,
-      ...catalog,
-    }));
-
-  const dayId = `${key.workspaceId}:${key.start}`;
-
-  useEffect(() => {
-    if (
-      !canGenerate ||
-      day === null ||
-      continuedDay.current === dayId ||
-      !isUnfinished(day, Date.now())
-    ) {
-      return;
-    }
-
-    continuedDay.current = dayId;
-
-    // When a background run held the host, try again once it changes the day.
-    void (async () => {
-      if (!(await generate("remaining")) && continuedDay.current === dayId) {
-        continuedDay.current = null;
-      }
-    })();
-  });
 
   let error: string | null = null;
 
@@ -139,19 +99,18 @@ export function useWorkSuggestionGeneration(
     error,
     /** Generates the whole day again, keeping decisions. */
     regenerate: async () => {
-      await generate("day");
+      if (catalog !== null) {
+        await generateWorkSuggestions(registry, host, {
+          scope: "day",
+          ...key,
+          ...catalog,
+        });
+      }
     },
     cancel: () => {
       void cancelWorkSuggestions(registry, host);
     },
   };
-}
-
-/** Today before its first run, or any day a run left work in progress on. */
-function isUnfinished(day: WorkSuggestionDay, now: number) {
-  return day.generation === null
-    ? now >= day.start && now < day.end
-    : day.generation.through < day.end;
 }
 
 /** What the classifier may choose from: every Project, and Activities still in use. */

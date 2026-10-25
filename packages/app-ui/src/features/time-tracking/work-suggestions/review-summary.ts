@@ -74,6 +74,6 @@ export function summarizeReviewDay(
     confirmedMillis: total(confirmed),
     pendingCount: pending.length,
     unconfirmedMillis: total(pendingTime) - total(overlap),
-    isReviewed: day.generation !== null && pending.length === 0,
+    isReviewed: day.through !== null && pending.length === 0,
   };
 }

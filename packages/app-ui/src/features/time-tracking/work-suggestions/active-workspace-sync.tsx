@@ -20,7 +20,7 @@ export function ActiveWorkspaceSync({
 }: {
   readonly workspace: Workspace;
 }) {
-  const { dailyReview } = useAppHost();
+  const { workSuggestions } = useAppHost();
   const projects = useWorkspaceAtomValue(listProjectsQuery);
   const activities = useWorkspaceAtomValue(listActivitiesQuery);
   const calendarZone = useAtomValue(calendarSelectionAtom).focusedDay.zone;
@@ -28,16 +28,16 @@ export function ActiveWorkspaceSync({
   useEffect(() => {
     const catalog = catalogOf(projects, activities);
 
-    if (dailyReview.kind === "supported" && catalog !== null) {
+    if (workSuggestions.kind === "supported" && catalog !== null) {
       void Effect.runPromiseExit(
-        dailyReview.operations.setActiveWorkspace({
+        workSuggestions.operations.setActiveWorkspace({
           workspaceId: workspace.id,
           catalog,
           calendarZone,
         })
       );
     }
-  }, [dailyReview, workspace.id, projects, activities, calendarZone]);
+  }, [workSuggestions, workspace.id, projects, activities, calendarZone]);
 
   return null;
 }

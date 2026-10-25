@@ -55,7 +55,7 @@ const failureReason = (
 ): FailureReason =>
   Option.getOrUndefined(Cause.findErrorOption(cause))?.reason ?? "failed";
 
-/** Starts a run; false when another run held the host, so nothing was generated. */
+/** Starts a run unless one is already going in this window. */
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
   host: WorkSuggestions,
@@ -64,7 +64,7 @@ export async function generateWorkSuggestions(
   const generation = registry.get(workSuggestionGenerationAtom);
 
   if (generation.kind === "generating" || generation.kind === "cancelling") {
-    return false;
+    return;
   }
 
   const runId = crypto.randomUUID();
@@ -122,9 +122,6 @@ export async function generateWorkSuggestions(
 
   const reason = Exit.isSuccess(exit) ? null : failureReason(exit.cause);
 
-  // A background run holds the host; the caller adds the remaining time once it is done.
-  const isBusyElsewhere = reason === "busy" && request.scope === "remaining";
-
   registry.update(workSuggestionGenerationAtom, (pending): Generation => {
     if (
       (pending.kind !== "generating" && pending.kind !== "cancelling") ||
@@ -138,12 +135,10 @@ export async function generateWorkSuggestions(
       return { kind: "idle" };
     }
 
-    return reason === "cancelled" || isBusyElsewhere
+    return reason === "cancelled"
       ? { kind: "idle" }
       : { kind: "failed", key, reason };
   });
-
-  return !isBusyElsewhere;
 }
 
 export async function cancelWorkSuggestions(

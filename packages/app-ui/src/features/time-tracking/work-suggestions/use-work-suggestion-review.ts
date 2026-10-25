@@ -1,5 +1,4 @@
 import { RegistryContext } from "@effect/atom-react";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Option, Struct } from "effect";
 import { use } from "react";
@@ -102,17 +101,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         stoppedAt: DateTime.makeUnsafe(suggestion.end),
         ...named(suggestion),
       },
-      (entry: CompletedTimeEntry) => {
-        void record(day, {
-          kind: "accepted",
-          suggestionId: suggestion.id,
-          timeEntryId: entry.id,
-          edited:
-            entry.startedAt.epochMilliseconds !== suggestion.start ||
-            entry.stoppedAt.epochMilliseconds !== suggestion.end ||
-            entry.projectId !== suggestion.projectId ||
-            entry.activityId !== suggestion.activityId,
-        });
+      () => {
+        void record(day, { kind: "accepted", suggestionId: suggestion.id });
       }
     );
   }
@@ -128,12 +118,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     });
 
     if (Option.isSome(created)) {
-      await record(day, {
-        kind: "accepted",
-        suggestionId: suggestion.id,
-        timeEntryId: created.value.id,
-        edited: false,
-      });
+      await record(day, { kind: "accepted", suggestionId: suggestion.id });
     }
   }
 
@@ -230,13 +215,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
           nextSuggestionId: next.id,
         });
       }
-    },
-    opened: async (day: WorkSuggestionDay) => {
-      await Effect.runPromiseExit(
-        host.review(Struct.pick(day, ["workspaceId", "start", "end"]), {
-          kind: "opened",
-        })
-      );
     },
   };
 }

@@ -32,7 +32,6 @@ export function WorkSuggestionsControls({
   const { key, dayResult } = useWorkSuggestionDay();
   const day = AsyncResult.getOrElse(dayResult, () => null);
   const known = day === null ? [] : review.knownSuggestions(day);
-  const unclassifiedBlocks = day?.generation?.unclassifiedBlocks ?? 0;
 
   return (
     <div {...stylex.props(styles.root)}>
@@ -54,13 +53,6 @@ export function WorkSuggestionsControls({
         )}
       </div>
       <GenerationControls dayKey={key} day={day} />
-      {unclassifiedBlocks > 0 && (
-        <span {...stylex.props(styles.note)}>
-          {unclassifiedBlocks === 1
-            ? "1 block could not be classified and names no project."
-            : `${unclassifiedBlocks} blocks could not be classified and name no project.`}
-        </span>
-      )}
     </div>
   );
 }
@@ -121,9 +113,9 @@ function GenerationControls({
     error,
     regenerate,
     cancel,
-  } = useWorkSuggestionGeneration(dayKey, day);
+  } = useWorkSuggestionGeneration(dayKey);
 
-  let label = day?.generation == null ? "Generate" : "Regenerate day";
+  let label = day?.through == null ? "Generate" : "Regenerate day";
 
   if (isBusyElsewhere) {
     label = "Generating another day…";
@@ -199,10 +191,6 @@ const styles = stylex.create({
   },
   error: {
     color: $color.destructive,
-    fontSize: $fontSize.xs,
-  },
-  note: {
-    color: $color.mutedForeground,
     fontSize: $fontSize.xs,
   },
 });

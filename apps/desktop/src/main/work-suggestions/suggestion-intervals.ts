@@ -1,4 +1,3 @@
-import type { WorkSuggestion } from "@recount/app-ui/host";
 import { Schema } from "effect";
 
 export const Interval = Schema.Struct({
@@ -47,30 +46,8 @@ export function withCovered(
   return merged;
 }
 
-/**
- * The part of `suggestion` within `piece`, keeping the evidence observed there. The first and
- * last pieces also keep evidence at the suggestion's own edges.
- */
-export function slice<S extends WorkSuggestion>(
-  suggestion: S,
-  piece: Interval,
-  id: string
-): S {
-  return {
-    ...suggestion,
-    id,
-    start: piece.start,
-    end: piece.end,
-    evidence: suggestion.evidence.filter(
-      ({ timestamp }) =>
-        (timestamp >= piece.start || piece.start === suggestion.start) &&
-        (timestamp < piece.end || piece.end === suggestion.end)
-    ),
-  };
-}
-
 /** The parts of `suggestion` that no `settled` interval covers. */
-export function outside<S extends WorkSuggestion>(
+export function outside<S extends Interval & { readonly id: string }>(
   suggestion: S,
   settled: ReadonlyArray<Interval>
 ): Array<S> {
@@ -89,7 +66,9 @@ export function outside<S extends WorkSuggestion>(
 
   return pieces.length === 1 && pieces[0] === suggestion
     ? [suggestion]
-    : pieces.map((piece) =>
-        slice(suggestion, piece, `${suggestion.id}@${piece.start}`)
-      );
+    : pieces.map((piece) => ({
+        ...suggestion,
+        ...piece,
+        id: `${suggestion.id}@${piece.start}`,
+      }));
 }

@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import type { Schema } from "effect";
 
 import { desktopIpc } from "../ipc/contracts.ts";
-import { DailyReviewHost } from "./daily-review/daily-review-host.ts";
+import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
 import type {
   RecorderError,
   RecorderPreferenceStoreError,
@@ -22,7 +22,7 @@ export interface DesktopIpcHandler {
   ) => Effect.Effect<Schema.Json, unknown>;
 }
 
-const { dailyReview, recordedActivity, workSuggestions } = desktopIpc;
+const { recordedActivity, workSuggestions } = desktopIpc;
 
 const historyError = (error: RecorderError) => {
   switch (error.reason) {
@@ -90,6 +90,7 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
 
 export const workSuggestionIpcHandlers = Effect.gen(function* () {
   const host = yield* WorkSuggestionHost;
+  const dailyReview = yield* DailyReviewStore;
 
   return {
     [workSuggestions.generate.channel]: {
@@ -119,36 +120,33 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
         host.review(key, review)
       ),
     },
-  } satisfies Record<string, DesktopIpcHandler>;
-});
-
-export const dailyReviewIpcHandlers = Effect.gen(function* () {
-  const host = yield* DailyReviewHost;
-
-  return {
-    [dailyReview.getSettings.channel]: {
+    [workSuggestions.getSettings.channel]: {
       lifetime: "document",
-      handle: dailyReview.getSettings.handle(() => host.getSettings),
-    },
-    [dailyReview.setSettings.channel]: {
-      lifetime: "process",
-      handle: dailyReview.setSettings.handle((settings) =>
-        host.setSettings(settings)
+      handle: workSuggestions.getSettings.handle(() =>
+        dailyReview.get.pipe(Effect.map(({ settings }) => settings))
       ),
     },
-    [dailyReview.setActiveWorkspace.channel]: {
+    [workSuggestions.setSettings.channel]: {
       lifetime: "process",
-      handle: dailyReview.setActiveWorkspace.handle((workspace) =>
-        host.setActiveWorkspace(workspace)
+      handle: workSuggestions.setSettings.handle((settings) =>
+        dailyReview
+          .update((current) => ({ ...current, settings }))
+          .pipe(Effect.asVoid)
       ),
     },
-    [dailyReview.listSessions.channel]: {
-      lifetime: "document",
-      handle: dailyReview.listSessions.handle(() => host.listSessions),
+    [workSuggestions.setActiveWorkspace.channel]: {
+      lifetime: "process",
+      handle: workSuggestions.setActiveWorkspace.handle((activeWorkspace) =>
+        dailyReview
+          .update((current) => ({ ...current, activeWorkspace }))
+          .pipe(Effect.asVoid)
+      ),
     },
-    [dailyReview.takeRequestedDay.channel]: {
+    [workSuggestions.takeRequestedDay.channel]: {
       lifetime: "document",
-      handle: dailyReview.takeRequestedDay.handle(() => host.takeRequestedDay),
+      handle: workSuggestions.takeRequestedDay.handle(
+        () => dailyReview.takeRequestedDay
+      ),
     },
   } satisfies Record<string, DesktopIpcHandler>;
 });
