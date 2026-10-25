@@ -52,15 +52,15 @@ export const desktopWorkSuggestions: WorkSuggestions = {
       async (bridge) => await bridge.cancel({ runId }),
       desktopIpc.workSuggestions.cancel
     ),
-  getDay: (key) =>
+  listForDay: (key) =>
     invoke(
-      async (bridge) => await bridge.getDay(key),
-      desktopIpc.workSuggestions.getDay
+      async (bridge) => await bridge.listForDay(key),
+      desktopIpc.workSuggestions.listForDay
     ),
-  review: (key, review) =>
+  recordDecision: (key, decision) =>
     invoke(
-      async (bridge) => await bridge.review({ key, review }),
-      desktopIpc.workSuggestions.review
+      async (bridge) => await bridge.recordDecision({ key, decision }),
+      desktopIpc.workSuggestions.recordDecision
     ),
   onDayChanged: (listener) => {
     const bridge = globalThis.window?.recount;
@@ -88,17 +88,17 @@ export const desktopWorkSuggestions: WorkSuggestions = {
         ),
       desktopIpc.workSuggestions.setActiveWorkspace
     ),
-  takeRequestedDay: invoke(
-    async (bridge) => await bridge.takeRequestedDay(),
-    desktopIpc.workSuggestions.takeRequestedDay
+  takeDayToOpen: invoke(
+    async (bridge) => await bridge.takeDayToOpen(),
+    desktopIpc.workSuggestions.takeDayToOpen
   ),
-  onDayRequested: (listener) => {
+  onDayToOpen: (listener) => {
     const bridge = globalThis.window?.recount;
 
     if (!bridge) {
       throw new Error("The preload bridge is missing.");
     }
 
-    return bridge.signals.subscribe(desktopSignals.dayRequested, listener);
+    return bridge.signals.subscribe(desktopSignals.dayToOpen, listener);
   },
 };

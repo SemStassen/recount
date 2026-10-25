@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import type { WorkSuggestionReview } from "@recount/app-ui/host";
+import type { WorkSuggestionDecision } from "@recount/app-ui/host";
 import { ProjectId, WorkspaceId } from "@recount/kernel";
 
 import type { GeneratedSuggestion } from "../../src/main/work-suggestions/ports.ts";
 import {
-  applyReview,
+  applyDecision,
   dayView,
   emptyWorkSuggestionTimeline,
   generationStart,
@@ -75,8 +75,10 @@ const regenerate = (
     day
   );
 
-const review = (timeline: WorkSuggestionTimeline, step: WorkSuggestionReview) =>
-  applyReview(timeline, step);
+const review = (
+  timeline: WorkSuggestionTimeline,
+  step: WorkSuggestionDecision
+) => applyDecision(timeline, step);
 
 const through = (timeline: WorkSuggestionTimeline) =>
   dayView(timeline, day).through;

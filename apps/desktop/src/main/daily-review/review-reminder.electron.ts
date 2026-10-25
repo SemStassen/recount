@@ -52,7 +52,7 @@ export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     lastRemindedDayStart: key.start,
   }));
 
-  const pending = (yield* suggestions.getDay(key)).suggestions.filter(
+  const pending = (yield* suggestions.listForDay(key)).suggestions.filter(
     (suggestion) => suggestion.status.kind === "pending"
   );
 
@@ -68,11 +68,11 @@ export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     return;
   }
 
-  const openReview = store.requestDay(key).pipe(
+  const openReview = store.requestDayToOpen(key).pipe(
     Effect.andThen(window.openOrFocus),
     Effect.andThen(
       Effect.sync(() => {
-        window.signal(desktopSignals.dayRequested);
+        window.signal(desktopSignals.dayToOpen);
       })
     ),
     Effect.catchCause((cause) =>

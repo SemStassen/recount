@@ -21,7 +21,7 @@ export {
   WorkSuggestionDay,
   WorkSuggestionDayKey,
   WorkSuggestionRequest,
-  WorkSuggestionReview,
+  WorkSuggestionDecision,
   WorkSuggestionStatus,
   WorkSuggestionError,
   WorkSuggestionProgress,

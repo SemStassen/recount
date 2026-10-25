@@ -109,15 +109,15 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
       lifetime: "document",
       handle: workSuggestions.cancel.handle(({ runId }) => host.cancel(runId)),
     },
-    [workSuggestions.getDay.channel]: {
+    [workSuggestions.listForDay.channel]: {
       lifetime: "document",
-      handle: workSuggestions.getDay.handle((key) => host.getDay(key)),
+      handle: workSuggestions.listForDay.handle((key) => host.listForDay(key)),
     },
     // A decision the interface acted on must be stored even if the window closes.
-    [workSuggestions.review.channel]: {
+    [workSuggestions.recordDecision.channel]: {
       lifetime: "process",
-      handle: workSuggestions.review.handle(({ key, review }) =>
-        host.review(key, review)
+      handle: workSuggestions.recordDecision.handle(({ key, decision }) =>
+        host.recordDecision(key, decision)
       ),
     },
     [workSuggestions.getSettings.channel]: {
@@ -142,10 +142,10 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
           .pipe(Effect.asVoid)
       ),
     },
-    [workSuggestions.takeRequestedDay.channel]: {
+    [workSuggestions.takeDayToOpen.channel]: {
       lifetime: "document",
-      handle: workSuggestions.takeRequestedDay.handle(
-        () => dailyReview.takeRequestedDay
+      handle: workSuggestions.takeDayToOpen.handle(
+        () => dailyReview.takeDayToOpen
       ),
     },
   } satisfies Record<string, DesktopIpcHandler>;

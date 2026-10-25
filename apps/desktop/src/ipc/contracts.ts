@@ -10,7 +10,7 @@ import {
   WorkSuggestionDayKey,
   WorkSuggestionRequest,
   WorkSuggestionProgress,
-  WorkSuggestionReview,
+  WorkSuggestionDecision,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
 import { Schema } from "effect";
@@ -64,15 +64,15 @@ export const desktopIpc = {
       success: Schema.Void,
       error: WorkSuggestionError,
     }),
-    getDay: defineIpcContract("workSuggestions:getDay", {
+    listForDay: defineIpcContract("workSuggestions:listForDay", {
       payload: WorkSuggestionDayKey,
       success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
-    review: defineIpcContract("workSuggestions:review", {
+    recordDecision: defineIpcContract("workSuggestions:recordDecision", {
       payload: Schema.Struct({
         key: WorkSuggestionDayKey,
-        review: WorkSuggestionReview,
+        decision: WorkSuggestionDecision,
       }),
       success: WorkSuggestionDay,
       error: WorkSuggestionError,
@@ -95,7 +95,7 @@ export const desktopIpc = {
         error: WorkSuggestionError,
       }
     ),
-    takeRequestedDay: defineIpcContract("workSuggestions:takeRequestedDay", {
+    takeDayToOpen: defineIpcContract("workSuggestions:takeDayToOpen", {
       payload: Schema.Void,
       success: Schema.NullOr(WorkSuggestionDayKey),
       error: WorkSuggestionError,
@@ -105,7 +105,7 @@ export const desktopIpc = {
 
 /** Main-to-renderer nudges without payloads; the renderer reads the details through requests. */
 export const desktopSignals = {
-  dayRequested: "workSuggestions:dayRequested",
+  dayToOpen: "workSuggestions:dayToOpen",
   dayChanged: "workSuggestions:dayChanged",
 } as const;
 

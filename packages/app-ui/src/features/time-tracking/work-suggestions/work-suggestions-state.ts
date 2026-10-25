@@ -40,7 +40,7 @@ export const workSuggestionGenerationAtom = Atom.make<Generation>({
 const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
   // Plain-object keys compare structurally, so equal bounds share one atom.
   Atom.family((key: WorkSuggestionDayKey) =>
-    Atom.make(host.getDay(key).pipe(Effect.tapDefect(Effect.logError)))
+    Atom.make(host.listForDay(key).pipe(Effect.tapDefect(Effect.logError)))
   )
 );
 

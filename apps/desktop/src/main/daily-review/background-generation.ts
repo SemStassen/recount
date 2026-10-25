@@ -86,7 +86,7 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
       DateTime.subtract(DateTime.startOf(nowZoned, "day"), { hours: 12 })
     );
 
-    const { through } = yield* host.getDay(yesterday);
+    const { through } = yield* host.listForDay(yesterday);
 
     if (through !== null && through < yesterday.end) {
       yield* continueDay(yesterday, activeWorkspace);

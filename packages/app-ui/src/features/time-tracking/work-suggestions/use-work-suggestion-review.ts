@@ -10,7 +10,7 @@ import { useAppHost } from "#host/app-host.tsx";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,
-  WorkSuggestionReview,
+  WorkSuggestionDecision,
 } from "#host/work-suggestions.ts";
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
@@ -58,19 +58,25 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         : null,
   });
 
-  async function record(day: WorkSuggestionDay, review: WorkSuggestionReview) {
+  async function record(
+    day: WorkSuggestionDay,
+    decision: WorkSuggestionDecision
+  ) {
     const key = Struct.pick(day, ["workspaceId", "start", "end"]);
-    const exit = await Effect.runPromiseExit(host.review(key, review));
+
+    const exit = await Effect.runPromiseExit(
+      host.recordDecision(key, decision)
+    );
 
     registry.refresh(workSuggestionDayAtom(host, key));
 
     // The suggestion may have been replaced meanwhile, such as by regenerating the day.
     const isRecorded =
       Exit.isSuccess(exit) &&
-      (review.kind !== "accepted" ||
+      (decision.kind !== "accepted" ||
         exit.value.suggestions.some(
           ({ id, status }) =>
-            id === review.suggestionId && status.kind === "accepted"
+            id === decision.suggestionId && status.kind === "accepted"
         ));
 
     if (!isRecorded) {
@@ -78,7 +84,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         type: "error",
         title: "Couldn't save your review",
         description:
-          review.kind === "accepted"
+          decision.kind === "accepted"
             ? "The time entry was saved, but its suggestion is still open. Dismiss it so the time isn't counted twice."
             : "The suggestion is unchanged. Try again.",
       });
