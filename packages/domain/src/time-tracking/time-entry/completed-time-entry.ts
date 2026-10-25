@@ -1,4 +1,3 @@
-import type { TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { InvalidTimeEntryIntervalError } from "../time-tracking-errors.ts";
@@ -50,49 +49,4 @@ export function updateCompletedTimeEntry(
   patch: CompletedTimeEntryPatch
 ): Effect.Effect<CompletedTimeEntry, InvalidTimeEntryIntervalError> {
   return makeCompletedTimeEntry({ ...timeEntry, ...patch });
-}
-
-/** Splits at `at`, strictly inside the interval; the second part takes `secondId` and the same fields. */
-export function splitCompletedTimeEntry(
-  timeEntry: CompletedTimeEntry,
-  at: DateTime.Utc,
-  secondId: TimeEntryId
-): Effect.Effect<
-  readonly [CompletedTimeEntry, CompletedTimeEntry],
-  InvalidTimeEntryIntervalError
-> {
-  if (
-    !DateTime.isGreaterThan(at, timeEntry.startedAt) ||
-    !DateTime.isLessThan(at, timeEntry.stoppedAt)
-  ) {
-    return Effect.fail(new InvalidTimeEntryIntervalError());
-  }
-
-  return Effect.succeed([
-    CompletedTimeEntry.make({ ...timeEntry, stoppedAt: at }),
-    CompletedTimeEntry.make({ ...timeEntry, id: secondId, startedAt: at }),
-  ]);
-}
-
-/**
- * Covers both intervals, including any gap between them. The earlier entry survives and keeps
- * its Project and Activity, taking the later entry's where it has none.
- */
-export function mergeCompletedTimeEntries(
-  first: CompletedTimeEntry,
-  second: CompletedTimeEntry
-): CompletedTimeEntry {
-  const [earlier, later] = DateTime.isLessThanOrEqualTo(
-    first.startedAt,
-    second.startedAt
-  )
-    ? [first, second]
-    : [second, first];
-
-  return CompletedTimeEntry.make({
-    ...earlier,
-    projectId: earlier.projectId ?? later.projectId,
-    activityId: earlier.activityId ?? later.activityId,
-    stoppedAt: DateTime.max(earlier.stoppedAt, later.stoppedAt),
-  });
 }

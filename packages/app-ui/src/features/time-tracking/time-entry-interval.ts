@@ -16,7 +16,7 @@ export interface TimeEntryPreview extends TimeEntryInterval {
 const QUARTER_HOUR_MILLIS = 15 * 60_000;
 
 /**
- * Where a keyboard split cuts an interval: its middle, on a quarter hour when one falls inside
+ * Where a split cuts an interval: its middle, on a quarter hour when one falls inside
  * (every zone offset is a whole number of quarter hours), else on a minute. Null when the
  * interval is too short to split.
  */

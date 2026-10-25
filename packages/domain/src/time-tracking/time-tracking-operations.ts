@@ -11,7 +11,6 @@ import { ActivityLookupRepository } from "#activity";
 import type { ProjectNotFoundError } from "#project";
 import { ProjectLookupRepository } from "#project";
 
-import type { SplitTimeEntryCommand } from "./commands.ts";
 import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
 import type {
@@ -20,8 +19,6 @@ import type {
 } from "./time-entry/completed-time-entry.ts";
 import {
   makeCompletedTimeEntry,
-  mergeCompletedTimeEntries,
-  splitCompletedTimeEntry,
   updateCompletedTimeEntry,
 } from "./time-entry/completed-time-entry.ts";
 import {
@@ -100,26 +97,6 @@ interface TimeTrackingOperationsShape {
   readonly deleteTimeEntry: (
     timeEntryId: TimeEntryId
   ) => Effect.Effect<void, TimeEntryNotFoundError | AuthorizationError>;
-  /** One write: the entry ends at `at` and a new entry with its fields covers the rest. */
-  readonly splitCompletedTimeEntry: (
-    input: Pick<SplitTimeEntryCommand, "id" | "at" | "secondId">
-  ) => Effect.Effect<
-    readonly [CompletedTimeEntry, CompletedTimeEntry],
-    | TimeEntryNotFoundError
-    | CompletedTimeEntryExpectedError
-    | InvalidTimeEntryIntervalError
-    | AuthorizationError
-  >;
-  /** One write: the earlier entry grows to cover both and the later one is deleted. */
-  readonly mergeCompletedTimeEntries: (
-    timeEntryId: TimeEntryId,
-    otherTimeEntryId: TimeEntryId
-  ) => Effect.Effect<
-    CompletedTimeEntry,
-    | TimeEntryNotFoundError
-    | CompletedTimeEntryExpectedError
-    | AuthorizationError
-  >;
 }
 
 export class TimeTrackingOperations extends Context.Service<
@@ -374,80 +351,6 @@ export class TimeTrackingOperations extends Context.Service<
             );
           }
         ),
-        splitCompletedTimeEntry: Effect.fn(
-          "TimeTrackingOperations.splitCompletedTimeEntry"
-        )(function* ({ id, at, secondId }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const completedTimeEntry = yield* requireCompletedTimeEntry(id);
-
-              if (
-                !TimeTrackingPolicy.canUpdateTimeEntry(
-                  workspaceActor,
-                  completedTimeEntry
-                )
-              ) {
-                return yield* new AuthorizationError();
-              }
-
-              const [first, second] = yield* splitCompletedTimeEntry(
-                completedTimeEntry,
-                at,
-                secondId
-              );
-
-              return [
-                yield* timeEntryRepository
-                  .update(timeEntryToRow(first))
-                  .pipe(
-                    Effect.map(timeEntryFromRow),
-                    Effect.flatMap(expectCompletedTimeEntry)
-                  ),
-                yield* timeEntryRepository
-                  .insert(timeEntryToRow(second))
-                  .pipe(
-                    Effect.map(timeEntryFromRow),
-                    Effect.flatMap(expectCompletedTimeEntry)
-                  ),
-              ] as const;
-            })
-          );
-        }),
-        mergeCompletedTimeEntries: Effect.fn(
-          "TimeTrackingOperations.mergeCompletedTimeEntries"
-        )(function* (timeEntryId, otherTimeEntryId) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              // Lock in a fixed order so two opposite merges cannot deadlock.
-              const [lowerId, higherId] =
-                timeEntryId < otherTimeEntryId
-                  ? [timeEntryId, otherTimeEntryId]
-                  : [otherTimeEntryId, timeEntryId];
-
-              const lower = yield* requireCompletedTimeEntry(lowerId);
-              const higher = yield* requireCompletedTimeEntry(higherId);
-
-              if (
-                !TimeTrackingPolicy.canUpdateTimeEntry(workspaceActor, lower) ||
-                !TimeTrackingPolicy.canUpdateTimeEntry(workspaceActor, higher)
-              ) {
-                return yield* new AuthorizationError();
-              }
-
-              const merged = mergeCompletedTimeEntries(lower, higher);
-              const removed = merged.id === lower.id ? higher : lower;
-
-              yield* timeEntryRepository.delete(timeEntryToRow(removed));
-
-              return yield* timeEntryRepository
-                .update(timeEntryToRow(merged))
-                .pipe(
-                  Effect.map(timeEntryFromRow),
-                  Effect.flatMap(expectCompletedTimeEntry)
-                );
-            })
-          );
-        }),
       });
     })
   );

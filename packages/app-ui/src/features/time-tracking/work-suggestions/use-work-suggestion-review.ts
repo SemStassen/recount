@@ -1,4 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Option, Struct } from "effect";
 import { use } from "react";
@@ -21,13 +22,20 @@ import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 const isPending = (suggestion: ReviewedWorkSuggestion) =>
   suggestion.status.kind === "pending";
 
+/** Suggestion edges are fuzzy, so work this close to an entry naming the same thing continues it. */
+const CONTINUES_ENTRY_MILLIS = 5 * 60_000;
+
 /**
  * Review steps on a stored day. Accepting writes the Time Entry first and records the decision
- * only after the server confirmed it, so a failed write leaves the suggestion pending. A Project
- * deleted or an Activity archived since generation counts as unknown, so accepting asks for
- * another one instead of failing on the server.
+ * only after the server confirmed it, so a failed write leaves the suggestion pending. Accepting
+ * work that touches a Time Entry naming the same Project and Activity extends that entry. A
+ * Project deleted or an Activity archived since generation counts as unknown, so accepting asks
+ * for another one instead of failing on the server.
  */
-export function useWorkSuggestionReview(editor: TimeEntryEditor) {
+export function useWorkSuggestionReview(
+  editor: TimeEntryEditor,
+  timeEntries: ReadonlyArray<CompletedTimeEntry>
+) {
   const { workSuggestions } = useAppHost();
 
   if (workSuggestions.kind === "unsupported") {
@@ -107,19 +115,46 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     );
   }
 
+  /** Resolves to the entry now holding the suggestion, or None when the write failed. */
   async function acceptAsIs(
     day: WorkSuggestionDay,
-    suggestion: ReviewedWorkSuggestion
+    suggestion: ReviewedWorkSuggestion,
+    entries: ReadonlyArray<CompletedTimeEntry>
   ) {
-    const created = await writes.create({
-      startedAt: DateTime.makeUnsafe(suggestion.start),
-      stoppedAt: DateTime.makeUnsafe(suggestion.end),
-      ...named(suggestion),
-    });
+    const { projectId, activityId } = named(suggestion);
 
-    if (Option.isSome(created)) {
+    const continued = entries.find(
+      (entry) =>
+        entry.projectId === projectId &&
+        entry.activityId === activityId &&
+        entry.startedAt.epochMilliseconds <=
+          suggestion.end + CONTINUES_ENTRY_MILLIS &&
+        entry.stoppedAt.epochMilliseconds >=
+          suggestion.start - CONTINUES_ENTRY_MILLIS
+    );
+
+    const written =
+      continued === undefined
+        ? await writes.create({
+            startedAt: DateTime.makeUnsafe(suggestion.start),
+            stoppedAt: DateTime.makeUnsafe(suggestion.end),
+            projectId,
+            activityId,
+          })
+        : await writes.update(continued.id, {
+            startedAt: DateTime.makeUnsafe(
+              Math.min(continued.startedAt.epochMilliseconds, suggestion.start)
+            ),
+            stoppedAt: DateTime.makeUnsafe(
+              Math.max(continued.stoppedAt.epochMilliseconds, suggestion.end)
+            ),
+          });
+
+    if (Option.isSome(written)) {
       await record(day, { kind: "accepted", suggestionId: suggestion.id });
     }
+
+    return written;
   }
 
   return {
@@ -145,7 +180,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         return;
       }
 
-      await acceptAsIs(day, suggestion);
+      await acceptAsIs(day, suggestion, timeEntries);
     },
     /** Pending suggestions naming both a Project and an Activity; the rest need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
@@ -156,14 +191,24 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
           isPending(suggestion) && projectId !== null && activityId !== null
         );
       }),
-    /** One at a time, so each accepted suggestion is recorded against its own Time Entry. */
+    /** One at a time, so each suggestion can continue the entry the one before it wrote. */
     acceptAll: async (
       day: WorkSuggestionDay,
       suggestions: ReadonlyArray<ReviewedWorkSuggestion>
     ) => {
+      let entries = timeEntries;
+
       for (const suggestion of suggestions) {
         // oxlint-disable-next-line no-await-in-loop -- Accepting in order keeps one write in flight.
-        await acceptAsIs(day, suggestion);
+        const written = await acceptAsIs(day, suggestion, entries);
+
+        // The next suggestion may continue the entry this one wrote.
+        if (Option.isSome(written)) {
+          entries = [
+            ...entries.filter(({ id }) => id !== written.value.id),
+            written.value,
+          ];
+        }
       }
     },
     dismiss: async (

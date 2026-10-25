@@ -28,7 +28,7 @@ export function WorkSuggestionsControls({
   readonly editor: TimeEntryEditor;
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }) {
-  const review = useWorkSuggestionReview(editor);
+  const review = useWorkSuggestionReview(editor, timeEntries);
   const { key, dayResult } = useWorkSuggestionDay();
   const day = AsyncResult.getOrElse(dayResult, () => null);
   const known = day === null ? [] : review.knownSuggestions(day);

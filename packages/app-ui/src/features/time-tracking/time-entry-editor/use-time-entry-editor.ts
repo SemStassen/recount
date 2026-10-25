@@ -9,7 +9,6 @@ import { useAppForm } from "#components/app-form.tsx";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { splitInstant } from "../time-entry-interval.ts";
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { getNewTimeEntryInterval } from "./new-time-entry-interval.ts";
 import {
@@ -203,44 +202,6 @@ export function useTimeEntryEditor() {
     }
   }
 
-  /** Splits a saved entry in the middle, then opens the second part to give it its own Project. */
-  async function handleSplit(
-    entry: CompletedTimeEntry,
-    zone: DateTime.TimeZone
-  ) {
-    const at = splitInstant(
-      entry.startedAt.epochMilliseconds,
-      entry.stoppedAt.epochMilliseconds
-    );
-
-    if (at === null || writes.isWriting) {
-      return;
-    }
-
-    const parts = await writes.split(entry.id, DateTime.makeUnsafe(at));
-
-    if (Option.isSome(parts)) {
-      handleClose();
-      handleEdit(parts.value[1], zone);
-    }
-  }
-
-  /** Merges a saved entry with the next one; the earlier entry keeps its fields. */
-  async function handleMerge(
-    entry: CompletedTimeEntry,
-    next: CompletedTimeEntry
-  ) {
-    if (writes.isWriting) {
-      return;
-    }
-
-    if (Option.isSome(await writes.merge(entry, next))) {
-      setSelection((current) =>
-        current?.id === entry.id || current?.id === next.id ? null : current
-      );
-    }
-  }
-
   /** Read-only form state, for draft subscribers that must not edit or submit. */
   const draftState: TimeEntryDraftState = form.store;
 
@@ -256,8 +217,6 @@ export function useTimeEntryEditor() {
     handleSave,
     handleClose,
     handleDelete,
-    handleSplit,
-    handleMerge,
   };
 }
 
