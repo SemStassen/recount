@@ -1,4 +1,3 @@
-import type { StyleXProps } from "@recount/ui/base-props";
 import {
   $breakpoint,
   $color,
@@ -11,13 +10,26 @@ import * as stylex from "@stylexjs/stylex";
 import { $appPage } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
-interface AppShellProps extends StyleXProps {
+interface AppShellProps {
+  /** Whether the sidebar sits beside the page on desktop; otherwise its toggle sits over the page header. */
+  readonly isSidebarBeside: boolean;
   readonly children: React.ReactNode;
 }
 
 /** Frames a page with a sidebar beside it. */
-export function AppShell({ xstyle, children }: AppShellProps) {
-  return <div {...stylex.props(styles.root, xstyle)}>{children}</div>;
+export function AppShell({ isSidebarBeside, children }: AppShellProps) {
+  return (
+    <div
+      {...stylex.props(
+        styles.root,
+        isSidebarBeside
+          ? styles.toggleOverHeaderOnMobile
+          : styles.toggleOverHeader
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 interface AppShellMainProps {
@@ -29,16 +41,21 @@ export function AppShellMain({ children }: AppShellMainProps) {
 }
 
 const styles = stylex.create({
-  // On mobile every sidebar is a sheet, so its toggle sits over the page header.
   root: {
-    [$appPage.headerInsetStart]: {
-      default: "0px",
-      [$breakpoint.mobile]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
-    },
     flex: 1,
     display: "flex",
     position: "relative",
     minHeight: 0,
+  },
+  toggleOverHeader: {
+    [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
+  },
+  // On mobile every sidebar is a sheet, so its toggle sits over the page header.
+  toggleOverHeaderOnMobile: {
+    [$appPage.headerInsetStart]: {
+      default: "0px",
+      [$breakpoint.mobile]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
+    },
   },
   main: {
     margin: $appShell.margin,
