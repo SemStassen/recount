@@ -25,9 +25,13 @@ const isPending = (suggestion: ReviewedWorkSuggestion) =>
  * Review steps on a stored day. Accepting writes the Time Entry first and records the decision
  * only after the server confirmed it, so a failed write leaves the suggestion pending. A Project
  * deleted or an Activity archived since generation counts as unknown, so accepting asks for
- * another one instead of failing on the server.
+ * another one instead of failing on the server. Accepting creates Time Entries only for the time
+ * no Time Entry covers yet, so time already logged is never counted twice.
  */
-export function useWorkSuggestionReview(editor: TimeEntryEditor) {
+export function useWorkSuggestionReview(
+  editor: TimeEntryEditor,
+  timeEntries: ReadonlyArray<TimeEntryInterval>
+) {
   const { workSuggestions } = useAppHost();
 
   if (workSuggestions.kind === "unsupported") {
@@ -121,19 +125,52 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     );
   }
 
+  /** The parts of a suggestion no Time Entry covers. */
+  function unloggedParts(suggestion: ReviewedWorkSuggestion) {
+    let parts = [{ start: suggestion.start, end: suggestion.end }];
+
+    for (const { startedAt, stoppedAt } of timeEntries) {
+      const loggedStart = startedAt.epochMilliseconds;
+      const loggedEnd = stoppedAt.epochMilliseconds;
+
+      parts = parts.flatMap((part) =>
+        loggedEnd <= part.start || part.end <= loggedStart
+          ? [part]
+          : [
+              ...(part.start < loggedStart
+                ? [{ start: part.start, end: loggedStart }]
+                : []),
+              ...(loggedEnd < part.end
+                ? [{ start: loggedEnd, end: part.end }]
+                : []),
+            ]
+      );
+    }
+
+    // A sliver, such as a timer stopped a few seconds after the suggestion ends, is not an entry.
+    return parts.filter(({ start, end }) => end - start >= 60_000);
+  }
+
+  /** A suggestion whose time is all logged already is accepted without a new Time Entry. */
   async function acceptAsIs(
     day: WorkSuggestionDay,
     suggestion: ReviewedWorkSuggestion
   ) {
-    const isCreated = await writes.create({
-      startedAt: DateTime.makeUnsafe(suggestion.start),
-      stoppedAt: DateTime.makeUnsafe(suggestion.end),
-      ...knownClassification(suggestion),
-    });
+    for (const part of unloggedParts(suggestion)) {
+      // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps the parts in order.
+      const isCreated = await writes.create({
+        startedAt: DateTime.makeUnsafe(part.start),
+        stoppedAt: DateTime.makeUnsafe(part.end),
+        ...knownClassification(suggestion),
+      });
 
-    if (isCreated) {
-      await record(day, { kind: "accepted", suggestionId: suggestion.id });
+      // Parts already created are Time Entries now, so accepting again fills only the rest.
+      if (!isCreated) {
+        return;
+      }
     }
+
+    await record(day, { kind: "accepted", suggestionId: suggestion.id });
   }
 
   return {
@@ -151,23 +188,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         edit(day, suggestion, zone);
       }
     },
-    /**
-     * Pending suggestions Accept all can take as suggested. One overlapping a Time Entry would
-     * log that time twice, so it waits for its own decision like an unknown one.
-     */
-    acceptableSuggestions: (
-      day: WorkSuggestionDay,
-      timeEntries: ReadonlyArray<TimeEntryInterval>
-    ) =>
+    /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
+    knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
-        (suggestion) =>
-          isPending(suggestion) &&
-          isKnown(suggestion) &&
-          !timeEntries.some(
-            ({ startedAt, stoppedAt }) =>
-              startedAt.epochMilliseconds < suggestion.end &&
-              suggestion.start < stoppedAt.epochMilliseconds
-          )
+        (suggestion) => isPending(suggestion) && isKnown(suggestion)
       ),
     /** One at a time, so each accepted suggestion is recorded against its own Time Entry. */
     acceptAll: async (
