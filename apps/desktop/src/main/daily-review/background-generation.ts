@@ -59,15 +59,16 @@ export const continueDay = Effect.fn("desktop/continueDay")(function* (
  */
 export const generateInBackground = Effect.fn("desktop/generateInBackground")(
   function* (now: DateTime.DateTime) {
-    yield* (yield* WorkSuggestionStore)
-      .prune(now.epochMilliseconds)
-      .pipe(Effect.ignore);
-
-    const { settings, activeWorkspace } = yield* (yield* DailyReviewStore).get;
-
+    const suggestionStore = yield* WorkSuggestionStore;
+    const dailyReviewStore = yield* DailyReviewStore;
     const host = yield* WorkSuggestionHost;
-    const { historyAvailability } = yield* (yield* Recorder).getCaptureStatus;
+    const recorder = yield* Recorder;
     const conditions = yield* BackgroundWorkConditions;
+
+    yield* suggestionStore.prune(now.epochMilliseconds).pipe(Effect.ignore);
+
+    const { settings, activeWorkspace } = yield* dailyReviewStore.get;
+    const { historyAvailability } = yield* recorder.getCaptureStatus;
 
     if (
       !settings.backgroundGeneration ||
