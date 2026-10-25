@@ -1,3 +1,4 @@
+import { migrationsTable } from "@recount/db";
 import * as Alchemy from "alchemy";
 import * as Planetscale from "alchemy/Planetscale";
 import { Effect } from "effect";
@@ -6,7 +7,7 @@ export const databaseId = "database";
 
 export const migrations = {
   dir: "./packages/db/migrations",
-  table: "__drizzle_migrations__",
+  table: migrationsTable,
 };
 
 // One single-node PS-5 database serves production; pull request previews

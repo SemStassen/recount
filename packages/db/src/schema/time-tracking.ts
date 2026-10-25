@@ -2,6 +2,7 @@ import { isNull, sql } from "drizzle-orm";
 import {
   check,
   foreignKey,
+  index,
   pgTable,
   timestamp,
   uniqueIndex,
@@ -64,6 +65,10 @@ export const timeEntriesTable = pgTable(
     uniqueIndex("time_entries_one_running_per_member_idx")
       .on(table.workspaceMemberId)
       .where(isNull(table.stoppedAt)),
+    index("time_entries_workspace_member_id_started_at_idx").on(
+      table.workspaceMemberId,
+      table.startedAt
+    ),
     // Prevents time entries from ending before they start.
     check(
       "time_entries_valid_range_check",

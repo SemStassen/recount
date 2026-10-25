@@ -5,7 +5,7 @@ import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { DateTime, Effect } from "effect";
+import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { calendarSelectionAtom } from "#features/time-tracking/calendar/calendar-state.ts";
@@ -221,8 +221,7 @@ function SessionsSection({
                   >
                     <span {...stylex.props(styles.muted)}>
                       {formatDuration(
-                        DateTime.makeUnsafe(session.startedAt),
-                        DateTime.makeUnsafe(session.endedAt)
+                        Duration.millis(session.endedAt - session.startedAt)
                       )}
                     </span>
                   </SettingsGroupRow>

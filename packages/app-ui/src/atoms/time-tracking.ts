@@ -1,4 +1,5 @@
 import { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
+import { ActivityId, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -20,6 +21,23 @@ export const listTimeEntriesQuery = workspaceQuery(
   "v1/time-tracking/list-time-entries",
   {
     schema: Schema.Array(CompletedTimeEntry),
+    reactivityKeys: timeTrackingReactivityKeys,
+  }
+);
+
+const TimeEntryTotal = Schema.Struct({
+  projectId: Schema.NullOr(ProjectId),
+  activityId: Schema.NullOr(ActivityId),
+  duration: Schema.Duration,
+  timeEntryCount: Schema.Int,
+});
+
+export type TimeEntryTotal = typeof TimeEntryTotal.Type;
+
+export const listTimeEntryTotalsQuery = workspaceQuery(
+  "v1/time-tracking/list-time-entry-totals",
+  {
+    schema: Schema.Array(TimeEntryTotal),
     reactivityKeys: timeTrackingReactivityKeys,
   }
 );

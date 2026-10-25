@@ -3,7 +3,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
+import { Duration } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import type {
@@ -76,9 +76,6 @@ function acceptAllLabel(day: WorkSuggestionDay, known: number) {
     : `Accept all ${known}`;
 }
 
-const formatMillis = (millis: number) =>
-  formatDuration(DateTime.makeUnsafe(0), DateTime.makeUnsafe(millis));
-
 /** Confirmed time and what is still waiting; a reviewed day reads as finished. */
 function ReviewDaySummary({
   day,
@@ -91,7 +88,7 @@ function ReviewDaySummary({
 
   return (
     <output {...stylex.props(styles.summary)}>
-      {formatMillis(summary.confirmedMillis)} confirmed
+      {formatDuration(Duration.millis(summary.confirmedMillis))} confirmed
       {summary.isReviewed && (
         <>
           {" · "}
@@ -102,7 +99,7 @@ function ReviewDaySummary({
         <>
           {` · ${summary.pendingCount} to review`}
           {summary.unconfirmedMillis > 0 &&
-            ` (${formatMillis(summary.unconfirmedMillis)} not entered yet)`}
+            ` (${formatDuration(Duration.millis(summary.unconfirmedMillis))} not entered yet)`}
         </>
       )}
     </output>

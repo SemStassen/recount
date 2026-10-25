@@ -19,7 +19,7 @@ import type {
   CompletedTimeEntryPatch,
 } from "./time-entry/completed-time-entry.ts";
 import {
-  createCompletedTimeEntry,
+  makeCompletedTimeEntry,
   mergeCompletedTimeEntries,
   splitCompletedTimeEntry,
   updateCompletedTimeEntry,
@@ -284,7 +284,7 @@ export class TimeTrackingOperations extends Context.Service<
         )(function* (input) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const completedTimeEntry = yield* createCompletedTimeEntry({
+              const completedTimeEntry = yield* makeCompletedTimeEntry({
                 ...input,
                 workspaceMemberId: workspaceActor.workspaceMemberId,
               });

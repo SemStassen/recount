@@ -27,6 +27,7 @@ import { Route as WorkspaceSlugSettingsIndexRouteImport } from './routes/_authen
 import { Route as WorkspaceSlugAppActivitiesIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/activities/index.tsx'
 import { Route as WorkspaceSlugAppClientsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/clients/index.tsx'
 import { Route as WorkspaceSlugAppProjectsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/projects/index.tsx'
+import { Route as WorkspaceSlugAppReportsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/reports/index.tsx'
 import { Route as WorkspaceSlugSettingsDailyReviewIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/daily-review/index.tsx'
 import { Route as WorkspaceSlugSettingsIntegrationsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/integrations/index.tsx'
 import { Route as WorkspaceSlugSettingsMembersIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/members/index.tsx'
@@ -132,6 +133,12 @@ const WorkspaceSlugAppProjectsIndexRoute =
     path: '/projects/',
     getParentRoute: () => WorkspaceSlugAppRouteRoute,
   } as any)
+const WorkspaceSlugAppReportsIndexRoute =
+  WorkspaceSlugAppReportsIndexRouteImport.update({
+    id: '/reports/',
+    path: '/reports/',
+    getParentRoute: () => WorkspaceSlugAppRouteRoute,
+  } as any)
 const WorkspaceSlugSettingsDailyReviewIndexRoute =
   WorkspaceSlugSettingsDailyReviewIndexRouteImport.update({
     id: '/daily-review/',
@@ -207,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/activities/': typeof WorkspaceSlugAppActivitiesIndexRoute
   '/$workspaceSlug/clients/': typeof WorkspaceSlugAppClientsIndexRoute
   '/$workspaceSlug/projects/': typeof WorkspaceSlugAppProjectsIndexRoute
+  '/$workspaceSlug/reports/': typeof WorkspaceSlugAppReportsIndexRoute
   '/$workspaceSlug/settings/daily-review/': typeof WorkspaceSlugSettingsDailyReviewIndexRoute
   '/$workspaceSlug/settings/integrations/': typeof WorkspaceSlugSettingsIntegrationsIndexRoute
   '/$workspaceSlug/settings/members/': typeof WorkspaceSlugSettingsMembersIndexRoute
@@ -230,6 +238,7 @@ export interface FileRoutesByTo {
   '/$workspaceSlug/activities': typeof WorkspaceSlugAppActivitiesIndexRoute
   '/$workspaceSlug/clients': typeof WorkspaceSlugAppClientsIndexRoute
   '/$workspaceSlug/projects': typeof WorkspaceSlugAppProjectsIndexRoute
+  '/$workspaceSlug/reports': typeof WorkspaceSlugAppReportsIndexRoute
   '/$workspaceSlug/settings/daily-review': typeof WorkspaceSlugSettingsDailyReviewIndexRoute
   '/$workspaceSlug/settings/integrations': typeof WorkspaceSlugSettingsIntegrationsIndexRoute
   '/$workspaceSlug/settings/members': typeof WorkspaceSlugSettingsMembersIndexRoute
@@ -261,6 +270,7 @@ export interface FileRoutesById {
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/': typeof WorkspaceSlugAppActivitiesIndexRoute
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/': typeof WorkspaceSlugAppClientsIndexRoute
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/': typeof WorkspaceSlugAppProjectsIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/': typeof WorkspaceSlugAppReportsIndexRoute
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/daily-review/': typeof WorkspaceSlugSettingsDailyReviewIndexRoute
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/integrations/': typeof WorkspaceSlugSettingsIntegrationsIndexRoute
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/': typeof WorkspaceSlugSettingsMembersIndexRoute
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/activities/'
     | '/$workspaceSlug/clients/'
     | '/$workspaceSlug/projects/'
+    | '/$workspaceSlug/reports/'
     | '/$workspaceSlug/settings/daily-review/'
     | '/$workspaceSlug/settings/integrations/'
     | '/$workspaceSlug/settings/members/'
@@ -311,6 +322,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/activities'
     | '/$workspaceSlug/clients'
     | '/$workspaceSlug/projects'
+    | '/$workspaceSlug/reports'
     | '/$workspaceSlug/settings/daily-review'
     | '/$workspaceSlug/settings/integrations'
     | '/$workspaceSlug/settings/members'
@@ -341,6 +353,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/'
+    | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/daily-review/'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/integrations/'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/'
@@ -487,6 +500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceSlugAppProjectsIndexRouteImport
       parentRoute: typeof WorkspaceSlugAppRouteRoute
     }
+    '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/': {
+      id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/'
+      path: '/reports'
+      fullPath: '/$workspaceSlug/reports/'
+      preLoaderRoute: typeof WorkspaceSlugAppReportsIndexRouteImport
+      parentRoute: typeof WorkspaceSlugAppRouteRoute
+    }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/daily-review/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/daily-review/'
       path: '/daily-review'
@@ -579,6 +599,7 @@ interface WorkspaceSlugAppRouteRouteChildren {
   WorkspaceSlugAppActivitiesIndexRoute: typeof WorkspaceSlugAppActivitiesIndexRoute
   WorkspaceSlugAppClientsIndexRoute: typeof WorkspaceSlugAppClientsIndexRoute
   WorkspaceSlugAppProjectsIndexRoute: typeof WorkspaceSlugAppProjectsIndexRoute
+  WorkspaceSlugAppReportsIndexRoute: typeof WorkspaceSlugAppReportsIndexRoute
   WorkspaceSlugAppActivitiesActivityIdIndexRoute: typeof WorkspaceSlugAppActivitiesActivityIdIndexRoute
   WorkspaceSlugAppClientsClientIdIndexRoute: typeof WorkspaceSlugAppClientsClientIdIndexRoute
   WorkspaceSlugAppProjectsProjectIdIndexRoute: typeof WorkspaceSlugAppProjectsProjectIdIndexRoute
@@ -589,6 +610,7 @@ const WorkspaceSlugAppRouteRouteChildren: WorkspaceSlugAppRouteRouteChildren = {
   WorkspaceSlugAppActivitiesIndexRoute: WorkspaceSlugAppActivitiesIndexRoute,
   WorkspaceSlugAppClientsIndexRoute: WorkspaceSlugAppClientsIndexRoute,
   WorkspaceSlugAppProjectsIndexRoute: WorkspaceSlugAppProjectsIndexRoute,
+  WorkspaceSlugAppReportsIndexRoute: WorkspaceSlugAppReportsIndexRoute,
   WorkspaceSlugAppActivitiesActivityIdIndexRoute:
     WorkspaceSlugAppActivitiesActivityIdIndexRoute,
   WorkspaceSlugAppClientsClientIdIndexRoute:

@@ -46,6 +46,9 @@ describe("import ownership", () => {
     ],
     ["packages/domain/src/project/project.test.ts", "@effect/vitest"],
     ["apps/api/src/worker.ts", "../../notifications/deployment.ts"],
+    ["apps/api/src/worker.ts", "@recount/deployment/database"],
+    ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
+    ["packages/deployment/src/database.ts", "./local-database.ts"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -88,6 +91,11 @@ describe("import ownership", () => {
     [
       "packages/runtime-server/src/auth/better-auth.ts",
       "../../tests/fixtures/workspace.ts",
+    ],
+    ["packages/db/drizzle-dev.config.ts", "@recount/deployment/local-database"],
+    [
+      "packages/runtime-server/seed/workspace.ts",
+      "../../deployment/src/stage.ts",
     ],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(

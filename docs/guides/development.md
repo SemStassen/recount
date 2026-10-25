@@ -4,7 +4,7 @@ Install Git, Docker, Bun and [Vite+](https://viteplus.dev/guide/), start Docker,
 
 ## Local stack
 
-`vp run dev` runs Alchemy's local stage: it starts Docker PostgreSQL on `127.0.0.1:15432` ([declaration](../../packages/deployment/src/local-database.ts)), applies checked-in migrations, then starts the API Worker on `http://localhost:8004` with web and notifications. Use the web URL it prints. Run it again after pulling new migrations.
+`vp run dev` runs Alchemy's local stage: it starts Docker PostgreSQL on `127.0.0.1:15432` ([connection](../../packages/db/src/local-database.ts), [container](../../packages/deployment/src/local-database.ts)), applies checked-in migrations, then starts the API Worker on `http://localhost:8004` with web and notifications. Use the web URL it prints. Run it again after pulling new migrations.
 
 - Local state lives in `.alchemy/` and the `recount_postgres-data` volume; run one local stack at a time.
 - Drizzle and reset commands use the fixed local connection, not `DATABASE_URL`. `vp run @recount/db#db:reset` is destructive.
