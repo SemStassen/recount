@@ -62,13 +62,13 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     day: WorkSuggestionDay,
     decision: WorkSuggestionDecision
   ) {
-    const key = Struct.pick(day, ["workspaceId", "start", "end"]);
+    const dayRange = Struct.pick(day, ["workspaceId", "start", "end"]);
 
     const exit = await Effect.runPromiseExit(
-      host.recordDecision(key, decision)
+      host.recordDecision(dayRange, decision)
     );
 
-    registry.refresh(workSuggestionDayAtom(host, key));
+    registry.refresh(workSuggestionDayAtom(host, dayRange));
 
     // The suggestion may have been replaced meanwhile, such as by regenerating the day.
     const isRecorded =

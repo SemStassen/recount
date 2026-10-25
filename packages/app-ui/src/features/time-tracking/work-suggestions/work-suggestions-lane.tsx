@@ -23,7 +23,7 @@ export function WorkSuggestionsLane({
   readonly editor: TimeEntryEditor;
 }) {
   const review = useWorkSuggestionReview(editor);
-  const { host, key, focusedDay, dayResult } = useWorkSuggestionDay();
+  const { host, dayRange, focusedDay, dayResult } = useWorkSuggestionDay();
   const registry = use(RegistryContext);
   const { zone } = focusedDay;
   const day = AsyncResult.getOrElse(dayResult, () => null);
@@ -39,13 +39,13 @@ export function WorkSuggestionsLane({
       host.onDayChanged(() => {
         registry.refresh(
           workSuggestionDayAtom(host, {
-            workspaceId: key.workspaceId,
-            start: key.start,
-            end: key.end,
+            workspaceId: dayRange.workspaceId,
+            start: dayRange.start,
+            end: dayRange.end,
           })
         );
       }),
-    [host, registry, key.workspaceId, key.start, key.end]
+    [host, registry, dayRange.workspaceId, dayRange.start, dayRange.end]
   );
 
   const projectsById = new Map(

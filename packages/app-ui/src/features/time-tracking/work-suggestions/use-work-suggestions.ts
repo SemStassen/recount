@@ -9,10 +9,10 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
-import { workSuggestionDayKey } from "#host/work-suggestions.ts";
+import { workSuggestionDayRange } from "#host/work-suggestions.ts";
 import type {
   WorkSuggestionCatalog,
-  WorkSuggestionDayKey,
+  WorkSuggestionDayRange,
   WorkSuggestionError,
 } from "#host/work-suggestions.ts";
 
@@ -47,18 +47,18 @@ export function useWorkSuggestionDay() {
     select: ({ workspace }) => workspace.id,
   });
 
-  const key = workSuggestionDayKey(workspaceId, focusedDay);
+  const dayRange = workSuggestionDayRange(workspaceId, focusedDay);
 
   return {
     host,
-    key,
+    dayRange,
     focusedDay,
-    dayResult: useAtomValue(workSuggestionDayAtom(host, key)),
+    dayResult: useAtomValue(workSuggestionDayAtom(host, dayRange)),
   };
 }
 
-/** Generate and cancel for `key`; another day's run shows only as busy. */
-export function useWorkSuggestionGeneration(key: WorkSuggestionDayKey) {
+/** Generate and cancel for `dayRange`; another day's run shows only as busy. */
+export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
   const generation = useAtomValue(workSuggestionGenerationAtom);
@@ -69,9 +69,9 @@ export function useWorkSuggestionGeneration(key: WorkSuggestionDayKey) {
 
   const isThisDay =
     generation.kind !== "idle" &&
-    generation.key.workspaceId === key.workspaceId &&
-    generation.key.start === key.start &&
-    generation.key.end === key.end;
+    generation.dayRange.workspaceId === dayRange.workspaceId &&
+    generation.dayRange.start === dayRange.start &&
+    generation.dayRange.end === dayRange.end;
 
   const isBusy =
     generation.kind === "generating" || generation.kind === "cancelling";
@@ -102,7 +102,7 @@ export function useWorkSuggestionGeneration(key: WorkSuggestionDayKey) {
       if (catalog !== null) {
         await generateWorkSuggestions(registry, host, {
           scope: "day",
-          ...key,
+          ...dayRange,
           ...catalog,
         });
       }

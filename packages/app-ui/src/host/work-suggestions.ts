@@ -7,19 +7,19 @@ import { zonedDayBounds } from "#lib/utils/date-time.ts";
 const instant = Schema.Finite;
 
 /** One Workspace's calendar day, in the calendar's zone. `end` is the next day's start (exclusive). */
-export const WorkSuggestionDayKey = Schema.Struct({
+export const WorkSuggestionDayRange = Schema.Struct({
   workspaceId: WorkspaceId,
   start: instant,
   end: instant,
 });
 
-export type WorkSuggestionDayKey = typeof WorkSuggestionDayKey.Type;
+export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
 
-/** The key of the calendar day containing `day`, in `day`'s zone. */
-export function workSuggestionDayKey(
+/** The range of the calendar day containing `day`, in `day`'s zone. */
+export function workSuggestionDayRange(
   workspaceId: WorkspaceId,
   day: DateTime.Zoned
-): WorkSuggestionDayKey {
+): WorkSuggestionDayRange {
   const { start, end } = zonedDayBounds(day);
 
   return {
@@ -46,7 +46,7 @@ export type WorkSuggestionCatalog = typeof WorkSuggestionCatalog.Type;
 export const WorkSuggestionRequest = Schema.Struct({
   runId: Schema.String,
   scope: Schema.Literals(["remaining", "day"]),
-  ...WorkSuggestionDayKey.fields,
+  ...WorkSuggestionDayRange.fields,
   ...WorkSuggestionCatalog.fields,
 });
 
@@ -105,7 +105,7 @@ export type WorkSuggestionDecision = typeof WorkSuggestionDecision.Type;
  * their decisions. Storage is by instant, so a day can be any range, in any time zone.
  */
 export const WorkSuggestionDay = Schema.Struct({
-  ...WorkSuggestionDayKey.fields,
+  ...WorkSuggestionDayRange.fields,
   /**
    * Suggestions are final up to here; work still in progress after it is not shown yet. Null
    * when no run covered any of the day yet.
@@ -182,10 +182,10 @@ export interface WorkSuggestions {
   ) => Effect.Effect<WorkSuggestionProgress, WorkSuggestionError>;
   readonly cancel: (runId: string) => Effect.Effect<void, WorkSuggestionError>;
   readonly listForDay: (
-    key: WorkSuggestionDayKey
+    dayRange: WorkSuggestionDayRange
   ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
   readonly recordDecision: (
-    key: WorkSuggestionDayKey,
+    dayRange: WorkSuggestionDayRange,
     decision: WorkSuggestionDecision
   ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
   /** Called when a run the interface did not start stored a day; returns an unsubscribe. */
@@ -200,7 +200,7 @@ export interface WorkSuggestions {
   ) => Effect.Effect<void, WorkSuggestionError>;
   /** The day a notification asked to review, once; null when none is waiting. */
   readonly takeDayToOpen: Effect.Effect<
-    WorkSuggestionDayKey | null,
+    WorkSuggestionDayRange | null,
     WorkSuggestionError
   >;
   /** Called when a day is requested while the interface is open; returns an unsubscribe. */

@@ -19,13 +19,13 @@ export {
   WorkSuggestion,
   WorkSuggestionCatalog,
   WorkSuggestionDay,
-  WorkSuggestionDayKey,
+  WorkSuggestionDayRange,
   WorkSuggestionRequest,
   WorkSuggestionDecision,
   WorkSuggestionStatus,
   WorkSuggestionError,
   WorkSuggestionProgress,
-  workSuggestionDayKey,
+  workSuggestionDayRange,
 } from "./work-suggestions.ts";
 
 export type { WorkSuggestions } from "./work-suggestions.ts";

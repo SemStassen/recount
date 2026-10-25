@@ -1,7 +1,7 @@
 import { ReviewedWorkSuggestion } from "@recount/app-ui/host";
 import type {
   WorkSuggestionDay,
-  WorkSuggestionDayKey,
+  WorkSuggestionDayRange,
   WorkSuggestionDecision,
 } from "@recount/app-ui/host";
 import { Schema, Struct } from "effect";
@@ -44,16 +44,16 @@ function coveredThrough(timeline: WorkSuggestionTimeline, range: Interval) {
   return last === undefined ? null : Math.min(last.end, range.end);
 }
 
-/** The suggestions overlapping `key`, and how far runs have finished within it. */
+/** The suggestions overlapping `dayRange`, and how far runs have finished within it. */
 export function dayView(
   timeline: WorkSuggestionTimeline,
-  key: WorkSuggestionDayKey
+  dayRange: WorkSuggestionDayRange
 ): WorkSuggestionDay {
   return {
-    ...key,
-    through: coveredThrough(timeline, key),
+    ...dayRange,
+    through: coveredThrough(timeline, dayRange),
     suggestions: timeline.suggestions.filter((suggestion) =>
-      overlaps(suggestion, key)
+      overlaps(suggestion, dayRange)
     ),
   };
 }

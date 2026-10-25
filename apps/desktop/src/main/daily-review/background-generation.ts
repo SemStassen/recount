@@ -1,7 +1,7 @@
-import { workSuggestionDayKey } from "@recount/app-ui/host";
+import { workSuggestionDayRange } from "@recount/app-ui/host";
 import type {
   ActiveWorkspace,
-  WorkSuggestionDayKey,
+  WorkSuggestionDayRange,
 } from "@recount/app-ui/host";
 import { generateUUID } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Schedule } from "effect";
@@ -24,14 +24,19 @@ export class BackgroundWorkConditions extends Context.Service<
  * are logged and the next run tries again. False when another run held the host.
  */
 export const continueDay = Effect.fn("desktop/continueDay")(function* (
-  key: WorkSuggestionDayKey,
+  dayRange: WorkSuggestionDayRange,
   { catalog }: ActiveWorkspace
 ) {
   const host = yield* WorkSuggestionHost;
   const window = yield* MainWindow;
 
   return yield* host
-    .generate({ runId: generateUUID(), scope: "remaining", ...key, ...catalog })
+    .generate({
+      runId: generateUUID(),
+      scope: "remaining",
+      ...dayRange,
+      ...catalog,
+    })
     .pipe(
       Effect.andThen(
         Effect.sync(() => {
@@ -79,9 +84,9 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     }
 
     const nowZoned = DateTime.setZone(now, activeWorkspace.calendarZone);
-    const today = workSuggestionDayKey(activeWorkspace.workspaceId, nowZoned);
+    const today = workSuggestionDayRange(activeWorkspace.workspaceId, nowZoned);
 
-    const yesterday = workSuggestionDayKey(
+    const yesterday = workSuggestionDayRange(
       activeWorkspace.workspaceId,
       DateTime.subtract(DateTime.startOf(nowZoned, "day"), { hours: 12 })
     );

@@ -7,7 +7,7 @@ import {
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
   WorkSuggestionDay,
-  WorkSuggestionDayKey,
+  WorkSuggestionDayRange,
   WorkSuggestionRequest,
   WorkSuggestionProgress,
   WorkSuggestionDecision,
@@ -65,13 +65,13 @@ export const desktopIpc = {
       error: WorkSuggestionError,
     }),
     listForDay: defineIpcContract("workSuggestions:listForDay", {
-      payload: WorkSuggestionDayKey,
+      payload: WorkSuggestionDayRange,
       success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
     recordDecision: defineIpcContract("workSuggestions:recordDecision", {
       payload: Schema.Struct({
-        key: WorkSuggestionDayKey,
+        dayRange: WorkSuggestionDayRange,
         decision: WorkSuggestionDecision,
       }),
       success: WorkSuggestionDay,
@@ -97,7 +97,7 @@ export const desktopIpc = {
     ),
     takeDayToOpen: defineIpcContract("workSuggestions:takeDayToOpen", {
       payload: Schema.Void,
-      success: Schema.NullOr(WorkSuggestionDayKey),
+      success: Schema.NullOr(WorkSuggestionDayRange),
       error: WorkSuggestionError,
     }),
   },
