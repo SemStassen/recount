@@ -11,7 +11,7 @@ import {
 const RETENTION_MILLIS = 14 * 24 * 60 * 60_000;
 
 interface WorkSuggestionStoreShape {
-  readonly read: (
+  readonly get: (
     workspaceId: WorkspaceId
   ) => Effect.Effect<WorkSuggestionTimeline>;
   readonly update: (
@@ -19,7 +19,7 @@ interface WorkSuggestionStoreShape {
     update: (timeline: WorkSuggestionTimeline) => WorkSuggestionTimeline
   ) => Effect.Effect<WorkSuggestionTimeline>;
   /** Removes everything older than the retention period. */
-  readonly prune: (now: number) => Effect.Effect<void>;
+  readonly deleteExpired: (now: number) => Effect.Effect<void>;
 }
 
 /**
@@ -43,7 +43,7 @@ export class WorkSuggestionStore extends Context.Service<
         );
 
         return WorkSuggestionStore.of({
-          read: (workspaceId) =>
+          get: (workspaceId) =>
             document.get.pipe(
               Effect.map(
                 (timelines) =>
@@ -64,7 +64,7 @@ export class WorkSuggestionStore extends Context.Service<
                     timelines[workspaceId] ?? emptyWorkSuggestionTimeline
                 )
               ),
-          prune: (now) =>
+          deleteExpired: (now) =>
             document
               .update((timelines) =>
                 Object.fromEntries(

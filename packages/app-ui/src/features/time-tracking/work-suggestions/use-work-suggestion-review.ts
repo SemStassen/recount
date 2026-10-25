@@ -1,6 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
 import { useToastManager } from "@recount/ui/toast";
-import { DateTime, Effect, Exit, Option, Struct } from "effect";
+import { DateTime, Effect, Exit, Struct } from "effect";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
@@ -58,6 +58,16 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         : null,
   });
 
+  // Known: its Project still exists, and its Activity, if it names one, is still in use.
+  const isKnown = (suggestion: ReviewedWorkSuggestion) => {
+    const { projectId, activityId } = named(suggestion);
+
+    return (
+      projectId !== null &&
+      (suggestion.activityId === null || activityId !== null)
+    );
+  };
+
   async function record(
     day: WorkSuggestionDay,
     decision: WorkSuggestionDecision
@@ -89,8 +99,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
             : "The suggestion is unchanged. Try again.",
       });
     }
-
-    return Exit.isSuccess(exit) ? Option.some(exit.value) : Option.none();
   }
 
   /** Opens the suggestion as an editable draft; saving it accepts the suggestion. */
@@ -116,13 +124,13 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     day: WorkSuggestionDay,
     suggestion: ReviewedWorkSuggestion
   ) {
-    const created = await writes.create({
+    const isCreated = await writes.create({
       startedAt: DateTime.makeUnsafe(suggestion.start),
       stoppedAt: DateTime.makeUnsafe(suggestion.end),
       ...named(suggestion),
     });
 
-    if (Option.isSome(created)) {
+    if (isCreated) {
       await record(day, { kind: "accepted", suggestionId: suggestion.id });
     }
   }
@@ -130,37 +138,23 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   return {
     isWriting: writes.isWriting,
     edit,
-    /**
-     * Accepts as suggested when its Project is known and its Activity, if any, is still in use;
-     * otherwise opens the draft to pick them.
-     */
+    /** Accepts a known suggestion as suggested; otherwise opens the draft to pick. */
     accept: async (
       day: WorkSuggestionDay,
       suggestion: ReviewedWorkSuggestion,
       zone: DateTime.TimeZone
     ) => {
-      const { projectId, activityId } = named(suggestion);
-
-      if (
-        projectId === null ||
-        (suggestion.activityId !== null && activityId === null)
-      ) {
+      if (isKnown(suggestion)) {
+        await acceptAsIs(day, suggestion);
+      } else {
         edit(day, suggestion, zone);
-
-        return;
       }
-
-      await acceptAsIs(day, suggestion);
     },
-    /** Pending suggestions naming both a Project and an Activity; the rest need a decision. */
+    /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
-      day.suggestions.filter((suggestion) => {
-        const { projectId, activityId } = named(suggestion);
-
-        return (
-          isPending(suggestion) && projectId !== null && activityId !== null
-        );
-      }),
+      day.suggestions.filter(
+        (suggestion) => isPending(suggestion) && isKnown(suggestion)
+      ),
     /** One at a time, so each accepted suggestion is recorded against its own Time Entry. */
     acceptAll: async (
       day: WorkSuggestionDay,

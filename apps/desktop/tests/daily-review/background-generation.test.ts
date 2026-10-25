@@ -22,20 +22,28 @@ const recording: RecordedActivityStatus = {
 };
 
 /** Runs one background pass at `now` for an Auckland calendar; returns the requested ranges. */
-const backgroundPass = (now: string, status: RecordedActivityStatus) => {
+const backgroundPass = (
+  now: string,
+  status: RecordedActivityStatus,
+  isClassifierCrashing = false
+) => {
   const requests: Array<WorkSuggestionRequest> = [];
 
   const generationLayer = Layer.succeed(WorkSuggestionGeneration, {
     generate: (request) =>
       Effect.sync(() => {
         requests.push(request);
-
-        return {
-          end: request.end,
-          suggestions: [],
-          failure: null,
-        };
-      }),
+      }).pipe(
+        Effect.andThen(
+          isClassifierCrashing
+            ? Effect.die(new Error("The work classifier stopped."))
+            : Effect.succeed({
+                end: request.end,
+                suggestions: [],
+                failure: null,
+              })
+        )
+      ),
   });
 
   return Effect.gen(function* () {
@@ -110,5 +118,13 @@ describe("background generation", () => {
           requests
         );
       })
+  );
+
+  it.effect("a crashed classifier is logged and the pass still completes", () =>
+    Effect.gen(function* () {
+      expect(
+        yield* backgroundPass(fridayEveningUtc, recording, true)
+      ).toStrictEqual([aucklandSaturday]);
+    })
   );
 });

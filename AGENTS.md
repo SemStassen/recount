@@ -54,7 +54,6 @@ Leave docs alone unless asked, or unless a change makes existing guidance mislea
 Check every change against these before handing it over. Rules marked (lint) are enforced by `recount/*` Oxlint rules; when a new rule can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/` rather than only writing it down.
 
 - Every new file, helper, hook, option, test or plugin serves a caller or failure that exists today. Delete the rest.
-- Handle a failure specifically only when the user can act on it differently; everything else gets the generic error.
 - Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
 - Names say what a thing is, not where it came from or a sample value. One function does one thing; no "creates X unless you pass one" options.
 - `make…` builds a value, directly or as an Effect, and saves nothing (`makeCompletedTimeEntry`, `makeReportCatalog`). `create…` is a domain operation that persists (`TimeTrackingOperations.createCompletedTimeEntry`, `createProjectMutation`).

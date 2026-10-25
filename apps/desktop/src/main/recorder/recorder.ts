@@ -95,14 +95,14 @@ interface RecorderShape {
   readonly captureStatusChanges: Stream.Stream<RecordedActivityStatus>;
   readonly setCaptureEnabled: (
     isEnabled: boolean
-  ) => Effect.Effect<RecordedActivityStatus, RecorderError>;
-  readonly retryCapture: Effect.Effect<RecordedActivityStatus, RecorderError>;
+  ) => Effect.Effect<RecordedActivityStatus>;
+  readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
-  ) => Effect.Effect<RecordedActivitySummary, RecorderError>;
+  ) => Effect.Effect<RecordedActivitySummary>;
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
-  ) => Effect.Effect<void, RecorderError>;
+  ) => Effect.Effect<void>;
 }
 
 // Preserve every reason: Effect.orDie recovers a typed failure from a mixed
@@ -711,7 +711,9 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             session.getRecordedActivityEvidence(query)
           );
 
-        const handlePowerEvent: RecorderShape["handlePowerEvent"] = (event) =>
+        const handlePowerEvent = (
+          event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
+        ) =>
           Effect.gen(function* () {
             let waitForCaptureCleanup = Effect.void;
             yield* withStateTransition(
@@ -812,12 +814,22 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
         return {
           run,
-          handlePowerEvent,
+          // Only evidence reads have a caller that recovers; the rest fail as defects.
+          handlePowerEvent: (event) =>
+            handlePowerEvent(event).pipe(Effect.catchCause(failWithFatalCause)),
           getCaptureStatus,
           captureStatusChanges: SubscriptionRef.changes(captureStatus),
-          setCaptureEnabled,
-          retryCapture,
-          getRecordedActivitySummary,
+          setCaptureEnabled: (isEnabled) =>
+            setCaptureEnabled(isEnabled).pipe(
+              Effect.catchCause(failWithFatalCause)
+            ),
+          retryCapture: retryCapture.pipe(
+            Effect.catchCause(failWithFatalCause)
+          ),
+          getRecordedActivitySummary: (query) =>
+            getRecordedActivitySummary(query).pipe(
+              Effect.catchCause(failWithFatalCause)
+            ),
           getRecordedActivityEvidence,
         } satisfies RecorderShape;
       })

@@ -115,7 +115,7 @@ export async function generateWorkSuggestions(
 
   await Effect.runPromise(Fiber.interrupt(progressPolling));
 
-  // The host stores a finished run even when this window abandoned it.
+  // The run was stored even if this window has moved to another day since.
   if (Exit.isSuccess(exit)) {
     registry.refresh(workSuggestionDayAtom(host, dayRange));
   }

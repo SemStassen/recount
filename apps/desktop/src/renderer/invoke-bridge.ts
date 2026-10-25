@@ -1,6 +1,16 @@
 import { Effect, Schema } from "effect";
 
-import type { DesktopBridge } from "../ipc/contracts.ts";
+import type { DesktopBridge, DesktopSignal } from "../ipc/contracts.ts";
+
+const preloadBridge = () => {
+  const bridge = globalThis.window?.recount;
+
+  if (!bridge) {
+    throw new Error("The preload bridge is missing.");
+  }
+
+  return bridge;
+};
 
 /**
  * Calls the preload bridge and decodes the reply. A rejected call or a reply that breaks its
@@ -15,15 +25,16 @@ export const invokeBridge = <A, E>(
   }
 ) =>
   Effect.gen(function* () {
-    const bridge = globalThis.window?.recount;
-
-    if (!bridge) {
-      return yield* Effect.die(new Error("The preload bridge is missing."));
-    }
-
+    const bridge = yield* Effect.sync(preloadBridge);
     const raw = yield* Effect.promise(async () => await call(bridge));
 
     return yield* contract
       .decode(raw)
       .pipe(Effect.catchIf(Schema.isSchemaError, Effect.die));
   });
+
+/** Calls `listener` on each `signal` from the main process; returns an unsubscribe. */
+export const subscribeToSignal = (
+  signal: DesktopSignal,
+  listener: () => void
+) => preloadBridge().signals.subscribe(signal, listener);

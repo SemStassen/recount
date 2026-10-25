@@ -25,9 +25,8 @@ export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHostShape
 >()("@recount/desktop/WorkSuggestionHost") {
   /**
-   * One generation owner and the only writer of reviewed days; adapters supply local work,
-   * never a client command executor. A run is stored before it completes, so its result
-   * survives the window that asked for it.
+   * Runs one generation at a time and stores its result. A run continues while the window
+   * navigates; closing the window that started it cancels it.
    */
   static readonly layer = Layer.effect(
     WorkSuggestionHost,
@@ -62,7 +61,7 @@ export class WorkSuggestionHost extends Context.Service<
               };
 
               const operation = Effect.gen(function* () {
-                const stored = yield* store.read(request.workspaceId);
+                const stored = yield* store.get(request.workspaceId);
                 const from = generationStart(stored, request, request.scope);
                 const range = { start: from, end: request.end };
 
@@ -134,7 +133,7 @@ export class WorkSuggestionHost extends Context.Service<
           ),
         listForDay: (dayRange) =>
           store
-            .read(dayRange.workspaceId)
+            .get(dayRange.workspaceId)
             .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),
         recordDecision: (dayRange, decision) =>
           store

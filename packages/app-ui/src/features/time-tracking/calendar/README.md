@@ -34,7 +34,7 @@ Drag empty space to select an interval, the card middle to move, or an invisible
 
 The host stores suggestions per Workspace by instant, and returns any day as a range over them (see the [desktop README](../../../../../../apps/desktop/README.md#work-suggestions-experimental-macos)); the interface holds no suggestion list of its own. [useWorkSuggestionDay](../work-suggestions/use-work-suggestions.ts) reads the focused day's view through a per-host, per-day atom, and one generation atom tracks the single active run, so another day's run shows only as busy. Runs continue across navigation and store their result when they finish. Runs the host starts in the background nudge the lane to re-read the day. [useWorkSuggestionReview](../work-suggestions/use-work-suggestion-review.ts) writes Time Entries first and records each decision on the host only after the server confirms, then refreshes the day. The lane shows pending suggestions only; accepted ones appear as Time Entries.
 
-Every calendar card moves focus with J/K or the arrow keys in start order across lanes. Suggestions also take Enter (accept), E (edit), S (split), M (merge with the next), and Backspace (dismiss); Time Entries take E, S, and M as single server Commands. Split proposes the middle snapped to a quarter hour, then opens the second part in the editor.
+Every calendar card moves focus with J/K or the arrow keys in start order across lanes. Suggestions also take Enter (accept), E (edit), and Backspace or Delete (dismiss); Time Entries take E (edit).
 
 ## Time-scale vocabulary
 
