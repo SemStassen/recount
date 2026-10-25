@@ -25,12 +25,11 @@ export function WorkSuggestionsControls({
   readonly editor: TimeEntryEditor;
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }) {
-  const review = useWorkSuggestionReview(editor);
+  const review = useWorkSuggestionReview(editor, timeEntries);
   const { dayRange, dayResult } = useWorkSuggestionDay();
   const day = AsyncResult.getOrElse(dayResult, () => null);
 
-  const acceptable =
-    day === null ? [] : review.acceptableSuggestions(day, timeEntries);
+  const acceptable = day === null ? [] : review.knownSuggestions(day);
 
   const pendingCount =
     day?.suggestions.filter(({ status }) => status.kind === "pending").length ??
