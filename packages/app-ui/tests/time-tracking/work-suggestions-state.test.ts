@@ -230,8 +230,7 @@ describe("Work Suggestion generation", () => {
       const runId = host.latestRunId();
       await cancelWorkSuggestions(registry, {
         ...host.host,
-        cancel: () =>
-          Effect.fail(new WorkSuggestionError({ reason: "failed" })),
+        cancel: () => Effect.die(new Error("The cancel request was lost.")),
       });
       await generateWorkSuggestions(registry, host.host, request);
       expect(host.requests).toHaveLength(1);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
-import { Effect } from "effect";
+import { Cause, Effect, Exit } from "effect";
 
 import { generateWorkSuggestions } from "./work-suggestion-generation.ts";
 
@@ -272,6 +272,18 @@ describe("work suggestion generation", () => {
         ).toStrictEqual([recount, null]);
         expect(result.failure).toBeNull();
       })
+  );
+
+  it.effect("dies when the classifier fails every block without a reason", () =>
+    Effect.gen(function* () {
+      const exit = yield* Effect.exit(
+        generate(minutes(0, 30), () =>
+          Effect.fail(new WorkSuggestionError({ reason: "failed" }))
+        )
+      );
+
+      expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+    })
   );
 
   it.effect("starts no classifier when nothing was recorded", () =>

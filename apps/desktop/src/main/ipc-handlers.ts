@@ -1,13 +1,8 @@
-import {
-  RecordedActivityFailedError,
-  RecordedActivityHistoryUnavailableError,
-} from "@recount/app-ui/host";
 import { Effect } from "effect";
 import type { Schema } from "effect";
 
 import { desktopIpc } from "../ipc/contracts.ts";
 import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
-import type { RecorderError } from "./recorder/errors.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 
@@ -21,25 +16,6 @@ export interface DesktopIpcHandler {
 
 const { recordedActivity, workSuggestions } = desktopIpc;
 
-const historyError = (error: RecorderError) => {
-  switch (error.reason) {
-    case "recordingEngineUnavailable": {
-      return new RecordedActivityHistoryUnavailableError({
-        reason: "recordingEngineUnavailable",
-      });
-    }
-
-    case "shuttingDown":
-    case "queryCancelled": {
-      return new RecordedActivityFailedError();
-    }
-
-    default: {
-      return error.reason satisfies never;
-    }
-  }
-};
-
 /** Capability handlers return Effects; operation contracts own IPC encoding. */
 export const recordedActivityIpcHandlers = Effect.gen(function* () {
   const recorder = yield* Recorder;
@@ -48,9 +24,7 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
     [recordedActivity.getRecordedActivitySummary.channel]: {
       lifetime: "document",
       handle: recordedActivity.getRecordedActivitySummary.handle(({ query }) =>
-        recorder
-          .getRecordedActivitySummary(query)
-          .pipe(Effect.mapError(historyError))
+        recorder.getRecordedActivitySummary(query).pipe(Effect.orDie)
       ),
     },
     [recordedActivity.getCaptureStatus.channel]: {
@@ -63,17 +37,13 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
     [recordedActivity.retryCapture.channel]: {
       lifetime: "process",
       handle: recordedActivity.retryCapture.handle(() =>
-        recorder.retryCapture.pipe(
-          Effect.mapError(() => new RecordedActivityFailedError())
-        )
+        recorder.retryCapture.pipe(Effect.orDie)
       ),
     },
     [recordedActivity.setCaptureEnabled.channel]: {
       lifetime: "process",
       handle: recordedActivity.setCaptureEnabled.handle(({ enabled }) =>
-        recorder
-          .setCaptureEnabled(enabled)
-          .pipe(Effect.mapError(() => new RecordedActivityFailedError()))
+        recorder.setCaptureEnabled(enabled).pipe(Effect.orDie)
       ),
     },
   } satisfies Record<string, DesktopIpcHandler>;

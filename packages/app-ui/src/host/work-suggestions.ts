@@ -180,29 +180,24 @@ export interface WorkSuggestions {
   readonly progress: (
     runId: string
   ) => Effect.Effect<WorkSuggestionProgress, WorkSuggestionError>;
-  readonly cancel: (runId: string) => Effect.Effect<void, WorkSuggestionError>;
+  readonly cancel: (runId: string) => Effect.Effect<void>;
   readonly listForDay: (
     dayRange: WorkSuggestionDayRange
-  ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
+  ) => Effect.Effect<WorkSuggestionDay>;
   readonly recordDecision: (
     dayRange: WorkSuggestionDayRange,
     decision: WorkSuggestionDecision
-  ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
+  ) => Effect.Effect<WorkSuggestionDay>;
   /** Called when a run the interface did not start stored a day; returns an unsubscribe. */
   readonly onDayChanged: (listener: () => void) => () => void;
-  readonly getSettings: Effect.Effect<DailyReviewSettings, WorkSuggestionError>;
-  readonly setSettings: (
-    settings: DailyReviewSettings
-  ) => Effect.Effect<void, WorkSuggestionError>;
+  readonly getSettings: Effect.Effect<DailyReviewSettings>;
+  readonly setSettings: (settings: DailyReviewSettings) => Effect.Effect<void>;
   /** Background generation and the reminder follow the Workspace set here. */
   readonly setActiveWorkspace: (
     workspace: ActiveWorkspace
-  ) => Effect.Effect<void, WorkSuggestionError>;
+  ) => Effect.Effect<void>;
   /** The day a notification asked to review, once; null when none is waiting. */
-  readonly takeDayToOpen: Effect.Effect<
-    WorkSuggestionDayRange | null,
-    WorkSuggestionError
-  >;
+  readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
   /** Called when a day is requested while the interface is open; returns an unsubscribe. */
   readonly onDayToOpen: (listener: () => void) => () => void;
 }
