@@ -24,10 +24,10 @@ import {
   rowSortingFeature,
   sortFn_text,
   sortFn_basic,
-  Subscribe,
   tableFeatures,
 } from "@tanstack/react-table";
 import type { Row, RowData } from "@tanstack/react-table";
+import { useId } from "react";
 
 // Keep the feature graph stable and limited to the app's current table needs.
 export const appTableFeatures = tableFeatures({
@@ -226,25 +226,20 @@ function TableRow<TData extends RowData>({
   );
 }
 
-interface ExpandableCellProps {
-  /** Names the row in the expand button's label. */
-  label: string;
-  children: React.ReactNode;
-}
-
-/** Indents a cell by its row's depth and toggles the row's sub-rows. */
-function ExpandableCell({ label, children }: ExpandableCellProps) {
+/** Indents a cell by its row's depth and toggles the row's sub-rows; the content names the toggle. */
+function ExpandableCell({ children }: { children: React.ReactNode }) {
   const table = useTableContext();
   const { row } = useCellContext();
+  const contentId = useId();
 
   return (
     <span {...stylex.props(styles.expandable(row.depth))}>
       {row.getCanExpand() ? (
-        // React Compiler keeps the row's cells while its identity holds, so expansion is read here.
-        <Subscribe source={table.atoms.expanded}>
+        // Rows keep their identity across expansion, so memoized cells don't re-render; subscribe here.
+        <table.Subscribe source={table.atoms.expanded}>
           {() => (
             <Button
-              aria-label={`${row.getIsExpanded() ? "Collapse" : "Expand"} ${label}`}
+              aria-labelledby={contentId}
               aria-expanded={row.getIsExpanded()}
               size="icon-sm"
               variant="ghost"
@@ -257,11 +252,13 @@ function ExpandableCell({ label, children }: ExpandableCellProps) {
               )}
             </Button>
           )}
-        </Subscribe>
+        </table.Subscribe>
       ) : (
         <span {...stylex.props(styles.expanderSpace)} />
       )}
-      {children}
+      <span id={contentId} {...stylex.props(styles.expandableContent)}>
+        {children}
+      </span>
     </span>
   );
 }
@@ -294,6 +291,11 @@ const styles = stylex.create({
     display: "flex",
     paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
   }),
+  expandableContent: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
   expanderSpace: {
     flexShrink: 0,
     width: $controlHeight.sm,

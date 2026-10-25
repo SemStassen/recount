@@ -48,7 +48,7 @@ export function ReportSummary({
       header: groupingLabels[grouping],
       sortFn: "text",
       cell: ({ cell, row }) => (
-        <cell.ExpandableCell label={row.original.name}>
+        <cell.ExpandableCell>
           {row.original.color != null && (
             <span
               aria-hidden="true"
