@@ -2,8 +2,11 @@ import { useAtom } from "@effect/atom-react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { sidebarOpenAtom } from "#atoms/settings.ts";
-import { AppShell, AppShellMain } from "#components/app-shell/app-shell.tsx";
-import { CollapsibleSidebar } from "#components/app-shell/sidebar.tsx";
+import {
+  AppShell,
+  AppShellMain,
+  CollapsibleSidebar,
+} from "#components/app-shell/app-shell.tsx";
 
 import { AppSidebar } from "./-components/app-sidebar.tsx";
 
