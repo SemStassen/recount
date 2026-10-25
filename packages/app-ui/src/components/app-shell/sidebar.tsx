@@ -1,6 +1,7 @@
 import type { StyleXProps } from "@recount/ui/base-props";
 import { Button } from "@recount/ui/button";
 import { Drawer, DrawerContent } from "@recount/ui/drawer";
+import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
@@ -8,10 +9,14 @@ import {
   $fontSize,
   $spacing,
 } from "@recount/ui/tokens.stylex";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+
+import { useIsMobile } from "#hooks/use-media-query.ts";
 
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -21,25 +26,46 @@ interface SidebarSlotProps {
 }
 
 interface CollapsibleSidebarProps extends SidebarSlotProps {
+  /** Whether the sidebar sits beside the page. On mobile it opens as a sheet over the page instead. */
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
-  readonly isSheet: boolean;
-  /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
-  readonly toggle: React.ReactNode;
 }
 
 export function CollapsibleSidebar({
   isOpen,
   onOpenChange,
-  isSheet,
-  toggle,
   children,
 }: CollapsibleSidebarProps) {
+  const isSheet = useIsMobile();
+  // The sheet covers the page, so it starts closed and isn't remembered.
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const isShown = isSheet ? isSheetOpen : isOpen;
+  const setIsShown = isSheet ? setIsSheetOpen : onOpenChange;
+  const toggleLabel = isShown ? "Close sidebar" : "Open sidebar";
+
   return (
     <>
-      <div {...stylex.props(styles.toggle)}>{toggle}</div>
+      <div {...stylex.props(styles.toggle)}>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={toggleLabel}
+                onClick={() => {
+                  setIsShown(!isShown);
+                }}
+              >
+                <Icons.PanelLeft />
+              </Button>
+            }
+          />
+          <TooltipContent side="bottom">{toggleLabel}</TooltipContent>
+        </Tooltip>
+      </div>
       {isSheet ? (
-        <Drawer open={isOpen} onOpenChange={onOpenChange}>
+        <Drawer open={isSheetOpen} onOpenChange={setIsSheetOpen}>
           <DrawerContent
             aria-label="Sidebar"
             // The sheet covers the page, so following any link in it closes it.
@@ -48,7 +74,7 @@ export function CollapsibleSidebar({
                 event.target instanceof Element &&
                 event.target.closest("a") != null
               ) {
-                onOpenChange(false);
+                setIsSheetOpen(false);
               }
             }}
           >
@@ -125,8 +151,8 @@ export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
 }
 
 const styles = stylex.create({
-  // Pinned where the page header's content starts when the sidebar is closed,
-  // vertically centered in the header. Positioned against the AppShell.
+  // Pinned in the top-left corner, where the page header's content starts when the
+  // sidebar is closed, vertically centered in the header. Positioned against the AppShell.
   toggle: {
     insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
     insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
