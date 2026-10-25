@@ -4,6 +4,7 @@ import type {
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
 import { Effect, Schema } from "effect";
+import type { Scope } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
 import type { GeneratedSuggestion, WorkSuggestionResult } from "./ports.ts";
@@ -46,10 +47,17 @@ interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<RecordedActivityEvidence, WorkSuggestionError>;
-  readonly classify: (
-    candidate: Candidate,
-    request: WorkSuggestionRequest
-  ) => Effect.Effect<unknown, WorkSuggestionError>;
+  /** Acquired only when there is recorded work to classify. */
+  readonly acquireClassifier: Effect.Effect<
+    {
+      readonly classify: (
+        candidate: Candidate,
+        request: WorkSuggestionRequest
+      ) => Effect.Effect<unknown, WorkSuggestionError>;
+    },
+    WorkSuggestionError,
+    Scope.Scope
+  >;
   readonly reportProgress: (progress: WorkSuggestionProgress) => void;
 }
 
@@ -116,7 +124,7 @@ export const generateWorkSuggestions = Effect.fn(
 )(function* (
   request: WorkSuggestionRequest,
   dependencies: WorkSuggestionGenerationDependencies
-): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError> {
+): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError, Scope.Scope> {
   if (
     !Number.isFinite(request.start) ||
     !Number.isFinite(request.end) ||
@@ -138,6 +146,8 @@ export const generateWorkSuggestions = Effect.fn(
   }
 
   const { candidates } = prepareCandidates(snapshot);
+
+  const classifier = yield* Effect.cached(dependencies.acquireClassifier);
   const proposals: Array<GeneratedSuggestion> = [];
   let unclassifiedBlocks = 0;
   let lastBlockFailure: WorkSuggestionError | null = null;
@@ -151,7 +161,9 @@ export const generateWorkSuggestions = Effect.fn(
     });
 
     // One block the model cannot handle leaves that block unclassified, not the whole day.
-    const classified = yield* dependencies.classify(candidate, request).pipe(
+    const { classify } = yield* classifier;
+
+    const classified = yield* classify(candidate, request).pipe(
       Effect.flatMap((reply) =>
         Schema.decodeUnknownEffect(offeredClassification(candidate, request))(
           reply
