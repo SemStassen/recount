@@ -54,10 +54,6 @@ export function CalendarTimeEntriesLane({
     laneEntries.map(({ entry }) => entry)
   );
 
-  const recordedInOrder = timeEntries.toSorted(
-    (a, b) => a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
-  );
-
   return (
     <div {...calendarDayProps(day)} {...stylex.props(styles.root)}>
       {laneEntries
@@ -102,7 +98,7 @@ export function CalendarTimeEntriesLane({
                 }}
                 onClick={openEditor}
                 layoutPieces={layoutPieces}
-                keyShortcuts={recorded ? "Enter E S M" : undefined}
+                keyShortcuts={recorded ? "Enter E" : undefined}
                 onKeyDown={(event) => {
                   if (!recorded || event.repeat) {
                     return;
@@ -111,19 +107,6 @@ export function CalendarTimeEntriesLane({
                   if (event.key === "e") {
                     event.preventDefault();
                     editor.handleEdit(recorded, day.zone);
-                  }
-
-                  if (event.key === "s") {
-                    event.preventDefault();
-                    void editor.handleSplit(recorded, day.zone);
-                  }
-
-                  const next =
-                    recordedInOrder[recordedInOrder.indexOf(recorded) + 1];
-
-                  if (event.key === "m" && next) {
-                    event.preventDefault();
-                    void editor.handleMerge(recorded, next);
                   }
                 }}
               />

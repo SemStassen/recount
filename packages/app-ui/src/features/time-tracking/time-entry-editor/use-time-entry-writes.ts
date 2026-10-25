@@ -1,15 +1,11 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
-import type { DateTime } from "effect";
 import { Exit, Option } from "effect";
 import { useState } from "react";
 
 import {
   createTimeEntryMutation,
   deleteTimeEntryMutation,
-  mergeTimeEntriesMutation,
-  splitTimeEntryMutation,
   updateTimeEntryMutation,
 } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
@@ -33,9 +29,6 @@ const fieldFailureMessages = {
 
 const notFoundMessage = "This time entry no longer exists.";
 
-const runningTimerMessage =
-  "This time entry is a running timer. Stop the timer to edit it.";
-
 /**
  * Time Entry writes for the editor and review. Each resolves to its result, or None after
  * reporting the failure with a toast, so callers decide only what success means.
@@ -55,14 +48,6 @@ export function useTimeEntryWrites() {
   });
 
   const deleteEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  const splitEntry = useWorkspaceAtomSet(splitTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  const mergeEntries = useWorkspaceAtomSet(mergeTimeEntriesMutation, {
     mode: "promiseExit",
   });
 
@@ -103,7 +88,8 @@ export function useTimeEntryWrites() {
       {
         ...fieldFailureMessages,
         "rpc/v1/TimeEntryNotFoundError": notFoundMessage,
-        "rpc/v1/CompletedTimeEntryExpectedError": runningTimerMessage,
+        "rpc/v1/CompletedTimeEntryExpectedError":
+          "This time entry is a running timer. Stop the timer to edit it.",
       }
     );
   }
@@ -116,29 +102,5 @@ export function useTimeEntryWrites() {
     );
   }
 
-  async function split(id: TimeEntryId, at: DateTime.Utc) {
-    return await write(
-      async () => await splitEntry({ id, at }),
-      "Couldn't split time entry",
-      {
-        "rpc/v1/TimeEntryNotFoundError": notFoundMessage,
-        "rpc/v1/CompletedTimeEntryExpectedError": runningTimerMessage,
-        "rpc/v1/InvalidTimeEntryIntervalError":
-          "A split must fall inside the time entry.",
-      }
-    );
-  }
-
-  async function merge(entry: CompletedTimeEntry, other: CompletedTimeEntry) {
-    return await write(
-      async () => await mergeEntries({ id: entry.id, otherId: other.id }),
-      "Couldn't merge time entries",
-      {
-        "rpc/v1/TimeEntryNotFoundError": notFoundMessage,
-        "rpc/v1/CompletedTimeEntryExpectedError": runningTimerMessage,
-      }
-    );
-  }
-
-  return { isWriting, create, update, remove, split, merge };
+  return { isWriting, create, update, remove };
 }

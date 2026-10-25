@@ -38,8 +38,6 @@ vi.mock("#atoms/time-tracking.ts", () => ({
   createTimeEntryMutation: "create",
   updateTimeEntryMutation: "update",
   deleteTimeEntryMutation: "delete",
-  splitTimeEntryMutation: "split",
-  mergeTimeEntriesMutation: "merge",
 }));
 
 type EditableFields = Pick<
