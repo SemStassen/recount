@@ -5,7 +5,6 @@ import * as stylex from "@stylexjs/stylex";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps extends StyleXProps {
-  /** A sidebar followed by `AppShellMain`. */
   readonly children: React.ReactNode;
 }
 
