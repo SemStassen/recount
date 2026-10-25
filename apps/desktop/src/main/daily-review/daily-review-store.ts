@@ -1,8 +1,4 @@
-import {
-  ActiveWorkspace,
-  DailyReviewSettings,
-  WorkSuggestionError,
-} from "@recount/app-ui/host";
+import { ActiveWorkspace, DailyReviewSettings } from "@recount/app-ui/host";
 import type { WorkSuggestionDayRange } from "@recount/app-ui/host";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
@@ -27,14 +23,6 @@ const initialState: DailyReviewState = {
   lastRemindedDayStart: null,
 };
 
-const failed = <A, E>(effect: Effect.Effect<A, E>) =>
-  effect.pipe(
-    Effect.tapError((cause) =>
-      Effect.logError("[desktop] daily review storage failed.", cause)
-    ),
-    Effect.mapError(() => new WorkSuggestionError({ reason: "failed" }))
-  );
-
 /**
  * The daily review on this device: the user's settings and what background generation and the
  * reminder work from, in one file, plus the day a notification asked the interface to open.
@@ -42,10 +30,10 @@ const failed = <A, E>(effect: Effect.Effect<A, E>) =>
 export class DailyReviewStore extends Context.Service<
   DailyReviewStore,
   {
-    readonly get: Effect.Effect<DailyReviewState, WorkSuggestionError>;
+    readonly get: Effect.Effect<DailyReviewState>;
     readonly update: (
       update: (current: DailyReviewState) => DailyReviewState
-    ) => Effect.Effect<DailyReviewState, WorkSuggestionError>;
+    ) => Effect.Effect<DailyReviewState>;
     /** Holds a day for the interface to open, replacing any day still waiting. */
     readonly requestDayToOpen: (
       dayRange: WorkSuggestionDayRange
@@ -67,8 +55,8 @@ export class DailyReviewStore extends Context.Service<
         );
 
         return DailyReviewStore.of({
-          get: failed(document.get),
-          update: (update) => failed(document.update(update)),
+          get: document.get,
+          update: document.update,
           requestDayToOpen: (dayRange) =>
             Effect.sync(() => {
               dayToOpen = dayRange;

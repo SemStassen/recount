@@ -65,7 +65,7 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     const recorder = yield* Recorder;
     const conditions = yield* BackgroundWorkConditions;
 
-    yield* suggestionStore.prune(now.epochMilliseconds).pipe(Effect.ignore);
+    yield* suggestionStore.prune(now.epochMilliseconds);
 
     const { settings, activeWorkspace } = yield* dailyReviewStore.get;
     const { historyAvailability } = yield* recorder.getCaptureStatus;
