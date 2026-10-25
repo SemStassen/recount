@@ -71,6 +71,7 @@ export const lintConfig = {
     "recount/no-dynamic-import": "error",
     "recount/no-inline-service-yield": "error",
     "recount/no-instanceof-passthrough-remap": "error",
+    "recount/no-log-and-replace-error": "error",
     "recount/no-service-params": "error",
     "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",

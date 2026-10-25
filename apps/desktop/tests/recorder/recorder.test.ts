@@ -3,7 +3,6 @@ import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
-import { RecorderPreferenceStoreError } from "../../src/main/recorder/errors.ts";
 import { RecordingEngineFailure } from "../../src/main/recorder/recording-engine.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
@@ -65,8 +64,7 @@ describe("consent and privacy", () => {
     ],
     [
       "Disable that cannot be saved",
-      (harness) =>
-        harness.recorder.setCaptureEnabled(false).pipe(Effect.ignore),
+      (harness) => harness.recorder.setCaptureEnabled(false).pipe(Effect.exit),
       "available",
     ],
     [
@@ -92,7 +90,7 @@ describe("consent and privacy", () => {
         captureEnabled: true,
         savePreferences: () =>
           action === "Disable that cannot be saved"
-            ? Effect.fail(new RecorderPreferenceStoreError({ cause: "full" }))
+            ? Effect.die(new Error("The disk is full."))
             : Effect.void,
       });
 

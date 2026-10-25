@@ -7,10 +7,7 @@ import type { Schema } from "effect";
 
 import { desktopIpc } from "../ipc/contracts.ts";
 import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
-import type {
-  RecorderError,
-  RecorderPreferenceStoreError,
-} from "./recorder/errors.ts";
+import type { RecorderError } from "./recorder/errors.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 
@@ -43,16 +40,6 @@ const historyError = (error: RecorderError) => {
   }
 };
 
-const captureError = <A>(
-  operation: Effect.Effect<A, RecorderError | RecorderPreferenceStoreError>
-) =>
-  operation.pipe(
-    Effect.tapError((error) =>
-      Effect.logError("[desktop] capture request failed.", error)
-    ),
-    Effect.mapError(() => new RecordedActivityFailedError())
-  );
-
 /** Capability handlers return Effects; operation contracts own IPC encoding. */
 export const recordedActivityIpcHandlers = Effect.gen(function* () {
   const recorder = yield* Recorder;
@@ -76,13 +63,17 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
     [recordedActivity.retryCapture.channel]: {
       lifetime: "process",
       handle: recordedActivity.retryCapture.handle(() =>
-        captureError(recorder.retryCapture)
+        recorder.retryCapture.pipe(
+          Effect.mapError(() => new RecordedActivityFailedError())
+        )
       ),
     },
     [recordedActivity.setCaptureEnabled.channel]: {
       lifetime: "process",
       handle: recordedActivity.setCaptureEnabled.handle(({ enabled }) =>
-        captureError(recorder.setCaptureEnabled(enabled))
+        recorder
+          .setCaptureEnabled(enabled)
+          .pipe(Effect.mapError(() => new RecordedActivityFailedError()))
       ),
     },
   } satisfies Record<string, DesktopIpcHandler>;

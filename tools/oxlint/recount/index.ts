@@ -9,6 +9,7 @@ import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
+import { noLogAndReplaceErrorRule } from "./rules/no-log-and-replace-error.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
@@ -26,6 +27,7 @@ export default eslintCompatPlugin({
     "no-dynamic-import": noDynamicImportRule,
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
+    "no-log-and-replace-error": noLogAndReplaceErrorRule,
     "no-service-params": noServiceParamsRule,
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,

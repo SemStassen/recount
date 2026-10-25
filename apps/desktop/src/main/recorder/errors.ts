@@ -10,8 +10,3 @@ export class RecorderError extends Schema.TaggedError<RecorderError>()(
     ]),
   }
 ) {}
-
-export class RecorderPreferenceStoreError extends Schema.TaggedError<RecorderPreferenceStoreError>()(
-  "desktop/RecorderPreferenceStoreError",
-  { cause: Schema.Unknown }
-) {}

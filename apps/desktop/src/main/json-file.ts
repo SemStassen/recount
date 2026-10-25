@@ -2,7 +2,7 @@ import { generateUUID } from "@recount/kernel";
 import { Effect, FileSystem, Path, Schema, Semaphore } from "effect";
 
 /** Owner-only JSON files for local application state. Writes replace the file atomically. */
-export const jsonFile = <A, I>(schema: Schema.Codec<A, I>) => {
+const jsonFile = <A, I>(schema: Schema.Codec<A, I>) => {
   const codec = Schema.fromJsonString(schema);
 
   return {
