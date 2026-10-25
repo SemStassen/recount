@@ -68,6 +68,12 @@ export function Drawer(props: DrawerProps) {
   return <DrawerPrimitive.Root swipeDirection="left" {...props} />;
 }
 
+type DrawerTriggerProps = BaseProps<DrawerPrimitive.Trigger.Props>;
+
+export function DrawerTrigger(props: DrawerTriggerProps) {
+  return <DrawerPrimitive.Trigger {...props} />;
+}
+
 type DrawerContentProps = BaseProps<DrawerPrimitive.Popup.Props>;
 
 export function DrawerContent(props: DrawerContentProps) {

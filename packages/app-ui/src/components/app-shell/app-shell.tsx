@@ -1,5 +1,5 @@
 import { Button } from "@recount/ui/button";
-import { Drawer, DrawerContent } from "@recount/ui/drawer";
+import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import {
@@ -79,7 +79,12 @@ export function CollapsibleSidebar({
 
   return (
     <>
-      <SidebarToggle isOpen={isOpen} onOpenChange={onOpenChange} />
+      <SidebarToggle
+        label={isOpen ? "Close sidebar" : "Open sidebar"}
+        onClick={() => {
+          onOpenChange(!isOpen);
+        }}
+      />
       <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div
@@ -103,36 +108,34 @@ function SidebarSheet({ children }: SidebarSlotProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <>
-      <SidebarToggle isOpen={isOpen} onOpenChange={setIsOpen} />
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
-        <DrawerContent
-          aria-label="Sidebar"
-          // The sheet covers the page, so following any link in it closes it.
-          onClick={(event) => {
-            if (
-              event.target instanceof Element &&
-              event.target.closest("a") != null
-            ) {
-              setIsOpen(false);
-            }
-          }}
-        >
-          <div {...stylex.props(styles.sheet)}>{children}</div>
-        </DrawerContent>
-      </Drawer>
-    </>
+    <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <SidebarToggle label="Open sidebar" render={<DrawerTrigger />} />
+      <DrawerContent
+        aria-label="Sidebar"
+        // The sheet covers the page, so following any link in it closes it.
+        onClick={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a") != null
+          ) {
+            setIsOpen(false);
+          }
+        }}
+      >
+        <div {...stylex.props(styles.sheet)}>{children}</div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
-interface SidebarToggleProps {
-  readonly isOpen: boolean;
-  readonly onOpenChange: (isOpen: boolean) => void;
+interface SidebarToggleProps extends Pick<
+  React.ComponentProps<typeof Button>,
+  "onClick" | "render"
+> {
+  readonly label: string;
 }
 
-function SidebarToggle({ isOpen, onOpenChange }: SidebarToggleProps) {
-  const label = isOpen ? "Close sidebar" : "Open sidebar";
-
+function SidebarToggle({ label, onClick, render }: SidebarToggleProps) {
   return (
     <div {...stylex.props(styles.toggle)}>
       <Tooltip>
@@ -142,9 +145,8 @@ function SidebarToggle({ isOpen, onOpenChange }: SidebarToggleProps) {
               variant="ghost"
               size="icon-sm"
               aria-label={label}
-              onClick={() => {
-                onOpenChange(!isOpen);
-              }}
+              onClick={onClick}
+              render={render}
             >
               <Icons.PanelLeft />
             </Button>
