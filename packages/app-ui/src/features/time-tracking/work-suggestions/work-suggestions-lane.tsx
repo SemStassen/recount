@@ -84,7 +84,7 @@ export function WorkSuggestionsLane({
                 entry={entry}
                 layoutPieces={layoutPieces}
                 zone={zone}
-                disabled={review.isReviewing}
+                disabled={review.isWriting}
                 onClick={() => {
                   review.edit(day, suggestion, zone);
                 }}

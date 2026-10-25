@@ -44,7 +44,7 @@ export function WorkSuggestionsControls({
           <Button
             variant="secondary"
             size="sm"
-            disabled={review.isReviewing}
+            disabled={review.isWriting}
             onClick={() => {
               void review.acceptAll(day, acceptable);
             }}

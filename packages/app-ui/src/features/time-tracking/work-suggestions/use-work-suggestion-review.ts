@@ -1,15 +1,11 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { RegistryContext } from "@effect/atom-react";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
-import { Atom } from "effect/reactivity";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import {
-  getActiveTimerQuery,
-  listTimeEntriesQuery,
-} from "#atoms/time-tracking.ts";
+import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import type {
   ReviewedWorkSuggestion,
@@ -25,12 +21,9 @@ import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 const isPending = (suggestion: ReviewedWorkSuggestion) =>
   suggestion.status.kind === "pending";
 
-// Shared by every caller, so a second accept never starts while one is creating Time Entries.
-const isReviewingAtom = Atom.make(false).pipe(Atom.keepAlive);
-
 /**
- * Review steps on a stored day. Accepting creates Time Entries only for the time no Time Entry or
- * running timer covers yet, then records the decision, so a failed write leaves the suggestion
+ * Review steps on a stored day. Accepting creates Time Entries only for the time no Time Entry
+ * covers yet, then records the decision, so a failed write leaves the suggestion
  * pending and accepting it again fills only the rest. A Project deleted or an Activity archived
  * since generation counts as unknown, so accepting asks for another one instead of failing on the
  * server.
@@ -40,11 +33,9 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const registry = use(RegistryContext);
   const toast = useToastManager();
   const writes = useTimeEntryWrites();
-  const isReviewing = useAtomValue(isReviewingAtom);
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
   const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
-  const timer = useWorkspaceAtomSuspense(getActiveTimerQuery);
   const projectIds = new Set(projects.map(({ id }) => id));
 
   const activityIds = new Set(
@@ -53,21 +44,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       .map(({ id }) => id)
   );
 
-  // A running timer logs everything from its start on.
-  const logged = [
-    ...timeEntries.map(({ startedAt, stoppedAt }) => ({
-      start: startedAt.epochMilliseconds,
-      end: stoppedAt.epochMilliseconds,
-    })),
-    ...(timer === null
-      ? []
-      : [
-          {
-            start: timer.startedAt.epochMilliseconds,
-            end: Number.POSITIVE_INFINITY,
-          },
-        ]),
-  ];
+  const logged = timeEntries.map(({ startedAt, stoppedAt }) => ({
+    start: startedAt.epochMilliseconds,
+    end: stoppedAt.epochMilliseconds,
+  }));
 
   const knownClassification = (suggestion: ReviewedWorkSuggestion) => ({
     projectId:
@@ -111,20 +91,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
 
     // A sliver, such as a timer stopped a few seconds after the suggestion ends, is not an entry.
     return parts.filter(({ start, end }) => end - start >= 60_000);
-  }
-
-  async function exclusively(step: () => Promise<void>) {
-    if (registry.get(isReviewingAtom)) {
-      return;
-    }
-
-    registry.set(isReviewingAtom, true);
-
-    try {
-      await step();
-    } finally {
-      registry.set(isReviewingAtom, false);
-    }
   }
 
   async function record(
@@ -208,7 +174,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   }
 
   return {
-    isReviewing,
+    isWriting: writes.isWriting,
     edit,
     /**
      * Accepts a known suggestion as suggested, and one already fully logged without a Time Entry;
@@ -219,13 +185,11 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       suggestion: ReviewedWorkSuggestion,
       zone: DateTime.TimeZone
     ) => {
-      await exclusively(async () => {
-        if (isKnown(suggestion) || unloggedParts(suggestion).length === 0) {
-          await acceptUnlogged(day, suggestion);
-        } else {
-          edit(day, suggestion, zone);
-        }
-      });
+      if (isKnown(suggestion) || unloggedParts(suggestion).length === 0) {
+        await acceptUnlogged(day, suggestion);
+      } else {
+        edit(day, suggestion, zone);
+      }
     },
     /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
@@ -237,22 +201,18 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       day: WorkSuggestionDay,
       suggestions: ReadonlyArray<ReviewedWorkSuggestion>
     ) => {
-      await exclusively(async () => {
-        for (const suggestion of suggestions) {
-          // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps them in order.
-          if (!(await acceptUnlogged(day, suggestion))) {
-            return;
-          }
+      for (const suggestion of suggestions) {
+        // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps them in order.
+        if (!(await acceptUnlogged(day, suggestion))) {
+          return;
         }
-      });
+      }
     },
     dismiss: async (
       day: WorkSuggestionDay,
       suggestion: ReviewedWorkSuggestion
     ) => {
-      await exclusively(async () => {
-        await record(day, { kind: "dismissed", suggestionId: suggestion.id });
-      });
+      await record(day, { kind: "dismissed", suggestionId: suggestion.id });
     },
   };
 }
