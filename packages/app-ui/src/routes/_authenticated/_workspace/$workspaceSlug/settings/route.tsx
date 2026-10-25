@@ -1,6 +1,10 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { AppShell } from "#components/app-shell/app-shell.tsx";
+import {
+  AppShell,
+  AppShellMain,
+  FixedSidebar,
+} from "#components/app-shell/app-shell.tsx";
 
 import { SettingsSidebar } from "./-components/settings-sidebar.tsx";
 
@@ -12,8 +16,13 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   return (
-    <AppShell sidebar={<SettingsSidebar />}>
-      <Outlet />
+    <AppShell isSidebarOpen={true}>
+      <FixedSidebar>
+        <SettingsSidebar />
+      </FixedSidebar>
+      <AppShellMain>
+        <Outlet />
+      </AppShellMain>
     </AppShell>
   );
 }
