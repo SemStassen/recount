@@ -4,20 +4,15 @@ import type {
   WorkSuggestionDayRange,
 } from "@recount/app-ui/host";
 import { generateUUID } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer, Schedule } from "effect";
+import { DateTime, Effect, Layer, Schedule } from "effect";
 
 import { desktopSignals } from "../../ipc/contracts.ts";
 import { MainWindow } from "../main-window.ts";
 import { Recorder } from "../recorder/recorder.ts";
 import { WorkSuggestionHost } from "../work-suggestions/work-suggestion-host.ts";
 import { WorkSuggestionStore } from "../work-suggestions/work-suggestion-store.ts";
+import { BackgroundWorkConditions } from "./background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
-
-/** Whether the Mac can take on work nobody asked for right now, such as when it runs hot. */
-export class BackgroundWorkConditions extends Context.Service<
-  BackgroundWorkConditions,
-  { readonly allowsWork: Effect.Effect<boolean> }
->()("@recount/desktop/BackgroundWorkConditions") {}
 
 /**
  * Adds what finished since the day's last run and tells an open window to re-read it. Failures
