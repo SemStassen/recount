@@ -79,7 +79,7 @@ export function CalendarTimeline({
               editor={editor}
             />
           ) : (
-            <WorkSuggestionsLane editor={editor} timeEntries={timeEntries} />
+            <WorkSuggestionsLane editor={editor} />
           )}
           <CalendarNowIndicator day={day} />
         </CalendarLane>
