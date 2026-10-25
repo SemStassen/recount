@@ -39,7 +39,7 @@ export interface ScreenpipeLaunchOptions {
 }
 
 /** The only command line Recount runs: local visual OCR, without audio, input, or telemetry. */
-export const screenpipeRecordArguments = (
+const screenpipeRecordArguments = (
   options: Pick<
     ScreenpipeLaunchOptions,
     "dataDirectory" | "ownerPid" | "disableVision"
