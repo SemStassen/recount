@@ -1,8 +1,6 @@
 import {
   ActiveWorkspace,
   DailyReviewSettings,
-  RecordedActivityFailedError,
-  RecordedActivityHistoryUnavailableError,
   RecordedActivityStatus,
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
@@ -26,26 +24,23 @@ export const desktopIpc = {
       {
         payload: Schema.Struct({ query: RecordedActivitySummaryQuery }),
         success: RecordedActivitySummary,
-        error: Schema.Union([
-          RecordedActivityFailedError,
-          RecordedActivityHistoryUnavailableError,
-        ]),
+        error: Schema.Never,
       }
     ),
     getCaptureStatus: defineIpcContract("recordedActivity:getCaptureStatus", {
       payload: Schema.Void,
       success: RecordedActivityStatus,
-      error: RecordedActivityFailedError,
+      error: Schema.Never,
     }),
     retryCapture: defineIpcContract("recordedActivity:retryCapture", {
       payload: Schema.Void,
       success: RecordedActivityStatus,
-      error: RecordedActivityFailedError,
+      error: Schema.Never,
     }),
     setCaptureEnabled: defineIpcContract("recordedActivity:setCaptureEnabled", {
       payload: Schema.Struct({ enabled: Schema.Boolean }),
       success: RecordedActivityStatus,
-      error: RecordedActivityFailedError,
+      error: Schema.Never,
     }),
   },
   workSuggestions: {
@@ -62,12 +57,12 @@ export const desktopIpc = {
     cancel: defineIpcContract("workSuggestions:cancel", {
       payload: Schema.Struct({ runId: Schema.String }),
       success: Schema.Void,
-      error: WorkSuggestionError,
+      error: Schema.Never,
     }),
     listForDay: defineIpcContract("workSuggestions:listForDay", {
       payload: WorkSuggestionDayRange,
       success: WorkSuggestionDay,
-      error: WorkSuggestionError,
+      error: Schema.Never,
     }),
     recordDecision: defineIpcContract("workSuggestions:recordDecision", {
       payload: Schema.Struct({
@@ -75,30 +70,30 @@ export const desktopIpc = {
         decision: WorkSuggestionDecision,
       }),
       success: WorkSuggestionDay,
-      error: WorkSuggestionError,
+      error: Schema.Never,
     }),
     getSettings: defineIpcContract("workSuggestions:getSettings", {
       payload: Schema.Void,
       success: DailyReviewSettings,
-      error: WorkSuggestionError,
+      error: Schema.Never,
     }),
     setSettings: defineIpcContract("workSuggestions:setSettings", {
       payload: DailyReviewSettings,
       success: Schema.Void,
-      error: WorkSuggestionError,
+      error: Schema.Never,
     }),
     setActiveWorkspace: defineIpcContract(
       "workSuggestions:setActiveWorkspace",
       {
         payload: ActiveWorkspace,
         success: Schema.Void,
-        error: WorkSuggestionError,
+        error: Schema.Never,
       }
     ),
     takeDayToOpen: defineIpcContract("workSuggestions:takeDayToOpen", {
       payload: Schema.Void,
       success: Schema.NullOr(WorkSuggestionDayRange),
-      error: WorkSuggestionError,
+      error: Schema.Never,
     }),
   },
 };

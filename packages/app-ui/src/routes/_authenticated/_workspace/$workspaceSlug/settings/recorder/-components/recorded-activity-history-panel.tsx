@@ -8,7 +8,6 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Match } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
@@ -22,7 +21,7 @@ import { useRecordedActivitySummary } from "./use-recorded-activity.ts";
 export function RecordedActivityHistoryPanel() {
   const { recordedActivitySummary, refresh } = useRecordedActivitySummary();
 
-  return AsyncResult.matchWithError(recordedActivitySummary, {
+  return AsyncResult.match(recordedActivitySummary, {
     onInitial: () => (
       <section {...stylex.props(styles.card)} aria-busy="true">
         <div {...stylex.props(styles.loading)}>
@@ -139,29 +138,17 @@ export function RecordedActivityHistoryPanel() {
         </Button>
       </section>
     ),
-    onError: (error) => (
+    onFailure: () => (
       <section {...stylex.props(styles.card)} role="alert">
         <h2 {...stylex.props(styles.cardTitle)}>
           Recorded Activity unavailable
         </h2>
         <p {...stylex.props(styles.muted)}>
-          {Match.valueTags(error, {
-            "host/RecordedActivityFailedError": () =>
-              "Recorded Activity could not be read from the local recorder.",
-            "host/RecordedActivityHistoryUnavailableError": () =>
-              "Recorded Activity could not be read from the local recorder.",
-          })}
+          Recorded Activity could not be read from the local recorder.
         </p>
         <Button variant="secondary" onClick={refresh}>
           Try again
         </Button>
-      </section>
-    ),
-    onDefect: () => (
-      <section {...stylex.props(styles.card)} role="alert">
-        <p {...stylex.props(styles.muted)}>
-          Recorded Activity encountered an unexpected problem.
-        </p>
       </section>
     ),
   });

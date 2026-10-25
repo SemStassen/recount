@@ -1,10 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkspaceId } from "@recount/kernel";
-import type { Cause } from "effect";
 import {
+  Cause,
   ConfigProvider,
   Deferred,
   Effect,
+  Exit,
   Fiber,
   Queue,
   Schema,
@@ -119,22 +120,32 @@ const makeClassifier = Effect.fnUntraced(function* (
 });
 
 describe("native classifier Effect adapter", () => {
-  it.effect.each([
-    ["malformed", "invalidResult"],
-    ["oversized", "failed"],
-  ] as const)(
-    "%s output fails with %s and terminates the classifier",
-    ([mode, reason]) =>
+  it.effect(
+    "malformed output fails as invalidResult and terminates the classifier",
+    () =>
       Effect.gen(function* () {
-        const host = yield* makeClassifier(mode);
+        const host = yield* makeClassifier("malformed");
 
         const error = yield* host.classifier
           .classify(candidate, request)
           .pipe(Effect.flip);
 
-        expect(error.reason).toBe(reason);
+        expect(error.reason).toBe("invalidResult");
         expect(host.stopped()).toBe(true);
       })
+  );
+
+  it.effect("oversized output dies and terminates the classifier", () =>
+    Effect.gen(function* () {
+      const host = yield* makeClassifier("oversized");
+
+      const exit = yield* Effect.exit(
+        host.classifier.classify(candidate, request)
+      );
+
+      expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+      expect(host.stopped()).toBe(true);
+    })
   );
 
   it.effect("cancellation terminates a pending native exchange", () =>

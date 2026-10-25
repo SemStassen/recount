@@ -1,9 +1,10 @@
 import { describe, expect, it, afterEach, vi } from "@effect/vitest";
-import { RecordedActivityFailedError } from "@recount/app-ui/host";
+import { WorkSuggestionError } from "@recount/app-ui/host";
 import { Cause, Effect, Exit, Result, Schema } from "effect";
 
 import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { desktopRecordedActivity } from "../../src/renderer/recorded-activity.ts";
+import { desktopWorkSuggestions } from "../../src/renderer/work-suggestions.ts";
 import { fakeElectron } from "../harness/electron.ts";
 
 // Preload runs once per renderer; keep what it exposed before the fake resets.
@@ -35,17 +36,19 @@ describe("desktop bridge", () => {
   it.effect("an expected failure reaches the dashboard as that error", () =>
     Effect.gen(function* () {
       vi.stubGlobal("window", { recount });
-      fakeElectron.ipcMain.handle("recordedActivity:getCaptureStatus", () =>
-        Schema.encodeSync(desktopIpc.recordedActivity.getCaptureStatus.reply)(
-          Result.fail(new RecordedActivityFailedError())
+      fakeElectron.ipcMain.handle("workSuggestions:progress", () =>
+        Schema.encodeSync(desktopIpc.workSuggestions.progress.reply)(
+          Result.fail(new WorkSuggestionError({ reason: "cancelled" }))
         )
       );
 
-      const error = yield* desktopRecordedActivity.getCaptureStatus.pipe(
-        Effect.flip
-      );
+      const error = yield* desktopWorkSuggestions
+        .progress("run")
+        .pipe(Effect.flip);
 
-      expect(error).toBeInstanceOf(RecordedActivityFailedError);
+      expect(error).toStrictEqual(
+        new WorkSuggestionError({ reason: "cancelled" })
+      );
     })
   );
 
