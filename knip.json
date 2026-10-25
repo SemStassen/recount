@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "tags": ["-lintignore"],
   "ignore": ["apps/desktop/native/screenpipe/**"],
-  "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["vpx"],
   "ignoreDependencies": [
     "@ast-grep/cli",

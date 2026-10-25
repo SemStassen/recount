@@ -17,7 +17,7 @@ const Settings = Schema.Struct({
   ),
 });
 
-export const settingsAtom = Atom.kvs({
+const settingsAtom = Atom.kvs({
   runtime: localStorageAtomRuntime,
   key: "recount.settings",
   schema: Settings,

@@ -39,7 +39,7 @@ export interface NewTimeEntryDraft extends TimeEntryInterval {
 }
 
 /** Reads the form's state without `setState`; `useStore` accepts it as a source. */
-export interface TimeEntryDraftState {
+interface TimeEntryDraftState {
   readonly get: () => { readonly values: TimeEntryFormValues };
   readonly subscribe: (
     listener: (state: { readonly values: TimeEntryFormValues }) => void

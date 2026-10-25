@@ -24,14 +24,14 @@ export interface ProviderShape<Credentials> {
   ) => Effect.Effect<ExternalProjectCatalog, ProviderError>;
 }
 
-export const ExternalProject = Schema.Struct({
+const ExternalProject = Schema.Struct({
   id: ProjectIntegration.fields.externalProjectId,
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Project.fields.summary,
 });
 
-export type ExternalProject = typeof ExternalProject.Type;
+type ExternalProject = typeof ExternalProject.Type;
 
 export const ExternalProjectCatalog = Schema.Struct({
   externalScopeId: ProjectIntegration.fields.externalScopeId,

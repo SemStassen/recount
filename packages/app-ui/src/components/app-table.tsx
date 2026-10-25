@@ -30,7 +30,7 @@ import type { Row, RowData } from "@tanstack/react-table";
 import { useId } from "react";
 
 // Keep the feature graph stable and limited to the app's current table needs.
-export const appTableFeatures = tableFeatures({
+const appTableFeatures = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
@@ -209,7 +209,7 @@ function TableRow<TData extends RowData>({
   row,
   ...props
 }: TableRowProps<TData>) {
-  const table = useAppTableContext<TData>();
+  const table = appTableHook.useTableContext<TData>();
 
   return (
     <ListRow {...props}>
@@ -265,11 +265,7 @@ function ExpandableCell({ children }: { children: React.ReactNode }) {
 
 // Headers assemble from column definitions; rows render their cells.
 // Table state stays in TanStack Store; remote data remains owned by query atoms.
-export const {
-  useAppTable,
-  createAppColumnHelper,
-  useTableContext: useAppTableContext,
-} = createTableHook({
+const appTableHook = createTableHook({
   features: appTableFeatures,
   tableContext,
   cellContext,
@@ -283,6 +279,8 @@ export const {
   },
   cellComponents: { ExpandableCell },
 });
+
+export const { useAppTable, createAppColumnHelper } = appTableHook;
 
 const styles = stylex.create({
   expandable: (depth: number) => ({

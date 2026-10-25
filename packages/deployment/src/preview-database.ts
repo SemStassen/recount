@@ -8,7 +8,7 @@ import type { Redacted } from "effect";
 import { databaseId } from "./planetscale-database.ts";
 import { previewDatabaseName, productionStage } from "./stage.ts";
 
-export interface PreviewDatabaseProps {
+interface PreviewDatabaseProps {
   /** Connection to the cluster's `postgres` database with CREATEDB. */
   readonly adminConnectionUrl: Redacted.Redacted;
   /** Logical database name, unique per preview stage. */

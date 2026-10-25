@@ -41,7 +41,7 @@ const decodeLog = Schema.decodeUnknownSync(
   Schema.Array(Schema.fromJsonString(FakeScreenpipeLogEntry))
 );
 
-export const fakeScreenpipeScript = new URL(
+const fakeScreenpipeScript = new URL(
   "fake-screenpipe-process.ts",
   import.meta.url
 );
