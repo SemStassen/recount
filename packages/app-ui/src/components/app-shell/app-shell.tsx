@@ -80,7 +80,7 @@ export function CollapsibleSidebar({
   return (
     <>
       <SidebarToggle
-        label={isOpen ? "Close sidebar" : "Open sidebar"}
+        isOpen={isOpen}
         onClick={() => {
           onOpenChange(!isOpen);
         }}
@@ -109,7 +109,7 @@ function SidebarSheet({ children }: SidebarSlotProps) {
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
-      <SidebarToggle label="Open sidebar" render={<DrawerTrigger />} />
+      <SidebarToggle isOpen={isOpen} render={<DrawerTrigger />} />
       <DrawerContent
         aria-label="Sidebar"
         // The sheet covers the page, so following any link in it closes it.
@@ -132,10 +132,12 @@ interface SidebarToggleProps extends Pick<
   React.ComponentProps<typeof Button>,
   "onClick" | "render"
 > {
-  readonly label: string;
+  readonly isOpen: boolean;
 }
 
-function SidebarToggle({ label, onClick, render }: SidebarToggleProps) {
+function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
+  const label = isOpen ? "Close sidebar" : "Open sidebar";
+
   return (
     <div {...stylex.props(styles.toggle)}>
       <Tooltip>
