@@ -1,38 +1,13 @@
 import { workSuggestionDayRange } from "@recount/app-ui/host";
-import type { DailyReviewSettings } from "@recount/app-ui/host";
 import { DateTime, Effect, Layer, Schedule } from "effect";
 import { Notification } from "electron";
 
 import { desktopSignals } from "../../ipc/contracts.ts";
 import { MainWindow } from "../main-window.ts";
 import { WorkSuggestionHost } from "../work-suggestions/work-suggestion-host.ts";
-import { continueDay } from "./background-generation.ts";
+import { continueDay } from "./background-pass.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
-
-/** A reminder missed by more than this (the Mac slept, the app was closed) waits for tomorrow. */
-const LATE_LIMIT_MINUTES = 60;
-
-/**
- * Whether the reminder should fire at `now`: enabled, a workday (Monday to Friday), at or
- * shortly after its time, and not yet fired today.
- */
-export function isReminderDue(
-  reminder: DailyReviewSettings["reminder"],
-  lastRemindedDayStart: number | null,
-  now: DateTime.Zoned
-) {
-  const { weekDay, hour, minute } = DateTime.toParts(now);
-  const minutesLate = hour * 60 + minute - reminder.minutesAfterMidnight;
-
-  return (
-    reminder.enabled &&
-    weekDay !== 0 &&
-    weekDay !== 6 &&
-    minutesLate >= 0 &&
-    minutesLate <= LATE_LIMIT_MINUTES &&
-    DateTime.startOf(now, "day").epochMilliseconds !== lastRemindedDayStart
-  );
-}
+import { isReminderDue } from "./reminder-schedule.ts";
 
 // Electron stops delivering clicks for notifications nothing references.
 const shown = new Set<Notification>();

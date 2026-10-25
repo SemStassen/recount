@@ -9,10 +9,6 @@ import { findAvailablePort } from "./find-available-port.ts";
 
 const screenpipeLoopbackAddress = "127.0.0.1";
 
-export const screenpipeExecutableName = (
-  platform: NodeJS.Platform = process.platform
-) => (platform === "win32" ? "screenpipe.exe" : "screenpipe");
-
 /** Where builds stage the recording engine beneath a resources directory. */
 export const screenpipeExecutablePath = (
   path: Path.Path,
@@ -23,7 +19,7 @@ export const screenpipeExecutablePath = (
     resourcesDirectory,
     "screenpipe",
     platform,
-    screenpipeExecutableName(platform)
+    platform === "win32" ? "screenpipe.exe" : "screenpipe"
   );
 
 export interface ScreenpipeLaunchOptions {

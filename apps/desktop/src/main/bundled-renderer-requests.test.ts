@@ -4,7 +4,7 @@ import {
   bundledBackendHeaders,
   bundledRendererFile,
   bundledRendererOrigin,
-} from "./bundled-renderer.ts";
+} from "./bundled-renderer-requests.ts";
 
 const backendRequest = (
   url: string,

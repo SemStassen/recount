@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime } from "effect";
 
-import { isReminderDue } from "./review-reminder.ts";
+import { isReminderDue } from "./reminder-schedule.ts";
 
 const reminder = { enabled: true, minutesAfterMidnight: 17 * 60 + 30 };
 
@@ -16,7 +16,7 @@ const at = (date: string, time: string) =>
 // Friday 2 October 2026.
 const friday = (time: string) => at("2026-10-02", time);
 
-describe("review reminder", () => {
+describe("reminder schedule", () => {
   it("fires on a workday at or shortly after its time, once", () => {
     const today = DateTime.startOf(friday("12:00"), "day").epochMilliseconds;
 
