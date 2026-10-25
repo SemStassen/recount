@@ -3,7 +3,7 @@ import { Array, DateTime, Duration, Order } from "effect";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 
-export function timeEntriesCsv(
+export function formatTimeEntriesCsv(
   timeEntries: ReadonlyArray<CompletedTimeEntry>,
   catalog: ReportCatalog,
   zone: DateTime.TimeZone
