@@ -6,7 +6,8 @@ import { useState } from "react";
 
 import { sidebarOpenAtom } from "#atoms/settings.ts";
 import { $appPage } from "#components/app-page.stylex.ts";
-import { AppShell } from "#components/app-shell/app-shell.tsx";
+import { AppShell, AppShellMain } from "#components/app-shell/app-shell.tsx";
+import { CollapsibleSidebar } from "#components/app-shell/sidebar.tsx";
 import { useIsMobile } from "#hooks/use-media-query.ts";
 
 import { AppSidebar } from "./-components/app-sidebar.tsx";
@@ -28,16 +29,19 @@ function RouteComponent() {
 
   return (
     <AppShell
-      sidebar={<AppSidebar />}
-      collapsible={{
-        isOpen,
-        onOpenChange: setIsOpen,
-        isSheet: isMobile,
-        toggle: <SidebarToggle isOpen={isOpen} onOpenChange={setIsOpen} />,
-      }}
       xstyle={(isMobile || !isOpen) && styles.reserveSidebarToggleSpace}
     >
-      <Outlet />
+      <CollapsibleSidebar
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        isSheet={isMobile}
+        toggle={<SidebarToggle isOpen={isOpen} onOpenChange={setIsOpen} />}
+      >
+        <AppSidebar />
+      </CollapsibleSidebar>
+      <AppShellMain>
+        <Outlet />
+      </AppShellMain>
     </AppShell>
   );
 }
