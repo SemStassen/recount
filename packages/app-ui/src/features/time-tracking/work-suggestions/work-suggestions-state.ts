@@ -24,7 +24,6 @@ type Generation =
       readonly kind: "cancelling";
       readonly runId: string;
       readonly dayRange: WorkSuggestionDayRange;
-      readonly error: FailureReason | null;
     }
   | {
       readonly kind: "failed";
@@ -147,10 +146,7 @@ export async function cancelWorkSuggestions(
 ) {
   const generation = registry.get(workSuggestionGenerationAtom);
 
-  if (
-    generation.kind !== "generating" &&
-    !(generation.kind === "cancelling" && generation.error !== null)
-  ) {
+  if (generation.kind !== "generating") {
     return;
   }
 
@@ -158,7 +154,6 @@ export async function cancelWorkSuggestions(
     kind: "cancelling",
     runId: generation.runId,
     dayRange: generation.dayRange,
-    error: null,
   };
 
   registry.set(workSuggestionGenerationAtom, cancelling);
@@ -170,8 +165,7 @@ export async function cancelWorkSuggestions(
       return current;
     }
 
-    return Exit.isSuccess(exit)
-      ? { kind: "idle" }
-      : { ...cancelling, error: failureReason(exit.cause) };
+    // A lost cancel request leaves the run going, so Cancel stays available.
+    return Exit.isSuccess(exit) ? { kind: "idle" } : generation;
   });
 }

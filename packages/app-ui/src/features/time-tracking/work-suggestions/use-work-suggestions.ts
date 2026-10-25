@@ -28,7 +28,7 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-function useWorkSuggestionsHost() {
+export function useWorkSuggestionsHost() {
   const { workSuggestions } = useAppHost();
 
   if (workSuggestions.kind === "unsupported") {
@@ -84,18 +84,11 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
     error = workSuggestionFailureMessages[generation.reason];
   }
 
-  if (isThisDay && generation.kind === "cancelling" && generation.error) {
-    error = "Could not cancel suggestion generation. Retry cancellation.";
-  }
-
   return {
     generation: isThisDay ? generation : null,
     isBusyElsewhere: isBusy && !isThisDay,
     canGenerate,
-    canCancel:
-      isThisDay &&
-      (generation.kind === "generating" ||
-        (generation.kind === "cancelling" && generation.error !== null)),
+    canCancel: isThisDay && generation.kind === "generating",
     error,
     /** Generates the whole day again, keeping decisions. */
     regenerate: async () => {

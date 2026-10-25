@@ -1,5 +1,4 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { HexColor } from "@recount/kernel";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
@@ -20,12 +19,10 @@ import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 /** Pending suggestions only: accepted ones are Time Entries now, dismissed ones are done. */
 export function WorkSuggestionsLane({
   editor,
-  timeEntries,
 }: {
   readonly editor: TimeEntryEditor;
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }) {
-  const review = useWorkSuggestionReview(editor, timeEntries);
+  const review = useWorkSuggestionReview(editor);
   const { host, dayRange, focusedDay, dayResult } = useWorkSuggestionDay();
   const registry = use(RegistryContext);
   const { zone } = focusedDay;
@@ -87,7 +84,7 @@ export function WorkSuggestionsLane({
                 entry={entry}
                 layoutPieces={layoutPieces}
                 zone={zone}
-                disabled={review.isWriting}
+                disabled={review.isReviewing}
                 onClick={() => {
                   review.edit(day, suggestion, zone);
                 }}

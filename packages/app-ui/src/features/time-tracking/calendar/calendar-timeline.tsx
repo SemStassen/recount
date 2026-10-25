@@ -62,10 +62,7 @@ export function CalendarTimeline({
           {isRecorded ? (
             <CalendarDayHeader day={day} />
           ) : (
-            <WorkSuggestionsControls
-              editor={editor}
-              timeEntries={timeEntries}
-            />
+            <WorkSuggestionsControls editor={editor} />
           )}
         </CalendarHeaderCell>
       ),
@@ -79,7 +76,7 @@ export function CalendarTimeline({
               editor={editor}
             />
           ) : (
-            <WorkSuggestionsLane editor={editor} timeEntries={timeEntries} />
+            <WorkSuggestionsLane editor={editor} />
           )}
           <CalendarNowIndicator day={day} />
         </CalendarLane>
