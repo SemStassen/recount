@@ -3,24 +3,21 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Duration } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import type {
   WorkSuggestionDay,
   WorkSuggestionDayRange,
 } from "#host/work-suggestions.ts";
-import { formatDuration } from "#lib/utils/date-time-format.ts";
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
-import { summarizeReviewDay } from "./review-summary.ts";
 import { useWorkSuggestionReview } from "./use-work-suggestion-review.ts";
 import {
   useWorkSuggestionDay,
   useWorkSuggestionGeneration,
 } from "./use-work-suggestions.ts";
 
-/** The day's review header: what is left, bulk acceptance, and generation. */
+/** The day's review header: how many are pending, bulk acceptance, and generation. */
 export function WorkSuggestionsControls({
   editor,
   timeEntries,
@@ -35,11 +32,17 @@ export function WorkSuggestionsControls({
   const acceptable =
     day === null ? [] : review.acceptableSuggestions(day, timeEntries);
 
+  const pendingCount =
+    day?.suggestions.filter(({ status }) => status.kind === "pending").length ??
+    0;
+
   return (
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.row)}>
-        {day != null && (
-          <ReviewDaySummary day={day} timeEntries={timeEntries} />
+        {pendingCount > 0 && (
+          <output {...stylex.props(styles.summary)}>
+            {pendingCount} to review
+          </output>
         )}
         {day != null && acceptable.length > 0 && (
           <Button
@@ -50,53 +53,12 @@ export function WorkSuggestionsControls({
               void review.acceptAll(day, acceptable);
             }}
           >
-            {acceptAllLabel(day, acceptable.length)}
+            Accept {acceptable.length}
           </Button>
         )}
       </div>
       <GenerationControls dayRange={dayRange} day={day} />
     </div>
-  );
-}
-
-/** Says what it will do before doing it, such as "Accept 6, skip 2 to check". */
-function acceptAllLabel(day: WorkSuggestionDay, acceptable: number) {
-  const pending = day.suggestions.filter(
-    ({ status }) => status.kind === "pending"
-  ).length;
-
-  return pending > acceptable
-    ? `Accept ${acceptable}, skip ${pending - acceptable} to check`
-    : `Accept all ${acceptable}`;
-}
-
-/** Confirmed time and what is still waiting; a reviewed day reads as finished. */
-function ReviewDaySummary({
-  day,
-  timeEntries,
-}: {
-  readonly day: WorkSuggestionDay;
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
-}) {
-  const summary = summarizeReviewDay(day, timeEntries);
-
-  return (
-    <output {...stylex.props(styles.summary)}>
-      {formatDuration(Duration.millis(summary.confirmedMillis))} confirmed
-      {summary.isReviewed && (
-        <>
-          {" · "}
-          <Icons.Check aria-hidden={true} /> Reviewed
-        </>
-      )}
-      {summary.pendingCount > 0 && (
-        <>
-          {` · ${summary.pendingCount} to review`}
-          {summary.unconfirmedMillis > 0 &&
-            ` (${formatDuration(Duration.millis(summary.unconfirmedMillis))} not entered yet)`}
-        </>
-      )}
-    </output>
   );
 }
 
