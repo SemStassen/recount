@@ -41,7 +41,8 @@ const total = (intervals: ReadonlyArray<Interval>) =>
 
 /**
  * What is left of a day's review: confirmed time, the pending suggestions, and the part of
- * their time no Time Entry covers yet. A generated day with nothing pending is reviewed.
+ * their time no Time Entry covers yet. A day generated through its end with nothing pending is
+ * reviewed.
  */
 export function summarizeReviewDay(
   day: WorkSuggestionDay,
@@ -74,6 +75,6 @@ export function summarizeReviewDay(
     confirmedMillis: total(confirmed),
     pendingCount: pending.length,
     unconfirmedMillis: total(pendingTime) - total(overlap),
-    isReviewed: day.through !== null && pending.length === 0,
+    isReviewed: day.through === day.end && pending.length === 0,
   };
 }

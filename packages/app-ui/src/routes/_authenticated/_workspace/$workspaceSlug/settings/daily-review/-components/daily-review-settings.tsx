@@ -108,7 +108,7 @@ export function DailyReviewSettings({
               </SettingsGroupRow>
               <SettingsGroupRow
                 label="Remind me to review"
-                description="On workdays, a notification when suggestions are waiting. Nothing waiting, no notification."
+                description="On workdays, prepares the day's suggestions and notifies you when some are waiting. Nothing waiting, no notification."
               >
                 <Switch
                   aria-label="Remind me to review the day"

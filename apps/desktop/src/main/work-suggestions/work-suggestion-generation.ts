@@ -55,7 +55,7 @@ interface WorkSuggestionGenerationDependencies {
         request: WorkSuggestionRequest
       ) => Effect.Effect<unknown, WorkSuggestionError>;
     },
-    WorkSuggestionError,
+    never,
     Scope.Scope
   >;
   readonly reportProgress: (progress: WorkSuggestionProgress) => void;
@@ -125,14 +125,6 @@ export const generateWorkSuggestions = Effect.fn(
   request: WorkSuggestionRequest,
   dependencies: WorkSuggestionGenerationDependencies
 ): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError, Scope.Scope> {
-  if (
-    !Number.isFinite(request.start) ||
-    !Number.isFinite(request.end) ||
-    request.end <= request.start
-  ) {
-    return yield* new WorkSuggestionError({ reason: "invalidResult" });
-  }
-
   dependencies.reportProgress({
     runId: request.runId,
     phase: "reading",

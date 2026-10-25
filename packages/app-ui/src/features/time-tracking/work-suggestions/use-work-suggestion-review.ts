@@ -15,6 +15,7 @@ import type {
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
+import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
 const isPending = (suggestion: ReviewedWorkSuggestion) =>
@@ -47,7 +48,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       .map(({ id }) => id)
   );
 
-  const named = (suggestion: ReviewedWorkSuggestion) => ({
+  const knownClassification = (suggestion: ReviewedWorkSuggestion) => ({
     projectId:
       suggestion.projectId !== null && projectIds.has(suggestion.projectId)
         ? suggestion.projectId
@@ -60,7 +61,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
 
   // Known: its Project still exists, and its Activity, if it names one, is still in use.
   const isKnown = (suggestion: ReviewedWorkSuggestion) => {
-    const { projectId, activityId } = named(suggestion);
+    const { projectId, activityId } = knownClassification(suggestion);
 
     return (
       projectId !== null &&
@@ -112,7 +113,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       {
         startedAt: DateTime.makeUnsafe(suggestion.start),
         stoppedAt: DateTime.makeUnsafe(suggestion.end),
-        ...named(suggestion),
+        ...knownClassification(suggestion),
       },
       () => {
         void record(day, { kind: "accepted", suggestionId: suggestion.id });
@@ -127,7 +128,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     const isCreated = await writes.create({
       startedAt: DateTime.makeUnsafe(suggestion.start),
       stoppedAt: DateTime.makeUnsafe(suggestion.end),
-      ...named(suggestion),
+      ...knownClassification(suggestion),
     });
 
     if (isCreated) {
@@ -150,10 +151,23 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         edit(day, suggestion, zone);
       }
     },
-    /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
-    knownSuggestions: (day: WorkSuggestionDay) =>
+    /**
+     * Pending suggestions Accept all can take as suggested. One overlapping a Time Entry would
+     * log that time twice, so it waits for its own decision like an unknown one.
+     */
+    acceptableSuggestions: (
+      day: WorkSuggestionDay,
+      timeEntries: ReadonlyArray<TimeEntryInterval>
+    ) =>
       day.suggestions.filter(
-        (suggestion) => isPending(suggestion) && isKnown(suggestion)
+        (suggestion) =>
+          isPending(suggestion) &&
+          isKnown(suggestion) &&
+          !timeEntries.some(
+            ({ startedAt, stoppedAt }) =>
+              startedAt.epochMilliseconds < suggestion.end &&
+              suggestion.start < stoppedAt.epochMilliseconds
+          )
       ),
     /** One at a time, so each accepted suggestion is recorded against its own Time Entry. */
     acceptAll: async (
