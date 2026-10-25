@@ -47,7 +47,6 @@ import type { TextareaProps } from "@recount/ui/textarea";
 import * as stylex from "@stylexjs/stylex";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
-import { useMemo } from "react";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
@@ -260,15 +259,9 @@ function FormCombobox<Value extends FormComboboxValue>({
 }: FormComboboxProps<Value>) {
   const field = useFieldContext<Value | null>();
 
-  const itemsByValue = useMemo(() => {
-    const index = new Map<Value | null, FormComboboxItem<Value>>();
-
-    for (const item of items) {
-      index.set(item.value, item);
-    }
-
-    return index;
-  }, [items]);
+  const itemsByValue = new Map<Value | null, FormComboboxItem<Value>>(
+    items.map((item) => [item.value, item])
+  );
 
   return (
     <FormField {...props}>

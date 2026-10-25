@@ -59,14 +59,16 @@ export function useCalendarInteraction({
     null
   );
 
-  // Rendering and hit testing use the same per-day scale atoms.
-  const scales = days.map((day) => ({
-    day,
-    scale: registry.get(calendarScaleAtom(day)),
-  }));
+  // Hit testing reads the per-day scale atoms that rendering subscribes to, at event time.
+  function readScales() {
+    return days.map((day) => ({
+      day,
+      scale: registry.get(calendarScaleAtom(day)),
+    }));
+  }
 
   function hit(point: DragPoint) {
-    return readCalendarHit(root.current, scales, point);
+    return readCalendarHit(root.current, readScales(), point);
   }
 
   useLayoutEffect(
@@ -121,6 +123,7 @@ export function useCalendarInteraction({
     suppressClick.current = false;
     const target = getCalendarPointerTarget(event.target, event.currentTarget);
     const firstHit = hit(event);
+    const scales = readScales();
     const first = scales.at(0);
     const last = scales.at(-1);
 
