@@ -11,7 +11,7 @@ import {
 import { Duration } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createReportCatalog } from "./report-catalog.ts";
+import { makeReportCatalog } from "./report-catalog.ts";
 import { groupTotals } from "./report-groups.ts";
 import type { ReportGroup } from "./report-groups.ts";
 
@@ -42,7 +42,7 @@ const development = Activity.make({
   name: Activity.fields.name.make("Development"),
 });
 
-const catalog = createReportCatalog({
+const catalog = makeReportCatalog({
   projects: [billableProject],
   clients: [client],
   activities: [design, development],

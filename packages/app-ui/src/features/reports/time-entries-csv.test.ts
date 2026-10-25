@@ -14,7 +14,7 @@ import {
 import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createReportCatalog } from "./report-catalog.ts";
+import { makeReportCatalog } from "./report-catalog.ts";
 import { timeEntriesCsv } from "./time-entries-csv.ts";
 
 const client = Client.make({
@@ -39,7 +39,7 @@ const activity = Activity.make({
   name: Activity.fields.name.make("Design"),
 });
 
-const catalog = createReportCatalog({
+const catalog = makeReportCatalog({
   projects: [project],
   clients: [client],
   activities: [activity],

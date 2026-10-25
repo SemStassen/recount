@@ -18,7 +18,7 @@ export interface ReportCatalog {
   }) => Classification;
 }
 
-export function createReportCatalog({
+export function makeReportCatalog({
   projects,
   clients,
   activities,
