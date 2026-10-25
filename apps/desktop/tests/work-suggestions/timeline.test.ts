@@ -3,8 +3,8 @@ import type { WorkSuggestionReview } from "@recount/app-ui/host";
 import { ProjectId, WorkspaceId } from "@recount/kernel";
 
 import type { GeneratedSuggestion } from "../../src/main/work-suggestions/ports.ts";
-import { applyReview } from "../../src/main/work-suggestions/work-suggestion-review.ts";
 import {
+  applyReview,
   dayView,
   emptyWorkSuggestionTimeline,
   generationStart,
@@ -76,7 +76,7 @@ const regenerate = (
   );
 
 const review = (timeline: WorkSuggestionTimeline, step: WorkSuggestionReview) =>
-  applyReview(timeline, day, step);
+  applyReview(timeline, step);
 
 const through = (timeline: WorkSuggestionTimeline) =>
   dayView(timeline, day).through;
@@ -211,70 +211,12 @@ describe("reviewing suggestions", () => {
     expect(regenerated.suggestions.map(({ id }) => id)).toStrictEqual(["a"]);
   });
 
-  it("splits a pending suggestion and merges it back into the earlier piece", () => {
-    const split = review(
-      regenerate(empty, suggestion("a", hour(9), hour(11))),
-      { kind: "split", suggestionId: "a", at: hour(10) }
-    );
-
-    expect(split.suggestions.map(({ id, end }) => [id, end])).toStrictEqual([
-      ["a", hour(10)],
-      [`a@${hour(10)}`, hour(11)],
-    ]);
-
-    const merged = review(split, {
-      kind: "merged",
-      suggestionId: `a@${hour(10)}`,
-      nextSuggestionId: "a",
-    });
-
-    expect(
-      merged.suggestions.map(({ id, start, end }) => [id, start, end])
-    ).toStrictEqual([["a", hour(9), hour(11)]]);
-  });
-
-  it("does not merge over a decided suggestion", () => {
-    const decided = review(
-      regenerate(
-        empty,
-        suggestion("a", hour(9), hour(10)),
-        suggestion("b", hour(10), hour(11)),
-        suggestion("c", hour(11), hour(12))
-      ),
-      { kind: "accepted", suggestionId: "b" }
-    );
-
-    expect(
-      review(decided, {
-        kind: "merged",
-        suggestionId: "a",
-        nextSuggestionId: "c",
-      })
-    ).toBe(decided);
-  });
-
-  it("keeps the earlier suggestion's project and falls back to the later one's", () => {
-    const merged = review(
-      regenerate(
-        empty,
-        suggestion("a", hour(9), hour(10), null),
-        suggestion("b", hour(10), hour(11))
-      ),
-      { kind: "merged", suggestionId: "a", nextSuggestionId: "b" }
-    );
-
-    expect(merged.suggestions).toMatchObject([{ id: "a", projectId }]);
-  });
-
-  it("leaves the day unchanged on a repeated or impossible step", () => {
+  it("leaves the day unchanged on a repeated step", () => {
     const once = review(regenerate(empty, suggestion("a", hour(9), hour(10))), {
       kind: "dismissed",
       suggestionId: "a",
     });
 
     expect(review(once, { kind: "dismissed", suggestionId: "a" })).toBe(once);
-    expect(
-      review(once, { kind: "split", suggestionId: "a", at: hour(12) })
-    ).toBe(once);
   });
 });

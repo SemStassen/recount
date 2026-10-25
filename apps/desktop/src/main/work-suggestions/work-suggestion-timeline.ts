@@ -2,6 +2,7 @@ import { ReviewedWorkSuggestion } from "@recount/app-ui/host";
 import type {
   WorkSuggestionDay,
   WorkSuggestionDayKey,
+  WorkSuggestionReview,
 } from "@recount/app-ui/host";
 import { Schema, Struct } from "effect";
 
@@ -117,4 +118,23 @@ export function withGeneratedSuggestions(
     }),
     suggestions: [...decided, ...kept, ...pending].toSorted(byStart),
   };
+}
+
+/** Decides a pending suggestion; a step naming one that is gone or already decided changes nothing. */
+export function applyReview(
+  timeline: WorkSuggestionTimeline,
+  { kind, suggestionId }: WorkSuggestionReview
+): WorkSuggestionTimeline {
+  const suggestion = timeline.suggestions.find(
+    ({ id, status }) => id === suggestionId && status.kind === "pending"
+  );
+
+  return suggestion === undefined
+    ? timeline
+    : {
+        ...timeline,
+        suggestions: timeline.suggestions.map((current) =>
+          current === suggestion ? { ...current, status: { kind } } : current
+        ),
+      };
 }
