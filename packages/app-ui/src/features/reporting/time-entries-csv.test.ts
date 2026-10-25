@@ -15,7 +15,7 @@ import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
-import { timeEntriesCsv } from "./time-entries-csv.ts";
+import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
 
 const client = Client.make({
   id: ClientId.make(generateUUID()),
@@ -60,7 +60,7 @@ const entry = (
 
 describe("time entries CSV", () => {
   it("writes local times, decimal hours, and escaped, formula-safe names in start order", () => {
-    const csv = timeEntriesCsv(
+    const csv = formatTimeEntriesCsv(
       [
         entry("2026-10-13T08:00:00Z", "2026-10-13T08:20:00Z", {
           projectId: null,

@@ -46,7 +46,7 @@ import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 import { makeReportCatalog } from "./report-catalog.ts";
 import { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
-import { timeEntriesCsv } from "./time-entries-csv.ts";
+import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
 
 const ReportPeriod = Schema.Literals(["week", "month"]);
 
@@ -141,7 +141,7 @@ export function ReportsPage() {
       return;
     }
 
-    const csv = timeEntriesCsv(
+    const csv = formatTimeEntriesCsv(
       timeEntries.value.filter(
         (entry) =>
           !DateTime.isLessThan(entry.startedAt, start) &&
@@ -254,10 +254,7 @@ export function ReportsPage() {
           </Select>
           <Button
             variant="secondary"
-            disabled={
-              Option.isNone(AsyncResult.value(timeEntriesResult)) &&
-              !AsyncResult.isFailure(timeEntriesResult)
-            }
+            disabled={AsyncResult.isInitial(timeEntriesResult)}
             onClick={handleExport}
           >
             <Icons.Download />
