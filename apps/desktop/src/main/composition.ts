@@ -3,9 +3,9 @@ import { FetchHttpClient } from "effect/http";
 import { app, ipcMain } from "electron";
 
 import { BackgroundGenerationLayer } from "./daily-review/background-generation.ts";
-import { BackgroundWorkConditionsElectronLayer } from "./daily-review/background-work-conditions.electron.ts";
+import { BackgroundWorkConditions } from "./daily-review/background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
-import { ReviewReminderLayer } from "./daily-review/review-reminder.electron.ts";
+import { ReviewReminderLayer } from "./daily-review/review-reminder.ts";
 import { MainWindow } from "./main-window.ts";
 import { RecorderPowerEventsLayer } from "./recorder/power-events.ts";
 import { RecorderPreferenceStore } from "./recorder/preference-store.ts";
@@ -74,7 +74,7 @@ export const DesktopLayer = Layer.unwrap(
       desktopIpcLayer(ipcMain),
       ReviewReminderLayer,
       BackgroundGenerationLayer.pipe(
-        Layer.provide(BackgroundWorkConditionsElectronLayer)
+        Layer.provide(BackgroundWorkConditions.layer)
       ),
       TrayLayer,
       RecorderPowerEventsLayer

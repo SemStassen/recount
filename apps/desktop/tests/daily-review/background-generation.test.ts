@@ -6,10 +6,8 @@ import type {
 import { WorkspaceId } from "@recount/kernel";
 import { DateTime, Effect, Layer } from "effect";
 
-import {
-  BackgroundWorkConditions,
-  generateInBackground,
-} from "../../src/main/daily-review/background-generation.ts";
+import { generateInBackground } from "../../src/main/daily-review/background-generation.ts";
+import { BackgroundWorkConditions } from "../../src/main/daily-review/background-work-conditions.ts";
 import { DailyReviewStore } from "../../src/main/daily-review/daily-review-store.ts";
 import { MainWindow } from "../../src/main/main-window.ts";
 import { Recorder } from "../../src/main/recorder/recorder.ts";
