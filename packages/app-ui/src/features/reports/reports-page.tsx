@@ -43,7 +43,7 @@ import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
 import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 
-import type { ReportCatalog } from "./report-catalog.ts";
+import { createReportCatalog } from "./report-catalog.ts";
 import { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
 import { timeEntriesCsv } from "./time-entries-csv.ts";
@@ -97,11 +97,7 @@ export function ReportsPage() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
-  const catalog: ReportCatalog = {
-    projects: new Map(projects.map((project) => [project.id, project])),
-    clients: new Map(clients.map((client) => [client.id, client])),
-    activities: new Map(activities.map((activity) => [activity.id, activity])),
-  };
+  const catalog = createReportCatalog({ projects, clients, activities });
 
   const zone = DateTime.zoneMakeLocal();
   const today = startOfDayInZone(nowUtc, zone);

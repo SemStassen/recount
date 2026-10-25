@@ -1,7 +1,6 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Array, DateTime, Duration, Order } from "effect";
 
-import { resolveClassification } from "./report-catalog.ts";
 import type { ReportCatalog } from "./report-catalog.ts";
 
 export function timeEntriesCsv(
@@ -21,10 +20,7 @@ export function timeEntriesCsv(
       (entry: CompletedTimeEntry) => entry.startedAt
     )
   ).map((entry) => {
-    const { project, client, activity, isBillable } = resolveClassification(
-      catalog,
-      entry
-    );
+    const { project, client, activity, isBillable } = catalog.classify(entry);
 
     return [
       localDateTime(entry.startedAt),
