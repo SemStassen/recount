@@ -2,18 +2,18 @@ import { WorkspaceId } from "@recount/kernel";
 import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { workSuggestionDayKey } from "./work-suggestions.ts";
+import { workSuggestionDayRange } from "./work-suggestions.ts";
 
 const workspaceId = WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057");
 
-describe("work suggestion day key", () => {
+describe("work suggestion day range", () => {
   it("covers the whole calendar day in the given zone, including a 25-hour one", () => {
     const fallBack = DateTime.makeZonedUnsafe("2026-10-25T15:00:00", {
       timeZone: "Europe/Amsterdam",
       adjustForTimeZone: true,
     });
 
-    expect(workSuggestionDayKey(workspaceId, fallBack)).toStrictEqual({
+    expect(workSuggestionDayRange(workspaceId, fallBack)).toStrictEqual({
       workspaceId,
       start: Date.parse("2026-10-24T22:00:00Z"),
       end: Date.parse("2026-10-25T23:00:00Z"),

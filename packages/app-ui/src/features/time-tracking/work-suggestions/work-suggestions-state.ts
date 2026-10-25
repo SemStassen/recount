@@ -3,7 +3,7 @@ import { Atom } from "effect/reactivity";
 import type { AtomRegistry } from "effect/reactivity";
 
 import type {
-  WorkSuggestionDayKey,
+  WorkSuggestionDayRange,
   WorkSuggestionError,
   WorkSuggestionProgress,
   WorkSuggestionRequest,
@@ -17,18 +17,18 @@ type Generation =
   | {
       readonly kind: "generating";
       readonly runId: string;
-      readonly key: WorkSuggestionDayKey;
+      readonly dayRange: WorkSuggestionDayRange;
       readonly progress: WorkSuggestionProgress | null;
     }
   | {
       readonly kind: "cancelling";
       readonly runId: string;
-      readonly key: WorkSuggestionDayKey;
+      readonly dayRange: WorkSuggestionDayRange;
       readonly error: FailureReason | null;
     }
   | {
       readonly kind: "failed";
-      readonly key: WorkSuggestionDayKey;
+      readonly dayRange: WorkSuggestionDayRange;
       readonly reason: FailureReason;
     };
 
@@ -39,15 +39,15 @@ export const workSuggestionGenerationAtom = Atom.make<Generation>({
 
 const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
   // Plain-object keys compare structurally, so equal bounds share one atom.
-  Atom.family((key: WorkSuggestionDayKey) =>
-    Atom.make(host.listForDay(key).pipe(Effect.tapDefect(Effect.logError)))
+  Atom.family((dayRange: WorkSuggestionDayRange) =>
+    Atom.make(host.listForDay(dayRange).pipe(Effect.tapDefect(Effect.logError)))
   )
 );
 
 /** A stored day as the host last returned it; generation and review steps refresh it. */
 export const workSuggestionDayAtom = (
   host: WorkSuggestions,
-  { workspaceId, start, end }: WorkSuggestionDayKey
+  { workspaceId, start, end }: WorkSuggestionDayRange
 ) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
 
 const failureReason = (
@@ -69,7 +69,7 @@ export async function generateWorkSuggestions(
 
   const runId = crypto.randomUUID();
 
-  const key = {
+  const dayRange = {
     workspaceId: request.workspaceId,
     start: request.start,
     end: request.end,
@@ -78,7 +78,7 @@ export async function generateWorkSuggestions(
   registry.set(workSuggestionGenerationAtom, {
     kind: "generating",
     runId,
-    key,
+    dayRange,
     progress: null,
   });
 
@@ -117,7 +117,7 @@ export async function generateWorkSuggestions(
 
   // The host stores a finished run even when this window abandoned it.
   if (Exit.isSuccess(exit)) {
-    registry.refresh(workSuggestionDayAtom(host, key));
+    registry.refresh(workSuggestionDayAtom(host, dayRange));
   }
 
   const reason = Exit.isSuccess(exit) ? null : failureReason(exit.cause);
@@ -137,7 +137,7 @@ export async function generateWorkSuggestions(
 
     return reason === "cancelled"
       ? { kind: "idle" }
-      : { kind: "failed", key, reason };
+      : { kind: "failed", dayRange, reason };
   });
 }
 
@@ -157,7 +157,7 @@ export async function cancelWorkSuggestions(
   const cancelling: Generation = {
     kind: "cancelling",
     runId: generation.runId,
-    key: generation.key,
+    dayRange: generation.dayRange,
     error: null,
   };
 

@@ -111,13 +111,15 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
     },
     [workSuggestions.listForDay.channel]: {
       lifetime: "document",
-      handle: workSuggestions.listForDay.handle((key) => host.listForDay(key)),
+      handle: workSuggestions.listForDay.handle((dayRange) =>
+        host.listForDay(dayRange)
+      ),
     },
     // A decision the interface acted on must be stored even if the window closes.
     [workSuggestions.recordDecision.channel]: {
       lifetime: "process",
-      handle: workSuggestions.recordDecision.handle(({ key, decision }) =>
-        host.recordDecision(key, decision)
+      handle: workSuggestions.recordDecision.handle(({ dayRange, decision }) =>
+        host.recordDecision(dayRange, decision)
       ),
     },
     [workSuggestions.getSettings.channel]: {

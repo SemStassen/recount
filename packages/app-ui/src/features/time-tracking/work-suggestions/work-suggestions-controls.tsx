@@ -8,7 +8,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import type {
   WorkSuggestionDay,
-  WorkSuggestionDayKey,
+  WorkSuggestionDayRange,
 } from "#host/work-suggestions.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 
@@ -29,7 +29,7 @@ export function WorkSuggestionsControls({
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }) {
   const review = useWorkSuggestionReview(editor);
-  const { key, dayResult } = useWorkSuggestionDay();
+  const { dayRange, dayResult } = useWorkSuggestionDay();
   const day = AsyncResult.getOrElse(dayResult, () => null);
   const known = day === null ? [] : review.knownSuggestions(day);
 
@@ -52,7 +52,7 @@ export function WorkSuggestionsControls({
           </Button>
         )}
       </div>
-      <GenerationControls dayKey={key} day={day} />
+      <GenerationControls dayRange={dayRange} day={day} />
     </div>
   );
 }
@@ -99,10 +99,10 @@ function ReviewDaySummary({
 }
 
 function GenerationControls({
-  dayKey,
+  dayRange,
   day,
 }: {
-  readonly dayKey: WorkSuggestionDayKey;
+  readonly dayRange: WorkSuggestionDayRange;
   readonly day: WorkSuggestionDay | null;
 }) {
   const {
@@ -113,7 +113,7 @@ function GenerationControls({
     error,
     regenerate,
     cancel,
-  } = useWorkSuggestionGeneration(dayKey);
+  } = useWorkSuggestionGeneration(dayRange);
 
   let label = day?.through == null ? "Generate" : "Regenerate day";
 

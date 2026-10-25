@@ -130,16 +130,16 @@ export class WorkSuggestionHost extends Context.Service<
               ? Effect.succeed(progress)
               : Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
           ),
-        listForDay: (key) =>
+        listForDay: (dayRange) =>
           store
-            .read(key.workspaceId)
-            .pipe(Effect.map((timeline) => dayView(timeline, key))),
-        recordDecision: (key, decision) =>
+            .read(dayRange.workspaceId)
+            .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),
+        recordDecision: (dayRange, decision) =>
           store
-            .update(key.workspaceId, (current) =>
+            .update(dayRange.workspaceId, (current) =>
               applyDecision(current, decision)
             )
-            .pipe(Effect.map((timeline) => dayView(timeline, key))),
+            .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),
         cancel: (runId) =>
           Effect.gen(function* () {
             const run = active;

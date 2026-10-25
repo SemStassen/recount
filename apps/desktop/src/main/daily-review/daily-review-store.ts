@@ -3,7 +3,7 @@ import {
   DailyReviewSettings,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
-import type { WorkSuggestionDayKey } from "@recount/app-ui/host";
+import type { WorkSuggestionDayRange } from "@recount/app-ui/host";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
 import { jsonDocument } from "../json-file.ts";
@@ -48,9 +48,9 @@ export class DailyReviewStore extends Context.Service<
     ) => Effect.Effect<DailyReviewState, WorkSuggestionError>;
     /** Holds a day for the interface to open, replacing any day still waiting. */
     readonly requestDayToOpen: (
-      key: WorkSuggestionDayKey
+      dayRange: WorkSuggestionDayRange
     ) => Effect.Effect<void>;
-    readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayKey | null>;
+    readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
   }
 >()("@recount/desktop/DailyReviewStore") {
   static readonly layer = (directory: string) =>
@@ -58,7 +58,7 @@ export class DailyReviewStore extends Context.Service<
       DailyReviewStore,
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        let dayToOpen: WorkSuggestionDayKey | null = null;
+        let dayToOpen: WorkSuggestionDayRange | null = null;
 
         const document = yield* jsonDocument(
           DailyReviewState,
@@ -69,9 +69,9 @@ export class DailyReviewStore extends Context.Service<
         return DailyReviewStore.of({
           get: failed(document.get),
           update: (update) => failed(document.update(update)),
-          requestDayToOpen: (key) =>
+          requestDayToOpen: (dayRange) =>
             Effect.sync(() => {
-              dayToOpen = key;
+              dayToOpen = dayRange;
             }),
           takeDayToOpen: Effect.sync(() => {
             const day = dayToOpen;

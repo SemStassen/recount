@@ -1,4 +1,4 @@
-import { workSuggestionDayKey } from "@recount/app-ui/host";
+import { workSuggestionDayRange } from "@recount/app-ui/host";
 import { DateTime, Effect, Layer, Schedule } from "effect";
 import { Notification } from "electron";
 
@@ -40,19 +40,22 @@ export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     return;
   }
 
-  const key = workSuggestionDayKey(activeWorkspace.workspaceId, nowZoned);
+  const dayRange = workSuggestionDayRange(
+    activeWorkspace.workspaceId,
+    nowZoned
+  );
 
   // A run underway holds the host; the next check tries again while the reminder is due.
-  if (!(yield* continueDay(key, activeWorkspace))) {
+  if (!(yield* continueDay(dayRange, activeWorkspace))) {
     return;
   }
 
   yield* store.update((current) => ({
     ...current,
-    lastRemindedDayStart: key.start,
+    lastRemindedDayStart: dayRange.start,
   }));
 
-  const pending = (yield* suggestions.listForDay(key)).suggestions.filter(
+  const pending = (yield* suggestions.listForDay(dayRange)).suggestions.filter(
     (suggestion) => suggestion.status.kind === "pending"
   );
 
@@ -68,7 +71,7 @@ export const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     return;
   }
 
-  const openReview = store.requestDayToOpen(key).pipe(
+  const openReview = store.requestDayToOpen(dayRange).pipe(
     Effect.andThen(window.openOrFocus),
     Effect.andThen(
       Effect.sync(() => {

@@ -52,14 +52,14 @@ export const desktopWorkSuggestions: WorkSuggestions = {
       async (bridge) => await bridge.cancel({ runId }),
       desktopIpc.workSuggestions.cancel
     ),
-  listForDay: (key) =>
+  listForDay: (dayRange) =>
     invoke(
-      async (bridge) => await bridge.listForDay(key),
+      async (bridge) => await bridge.listForDay(dayRange),
       desktopIpc.workSuggestions.listForDay
     ),
-  recordDecision: (key, decision) =>
+  recordDecision: (dayRange, decision) =>
     invoke(
-      async (bridge) => await bridge.recordDecision({ key, decision }),
+      async (bridge) => await bridge.recordDecision({ dayRange, decision }),
       desktopIpc.workSuggestions.recordDecision
     ),
   onDayChanged: (listener) => {

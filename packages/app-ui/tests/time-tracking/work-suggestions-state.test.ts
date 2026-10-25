@@ -17,14 +17,14 @@ import {
   workSuggestionGenerationAtom,
 } from "../../src/features/time-tracking/work-suggestions/work-suggestions-state.ts";
 
-const key = {
+const dayRange = {
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
   start: 1000,
   end: 2000,
 };
 
 const request = {
-  ...key,
+  ...dayRange,
   scope: "day" as const,
   projects: [],
   activities: [],
@@ -36,7 +36,7 @@ function createHost() {
   const completions = new Map<string, () => void>();
 
   let stored: WorkSuggestionDay = {
-    ...key,
+    ...dayRange,
     through: null,
     suggestions: [],
   };
@@ -48,12 +48,12 @@ function createHost() {
         completions.set(input.runId, () => {
           stored = {
             ...stored,
-            through: key.end,
+            through: dayRange.end,
             suggestions: [
               {
                 id: input.runId,
-                start: key.start,
-                end: key.end,
+                start: dayRange.start,
+                end: dayRange.end,
                 projectId: null,
                 activityId: null,
                 status: { kind: "pending" },
@@ -107,7 +107,7 @@ const storedIds = (
   host: WorkSuggestions
 ) =>
   AsyncResult.getOrElse(
-    registry.get(workSuggestionDayAtom(host, key)),
+    registry.get(workSuggestionDayAtom(host, dayRange)),
     () => null
   )?.suggestions.map(({ id }) => id);
 
@@ -139,7 +139,7 @@ describe("Work Suggestion generation", () => {
 
         expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
           kind: "failed",
-          key,
+          dayRange,
           reason,
         });
         expect(storedIds(registry, host.host)).toStrictEqual([runId]);
@@ -191,7 +191,7 @@ describe("Work Suggestion generation", () => {
       expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
         kind: "cancelling",
         runId,
-        key,
+        dayRange,
         error: null,
       });
 
@@ -210,7 +210,7 @@ describe("Work Suggestion generation", () => {
       expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
         kind: "generating",
         runId: nextRunId,
-        key,
+        dayRange,
         progress: null,
       });
       host.complete(nextRunId);
@@ -238,7 +238,7 @@ describe("Work Suggestion generation", () => {
       expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
         kind: "cancelling",
         runId,
-        key,
+        dayRange,
         error: "failed",
       });
       await cancelWorkSuggestions(registry, host.host);
