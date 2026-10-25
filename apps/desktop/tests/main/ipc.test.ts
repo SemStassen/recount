@@ -3,11 +3,13 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import { Context, Deferred, Effect, Fiber, Layer, Result } from "effect";
 import type { Schema } from "effect";
 
+import { DailyReviewHost } from "../../src/main/daily-review/daily-review-host.ts";
 import { MainWindow } from "../../src/main/main-window.ts";
 import { desktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
 import { encodedRecordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
+import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 import { fakeElectron } from "../harness/electron.ts";
 import type { FakeBrowserWindow } from "../harness/electron.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
@@ -15,6 +17,8 @@ import type { RecorderHarnessOptions } from "../harness/recorder.ts";
 
 const generationRequest = {
   runId: "run",
+  scope: "day",
+  workspaceId: "01890a5d-ac96-774b-bcce-b302099a8057",
   start: 0,
   end: 60_000,
   projects: [],
@@ -50,9 +54,12 @@ const startIpc = (options: RecorderHarnessOptions = {}) =>
           Layer.mergeAll(
             harness.layer,
             MainWindow.layer.pipe(Layer.provide(NodePath.layer)),
-            WorkSuggestionHost.layer.pipe(
-              Layer.provide(workSuggestionGenerationLayer)
-            )
+            Layer.merge(
+              WorkSuggestionHost.layer.pipe(
+                Layer.provide(workSuggestionGenerationLayer)
+              ),
+              DailyReviewHost.layer
+            ).pipe(Layer.provide(dailyReviewStorageTempLayer))
           )
         )
       )

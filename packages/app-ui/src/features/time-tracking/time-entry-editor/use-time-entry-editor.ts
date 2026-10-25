@@ -2,13 +2,14 @@ import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { ActivityId, ProjectId } from "@recount/kernel";
 import { generateUUID, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Schema } from "effect";
+import { DateTime, Option, Schema } from "effect";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+import { splitInstant } from "../time-entry-interval.ts";
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { getNewTimeEntryInterval } from "./new-time-entry-interval.ts";
 import {
@@ -23,6 +24,8 @@ export interface TimeEntryEditorSelection {
   readonly entry: CompletedTimeEntry | null;
   readonly zone: DateTime.TimeZone;
   readonly initialValues: TimeEntryFormValues;
+  /** Runs once a new draft is saved, such as to mark its Work Suggestion accepted. */
+  readonly onCreated?: ((entry: CompletedTimeEntry) => void) | undefined;
 }
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
@@ -79,7 +82,10 @@ export function useTimeEntryEditor() {
       );
 
       if (!selection.entry) {
-        if (await writes.create(input)) {
+        const created = await writes.create(input);
+
+        if (Option.isSome(created)) {
+          selection.onCreated?.(created.value);
           closeIfStillOpen(selection);
         }
 
@@ -94,7 +100,7 @@ export function useTimeEntryEditor() {
         return;
       }
 
-      if (await writes.update(selection.id, patch)) {
+      if (Option.isSome(await writes.update(selection.id, patch))) {
         closeIfStillOpen(selection);
       }
     },
@@ -122,11 +128,16 @@ export function useTimeEntryEditor() {
   }
 
   /** Opens a new entry from a gesture's interval or a Work Suggestion. */
-  function handleCreateFrom(zone: DateTime.TimeZone, draft: NewTimeEntryDraft) {
+  function handleCreateFrom(
+    zone: DateTime.TimeZone,
+    draft: NewTimeEntryDraft,
+    onCreated?: TimeEntryEditorSelection["onCreated"]
+  ) {
     open({
       id: TimeEntryId.make(generateUUID()),
       entry: null,
       zone,
+      onCreated,
       initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
         startedAt: draft.startedAt,
         stoppedAt: draft.stoppedAt,
@@ -187,8 +198,46 @@ export function useTimeEntryEditor() {
       return;
     }
 
-    if (await writes.remove(selection.id)) {
+    if (Option.isSome(await writes.remove(selection.id))) {
       closeIfStillOpen(selection);
+    }
+  }
+
+  /** Splits a saved entry in the middle, then opens the second part to give it its own Project. */
+  async function handleSplit(
+    entry: CompletedTimeEntry,
+    zone: DateTime.TimeZone
+  ) {
+    const at = splitInstant(
+      entry.startedAt.epochMilliseconds,
+      entry.stoppedAt.epochMilliseconds
+    );
+
+    if (at === null || writes.isWriting) {
+      return;
+    }
+
+    const parts = await writes.split(entry.id, DateTime.makeUnsafe(at));
+
+    if (Option.isSome(parts)) {
+      handleClose();
+      handleEdit(parts.value[1], zone);
+    }
+  }
+
+  /** Merges a saved entry with the next one; the earlier entry keeps its fields. */
+  async function handleMerge(
+    entry: CompletedTimeEntry,
+    next: CompletedTimeEntry
+  ) {
+    if (writes.isWriting) {
+      return;
+    }
+
+    if (Option.isSome(await writes.merge(entry, next))) {
+      setSelection((current) =>
+        current?.id === entry.id || current?.id === next.id ? null : current
+      );
     }
   }
 
@@ -207,6 +256,8 @@ export function useTimeEntryEditor() {
     handleSave,
     handleClose,
     handleDelete,
+    handleSplit,
+    handleMerge,
   };
 }
 

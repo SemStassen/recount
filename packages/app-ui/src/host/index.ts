@@ -12,12 +12,26 @@ export {
 export type { RecordedActivity } from "./recorded-activity.ts";
 
 export {
+  ReviewedWorkSuggestion,
   WorkEvidence,
   WorkSuggestion,
+  WorkSuggestionCatalog,
+  WorkSuggestionDay,
+  WorkSuggestionDayKey,
   WorkSuggestionRequest,
-  WorkSuggestionResult,
+  WorkSuggestionReview,
+  WorkSuggestionStatus,
   WorkSuggestionError,
   WorkSuggestionProgress,
 } from "./work-suggestions.ts";
 
 export type { WorkSuggestions } from "./work-suggestions.ts";
+
+export {
+  ActiveWorkspace,
+  DailyReviewError,
+  DailyReviewSettings,
+  ReviewSession,
+} from "./daily-review.ts";
+
+export type { DailyReview } from "./daily-review.ts";

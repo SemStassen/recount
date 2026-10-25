@@ -12,6 +12,7 @@ import {
 } from "effect";
 import { app, BrowserWindow, shell } from "electron";
 
+import type { DesktopSignal } from "../ipc/contracts.ts";
 import {
   bundledRendererOrigin,
   mountBundledRenderer,
@@ -36,6 +37,8 @@ interface MainWindowShape {
     operation: Effect.Effect<A, E>
   ) => Effect.Effect<A, E>;
   readonly isTrustedSender: (id: number) => boolean;
+  /** Tells an open renderer to re-read something; payloads travel through requests. */
+  readonly signal: (channel: DesktopSignal) => void;
 }
 
 /** Owns the dashboard window, its Dock presence, navigation policy, and window-scoped state. */
@@ -206,6 +209,11 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
           mainWindow !== undefined &&
           !mainWindow.isDestroyed() &&
           mainWindow.webContents.id === id,
+        signal: (channel) => {
+          if (mainWindow !== undefined && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send(channel);
+          }
+        },
       };
     })
   );

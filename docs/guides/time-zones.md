@@ -27,7 +27,7 @@ A date-only value is zone-free. Choose a zone when you need to turn that date in
 
 Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../../packages/domain/src/time-tracking/time-entry/shared.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/domain/src/time-tracking/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-tracking/time-entry-editor/time-entry-form-fields.tsx) uses epoch milliseconds as stable combobox values and `DateTimeUtcFromMillis` as its form schema. Convert at these edges; do not make every UI control hold a `DateTime` object.
 
-The [calendar selection](../../packages/app-ui/src/features/time-tracking/calendar/calendar-state.ts) combines a `focusedDay: DateTime.Zoned` and a `view`. Visible days and ranges are derived from these values. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone.
+The [calendar selection](../../packages/app-ui/src/features/time-tracking/calendar/calendar-state.ts) combines a `focusedDay: DateTime.Zoned` and a `view`. Visible days and ranges are derived from these values. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The desktop app's background suggestions and review reminder find days in the same zone, which the calendar hands to the main process with the active Workspace.
 
 ```ts
 const startedAtUtc = entry.startedAt;

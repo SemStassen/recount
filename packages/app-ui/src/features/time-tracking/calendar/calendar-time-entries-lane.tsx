@@ -18,7 +18,7 @@ interface CalendarTimeEntriesLaneProps {
   readonly day: DateTime.Zoned;
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
   readonly previews: ReadonlyArray<TimeEntryPreview>;
-  readonly onEdit: TimeEntryEditor["handleEdit"];
+  readonly editor: TimeEntryEditor;
 }
 
 type LaneEntry =
@@ -30,7 +30,7 @@ export function CalendarTimeEntriesLane({
   day,
   timeEntries,
   previews,
-  onEdit,
+  editor,
 }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
 
@@ -52,6 +52,10 @@ export function CalendarTimeEntriesLane({
 
   const layoutPiecesByEntryId = scale.layout(
     laneEntries.map(({ entry }) => entry)
+  );
+
+  const recordedInOrder = timeEntries.toSorted(
+    (a, b) => a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
   );
 
   return (
@@ -78,9 +82,12 @@ export function CalendarTimeEntriesLane({
           const openEditor =
             laneEntry.kind === "recorded"
               ? () => {
-                  onEdit(laneEntry.entry, day.zone);
+                  editor.handleEdit(laneEntry.entry, day.zone);
                 }
               : undefined;
+
+          const recorded =
+            laneEntry.kind === "recorded" ? laneEntry.entry : null;
 
           return (
             <Fragment key={entry.id}>
@@ -95,6 +102,30 @@ export function CalendarTimeEntriesLane({
                 }}
                 onClick={openEditor}
                 layoutPieces={layoutPieces}
+                keyShortcuts={recorded ? "Enter E S M" : undefined}
+                onKeyDown={(event) => {
+                  if (!recorded || event.repeat) {
+                    return;
+                  }
+
+                  if (event.key === "e") {
+                    event.preventDefault();
+                    editor.handleEdit(recorded, day.zone);
+                  }
+
+                  if (event.key === "s") {
+                    event.preventDefault();
+                    void editor.handleSplit(recorded, day.zone);
+                  }
+
+                  const next =
+                    recordedInOrder[recordedInOrder.indexOf(recorded) + 1];
+
+                  if (event.key === "m" && next) {
+                    event.preventDefault();
+                    void editor.handleMerge(recorded, next);
+                  }
+                }}
               />
               <CalendarResizeHandles
                 id={entry.id}

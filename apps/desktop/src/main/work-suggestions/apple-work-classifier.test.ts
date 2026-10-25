@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { WorkspaceId } from "@recount/kernel";
 import type { Cause } from "effect";
 import {
   ConfigProvider,
@@ -16,6 +17,8 @@ import { acquireAppleWorkClassifier } from "./apple-work-classifier.ts";
 
 const request = {
   runId: "run",
+  scope: "day" as const,
+  workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
   start: 0,
   end: 60_000,
   projects: [],

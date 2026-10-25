@@ -65,3 +65,24 @@ export const DeleteTimeEntryCommand = Schema.Struct({
 });
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;
+
+export const SplitTimeEntryCommand = Schema.Struct({
+  id: TimeEntryId,
+  at: CompletedTimeEntry.fields.stoppedAt,
+  secondId: GeneratedTimeEntryId,
+});
+
+export type SplitTimeEntryCommand = typeof SplitTimeEntryCommand.Type;
+
+export const MergeTimeEntriesCommand = Schema.Struct({
+  id: TimeEntryId,
+  otherId: TimeEntryId,
+}).check(
+  Schema.makeFilter(({ id, otherId }) =>
+    id === otherId
+      ? { path: ["otherId"], issue: "otherId must name another time entry" }
+      : true
+  )
+);
+
+export type MergeTimeEntriesCommand = typeof MergeTimeEntriesCommand.Type;

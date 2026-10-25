@@ -123,6 +123,33 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/time-tracking/split-time-entry", {
+    payload: Schema.Struct({
+      id: TimeEntryId,
+      at: Schema.DateTimeUtc,
+      secondId: Schema.optionalKey(TimeEntryId),
+    }),
+    success: Schema.Tuple([CompletedTimeEntry, CompletedTimeEntry]),
+    error: Schema.Union([
+      TimeEntryNotFoundError,
+      CompletedTimeEntryExpectedError,
+      InvalidTimeEntryIntervalError,
+      HttpApiError.Forbidden,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/time-tracking/merge-time-entries", {
+    payload: Schema.Struct({ id: TimeEntryId, otherId: TimeEntryId }),
+    success: CompletedTimeEntry,
+    error: Schema.Union([
+      TimeEntryNotFoundError,
+      CompletedTimeEntryExpectedError,
+      HttpApiError.Forbidden,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/time-tracking/get-active-timer", {
     payload: Schema.Void,
     success: Schema.NullOr(Timer),

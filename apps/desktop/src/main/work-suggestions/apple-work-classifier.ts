@@ -24,7 +24,13 @@ const nativeReply = Schema.Union([
   Schema.Struct({
     version: Schema.Literal(1),
     requestId: Schema.String,
-    error: Schema.Literals(["unavailable", "limitExceeded", "failed"]),
+    error: Schema.Literals([
+      "unavailable",
+      "appleIntelligenceOff",
+      "modelNotReady",
+      "limitExceeded",
+      "failed",
+    ]),
   }),
 ]);
 

@@ -1,28 +1,49 @@
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import type {
+  WorkSuggestionDay,
   WorkSuggestions,
   WorkSuggestionProgress,
-  WorkSuggestionResult,
 } from "@recount/app-ui/host";
-import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer } from "effect";
+import {
+  Cause,
+  Clock,
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+} from "effect";
 
 import { WorkSuggestionGeneration } from "./ports.ts";
+import { WorkSuggestionStore } from "./work-suggestion-store.ts";
+import {
+  applyReview,
+  dayView,
+  generationStart,
+  withGeneratedSuggestions,
+} from "./work-suggestion-timeline.ts";
 
 export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHost,
-  WorkSuggestions
+  Omit<WorkSuggestions, "onDayChanged">
 >()("@recount/desktop/WorkSuggestionHost") {
-  /** One generation owner; adapters supply local work, never a client command executor. */
+  /**
+   * One generation owner and the only writer of reviewed days; adapters supply local work,
+   * never a client command executor. A run is stored before it completes, so its result
+   * survives the window that asked for it.
+   */
   static readonly layer = Layer.effect(
     WorkSuggestionHost,
     Effect.gen(function* () {
       const generation = yield* WorkSuggestionGeneration;
+      const store = yield* WorkSuggestionStore;
       const owner = yield* Effect.scope;
 
       let active:
         | {
             runId: string;
-            fiber: Fiber.Fiber<WorkSuggestionResult, WorkSuggestionError>;
+            fiber: Fiber.Fiber<WorkSuggestionDay, WorkSuggestionError>;
             settled: Deferred.Deferred<boolean>;
           }
         | undefined;
@@ -44,8 +65,28 @@ export class WorkSuggestionHost extends Context.Service<
                 total: 0,
               };
 
-              const operation = generation.generate(request, (value) => {
-                progress = value;
+              const operation = Effect.gen(function* () {
+                const stored = yield* store.read(request.workspaceId, request);
+                const from = generationStart(stored, request, request.scope);
+                const range = { start: from, end: request.end };
+
+                if (from >= request.end) {
+                  return dayView(stored, request);
+                }
+
+                const result = yield* generation.generate(
+                  { ...request, start: from },
+                  (value) => {
+                    progress = value;
+                  }
+                );
+
+                return dayView(
+                  yield* store.update(request.workspaceId, range, (timeline) =>
+                    withGeneratedSuggestions(timeline, result, range)
+                  ),
+                  request
+                );
               });
 
               const settled = yield* Deferred.make<boolean>();
@@ -90,6 +131,22 @@ export class WorkSuggestionHost extends Context.Service<
               ? Effect.succeed(progress)
               : Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
           ),
+        getDay: (key) =>
+          store
+            .read(key.workspaceId, key)
+            .pipe(Effect.map((timeline) => dayView(timeline, key))),
+        review: (key, review) =>
+          Effect.gen(function* () {
+            const now = yield* Clock.currentTimeMillis;
+
+            const timeline = yield* store.update(
+              key.workspaceId,
+              key,
+              (current) => applyReview(current, key, review, now)
+            );
+
+            return dayView(timeline, key);
+          }),
         cancel: (runId) =>
           Effect.gen(function* () {
             const run = active;

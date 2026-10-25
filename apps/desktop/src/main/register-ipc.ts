@@ -3,6 +3,7 @@ import { Data, Effect, FiberSet, Layer, Record } from "effect";
 
 import type { DesktopIpcOperation } from "../ipc/contracts.ts";
 import {
+  dailyReviewIpcHandlers,
   recordedActivityIpcHandlers,
   workSuggestionIpcHandlers,
 } from "./ipc-handlers.ts";
@@ -41,6 +42,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
       const handlers = {
         ...(yield* recordedActivityIpcHandlers),
         ...(yield* workSuggestionIpcHandlers),
+        ...(yield* dailyReviewIpcHandlers),
       } satisfies Record<DesktopIpcOperation["channel"], DesktopIpcHandler>;
 
       for (const [channel, handler] of Record.toEntries(handlers)) {

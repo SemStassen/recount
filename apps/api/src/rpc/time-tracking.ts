@@ -1,6 +1,8 @@
 import {
   CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
+  MergeTimeEntriesCommand,
+  SplitTimeEntryCommand,
   StartTimerCommand,
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
@@ -154,6 +156,53 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       Effect.catchTags({
         "time-tracking/TimeEntryNotFoundError": () =>
           Effect.fail(new TimeEntryNotFoundError()),
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
+      })
+    )
+  ),
+  "v1/time-tracking/split-time-entry": withWorkspaceExecution(
+    Effect.fn("Rpc.TimeTracking.splitTimeEntry")(
+      function* (payload) {
+        const timeTrackingOperations = yield* TimeTrackingOperations;
+        const command = yield* SplitTimeEntryCommand.makeEffect(payload);
+
+        return yield* timeTrackingOperations.splitCompletedTimeEntry(command);
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "time-tracking/TimeEntryNotFoundError": () =>
+          Effect.fail(new TimeEntryNotFoundError()),
+        "time-tracking/CompletedTimeEntryExpectedError": () =>
+          Effect.fail(new CompletedTimeEntryExpectedError()),
+        "time-tracking/InvalidTimeEntryIntervalError": () =>
+          Effect.fail(new InvalidTimeEntryIntervalError()),
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
+      })
+    )
+  ),
+  "v1/time-tracking/merge-time-entries": withWorkspaceExecution(
+    Effect.fn("Rpc.TimeTracking.mergeTimeEntries")(
+      function* (payload) {
+        const timeTrackingOperations = yield* TimeTrackingOperations;
+        const command = yield* MergeTimeEntriesCommand.makeEffect(payload);
+
+        return yield* timeTrackingOperations.mergeCompletedTimeEntries(
+          command.id,
+          command.otherId
+        );
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "time-tracking/TimeEntryNotFoundError": () =>
+          Effect.fail(new TimeEntryNotFoundError()),
+        "time-tracking/CompletedTimeEntryExpectedError": () =>
+          Effect.fail(new CompletedTimeEntryExpectedError()),
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
       })
