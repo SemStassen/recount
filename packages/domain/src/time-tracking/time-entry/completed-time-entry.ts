@@ -24,7 +24,7 @@ export const CompletedTimeEntry = Schema.Struct({
 
 export type CompletedTimeEntry = typeof CompletedTimeEntry.Type;
 
-export const createCompletedTimeEntry = (
+export const makeCompletedTimeEntry = (
   timeEntry: Parameters<typeof CompletedTimeEntry.make>[0]
 ): Effect.Effect<CompletedTimeEntry, InvalidTimeEntryIntervalError> =>
   Effect.gen(function* () {
@@ -48,5 +48,5 @@ export function updateCompletedTimeEntry(
   timeEntry: CompletedTimeEntry,
   patch: CompletedTimeEntryPatch
 ): Effect.Effect<CompletedTimeEntry, InvalidTimeEntryIntervalError> {
-  return createCompletedTimeEntry({ ...timeEntry, ...patch });
+  return makeCompletedTimeEntry({ ...timeEntry, ...patch });
 }

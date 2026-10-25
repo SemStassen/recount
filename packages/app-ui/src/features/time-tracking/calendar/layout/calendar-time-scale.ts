@@ -53,7 +53,7 @@ interface CalendarClockChangeBand {
 }
 
 /** One day's projection; all geometry uses numeric percentages, not CSS values. */
-export function createCalendarScale(day: DateTime.Zoned, view: CalendarView) {
+export function makeCalendarScale(day: DateTime.Zoned, view: CalendarView) {
   const { start, end } = zonedDayBounds(day);
   const endUtc = DateTime.makeUnsafe(end.epochMilliseconds + 1);
   const bands = getCalendarWallTimeBands(day);

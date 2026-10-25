@@ -9,7 +9,7 @@ import { DateTime, Effect } from "effect";
 
 import {
   CompletedTimeEntry,
-  createCompletedTimeEntry,
+  makeCompletedTimeEntry,
   updateCompletedTimeEntry,
 } from "./completed-time-entry.ts";
 
@@ -31,7 +31,7 @@ describe("completed Time Entry intervals", () => {
   ] as const)("creating accepts %s", ([, startedAt, stoppedAt]) =>
     Effect.gen(function* () {
       expect(
-        yield* createCompletedTimeEntry({ ...fields, startedAt, stoppedAt })
+        yield* makeCompletedTimeEntry({ ...fields, startedAt, stoppedAt })
       ).toStrictEqual(
         CompletedTimeEntry.make({ ...fields, startedAt, stoppedAt })
       );
@@ -40,7 +40,7 @@ describe("completed Time Entry intervals", () => {
 
   it.effect("creating rejects a stop before the start", () =>
     Effect.gen(function* () {
-      const error = yield* createCompletedTimeEntry({
+      const error = yield* makeCompletedTimeEntry({
         ...fields,
         startedAt: ten,
         stoppedAt: nine,

@@ -13,6 +13,7 @@ import {
   Clock01Icon,
   CursorMagicSelection01Icon,
   Delete02Icon,
+  Download01Icon,
   EllipsisVerticalIcon,
   PanelLeftIcon,
   PauseIcon,
@@ -66,6 +67,7 @@ export const Icons = {
     <Icon {...props} icon={CursorMagicSelection01Icon} />
   ),
   Delete: (props) => <Icon {...props} icon={Delete02Icon} />,
+  Download: (props) => <Icon {...props} icon={Download01Icon} />,
   DotsVertical: (props) => <Icon {...props} icon={EllipsisVerticalIcon} />,
   Logo: (props) => <Icon {...props} icon={ToyBrickIcon} />,
   Moon: (props) => <Icon {...props} icon={Moon01Icon} />,
