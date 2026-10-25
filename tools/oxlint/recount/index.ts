@@ -7,6 +7,7 @@ import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
+import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
@@ -23,6 +24,7 @@ export default eslintCompatPlugin({
     "layer-naming": layerNamingRule,
     "no-direct-env": noDirectEnvRule,
     "no-dynamic-import": noDynamicImportRule,
+    "no-inline-service-yield": noInlineServiceYieldRule,
     "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
     "no-service-params": noServiceParamsRule,
     "prefer-effect-gen": preferEffectGenRule,
