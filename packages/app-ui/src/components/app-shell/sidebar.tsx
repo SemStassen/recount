@@ -29,7 +29,6 @@ interface SidebarSlotProps {
 interface CollapsibleSidebarProps extends SidebarSlotProps {
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
-  /** Opens the sidebar as a sheet over the page instead of beside it. */
   readonly isSheet: boolean;
   /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
   readonly toggle: React.ReactNode;
