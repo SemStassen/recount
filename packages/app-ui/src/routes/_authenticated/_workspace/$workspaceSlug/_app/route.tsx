@@ -1,9 +1,5 @@
 import { useAtom } from "@effect/atom-react";
-import {
-  $breakpoint,
-  $controlHeight,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
@@ -24,13 +20,7 @@ function RouteComponent() {
   const [isSidebarOpen, setIsSidebarOpen] = useAtom(sidebarOpenAtom);
 
   return (
-    <AppShell
-      xstyle={
-        isSidebarOpen
-          ? styles.reserveSidebarToggleSpaceOnMobile
-          : styles.reserveSidebarToggleSpace
-      }
-    >
+    <AppShell xstyle={!isSidebarOpen && styles.reserveSidebarToggleSpace}>
       <CollapsibleSidebar
         isOpen={isSidebarOpen}
         onOpenChange={setIsSidebarOpen}
@@ -44,15 +34,9 @@ function RouteComponent() {
   );
 }
 
-// Unless the sidebar sits beside the page, the pinned toggle sits over the page header.
 const styles = stylex.create({
+  // With the sidebar closed, the pinned toggle sits over the page header.
   reserveSidebarToggleSpace: {
     [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
-  },
-  reserveSidebarToggleSpaceOnMobile: {
-    [$appPage.headerInsetStart]: {
-      default: "0px",
-      [$breakpoint.mobile]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
-    },
   },
 });
