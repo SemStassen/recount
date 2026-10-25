@@ -1,4 +1,6 @@
 import type { HexColor } from "@recount/kernel";
+import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
+import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
   $fontSize,
@@ -83,15 +85,11 @@ export function ReportSummary({
       sortFn: "number",
       cell: ({ row }) =>
         row.original.share === null ? null : (
-          <span {...stylex.props(styles.share)}>
-            <span {...stylex.props(styles.shareTrack)}>
-              <span {...stylex.props(styles.shareBar(row.original.share))} />
-            </span>
-            {row.original.share.toLocaleString(undefined, {
-              style: "percent",
-              maximumFractionDigits: 0,
-            })}
-          </span>
+          <Meter value={row.original.share} max={1}>
+            <MeterLabel xstyle={a11yStyles.visuallyHidden}>Share</MeterLabel>
+            <MeterBar xstyle={styles.shareBar} />
+            <MeterValue />
+          </Meter>
         ),
     }),
   ]);
@@ -181,22 +179,7 @@ const styles = stylex.create({
     height: 8,
     width: 8,
   }),
-  share: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-  shareTrack: {
-    borderRadius: $radius.full,
-    overflow: "hidden",
-    backgroundColor: $color.muted,
-    height: 6,
+  shareBar: {
     width: 80,
   },
-  shareBar: (share: number) => ({
-    backgroundColor: $color.primary,
-    display: "block",
-    height: "100%",
-    width: `${share * 100}%`,
-  }),
 });
