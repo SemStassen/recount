@@ -27,7 +27,7 @@ export interface TimeEntryEditorSelection {
 }
 
 /** A draft opened from a Work Suggestion: saving it accepts the suggestion, or it is dismissed. */
-export interface SuggestionDraftSteps {
+interface SuggestionDraftSteps {
   readonly onAccepted: () => void;
   readonly dismiss: () => Promise<void>;
 }
