@@ -1,12 +1,13 @@
-import { useAtom } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 
-import { sidebarOpenAtom } from "#atoms/settings.ts";
+interface SidebarToggleProps {
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+}
 
-export function SidebarToggle() {
-  const [isOpen, setIsOpen] = useAtom(sidebarOpenAtom);
+export function SidebarToggle({ isOpen, onOpenChange }: SidebarToggleProps) {
   const label = isOpen ? "Close sidebar" : "Open sidebar";
 
   return (
@@ -18,7 +19,7 @@ export function SidebarToggle() {
             size="icon-sm"
             aria-label={label}
             onClick={() => {
-              setIsOpen(!isOpen);
+              onOpenChange(!isOpen);
             }}
           >
             <Icons.PanelLeft />

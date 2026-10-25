@@ -4,9 +4,15 @@ import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
+import { createContext, use } from "react";
 
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
+
+/** Set while the sidebar is open as a sheet over the page, which following a link closes. */
+export const CloseSidebarSheetContext = createContext<(() => void) | undefined>(
+  undefined
+);
 
 interface SidebarSlotProps {
   readonly children: React.ReactNode;
@@ -49,13 +55,19 @@ type SidebarLinkProps = LinkProps & {
 };
 
 export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
+  const closeSidebarSheet = use(CloseSidebarSheetContext);
+
   return (
     <li>
       <Button
         nativeButton={false}
         variant="ghost"
         xstyle={styles.link}
-        render={<Link {...linkProps}>{label}</Link>}
+        render={
+          <Link {...linkProps} onClick={closeSidebarSheet}>
+            {label}
+          </Link>
+        }
       />
     </li>
   );

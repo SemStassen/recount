@@ -1,48 +1,82 @@
 import type { StyleXProps } from "@recount/ui/base-props";
+import { Drawer, DrawerContent } from "@recount/ui/drawer";
 import { motionTransitions } from "@recount/ui/motion";
 import { $color, $controlHeight, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 
+import { useIsMobile } from "#hooks/use-media-query.ts";
+
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
+import { CloseSidebarSheetContext } from "./sidebar.tsx";
+
+interface CollapsibleSidebar {
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+  /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
+  readonly toggle: React.ReactNode;
+}
 
 interface AppShellProps extends StyleXProps {
   readonly sidebar: React.ReactNode;
-  /** Animates the sidebar in and out. Defaults to open. */
-  readonly isSidebarOpen?: boolean;
-  /** Pinned in the top-left corner, where it stays put whether the sidebar is open or not. */
-  readonly sidebarToggle?: React.ReactNode;
+  /** Leave out for a sidebar that is always open. On mobile, a collapsible sidebar opens as a sheet over the page. */
+  readonly collapsible?: CollapsibleSidebar;
   readonly children: React.ReactNode;
 }
 
 /** Frames a page with a sidebar beside it. */
 export function AppShell({
   sidebar,
-  isSidebarOpen = true,
-  sidebarToggle,
+  collapsible,
   xstyle,
   children,
 }: AppShellProps) {
+  const isMobile = useIsMobile();
+
+  const toggle = collapsible != null && (
+    <div {...stylex.props(styles.sidebarToggle)}>{collapsible.toggle}</div>
+  );
+
   return (
     <div {...stylex.props(styles.root, xstyle)}>
-      {sidebarToggle != null && (
-        <div {...stylex.props(styles.sidebarToggle)}>{sidebarToggle}</div>
+      {toggle}
+      {isMobile && collapsible != null ? (
+        <Drawer
+          open={collapsible.isOpen}
+          onOpenChange={(isOpen) => {
+            collapsible.onOpenChange(isOpen);
+          }}
+        >
+          <DrawerContent aria-label="Sidebar">
+            <CloseSidebarSheetContext
+              value={() => {
+                collapsible.onOpenChange(false);
+              }}
+            >
+              <div {...stylex.props(styles.sheetSidebar)}>
+                {toggle}
+                {sidebar}
+              </div>
+            </CloseSidebarSheetContext>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <AnimatePresence initial={false}>
+          {(collapsible?.isOpen ?? true) && (
+            <motion.div
+              key="sidebar"
+              initial={{ width: 0 }}
+              animate={{ width: "auto" }}
+              exit={{ width: 0 }}
+              transition={motionTransitions.standard}
+              {...stylex.props(styles.sidebar)}
+            >
+              {sidebar}
+            </motion.div>
+          )}
+        </AnimatePresence>
       )}
-      <AnimatePresence initial={false}>
-        {isSidebarOpen && (
-          <motion.div
-            key="sidebar"
-            initial={{ width: 0 }}
-            animate={{ width: "auto" }}
-            exit={{ width: 0 }}
-            transition={motionTransitions.standard}
-            {...stylex.props(styles.sidebar)}
-          >
-            {sidebar}
-          </motion.div>
-        )}
-      </AnimatePresence>
       <main {...stylex.props(styles.main)}>{children}</main>
     </div>
   );
@@ -61,6 +95,11 @@ const styles = stylex.create({
     insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
     insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
     position: "absolute",
+  },
+  // The sidebar keeps no gap on its right, where the page's margin provides one.
+  sheetSidebar: {
+    display: "flex",
+    paddingInlineEnd: $appShell.margin,
   },
   sidebar: {
     overflow: "hidden",
