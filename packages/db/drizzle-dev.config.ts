@@ -2,6 +2,7 @@ import { defineConfig } from "drizzle-kit";
 import { Redacted } from "effect";
 
 import { localDatabaseUrl } from "./src/local-database.ts";
+import { migrationsTable } from "./src/migrations.ts";
 
 const databaseUrl = Redacted.value(localDatabaseUrl);
 
@@ -13,7 +14,7 @@ export default defineConfig({
     url: databaseUrl,
   },
   migrations: {
-    table: "__drizzle_migrations__",
+    table: migrationsTable,
     schema: "public",
   },
   breakpoints: true,
