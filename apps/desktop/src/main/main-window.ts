@@ -13,10 +13,8 @@ import {
 import { app, BrowserWindow, shell } from "electron";
 
 import type { DesktopSignal } from "../ipc/contracts.ts";
-import {
-  bundledRendererOrigin,
-  mountBundledRenderer,
-} from "./bundled-renderer.ts";
+import { bundledRendererOrigin } from "./bundled-renderer-requests.ts";
+import { mountBundledRenderer } from "./bundled-renderer.ts";
 import { isOpenedAtLogin } from "./login-item.ts";
 import { acquireRendererRequestOwner } from "./renderer-request-owner.ts";
 import { safeExternalUrl } from "./window-security.ts";

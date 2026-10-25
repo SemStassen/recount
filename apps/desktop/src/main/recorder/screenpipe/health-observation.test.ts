@@ -3,18 +3,18 @@ import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
 import { ScreenpipeClient } from "./client.ts";
-import type { ScreenpipeHealth } from "./client.ts";
-import type { ScreenpipeError } from "./errors.ts";
 import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
+
+type ScreenpipeGetHealth = Parameters<
+  typeof ScreenpipeClient.of
+>[0]["getHealth"];
 
 // The sampler reads only health; any other request is a test bug.
 const unused = Effect.die(
   new Error("The health sampler made another request.")
 );
 
-const healthOnlyClient = (
-  getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>
-) =>
+const healthOnlyClient = (getHealth: ScreenpipeGetHealth) =>
   ScreenpipeClient.of({
     getHealth,
     setCaptureEnabled: () => unused,
@@ -25,7 +25,7 @@ const healthOnlyClient = (
   });
 
 const observeCaptureHealth = (
-  getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>,
+  getHealth: ScreenpipeGetHealth,
   ...args: Parameters<typeof acquireScreenpipeHealthObservation>
 ) =>
   Effect.gen(function* () {

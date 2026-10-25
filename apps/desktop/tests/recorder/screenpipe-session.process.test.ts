@@ -5,7 +5,8 @@ import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import { RecordingEngineDiagnostics } from "../../src/main/recorder/recording-engine-diagnostics.ts";
-import { acquireScreenpipeSession } from "../../src/main/recorder/screenpipe/session.ts";
+import { RecordingEngine } from "../../src/main/recorder/recording-engine.ts";
+import { recordingEngineScreenpipeLayer } from "../../src/main/recorder/screenpipe/session.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { makeFakeScreenpipe } from "../harness/screenpipe/fake-screenpipe.ts";
 import type { FakeScreenpipeMode } from "../harness/screenpipe/fake-screenpipe.ts";
@@ -23,11 +24,22 @@ const startSession = (mode: FakeScreenpipeMode) =>
 
     return {
       fake,
-      acquire: acquireScreenpipeSession({
-        executablePath: fake.executablePath,
-        dataDirectory: fake.dataDirectory,
+      acquire: Effect.gen(function* () {
+        const recordingEngine = yield* RecordingEngine;
+
+        return yield* recordingEngine.open;
       }).pipe(
-        Effect.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer)))
+        Effect.provide(
+          recordingEngineScreenpipeLayer(
+            {
+              executablePath: fake.executablePath,
+              dataDirectory: fake.dataDirectory,
+            },
+            () => Effect.void
+          ).pipe(
+            Layer.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer)))
+          )
+        )
       ),
       /** Whether the fake this session started is still running. */
       isChildRunning: fake.child.pipe(

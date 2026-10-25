@@ -5,7 +5,7 @@ import { Atom } from "effect/reactivity";
 export const clockOffsetMillisAtom = Atom.make(0).pipe(Atom.keepAlive);
 
 /** Current app time, refreshed every second without rounding the instant. */
-export const nowUtcAtom = Atom.make((get) => {
+const nowUtcAtom = Atom.make((get) => {
   const offsetMillis = get(clockOffsetMillisAtom);
 
   return DateTime.makeUnsafe(

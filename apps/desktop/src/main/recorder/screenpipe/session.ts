@@ -33,9 +33,9 @@ type RequireCaptureAccess = (
 ) => Effect.Effect<void, RecordingEngineFailure>;
 
 /** Acquires one ready engine serving history. Closing the caller's scope terminates the child. */
-export const acquireScreenpipeSession = (
+const acquireScreenpipeSession = (
   options: ScreenpipeSessionOptions,
-  requireAccess: RequireCaptureAccess = () => Effect.void
+  requireAccess: RequireCaptureAccess
 ) =>
   Effect.gen(function* () {
     const diagnostics = yield* RecordingEngineDiagnostics;
