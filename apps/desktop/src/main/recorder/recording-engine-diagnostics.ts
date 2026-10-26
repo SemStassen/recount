@@ -61,10 +61,8 @@ export class RecordingEngineDiagnostics extends Context.Service<
         const previous = `${filename}.previous`;
         let hasWarned = false;
 
-        return {
-          record: (
-            event: RecordingEngineDiagnostic & { readonly sessionId: string }
-          ) =>
+        return RecordingEngineDiagnostics.of({
+          record: (event) =>
             lock.withPermit(
               Effect.gen(function* () {
                 const timestamp = yield* Clock.currentTimeMillis;
@@ -122,7 +120,7 @@ export class RecordingEngineDiagnostics extends Context.Service<
                 })
               )
             ),
-        };
+        });
       })
     );
 }

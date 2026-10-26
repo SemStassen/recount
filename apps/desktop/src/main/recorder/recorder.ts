@@ -624,32 +624,6 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             })
           );
 
-        const setCaptureEnabled = (isEnabled: boolean) =>
-          Effect.gen(function* () {
-            const acceptedIntent = yield* acceptCaptureIntent(isEnabled);
-            yield* persistAndApplyCaptureIntent(acceptedIntent).pipe(
-              Effect.ensuring(acceptedIntent.waitForRetiredCapture)
-            );
-
-            return yield* getCaptureStatus;
-          }).pipe(Effect.uninterruptible);
-
-        const retryCapture = withStateTransition(
-          Effect.gen(function* () {
-            yield* ensureRecorderIsOpen;
-            captureLifetime.recoveryAttempts = 0;
-
-            if (recordingEngineLifetime.sessionState.phase === "failed") {
-              yield* recordingEngineLifetime.retryRequested.open;
-            }
-
-            yield* clearCaptureFailure;
-            yield* requestEligibleCapture("request");
-
-            return getStatusSnapshot();
-          })
-        ).pipe(Effect.uninterruptible);
-
         // Queries run in the session scope so closing the session cancels them;
         // engine failures surface as unavailability, other typed errors pass through.
         const queryRecordingEngineHistory = <A, QueryError>(
@@ -697,81 +671,6 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             Fiber.interrupt
           );
 
-        const getRecordedActivitySummary = (
-          query: RecordedActivitySummaryQuery
-        ) =>
-          queryRecordingEngineHistory((session) =>
-            session.getRecordedActivitySummary(query)
-          );
-
-        const getRecordedActivityEvidence = (
-          query: RecordedActivityEvidenceQuery
-        ) =>
-          queryRecordingEngineHistory((session) =>
-            session.getRecordedActivityEvidence(query)
-          );
-
-        const handlePowerEvent = (
-          event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
-        ) =>
-          Effect.gen(function* () {
-            let waitForCaptureCleanup = Effect.void;
-            yield* withStateTransition(
-              Effect.gen(function* () {
-                yield* ensureRecorderIsOpen;
-
-                if (event === "suspend") {
-                  captureIntent.isSuspended = true;
-                }
-
-                if (event === "resume") {
-                  captureIntent.isSuspended = false;
-                }
-
-                if (event === "lock-screen") {
-                  captureIntent.isScreenLocked = true;
-                }
-
-                if (event === "unlock-screen") {
-                  captureIntent.isScreenLocked = false;
-                }
-
-                if (isCaptureEligible()) {
-                  yield* requestEligibleCapture();
-                } else {
-                  waitForCaptureCleanup = (yield* retireCapture).waitForCleanup;
-                }
-              })
-            );
-            yield* waitForCaptureCleanup;
-          }).pipe(Effect.uninterruptible);
-
-        const run = Effect.gen(function* () {
-          const recordingEngineWorkerFiber = yield* withStateTransition(
-            Effect.gen(function* () {
-              if (hasRecorderRunStarted) {
-                return yield* Effect.die(
-                  new Error("Recorder.run already has an owner.")
-                );
-              }
-
-              hasRecorderRunStarted = true;
-
-              recordingEngineLifetime.workerFiber =
-                yield* runRecordingEngineLifetime.pipe(
-                  Effect.interruptible,
-                  Effect.forkIn(recorderScope)
-                );
-
-              return recordingEngineLifetime.workerFiber;
-            })
-          );
-
-          return yield* Fiber.join(recordingEngineWorkerFiber).pipe(
-            Effect.catchCause(failWithFatalCause)
-          );
-        });
-
         // Closing the Recorder's scope is the only way to shut it down.
         yield* Effect.addFinalizer(() =>
           Effect.gen(function* () {
@@ -812,26 +711,107 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           })
         );
 
-        return {
-          run,
+        return Recorder.of({
           // Only evidence reads have a caller that recovers; the rest fail as defects.
+          run: Effect.gen(function* () {
+            const recordingEngineWorkerFiber = yield* withStateTransition(
+              Effect.gen(function* () {
+                if (hasRecorderRunStarted) {
+                  return yield* Effect.die(
+                    new Error("Recorder.run already has an owner.")
+                  );
+                }
+
+                hasRecorderRunStarted = true;
+
+                recordingEngineLifetime.workerFiber =
+                  yield* runRecordingEngineLifetime.pipe(
+                    Effect.interruptible,
+                    Effect.forkIn(recorderScope)
+                  );
+
+                return recordingEngineLifetime.workerFiber;
+              })
+            );
+
+            return yield* Fiber.join(recordingEngineWorkerFiber).pipe(
+              Effect.catchCause(failWithFatalCause)
+            );
+          }),
           handlePowerEvent: (event) =>
-            handlePowerEvent(event).pipe(Effect.catchCause(failWithFatalCause)),
+            Effect.gen(function* () {
+              let waitForCaptureCleanup = Effect.void;
+              yield* withStateTransition(
+                Effect.gen(function* () {
+                  yield* ensureRecorderIsOpen;
+
+                  if (event === "suspend") {
+                    captureIntent.isSuspended = true;
+                  }
+
+                  if (event === "resume") {
+                    captureIntent.isSuspended = false;
+                  }
+
+                  if (event === "lock-screen") {
+                    captureIntent.isScreenLocked = true;
+                  }
+
+                  if (event === "unlock-screen") {
+                    captureIntent.isScreenLocked = false;
+                  }
+
+                  if (isCaptureEligible()) {
+                    yield* requestEligibleCapture();
+                  } else {
+                    waitForCaptureCleanup = (yield* retireCapture)
+                      .waitForCleanup;
+                  }
+                })
+              );
+              yield* waitForCaptureCleanup;
+            }).pipe(
+              Effect.uninterruptible,
+              Effect.catchCause(failWithFatalCause)
+            ),
           getCaptureStatus,
           captureStatusChanges: SubscriptionRef.changes(captureStatus),
           setCaptureEnabled: (isEnabled) =>
-            setCaptureEnabled(isEnabled).pipe(
+            Effect.gen(function* () {
+              const acceptedIntent = yield* acceptCaptureIntent(isEnabled);
+              yield* persistAndApplyCaptureIntent(acceptedIntent).pipe(
+                Effect.ensuring(acceptedIntent.waitForRetiredCapture)
+              );
+
+              return yield* getCaptureStatus;
+            }).pipe(
+              Effect.uninterruptible,
               Effect.catchCause(failWithFatalCause)
             ),
-          retryCapture: retryCapture.pipe(
-            Effect.catchCause(failWithFatalCause)
-          ),
+          retryCapture: withStateTransition(
+            Effect.gen(function* () {
+              yield* ensureRecorderIsOpen;
+              captureLifetime.recoveryAttempts = 0;
+
+              if (recordingEngineLifetime.sessionState.phase === "failed") {
+                yield* recordingEngineLifetime.retryRequested.open;
+              }
+
+              yield* clearCaptureFailure;
+              yield* requestEligibleCapture("request");
+
+              return getStatusSnapshot();
+            })
+          ).pipe(Effect.uninterruptible, Effect.catchCause(failWithFatalCause)),
           getRecordedActivitySummary: (query) =>
-            getRecordedActivitySummary(query).pipe(
-              Effect.catchCause(failWithFatalCause)
+            queryRecordingEngineHistory((session) =>
+              session.getRecordedActivitySummary(query)
+            ).pipe(Effect.catchCause(failWithFatalCause)),
+          getRecordedActivityEvidence: (query) =>
+            queryRecordingEngineHistory((session) =>
+              session.getRecordedActivityEvidence(query)
             ),
-          getRecordedActivityEvidence,
-        } satisfies RecorderShape;
+        });
       })
     );
 }
