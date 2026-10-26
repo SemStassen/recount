@@ -1,11 +1,13 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Input } from "@recount/ui/input";
+import { motionTransitions } from "@recount/ui/motion";
 import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { AnimatePresence, motion } from "motion/react";
 
 import type {
   DailyReviewSettings as Settings,
@@ -114,41 +116,53 @@ export function DailyReviewSettings({
                       }}
                     />
                   </SettingsGroupRow>
-                  {reminder.enabled && (
-                    <SettingsGroupRow
-                      label="Reminder time"
-                      description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
-                    >
-                      <Input
-                        type="time"
-                        aria-label="Reminder time"
-                        required={true}
-                        // Saved on blur. A save on each change would interrupt the user while they type
-                        // the minutes.
-                        defaultValue={`${String(Math.floor(reminder.minutesAfterMidnight / 60)).padStart(2, "0")}:${String(reminder.minutesAfterMidnight % 60).padStart(2, "0")}`}
-                        onBlur={(event) => {
-                          const [hour, minute] = event.currentTarget.value
-                            .split(":")
-                            .map(Number);
+                  <AnimatePresence initial={false}>
+                    {reminder.enabled && (
+                      <motion.div
+                        key="reminder-time"
+                        initial={{ height: 0 }}
+                        animate={{ height: "auto" }}
+                        exit={{ height: 0 }}
+                        transition={motionTransitions.standard}
+                        {...stylex.props(styles.reveal)}
+                      >
+                        <SettingsGroupRow
+                          label="Reminder time"
+                          description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
+                        >
+                          <Input
+                            type="time"
+                            aria-label="Reminder time"
+                            required={true}
+                            // Saved on blur. A save on each change would interrupt the user while they type
+                            // the minutes.
+                            defaultValue={`${String(Math.floor(reminder.minutesAfterMidnight / 60)).padStart(2, "0")}:${String(reminder.minutesAfterMidnight % 60).padStart(2, "0")}`}
+                            onBlur={(event) => {
+                              const [hour, minute] = event.currentTarget.value
+                                .split(":")
+                                .map(Number);
 
-                          if (
-                            hour !== undefined &&
-                            minute !== undefined &&
-                            hour * 60 + minute !== reminder.minutesAfterMidnight
-                          ) {
-                            save({
-                              ...settings,
-                              reminder: {
-                                ...reminder,
-                                minutesAfterMidnight: hour * 60 + minute,
-                              },
-                            });
-                          }
-                        }}
-                        xstyle={styles.time}
-                      />
-                    </SettingsGroupRow>
-                  )}
+                              if (
+                                hour !== undefined &&
+                                minute !== undefined &&
+                                hour * 60 + minute !==
+                                  reminder.minutesAfterMidnight
+                              ) {
+                                save({
+                                  ...settings,
+                                  reminder: {
+                                    ...reminder,
+                                    minutesAfterMidnight: hour * 60 + minute,
+                                  },
+                                });
+                              }
+                            }}
+                            xstyle={styles.time}
+                          />
+                        </SettingsGroupRow>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </SettingsGroup>
               </SettingsSubsection>
             </>
@@ -160,6 +174,9 @@ export function DailyReviewSettings({
 }
 
 const styles = stylex.create({
+  reveal: {
+    overflow: "hidden",
+  },
   time: {
     width: "auto",
   },
