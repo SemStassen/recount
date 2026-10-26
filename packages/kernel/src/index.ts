@@ -20,4 +20,6 @@ export {
   HttpUrlFromString,
 } from "./primitives.ts";
 
+export { subtractIntervals } from "./intervals.ts";
+
 export { generateUUID } from "./utils.ts";
