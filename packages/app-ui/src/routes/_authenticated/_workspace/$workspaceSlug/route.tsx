@@ -15,8 +15,8 @@ import { DeleteClientDialog } from "#features/client/delete-client-dialog.tsx";
 import { DeleteIntegrationDialog } from "#features/integration/delete-integration-dialog.tsx";
 import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/project/delete-project-dialog.tsx";
-import { ActiveWorkspaceSync } from "#features/time-tracking/work-suggestions/active-workspace-sync.tsx";
-import { RequestedReviewDay } from "#features/time-tracking/work-suggestions/requested-review-day.tsx";
+import { useActiveWorkspaceSync } from "#features/time-tracking/work-suggestions/use-active-workspace-sync.ts";
+import { useRequestedReviewDay } from "#features/time-tracking/work-suggestions/use-requested-review-day.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -75,6 +75,8 @@ function RouteComponent() {
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
+  useActiveWorkspaceSync(workspace);
+  useRequestedReviewDay(workspaces);
 
   return (
     /* Force rerenders when workspace changes */
@@ -87,8 +89,6 @@ function RouteComponent() {
       <CreateClientDialog />
       <DeleteClientDialog />
       <DeleteIntegrationDialog />
-      <ActiveWorkspaceSync workspace={workspace} />
-      <RequestedReviewDay workspaces={workspaces} />
     </Fragment>
   );
 }
