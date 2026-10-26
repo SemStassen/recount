@@ -1,8 +1,8 @@
 # Deployment
 
-The [Alchemy stack](../../alchemy.run.ts) deploys the API, web and notifications Workers on Cloudflare. They use PlanetScale Postgres through Hyperdrive.
+The [Alchemy stack](../../alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive.
 
-- Production is the `prod` stage at `app.recount.dev` and `client-api.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
+- Production is the `prod` stage at `recount.dev`, `app.recount.dev` and `client-api.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
 - Each pull request gets a preview stage `pr-<n>`.
 - The stack rejects all other remote stages.
 
@@ -59,7 +59,7 @@ The [preview workflow](../../.github/workflows/preview.yml) does these steps:
 
 - It deploys `pr-<n>` when the pull request opens or changes.
 - It destroys `pr-<n>` when the pull request closes.
-- It comments `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`. The two are same-site, so auth cookies work.
+- It comments `pr-<n>-landing.recount.dev`, `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`. The app and API are same-site, so auth cookies work.
 
 Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../packages/deployment/src/preview-seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview APIs stay public behind the Recount login.
 
