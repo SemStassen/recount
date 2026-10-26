@@ -9,7 +9,7 @@ Separate **when something happened** (an instant) from **which clock and calenda
 | `DateTime.Utc` | One exact instant | A Time Entry's start and stop, timers, transport, and domain rules | A selected calendar day or a user's wall-clock input |
 | `DateTime.Zoned` | An instant interpreted in a time zone | Calendar navigation, local day bounds, and display in the calendar's chosen zone | A second stored copy of a Time Entry's start or stop |
 | `Duration` | Elapsed time | A 15-minute step, an entry's length, or a 24-hour elapsed limit | “Tomorrow” or “the end of this calendar day” |
-| Epoch milliseconds | A primitive encoding of an instant | Combobox option values and the encoded `DateTimeUtcFromMillis` form fields | A date-only value such as a birthday |
+| Epoch milliseconds | A primitive encoding of an instant | The encoded `DateTimeUtcFromMillis` form fields | A date-only value such as a birthday |
 | A calendar date | A year, month, and day, without an instant or zone | Choosing which day the calendar shows | Identifying the instants within that day before choosing a zone |
 
 `DateTime.setZone(instant, zone)` keeps the same `epochMilliseconds`. It changes only how the instant is read. A named zone such as `Europe/Amsterdam` has daylight-saving rules. A fixed offset such as `+01:00` does not represent that region for the whole year. [Effect DateTime reference](https://effect.website/docs/v4/data-types/datetime)
@@ -25,7 +25,7 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 
 ## Recount's current rule
 
-Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../../packages/domain/src/time-tracking/time-entry/shared.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/domain/src/time-tracking/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-tracking/time-entry-editor/time-entry-form-fields.tsx) uses epoch milliseconds as stable combobox values and `DateTimeUtcFromMillis` as its form schema. Convert at these edges. Do not make each UI control hold a `DateTime` object.
+Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../../packages/domain/src/time-tracking/time-entry/shared.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/domain/src/time-tracking/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-tracking/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
 
 The [calendar selection](../../packages/app-ui/src/features/time-tracking/calendar/calendar-state.ts) combines a `focusedDay: DateTime.Zoned` and a `view`. Visible days and ranges are derived from these values. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
 
@@ -44,7 +44,7 @@ const { start: dayStartZoned, end: dayEndZoned } = zonedDayBounds(focusedDay);
 const slots = instantsEvery(dayStartZoned, dayEndZoned, Duration.minutes(15));
 ```
 
-`dayEndZoned` is **23:59:59.999 in the selected zone**. `instantsEvery` includes its end when a step lands on it, so the last 15-minute start choice is 23:45. Keep the end as a zoned instant. A fixed 24-hour duration makes choices outside the selected day on DST transitions. Stop choices cover the 24 elapsed hours after the selected start, in 15-minute steps. Use `DateTime.addDuration` to make them across calendar-day and DST boundaries.
+`dayEndZoned` is **23:59:59.999 in the selected zone**. `instantsEvery` includes its end when a step lands on it, so the last 15-minute start choice is 23:45. Keep the end as a zoned instant. A fixed 24-hour duration makes choices outside the selected day on DST transitions. Stop choices are the 15-minute steps of the day, counted from its start, in the 24 elapsed hours after the selected start. Use `DateTime.addDuration` to make them across calendar-day and DST boundaries.
 
 When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../../packages/app-ui/src/lib/utils/date-time.ts), not `DateTime.addDuration(dayStartZoned, Duration.hours(24))`. This date-based helper returns the target day's start rather than preserving the original clock time. It normalizes after calendar addition: a skipped midnight can resolve today's start to 01:00, which must not carry into the following date. Use Effect's `DateTime.add` directly when preserving a local clock time is intended. `zonedDayBounds` derives its inclusive end by subtracting one millisecond from that next start, preserving a repeated final hour. For an exclusive range such as suggestion generation, use its `end.epochMilliseconds + 1`. Conversely, do not use calendar-day addition to measure an elapsed 24-hour limit.
 
@@ -60,7 +60,14 @@ On a fall-back day, the [time-entry picker](../../packages/app-ui/src/features/t
 
 A typed local time such as “09:00 on 25 October” is not yet an instant. It needs a calendar date, a named zone, and, during a repeated or skipped hour, an explicit resolution policy. Do not parse a `datetime-local` string as UTC or apply `DateTime.setZone` to an already-created instant and assume that reinterprets the original wall time. [HTML `datetime-local` values contain no zone](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/datetime-local).
 
-The current time-entry combobox avoids that conversion: it offers already-resolved instants and stores their epoch-millisecond values. If free-text local time entry is added, define its DST gap and overlap behavior before converting it to `DateTime.Utc`.
+The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers resolved instants as `DateTime.Zoned` values. Typed text becomes instants through [time text](../../packages/app-ui/src/lib/time-text.ts), with this policy:
+
+- A typed local time resolves in the zone of the given day or time: on that date (Started at, Reminder time), or at its first occurrence after that time, which can be on a later date (Stopped at).
+- A repeated local time (overlap) gives both instants. The picker shows each one with its UTC offset.
+- A skipped local time (gap) does not occur on that date. After a time, it occurs on the next date.
+- A typed duration adds elapsed time, so "2h" is two real hours across a clock change.
+
+A clock time without a date, such as the review reminder time, is not an instant. Its picker uses a day in a fixed UTC offset, so each clock time occurs exactly once.
 
 ## A zone preference (not built yet)
 

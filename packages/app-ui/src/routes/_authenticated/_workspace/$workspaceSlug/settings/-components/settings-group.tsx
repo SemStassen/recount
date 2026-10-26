@@ -1,4 +1,5 @@
 import type { BaseProps, StyleXProps } from "@recount/ui/base-props";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $fontSize,
@@ -7,6 +8,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { AnimatePresence, motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
 
 type SettingsGroupProps = BaseProps<ComponentProps<"div">> & StyleXProps;
@@ -44,6 +46,35 @@ export function SettingsGroupRow({
   );
 }
 
+/** Shows rows only while `open`, with a height animation. */
+interface SettingsGroupCollapsibleProps {
+  open: boolean;
+  children: ReactNode;
+}
+
+export function SettingsGroupCollapsible({
+  open,
+  children,
+}: SettingsGroupCollapsibleProps) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          initial={{ height: 0 }}
+          animate={{ height: "auto" }}
+          exit={{ height: 0 }}
+          transition={motionTransitions.standard}
+          {...stylex.props(styles.collapsible)}
+        >
+          {/* The divider is inside the clipped element, so it closes with the rows instead of
+              disappearing in one step when they unmount. */}
+          <div {...stylex.props(styles.collapsibleDivider)}>{children}</div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 const styles = stylex.create({
   group: {
     borderColor: $color.border,
@@ -60,9 +91,17 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     flexWrap: "wrap",
-    borderBottomColor: $color.border,
-    borderBottomStyle: "solid",
-    borderBottomWidth: { default: 1, ":last-child": 0 },
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: { default: 1, ":first-child": 0 },
+  },
+  collapsible: {
+    overflow: "hidden",
+  },
+  collapsibleDivider: {
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: 1,
   },
   content: {
     gap: $spacing[1],
