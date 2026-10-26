@@ -75,6 +75,7 @@ export const lintConfig = {
     "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
     "recount/repository-verbs": "error",
+    "recount/service-layer-of": "error",
     "recount/service-shape-interface": "error",
     "recount/service-static-layer": "error",
     // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
