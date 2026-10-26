@@ -82,11 +82,11 @@ export function DailyReviewSettings({
               <SettingsSubsection title="Suggestions">
                 <SettingsGroup>
                   <SettingsGroupRow
-                    label="Suggest during the day"
+                    label="Background suggestions"
                     description={
                       <>
-                        Finished stretches of recorded work become suggestions
-                        every 15 minutes, on this Mac only.
+                        Suggest time entries from your recorded work throughout
+                        the day.
                         {AsyncResult.isFailure(saveResult) && (
                           <span role="alert" {...stylex.props(styles.error)}>
                             {" "}
@@ -97,7 +97,7 @@ export function DailyReviewSettings({
                     }
                   >
                     <Switch
-                      aria-label="Suggest during the day"
+                      aria-label="Background suggestions"
                       checked={settings.backgroundGeneration}
                       disabled={saveResult.waiting}
                       onCheckedChange={(backgroundGeneration) => {
@@ -110,11 +110,11 @@ export function DailyReviewSettings({
               <SettingsSubsection title="Reminder">
                 <SettingsGroup>
                   <SettingsGroupRow
-                    label="Remind me to review"
-                    description="On workdays, prepares the day's suggestions and notifies you when some are waiting. Nothing waiting, no notification."
+                    label="Review reminder"
+                    description="Get a notification on workdays when suggestions are waiting."
                   >
                     <Switch
-                      aria-label="Remind me to review the day"
+                      aria-label="Review reminder"
                       checked={reminder.enabled}
                       disabled={saveResult.waiting}
                       onCheckedChange={(enabled) => {
@@ -137,7 +137,6 @@ export function DailyReviewSettings({
                       >
                         <SettingsGroupRow
                           label="Reminder time"
-                          description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
                           xstyle={styles.revealedRow}
                         >
                           <TimeCombobox
