@@ -164,8 +164,17 @@
     font-synthesis: none;
     line-height: 1.5;
     text-rendering: optimizeLegibility;
-    text-wrap: "pretty";
+    text-wrap: pretty;
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
   }
 
   html,
