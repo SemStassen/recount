@@ -37,7 +37,6 @@ export function useWorkSuggestionsHost() {
   return workSuggestions.operations;
 }
 
-/** The stored suggestions of the focused day, for the current Workspace. */
 export function useWorkSuggestionDay() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const host = useWorkSuggestionsHost();
@@ -99,7 +98,6 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   };
 }
 
-/** What the classifier can choose from: all Projects, and the Activities still in use. */
 export function catalogOf(
   projects: ReadonlyArray<Project>,
   activities: ReadonlyArray<Activity>
@@ -112,7 +110,6 @@ export function catalogOf(
   };
 }
 
-/** Each message tells what happened and what to do. */
 const workSuggestionFailureMessages: Record<
   WorkSuggestionError["reason"],
   string

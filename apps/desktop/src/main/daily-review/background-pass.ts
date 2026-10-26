@@ -14,11 +14,6 @@ import { WorkSuggestionStore } from "../work-suggestions/work-suggestion-store.t
 import { BackgroundWorkConditions } from "./background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
 
-/**
- * Adds the work that finished after the last run of the day. Then it tells an open window to read
- * the day again. It fails only when a different run holds the host. It logs all other failures,
- * also defects, and the next run tries again.
- */
 export const continueDay = Effect.fn("desktop/continueDay")(
   function* (dayRange: WorkSuggestionDayRange, { catalog }: ActiveWorkspace) {
     const host = yield* WorkSuggestionHost;
@@ -49,12 +44,9 @@ export const continueDay = Effect.fn("desktop/continueDay")(
 );
 
 /**
- * One background pass. It removes expired suggestions. Then, for the active Workspace, it finishes
- * the latest earlier day that a pass did not finish (the Mac slept, the app quit). Then it brings
- * today up to date. Generation runs only when the app can read recorded history, background
- * generation is on, and the Mac allows it. Recording can be off, because work recorded earlier
- * still needs suggestions. If a different run holds the host, the pass stops, and the next pass
- * does the remaining work.
+ * Finishes the latest earlier day that a pass did not finish (the Mac slept, the app quit), then
+ * brings today up to date. Recording can be off, because work recorded earlier still needs
+ * suggestions.
  */
 export const generateInBackground = Effect.fn("desktop/generateInBackground")(
   function* (now: DateTime.DateTime) {

@@ -18,13 +18,12 @@ interface WorkSuggestionStoreShape {
     workspaceId: WorkspaceId,
     update: (timeline: WorkSuggestionTimeline) => WorkSuggestionTimeline
   ) => Effect.Effect<WorkSuggestionTimeline>;
-  /** Removes everything older than the retention period. */
   readonly deleteExpired: (now: number) => Effect.Effect<void>;
 }
 
 /**
- * The suggestion timelines of all Workspaces on this device, in one file. Updates are serialized.
- * Thus the interface and background generation never overwrite the decisions of each other.
+ * Updates are serialized, so the interface and background generation never overwrite the decisions
+ * of each other.
  */
 export class WorkSuggestionStore extends Context.Service<
   WorkSuggestionStore,

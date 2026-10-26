@@ -12,7 +12,6 @@ import { Schema, Struct } from "effect";
 import type { WorkSuggestionResult } from "./ports.ts";
 import { preparationLimits } from "./work-suggestion-preparation.ts";
 
-/** The timeline omits shorter suggestions. Their time stays unassigned. */
 const MINIMUM_SUGGESTION_DURATION = 10 * 60_000;
 
 const Interval = Schema.Struct({
@@ -58,7 +57,6 @@ function withCovered(
   return merged;
 }
 
-/** The parts of `suggestion` that no `settled` interval covers. */
 function partsOutside<S extends Interval & { readonly id: string }>(
   suggestion: S,
   settled: ReadonlyArray<Interval>
@@ -102,7 +100,6 @@ function coveredThrough(timeline: WorkSuggestionTimeline, range: Interval) {
   return last === undefined ? null : Math.min(last.end, range.end);
 }
 
-/** The suggestions that overlap `dayRange`, and the point up to which runs finished in it. */
 export function dayView(
   timeline: WorkSuggestionTimeline,
   dayRange: WorkSuggestionDayRange
@@ -116,7 +113,6 @@ export function dayView(
   };
 }
 
-/** The start of a run over `day`: the start of the day, or after its final suggestions. */
 export function generationStart(
   timeline: WorkSuggestionTimeline,
   day: Interval,
@@ -128,12 +124,9 @@ export function generationStart(
 }
 
 /**
- * Adds a run over `range` to the timeline. The run started at `range.start`. Only finished work
- * becomes final. Before `range.end`, two things wait for the next run: the suggestion that is still
- * in progress at the end of the run, and the last minimum block length. Decided time is settled.
- * New suggestions keep only the time that no accepted or dismissed suggestion covers. Thus a
- * decision stays when the user regenerates the day. The run replaces the parts of pending
- * suggestions in `range`.
+ * Only finished work becomes final. Before `range.end`, two things wait for the next run: the
+ * suggestion still in progress, and the last minimum block length. New suggestions keep only the
+ * time that no decision covers, so a decision survives regeneration.
  */
 export function withGeneratedSuggestions(
   timeline: WorkSuggestionTimeline,

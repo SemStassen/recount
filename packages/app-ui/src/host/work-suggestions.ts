@@ -18,7 +18,6 @@ export const WorkSuggestionDayRange = Schema.Struct({
 
 export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
 
-/** The range of the calendar day that contains `day`, in the time zone of `day`. */
 export function workSuggestionDayRange(
   workspaceId: WorkspaceId,
   day: DateTime.Zoned
@@ -32,7 +31,6 @@ export function workSuggestionDayRange(
   };
 }
 
-/** The parts of `interval` that none of `removed` covers, in order. */
 export function subtractIntervals(
   interval: { readonly start: number; readonly end: number },
   removed: ReadonlyArray<{ readonly start: number; readonly end: number }>
@@ -53,7 +51,6 @@ export function subtractIntervals(
   return parts;
 }
 
-/** The Projects and Activities that a suggestion can name. */
 export const WorkSuggestionCatalog = Schema.Struct({
   projects: Schema.Array(Schema.Struct({ id: ProjectId, name: Schema.String })),
   activities: Schema.Array(

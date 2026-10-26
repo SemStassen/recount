@@ -94,9 +94,6 @@ export function WorkSuggestionsLane({
   );
 }
 
-/**
- * Marks a suggestion whose Project was deleted after generation. Accept asks for a different one.
- */
 const deletedProject = {
   name: "Deleted project",
   color: HexColor.make("#ff0000"),

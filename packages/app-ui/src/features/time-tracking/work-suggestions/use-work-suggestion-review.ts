@@ -58,7 +58,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         : null,
   });
 
-  /** Its Project still exists. If it names an Activity, that Activity is still in use. */
   const isKnown = (suggestion: ReviewedWorkSuggestion) => {
     const { projectId, activityId } = knownClassification(suggestion);
 
@@ -68,7 +67,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     );
   };
 
-  /** The parts of a suggestion that no logged time covers. */
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
     // A sliver is not an entry, for example a timer that stopped a few seconds after the suggestion
     // ended.
@@ -107,7 +105,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     }
   }
 
-  /** Creates Time Entries for the unlogged parts, then records the acceptance. */
   async function acceptUnlogged(
     day: WorkSuggestionDay,
     suggestion: ReviewedWorkSuggestion
@@ -167,7 +164,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   return {
     isWriting: writes.isWriting,
     edit,
-    /** Pending suggestions that Accept all can take as they are. The others need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
         (suggestion) =>

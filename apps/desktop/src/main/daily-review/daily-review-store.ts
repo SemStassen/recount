@@ -28,18 +28,12 @@ interface DailyReviewStoreShape {
   readonly update: (
     update: (current: DailyReviewState) => DailyReviewState
   ) => Effect.Effect<DailyReviewState>;
-  /** Holds a day for the interface to open. It replaces a day that still waits. */
   readonly requestDayToOpen: (
     dayRange: WorkSuggestionDayRange
   ) => Effect.Effect<void>;
   readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
 }
 
-/**
- * The daily review on this device, in one file: the user's settings, and the data that background
- * generation and the reminder use. It also holds the day that a notification asked the interface to
- * open.
- */
 export class DailyReviewStore extends Context.Service<
   DailyReviewStore,
   DailyReviewStoreShape

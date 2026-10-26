@@ -14,10 +14,6 @@ export function memberPropertyName(
     : null;
 }
 
-/**
- * Matches `Effect.<name>(...)` through the conventional `Effect` namespace import of the
- * repository.
- */
 export function isEffectCall(
   node: ESTree.CallExpression,
   name: string

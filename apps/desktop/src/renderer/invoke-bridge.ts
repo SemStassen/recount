@@ -33,7 +33,6 @@ export const invokeBridge = <A, E>(
       .pipe(Effect.catchIf(Schema.isSchemaError, Effect.die));
   });
 
-/** Calls `listener` on each `signal` from the main process. Returns an unsubscribe function. */
 export const subscribeToSignal = (
   signal: DesktopSignal,
   listener: () => void
