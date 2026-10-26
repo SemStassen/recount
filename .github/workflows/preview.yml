@@ -1,7 +1,7 @@
 name: Preview
 
 # Deploys each pull request as its own Alchemy stage and destroys it on close.
-# Verification stays local; this workflow only deploys previews.
+# Verification runs locally. This workflow only deploys previews.
 
 on:
   pull_request:

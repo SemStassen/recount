@@ -9,8 +9,8 @@ interface PreviewUrls {
 
 /**
  * Posts preview links on the pull request when its preview deploys from
- * GitHub Actions. The fixed logical ID keeps one comment per pull request,
- * edited on every push.
+ * GitHub Actions. The fixed logical ID keeps one comment for each pull
+ * request. Each push edits that comment.
  */
 export const PreviewComment = Effect.fn(function* ({
   webUrl,

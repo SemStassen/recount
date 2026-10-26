@@ -201,7 +201,7 @@ const program = Effect.gen(function* () {
     );
   }
 
-  // Builder exposes a Promise API without cancellation; finish it before releasing staging.
+  // Builder has a Promise API without cancellation. Let it finish before staging is released.
   yield* Effect.tryPromise(
     async () =>
       await build({

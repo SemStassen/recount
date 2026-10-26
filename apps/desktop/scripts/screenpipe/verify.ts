@@ -18,7 +18,7 @@ const commands = {
   ],
   test: [["test", "--package", "screenpipe-events", "--lib", "--tests"]],
   "test-lifecycle": [
-    // Linker metrics are process-wide; serialize cases so each assertion observes its own actor.
+    // Linker metrics are process-wide. Run cases in series, so each assertion sees its own actor.
     [
       "test",
       "--release",

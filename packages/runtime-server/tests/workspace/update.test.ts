@@ -35,7 +35,6 @@ describe("renaming a Workspace", () => {
           yield* update(WorkspacePatch.make({ name: "Renamed" }))
         ).toStrictEqual(renamed);
 
-        // An omitted name preserves the existing value.
         expect(yield* update(WorkspacePatch.make({}))).toStrictEqual(renamed);
 
         const stored = yield* database.drizzle

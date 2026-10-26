@@ -12,7 +12,7 @@ const generatedDirectories = new Set([
   "coverage",
 ]);
 
-/** Hash source bytes, including dirty/new files, independently of Git history. */
+/** Hashes source bytes, also of changed and new files, independently of Git history. */
 export const sourceIdentity = Effect.fn("sourceIdentity")(function* (
   directory: string
 ) {

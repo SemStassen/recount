@@ -5,8 +5,8 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 
-// Versioned static builds from the provider already used by the native engine.
-// Pin both archives and extracted bytes; never resolve a moving latest release.
+// Versioned static builds from the provider that the native engine already uses.
+// Pin the archives and the extracted bytes. Do not resolve a moving latest release.
 const tools = [
   {
     name: "ffmpeg",

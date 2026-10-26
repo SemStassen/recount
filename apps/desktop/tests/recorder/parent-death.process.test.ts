@@ -6,8 +6,8 @@ import { ChildProcess } from "effect/process";
 import { makeFakeScreenpipe } from "../harness/screenpipe/fake-screenpipe.ts";
 
 describe("Recount crash", () => {
-  // Covers the owner PID Recount passes on launch; the fake models Screenpipe's
-  // PID watcher, so this does not cover the native watcher itself.
+  // Tests the owner PID that Recount sends on launch. The fake models Screenpipe's
+  // PID watcher, so this test does not cover the native watcher.
   it.live("Screenpipe exits when Recount crashes", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
@@ -48,7 +48,7 @@ describe("Recount crash", () => {
         "Recount reported ready without starting Screenpipe."
       );
 
-      // The crash skips Recount's finalizers; this one keeps a regression from leaking the fake.
+      // The crash skips Recount's finalizers. This finalizer stops a regression from leaking the fake.
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
           try {

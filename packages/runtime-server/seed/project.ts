@@ -6,7 +6,7 @@ import type { WorkspaceId } from "@recount/kernel";
 import { generateUUID, HexColor, ProjectId } from "@recount/kernel";
 import { Effect } from "effect";
 
-/** Store a Project in a Workspace, optionally for one of its Clients; other fields take the domain defaults. */
+/** Store a Project in a Workspace, optionally for one of its Clients. Other fields take the domain defaults. */
 export const seedProject = Effect.fn("seedProject")(function* ({
   workspace,
   client,
