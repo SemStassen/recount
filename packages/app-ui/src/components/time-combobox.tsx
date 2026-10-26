@@ -18,11 +18,9 @@ import { formatTimeWithMinutes } from "#lib/utils/date-time-format.ts";
 export interface TimeComboboxProps {
   value: DateTime.Zoned;
   onValueChange: (time: DateTime.Zoned) => void;
+  /** The options before anything is typed. */
   items: ReadonlyArray<DateTime.Zoned>;
-  /**
-   * Times that the typed text stands for. When it returns any, only those are shown, also when
-   * they are not in `items`. Otherwise the text filters `items` by their formatted time.
-   */
+  /** The options for typed text. They show in time order. */
   suggest: (text: string) => ReadonlyArray<DateTime.Zoned>;
   /** Defaults to the formatted time. */
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
@@ -30,7 +28,7 @@ export interface TimeComboboxProps {
   onBlur?: () => void;
 }
 
-/** The current value is the first option, also when it is not one of `items`. */
+/** Before anything is typed, the current value is the first option, also when it is not one of `items`. */
 export function TimeCombobox({
   value,
   onValueChange,
@@ -42,16 +40,18 @@ export function TimeCombobox({
 }: TimeComboboxProps) {
   const [query, setQuery] = useState("");
 
-  const typed = suggest(query);
-
-  const options = [...typed, value, ...items].filter(
-    (time, index, times) =>
-      times.findIndex((other) => DateTime.Equivalence(other, time)) === index
-  );
+  const options =
+    query.trim() === ""
+      ? [value, ...items]
+      : suggest(query).toSorted(DateTime.Order);
 
   return (
     <Combobox
-      items={options}
+      items={options.filter(
+        (time, index) =>
+          options.findIndex((other) => DateTime.Equivalence(other, time)) ===
+          index
+      )}
       value={value}
       onValueChange={(time) => {
         if (time !== null) {
@@ -62,13 +62,7 @@ export function TimeCombobox({
       autoHighlight={true}
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={formatTimeWithMinutes}
-      filter={(time, search) =>
-        typed.length > 0
-          ? typed.some((typedTime) => DateTime.Equivalence(typedTime, time))
-          : formatTimeWithMinutes(time)
-              .toLowerCase()
-              .includes(search.trim().toLowerCase())
-      }
+      filter={null}
     >
       <ComboboxTrigger {...trigger}>
         <ComboboxValue />
