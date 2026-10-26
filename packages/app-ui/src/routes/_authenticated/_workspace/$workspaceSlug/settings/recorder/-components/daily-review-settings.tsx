@@ -157,8 +157,8 @@ export function DailyReviewSettings({
                           DateTime.endOf(CLOCK_DAY, "day"),
                           REMINDER_TIME_STEP
                         )}
-                        itemsForQuery={(text) =>
-                          clockTimesOnDay(text, CLOCK_DAY)
+                        itemsForQuery={(query) =>
+                          clockTimesOnDay(query, CLOCK_DAY)
                         }
                         disabled={saveResult.waiting}
                         trigger={{

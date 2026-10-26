@@ -77,7 +77,7 @@ export const TimeEntryFormFields = withForm({
                     zonedDayBounds(start).end,
                     TIME_STEP
                   ),
-                  itemsForQuery: (text) => clockTimesOnDay(text, start),
+                  itemsForQuery: (query) => clockTimesOnDay(query, start),
                   trigger: {
                     xstyle: styles.timePropertiesTrigger,
                     render: ({ children, ...props }) => (
@@ -107,9 +107,9 @@ export const TimeEntryFormFields = withForm({
                     DateTime.addDuration(start, STOP_CHOICES_WINDOW),
                     TIME_STEP
                   ).filter((time) => DateTime.isGreaterThan(time, start)),
-                  itemsForQuery: (text) => [
-                    ...timesAfterDuration(text, start),
-                    ...clockTimesAfter(text, start),
+                  itemsForQuery: (query) => [
+                    ...timesAfterDuration(query, start),
+                    ...clockTimesAfter(query, start),
                   ],
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>

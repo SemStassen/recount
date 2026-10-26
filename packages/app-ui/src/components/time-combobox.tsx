@@ -24,7 +24,7 @@ export interface TimeComboboxProps extends Pick<
   /** The options before anything is typed. */
   items: ReadonlyArray<DateTime.Zoned>;
   /** The options for typed text. They show in time order. */
-  itemsForQuery: (text: string) => ReadonlyArray<DateTime.Zoned>;
+  itemsForQuery: (query: string) => ReadonlyArray<DateTime.Zoned>;
   /** Defaults to the formatted time. */
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
   trigger?: ComboboxTriggerProps;
