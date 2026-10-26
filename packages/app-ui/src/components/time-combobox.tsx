@@ -19,41 +19,30 @@ export interface TimeComboboxProps {
   value: DateTime.Zoned;
   onValueChange: (time: DateTime.Zoned) => void;
   items: ReadonlyArray<DateTime.Zoned>;
-  /** Defaults to the formatted time. Search always matches the formatted time. */
+  /**
+   * Times that the typed text stands for. When it returns any, only those are shown, also when
+   * they are not in `items`. Otherwise the text filters `items` by their formatted time.
+   */
+  suggest: (text: string) => ReadonlyArray<DateTime.Zoned>;
+  /** Defaults to the formatted time. */
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
   trigger?: ComboboxTriggerProps;
   onBlur?: () => void;
 }
 
-/**
- * The current value is the first option, also when it is not one of `items`. Text that
- * reads as a clock time ("5", "50", "512", "5:12pm", "17:12") shows only that time, at its first
- * occurrence from the first item on, as an option even when it is not one of `items`. Without am
- * or pm, both are offered.
- */
+/** The current value is the first option, also when it is not one of `items`. */
 export function TimeCombobox({
   value,
   onValueChange,
   items,
+  suggest,
   itemLabel = formatTimeWithMinutes,
   trigger,
   onBlur,
 }: TimeComboboxProps) {
   const [query, setQuery] = useState("");
 
-  const first = items.at(0) ?? value;
-
-  const typed = parseClockTimes(query).map((parts) => {
-    const time = DateTime.setParts(first, {
-      ...parts,
-      second: 0,
-      millisecond: 0,
-    });
-
-    return DateTime.isLessThan(time, first)
-      ? DateTime.add(time, { days: 1 })
-      : time;
-  });
+  const typed = suggest(query);
 
   const options = [...typed, value, ...items].filter(
     (time, index, times) =>
@@ -70,6 +59,7 @@ export function TimeCombobox({
         }
       }}
       onInputValueChange={setQuery}
+      autoHighlight={true}
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={formatTimeWithMinutes}
       filter={(time, search) =>
@@ -96,69 +86,4 @@ export function TimeCombobox({
       </ComboboxContent>
     </Combobox>
   );
-}
-
-interface ClockTime {
-  hour: number;
-  minute: number;
-}
-
-function parseClockTimes(text: string): Array<ClockTime> {
-  const groups =
-    /^(?<clock>\d{1,2}(?::\d{0,2})?|\d{3,4})\s*(?<meridiem>[ap])?\.?m?\.?$/u.exec(
-      text.trim().toLowerCase()
-    )?.groups;
-
-  if (groups?.clock === undefined) {
-    return [];
-  }
-
-  const { hour, minute } = splitClock(groups.clock);
-  const { meridiem } = groups;
-
-  if (minute > 59) {
-    return [];
-  }
-
-  if (meridiem !== undefined) {
-    if (hour < 1 || hour > 12) {
-      return [];
-    }
-
-    return [{ hour: (hour % 12) + (meridiem === "p" ? 12 : 0), minute }];
-  }
-
-  if (hour > 23) {
-    return [];
-  }
-
-  return hour >= 1 && hour <= 12
-    ? [
-        { hour: hour % 12, minute },
-        { hour: (hour % 12) + 12, minute },
-      ]
-    : [{ hour, minute }];
-}
-
-/**
- * Reads unfinished input as the earliest time it can still become: "5:3" and "53" are 5:30, "50"
- * is 5:00. Two digits are an hour while they can be one, so "12" is 12:00 and "123" is 1:23.
- */
-function splitClock(clock: string): ClockTime {
-  if (clock.includes(":")) {
-    const [hour = "", minute = ""] = clock.split(":");
-
-    return { hour: Number(hour), minute: Number(minute.padEnd(2, "0")) };
-  }
-
-  if (clock.length <= 2 && Number(clock) <= 23) {
-    return { hour: Number(clock), minute: 0 };
-  }
-
-  const hourLength = clock.length === 4 ? 2 : 1;
-
-  return {
-    hour: Number(clock.slice(0, hourLength)),
-    minute: Number(clock.slice(hourLength).padEnd(2, "0")),
-  };
 }

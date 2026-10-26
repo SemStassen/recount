@@ -1,0 +1,68 @@
+import { DateTime } from "effect";
+import { describe, expect, it } from "vite-plus/test";
+
+import { suggestClockTimes, suggestDurations } from "./time-suggestions.ts";
+
+const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
+
+const at = (local: string) =>
+  DateTime.makeZonedUnsafe(local, { timeZone: zone, adjustForTimeZone: true });
+
+const clocks = (times: ReadonlyArray<DateTime.Zoned>) =>
+  times.map((time) => DateTime.formatIsoZoned(time).slice(0, 16));
+
+describe("clock time suggestions", () => {
+  it.each([
+    ["5", ["2026-10-26T05:00", "2026-10-26T17:00"]],
+    ["50", ["2026-10-26T05:00", "2026-10-26T17:00"]],
+    ["501", ["2026-10-26T05:01", "2026-10-26T17:01"]],
+    ["53", ["2026-10-26T05:30", "2026-10-26T17:30"]],
+    ["5:3", ["2026-10-26T05:30", "2026-10-26T17:30"]],
+    ["12", ["2026-10-26T00:00", "2026-10-26T12:00"]],
+    ["123", ["2026-10-26T01:23", "2026-10-26T13:23"]],
+    ["1234", ["2026-10-26T00:34", "2026-10-26T12:34"]],
+    ["17", ["2026-10-26T17:00"]],
+    ["0", ["2026-10-26T00:00"]],
+    ["5p", ["2026-10-26T17:00"]],
+    ["5:12 PM", ["2026-10-26T17:12"]],
+    ["12am", ["2026-10-26T00:00"]],
+  ])("reads %j as its times on the day", (text, expected) => {
+    expect(
+      clocks(suggestClockTimes(text, at("2026-10-26T00:00")))
+    ).toStrictEqual(expected);
+  });
+
+  it.each(["", "abc", "99", "5:60", "13pm", "pm"])(
+    "suggests nothing for %j",
+    (text) => {
+      expect(suggestClockTimes(text, at("2026-10-26T00:00"))).toStrictEqual([]);
+    }
+  );
+
+  it("takes the first occurrence from the given time on", () => {
+    expect(
+      clocks(suggestClockTimes("1:20am", at("2026-10-26T22:00")))
+    ).toStrictEqual(["2026-10-27T01:20"]);
+  });
+});
+
+describe("duration suggestions", () => {
+  it.each([
+    ["1h", "2026-10-26T10:00"],
+    ["1 hour", "2026-10-26T10:00"],
+    ["1h30", "2026-10-26T10:30"],
+    ["1h 30m", "2026-10-26T10:30"],
+    ["1.5h", "2026-10-26T10:30"],
+    ["1,5 hours", "2026-10-26T10:30"],
+    ["90m", "2026-10-26T10:30"],
+    ["90 min", "2026-10-26T10:30"],
+  ])("ends %j after the start", (text, expected) => {
+    expect(
+      clocks(suggestDurations(text, at("2026-10-26T09:00")))
+    ).toStrictEqual([expected]);
+  });
+
+  it.each(["1", "0h", "0m", "h", "1x"])("suggests nothing for %j", (text) => {
+    expect(suggestDurations(text, at("2026-10-26T09:00"))).toStrictEqual([]);
+  });
+});
