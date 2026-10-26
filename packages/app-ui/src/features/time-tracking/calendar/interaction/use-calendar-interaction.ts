@@ -4,6 +4,8 @@ import type { Weekday } from "@recount/kernel";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 
+import { calendarDayCountAtom } from "#atoms/settings.ts";
+
 import type { TimeEntryEditor } from "../../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
 import type { TimeEntryPreview } from "../../time-entry-interval.ts";
@@ -49,8 +51,9 @@ export function useCalendarInteraction({
 }: CalendarInteractionProps) {
   const registry = use(RegistryContext);
   const draft = useTimeEntryPreview(editor);
-  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
-  const days = getCalendarDays(focusedDay, view, weekStartsOn);
+  const { focusedDay } = useAtomValue(calendarSelectionAtom);
+  const dayCount = useAtomValue(calendarDayCountAtom);
+  const days = getCalendarDays(focusedDay, dayCount, weekStartsOn);
   const root = useRef<HTMLElement>(null);
   const gesture = useRef<CalendarGesture | null>(null);
   const suppressClick = useRef(false);
@@ -76,7 +79,7 @@ export function useCalendarInteraction({
       gesture.current?.cancel();
     },
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Navigation cancels the gesture while keeping the form draft.
-    [focusedDay, view]
+    [focusedDay, dayCount]
   );
 
   function commit(next: CalendarGestureCommit) {

@@ -6,7 +6,7 @@ Compositions and cards are at the root of this folder. Pure projection and geome
 
 ## State and editor lifetime
 
-[calendarSelectionAtom](./calendar-state.ts) holds `focusedDay` and `view`. Day is the default. A view change keeps the focused day and zone. Week view starts on the user's `weekStartsOn` preference. Navigation moves one calendar day or seven. The visible days come from the selection. `calendarScaleAtom(day)` shares the projection of each day. The clock is not a scale dependency.
+[calendarSelectionAtom](./calendar-state.ts) holds `focusedDay`. The day count (1 to 7, default 1) is a device setting in [recount.settings](../../../atoms/settings.ts). Day view and Week view in the view menu set the day count to 1 and 7. A change of the day count keeps the focused day and zone. Seven days show the week of the focused day, from the user's `weekStartsOn` preference. Fewer days start at the focused day. Navigation moves by the day count. The visible days come from the focused day and the day count. `calendarScaleAtom(day)` shares the projection of each day. The clock is not a scale dependency.
 
 When the editor opens, it captures a day. Later navigation does not change that day.
 
@@ -17,7 +17,7 @@ Update and review forms are keyed by entry or suggestion ID. Thus a different it
 
 ## Composition
 
-[calendar-lanes.ts](./layout/calendar-lanes.ts) supplies one ordered lane description for header, body, and track construction. Week view has one recorded lane per day. Day view may add a suggestion lane for the same date on supported hosts. The time axis belongs to the grid, not a `CalendarLane`. Each content lane has a clock-change overlay and now indicator.
+[calendar-lanes.ts](./layout/calendar-lanes.ts) supplies one ordered lane description for header, body, and track construction. Several days have one recorded lane per day. A single day may add a suggestion lane for the same date on supported hosts. The time axis belongs to the grid, not a `CalendarLane`. Each content lane has a clock-change overlay and now indicator.
 
 The timeline owns the grid tracks. Header and content rows inherit them through CSS subgrid, so headers share height even when controls wrap. Suggestions use a maximum of 360px or half the content width, whichever is smaller. Recorded entries fill the remaining width, or the full width on hosts without suggestions.
 
@@ -44,7 +44,7 @@ Drag empty space to select an interval. Drag the middle of a card to move it. Dr
 
 - Escape, pointer cancel, focus loss, an invalid horizontal drop and calendar navigation cancel the gesture. Past the top or bottom edge of the scroller, hits clamp to the visible edge, so autoscroll continues.
 - A move or resize of the open draft captures its times from before the drag. A cancel restores them, so earlier unsaved edits stay.
-- Calendar day and view navigation keep the draft open with its captured zone. When the user leaves Time Tracking or changes the Workspace, the editor unmounts and discards the draft.
+- Calendar day navigation and a change of the day count keep the draft open with its captured zone. When the user leaves Time Tracking or changes the Workspace, the editor unmounts and discards the draft.
 - Previews never write query atoms. There is no gesture mutation path and no acknowledgment overlay. The `isWriting` flag of the editor is the only write gate.
 
 [Interval proposals](./interaction/calendar-interval-proposal.ts) keep the elapsed duration and the timestamp precision during a move, also when the user grabs a continuation. A resize keeps the opposite original endpoint fixed. When the dragged endpoint crosses it, the endpoints are sorted, so the interval can flip in either direction across dates. Only pieces with real endpoints get resize handles. Day clipping and visual minimums do not make timestamps. Create and resize can span visible recorded days. The inverse projection of the scale resolves repeated-hour occurrences and rejects skipped wall times.
@@ -87,10 +87,10 @@ Name functions by operation/result, predicates with `is`/`has`, and numeric coor
 
 ## Projection and card geometry
 
-[makeCalendarScale(day, view)](./layout/calendar-time-scale.ts) computes the bands once. It owns ticks, overlays, instant positions, visibility and interval layout. All geometry uses numeric percentages. Render styles add CSS units. The day of each lane stays explicit.
+[makeCalendarScale(day, dayCount)](./layout/calendar-time-scale.ts) computes the bands once. It owns ticks, overlays, instant positions, visibility and interval layout. All geometry uses numeric percentages. Render styles add CSS units. The day of each lane stays explicit.
 
-- Day view uses a chronological 23/24/25-hour elapsed axis, omits skipped clock ranges, and stacks repeated occurrences vertically. Entries crossing a transition remain continuous. The same projection serves suggestions.
-- Week view keeps shared 24-hour wall-clock rows with a 64px minimum hour height. Skipped ranges are shaded. Repeated occurrences get separate horizontal lanes with offset labels, even when one has no entries. Overlaps are calculated within each occurrence.
+- A single day uses a chronological 23/24/25-hour elapsed axis, omits skipped clock ranges, and stacks repeated occurrences vertically. Entries crossing a transition remain continuous. The same projection serves suggestions.
+- Several days keep shared 24-hour wall-clock rows with a 64px minimum hour height. Skipped ranges are shaded. Repeated occurrences get separate horizontal lanes with offset labels, even when one has no entries. Overlaps are calculated within each occurrence.
 - [Interval layout](./layout/calendar-interval-layout.ts) clips to the displayed day and occurrences, and returns pieces in time order. Visibility is decided before visual minimums. A visual minimum of 20 elapsed minutes applies before the split and collision calculation. Pieces can be smaller, and day bounds still clip them. Actual timestamps and duration do not change. Cards have no separate CSS minimum height that could cover a gap.
 - Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface and keyboard target for each interval. It has recorded or suggested styles, Project labels, focus behavior and a shared right margin. Suggestions add a dashed border and a review accessible name. Labels describe the full original interval one time.
 - [makeCalendarEntrySurface](./layout/calendar-entry-surface.ts) joins pieces into a stepped outline and keeps skipped-hour and collision gaps. Labels use the largest piece. Rectangular cards use CSS. Only non-rectangular surfaces need SVG and measurement for pixel-sized rounding and spacing.

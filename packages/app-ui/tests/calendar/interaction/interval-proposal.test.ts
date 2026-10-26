@@ -148,8 +148,8 @@ describe("real resize endpoints", () => {
       ...interval("2026-10-19T21:00:00Z", "2026-10-20T01:00:00Z"),
     };
 
-    const monday = makeCalendarScale(day("2026-10-19T12:00:00Z"), "week");
-    const tuesday = makeCalendarScale(day("2026-10-20T12:00:00Z"), "week");
+    const monday = makeCalendarScale(day("2026-10-19T12:00:00Z"), 7);
+    const tuesday = makeCalendarScale(day("2026-10-20T12:00:00Z"), 7);
 
     const first = getCalendarResizePieces(
       entry,
@@ -173,7 +173,7 @@ describe("real resize endpoints", () => {
       ...interval("2026-10-19T21:00:00Z", "2026-10-19T22:00:00Z"),
     };
 
-    const scale = makeCalendarScale(day("2026-10-19T12:00:00Z"), "week");
+    const scale = makeCalendarScale(day("2026-10-19T12:00:00Z"), 7);
 
     const handles = getCalendarResizePieces(
       entry,
@@ -189,7 +189,7 @@ describe("real resize endpoints", () => {
       ...interval("2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z"),
     };
 
-    const scale = makeCalendarScale(day("2026-10-25T12:00:00Z"), "week");
+    const scale = makeCalendarScale(day("2026-10-25T12:00:00Z"), 7);
 
     const handles = getCalendarResizePieces(
       entry,

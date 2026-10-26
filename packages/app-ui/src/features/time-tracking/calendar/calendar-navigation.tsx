@@ -4,6 +4,7 @@ import { Icons } from "@recount/ui/icons";
 import * as stylex from "@stylexjs/stylex";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
+import { calendarDayCountAtom } from "#atoms/settings.ts";
 import {
   addCalendarDays,
   isSameDayInZone,
@@ -13,39 +14,35 @@ import {
 import { calendarSelectionAtom } from "./calendar-state.ts";
 
 export function CalendarNavigation() {
-  const [{ focusedDay, view }, setSelection] = useAtom(calendarSelectionAtom);
+  const [{ focusedDay }, setSelection] = useAtom(calendarSelectionAtom);
+  const dayCount = useAtomValue(calendarDayCountAtom);
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const isToday = isSameDayInZone(nowUtc, focusedDay, focusedDay.zone);
+  const stepLabel = dayCount === 1 ? "day" : `${dayCount} days`;
 
   return (
     <div {...stylex.props(styles.container)}>
       <Button
-        aria-label={`Previous ${view}`}
+        aria-label={`Previous ${stepLabel}`}
         size="icon-sm"
         variant="ghost"
         onClick={() => {
           setSelection((current) => ({
             ...current,
-            focusedDay: addCalendarDays(
-              current.focusedDay,
-              current.view === "week" ? -7 : -1
-            ),
+            focusedDay: addCalendarDays(current.focusedDay, -dayCount),
           }));
         }}
       >
         <Icons.ChevronLeft />
       </Button>
       <Button
-        aria-label={`Next ${view}`}
+        aria-label={`Next ${stepLabel}`}
         size="icon-sm"
         variant="ghost"
         onClick={() => {
           setSelection((current) => ({
             ...current,
-            focusedDay: addCalendarDays(
-              current.focusedDay,
-              current.view === "week" ? 7 : 1
-            ),
+            focusedDay: addCalendarDays(current.focusedDay, dayCount),
           }));
         }}
       >
