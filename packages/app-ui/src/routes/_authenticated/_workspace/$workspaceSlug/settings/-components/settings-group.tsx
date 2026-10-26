@@ -47,7 +47,7 @@ export function SettingsGroupRow({
 }
 
 /** Shows rows only while `open`, with a height animation. */
-export function SettingsGroupReveal({
+export function SettingsGroupCollapsible({
   open,
   children,
 }: {
@@ -62,11 +62,11 @@ export function SettingsGroupReveal({
           animate={{ height: "auto" }}
           exit={{ height: 0 }}
           transition={motionTransitions.standard}
-          {...stylex.props(styles.reveal)}
+          {...stylex.props(styles.collapsible)}
         >
           {/* The divider is inside the clipped element, so it closes with the rows instead of
               disappearing in one step when they unmount. */}
-          <div {...stylex.props(styles.revealDivider)}>{children}</div>
+          <div {...stylex.props(styles.collapsibleDivider)}>{children}</div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -93,10 +93,10 @@ const styles = stylex.create({
     borderTopStyle: "solid",
     borderTopWidth: { default: 1, ":first-child": 0 },
   },
-  reveal: {
+  collapsible: {
     overflow: "hidden",
   },
-  revealDivider: {
+  collapsibleDivider: {
     borderTopColor: $color.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
