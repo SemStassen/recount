@@ -26,9 +26,10 @@ export interface TimeComboboxProps {
 }
 
 /**
- * The current value is always the first option, also when it is not one of `items`. A typed
- * clock time ("5:12", "512", "5:12pm", "17:12") becomes an option at its first occurrence from
- * the first item on. Without am or pm, both are offered.
+ * The current value is the first option, also when it is not one of `items`. Text that
+ * reads as a clock time ("5", "50", "512", "5:12pm", "17:12") shows only that time, at its first
+ * occurrence from the first item on, as an option even when it is not one of `items`. Without am
+ * or pm, both are offered.
  */
 export function TimeCombobox({
   value,
@@ -54,7 +55,7 @@ export function TimeCombobox({
       : time;
   });
 
-  const options = [value, ...typed, ...items].filter(
+  const options = [...typed, value, ...items].filter(
     (time, index, times) =>
       times.findIndex((other) => DateTime.Equivalence(other, time)) === index
   );
@@ -72,10 +73,11 @@ export function TimeCombobox({
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={formatTimeWithMinutes}
       filter={(time, search) =>
-        typed.some((typedTime) => DateTime.Equivalence(typedTime, time)) ||
-        formatTimeWithMinutes(time)
-          .toLowerCase()
-          .includes(search.trim().toLowerCase())
+        typed.length > 0
+          ? typed.some((typedTime) => DateTime.Equivalence(typedTime, time))
+          : formatTimeWithMinutes(time)
+              .toLowerCase()
+              .includes(search.trim().toLowerCase())
       }
     >
       <ComboboxTrigger {...trigger}>
@@ -96,20 +98,22 @@ export function TimeCombobox({
   );
 }
 
-function parseClockTimes(
-  text: string
-): Array<{ hour: number; minute: number }> {
+interface ClockTime {
+  hour: number;
+  minute: number;
+}
+
+function parseClockTimes(text: string): Array<ClockTime> {
   const groups =
-    /^(?<hour>\d{1,2})(?::?(?<minute>\d{2}))?\s*(?<meridiem>[ap])?\.?m?\.?$/u.exec(
+    /^(?<clock>\d{1,2}(?::\d{0,2})?|\d{3,4})\s*(?<meridiem>[ap])?\.?m?\.?$/u.exec(
       text.trim().toLowerCase()
     )?.groups;
 
-  if (groups?.hour === undefined) {
+  if (groups?.clock === undefined) {
     return [];
   }
 
-  const hour = Number(groups.hour);
-  const minute = Number(groups.minute ?? "0");
+  const { hour, minute } = splitClock(groups.clock);
   const { meridiem } = groups;
 
   if (minute > 59) {
@@ -134,4 +138,27 @@ function parseClockTimes(
         { hour: (hour % 12) + 12, minute },
       ]
     : [{ hour, minute }];
+}
+
+/**
+ * Reads unfinished input as the earliest time it can still become: "5:3" and "53" are 5:30, "50"
+ * is 5:00. Two digits are an hour while they can be one, so "12" is 12:00 and "123" is 1:23.
+ */
+function splitClock(clock: string): ClockTime {
+  if (clock.includes(":")) {
+    const [hour = "", minute = ""] = clock.split(":");
+
+    return { hour: Number(hour), minute: Number(minute.padEnd(2, "0")) };
+  }
+
+  if (clock.length <= 2 && Number(clock) <= 23) {
+    return { hour: Number(clock), minute: 0 };
+  }
+
+  const hourLength = clock.length === 4 ? 2 : 1;
+
+  return {
+    hour: Number(clock.slice(0, hourLength)),
+    minute: Number(clock.slice(hourLength).padEnd(2, "0")),
+  };
 }
