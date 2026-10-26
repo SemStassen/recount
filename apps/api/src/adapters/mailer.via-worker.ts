@@ -18,5 +18,7 @@ export const mailerViaWorkerLayer = (notificationsBinding: MailerShape) =>
         notificationsBinding.sendPasswordResetOtp(params).pipe(Effect.orDie),
       sendWorkspaceInvitation: (params) =>
         notificationsBinding.sendWorkspaceInvitation(params).pipe(Effect.orDie),
+      sendSupportMessage: (params) =>
+        notificationsBinding.sendSupportMessage(params).pipe(Effect.orDie),
     })
   );

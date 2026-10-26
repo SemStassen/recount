@@ -58,9 +58,11 @@ export default NotificationsWorker.make(
                 yield* Config.String("NOTIFICATION_EMAIL_SENDER")
               );
 
-        return mailerLayer({ webAppOrigin }).pipe(
-          Layer.provide(emailDeliveryLayer)
-        );
+        return mailerLayer({
+          webAppOrigin,
+          // The maintainer's own inbox until Recount has a support address.
+          supportRecipient: "semstassen@gmail.com",
+        }).pipe(Layer.provide(emailDeliveryLayer));
       }).pipe(Effect.orDie)
     );
 
@@ -81,6 +83,8 @@ export default NotificationsWorker.make(
         useMailer((mailer) => mailer.sendPasswordResetOtp(params)),
       sendWorkspaceInvitation: (params) =>
         useMailer((mailer) => mailer.sendWorkspaceInvitation(params)),
+      sendSupportMessage: (params) =>
+        useMailer((mailer) => mailer.sendSupportMessage(params)),
     });
   }).pipe(Effect.provide(Cloudflare.Email.SendBinding))
 );

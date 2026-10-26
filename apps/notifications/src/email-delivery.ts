@@ -7,6 +7,7 @@ export interface EmailMessage {
   readonly subject: string;
   readonly text: string;
   readonly html?: string;
+  readonly replyTo?: EmailAddress;
 }
 
 interface EmailDeliveryShape {
