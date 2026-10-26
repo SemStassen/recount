@@ -3,9 +3,10 @@ import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
+import { useToastManager } from "@recount/ui/toast";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration, Effect } from "effect";
+import { DateTime, Duration, Effect, Exit } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { AnimatePresence, motion } from "motion/react";
 
@@ -14,6 +15,7 @@ import type {
   DailyReviewSettings as Settings,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
+import { failureMessage } from "#lib/failure-message.ts";
 import { suggestClockTimes } from "#lib/time-suggestions.ts";
 import { instantsEvery, zonedDayBounds } from "#lib/utils/date-time.ts";
 
@@ -54,7 +56,24 @@ export function DailyReviewSettings({
 }) {
   const atoms = dailyReviewAtoms(operations);
   const settingsResult = useAtomValue(atoms.settings);
-  const [saveResult, save] = useAtom(atoms.setSettings);
+
+  const [saveResult, setSettings] = useAtom(atoms.setSettings, {
+    mode: "promiseExit",
+  });
+
+  const toastManager = useToastManager();
+
+  const save = async (next: Settings) => {
+    const exit = await setSettings(next);
+
+    if (Exit.isFailure(exit)) {
+      toastManager.add({
+        type: "error",
+        title: "Couldn't save your daily review settings",
+        description: failureMessage(exit.cause, {}),
+      });
+    }
+  };
 
   return (
     <SettingsSection title="Daily review">
@@ -84,25 +103,14 @@ export function DailyReviewSettings({
                 <SettingsGroup>
                   <SettingsGroupRow
                     label="Background suggestions"
-                    description={
-                      <>
-                        Suggest time entries from your recorded work throughout
-                        the day.
-                        {AsyncResult.isFailure(saveResult) && (
-                          <span role="alert" {...stylex.props(styles.error)}>
-                            {" "}
-                            Could not save. Try again.
-                          </span>
-                        )}
-                      </>
-                    }
+                    description="Suggest time entries from your recorded work throughout the day."
                   >
                     <Switch
                       aria-label="Background suggestions"
                       checked={settings.backgroundGeneration}
                       disabled={saveResult.waiting}
                       onCheckedChange={(backgroundGeneration) => {
-                        save({ ...settings, backgroundGeneration });
+                        void save({ ...settings, backgroundGeneration });
                       }}
                     />
                   </SettingsGroupRow>
@@ -119,7 +127,7 @@ export function DailyReviewSettings({
                       checked={reminder.enabled}
                       disabled={saveResult.waiting}
                       onCheckedChange={(enabled) => {
-                        save({
+                        void save({
                           ...settings,
                           reminder: { ...reminder, enabled },
                         });
@@ -150,7 +158,7 @@ export function DailyReviewSettings({
                             onValueChange={(time) => {
                               const { hour, minute } = DateTime.toParts(time);
 
-                              save({
+                              void save({
                                 ...settings,
                                 reminder: {
                                   ...reminder,

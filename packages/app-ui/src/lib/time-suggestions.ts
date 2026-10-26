@@ -28,33 +28,6 @@ export function suggestClockTimes(
   });
 }
 
-/** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
-function clockOccurrences(
-  day: DateTime.Zoned,
-  clock: ClockTime
-): Array<DateTime.Zoned> {
-  const { year, month, day: date } = DateTime.toParts(day);
-
-  const instants = (["earlier", "later"] as const).flatMap((disambiguation) =>
-    Option.toArray(
-      DateTime.makeZoned(
-        { year, month, day: date, hour: clock.hour, minute: clock.minute },
-        { timeZone: day.zone, adjustForTimeZone: true, disambiguation }
-      )
-    )
-  );
-
-  return instants.filter((time, index) => {
-    const { hour, minute } = DateTime.toParts(time);
-
-    return (
-      hour === clock.hour &&
-      minute === clock.minute &&
-      instants.findIndex((other) => DateTime.Equivalence(other, time)) === index
-    );
-  });
-}
-
 /**
  * The time that a typed duration after `start` ends at. A duration needs a unit, so "1" stays a
  * clock time.
@@ -89,6 +62,33 @@ export function suggestDurations(
   return Duration.isGreaterThan(duration, Duration.zero)
     ? [DateTime.addDuration(start, duration)]
     : [];
+}
+
+/** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
+function clockOccurrences(
+  day: DateTime.Zoned,
+  clock: ClockTime
+): Array<DateTime.Zoned> {
+  const { year, month, day: date } = DateTime.toParts(day);
+
+  const instants = (["earlier", "later"] as const).flatMap((disambiguation) =>
+    Option.toArray(
+      DateTime.makeZoned(
+        { year, month, day: date, hour: clock.hour, minute: clock.minute },
+        { timeZone: day.zone, adjustForTimeZone: true, disambiguation }
+      )
+    )
+  );
+
+  return instants.filter((time, index) => {
+    const { hour, minute } = DateTime.toParts(time);
+
+    return (
+      hour === clock.hour &&
+      minute === clock.minute &&
+      instants.findIndex((other) => DateTime.Equivalence(other, time)) === index
+    );
+  });
 }
 
 interface ClockTime {
