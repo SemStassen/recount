@@ -103,7 +103,8 @@ function parseClockTimes(text: string): Array<ClockTime> {
 
 /**
  * Reads unfinished input as the earliest time it can still become: "5:3" and "53" are 5:30, "50"
- * is 5:00. Two digits are an hour while they can be one, so "12" is 12:00 and "123" is 1:23.
+ * is 5:00. Two digits are an hour while they can be one, so "12" is 12:00. Three digits are a
+ * one-digit hour with minutes while those minutes are valid, so "123" is 1:23 and "170" is 17:00.
  */
 function splitClock(clock: string): ClockTime {
   if (clock.includes(":")) {
@@ -116,7 +117,10 @@ function splitClock(clock: string): ClockTime {
     return { hour: Number(clock), minute: 0 };
   }
 
-  const hourLength = clock.length === 4 ? 2 : 1;
+  const hourLength =
+    clock.length === 4 || (clock.length === 3 && Number(clock.slice(1)) > 59)
+      ? 2
+      : 1;
 
   return {
     hour: Number(clock.slice(0, hourLength)),
