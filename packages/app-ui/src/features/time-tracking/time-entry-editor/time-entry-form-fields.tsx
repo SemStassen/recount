@@ -9,7 +9,11 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { withForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { clockTimesFromText, durationEndsFromText } from "#lib/time-text.ts";
+import {
+  clockTimesAfter,
+  clockTimesOnDay,
+  timesAfterDuration,
+} from "#lib/time-text.ts";
 import {
   formatDuration,
   formatTimeWithMinutes,
@@ -73,8 +77,7 @@ export const TimeEntryFormFields = withForm({
                     zonedDayBounds(start).end,
                     TIME_STEP
                   ),
-                  itemsForQuery: (text) =>
-                    clockTimesFromText(text, DateTime.startOf(start, "day")),
+                  itemsForQuery: (text) => clockTimesOnDay(text, start),
                   trigger: {
                     xstyle: styles.timePropertiesTrigger,
                     render: ({ children, ...props }) => (
@@ -105,10 +108,8 @@ export const TimeEntryFormFields = withForm({
                     TIME_STEP
                   ).filter((time) => DateTime.isGreaterThan(time, start)),
                   itemsForQuery: (text) => [
-                    ...durationEndsFromText(text, start),
-                    ...clockTimesFromText(text, start).filter((time) =>
-                      DateTime.isGreaterThan(time, start)
-                    ),
+                    ...timesAfterDuration(text, start),
+                    ...clockTimesAfter(text, start),
                   ],
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>

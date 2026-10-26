@@ -14,7 +14,7 @@ import type {
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { clockTimesFromText } from "#lib/time-text.ts";
+import { clockTimesOnDay } from "#lib/time-text.ts";
 import { instantsEvery } from "#lib/utils/date-time.ts";
 
 import {
@@ -158,7 +158,7 @@ export function DailyReviewSettings({
                           REMINDER_TIME_STEP
                         )}
                         itemsForQuery={(text) =>
-                          clockTimesFromText(text, CLOCK_DAY)
+                          clockTimesOnDay(text, CLOCK_DAY)
                         }
                         disabled={saveResult.waiting}
                         trigger={{
