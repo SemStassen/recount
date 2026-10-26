@@ -11,8 +11,9 @@ export const textareaStyles = stylex.create({
     fieldSizing: "content",
     padding: $spacing[2],
     resize: "none",
-    minHeight: "3lh",
   },
+  // `field-sizing: content` ignores `rows`, so `rows` sets the minimum height.
+  rows: (rows: number) => ({ minHeight: `${rows}lh` }),
 });
 
 export interface TextareaProps
@@ -37,6 +38,7 @@ export function Textarea({
         inputStyles.content,
         inputVariantStyles[variant],
         textareaStyles.base,
+        textareaStyles.rows(rows),
         variant !== "ghost" && focusStyles.insetRing,
         xstyle
       )}
