@@ -19,7 +19,7 @@
     },
     "apps/api": {
       "entry": ["src/worker.ts!"],
-      "project": ["src/**/*.ts!", "deployment.ts!", "*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
     },
     "apps/desktop": {
       "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
@@ -32,11 +32,11 @@
     },
     "apps/notifications": {
       "entry": ["src/worker.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "deployment.ts!", "tests/**/*.{ts,tsx}"]
+      "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "apps/web": {
       "entry": ["worker.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "deployment.ts!", "*.ts"]
+      "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "packages/app-ui": {
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]

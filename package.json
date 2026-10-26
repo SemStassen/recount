@@ -14,7 +14,7 @@
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
     "dev": "vpx alchemy dev --stage local",
-    "dev:all": "vp run --parallel --filter recount --filter @recount/desktop dev",
+    "dev:all": "RECOUNT_DESKTOP=true vp run dev",
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
     "deploy:prod": "vp run ready && vpx alchemy deploy --stage prod --profile prod",
     "deploy:plan": "vpx alchemy plan --stage prod --profile prod",
