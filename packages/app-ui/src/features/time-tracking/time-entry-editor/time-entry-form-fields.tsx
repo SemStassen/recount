@@ -104,15 +104,11 @@ export const TimeEntryFormFields = withForm({
                     DateTime.addDuration(start, STOP_CHOICES_WINDOW),
                     TIME_STEP
                   ),
-                  itemsForQuery: (text) => [
-                    ...durationEndsFromText(text, start),
-                    // From one minute after the start, so "9" for an entry that starts at 9:00
-                    // does not offer an entry of no length.
-                    ...clockTimesFromText(
-                      text,
-                      DateTime.addDuration(start, Duration.minutes(1))
-                    ),
-                  ],
+                  itemsForQuery: (text) =>
+                    [
+                      ...durationEndsFromText(text, start),
+                      ...clockTimesFromText(text, start),
+                    ].filter((time) => DateTime.isGreaterThan(time, start)),
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>
                       <span {...stylex.props(styles.stoppedAtLabelTime)}>

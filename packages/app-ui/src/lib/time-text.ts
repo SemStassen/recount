@@ -59,9 +59,7 @@ export function durationEndsFromText(
         )
       : Duration.minutes(Number(groups.minutes));
 
-  return Duration.isGreaterThan(duration, Duration.zero)
-    ? [DateTime.addDuration(start, duration)]
-    : [];
+  return [DateTime.addDuration(start, duration)];
 }
 
 /** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
