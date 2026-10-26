@@ -91,7 +91,7 @@ describe("durations in typed text", () => {
     ).toStrictEqual([expected]);
   });
 
-  it.each(["1", "h", "1x"])("finds no time in %j", (text) => {
+  it.each(["1", "0h", "0m", "h", "1x"])("finds no time in %j", (text) => {
     expect(durationEndsFromText(text, at("2026-10-26T09:00"))).toStrictEqual(
       []
     );
