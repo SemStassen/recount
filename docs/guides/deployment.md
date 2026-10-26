@@ -6,6 +6,8 @@ The [Alchemy stack](../../alchemy.run.ts) deploys the API, web, notifications an
 - Each pull request gets a preview stage `pr-<n>`.
 - The stack rejects all other remote stages.
 
+Only the deploy builds the web and landing apps. Their builds include the URLs of other Workers, and only Alchemy knows these URLs for a stage. Thus `vp run ready` does not build them.
+
 There is no deployment lock, so coordinate releases.
 
 ## Credentials
