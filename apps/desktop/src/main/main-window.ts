@@ -85,7 +85,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
         })
       );
 
-      return {
+      return MainWindow.of({
         withRenderer: requests.run,
         openOrFocus: windowLock.withPermit(
           Effect.gen(function* () {
@@ -212,7 +212,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
             mainWindow.webContents.send(channel);
           }
         },
-      };
+      });
     })
   );
 }
