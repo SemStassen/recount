@@ -1,4 +1,4 @@
-import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
+import type { ComboboxTriggerProps } from "@recount/ui/combobox";
 import {
   Combobox,
   ComboboxContent,
@@ -15,27 +15,7 @@ import type { ReactNode } from "react";
 
 import { formatTimeWithMinutes } from "#lib/utils/date-time-format.ts";
 
-/** The picker owns its options, their labels and its query. A time picker always has a time. */
-type OwnedComboboxProps =
-  | "items"
-  | "filteredItems"
-  | "filter"
-  | "itemToStringLabel"
-  | "itemToStringValue"
-  | "isItemEqualToValue"
-  | "inputValue"
-  | "defaultInputValue"
-  | "onInputValueChange"
-  | "multiple"
-  | "children"
-  | "value"
-  | "defaultValue"
-  | "onValueChange";
-
-export interface TimeComboboxProps extends Omit<
-  ComboboxProps<DateTime.Zoned>,
-  OwnedComboboxProps
-> {
+export interface TimeComboboxProps {
   value: DateTime.Zoned;
   onValueChange: (time: DateTime.Zoned) => void;
   /** The options before anything is typed. */
@@ -45,6 +25,7 @@ export interface TimeComboboxProps extends Omit<
   /** Defaults to the formatted time. */
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
   trigger?: ComboboxTriggerProps;
+  disabled?: boolean;
   onBlur?: () => void;
 }
 
@@ -56,8 +37,8 @@ export function TimeCombobox({
   itemsForQuery,
   itemLabel = formatTimeWithMinutes,
   trigger,
+  disabled,
   onBlur,
-  ...props
 }: TimeComboboxProps) {
   const [query, setQuery] = useState("");
 
@@ -68,8 +49,6 @@ export function TimeCombobox({
 
   return (
     <Combobox
-      autoHighlight={true}
-      {...props}
       items={options.filter(
         (time, index) =>
           options.findIndex((other) => DateTime.Equivalence(other, time)) ===
@@ -82,9 +61,11 @@ export function TimeCombobox({
         }
       }}
       onInputValueChange={setQuery}
+      autoHighlight={true}
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={formatTimeWithMinutes}
       filter={null}
+      disabled={disabled}
     >
       <ComboboxTrigger {...trigger}>
         <ComboboxValue />
