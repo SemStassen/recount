@@ -1,12 +1,10 @@
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
-  $boxShadow,
   $breakpoint,
   $color,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -74,22 +72,6 @@ function LandingPage() {
             />
           </div>
         </section>
-
-        <figure {...stylex.props(styles.screenshot)}>
-          <picture>
-            <source
-              srcSet="/calendar-dark.webp"
-              media="(prefers-color-scheme: dark)"
-            />
-            <img
-              src="/calendar-light.webp"
-              alt="A week of time entries in the Recount calendar"
-              width={2880}
-              height={1240}
-              {...stylex.props(styles.screenshotImage)}
-            />
-          </picture>
-        </figure>
 
         <section
           aria-labelledby="how-it-works"
@@ -170,19 +152,6 @@ const styles = stylex.create({
     flexWrap: "wrap",
     justifyContent: "center",
     marginBlockStart: $spacing[10],
-  },
-  screenshot: {
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    overflow: "hidden",
-    boxShadow: $boxShadow.lg,
-  },
-  screenshotImage: {
-    display: "block",
-    height: "auto",
-    width: "100%",
   },
   section: {
     paddingBlock: {
