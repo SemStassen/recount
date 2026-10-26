@@ -69,6 +69,7 @@ export const lintConfig = {
     "recount/layer-naming": "error",
     "recount/no-direct-env": "error",
     "recount/no-dynamic-import": "error",
+    "recount/no-error-as-success": "error",
     "recount/no-inline-service-yield": "error",
     "recount/no-instanceof-passthrough-remap": "error",
     "recount/no-service-params": "error",
