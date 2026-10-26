@@ -1,4 +1,4 @@
-import type { ComboboxTriggerProps } from "@recount/ui/combobox";
+import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
 import {
   Combobox,
   ComboboxContent,
@@ -15,7 +15,10 @@ import type { ReactNode } from "react";
 
 import { formatTimeWithMinutes } from "#lib/utils/date-time-format.ts";
 
-export interface TimeComboboxProps {
+export interface TimeComboboxProps extends Pick<
+  ComboboxProps<DateTime.Zoned>,
+  "disabled" | "onOpenChange"
+> {
   value: DateTime.Zoned;
   onValueChange: (time: DateTime.Zoned) => void;
   /** The options before anything is typed. */
@@ -25,8 +28,6 @@ export interface TimeComboboxProps {
   /** Defaults to the formatted time. */
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
   trigger?: ComboboxTriggerProps;
-  disabled?: boolean;
-  onOpenChange?: (isOpen: boolean) => void;
 }
 
 /** Before anything is typed, the current value is the first option, also when it is not one of `items`. */
