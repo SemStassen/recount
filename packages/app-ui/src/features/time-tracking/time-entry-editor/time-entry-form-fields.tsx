@@ -76,7 +76,7 @@ function getStoppedAtChoices(
   ];
 }
 
-/** Types the `zone` prop as any zone; a literal would infer only `Named`, and the lint strips widening casts. */
+/** Types the `zone` prop as any zone. A literal infers only `Named`, and the lint removes widening casts. */
 function anyZone(): DateTime.TimeZone {
   return DateTime.zoneMakeLocal();
 }

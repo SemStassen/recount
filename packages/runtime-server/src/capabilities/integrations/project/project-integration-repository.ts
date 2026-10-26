@@ -15,7 +15,7 @@ interface ProjectIntegrationRepositoryShape {
   ) => Effect.Effect<ProjectIntegration>;
 }
 
-/** Private persistence for server-side imports; does not own Project behavior. */
+/** Private persistence for server-side imports. It does not own Project behavior. */
 export class ProjectIntegrationRepository extends Context.Service<
   ProjectIntegrationRepository,
   ProjectIntegrationRepositoryShape

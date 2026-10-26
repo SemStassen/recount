@@ -3,12 +3,7 @@ import { Pool } from "pg";
 
 import { DatabaseOptions } from "./database.ts";
 
-/**
- * Raw node-postgres pool.
- *
- * This is infrastructure-level and can be consumed by integrations such as
- * Better Auth that specifically require a `pg.Pool`.
- */
+/** A raw node-postgres pool, for integrations such as Better Auth that need a `pg.Pool`. */
 export class PgPool extends Context.Service<PgPool, Pool>()(
   "@recount/db/PgPool"
 ) {

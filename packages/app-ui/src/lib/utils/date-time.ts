@@ -1,7 +1,7 @@
 import type { Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
-/** Position of each weekday as JavaScript `Date.getDay` counts them (Sunday is 0), which Effect DateTime follows. */
+/** The index of each weekday, as `Date.getDay` counts them (Sunday is 0). Effect DateTime uses the same order. */
 export const weekdayIndex = {
   sunday: 0,
   monday: 1,
@@ -19,7 +19,6 @@ export function startOfDayInZone(
   return instant.pipe(DateTime.setZone(timeZone), DateTime.startOf("day"));
 }
 
-/** Creates a zoned DateTime from epoch milliseconds and a time zone. */
 export function zonedFromMillis(
   millis: number,
   timeZone: DateTime.TimeZone
@@ -70,7 +69,6 @@ export function instantsEvery<A extends DateTime.DateTime>(
   );
 }
 
-/** Checks whether two instants fall on the same day in the chosen time zone. */
 export function isSameDayInZone(
   left: DateTime.DateTime,
   right: DateTime.DateTime,

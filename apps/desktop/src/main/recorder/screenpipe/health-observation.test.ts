@@ -7,7 +7,7 @@ import type { ScreenpipeHealth } from "./client.ts";
 import type { ScreenpipeError } from "./errors.ts";
 import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
 
-// The sampler reads only health; any other request is a test bug.
+// The sampler reads only health. Any other request is a test bug.
 const unused = Effect.die(
   new Error("The health sampler made another request.")
 );

@@ -2,8 +2,8 @@ import { Mailer } from "@recount/notifications-shared";
 import type { MailerShape } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 
-// Alchemy's proxy can fail in the typed channel despite returning MailerShape.
-// Normalize those failures to match Mailer's defect-only contract.
+// Alchemy's proxy can fail in the typed channel, although it returns MailerShape.
+// Turn those failures into defects, as the Mailer contract requires.
 export const mailerViaWorkerLayer = (notificationsBinding: MailerShape) =>
   Layer.succeed(
     Mailer,

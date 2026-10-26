@@ -1,10 +1,10 @@
 # Desktop
 
-One Electron process in the menu bar that runs the Recorder for its whole life and opens the dashboard window on demand ([ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md)). macOS is the target; Windows build paths are kept but have never been run.
+One Electron process in the menu bar. It runs the Recorder for its whole life and opens the dashboard window on demand ([ADR-0007](../../docs/adr/0007-separate-capture-intent-from-history-availability.md)). The target is macOS. The Windows build paths stay, but nobody has run them.
 
 | Area | Owns |
 | --- | --- |
-| [`src/main`](src/main) | Main process: [entry](src/main/index.ts), [lifecycle](src/main/lifecycle.ts) and app menu, [tray](src/main/tray.ts), login item, [dashboard window](src/main/main-window.ts), IPC, paths; [composition.ts](src/main/composition.ts) wires it |
+| [`src/main`](src/main) | Main process: [entry](src/main/index.ts), [lifecycle](src/main/lifecycle.ts) and app menu, [tray](src/main/tray.ts), login item, [dashboard window](src/main/main-window.ts), IPC, paths. [composition.ts](src/main/composition.ts) connects them. |
 | [`src/main/recorder`](src/main/recorder) | The Recorder: capture intent, power events, preferences, the Screenpipe adapter |
 | [`src/main/work-suggestions`](src/main/work-suggestions) | Local Work Suggestions: generation, the suggestion timeline and its store, the Work Classifier adapter |
 | [`src/main/daily-review`](src/main/daily-review) | When suggestions are made and reviewed: the background pass, the reminder, their settings |
@@ -18,12 +18,12 @@ Only code under `src/main` may use Electron's main-process APIs.
 
 | Process | Lifetime |
 | --- | --- |
-| Main | Launch to Quit Recount; owns the Recorder, tray and windows |
+| Main | From launch to Quit Recount. Owns the Recorder, tray and windows. |
 | Renderer | One per open dashboard window |
-| Recording engine | Screenpipe child; watches the main PID and exits if it dies |
+| Recording engine | Screenpipe child. Watches the main PID and exits if it stops. |
 | Work Classifier | Swift child per Work Suggestions run |
 
-Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Quit Dashboard and only closes the window; Quit Recount, a Dock or OS quit, and SIGTERM/SIGINT stop capture and Screenpipe, then exit. [index.ts](src/main/index.ts) enters Effect once; the root fiber owns the process and exits after scope cleanup, and Electron callbacks run through scoped `FiberSet` runners. Data and the Electron profile live in the OS app-data `Recount` directory (`RECOUNT_DESKTOP_DATA_DIR` overrides it); the capture preference is `recorder-preferences.json` there.
+Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Quit Dashboard and only closes the window. Quit Recount, a Dock or OS quit, and SIGTERM/SIGINT stop capture and Screenpipe, then exit. [index.ts](src/main/index.ts) enters Effect once. The root fiber owns the process and exits after scope cleanup. Electron callbacks run through scoped `FiberSet` runners. Data and the Electron profile are in the OS app-data `Recount` directory. `RECOUNT_DESKTOP_DATA_DIR` overrides it. The capture preference is `recorder-preferences.json` in that directory.
 
 ## Recorder
 
@@ -37,7 +37,11 @@ Shared UI → renderer/recorded-activity.ts → preload/main.ts
   → recorder/recorder.ts → recorder/screenpipe/session.ts → Screenpipe HTTP
 ```
 
-[ipc/contracts.ts](src/ipc/contracts.ts) declares each channel's payload, success and error schemas once, reusing app-ui host schemas; requests are objects, and no-input operations use `Schema.Void`. [register-ipc.ts](src/main/register-ipc.ts) validates the sender. [renderer-request-owner.ts](src/main/renderer-request-owner.ts) cancels reads and generation when the window or document goes away; capture mutations finish even if the renderer disappears. Only failures the interface explains are typed (Work Suggestion reasons such as `appleIntelligenceOff`); anything else dies and the interface shows a generic retry. A failed capture's actionable reason (`permissionRequired` or `unavailable`) travels in the returned status. Activity summaries expose only app/window metadata, frame counts and active time; Work Suggestion evidence, including captured text, stays in the main process.
+[ipc/contracts.ts](src/ipc/contracts.ts) declares the payload, success and error schemas of each channel once, with the app-ui host schemas. Requests are objects. Operations without input use `Schema.Void`. [register-ipc.ts](src/main/register-ipc.ts) validates the sender. [renderer-request-owner.ts](src/main/renderer-request-owner.ts) cancels reads and generation when the window or document goes away. Capture mutations finish even if the renderer disappears.
+
+- Only failures that the interface explains are typed (Work Suggestion reasons such as `appleIntelligenceOff`). All other failures die, and the interface shows a generic retry.
+- The returned status carries the actionable reason of a failed capture (`permissionRequired` or `unavailable`).
+- Activity summaries expose only app and window metadata, frame counts and active time. Work Suggestion evidence, which includes captured text, stays in the main process.
 
 The [dashboard window](src/main/main-window.ts) is sandboxed with context isolation and no Node integration, denies permission requests and pop-ups, and allows navigation only to the dev server or packaged origin. External links pass [window-security.ts](src/main/window-security.ts). This is a navigation policy, not a full Electron security review.
 
@@ -92,10 +96,10 @@ The calendar shows pending suggestions next to the Time Entries of the day ([app
 
 - `vp run @recount/desktop#dev` runs the renderer dev server and Electron, restarting on main-process changes. Build the engine first with `native:build:screenpipe:dev` ([native build](scripts/screenpipe/README.md)).
 - Set `VITE_BACKEND_URL` for local development ([development](../../docs/guides/development.md#local-stack)).
-- `vp run @recount/desktop#test` runs the tests; real capture needs `RUN_SCREENPIPE_SMOKE=1`. [Test support](../../docs/guides/testing.md#desktop-a-harness-for-failure-conditions) describes the harness. Process tests run under the default time budget: record a flake and fix the harness rather than raising timeouts or weakening cleanup assertions.
+- `vp run @recount/desktop#test` runs the tests. Real capture needs `RUN_SCREENPIPE_SMOKE=1`. [Test support](../../docs/guides/testing.md#desktop-a-harness-for-failure-conditions) describes the harness. Process tests run under the default time budget. If a test is flaky, record it and fix the harness. Do not raise timeouts or weaken cleanup assertions.
 - `vp run @recount/desktop#package:macos` (Apple Silicon, macOS 26 SDK) builds the fork, FFmpeg, classifier and app into an ad-hoc-signed `dist/package/mac-arm64/Recount.app`, fixed to the production API and served at the production web origin so auth cookies stay same-site. It is not a distribution build: copy it out of the checkout, and Quit Recount before replacing it. `smoke:packaged` checks it with capture disabled.
 
-macOS Screen Recording consent is checked through Electron before Screenpipe starts. Only explicit Enable or Retry may prompt; background starts leave capture failed with the setting preserved. Ad-hoc builds are signed by code hash, so a replaced app can leave a stale permission entry to remove. Screenpipe's own permission probe gives false positives and is not used.
+Electron checks macOS Screen Recording consent before Screenpipe starts. Only an explicit Enable or Retry can show the prompt. A background start leaves capture failed and keeps the setting. Ad-hoc builds are signed by code hash, so a replaced app can leave an old permission entry that you must remove. The Screenpipe permission probe gives false positives, so Recount does not use it.
 
 ## Before distribution
 

@@ -15,7 +15,7 @@ interface WorkspaceMemberLookupRepositoryShape {
   }) => Effect.Effect<Option.Option<WorkspaceMember>>;
 }
 
-/** Command-side lookups; callers authorize the explicit Workspace scope. */
+/** Command-side lookups. Callers authorize the explicit Workspace scope. */
 export class WorkspaceMemberLookupRepository extends Context.Service<
   WorkspaceMemberLookupRepository,
   WorkspaceMemberLookupRepositoryShape

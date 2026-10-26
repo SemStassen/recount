@@ -164,7 +164,7 @@ const program = Effect.gen(function* () {
     { mode: 0o600 }
   );
 
-  // Port 0 lets Chromium pick a free port; it prints the endpoint on stderr.
+  // Port 0 lets Chromium choose a free port. Chromium prints the endpoint on stderr.
   const desktop = yield* ChildProcess.make(
     executablePath,
     ["--remote-debugging-port=0"],

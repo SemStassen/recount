@@ -10,7 +10,7 @@ import { Effect, FileSystem, Layer, Path } from "effect";
 import { Database } from "../../src/database.ts";
 import { TransactionPgLayer } from "../../src/transaction.pg.ts";
 
-// Read once per test file; every database copies these bytes into its own filesystem.
+// Read once for each test file. Each database copies these bytes into its own filesystem.
 const migratedData = await Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -59,7 +59,7 @@ class MigratedMemoryFS extends MemoryFS {
       fs.mkdirTree(directory);
     }
 
-    // Copies, never owns, the shared bytes: Postgres writes must not reach other tests.
+    // Copy the shared bytes. Postgres writes must not reach other tests.
     for (const file of migratedData.files) {
       fs.writeFile(file.path, file.bytes);
     }
@@ -69,9 +69,9 @@ class MigratedMemoryFS extends MemoryFS {
 }
 
 /**
- * Provides a fresh `Database` over its own PGlite, already migrated, and the
- * real SQL `Transaction` implementation. Each acquisition owns its database and
- * closes it with the surrounding scope; no state is shared between tests.
+ * Provides a fresh, migrated `Database` on its own PGlite, and the real SQL
+ * `Transaction`. Each acquisition owns its database and closes it with the
+ * surrounding scope. Tests share no state.
  *
  * The package's Vitest config lists `pglite-setup.ts` as global setup.
  */

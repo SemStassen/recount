@@ -14,7 +14,6 @@ export const workspaceMembersTable = pgTable(
   "workspace_members",
   {
     ...primaryIdColumn(),
-    // References
     userId: uuid("user_id")
       .references(() => usersTable.id, {
         name: "workspace_members_user_id_fkey",
@@ -27,18 +26,15 @@ export const workspaceMembersTable = pgTable(
         onDelete: "cascade",
       })
       .notNull(),
-    // Columns
     role: workspaceMemberRoleEnum("role").default("member").notNull(),
     username: text("username").notNull(),
     ...metadataColumns(),
   },
   (table) => [
-    // Lets workspace-scoped children verify a member belongs to their workspace.
     uniqueIndex("workspace_members_id_workspace_id_key").on(
       table.id,
       table.workspaceId
     ),
-    // Allows each user to join a workspace only once.
     uniqueIndex("workspace_members_workspace_id_user_id_key").on(
       table.workspaceId,
       table.userId

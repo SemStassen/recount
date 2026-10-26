@@ -12,9 +12,12 @@ const DEFAULT_LENGTH_MILLIS = Duration.toMillis(Duration.hours(1));
 const WORKDAY_START_HOURS = 9;
 
 /**
- * The interval New time entry opens with, in 15-minute steps. It fills the gap after the
- * day's last entry: on today it ends at the current time, and on other days it lasts one
- * hour. A day without entries starts an hour before now on today, or at 09:00 otherwise.
+ * The interval that New time entry opens with, in 15-minute steps. It fills the gap after
+ * the day's last entry:
+ * - Today, it ends at the current time.
+ * - On other days, it lasts one hour.
+ *
+ * On a day without entries, it starts one hour before now (today) or at 09:00 (other days).
  */
 export function getNewTimeEntryInterval(
   day: DateTime.Zoned,
@@ -62,7 +65,7 @@ export function getNewTimeEntryInterval(
   startMillis = clamp(startMillis);
   stopMillis = clamp(stopMillis);
 
-  // Keep at least one step; at the end of the day, borrow it from before the stop.
+  // Keep at least one step. At the end of the day, take the step from before the stop.
   if (stopMillis - startMillis < STEP_MILLIS) {
     startMillis = Math.max(dayStart, stopMillis - STEP_MILLIS);
     stopMillis = startMillis + STEP_MILLIS;

@@ -38,7 +38,7 @@ interface Work {
 
 const quarterHourMinutes = 15;
 
-/** A random Duration between two bounds, in whole quarter hours like the calendar's grid. */
+/** A random Duration between two bounds, in whole quarter hours, as on the calendar grid. */
 const randomQuarterHourDuration = (
   shortest: Duration.Duration,
   longest: Duration.Duration
@@ -63,7 +63,7 @@ const randomQuarterHourBetween = Effect.fn("randomQuarterHourBetween")(
   }
 );
 
-/** Fill one stretch of a workday with back-to-back entries and the odd short break. */
+/** Fills one part of a workday with back-to-back entries and some short breaks. */
 const seedWorkStretch = Effect.fn("seedWorkStretch")(function* ({
   member,
   works,
@@ -110,9 +110,10 @@ const seedWorkStretch = Effect.fn("seedWorkStretch")(function* ({
 });
 
 /**
- * Fill a new preview database with a demo Workspace: the preview viewers
- * as owners beside three other members, Clients, Projects, Activities, and completed
- * Time Entries on every workday of the past weeks up to now.
+ * Fills a new preview database with a demo Workspace. The Workspace has:
+ * - the preview viewers as owners, and three other members
+ * - Clients, Projects and Activities
+ * - completed Time Entries on each workday of the past weeks, up to now
  */
 export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
   function* () {
@@ -199,8 +200,8 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         username: email.slice(0, email.indexOf("@")),
       });
 
-      // Each person focuses on a few kinds of client work, plus internal
-      // meetings and the occasional entry nobody filed under a Project.
+      // Each person does a few kinds of client work. Each person also has
+      // internal meetings and some entries with no Project.
       const works: Array.NonEmptyReadonlyArray<Work> = [
         { project: internal, activity: meetings },
         ...(yield* Random.shuffle(clientWork)).slice(0, 3),

@@ -10,7 +10,7 @@ import { UserExecutionLayer } from "../../src/execution/user-execution-layer.ts"
 import { WorkspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
-/** Mail that no test expects; a test that sends mail spreads this and replaces the method it expects. */
+/** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
 export const unexpectedMailer = Mailer.of({
   sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
   sendEmailVerificationOtp: () =>
@@ -22,9 +22,9 @@ export const unexpectedMailer = Mailer.of({
 });
 
 /**
- * Fresh storage per provide, for seeds and the actions under test. Mail and
- * encryption fail fast: a test that expects them provides its own `Mailer` or
- * `Encryption` before providing this layer.
+ * Gives fresh storage on each provide, for seeds and for the actions under
+ * test. Mail and encryption fail immediately. A test that expects them
+ * provides its own `Mailer` or `Encryption` before this layer.
  */
 export const RuntimeTestLayer = Layer.mergeAll(
   pgliteDatabaseLayer,
@@ -39,8 +39,8 @@ export const RuntimeTestLayer = Layer.mergeAll(
 );
 
 /**
- * Run through the production capability graph as a seeded member. Each call
- * builds the graph afresh into the test's scope, so services bound with
+ * Runs through the production capability graph as a seeded member. Each call
+ * builds a new graph in the test's scope. Services bound with
  * `yield* ClientOperations.pipe(asMember(member))` live until the test ends.
  */
 export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
@@ -59,7 +59,7 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
     );
 };
 
-/** Run as a signed-in User with no Workspace authority, built into the test's scope like `asMember`. */
+/** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asMember` does. */
 export const asUser = (user: User) => {
   const actorLayer = Layer.fresh(UserExecutionLayer).pipe(
     Layer.provideMerge(Layer.succeed(UserActor, makeUserActor(user)))

@@ -20,9 +20,9 @@ export interface ScreenpipeCaptureOptions {
 }
 
 /**
- * Starts visual capture within the caller's scope. Releasing the scope stops
- * capture while the engine keeps serving history; if the engine will not
- * acknowledge the stop, it is killed rather than left capturing.
+ * Starts visual capture in the caller's scope. When the scope is released,
+ * capture stops and the engine continues to serve history. If the engine does
+ * not acknowledge the stop, it is killed, so it cannot continue to capture.
  */
 export const acquireScreenpipeCapture = (
   { engine, health, record, requireAccess }: ScreenpipeCaptureOptions,

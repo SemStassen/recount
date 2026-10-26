@@ -6,8 +6,8 @@ import { timeEntryFieldsSchema } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 /**
- * The open draft as a calendar card. Called by the calendar rather than the editor, so
- * dragging the draft re-renders the calendar and not the page around it.
+ * The open draft as a calendar card. The calendar calls this hook, not the editor, so a
+ * drag of the draft re-renders only the calendar, not the page around it.
  */
 export function useTimeEntryPreview({
   draftState,

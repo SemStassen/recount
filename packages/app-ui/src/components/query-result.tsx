@@ -19,8 +19,9 @@ interface QueryResultProps<A, E> {
 }
 
 /**
- * Renders a query's value once there is one. A failed refresh keeps showing the last value;
- * a failed first read says why and offers a reload, which retries every read on the page.
+ * Renders a query's value when it is available. After a failed refresh, it shows the last
+ * value. After a failed first read, it shows the reason and a reload, which retries every
+ * read on the page.
  */
 export function QueryResult<A, E>({
   result,

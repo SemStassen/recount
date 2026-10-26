@@ -4,7 +4,6 @@ import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { getRouteApi } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
@@ -18,10 +17,6 @@ import {
   SettingsGroupRow,
 } from "../../-components/settings-group.tsx";
 import { SettingsSection } from "../../-components/settings-section.tsx";
-
-const workspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
-);
 
 const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   const settings = Atom.make(
@@ -51,15 +46,8 @@ export function DailyReviewSettings({
   const settingsResult = useAtomValue(atoms.settings);
   const [saveResult, save] = useAtom(atoms.setSettings);
 
-  const workspaceName = workspaceRoute.useRouteContext({
-    select: ({ workspace }) => workspace.name,
-  });
-
   return (
-    <SettingsSection
-      title="Daily review"
-      description={`Recount follows the Workspace you open in the calendar, now ${workspaceName}.`}
-    >
+    <SettingsSection title="Daily review">
       {AsyncResult.match(settingsResult, {
         onInitial: () => (
           <output aria-label="Loading the daily review settings">

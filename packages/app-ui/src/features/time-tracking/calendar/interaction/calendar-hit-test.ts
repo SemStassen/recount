@@ -80,8 +80,8 @@ export function readCalendarHit(
     return null;
   }
 
-  // Past the scroller's top or bottom edge, hit its visible boundary so autoscroll keeps
-  // running; only leaving the lanes horizontally makes a position invalid.
+  // Past the scroller's top or bottom edge, hit its visible boundary, so autoscroll continues.
+  // Only a position outside the lanes horizontally is invalid.
   const viewport = scroller.getBoundingClientRect();
 
   const clientY = Math.max(

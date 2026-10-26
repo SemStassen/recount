@@ -1,11 +1,10 @@
 const permittedExternalSchemes = new Set(["http:", "https:", "mailto:"]);
 
 /**
- * Returns a normalized URL that may safely be opened by the operating system.
+ * Returns a normalized URL that the operating system can safely open.
  *
- * Electron passes external URLs to the platform opener. Restrict this to web and
- * mail URLs so untrusted renderer content cannot ask it to open local files or
- * executables.
+ * Electron sends external URLs to the platform opener. Only web and mail URLs
+ * pass, so untrusted renderer content cannot open local files or executables.
  */
 export const safeExternalUrl = (target: string): string | undefined => {
   const url = URL.parse(target);

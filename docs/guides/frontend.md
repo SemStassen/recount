@@ -6,7 +6,13 @@ Forms, query state, route loading and UI composition in [app-ui](../../packages/
 
 Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](../../packages/app-ui/src/features/project/create-project-dialog.tsx) and [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx).
 
-For updates, validate the full editable values, then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) produces a sparse Patch: omission means unchanged, explicit `null` or `false` is intent, a changed-and-reverted field drops out. It compares own fields with Effect equality; it is not a deep diff or conflict detector. If you add autosave or live refresh, decide the editing baseline: advance it after success, keep edits after failure, and handle edits made during a save.
+For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes a sparse Patch:
+
+- An omitted field is unchanged.
+- An explicit `null` or `false` is intent.
+- A field that changed and then changed back is not in the Patch.
+
+It compares own fields with Effect equality. It is not a deep diff or a conflict detector. If you add autosave or live refresh, decide the editing baseline. Move it forward after success, keep edits after failure, and handle edits made during a save.
 
 Controls convert between widget values and form input with stable primitive option values (epoch milliseconds for instant choices). Clearing a nullable selection is not the same as selecting a distinct item.
 
@@ -14,19 +20,19 @@ Controls convert between widget values and form input with stable primitive opti
 
 [atoms/rpc.ts](../../packages/app-ui/src/atoms/rpc.ts) and [atoms/workspace-rpc.ts](../../packages/app-ui/src/atoms/workspace-rpc.ts) decode responses and supply Workspace transport context.
 
-- Query atoms yield `AsyncResult`. Render them with [QueryResult](../../packages/app-ui/src/components/query-result.tsx), or `useWorkspaceAtomSuspense` where a loader already loaded the data. Both keep the last value when a refresh fails and show Reload only when there is no value. Never fall back to an empty array; it hides failures.
+- Query atoms yield `AsyncResult`. Render them with [QueryResult](../../packages/app-ui/src/components/query-result.tsx), or with `useWorkspaceAtomSuspense` where a loader already loaded the data. Both keep the last value when a refresh fails, and show Reload only when there is no value. Do not fall back to an empty array. It hides failures.
 - Every user-visible failure goes through [failureMessage](../../packages/app-ui/src/lib/failure-message.ts). Its map is partial and keyed by the errors the RPC declares, so a stale or misspelled key fails to compile.
-- Queries revalidate on mount or window focus when older than ten seconds ([revalidation.ts](../../packages/app-ui/src/atoms/revalidation.ts)). Mutations invalidate [reactivity keys](../../packages/app-ui/src/atoms/reactivity-keys.ts), scoped per Workspace and data kind; they never patch cached queries.
-- Components subscribe to query atoms for changing data. Loaders prewarm, check existence, or compute route-owned metadata; refresh the router only when that metadata needs recomputing. Example: [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx).
-- The Workspace root preloads Projects, Clients and Activities and keeps them subscribed while the Workspace is open; their 30-second idle TTL only bridges the loader-to-layout handoff. Other data loads on demand.
+- Queries revalidate on mount or window focus when they are older than ten seconds ([revalidation.ts](../../packages/app-ui/src/atoms/revalidation.ts)). Mutations invalidate [reactivity keys](../../packages/app-ui/src/atoms/reactivity-keys.ts), scoped by Workspace and data kind. Mutations do not patch cached queries.
+- Components subscribe to query atoms for changing data. Loaders prewarm, check existence, or compute route-owned metadata. Refresh the router only when that metadata must be computed again. Example: [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx).
+- The Workspace root preloads Projects, Clients and Activities, and keeps them subscribed while the Workspace is open. Their 30-second idle TTL only covers the handoff from loader to layout. Other data loads on demand.
 
 ## Composition
 
-Routes own routing and persistent shells; `features/` owns capability screens and their supporting UI (Time Tracking keeps page, calendar, editor and suggestions together). Extract shared UI only for a real second caller.
+Routes own routing and persistent shells. `features/` owns capability screens and their supporting UI. For example, Time Tracking keeps the page, calendar, editor and suggestions together. Extract shared UI only for a real second caller.
 
-`@recount/ui` owns generic accessibility, positioning and control anatomy; features own copy, actions and outcomes. A repeated complete product pattern becomes an `App…` component in app-ui. Wrappers keep the wrapped primitive's props and children via `BaseProps`; `StyleXProps` is the separate styling contract. Use Base UI `render` for element substitution, and verify keyboard, focus and roles when changing interactive rows.
+`@recount/ui` owns generic accessibility, positioning and control anatomy. Features own text, actions and outcomes. A repeated complete product pattern becomes an `App…` component in app-ui. Wrappers keep the props and children of the wrapped primitive through `BaseProps`. `StyleXProps` is the separate styling contract. Use Base UI `render` to substitute an element. When you change interactive rows, verify keyboard, focus and roles.
 
-Compose with children before adding config props. Pass state and handlers as props before reaching for context; context is for values many unrelated descendants read, like the app host. State lives in the component whose behavior it drives. Name props after state the caller already has (`isSidebarOpen`), not layout outcomes. Follow the library's documented composition, and say why when deviating.
+Compose with children before you add config props. Pass state and handlers as props before you use context. Context is for values that many unrelated descendants read, such as the app host. State lives in the component whose behavior it controls. Name props after state that the caller already has (`isSidebarOpen`), not after layout outcomes. Follow the documented composition of the library. If you do not follow it, say why.
 
 Effect atom values belong to the registry: remounting does not reset them and idle disposal is not a semantic boundary. Treat form visibility, draft identity and Workspace/day scope as separate lifetimes.
 
