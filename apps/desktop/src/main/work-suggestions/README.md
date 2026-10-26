@@ -1,19 +1,33 @@
 # Work Suggestions
 
-How recorded evidence becomes stored suggestions. When runs happen and how they are reviewed is in [the desktop README](../../../README.md#daily-review-experimental-macos).
+This folder changes recorded evidence into stored suggestions. The [desktop README](../../../README.md#daily-review-experimental-macos) tells when runs occur and how the user reviews suggestions.
 
-## Generating
+## Generation
 
-A run reads chronological evidence from the Recorder (never a renderer channel; it never enables capture). The read pages OCR `/search` and fails rather than return partial evidence on pagination drift or past a 250 MB budget. [Preparation](work-suggestion-preparation.ts) cuts focused activity into candidate blocks; its limits are provisional. Ambiguous moments, such as two focused contexts at once, are never classified. [Generation](work-suggestion-generation.ts) classifies each block against the Workspace's Projects and in-use Activities, validates the answer, and merges neighbouring blocks of the same work. A block the classifier fails on names nothing. A run that classifies nothing fails with the classifier's reason, so nothing is stored and the next run tries again. A run without recorded work starts no classifier. The classifier is replaceable at the workflow's injected `acquireClassifier`.
+1. A run reads chronological evidence from the Recorder. It never uses a renderer channel, and it never enables capture.
+2. The read pages through the OCR `/search` endpoint. It fails if the pages change during the read or if the evidence is more than 250 MB. It never returns partial evidence.
+3. [Preparation](work-suggestion-preparation.ts) cuts focused activity into candidate blocks. Its limits are provisional. A moment with two focused contexts is ambiguous, and preparation never sends it to the classifier.
+4. [Generation](work-suggestion-generation.ts) classifies each block against the Workspace's Projects and in-use Activities. It validates each answer and merges adjacent blocks of the same work.
 
-[work-suggestion-host.ts](work-suggestion-host.ts) runs one generation at a time (another request fails as `busy`), reports progress, and cancels on request, admitting the next run only after the old one cleaned up.
+If the classifier fails on one block, that block names no Project or Activity. If the classifier fails on all blocks, the run fails with the classifier's reason. Then the run stores nothing, and the next run tries again. A run without recorded work starts no classifier. The `acquireClassifier` dependency of the workflow lets you replace the classifier.
+
+[work-suggestion-host.ts](work-suggestion-host.ts) runs one generation at a time. A second request fails with `busy`. The host reports progress and cancels a run on request. It admits the next run only after the old run completes its cleanup.
 
 ## The suggestion timeline
 
-[The timeline](work-suggestion-timeline.ts) holds each Workspace's suggestions, their decisions and the time runs have covered, by instant, in `daily-review/suggestions.json` in the data directory. Every write goes through [one serialized store](work-suggestion-store.ts). A day in any time zone is a range over it, so a change of zone keeps every decision. Suggestions are removed 14 days after they end, matching local history retention.
+[The timeline](work-suggestion-timeline.ts) holds the suggestions of each Workspace, their decisions and the time that runs covered. It stores them by instant in `daily-review/suggestions.json` in the data directory. All writes go through [one serialized store](work-suggestion-store.ts).
 
-Runs are incremental: each day shown knows how far its suggestions are final (`through`), and a run adds what finished since. Two things wait for the next run: the suggestion still in progress, and the run's last minute, where work too short to be a block may have started. Decisions are settled time. Regenerating a day replaces only pending suggestions and offers only the time no decision covers. Suggestions under 10 minutes are left out.
+A day in a time zone is a range over the timeline. Thus a change of time zone keeps all decisions. The store removes a suggestion 14 days after it ends. Local history has the same retention.
+
+Runs are incremental. Each day knows the point up to which its suggestions are final (`through`). A run adds only the work that finished after that point. Two things wait for the next run:
+
+- The suggestion that is still in progress.
+- The last minute of the run. Work that started in that minute is too short to be a block.
+
+Decisions are settled time. When the user regenerates a day, the run replaces only the pending suggestions. It offers only the time that no decision covers. The timeline omits suggestions shorter than 10 minutes.
 
 ## The Work Classifier
 
-[The Swift classifier](../../../native/work-classifier.swift) uses only Apple's on-device `SystemLanguageModel.default`, one process per run and a fresh session per block, with UTF-8 byte budgets inside the 4,096-token context; oversized requests fail rather than truncate. It returns `appleIntelligenceOff`, `modelNotReady` or `unavailable` when the model cannot run. Build it with `native:build:classifier` (Xcode, macOS 26 SDK); the app works without it.
+[The Swift classifier](../../../native/work-classifier.swift) uses only Apple's on-device `SystemLanguageModel.default`. It starts one process for each run and a new session for each block. It keeps each request in a UTF-8 byte budget inside the 4,096-token context. An oversized request fails. The classifier never truncates it.
+
+The classifier returns `appleIntelligenceOff`, `modelNotReady` or `unavailable` when the model cannot run. Build it with `native:build:classifier` (Xcode, macOS 26 SDK). The app works without it.
