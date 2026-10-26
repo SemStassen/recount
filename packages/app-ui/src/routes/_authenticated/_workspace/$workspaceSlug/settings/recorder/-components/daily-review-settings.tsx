@@ -1,18 +1,20 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import { Input } from "@recount/ui/input";
+import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Effect } from "effect";
+import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { AnimatePresence, motion } from "motion/react";
 
+import { TimeCombobox } from "#components/time-combobox.tsx";
 import type {
   DailyReviewSettings as Settings,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
+import { instantsEvery, zonedDayBounds } from "#lib/utils/date-time.ts";
 
 import {
   SettingsGroup,
@@ -22,6 +24,8 @@ import {
   SettingsSection,
   SettingsSubsection,
 } from "../../-components/settings-section.tsx";
+
+const REMINDER_TIME_STEP = Duration.minutes(15);
 
 const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   const settings = Atom.make(
@@ -67,6 +71,11 @@ export function DailyReviewSettings({
         ),
         onSuccess: ({ value: settings }) => {
           const { reminder } = settings;
+
+          const today = DateTime.startOf(
+            DateTime.setZone(DateTime.nowUnsafe(), DateTime.zoneMakeLocal()),
+            "day"
+          );
 
           return (
             <>
@@ -131,34 +140,39 @@ export function DailyReviewSettings({
                           description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
                           xstyle={styles.revealedRow}
                         >
-                          <Input
-                            type="time"
-                            aria-label="Reminder time"
-                            required={true}
-                            // Saved on blur. A save on each change would interrupt the user while they type
-                            // the minutes.
-                            defaultValue={`${String(Math.floor(reminder.minutesAfterMidnight / 60)).padStart(2, "0")}:${String(reminder.minutesAfterMidnight % 60).padStart(2, "0")}`}
-                            onBlur={(event) => {
-                              const [hour, minute] = event.currentTarget.value
-                                .split(":")
-                                .map(Number);
+                          <TimeCombobox
+                            value={DateTime.setParts(today, {
+                              hour: Math.floor(
+                                reminder.minutesAfterMidnight / 60
+                              ),
+                              minute: reminder.minutesAfterMidnight % 60,
+                            })}
+                            onValueChange={(time) => {
+                              const { hour, minute } = DateTime.toParts(time);
 
-                              if (
-                                hour !== undefined &&
-                                minute !== undefined &&
-                                hour * 60 + minute !==
-                                  reminder.minutesAfterMidnight
-                              ) {
-                                save({
-                                  ...settings,
-                                  reminder: {
-                                    ...reminder,
-                                    minutesAfterMidnight: hour * 60 + minute,
-                                  },
-                                });
-                              }
+                              save({
+                                ...settings,
+                                reminder: {
+                                  ...reminder,
+                                  minutesAfterMidnight: hour * 60 + minute,
+                                },
+                              });
                             }}
-                            xstyle={styles.time}
+                            items={instantsEvery(
+                              today,
+                              zonedDayBounds(today).end,
+                              REMINDER_TIME_STEP
+                            ).map((time) => ({ time }))}
+                            trigger={{
+                              "aria-label": "Reminder time",
+                              disabled: saveResult.waiting,
+                              render: ({ children, ...props }) => (
+                                <button type="button" {...props}>
+                                  <Icons.Clock />
+                                  {children}
+                                </button>
+                              ),
+                            }}
                           />
                         </SettingsGroupRow>
                       </motion.div>
@@ -182,9 +196,6 @@ const styles = stylex.create({
   // disappearing at the end of the exit animation.
   revealedRow: {
     borderTopWidth: 1,
-  },
-  time: {
-    width: "auto",
   },
   error: {
     color: $color.destructive,
