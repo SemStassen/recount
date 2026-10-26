@@ -30,8 +30,6 @@ export default NotificationsWorker.make(
       dev: { port: 1338, strictPort: true },
       env: {
         NOTIFICATION_EMAIL_SENDER: notificationSenderAddress,
-        // The maintainer's own inbox until Recount has a support address.
-        SUPPORT_EMAIL_RECIPIENT: "semstassen@gmail.com",
         WEB_APP_ORIGIN: Effect.gen(function* () {
           const webWorker = yield* WebWorker;
 
@@ -52,10 +50,6 @@ export default NotificationsWorker.make(
       Effect.gen(function* () {
         const webAppOrigin = yield* Config.String("WEB_APP_ORIGIN");
 
-        const supportRecipient = yield* Config.String(
-          "SUPPORT_EMAIL_RECIPIENT"
-        );
-
         const emailDeliveryLayer =
           emailClient === undefined
             ? EmailDeliveryConsoleLayer
@@ -64,9 +58,11 @@ export default NotificationsWorker.make(
                 yield* Config.String("NOTIFICATION_EMAIL_SENDER")
               );
 
-        return mailerLayer({ webAppOrigin, supportRecipient }).pipe(
-          Layer.provide(emailDeliveryLayer)
-        );
+        return mailerLayer({
+          webAppOrigin,
+          // The maintainer's own inbox until Recount has a support address.
+          supportRecipient: "semstassen@gmail.com",
+        }).pipe(Layer.provide(emailDeliveryLayer));
       }).pipe(Effect.orDie)
     );
 
