@@ -9,10 +9,11 @@ import * as Docker from "alchemy/Docker";
 import * as GitHub from "alchemy/GitHub";
 import * as Planetscale from "alchemy/Planetscale";
 import * as Secrets from "alchemy/Secrets";
-import { Effect, Layer } from "effect";
+import { Config, Effect, Layer } from "effect";
 
 import { ApiWorker } from "./apps/api/deployment.ts";
 import ApiWorkerLayer from "./apps/api/src/worker.ts";
+import { DesktopDev } from "./apps/desktop/deployment.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebWorker } from "./apps/web/deployment.ts";
 import WebWorkerLayer from "./apps/web/worker.ts";
@@ -73,6 +74,17 @@ export default Alchemy.Stack(
     const webWorker = yield* WebWorker;
 
     yield* PreviewComment({ webUrl: webWorker.url, apiUrl: apiWorker.url });
+
+    // Desktop starts only on request. Web-only work and hosts without a display can then run the local stack.
+    const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
+
+    const withDesktop = yield* Config.Boolean("RECOUNT_DESKTOP").pipe(
+      Config.withDefault(false)
+    );
+
+    if (isLocalDevelopment && withDesktop) {
+      yield* DesktopDev;
+    }
 
     return {
       clientApi: {

@@ -94,8 +94,7 @@ The calendar shows pending suggestions next to the Time Entries of the day ([app
 
 ## Development and builds
 
-- `vp run @recount/desktop#dev` runs the renderer dev server and Electron, restarting on main-process changes. Build the engine first with `native:build:screenpipe:dev` ([native build](scripts/screenpipe/README.md)).
-- Set `VITE_BACKEND_URL` for local development ([development](../../docs/guides/development.md#local-stack)).
+- `vp run dev:all` runs the local stack and desktop ([development](../../docs/guides/development.md#local-stack)). Desktop runs the renderer dev server and Electron, and restarts on main-process changes. Build the engine first with `native:build:screenpipe:dev` ([native build](scripts/screenpipe/README.md)).
 - `vp run @recount/desktop#test` runs the tests. Real capture needs `RUN_SCREENPIPE_SMOKE=1`. [Test support](../../docs/guides/testing.md#desktop-a-harness-for-failure-conditions) describes the harness. Process tests run under the default time budget. If a test is flaky, record it and fix the harness. Do not raise timeouts or weaken cleanup assertions.
 - `vp run @recount/desktop#package:macos` (Apple Silicon, macOS 26 SDK) builds the fork, FFmpeg, classifier and app into an ad-hoc-signed `dist/package/mac-arm64/Recount.app`, fixed to the production API and served at the production web origin so auth cookies stay same-site. It is not a distribution build: copy it out of the checkout, and Quit Recount before replacing it. `smoke:packaged` checks it with capture disabled.
 
