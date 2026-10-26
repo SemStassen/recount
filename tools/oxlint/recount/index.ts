@@ -13,6 +13,7 @@ import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
+import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
 import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
 import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
 
@@ -32,6 +33,7 @@ export default eslintCompatPlugin({
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
+    "service-layer-of": serviceLayerOfRule,
     "service-shape-interface": serviceShapeInterfaceRule,
     "service-static-layer": serviceStaticLayerRule,
   },
