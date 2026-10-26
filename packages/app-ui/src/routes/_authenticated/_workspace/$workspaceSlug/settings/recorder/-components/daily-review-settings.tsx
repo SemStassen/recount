@@ -1,6 +1,5 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
-import { motionTransitions } from "@recount/ui/motion";
 import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
 import { useToastManager } from "@recount/ui/toast";
@@ -8,7 +7,6 @@ import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration, Effect, Exit } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { AnimatePresence, motion } from "motion/react";
 
 import { TimeCombobox } from "#components/time-combobox.tsx";
 import type {
@@ -21,6 +19,7 @@ import { instantsEvery, zonedDayBounds } from "#lib/utils/date-time.ts";
 
 import {
   SettingsGroup,
+  SettingsGroupReveal,
   SettingsGroupRow,
 } from "../../-components/settings-group.tsx";
 import {
@@ -135,61 +134,45 @@ export function DailyReviewSettings({
                       }}
                     />
                   </SettingsGroupRow>
-                  <AnimatePresence initial={false}>
-                    {reminder.enabled && (
-                      <motion.div
-                        key="reminder-time"
-                        initial={{ height: 0 }}
-                        animate={{ height: "auto" }}
-                        exit={{ height: 0 }}
-                        transition={motionTransitions.standard}
-                        {...stylex.props(styles.reveal)}
-                      >
-                        <SettingsGroupRow
-                          label="Reminder time"
-                          xstyle={styles.revealedRow}
-                        >
-                          <TimeCombobox
-                            value={DateTime.setParts(CLOCK_DAY, {
-                              hour: Math.floor(
-                                reminder.minutesAfterMidnight / 60
-                              ),
-                              minute: reminder.minutesAfterMidnight % 60,
-                            })}
-                            onValueChange={(time) => {
-                              const { hour, minute } = DateTime.toParts(time);
+                  <SettingsGroupReveal open={reminder.enabled}>
+                    <SettingsGroupRow label="Reminder time">
+                      <TimeCombobox
+                        value={DateTime.setParts(CLOCK_DAY, {
+                          hour: Math.floor(reminder.minutesAfterMidnight / 60),
+                          minute: reminder.minutesAfterMidnight % 60,
+                        })}
+                        onValueChange={(time) => {
+                          const { hour, minute } = DateTime.toParts(time);
 
-                              void save({
-                                ...settings,
-                                reminder: {
-                                  ...reminder,
-                                  minutesAfterMidnight: hour * 60 + minute,
-                                },
-                              });
-                            }}
-                            items={instantsEvery(
-                              CLOCK_DAY,
-                              zonedDayBounds(CLOCK_DAY).end,
-                              REMINDER_TIME_STEP
-                            )}
-                            itemsForQuery={(text) =>
-                              clockTimesFromText(text, CLOCK_DAY)
-                            }
-                            disabled={saveResult.waiting}
-                            trigger={{
-                              "aria-label": "Reminder time",
-                              render: ({ children, ...props }) => (
-                                <button type="button" {...props}>
-                                  <Icons.Clock />
-                                  {children}
-                                </button>
-                              ),
-                            }}
-                          />
-                        </SettingsGroupRow>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                          void save({
+                            ...settings,
+                            reminder: {
+                              ...reminder,
+                              minutesAfterMidnight: hour * 60 + minute,
+                            },
+                          });
+                        }}
+                        items={instantsEvery(
+                          CLOCK_DAY,
+                          zonedDayBounds(CLOCK_DAY).end,
+                          REMINDER_TIME_STEP
+                        )}
+                        itemsForQuery={(text) =>
+                          clockTimesFromText(text, CLOCK_DAY)
+                        }
+                        disabled={saveResult.waiting}
+                        trigger={{
+                          "aria-label": "Reminder time",
+                          render: ({ children, ...props }) => (
+                            <button type="button" {...props}>
+                              <Icons.Clock />
+                              {children}
+                            </button>
+                          ),
+                        }}
+                      />
+                    </SettingsGroupRow>
+                  </SettingsGroupReveal>
                 </SettingsGroup>
               </SettingsSubsection>
             </>
@@ -201,14 +184,6 @@ export function DailyReviewSettings({
 }
 
 const styles = stylex.create({
-  reveal: {
-    overflow: "hidden",
-  },
-  // The divider belongs to the revealed row, so it is clipped with the row instead of
-  // disappearing at the end of the exit animation.
-  revealedRow: {
-    borderTopWidth: 1,
-  },
   error: {
     color: $color.destructive,
     fontSize: $fontSize.sm,
