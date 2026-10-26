@@ -19,6 +19,7 @@ export const unexpectedMailer = Mailer.of({
     Effect.die(new Error("Unexpected password reset OTP")),
   sendWorkspaceInvitation: () =>
     Effect.die(new Error("Unexpected workspace invitation")),
+  sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
 /**

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   EmailAddress,
+  UserId,
   WorkspaceId,
   WorkspaceInvitationId,
 } from "@recount/kernel";
@@ -15,7 +16,7 @@ const makeMailerLayer = (
   messages: Array<EmailMessage>,
   webAppOrigin = "https://app.recount.dev"
 ) =>
-  mailerLayer({ webAppOrigin }).pipe(
+  mailerLayer({ webAppOrigin, supportRecipient: "support@recount.dev" }).pipe(
     Layer.provide(
       Layer.succeed(
         EmailDelivery,
@@ -100,6 +101,39 @@ describe("notification email delivery", () => {
       }).pipe(
         Effect.provide(makeMailerLayer(messages, "https://app.recount.dev/"))
       );
+    }
+  );
+
+  it.effect(
+    "sends a support message to the configured recipient with a reply to the sender",
+    () => {
+      const messages: Array<EmailMessage> = [];
+
+      return Effect.gen(function* () {
+        const mailer = yield* Mailer;
+
+        yield* mailer.sendSupportMessage({
+          message: "The <b>timer</b> stops.",
+          sender: {
+            id: UserId.make("0195b0f2-8b61-7000-8000-000000000003"),
+            fullName: "Alice",
+            email: EmailAddress.make("alice@example.com"),
+          },
+          workspaceId: WorkspaceId.make("0195b0f2-8b61-7000-8000-000000000002"),
+        });
+
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toMatchObject({
+          to: "support@recount.dev",
+          replyTo: "alice@example.com",
+        });
+        expect(messages[0]?.text).toContain("The <b>timer</b> stops.");
+        expect(messages[0]?.text).toContain("alice@example.com");
+        expect(messages[0]?.text).toContain(
+          "0195b0f2-8b61-7000-8000-000000000002"
+        );
+        expect(messages[0]?.html).not.toContain("<b>timer</b>");
+      }).pipe(Effect.provide(makeMailerLayer(messages)));
     }
   );
 });
