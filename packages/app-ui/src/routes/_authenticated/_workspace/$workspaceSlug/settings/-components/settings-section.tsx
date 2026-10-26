@@ -46,12 +46,10 @@ export function SettingsSection({
 type SettingsSubsectionProps = BaseProps<ComponentProps<"section">> &
   StyleXProps & {
     title: ReactNode;
-    description?: ReactNode;
   };
 
 export function SettingsSubsection({
   title,
-  description,
   children,
   xstyle,
   ...props
@@ -64,14 +62,9 @@ export function SettingsSubsection({
       {...props}
       {...stylex.props(styles.subsection, xstyle)}
     >
-      <header {...stylex.props(styles.header)}>
-        <h3 id={headingId} {...stylex.props(styles.subsectionTitle)}>
-          {title}
-        </h3>
-        {description != null && (
-          <p {...stylex.props(styles.description)}>{description}</p>
-        )}
-      </header>
+      <h3 id={headingId} {...stylex.props(styles.subsectionTitle)}>
+        {title}
+      </h3>
       {children}
     </section>
   );
