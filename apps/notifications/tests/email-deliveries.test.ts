@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   EmailAddress,
+  Slug,
+  UserId,
   WorkspaceId,
   WorkspaceInvitationId,
 } from "@recount/kernel";
@@ -100,6 +102,41 @@ describe("notification email delivery", () => {
       }).pipe(
         Effect.provide(makeMailerLayer(messages, "https://app.recount.dev/"))
       );
+    }
+  );
+
+  it.effect(
+    "sends a contact message to the maintainer with a reply to the sender",
+    () => {
+      const messages: Array<EmailMessage> = [];
+
+      return Effect.gen(function* () {
+        const mailer = yield* Mailer;
+
+        yield* mailer.sendContactMessage({
+          message: "The <b>timer</b> stops.",
+          sender: {
+            id: UserId.make("0195b0f2-8b61-7000-8000-000000000003"),
+            fullName: "Alice",
+            email: EmailAddress.make("alice@example.com"),
+          },
+          workspace: {
+            id: WorkspaceId.make("0195b0f2-8b61-7000-8000-000000000002"),
+            name: "Design",
+            slug: Slug.make("design"),
+          },
+        });
+
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toMatchObject({
+          to: "semstassen@gmail.com",
+          replyTo: "alice@example.com",
+        });
+        expect(messages[0]?.text).toContain("The <b>timer</b> stops.");
+        expect(messages[0]?.text).toContain("alice@example.com");
+        expect(messages[0]?.text).toContain("design");
+        expect(messages[0]?.html).not.toContain("<b>timer</b>");
+      }).pipe(Effect.provide(makeMailerLayer(messages)));
     }
   );
 });

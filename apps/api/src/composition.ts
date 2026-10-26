@@ -18,6 +18,7 @@ import { ApiErrorReporterLayer } from "./error-reporter.ts";
 import { BetterAuthRouterLayer } from "./routes/better-auth.ts";
 import { ActivityRpcHandlersLayer } from "./rpc/activity.ts";
 import { ClientRpcHandlersLayer } from "./rpc/client.ts";
+import { ContactRpcHandlersLayer } from "./rpc/contact.ts";
 import { IntegrationRpcHandlersLayer } from "./rpc/integration.ts";
 import { ErrorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
 import { SessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
@@ -57,6 +58,7 @@ const HealthRoutesLayer = Layer.unwrap(
 const RpcImplementationsLayer = Layer.mergeAll(
   ActivityRpcHandlersLayer,
   ClientRpcHandlersLayer,
+  ContactRpcHandlersLayer,
   IntegrationRpcHandlersLayer,
   ProjectRpcHandlersLayer,
   TimeTrackingRpcHandlersLayer,

@@ -1,5 +1,7 @@
 import type {
   EmailAddress,
+  Slug,
+  UserId,
   WorkspaceId,
   WorkspaceInvitationId,
 } from "@recount/kernel";
@@ -28,6 +30,11 @@ export interface MailerShape {
     workspace: { id: WorkspaceId; name: string };
     inviterName: string;
     invitationId: WorkspaceInvitationId;
+  }) => Effect.Effect<void>;
+  readonly sendContactMessage: (params: {
+    message: string;
+    sender: { id: UserId; fullName: string; email: EmailAddress };
+    workspace: { id: WorkspaceId; name: string; slug: Slug };
   }) => Effect.Effect<void>;
 }
 

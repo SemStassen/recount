@@ -81,6 +81,8 @@ export default NotificationsWorker.make(
         useMailer((mailer) => mailer.sendPasswordResetOtp(params)),
       sendWorkspaceInvitation: (params) =>
         useMailer((mailer) => mailer.sendWorkspaceInvitation(params)),
+      sendContactMessage: (params) =>
+        useMailer((mailer) => mailer.sendContactMessage(params)),
     });
   }).pipe(Effect.provide(Cloudflare.Email.SendBinding))
 );
