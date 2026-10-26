@@ -28,4 +28,6 @@ Routes own routing and persistent shells; `features/` owns capability screens an
 
 Effect atom values belong to the registry: remounting does not reset them and idle disposal is not a semantic boundary. Treat form visibility, draft identity and Workspace/day scope as separate lifetimes.
 
+Behavior without UI is a hook called by the component that owns it. A component that renders nothing is only for effects that need a provider the same parent renders, or a lifetime of their own (conditional mounting, a separate Suspense boundary), such as `DocumentTheme` inside the app's registry provider.
+
 Styling follows [StyleX](stylex.md): neutral hover and selection surfaces, orange for primary actions and emphasis, status colors always with text.
