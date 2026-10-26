@@ -1,4 +1,4 @@
-import type { ComboboxTriggerProps } from "@recount/ui/combobox";
+import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
 import {
   Combobox,
   ComboboxContent,
@@ -15,7 +15,10 @@ import type { ReactNode } from "react";
 
 import { formatTimeWithMinutes } from "#lib/utils/date-time-format.ts";
 
-export interface TimeComboboxProps {
+export interface TimeComboboxProps extends Pick<
+  ComboboxProps<DateTime.Zoned>,
+  "disabled"
+> {
   value: DateTime.Zoned;
   onValueChange: (time: DateTime.Zoned) => void;
   /** The options before anything is typed. */
@@ -37,6 +40,7 @@ export function TimeCombobox({
   itemLabel = formatTimeWithMinutes,
   trigger,
   onBlur,
+  disabled,
 }: TimeComboboxProps) {
   const [query, setQuery] = useState("");
 
@@ -63,6 +67,7 @@ export function TimeCombobox({
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={formatTimeWithMinutes}
       filter={null}
+      disabled={disabled}
     >
       <ComboboxTrigger {...trigger}>
         <ComboboxValue />
