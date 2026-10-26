@@ -4,14 +4,11 @@ import interfaceViteConfig from "@recount/app-ui/vite.config.ts";
 import electron from "vite-plugin-electron/simple";
 import { defineConfig, mergeConfig } from "vite-plus";
 
-import { devServerPort } from "./dev-server.ts";
-
 export default defineConfig(
   mergeConfig(interfaceViteConfig, {
     root: import.meta.dirname,
     base: "./",
     build: { outDir: "dist/renderer" },
-    server: { port: devServerPort, strictPort: true },
     test: {
       // Main-process code runs against one modelled Electron, never the real binary.
       alias: {
