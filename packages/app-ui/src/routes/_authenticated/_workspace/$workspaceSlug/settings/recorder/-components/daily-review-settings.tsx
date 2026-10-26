@@ -58,7 +58,7 @@ export function DailyReviewSettings({
 
   return (
     <SettingsSection
-      title="Suggestions"
+      title="Daily review"
       description={`Recount follows the Workspace you open in the calendar, now ${workspaceName}.`}
     >
       {AsyncResult.match(settingsResult, {
