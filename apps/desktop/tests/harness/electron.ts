@@ -6,7 +6,7 @@
 // oxlint-disable unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 import { EventEmitter } from "node:events";
 
-import { Deferred, Effect, Path } from "effect";
+import { Effect, Latch, Path } from "effect";
 import type { Schema } from "effect";
 
 import type { DesktopBridge } from "../../src/ipc/contracts.ts";
@@ -550,11 +550,11 @@ export const fakeElectron = {
   /** Waits until the fake reaches a state, re-checking after every change. */
   waitFor: (isReached: () => boolean) =>
     Effect.gen(function* () {
-      const reached = yield* Deferred.make<boolean>();
+      const reached = yield* Latch.make();
 
       const check = () => {
         if (isReached()) {
-          Deferred.doneUnsafe(reached, Effect.succeed(true));
+          reached.openUnsafe();
         }
       };
 
@@ -568,7 +568,7 @@ export const fakeElectron = {
           })
       );
       check();
-      yield* Deferred.await(reached);
+      yield* reached.await;
     }).pipe(Effect.scoped),
   reset: () => {
     app.removeAllListeners();
