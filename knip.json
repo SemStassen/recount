@@ -25,7 +25,6 @@
       "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
       "project": [
         "src/**/*.{ts,tsx}!",
-        "deployment.ts!",
         "*.ts",
         "scripts/**/*.ts",
         "tests/**/*.ts"
