@@ -16,11 +16,12 @@ To set up:
 2. Applies the checked-in migrations.
 3. Starts the API Worker on `http://localhost:8004`, with web and notifications.
 
+`vp run dev:all` also starts desktop on `http://localhost:3001`. Alchemy gives desktop the API URL.
+
 Use the web URL that it prints. After you pull new migrations, run it again.
 
 - Local state is in `.alchemy/` and in the `recount_postgres-data` volume. Run only one local stack at a time.
 - Drizzle and reset commands use the fixed local connection, not `DATABASE_URL`. `vp run @recount/db#db:reset` deletes data.
-- Standalone Vite hosts, which include desktop (`http://localhost:3001`), do not get the Alchemy URL binding. Set `VITE_BACKEND_URL=http://localhost:8004` in `.env.development`. Only `VITE_` values get to the frontend.
 - Local email is not sent. The notifications Worker logs recipients, OTPs and invitation links. These logs contain secrets.
 - Local Hyperdrive connects without TLS. It does not reproduce production pooling.
 

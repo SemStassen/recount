@@ -13,6 +13,7 @@ import { Effect, Layer } from "effect";
 
 import { ApiWorker } from "./apps/api/deployment.ts";
 import ApiWorkerLayer from "./apps/api/src/worker.ts";
+import { DesktopDev } from "./apps/desktop/deployment.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebWorker } from "./apps/web/deployment.ts";
 import WebWorkerLayer from "./apps/web/worker.ts";
@@ -73,6 +74,7 @@ export default Alchemy.Stack(
     const webWorker = yield* WebWorker;
 
     yield* PreviewComment({ webUrl: webWorker.url, apiUrl: apiWorker.url });
+    yield* DesktopDev;
 
     return {
       clientApi: {
