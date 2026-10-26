@@ -159,7 +159,9 @@ describe("background pass", () => {
         ).toStrictEqual([
           fridayDay,
           {
-            start: DateTime.makeUnsafe(fridayLastPass).epochMilliseconds,
+            // The pass reads its last minute again.
+            start:
+              DateTime.makeUnsafe(fridayLastPass).epochMilliseconds - 60_000,
             end: fridayDay.end,
           },
           mondayDay,
