@@ -39,9 +39,8 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
     left: "50%",
     maxHeight: "calc(100vh - 32px)",
-    maxWidth: "min(480px, calc(100vw - 32px))",
-    minWidth: 320,
     top: "50%",
+    width: "min(512px, calc(100vw - 32px))",
   },
   title: {
     fontSize: $fontSize.md,
