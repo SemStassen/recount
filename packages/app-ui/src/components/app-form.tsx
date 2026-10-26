@@ -151,7 +151,6 @@ function FormInput({ input, ...props }: FormInputProps) {
         onChange={(event) => {
           field.handleChange(event.target.value);
         }}
-        onBlur={field.handleBlur}
       />
     </FormField>
   );
@@ -173,7 +172,6 @@ function FormTextArea({ textarea, ...props }: FormTextareaProps) {
         onChange={(event) => {
           field.handleChange(event.target.value);
         }}
-        onBlur={field.handleBlur}
       />
     </FormField>
   );
@@ -300,7 +298,7 @@ function FormCombobox<Value extends FormComboboxValue>({
 interface FormTimeComboboxProps extends FormFieldProps {
   /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
   zone: DateTime.TimeZone;
-  timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange" | "onBlur">;
+  timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
 }
 
 function FormTimeCombobox({
@@ -318,7 +316,6 @@ function FormTimeCombobox({
         onValueChange={(time) => {
           field.handleChange(DateTime.toEpochMillis(time));
         }}
-        onBlur={field.handleBlur}
       />
     </FormField>
   );
@@ -336,7 +333,6 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
         onCheckedChange={(checked) => {
           field.handleChange(checked);
         }}
-        onBlur={field.handleBlur}
       />
     </FormField>
   );
