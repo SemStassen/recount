@@ -12,10 +12,7 @@ import {
 } from "@recount/ui/menu";
 import { getRouteApi, Link } from "@tanstack/react-router";
 
-import {
-  SupportDialog,
-  supportDialogHandle,
-} from "#features/support/support-dialog.tsx";
+import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 
 const routeApi = getRouteApi(
@@ -27,68 +24,63 @@ export function WorkspaceMenu() {
   const signOut = useSignOut();
 
   return (
-    <>
-      <Menu>
-        <MenuTrigger
-          render={({ children, ...props }) => (
-            <Button variant="ghost" {...props}>
-              {workspace.name}
-              {children}
-            </Button>
-          )}
-        />
-        <MenuContent>
-          <MenuSubmenu>
-            <MenuSubmenuTrigger>Switch workspace</MenuSubmenuTrigger>
-            <MenuSubmenuContent>
-              {workspaces.map((w) => (
-                <MenuLinkItem
-                  key={w.id}
-                  render={
-                    <Link
-                      to="/$workspaceSlug"
-                      params={{
-                        workspaceSlug: w.slug,
-                      }}
-                    >
-                      {w.name}
-                    </Link>
-                  }
-                />
-              ))}
-              <MenuSeparator />
+    <Menu>
+      <MenuTrigger
+        render={({ children, ...props }) => (
+          <Button variant="ghost" {...props}>
+            {workspace.name}
+            {children}
+          </Button>
+        )}
+      />
+      <MenuContent>
+        <MenuSubmenu>
+          <MenuSubmenuTrigger>Switch workspace</MenuSubmenuTrigger>
+          <MenuSubmenuContent>
+            {workspaces.map((w) => (
               <MenuLinkItem
+                key={w.id}
                 render={
-                  <Link to="/create-workspace">Create a workspace...</Link>
+                  <Link
+                    to="/$workspaceSlug"
+                    params={{
+                      workspaceSlug: w.slug,
+                    }}
+                  >
+                    {w.name}
+                  </Link>
                 }
               />
-            </MenuSubmenuContent>
-          </MenuSubmenu>
-          <MenuLinkItem
-            render={
-              <Link from="/$workspaceSlug" to="/$workspaceSlug/settings">
-                Settings
-              </Link>
-            }
-          />
-          <MenuItem
-            onClick={() => {
-              supportDialogHandle.open(null);
-            }}
-          >
-            Contact us
-          </MenuItem>
-          <MenuSeparator />
-          <MenuItem
-            onClick={() => {
-              void signOut();
-            }}
-          >
-            Log out
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-      <SupportDialog />
-    </>
+            ))}
+            <MenuSeparator />
+            <MenuLinkItem
+              render={<Link to="/create-workspace">Create a workspace...</Link>}
+            />
+          </MenuSubmenuContent>
+        </MenuSubmenu>
+        <MenuLinkItem
+          render={
+            <Link from="/$workspaceSlug" to="/$workspaceSlug/settings">
+              Settings
+            </Link>
+          }
+        />
+        <MenuItem
+          onClick={() => {
+            supportDialogHandle.open(null);
+          }}
+        >
+          Contact us
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          onClick={() => {
+            void signOut();
+          }}
+        >
+          Log out
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   );
 }
