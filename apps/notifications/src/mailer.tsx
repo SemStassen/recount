@@ -10,10 +10,10 @@ import { OtpEmail } from "./emails/otp-email.tsx";
 import { SupportMessageEmail } from "./emails/support-message-email.tsx";
 import { WorkspaceInvitationEmail } from "./emails/workspace-invitation-email.tsx";
 
-const MailerOptions = Schema.Struct({ webAppOrigin: HttpUrlString });
-
-// Support messages go to the maintainer's own inbox until Recount has a support address.
-const supportRecipient = EmailAddress.make("semstassen@gmail.com");
+const MailerOptions = Schema.Struct({
+  webAppOrigin: HttpUrlString,
+  supportRecipient: EmailAddress,
+});
 
 export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
   Layer.effect(
@@ -91,7 +91,7 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
           sendEmail(
             "support-message",
             {
-              to: supportRecipient,
+              to: config.supportRecipient,
               replyTo: params.sender.email,
               subject: `Support message from ${params.sender.fullName}`,
             },

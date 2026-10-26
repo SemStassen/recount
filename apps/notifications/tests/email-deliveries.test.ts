@@ -16,7 +16,7 @@ const makeMailerLayer = (
   messages: Array<EmailMessage>,
   webAppOrigin = "https://app.recount.dev"
 ) =>
-  mailerLayer({ webAppOrigin }).pipe(
+  mailerLayer({ webAppOrigin, supportRecipient: "support@recount.dev" }).pipe(
     Layer.provide(
       Layer.succeed(
         EmailDelivery,
@@ -105,7 +105,7 @@ describe("notification email delivery", () => {
   );
 
   it.effect(
-    "sends a support message to the maintainer with a reply to the sender",
+    "sends a support message to the configured recipient with a reply to the sender",
     () => {
       const messages: Array<EmailMessage> = [];
 
@@ -124,7 +124,7 @@ describe("notification email delivery", () => {
 
         expect(messages).toHaveLength(1);
         expect(messages[0]).toMatchObject({
-          to: "semstassen@gmail.com",
+          to: "support@recount.dev",
           replyTo: "alice@example.com",
         });
         expect(messages[0]?.text).toContain("The <b>timer</b> stops.");
