@@ -157,7 +157,7 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
         });
       }).pipe(
         Effect.catchTags({
-          // Never retain configuration validation errors that might contain key material.
+          // Do not keep configuration validation errors. They can contain key material.
           SchemaError: () =>
             Effect.die(
               new Error(

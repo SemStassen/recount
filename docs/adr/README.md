@@ -1,6 +1,6 @@
 # Architecture decisions
 
-These record constraints a change must preserve; [architecture](../architecture.md) describes the current system. Keep numbers stable, and delete an ADR once it no longer applies.
+These record the constraints that a change must keep. [Architecture](../architecture.md) describes the current system. Do not change the numbers. Delete an ADR when it no longer applies.
 
 | Decision | Read when changing |
 | --- | --- |

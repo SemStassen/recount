@@ -9,7 +9,7 @@ interface CalendarLaneDescriptor {
   readonly day: DateTime.Zoned;
 }
 
-/** The timeline's ordered lanes; suggestions are only available in day view. */
+/** The timeline's ordered lanes. Suggestions are available only in day view. */
 export function getCalendarLanes(
   focusedDay: DateTime.Zoned,
   view: CalendarView,

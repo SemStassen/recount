@@ -1,6 +1,6 @@
 # Task map
 
-Find the code and guidance for a change. Search by capability before technical layer.
+Use this table to find the code and guidance for a change. Search by capability first, then by technical layer.
 
 | Task | Start in | Also read |
 | --- | --- | --- |
@@ -20,4 +20,4 @@ Find the code and guidance for a change. Search by capability before technical l
 
 ## Trace a capability
 
-For Time Tracking: [domain operations](../packages/domain/src/time-tracking), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-tracking), [wire contract](../packages/protocol/src/rpc/v1/time-tracking.ts), [API handlers](../apps/api/src/rpc/time-tracking.ts), [UI state](../packages/app-ui/src/atoms/time-tracking.ts), and [tables](../packages/db/src/schema/time-tracking.ts). Other capabilities follow the same paths.
+Each capability uses the same paths. For Time Tracking, these are the [domain operations](../packages/domain/src/time-tracking), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-tracking), [wire contract](../packages/protocol/src/rpc/v1/time-tracking.ts), [API handlers](../apps/api/src/rpc/time-tracking.ts), [UI state](../packages/app-ui/src/atoms/time-tracking.ts), and [tables](../packages/db/src/schema/time-tracking.ts).

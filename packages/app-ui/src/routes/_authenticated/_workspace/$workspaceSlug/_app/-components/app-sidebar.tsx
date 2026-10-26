@@ -67,8 +67,8 @@ export function AppSidebar() {
 }
 
 const styles = stylex.create({
-  // Starts the title after the pinned sidebar toggle, which the mobile sheet
-  // doesn't show; the sidebar's own padding already covers the shell margin.
+  // Starts the title after the pinned sidebar toggle. The mobile sheet does not
+  // show the toggle. The sidebar's own padding already covers the shell margin.
   header: {
     paddingInlineStart: {
       default: `calc(${$appPageHeader.paddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,

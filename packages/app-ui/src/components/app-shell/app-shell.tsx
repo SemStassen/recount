@@ -19,12 +19,11 @@ import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps {
-  /** Whether the sidebar is open beside the page on desktop; otherwise its toggle sits over the page header. */
+  /** Whether the sidebar is open beside the page on desktop. If not, its toggle sits over the page header. */
   readonly isSidebarOpen: boolean;
   readonly children: React.ReactNode;
 }
 
-/** Frames a page with a sidebar beside it. */
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
   const isMobile = useIsMobile();
 
@@ -61,7 +60,6 @@ export function FixedSidebar({ children }: SidebarSlotProps): React.ReactNode {
 }
 
 interface CollapsibleSidebarProps extends SidebarSlotProps {
-  /** Whether the sidebar sits beside the page. On mobile it opens as a sheet over the page instead. */
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
 }
@@ -104,7 +102,7 @@ export function CollapsibleSidebar({
 }
 
 function SidebarSheet({ children }: SidebarSlotProps) {
-  // The sheet covers the page, so it starts closed and isn't remembered.
+  // The sheet covers the page, so it starts closed and is not remembered.
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -181,7 +179,7 @@ const styles = stylex.create({
     flexDirection: "column",
   },
   // Pinned in the top-left corner, where the page header's content starts when the
-  // sidebar is closed, vertically centered in the header. Positioned against the AppShell.
+  // sidebar is closed. It is vertically centered in the header and positioned against the AppShell.
   toggle: {
     insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
     insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,

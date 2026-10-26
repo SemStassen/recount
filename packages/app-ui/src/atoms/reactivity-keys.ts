@@ -14,7 +14,7 @@ type WorkspaceData =
   | "timeTracking";
 
 /**
- * Keys for one kind of Workspace data. A query registers the key for what it reads; a mutation
+ * Keys for one kind of Workspace data. A query registers the key for what it reads. A mutation
  * invalidates the keys for everything it changes.
  */
 export const workspaceReactivityKeys =

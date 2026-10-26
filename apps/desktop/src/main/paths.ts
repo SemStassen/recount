@@ -1,6 +1,6 @@
 import { Config, Effect, Path } from "effect";
 
-/** Electron's profile and local capture data share one directory; tests isolate it. */
+/** Electron's profile and local capture data share one directory. Tests isolate it. */
 export const desktopDataDirectory = Effect.fn("desktop/desktopDataDirectory")(
   function* (appData: string) {
     const path = yield* Path.Path;

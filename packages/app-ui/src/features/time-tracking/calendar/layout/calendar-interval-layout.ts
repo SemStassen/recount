@@ -48,7 +48,7 @@ function clipEntriesToOccurrence<Id extends string>(
       occurrence.endUtc.epochMilliseconds
     );
 
-    // The scale has already padded zero-duration entries; touching edges do not overlap.
+    // The scale already padded zero-duration entries. Touching edges do not overlap.
     if (end <= start) {
       return [];
     }
@@ -72,7 +72,7 @@ function clipEntriesToOccurrence<Id extends string>(
 function groupOverlappingEntries<Id extends string>(
   entries: Array<OccurrenceClippedInterval<Id>>
 ): Array<OverlapCluster<OccurrenceClippedInterval<Id>>> {
-  // Collisions are calculated separately within each clock occurrence.
+  // Calculate collisions separately for each clock occurrence.
   const sortedEntries = entries.toSorted(
     (a, b) => a.startMinute - b.startMinute
   );

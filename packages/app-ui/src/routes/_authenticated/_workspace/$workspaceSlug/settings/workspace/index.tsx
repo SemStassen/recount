@@ -60,7 +60,7 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceSchema),
     },
     onSubmit: async ({ value }) => {
-      // You cannot update slug yet
+      // The slug cannot change yet.
       const { slug: _slug, ...input } = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );

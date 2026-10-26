@@ -37,7 +37,7 @@ interface DragAutoscrollOptions {
   readonly onFrame: (point: DragPoint) => void;
 }
 
-/** Own frame scheduling and edge scrolling; the feature decides where a drop is valid. */
+/** Schedules frames and scrolls at the edges. The feature decides where a drop is valid. */
 export function startDragAutoscroll(
   options: DragAutoscrollOptions,
   frames: AnimationFrames = browserFrames

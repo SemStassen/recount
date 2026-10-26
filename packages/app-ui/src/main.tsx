@@ -76,8 +76,8 @@ export function App({ host }: { readonly host: AppHost }) {
 }
 
 /**
- * Sets color-scheme on the document element, which every color token resolves through,
- * so portalled popups, dialogs, and toasts follow the theme too. "system" removes it and
+ * Sets color-scheme on the document element. Every color token resolves through it, so
+ * portalled popups, dialogs and toasts also follow the theme. "system" removes it, which
  * leaves the stylesheet's `light dark`. public/stored-theme.js applies the same rule
  * before first paint.
  */
