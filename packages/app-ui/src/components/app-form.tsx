@@ -151,6 +151,7 @@ function FormInput({ input, ...props }: FormInputProps) {
         onChange={(event) => {
           field.handleChange(event.target.value);
         }}
+        onBlur={field.handleBlur}
       />
     </FormField>
   );
@@ -172,6 +173,7 @@ function FormTextArea({ textarea, ...props }: FormTextareaProps) {
         onChange={(event) => {
           field.handleChange(event.target.value);
         }}
+        onBlur={field.handleBlur}
       />
     </FormField>
   );
@@ -346,6 +348,7 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
         onCheckedChange={(checked) => {
           field.handleChange(checked);
         }}
+        onBlur={field.handleBlur}
       />
     </FormField>
   );
