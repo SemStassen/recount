@@ -97,6 +97,12 @@ describe("durations in typed text", () => {
     ).toStrictEqual([expected]);
   });
 
+  it("counts elapsed time across a clock change", () => {
+    expect(
+      durationEndsFromText("2h", at("2026-10-25T00:30")).map(DateTime.formatIso)
+    ).toStrictEqual(["2026-10-25T00:30:00.000Z"]);
+  });
+
   it.each(["1", "0h", "0m", "h", "1x", "3000000000h", "99999m"])(
     "finds no time in %j",
     (text) => {
