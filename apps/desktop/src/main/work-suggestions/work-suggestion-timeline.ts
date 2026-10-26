@@ -129,9 +129,9 @@ export function generationStart(
 
 /**
  * Adds a run over `range`, started at `range.start`, to the timeline. Only finished work becomes
- * final: before `range.end`, a suggestion still in progress at the run's end waits for the next
- * run. Decided time is settled: new suggestions keep only the time no accepted or dismissed
- * suggestion covers, so a decision survives regeneration. The run replaces the parts of pending
+ * final: before `range.end`, a suggestion still in progress at the run's end, and the last
+ * minimum block length, wait for the next run. Decided time is settled: new suggestions keep only
+ * the time no accepted or dismissed suggestion covers, so a decision survives regeneration. The run replaces the parts of pending
  * suggestions within `range`.
  */
 export function withGeneratedSuggestions(
@@ -143,13 +143,17 @@ export function withGeneratedSuggestions(
   let through = generated.end;
   const last = finished.at(-1);
 
-  if (
-    generated.end < range.end &&
-    last !== undefined &&
-    generated.end - last.end < preparationLimits.gap
-  ) {
-    finished = finished.slice(0, -1);
-    through = last.start;
+  if (generated.end < range.end) {
+    // Work shorter than a block is no candidate yet, so the next run reads its start again.
+    through = Math.max(range.start, generated.end - preparationLimits.minimum);
+
+    if (
+      last !== undefined &&
+      generated.end - last.end < preparationLimits.gap
+    ) {
+      finished = finished.slice(0, -1);
+      through = last.start;
+    }
   }
 
   const decided = timeline.suggestions.filter(

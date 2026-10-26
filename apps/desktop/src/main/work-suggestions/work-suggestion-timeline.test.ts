@@ -102,7 +102,13 @@ describe("generating a day in steps", () => {
       ["a", hour(9), hour(10), "pending"],
       ["b", hour(10), hour(11), "pending"],
     ]);
-    expect(through(second)).toBe(hour(12));
+    expect(through(second)).toBe(hour(12) - minute);
+  });
+
+  it("reads the last minute again, so work too short to suggest yet keeps its start", () => {
+    const early = run(empty, hour(9) + 30_000);
+
+    expect(generationStart(early, day, "remaining")).toBe(hour(9) - 30_000);
   });
 
   it("keeps the last suggestion of a day that is over", () => {
@@ -125,10 +131,12 @@ describe("viewing the timeline by day", () => {
     const east = { ...day, start: hour(-2), end: hour(22) };
 
     expect(dayView(reviewed, east)).toMatchObject({
-      through: hour(13),
+      through: hour(13) - minute,
       suggestions: [{ id: "a", status: { kind: "accepted" } }],
     });
-    expect(generationStart(reviewed, east, "remaining")).toBe(hour(13));
+    expect(generationStart(reviewed, east, "remaining")).toBe(
+      hour(13) - minute
+    );
   });
 
   it("shows a day nothing covered yet as not generated", () => {
