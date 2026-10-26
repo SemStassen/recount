@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import * as stylex from "@stylexjs/stylex";
 
+import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useAppHost } from "#host/app-host.tsx";
@@ -31,7 +32,8 @@ export function CalendarTimeline({
   editor,
   timeEntries,
 }: CalendarTimelineProps) {
-  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
+  const { focusedDay } = useAtomValue(calendarSelectionAtom);
+  const dayCount = useAtomValue(calendarDayCountAtom);
 
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
@@ -45,7 +47,7 @@ export function CalendarTimeline({
 
   const lanes = getCalendarLanes(
     focusedDay,
-    view,
+    dayCount,
     weekStartsOn,
     hasWorkSuggestions
   ).map(({ kind, day }) => {

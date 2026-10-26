@@ -1,22 +1,20 @@
 import { DateTime } from "effect";
 import { Atom } from "effect/reactivity";
 
+import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
 
-import type { CalendarView } from "./layout/calendar-time-scale.ts";
 import { makeCalendarScale } from "./layout/calendar-time-scale.ts";
 
 interface CalendarSelection {
   readonly focusedDay: DateTime.Zoned;
-  readonly view: CalendarView;
 }
 
-/** The focused date and its presentation. The visible days come from both. */
+/** The focused date. The visible days come from it and the day count setting. */
 export const calendarSelectionAtom = Atom.make<CalendarSelection>({
   focusedDay: startOfDayInZone(DateTime.nowUnsafe(), DateTime.zoneMakeLocal()),
-  view: "day",
 });
 
 export const calendarScaleAtom = Atom.family((day: DateTime.Zoned) =>
-  Atom.make((get) => makeCalendarScale(day, get(calendarSelectionAtom).view))
+  Atom.make((get) => makeCalendarScale(day, get(calendarDayCountAtom)))
 );
