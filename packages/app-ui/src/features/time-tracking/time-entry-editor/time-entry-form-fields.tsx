@@ -28,7 +28,7 @@ const STOP_CHOICES_WINDOW = Duration.hours(24);
 function getStartedAtItems(day: DateTime.Zoned) {
   const { start, end } = zonedDayBounds(day);
 
-  return instantsEvery(start, end, TIME_STEP).map((time) => ({ time }));
+  return instantsEvery(start, end, TIME_STEP);
 }
 
 function getStoppedAtItems(start: DateTime.Zoned) {
@@ -36,19 +36,7 @@ function getStoppedAtItems(start: DateTime.Zoned) {
     DateTime.addDuration(start, TIME_STEP),
     DateTime.addDuration(start, STOP_CHOICES_WINDOW),
     TIME_STEP
-  ).map((time) => ({
-    time,
-    label: (
-      <div {...stylex.props(styles.stoppedAtLabel)}>
-        <span {...stylex.props(styles.stoppedAtLabelTime)}>
-          {formatTimeWithMinutes(time)}
-        </span>
-        <span {...stylex.props(styles.stoppedAtLabelDuration)}>
-          {formatDuration(DateTime.distance(start, time))}
-        </span>
-      </div>
-    ),
-  }));
+  );
 }
 
 /** Types the `zone` prop as any zone. A literal infers only `Named`, and the lint removes widening casts. */
@@ -117,6 +105,21 @@ export const TimeEntryFormFields = withForm({
                 zone={zone}
                 timeCombobox={{
                   items: getStoppedAtItems(zonedFromMillis(startedAt, zone)),
+                  itemLabel: (time) => (
+                    <div {...stylex.props(styles.stoppedAtLabel)}>
+                      <span {...stylex.props(styles.stoppedAtLabelTime)}>
+                        {formatTimeWithMinutes(time)}
+                      </span>
+                      <span {...stylex.props(styles.stoppedAtLabelDuration)}>
+                        {formatDuration(
+                          DateTime.distance(
+                            zonedFromMillis(startedAt, zone),
+                            time
+                          )
+                        )}
+                      </span>
+                    </div>
+                  ),
                   trigger: {
                     xstyle: styles.timePropertiesTrigger,
                     render: ({ children, ...props }) => (

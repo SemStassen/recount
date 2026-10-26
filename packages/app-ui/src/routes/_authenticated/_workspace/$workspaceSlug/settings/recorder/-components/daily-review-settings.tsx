@@ -161,7 +161,7 @@ export function DailyReviewSettings({
                               today,
                               zonedDayBounds(today).end,
                               REMINDER_TIME_STEP
-                            ).map((time) => ({ time }))}
+                            )}
                             trigger={{
                               "aria-label": "Reminder time",
                               disabled: saveResult.waiting,
