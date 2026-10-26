@@ -71,13 +71,11 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     return;
   }
 
-  const openReview = store.requestDayToOpen(dayRange).pipe(
-    Effect.andThen(window.openOrFocus),
-    Effect.andThen(
-      Effect.sync(() => {
-        window.signal(desktopSignals.dayToOpen);
-      })
-    ),
+  const openReview = Effect.gen(function* () {
+    yield* store.requestDayToOpen(dayRange);
+    yield* window.openOrFocus;
+    window.signal(desktopSignals.dayToOpen);
+  }).pipe(
     Effect.catchCause((cause) =>
       Effect.logError("[desktop] could not open the review.", cause)
     )
