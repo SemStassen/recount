@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { isEffectCall, memberOf } from "./effect-call.ts";
+import { isEffectCall, memberPropertyName } from "../ast-utils.ts";
 
 const catchOperators = new Set([
   "catch",
@@ -62,7 +62,9 @@ export const noErrorAsSuccessRule = defineRule({
   createOnce(context) {
     return {
       CallExpression(node) {
-        if (!catchOperators.has(memberOf(node.callee, "Effect") ?? "")) {
+        if (
+          !catchOperators.has(memberPropertyName(node.callee, "Effect") ?? "")
+        ) {
           return;
         }
 

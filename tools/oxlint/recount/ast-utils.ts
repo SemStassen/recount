@@ -1,7 +1,10 @@
 import type { ESTree } from "vite-plus/lint/plugins";
 
 /** The property name of `<object>.<name>`, or null for any other node. */
-export function memberOf(node: ESTree.Node, object: string): string | null {
+export function memberPropertyName(
+  node: ESTree.Node,
+  object: string
+): string | null {
   return node.type === "MemberExpression" &&
     !node.computed &&
     node.object.type === "Identifier" &&
@@ -16,7 +19,7 @@ export function isEffectCall(
   node: ESTree.CallExpression,
   name: string
 ): boolean {
-  return memberOf(node.callee, "Effect") === name;
+  return memberPropertyName(node.callee, "Effect") === name;
 }
 
 /** The call a trailing `.pipe(...)` is applied to, or the node itself without one. */

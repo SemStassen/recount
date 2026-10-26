@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { isEffectCall, memberOf, withoutPipe } from "./effect-call.ts";
+import { isEffectCall, memberPropertyName, withoutPipe } from "../ast-utils.ts";
 
 // `Effect.gen(…)`, optionally followed by `.pipe(…)`.
 const effectGen = (node: ESTree.Node | undefined) => {
@@ -31,7 +31,7 @@ export const serviceLayerOfRule = defineRule({
         const [service, effect] = node.arguments;
 
         if (
-          memberOf(node.callee, "Layer") !== "effect" ||
+          memberPropertyName(node.callee, "Layer") !== "effect" ||
           service?.type !== "Identifier"
         ) {
           return;
@@ -57,7 +57,7 @@ export const serviceLayerOfRule = defineRule({
 
           if (
             value?.type === "CallExpression" &&
-            memberOf(value.callee, service.name) === "of"
+            memberPropertyName(value.callee, service.name) === "of"
           ) {
             continue;
           }
