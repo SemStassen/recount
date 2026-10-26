@@ -27,7 +27,7 @@ Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Qu
 
 ## Recorder
 
-[The Recorder](src/main/recorder/README.md) runs capture for the main process's whole life. It separates what the user wants (`captureEnabled`) from what the machine is doing (sleep, lock, engine state), and serializes transitions so disable, wake and recovery never race.
+[The Recorder](src/main/recorder/README.md) runs capture for the full life of the main process. It keeps what the user wants (`captureEnabled`) apart from what the machine does (sleep, lock, engine state). It serializes all transitions, so disable, wake and recovery cannot conflict.
 
 ## Request path
 
@@ -43,7 +43,7 @@ The [dashboard window](src/main/main-window.ts) is sandboxed with context isolat
 
 ## Daily review (experimental, macOS)
 
-Recorded work becomes suggested Time Entries, made on this Mac and reviewed in the calendar. Nothing reaches the server until a suggestion is accepted, as a Time Entry.
+The Mac changes recorded work into suggested Time Entries. The user reviews them in the calendar. The server gets nothing until the user accepts a suggestion as a Time Entry.
 
 ```text
 Recorder evidence → preparation → Work Classifier → generation → suggestion timeline (suggestions.json)
@@ -51,25 +51,42 @@ Recorder evidence → preparation → Work Classifier → generation → suggest
                                          → review in the calendar → Time Entries
 ```
 
-Inference stays in the main process: app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI, never prompts, model configuration or process protocols. Evidence, including captured text, never leaves the main process and is not stored.
+Inference stays in the main process. app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI. It has no prompts, model configuration or process protocols. Evidence, including captured text, never leaves the main process. The app does not store it.
 
-[Work Suggestions](src/main/work-suggestions/README.md) describes generation, the suggestion timeline and the Work Classifier. In short: a run cuts recorded focus into blocks, the on-device classifier names each block's Project and Activity, and the run merges them into suggestions on each Workspace's timeline in `daily-review/suggestions.json`. Runs are incremental, and decisions survive regenerating a day.
+[Work Suggestions](src/main/work-suggestions/README.md) tells about generation, the suggestion timeline and the Work Classifier. In summary:
 
-### When it runs
+- A run cuts recorded focus into blocks.
+- The on-device classifier names the Project and the Activity of each block.
+- The run merges the blocks into suggestions on the timeline of the Workspace, in `daily-review/suggestions.json`.
+- Runs are incremental. Decisions stay when the user regenerates a day.
 
-- **Background pass** ([background-pass.ts](src/main/daily-review/background-pass.ts)), every 15 minutes from launch. It removes expired suggestions, finishes the latest earlier day a pass left unfinished (the Mac slept, the app quit), then brings today up to date. It runs for the Workspace open in the interface, with the catalog and calendar zone the interface last handed over (`setActiveWorkspace`). It runs only while history can be read (also with recording off), the setting is on, and [the Mac allows it](src/main/daily-review/background-work-conditions.ts): not while it runs hot or Low Power Mode is on (read from `pmset`). A pass that finds a run underway leaves the rest to the next pass.
-- **Reminder** ([review-reminder.ts](src/main/daily-review/review-reminder.ts)), off by default; 17:30 on weekdays when on. It checks every minute and skips a day more than an hour late ([schedule](src/main/daily-review/reminder-schedule.ts)). When due, it brings today up to date, even with background generation off, and notifies only when suggestions are pending. Clicking it opens the window on that day (`dayToOpen`).
-- **Generate / Regenerate day** in the calendar header, for the day shown.
+### When runs occur
 
-After a run, main signals `dayChanged` so an open window re-reads the day. Settings, the active Workspace and the last reminded day are in `daily-review/daily-review.json` ([store](src/main/daily-review/daily-review-store.ts)). Settings › Recorder shows the two settings under Daily review.
+- **Background pass** ([background-pass.ts](src/main/daily-review/background-pass.ts)): every 15 minutes after launch.
+  1. It removes expired suggestions.
+  2. It finishes the latest earlier day that a pass did not finish, for example because the Mac was asleep.
+  3. It brings today up to date.
 
-### Reviewing
+  The pass runs for the Workspace that is open in the interface. It uses the catalog and the calendar time zone that the interface sent last (`setActiveWorkspace`). The pass runs only when these conditions are true:
 
-The calendar shows pending suggestions beside the day's Time Entries ([app-ui](../../packages/app-ui/src/features/time-tracking/work-suggestions)).
+  - The app can read history. Recording can be off.
+  - The setting is on.
+  - [The Mac allows it](src/main/daily-review/background-work-conditions.ts): the Mac is not hot, and Low Power Mode is off. The app reads Low Power Mode from `pmset`.
 
-- **Accept all** in the header takes every pending suggestion whose Project and Activity still exist. It creates Time Entries only for the parts no Time Entry covers yet, then records each decision. A failed write leaves that suggestion pending, and accepting again fills only the rest.
-- **Clicking a suggestion** opens it as an editor draft, on its one unlogged part if exactly one is left, otherwise on the whole suggestion. Saving creates that Time Entry and accepts the suggestion; the panel can dismiss it instead.
-- A Project deleted or an Activity archived since generation shows as unknown, and saving asks for another.
+  If a run is already in progress, the pass stops. The next pass does the remaining work.
+
+- **Reminder** ([review-reminder.ts](src/main/daily-review/review-reminder.ts)): off by default. When it is on, the default time is 17:30 on weekdays. It checks every minute. It skips a day when it is more than one hour late ([schedule](src/main/daily-review/reminder-schedule.ts)). When the reminder is due, it brings today up to date, also when background generation is off. It shows a notification only when pending suggestions exist. A click on the notification opens the window on that day (`dayToOpen`).
+- **Generate / Regenerate day**: a button in the calendar header, for the day on the screen.
+
+After a run, the main process sends `dayChanged`. Then an open window reads the day again. `daily-review/daily-review.json` holds the settings, the active Workspace and the last reminded day ([store](src/main/daily-review/daily-review-store.ts)). The two settings are in Settings › Recorder, under Daily review.
+
+### Review
+
+The calendar shows pending suggestions next to the Time Entries of the day ([app-ui](../../packages/app-ui/src/features/time-tracking/work-suggestions)).
+
+- **Accept all** is in the header. It accepts all pending suggestions whose Project and Activity still exist. It creates Time Entries only for the parts that no Time Entry covers. Then it records each decision. If a write fails, that suggestion stays pending. A second accept fills only the remaining parts.
+- **A click on a suggestion** opens it as a draft in the editor. If exactly one part is not logged, the draft covers that part. Otherwise, it covers the full suggestion. Save creates that Time Entry and accepts the suggestion. The panel can dismiss the suggestion instead.
+- If the user deleted the Project or archived the Activity after generation, the suggestion shows it as unknown. Save then asks for a different one.
 
 ## Development and builds
 

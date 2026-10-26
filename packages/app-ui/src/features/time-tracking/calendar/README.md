@@ -32,7 +32,14 @@ Drag empty space to select an interval, the card middle to move, or an invisible
 
 ## Suggestions scope
 
-The host stores suggestions per Workspace by instant, and returns any day as a range over them (see the [desktop README](../../../../../../apps/desktop/README.md#work-suggestions-experimental-macos)); the interface holds no suggestion list of its own. [useWorkSuggestionDay](../work-suggestions/use-work-suggestions.ts) reads the focused day's view through a per-host, per-day atom, and one generation atom tracks the single active run, so another day's run shows only as busy. Runs continue across navigation and store their result when they finish. Runs the host starts in the background nudge the lane to re-read the day. [useWorkSuggestionReview](../work-suggestions/use-work-suggestion-review.ts) writes Time Entries first and records each decision on the host only after the server confirms, then refreshes the day. The lane shows pending suggestions only; accepted ones appear as Time Entries. Selecting a suggestion opens it as a draft: saving accepts it, and the panel menu dismisses it.
+The host stores suggestions for each Workspace by instant. It returns a day as a range over them (see [Work Suggestions](../../../../../../apps/desktop/src/main/work-suggestions/README.md)). The interface holds no list of suggestions.
+
+- [useWorkSuggestionDay](../work-suggestions/use-work-suggestions.ts) reads the focused day through one atom for each host and day.
+- One generation atom tracks the single active run. A run for a different day shows only as busy.
+- A run continues when the user navigates away, and stores its result when it finishes. After a background run, the host tells the lane to read the day again.
+- [useWorkSuggestionReview](../work-suggestions/use-work-suggestion-review.ts) writes the Time Entries first. It records each decision on the host only after the server confirms. Then it refreshes the day.
+- The lane shows only pending suggestions. Accepted suggestions show as Time Entries.
+- A click on a suggestion opens it as a draft. Save accepts it. The panel menu dismisses it.
 
 ## Time-scale vocabulary
 
@@ -58,7 +65,7 @@ Name functions by operation/result, predicates with `is`/`has`, and numeric coor
 - Day view uses a chronological 23/24/25-hour elapsed axis, omits skipped clock ranges, and stacks repeated occurrences vertically. Entries crossing a transition remain continuous. The same projection serves suggestions.
 - Week view keeps shared 24-hour wall-clock rows with a 64px minimum hour height. Skipped ranges are shaded; repeated occurrences reserve separate offset-labeled horizontal lanes even when one has no entries. Overlaps are calculated within each occurrence.
 - [Interval layout](./layout/calendar-interval-layout.ts) clips to the displayed day/occurrences and returns chronological pieces. Visibility is decided before visual minimums. A 20-minute elapsed visual minimum is applied before splitting/collision calculation; pieces may be smaller and day bounds still clip them. Actual timestamps/duration remain unchanged, and cards have no independent CSS minimum height that could cover a gap.
-- Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface, and keyboard target per interval, with recorded/suggested styling, Project labels, focus behavior, and a shared right margin. Suggestions add a dashed border and review accessible name. Labels describe the full original interval once.
+- Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface and keyboard target for each interval. It has recorded or suggested styles, Project labels, focus behavior and a shared right margin. Suggestions add a dashed border and a review accessible name. Labels describe the full original interval one time.
 - [makeCalendarEntrySurface](./layout/calendar-entry-surface.ts) joins pieces into a stepped outline while preserving skipped-hour/collision gaps. Labels use the largest piece. Rectangular cards use CSS; only non-rectangular surfaces require SVG and measurement for pixel-sized rounding/spacing.
 
 All pieces retain one entry identity, highlight together, and open the same editor. UTC endpoints own elapsed duration; visual height does not measure it. Query, privacy, and editor intent remain with the recorded/suggestion lane owners.
