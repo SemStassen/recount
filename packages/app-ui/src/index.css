@@ -168,7 +168,6 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Base layout */
   html,
   body,
   #root {
@@ -190,9 +189,9 @@
 /* @stylexjs/unplugin appends aggregated StyleX output to this file during builds. */
 
 /*
- * Reduced motion is handled here for every CSS transition and animation, so
- * components never opt in. Unlayered and important, it wins over StyleX.
- * Motion package animations follow MotionConfig in main.tsx.
+ * This rule reduces motion for every CSS transition and animation, so
+ * components do not opt in. It is unlayered and important, so it wins over
+ * StyleX. Animations from the `motion` package follow MotionConfig in main.tsx.
  */
 @media (prefers-reduced-motion: reduce) {
   *,

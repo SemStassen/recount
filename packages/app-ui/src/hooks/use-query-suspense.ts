@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import type { Atom } from "effect/reactivity";
 
 /**
- * Reads a query with Suspense. A failed refresh keeps the last value; only a failed first read
+ * Reads a query with Suspense. A failed refresh keeps the last value. Only a failed first read
  * throws to the error boundary.
  */
 export function useQuerySuspense<A, E>(

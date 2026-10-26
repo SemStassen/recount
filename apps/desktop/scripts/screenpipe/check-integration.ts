@@ -12,8 +12,8 @@ const check = Effect.gen(function* () {
   const start = DateTime.makeUnsafe("2026-01-01T00:00:00Z");
   const end = DateTime.makeUnsafe("2026-01-02T00:00:00Z");
 
-  // Omit both the removed mode flag and --disable-vision: ordinary startup
-  // must serve history with capture stopped, without needing capture consent.
+  // Omit the removed mode flag and --disable-vision. Ordinary startup must
+  // serve history with capture stopped, without capture consent.
   yield* Effect.scoped(
     Effect.gen(function* () {
       const { clientContext } = yield* acquireHeadlessScreenpipe({
@@ -52,7 +52,7 @@ const check = Effect.gen(function* () {
   });
 
   assert.equal(evidence.observations.length, 0);
-  // Repeated stops are acknowledged without stopping the database/query server.
+  // The engine acknowledges repeated stops, and the database and query server keep running.
   yield* client.setCaptureEnabled(false);
   yield* client.setCaptureEnabled(false);
   assert.deepEqual(
@@ -69,7 +69,7 @@ const check = Effect.gen(function* () {
 
   assert.equal(unauthorizedControl.status, 403);
 
-  // --disable-vision is an independent safety guard: this headless check cannot capture.
+  // --disable-vision is a separate safety guard. This headless check cannot capture.
   const blockedStart = yield* HttpClient.post(new URL("/capture", baseUrl), {
     headers: { Authorization: `Bearer ${apiKey}` },
     body: HttpBody.jsonUnsafe({ enabled: true }),
@@ -78,7 +78,7 @@ const check = Effect.gen(function* () {
   assert.equal(blockedStart.status, 503);
   yield* client.checkHistoryReady;
   const unauthorized = yield* HttpClient.get(new URL("/search", baseUrl));
-  // The recording engine auth middleware deliberately returns 403 for missing/invalid tokens.
+  // The recording engine auth middleware returns 403 for missing or invalid tokens, not 401.
   assert.equal(unauthorized.status, 403);
   yield* Effect.log(
     "Local recording engine HTTP checks passed: default stopped startup, history readiness, validated summary/search responses, authenticated capture control, repeated stop, and disabled-vision safety. No capture started."

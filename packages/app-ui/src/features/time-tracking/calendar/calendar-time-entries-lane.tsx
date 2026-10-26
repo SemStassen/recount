@@ -25,7 +25,7 @@ type LaneEntry =
   | { readonly kind: "recorded"; readonly entry: CompletedTimeEntry }
   | { readonly kind: "preview"; readonly entry: TimeEntryPreview };
 
-/** Recorded entries and editable previews share one collision layout; a preview replaces its saved card. */
+/** Recorded entries and editable previews share one collision layout. A preview replaces its saved card. */
 export function CalendarTimeEntriesLane({
   day,
   timeEntries,

@@ -15,7 +15,7 @@ export type ScreenpipeHealthObservation = Effect.Success<
   ReturnType<typeof acquireScreenpipeHealthObservation>
 >;
 
-/** One recording engine-owned sampler. Capture observation exists only after fresh readiness. */
+/** One sampler that the recording engine owns. Capture observation exists only after fresh readiness. */
 export const acquireScreenpipeHealthObservation = (
   record: (event: RecordingEngineDiagnostic) => Effect.Effect<void>
 ) =>

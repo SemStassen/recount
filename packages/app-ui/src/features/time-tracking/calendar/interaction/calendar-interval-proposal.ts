@@ -23,7 +23,7 @@ export interface CalendarProposalIntent {
   readonly rangeEnd: DateTime.Utc;
 }
 
-/** UI interval arithmetic only; persistence and authorization remain server-owned. */
+/** Interval arithmetic for the UI only. The server owns persistence and authorization. */
 export function proposeCalendarInterval(
   intent: CalendarProposalIntent,
   hit: CalendarHit
@@ -60,7 +60,7 @@ export function proposeCalendarInterval(
   const start = Math.min(fixed, moving);
   let stop = Math.max(fixed, moving);
 
-  // Creating and resizing never produce an empty interval; keep at least one step.
+  // Create and resize never make an empty interval. Keep at least one step.
   if (start === stop) {
     stop = Math.min(intent.rangeEnd.epochMilliseconds, start + stepMillis);
 

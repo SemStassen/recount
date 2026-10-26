@@ -24,7 +24,7 @@ export const testLint = {
       ],
       // Workflow tests need their scenario assertions, not an arbitrary assertion quota.
       "vitest/max-expects": "off",
-      // Preserve strict boolean checks rather than accepting unrelated truthy/falsy values.
+      // Keep strict boolean checks. Do not accept unrelated truthy or falsy values.
       "vitest/prefer-to-be-truthy": "off",
       "vitest/prefer-to-be-falsy": "off",
     },
@@ -35,7 +35,7 @@ export const reactLint = {
   plugins: ultraciteOxlintReact.plugins ?? [],
   rules: {
     ...ultraciteOxlintReact.rules,
-    // The compiler skips Effect generators; that limitation is not a code error.
+    // The React Compiler skips Effect generators. This limit is not a code error.
     "react/todo": "off",
     "react/jsx-boolean-value": ["error", "always"],
     "eslint/no-eq-null": "off",

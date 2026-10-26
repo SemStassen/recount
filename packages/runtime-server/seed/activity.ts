@@ -7,7 +7,7 @@ import { ActivityId, generateUUID } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
-/** Store an Activity in a Workspace through the row schema its repository uses; unset fields take the domain defaults. */
+/** Store an Activity in a Workspace through the row schema of its repository. Unset fields take the domain defaults. */
 export const seedActivity = Effect.fn("seedActivity")(function* ({
   workspace,
   name = "Test activity",

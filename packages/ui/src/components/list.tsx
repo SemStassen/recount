@@ -84,7 +84,7 @@ type ListProps = BaseProps<React.ComponentProps<"div">> &
     columns?: string;
   };
 
-/** Div-based tabular list; subgrids keep headers and cells aligned. */
+/** A tabular list made of divs. Subgrids keep headers and cells aligned. */
 export function List({ columns, xstyle, ...props }: ListProps) {
   return (
     <div

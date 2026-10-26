@@ -7,7 +7,7 @@ import { ClientId, generateUUID } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
-/** Store a Client in a Workspace through the row schema its repository uses; unset fields take the domain defaults. */
+/** Store a Client in a Workspace through the row schema of its repository. Unset fields take the domain defaults. */
 export const seedClient = Effect.fn("seedClient")(function* ({
   workspace,
   name = "Test client",

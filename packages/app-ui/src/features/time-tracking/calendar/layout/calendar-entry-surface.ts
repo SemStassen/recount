@@ -7,7 +7,7 @@ interface Point {
 
 const squareCorner: Point = { x: 0, y: 0 };
 
-/** Union the projected pieces, without filling skipped hours or collision gaps. */
+/** Joins the projected pieces. It does not fill skipped hours or collision gaps. */
 export function makeCalendarEntrySurface(
   layoutPieces: ReadonlyArray<CalendarRectangle>,
   rightInsetPercent = 0,

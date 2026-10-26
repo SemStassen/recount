@@ -20,25 +20,25 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
 
-**Workspace Invitation**: A Workspace Member's offer for the person owning an email address to join a Workspace as a Member. It grants no access until accepted by a User with that verified email address. An invitation may be accepted or revoked and expires after seven days; re-inviting replaces its link with a new invitation.
+**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires after seven days. A new invitation to the same email replaces its link.
 
 **Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
 **Project Assignment**: The relationship assigning a Time Entry to one Project in the same Workspace.
 
-**Activity**: A reusable classification of the kind of work performed, such as Design, Development, or Project Management, belonging to one Workspace and available across its Projects. A Time Entry may have one Activity; this classification is distinct from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task
+**Activity**: A reusable classification of the kind of work, such as Design, Development, or Project Management. It belongs to one Workspace and is available across its Projects. A Time Entry can have one Activity. This classification is different from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task
 
 **Integration Provider**: An external system that Recount can connect to, such as Linear. A Provider defines API behavior but is not Workspace data.
 
 **Connected Integration**: One Workspace's authenticated connection to an account in an Integration Provider. It owns the secret credentials needed to access that provider account.
 
-**Integration Project**: An external project identified by its Provider, source scope, and external project ID. Within a Workspace, it corresponds to at most one Project, and a Project has at most one Integration Project. This upstream relationship outlives a Connected Integration; it does not itself enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
+**Integration Project**: An external project identified by its Provider, source scope, and external project ID. Within a Workspace, it corresponds to a maximum of one Project, and a Project has a maximum of one Integration Project. This upstream relationship stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
 
 **Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
 
 **Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
 
-**Completed Time Entry**: A bounded Time Entry. It has both a start and a stop; its stop is not before its start, and it may have zero duration when both are the same instant. Stopping bounds the recorded interval but does not assert that the underlying work is complete. A Completed Time Entry may be created manually or by stopping a Timer, with no lasting distinction between those origins. Completed Time Entries may overlap each other or a Timer. Work on the same thing may be represented by multiple Time Entries. _Avoid_: Stopped Time Entry
+**Completed Time Entry**: A bounded Time Entry. It has a start and a stop. Its stop is not before its start. It can have zero duration when both are the same instant. A stop bounds the recorded interval, but it does not say that the work is complete. A user can create a Completed Time Entry manually or by stopping a Timer. The two origins have no lasting difference. Completed Time Entries can overlap each other or a Timer. Multiple Time Entries can represent work on the same thing. _Avoid_: Stopped Time Entry
 
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 

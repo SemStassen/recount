@@ -4,9 +4,9 @@ type OmittedBaseProps =
   // Components declare their own styling contracts.
   | "className"
   | "style"
-  // Use the Tooltip component rather than browser-native tooltips.
+  // Use the Tooltip component, not native browser tooltips.
   | "title"
-  // These need a dedicated component with explicit accessibility behavior.
+  // These need a separate component with explicit accessibility behavior.
   | "contentEditable"
   | "dangerouslySetInnerHTML"
   | "suppressContentEditableWarning"
@@ -57,12 +57,13 @@ type OmittedBaseProps =
   | "exportparts";
 
 /**
- * Shared native-prop restrictions. Preserve the wrapped component's children
- * contract; components override it only when their behavior differs.
+ * Removes the native props that UI components must not take. It keeps the
+ * wrapped component's `children` type. A component changes it only when its
+ * behavior is different.
  */
 export type BaseProps<Props extends object> = Omit<Props, OmittedBaseProps>;
 
-/** Optional root styling, merged after the component's local styles. */
+/** Optional root styles. They merge after the component's own styles. */
 export interface StyleXProps {
   xstyle?: StyleXStyles;
 }
