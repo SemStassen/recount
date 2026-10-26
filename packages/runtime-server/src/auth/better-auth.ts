@@ -47,7 +47,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           cookiePrefix: "recount",
         },
         emailAndPassword: {
-          enabled: true,
+          enabled: false,
         },
         user: {
           modelName: "users",
