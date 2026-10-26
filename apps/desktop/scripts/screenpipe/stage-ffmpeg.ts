@@ -1,19 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rename,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import path from "node:path";
 
-if (process.platform !== "darwin" || process.arch !== "arm64") {
-  throw new Error("FFmpeg staging currently targets Apple Silicon macOS.");
-}
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Effect, FileSystem, Path, Stream } from "effect";
+import { ChildProcess } from "effect/process";
 
 // Versioned static builds from the provider already used by the native engine.
 // Pin both archives and extracted bytes; never resolve a moving latest release.
@@ -45,119 +35,139 @@ const licenses = [
   },
 ];
 
-const resources = path.resolve(
-  import.meta.dirname,
-  "../../resources/screenpipe"
-);
-
-const binaries = path.join(resources, "darwin");
-
-const notices = path.join(resources, "licenses/ffmpeg");
-
 const hash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
-async function download(
+const download = Effect.fn("download")(function* (
   url: string,
   expectedHash: string
-): Promise<Uint8Array> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+) {
+  const bytes = yield* Effect.tryPromise(async (signal) => {
+    const response = await fetch(url, { signal });
 
-  if (!response.ok) {
-    throw new Error(`Download failed (${response.status}): ${url}`);
-  }
+    if (!response.ok) {
+      throw new Error(`Download failed (${response.status}): ${url}`);
+    }
 
-  const bytes = new Uint8Array(await response.arrayBuffer());
+    return new Uint8Array(await response.arrayBuffer());
+  }).pipe(Effect.timeout("2 minutes"), Effect.orDie);
 
   if (hash(bytes) !== expectedHash) {
-    throw new Error(`Checksum mismatch: ${url}`);
+    return yield* Effect.die(new Error(`Checksum mismatch: ${url}`));
   }
 
   return bytes;
-}
+});
 
-async function matches(
-  filename: string,
-  expectedHash: string
-): Promise<boolean> {
-  try {
-    return hash(await readFile(filename)) === expectedHash;
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+const run = Effect.fn("run")(function* (command: string, args: Array<string>) {
+  const child = yield* ChildProcess.make(command, args, {
+    stdout: "pipe",
+    stderr: "inherit",
+  });
+
+  const stdout = yield* child.stdout.pipe(Stream.decodeText(), Stream.mkString);
+
+  const exitCode = yield* child.exitCode;
+
+  if (exitCode !== 0) {
+    return yield* Effect.die(
+      new Error(`${command} exited with status ${exitCode}.`)
+    );
+  }
+
+  return stdout;
+}, Effect.scoped);
+
+const program = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  if (process.platform !== "darwin" || process.arch !== "arm64") {
+    return yield* Effect.die(
+      new Error("FFmpeg staging currently targets Apple Silicon macOS.")
+    );
+  }
+
+  const resources = path.resolve(
+    import.meta.dirname,
+    "../../resources/screenpipe"
+  );
+
+  const binaries = path.join(resources, "darwin");
+
+  const notices = path.join(resources, "licenses/ffmpeg");
+
+  const matches = Effect.fn("matches")(function* (
+    filename: string,
+    expectedHash: string
+  ) {
+    if (!(yield* fileSystem.exists(filename))) {
       return false;
     }
 
-    throw error;
-  }
-}
+    return hash(yield* fileSystem.readFile(filename)) === expectedHash;
+  });
 
-await mkdir(binaries, { recursive: true });
+  yield* fileSystem.makeDirectory(binaries, { recursive: true });
 
-await mkdir(notices, { recursive: true });
+  yield* fileSystem.makeDirectory(notices, { recursive: true });
 
-const staging = await mkdtemp(path.join(resources, ".ffmpeg-"));
+  const staging = yield* fileSystem.makeTempDirectoryScoped({
+    directory: resources,
+    prefix: ".ffmpeg-",
+  });
 
-try {
-  const provenance: Array<string> = [
-    "# FFmpeg and ffprobe 8.0 — Apple Silicon",
-    "",
-    "Static CLI tools from https://www.osxexperts.net/, used as separate recording engine subprocesses.",
-    "The engine discovers this pair beside its executable; no Homebrew dylibs or runtime download is required.",
-    "These GPL tools have separate licensing from the MIT Screenpipe fork. See LICENSE.md and COPYING.GPLv2.",
-    "FFmpeg source: https://github.com/FFmpeg/FFmpeg/tree/n8.0",
-    "Included library source projects and build information: https://www.osxexperts.net/",
-    "",
-  ];
-
-  const toolNotices = await Promise.all(
-    tools.map(async (tool) => {
+  const toolNotices = yield* Effect.forEach(
+    tools,
+    Effect.fn("stageTool")(function* (tool) {
       const executable = path.join(binaries, tool.name);
       const url = `https://www.osxexperts.net/${tool.name}80arm.zip`;
 
-      if (!(await matches(executable, tool.binaryHash))) {
+      if (!(yield* matches(executable, tool.binaryHash))) {
         const archive = path.join(staging, `${tool.name}.zip`);
-        await writeFile(archive, await download(url, tool.archiveHash));
-        execFileSync("/usr/bin/unzip", [
-          "-q",
+        yield* fileSystem.writeFile(
           archive,
-          tool.name,
-          "-d",
-          staging,
-        ]);
+          yield* download(url, tool.archiveHash)
+        );
+        yield* run("/usr/bin/unzip", ["-q", archive, tool.name, "-d", staging]);
         const extracted = path.join(staging, tool.name);
 
-        if (!(await matches(extracted, tool.binaryHash))) {
-          throw new Error(`Extracted ${tool.name} checksum mismatch.`);
+        if (!(yield* matches(extracted, tool.binaryHash))) {
+          return yield* Effect.die(
+            new Error(`Extracted ${tool.name} checksum mismatch.`)
+          );
         }
 
-        await chmod(extracted, 0o755);
-        await rename(extracted, executable);
+        yield* fileSystem.chmod(extracted, 0o755);
+        yield* fileSystem.rename(extracted, executable);
       }
 
-      const version = execFileSync(executable, ["-version"], {
-        encoding: "utf-8",
-        timeout: 15_000,
-      });
+      const version = yield* run(executable, ["-version"]).pipe(
+        Effect.timeout("15 seconds"),
+        Effect.orDie
+      );
 
       if (
         !version.startsWith(`${tool.name} version 8.0 `) ||
         version.includes("--enable-nonfree")
       ) {
-        throw new Error(
-          `Unexpected ${tool.name} version or nonredistributable configuration.`
+        return yield* Effect.die(
+          new Error(
+            `Unexpected ${tool.name} version or nonredistributable configuration.`
+          )
         );
       }
 
-      const linked = execFileSync("/usr/bin/otool", ["-L", executable], {
-        encoding: "utf-8",
-      });
+      const linked = yield* run("/usr/bin/otool", ["-L", executable]);
 
       for (const line of linked
         .split("\n")
         .slice(1)
         .filter((entry) => entry.trim() !== "")) {
         if (!/^\s+(?:\/System\/Library\/|\/usr\/lib\/)/u.test(line)) {
-          throw new Error(`${tool.name} has a non-system dependency: ${line}`);
+          return yield* Effect.die(
+            new Error(`${tool.name} has a non-system dependency: ${line}`)
+          );
         }
       }
 
@@ -172,35 +182,52 @@ try {
         "```",
         "",
       ].join("\n");
-    })
+    }),
+    { concurrency: "unbounded" }
   );
 
-  provenance.push(...toolNotices);
-
-  await Promise.all(
-    licenses.map(async (license) => {
+  yield* Effect.forEach(
+    licenses,
+    Effect.fn("stageLicense")(function* (license) {
       const destination = path.join(notices, license.name);
 
-      if (!(await matches(destination, license.hash))) {
-        await writeFile(
+      if (!(yield* matches(destination, license.hash))) {
+        yield* fileSystem.writeFile(
           destination,
-          await download(
+          yield* download(
             `https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.0/${license.name}`,
             license.hash
           )
         );
       }
-    })
+    }),
+    { concurrency: "unbounded", discard: true }
   );
 
-  await writeFile(
+  const provenance = [
+    "# FFmpeg and ffprobe 8.0 — Apple Silicon",
+    "",
+    "Static CLI tools from https://www.osxexperts.net/, used as separate recording engine subprocesses.",
+    "The engine discovers this pair beside its executable; no Homebrew dylibs or runtime download is required.",
+    "These GPL tools have separate licensing from the MIT Screenpipe fork. See LICENSE.md and COPYING.GPLv2.",
+    "FFmpeg source: https://github.com/FFmpeg/FFmpeg/tree/n8.0",
+    "Included library source projects and build information: https://www.osxexperts.net/",
+    "",
+    ...toolNotices,
+  ];
+
+  yield* fileSystem.writeFileString(
     path.join(notices, "PROVENANCE.md"),
     `${provenance.join("\n")}\n`
   );
-} finally {
-  await rm(staging, { recursive: true, force: true });
-}
 
-process.stdout.write(
-  "Staged checksum-verified static FFmpeg/ffprobe 8.0 and notices beside the recording engine.\n"
+  yield* Effect.log(
+    "Staged checksum-verified static FFmpeg/ffprobe 8.0 and notices beside the recording engine."
+  );
+
+  return yield* Effect.void;
+});
+
+NodeRuntime.runMain(
+  program.pipe(Effect.scoped, Effect.provide(NodeServices.layer))
 );

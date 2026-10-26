@@ -1,8 +1,6 @@
-import { access, readFile, readdir } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const root = fileURLToPath(new URL("../..", import.meta.url));
+import * as BunServices from "@effect/platform-bun/BunServices";
+import type { PlatformError } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 
 const skippedDirectories = new Set([
   ".git",
@@ -19,40 +17,6 @@ const skippedDirectories = new Set([
 ]);
 
 const entryFiles = new Set(["README.md", "AGENTS.md", "CONTEXT.md"]);
-
-async function collectMarkdown(
-  directory: string,
-  shouldIncludeAllMarkdown: boolean
-): Promise<Array<string>> {
-  const entries = await readdir(directory, { withFileTypes: true });
-
-  const groups = await Promise.all(
-    entries.map(async (entry) => {
-      const entryPath = path.join(directory, entry.name);
-
-      if (
-        entry.isDirectory() &&
-        !skippedDirectories.has(entry.name) &&
-        entryPath !== path.join(root, "apps", "desktop", "native", "screenpipe")
-      ) {
-        return await collectMarkdown(entryPath, shouldIncludeAllMarkdown);
-      }
-
-      if (
-        entry.isFile() &&
-        (shouldIncludeAllMarkdown
-          ? entry.name.endsWith(".md")
-          : entryFiles.has(entry.name))
-      ) {
-        return [entryPath];
-      }
-
-      return [];
-    })
-  );
-
-  return groups.flat();
-}
 
 /** Ignore fenced examples; they are not document navigation. */
 function withoutFencedCode(markdown: string) {
@@ -76,75 +40,129 @@ function withoutFencedCode(markdown: string) {
   return lines.join("\n");
 }
 
-async function checkLink(file: string, target: string | undefined) {
-  if (target === undefined || /^(?:[a-z][a-z\d+.-]*:|#|\/\/)/iu.test(target)) {
+const checkDocs = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const root = yield* path.fromFileUrl(new URL("../..", import.meta.url));
+
+  const collectMarkdown = Effect.fn("collectMarkdown")(function* (
+    directory: string,
+    shouldIncludeAllMarkdown: boolean
+  ): Effect.fn.Return<Array<string>, PlatformError.PlatformError> {
+    const names = yield* fileSystem.readDirectory(directory);
+
+    const groups = yield* Effect.forEach(
+      names,
+      Effect.fn("collectEntry")(function* (name) {
+        const entryPath = path.join(directory, name);
+        const { type } = yield* fileSystem.stat(entryPath);
+
+        if (
+          type === "Directory" &&
+          !skippedDirectories.has(name) &&
+          entryPath !==
+            path.join(root, "apps", "desktop", "native", "screenpipe")
+        ) {
+          return yield* collectMarkdown(entryPath, shouldIncludeAllMarkdown);
+        }
+
+        if (
+          type === "File" &&
+          (shouldIncludeAllMarkdown
+            ? name.endsWith(".md")
+            : entryFiles.has(name))
+        ) {
+          return [entryPath];
+        }
+
+        return [];
+      }),
+      { concurrency: "unbounded" }
+    );
+
+    return groups.flat();
+  });
+
+  const checkLink = Effect.fn("checkLink")(function* (
+    file: string,
+    target: string | undefined
+  ) {
+    if (
+      target === undefined ||
+      /^(?:[a-z][a-z\d+.-]*:|#|\/\/)/iu.test(target)
+    ) {
+      return null;
+    }
+
+    const destination = decodeURIComponent(target.split(/[?#]/u)[0] ?? "");
+
+    if (destination === "") {
+      return null;
+    }
+
+    if (path.isAbsolute(destination)) {
+      return `${path.relative(root, file)}: use a relative link: ${target}`;
+    }
+
+    if (
+      !(yield* fileSystem.exists(path.resolve(path.dirname(file), destination)))
+    ) {
+      return `${path.relative(root, file)}: missing local target: ${target}`;
+    }
+
     return null;
-  }
+  });
 
-  const destination = decodeURIComponent(target.split(/[?#]/u)[0] ?? "");
+  const checkDocument = Effect.fn("checkDocument")(function* (file: string) {
+    const markdown = withoutFencedCode(yield* fileSystem.readFileString(file));
 
-  if (destination === "") {
-    return null;
-  }
+    const links = [
+      ...markdown.matchAll(
+        /\[[^\]\n]*\]\((?:<(?<angle>[^>]+)>|(?<plain>[^\s)]+))(?:\s+"[^"]*")?\)/gu
+      ),
+      ...markdown.matchAll(
+        /^\s*\[[^\]\n]+\]:\s*(?:<(?<angle>[^>]+)>|(?<plain>[^\s]+))/gmu
+      ),
+    ];
 
-  if (path.isAbsolute(destination)) {
-    return `${path.relative(root, file)}: use a relative link: ${target}`;
-  }
+    const results = yield* Effect.forEach(
+      links,
+      (link) => checkLink(file, link.groups?.angle ?? link.groups?.plain),
+      { concurrency: "unbounded" }
+    );
 
-  try {
-    await access(path.resolve(path.dirname(file), destination));
-  } catch {
-    return `${path.relative(root, file)}: missing local target: ${target}`;
-  }
+    return results.filter((result) => result !== null);
+  });
 
-  return null;
-}
+  const rootNames = yield* fileSystem.readDirectory(root);
 
-async function checkDocument(file: string) {
-  const markdown = withoutFencedCode(await readFile(file, "utf-8"));
-
-  const links = [
-    ...markdown.matchAll(
-      /\[[^\]\n]*\]\((?:<(?<angle>[^>]+)>|(?<plain>[^\s)]+))(?:\s+"[^"]*")?\)/gu
-    ),
-    ...markdown.matchAll(
-      /^\s*\[[^\]\n]+\]:\s*(?:<(?<angle>[^>]+)>|(?<plain>[^\s]+))/gmu
-    ),
-  ];
-
-  const results = await Promise.all(
-    links.map(
-      async (link) =>
-        await checkLink(file, link.groups?.angle ?? link.groups?.plain)
-    )
+  const groups = yield* Effect.forEach(
+    ["docs", "apps", "packages", "tools"],
+    (directory) =>
+      collectMarkdown(path.join(root, directory), directory === "docs"),
+    { concurrency: "unbounded" }
   );
 
-  return results.filter((result) => result !== null);
-}
+  const files = [
+    ...rootNames
+      .filter((name) => entryFiles.has(name))
+      .map((name) => path.join(root, name)),
+    ...groups.flat(),
+  ];
 
-const rootEntries = await readdir(root);
+  const documentResults = yield* Effect.forEach(files, checkDocument, {
+    concurrency: "unbounded",
+  });
 
-const rootFiles = rootEntries.filter((file) => entryFiles.has(file));
+  const failures = documentResults.flat();
 
-const groups = await Promise.all([
-  collectMarkdown(path.join(root, "docs"), true),
-  collectMarkdown(path.join(root, "apps"), false),
-  collectMarkdown(path.join(root, "packages"), false),
-  collectMarkdown(path.join(root, "tools"), false),
-]);
+  if (failures.length > 0) {
+    console.error(failures.join("\n"));
+    process.exitCode = 1;
+  } else {
+    console.log(`Checked local Markdown links in ${files.length} documents.`);
+  }
+});
 
-const files = [
-  ...rootFiles.map((file) => path.join(root, file)),
-  ...groups.flat(),
-];
-
-const documentResults = await Promise.all(files.map(checkDocument));
-
-const failures = documentResults.flat();
-
-if (failures.length > 0) {
-  console.error(failures.join("\n"));
-  process.exitCode = 1;
-} else {
-  console.log(`Checked local Markdown links in ${files.length} documents.`);
-}
+await Effect.runPromise(checkDocs.pipe(Effect.provide(BunServices.layer)));
