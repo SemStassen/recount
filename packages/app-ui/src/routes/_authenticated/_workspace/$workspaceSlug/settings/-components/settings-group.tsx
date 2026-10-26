@@ -60,9 +60,9 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     flexWrap: "wrap",
-    borderBottomColor: $color.border,
-    borderBottomStyle: "solid",
-    borderBottomWidth: { default: 1, ":last-child": 0 },
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: { default: 1, ":first-child": 0 },
   },
   content: {
     gap: $spacing[1],

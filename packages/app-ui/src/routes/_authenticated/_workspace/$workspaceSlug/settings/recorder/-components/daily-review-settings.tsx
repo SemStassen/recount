@@ -129,6 +129,7 @@ export function DailyReviewSettings({
                         <SettingsGroupRow
                           label="Reminder time"
                           description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
+                          xstyle={styles.revealedRow}
                         >
                           <Input
                             type="time"
@@ -176,6 +177,11 @@ export function DailyReviewSettings({
 const styles = stylex.create({
   reveal: {
     overflow: "hidden",
+  },
+  // The divider belongs to the revealed row, so it is clipped with the row instead of
+  // disappearing at the end of the exit animation.
+  revealedRow: {
+    borderTopWidth: 1,
   },
   time: {
     width: "auto",
