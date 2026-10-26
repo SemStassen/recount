@@ -14,7 +14,7 @@ import {
 } from "./work-suggestion-preparation.ts";
 import type { Candidate } from "./work-suggestion-preparation.ts";
 
-/** Failures confined to one block; the rest of the day can still be classified. */
+/** Failures that affect only one block. The run can still classify the rest of the day. */
 const blockFailures: ReadonlySet<WorkSuggestionError["reason"]> = new Set([
   "limitExceeded",
   "invalidResult",
@@ -47,7 +47,7 @@ interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<RecordedActivityEvidence, WorkSuggestionError>;
-  /** Acquired only when there is recorded work to classify. */
+  /** The run acquires it only when there is recorded work to classify. */
   readonly acquireClassifier: Effect.Effect<
     {
       readonly classify: (
@@ -168,7 +168,7 @@ export const generateWorkSuggestions = Effect.fn(
       )
     );
 
-    // One block the model cannot handle leaves that block unclassified, not the whole day.
+    // If the model cannot handle one block, only that block stays unclassified, not the full day.
     if (Result.isFailure(classified)) {
       if (!blockFailures.has(classified.failure.reason)) {
         return yield* classified.failure;
@@ -204,8 +204,8 @@ export const generateWorkSuggestions = Effect.fn(
     }
   }
 
-  // A run that classified nothing fails, so nothing is stored and the next run tries again.
-  // Failing every block without a reason the interface can explain is a defect.
+  // If a run classifies nothing, it fails. Thus it stores nothing, and the next run tries again. If
+  // all blocks fail without a reason that the interface can explain, it is a defect.
   if (unclassifiedBlocks === candidates.length && lastBlockFailure !== null) {
     return yield* lastBlockFailure.reason === "failed"
       ? Effect.die(lastBlockFailure)

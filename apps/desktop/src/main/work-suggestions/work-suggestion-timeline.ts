@@ -12,7 +12,7 @@ import { Schema, Struct } from "effect";
 import type { WorkSuggestionResult } from "./ports.ts";
 import { preparationLimits } from "./work-suggestion-preparation.ts";
 
-/** Shorter suggestions are omitted; their time stays unassigned. */
+/** The timeline omits shorter suggestions. Their time stays unassigned. */
 const MINIMUM_SUGGESTION_DURATION = 10 * 60_000;
 
 const Interval = Schema.Struct({
@@ -27,7 +27,7 @@ const overlaps = (a: Interval, b: Interval) =>
 
 const byStart = (a: Interval, b: Interval) => a.start - b.start;
 
-/** The parts of `intervals` outside `removed`, then `added`, merged where they touch. */
+/** The parts of `intervals` outside `removed`, plus `added`. Parts that touch are merged. */
 function withCovered(
   intervals: ReadonlyArray<Interval>,
   removed: Interval,
@@ -59,7 +59,7 @@ function withCovered(
 }
 
 /** The parts of `suggestion` that no `settled` interval covers. */
-function outside<S extends Interval & { readonly id: string }>(
+function partsOutside<S extends Interval & { readonly id: string }>(
   suggestion: S,
   settled: ReadonlyArray<Interval>
 ): Array<S> {
@@ -78,8 +78,8 @@ function outside<S extends Interval & { readonly id: string }>(
 }
 
 /**
- * One Workspace's suggestions on this device, by instant and in no time zone, so any day the
- * calendar shows is a range over it. `covered` is the time runs have finished.
+ * The suggestions of one Workspace on this device, by instant and in no time zone. Thus each day
+ * that the calendar shows is a range over it. `covered` is the time that runs finished.
  */
 export const WorkSuggestionTimeline = Schema.Struct({
   covered: Schema.Array(Interval),
@@ -93,7 +93,7 @@ export const emptyWorkSuggestionTimeline: WorkSuggestionTimeline = {
   suggestions: [],
 };
 
-/** How far runs have finished within `range`; null when none covered any of it. */
+/** The point up to which runs finished in `range`. Null when no run covered a part of it. */
 function coveredThrough(timeline: WorkSuggestionTimeline, range: Interval) {
   const last = timeline.covered.findLast((interval) =>
     overlaps(interval, range)
@@ -102,7 +102,7 @@ function coveredThrough(timeline: WorkSuggestionTimeline, range: Interval) {
   return last === undefined ? null : Math.min(last.end, range.end);
 }
 
-/** The suggestions overlapping `dayRange`, and how far runs have finished within it. */
+/** The suggestions that overlap `dayRange`, and the point up to which runs finished in it. */
 export function dayView(
   timeline: WorkSuggestionTimeline,
   dayRange: WorkSuggestionDayRange
@@ -116,7 +116,7 @@ export function dayView(
   };
 }
 
-/** Where a run over `day` starts: the whole day, or after its final suggestions. */
+/** The start of a run over `day`: the start of the day, or after its final suggestions. */
 export function generationStart(
   timeline: WorkSuggestionTimeline,
   day: Interval,
@@ -128,11 +128,12 @@ export function generationStart(
 }
 
 /**
- * Adds a run over `range`, started at `range.start`, to the timeline. Only finished work becomes
- * final: before `range.end`, a suggestion still in progress at the run's end, and the last
- * minimum block length, wait for the next run. Decided time is settled: new suggestions keep only
- * the time no accepted or dismissed suggestion covers, so a decision survives regeneration. The run replaces the parts of pending
- * suggestions within `range`.
+ * Adds a run over `range` to the timeline. The run started at `range.start`. Only finished work
+ * becomes final. Before `range.end`, two things wait for the next run: the suggestion that is still
+ * in progress at the end of the run, and the last minimum block length. Decided time is settled.
+ * New suggestions keep only the time that no accepted or dismissed suggestion covers. Thus a
+ * decision stays when the user regenerates the day. The run replaces the parts of pending
+ * suggestions in `range`.
  */
 export function withGeneratedSuggestions(
   timeline: WorkSuggestionTimeline,
@@ -144,7 +145,7 @@ export function withGeneratedSuggestions(
   const last = finished.at(-1);
 
   if (generated.end < range.end) {
-    // Work shorter than a block is no candidate yet, so the next run reads its start again.
+    // Work shorter than a block is not a candidate yet. Thus the next run reads its start again.
     through = Math.max(range.start, generated.end - preparationLimits.minimum);
 
     if (
@@ -162,11 +163,11 @@ export function withGeneratedSuggestions(
 
   const kept = timeline.suggestions
     .filter((suggestion) => suggestion.status.kind === "pending")
-    .flatMap((suggestion) => outside(suggestion, [range]));
+    .flatMap((suggestion) => partsOutside(suggestion, [range]));
 
   const pending = finished
     .map((suggestion) => Struct.omit(suggestion, ["evidence"]))
-    .flatMap((suggestion) => outside(suggestion, decided))
+    .flatMap((suggestion) => partsOutside(suggestion, decided))
     .filter(({ start, end }) => end - start >= MINIMUM_SUGGESTION_DURATION)
     .map((suggestion): ReviewedWorkSuggestion => ({
       ...suggestion,
@@ -182,7 +183,10 @@ export function withGeneratedSuggestions(
   };
 }
 
-/** Decides a pending suggestion; a step naming one that is gone or already decided changes nothing. */
+/**
+ * Decides a pending suggestion. If the step names a suggestion that is gone or already decided,
+ * nothing changes.
+ */
 export function applyDecision(
   timeline: WorkSuggestionTimeline,
   { kind, suggestionId }: WorkSuggestionDecision

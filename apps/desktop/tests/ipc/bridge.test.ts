@@ -12,7 +12,9 @@ await import("../../src/preload/main.ts");
 
 const recount = fakeElectron.state.mainWorld.get("recount");
 
-/** Replies that break the contract or never arrive: bugs, so the dashboard sees a defect. */
+/**
+ * Replies that break the contract or never arrive. These are bugs, so the dashboard sees a defect.
+ */
 const brokenReplies = [
   ["a reply that is not JSON", () => 1n],
   [

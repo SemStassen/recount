@@ -15,7 +15,7 @@ import { useWorkSuggestionReview } from "./use-work-suggestion-review.ts";
 import { useWorkSuggestionDay } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
-/** Pending suggestions only: accepted ones are Time Entries now, dismissed ones are done. */
+/** Only pending suggestions. Accepted ones are Time Entries now. Dismissed ones are done. */
 export function WorkSuggestionsLane({
   editor,
 }: {
@@ -32,7 +32,7 @@ export function WorkSuggestionsLane({
   const pending =
     day?.suggestions.filter(({ status }) => status.kind === "pending") ?? [];
 
-  // Background runs store days on their own; the shown day re-reads after any of them.
+  // Background runs store days on their own. The shown day reads again after each of them.
   useEffect(
     () =>
       host.onDayChanged(() => {
@@ -94,7 +94,9 @@ export function WorkSuggestionsLane({
   );
 }
 
-/** Marks a suggestion whose Project was deleted after it was generated; accepting asks for another. */
+/**
+ * Marks a suggestion whose Project was deleted after generation. Accept asks for a different one.
+ */
 const deletedProject = {
   name: "Deleted project",
   color: HexColor.make("#ff0000"),

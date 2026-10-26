@@ -30,8 +30,8 @@ const fieldFailureMessages = {
 const notFoundMessage = "This time entry no longer exists.";
 
 /**
- * Time Entry writes for the editor and review. Each resolves to whether it succeeded and reports
- * failure with a toast, so callers decide only what success means for the draft.
+ * Time Entry writes for the editor and the review. Each write resolves to whether it succeeded. A
+ * toast reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
   // One write at a time keeps a draft's saves in the order they were made.

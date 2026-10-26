@@ -40,7 +40,7 @@ const bridge: DesktopBridge = {
   },
   signals: {
     subscribe: (signal, listener) => {
-      // Drop the event: renderers receive the nudge, never Electron objects.
+      // Drop the event. Renderers get the signal, never Electron objects.
       const handler = () => {
         listener();
       };

@@ -157,7 +157,7 @@ export class ScreenpipeClient extends Context.Service<
           getRecordedActivityEvidence: (query) =>
             readRecordedActivityEvidence(query, (offset) =>
               Effect.gen(function* () {
-                // Out-of-range instants fail as a ScreenpipeError rather than a defect.
+                // An instant out of range fails as a ScreenpipeError, not as a defect.
                 const [startTime, endTime] = yield* Effect.try(() => [
                   DateTime.formatIso(DateTime.makeUnsafe(query.start)),
                   DateTime.formatIso(DateTime.makeUnsafe(query.end)),
@@ -171,7 +171,7 @@ export class ScreenpipeClient extends Context.Service<
                       end_time: endTime,
                       include_cloud: false,
                       include_frames: false,
-                      // Read the database, not a response cached by an earlier run.
+                      // Read the database, not a response that an earlier run cached.
                       no_cache: true,
                       limit: evidenceLimits.pageSize,
                       offset,
@@ -181,7 +181,7 @@ export class ScreenpipeClient extends Context.Service<
 
                 return yield* response.json;
               }).pipe(
-                // Bound each page so a stuck request fails instead of hanging the run.
+                // Limit each page in time, so a stuck request fails and does not block the run.
                 Effect.timeout("60 seconds"),
                 Effect.mapError((cause) => new ScreenpipeError({ cause }))
               )

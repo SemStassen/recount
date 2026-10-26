@@ -12,8 +12,9 @@ import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
 import { catalogOf } from "./use-work-suggestions.ts";
 
 /**
- * Hands the open Workspace to the host, with what suggestions may name and the calendar's zone,
- * so background generation and the review reminder work on what the user sees.
+ * Sends the open Workspace to the host, with the Projects and Activities that suggestions can name
+ * and the calendar time zone. Thus background generation and the review reminder use what the user
+ * sees.
  */
 export function useActiveWorkspaceSync(workspace: Workspace) {
   const { workSuggestions } = useAppHost();

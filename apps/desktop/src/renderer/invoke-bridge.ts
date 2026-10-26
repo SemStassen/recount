@@ -13,8 +13,8 @@ const preloadBridge = () => {
 };
 
 /**
- * Calls the preload bridge and decodes the reply. A rejected call or a reply that breaks its
- * contract is a defect: expected failures arrive inside the reply.
+ * Calls the preload bridge and decodes the reply. A rejected call is a defect. A reply that breaks
+ * its contract is also a defect. Expected failures come inside the reply.
  */
 export const invokeBridge = <A, E>(
   call: (bridge: DesktopBridge) => Promise<Schema.Json>,
@@ -33,7 +33,7 @@ export const invokeBridge = <A, E>(
       .pipe(Effect.catchIf(Schema.isSchemaError, Effect.die));
   });
 
-/** Calls `listener` on each `signal` from the main process; returns an unsubscribe. */
+/** Calls `listener` on each `signal` from the main process. Returns an unsubscribe function. */
 export const subscribeToSignal = (
   signal: DesktopSignal,
   listener: () => void

@@ -2,10 +2,10 @@ import { generateUUID } from "@recount/kernel";
 import { Effect, FileSystem, Path, Schema, Semaphore } from "effect";
 
 /**
- * One owner-only JSON file read and replaced as a whole, holding `initial` until the first
- * write. Writes replace the file atomically and are serialized, so two writers never lose each
- * other's change. The file is the app's own state, so failing to read or write it is a defect,
- * not an error callers handle.
+ * One JSON file that only the owner can read. The app reads and replaces it as a whole. It holds
+ * `initial` until the first write. Writes are serialized and replace the file atomically, so no
+ * writer loses a change of a different writer. The file is the app's own state. Thus a failed read
+ * or write is a defect, not an error that callers handle.
  */
 export const makeJsonDocument = <A, I>(
   schema: Schema.Codec<A, I>,

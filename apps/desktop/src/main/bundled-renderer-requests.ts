@@ -5,8 +5,8 @@ import {
 
 export const bundledRendererOrigin = `https://${productionWebDomain}`;
 
-// Electron supplies this browser-owned field on protocol requests, but its
-// protocol.handle signature currently types only the standard Request fields.
+// Electron sets this browser field on protocol requests. The type of its protocol.handle includes
+// only the standard Request fields.
 type RendererRequest = Request &
   Pick<Electron.ProtocolRequest, "initiatorOrigin">;
 
@@ -29,7 +29,7 @@ export const bundledBackendHeaders = (request: RendererRequest): Headers => {
   return headers;
 };
 
-/** Resolve only generated assets; all application routes use the bundled SPA. */
+/** Resolve only generated assets. All application routes use the bundled SPA. */
 export const bundledRendererFile = (pathname: string): string | undefined => {
   if (pathname.startsWith("/assets/")) {
     return /^\/assets\/[\w.-]+$/u.test(pathname)

@@ -47,7 +47,7 @@ export const serviceLayerOfRule = defineRule({
           return;
         }
 
-        // The service is the generator's final return, written at its top level.
+        // The service is the final return of the generator, at its top level.
         for (const statement of generator.body.body) {
           if (statement.type !== "ReturnStatement") {
             continue;

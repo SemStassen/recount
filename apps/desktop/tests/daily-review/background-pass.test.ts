@@ -22,8 +22,8 @@ const recording: RecordedActivityStatus = {
 };
 
 /**
- * Runs a background pass at each of `passes` for an Auckland calendar; returns the requested
- * ranges. Generation reaches the pass's time, as recorded work ends there.
+ * Runs a background pass at each time in `passes`, for an Auckland calendar. Returns the requested
+ * ranges. Generation ends at the time of the pass, because recorded work ends there.
  */
 const backgroundPasses = (
   passes: ReadonlyArray<string>,

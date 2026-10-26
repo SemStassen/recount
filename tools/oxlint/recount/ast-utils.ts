@@ -14,7 +14,10 @@ export function memberPropertyName(
     : null;
 }
 
-/** Matches `Effect.<name>(...)` through the repository's conventional `Effect` namespace import. */
+/**
+ * Matches `Effect.<name>(...)` through the conventional `Effect` namespace import of the
+ * repository.
+ */
 export function isEffectCall(
   node: ESTree.CallExpression,
   name: string
@@ -22,7 +25,7 @@ export function isEffectCall(
   return memberPropertyName(node.callee, "Effect") === name;
 }
 
-/** The call a trailing `.pipe(...)` is applied to, or the node itself without one. */
+/** The call that a trailing `.pipe(...)` applies to, or the node itself if there is no pipe. */
 export function withoutPipe(node: ESTree.Node | null | undefined) {
   return node?.type === "CallExpression" &&
     node.callee.type === "MemberExpression" &&
