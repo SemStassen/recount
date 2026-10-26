@@ -8,7 +8,7 @@ import { DateTime, Duration, Option } from "effect";
  *
  * @example "5" and "50" → 5:00 and 17:00, "53" → 5:30 and 17:30, "5p" and "17" → 17:00
  */
-export function suggestClockTimes(
+export function clockTimesFromText(
   text: string,
   from: DateTime.Zoned
 ): Array<DateTime.Zoned> {
@@ -34,7 +34,7 @@ export function suggestClockTimes(
  *
  * @example "1h", "1 hour", "1h30", "1.5h", "90m", "90 min"
  */
-export function suggestDurations(
+export function durationEndsFromText(
   text: string,
   start: DateTime.Zoned
 ): Array<DateTime.Zoned> {
