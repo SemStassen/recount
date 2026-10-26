@@ -4,8 +4,8 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export class ContactRpcs extends RpcGroup.make(
-  Rpc.make("v1/contact/send", {
+export class SupportRpcs extends RpcGroup.make(
+  Rpc.make("v1/support/send-message", {
     payload: Schema.Struct({ message: Schema.NonEmptyString }),
     success: Schema.Void,
     error: Schema.Union([

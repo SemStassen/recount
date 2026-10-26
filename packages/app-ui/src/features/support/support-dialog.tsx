@@ -15,37 +15,37 @@ import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { sendContactMessageMutation } from "#atoms/contact.ts";
+import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-const contactSchema = Schema.Struct({ message: Schema.NonEmptyString });
+const supportMessageSchema = Schema.Struct({ message: Schema.NonEmptyString });
 
-export const contactDialogHandle = DialogCreateHandle();
+export const supportDialogHandle = DialogCreateHandle();
 
-export function ContactDialog() {
+export function SupportDialog() {
   const toastManager = useToastManager();
 
-  const sendContactMessage = useWorkspaceAtomSet(sendContactMessageMutation, {
+  const sendSupportMessage = useWorkspaceAtomSet(sendSupportMessageMutation, {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof contactSchema.Encoded = { message: "" };
+  const defaultValues: typeof supportMessageSchema.Encoded = { message: "" };
 
   const form = useAppForm({
-    formId: "contact",
+    formId: "support-message",
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(contactSchema),
+      onDynamic: Schema.toStandardSchemaV1(supportMessageSchema),
     },
     onSubmit: async ({ value }) => {
-      const exit = await sendContactMessage(value);
+      const exit = await sendSupportMessage(value);
 
       Exit.match(exit, {
         onSuccess: () => {
-          contactDialogHandle.close();
+          supportDialogHandle.close();
           form.reset();
           toastManager.add({ type: "success", title: "Message sent" });
         },
@@ -61,7 +61,7 @@ export function ContactDialog() {
   });
 
   return (
-    <Dialog handle={contactDialogHandle}>
+    <Dialog handle={supportDialogHandle}>
       <DialogContent>
         <Form
           onSubmit={(event) => {

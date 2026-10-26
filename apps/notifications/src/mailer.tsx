@@ -6,14 +6,14 @@ import { render, toPlainText } from "react-email";
 
 import { EmailDelivery } from "./email-delivery.ts";
 import type { EmailMessage } from "./email-delivery.ts";
-import { ContactMessageEmail } from "./emails/contact-message-email.tsx";
 import { OtpEmail } from "./emails/otp-email.tsx";
+import { SupportMessageEmail } from "./emails/support-message-email.tsx";
 import { WorkspaceInvitationEmail } from "./emails/workspace-invitation-email.tsx";
 
 const MailerOptions = Schema.Struct({ webAppOrigin: HttpUrlString });
 
-// Contact messages go to the maintainer's own inbox until Recount has a support address.
-const contactRecipient = EmailAddress.make("semstassen@gmail.com");
+// Support messages go to the maintainer's own inbox until Recount has a support address.
+const supportRecipient = EmailAddress.make("semstassen@gmail.com");
 
 export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
   Layer.effect(
@@ -87,15 +87,15 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
             />
           ).pipe(Effect.annotateLogs({ invitationId: params.invitationId })),
 
-        sendContactMessage: (params) =>
+        sendSupportMessage: (params) =>
           sendEmail(
-            "contact-message",
+            "support-message",
             {
-              to: contactRecipient,
+              to: supportRecipient,
               replyTo: params.sender.email,
-              subject: `Contact message from ${params.sender.fullName}`,
+              subject: `Support message from ${params.sender.fullName}`,
             },
-            <ContactMessageEmail
+            <SupportMessageEmail
               message={params.message}
               sender={params.sender}
               workspace={params.workspace}
