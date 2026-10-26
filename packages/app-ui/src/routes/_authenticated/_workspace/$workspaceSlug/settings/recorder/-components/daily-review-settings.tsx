@@ -15,7 +15,7 @@ import type {
 } from "#host/work-suggestions.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { clockTimesFromText } from "#lib/time-text.ts";
-import { instantsEvery, zonedDayBounds } from "#lib/utils/date-time.ts";
+import { instantsEvery } from "#lib/utils/date-time.ts";
 
 import {
   SettingsGroup,
@@ -154,7 +154,7 @@ export function DailyReviewSettings({
                         }}
                         items={instantsEvery(
                           CLOCK_DAY,
-                          zonedDayBounds(CLOCK_DAY).end,
+                          DateTime.endOf(CLOCK_DAY, "day"),
                           REMINDER_TIME_STEP
                         )}
                         itemsForQuery={(text) =>
