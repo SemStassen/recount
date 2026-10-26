@@ -100,10 +100,10 @@ export const TimeEntryFormFields = withForm({
                 zone={zone}
                 timeCombobox={{
                   items: instantsEvery(
-                    DateTime.addDuration(start, TIME_STEP),
+                    DateTime.startOf(start, "day"),
                     DateTime.addDuration(start, STOP_CHOICES_WINDOW),
                     TIME_STEP
-                  ),
+                  ).filter((time) => DateTime.isGreaterThan(time, start)),
                   itemsForQuery: (text) => [
                     ...durationEndsFromText(text, start),
                     ...clockTimesFromText(text, start).filter((time) =>
