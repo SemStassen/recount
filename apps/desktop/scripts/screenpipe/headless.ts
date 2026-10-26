@@ -8,9 +8,9 @@ import {
 import { buildStamp, screenpipePaths } from "./config.ts";
 
 /**
- * Scoped real recording engine for contract checks, launched exactly as the
- * recorder does; capture is never enabled. Returns the engine and the context
- * holding its client.
+ * A scoped real recording engine for contract checks. It launches exactly as
+ * the recorder does, and capture is never enabled. Returns the engine and the
+ * context that holds its client.
  */
 export const acquireHeadlessScreenpipe = (options: {
   readonly disableVision: boolean;

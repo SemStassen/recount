@@ -17,7 +17,6 @@ declare module "@effect/vitest" {
   }
 }
 
-/** Migrates a fresh PGlite and writes its data files into `directory`. */
 const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -70,9 +69,9 @@ const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
 }, Effect.scoped);
 
 /**
- * Vitest global setup: migrates PGlite once per run, before any test starts,
- * and hands every worker a directory holding the migrated data files. The
- * directory lives until the run's teardown.
+ * Vitest global setup. It migrates PGlite once for each run, before tests
+ * start. It gives each worker a directory with the migrated data files. The
+ * directory stays until the run's teardown.
  */
 export default async function setup(project: TestProject) {
   const scope = Scope.makeUnsafe();

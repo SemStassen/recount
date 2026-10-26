@@ -15,8 +15,8 @@ if (process.platform !== "darwin" || process.arch !== "arm64") {
   throw new Error("FFmpeg staging currently targets Apple Silicon macOS.");
 }
 
-// Versioned static builds from the provider already used by the native engine.
-// Pin both archives and extracted bytes; never resolve a moving latest release.
+// Versioned static builds from the provider that the native engine already uses.
+// Pin the archives and the extracted bytes. Do not resolve a moving latest release.
 const tools = [
   {
     name: "ffmpeg",

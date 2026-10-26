@@ -1,11 +1,5 @@
 import { Equal } from "effect";
 
-/**
- * Returns changed own fields using Effect equality.
- *
- * `values` may contain only the fields being edited, so a full entity can be
- * passed as `baseline`. Fields omitted from `values` are ignored, not deleted.
- */
 function hasOwnKey<T extends object>(
   object: T,
   key: PropertyKey
@@ -13,6 +7,12 @@ function hasOwnKey<T extends object>(
   return Object.hasOwn(object, key);
 }
 
+/**
+ * Returns the own fields that changed, by Effect equality.
+ *
+ * `values` can hold only the edited fields, so a full entity can be the
+ * `baseline`. Fields that are not in `values` are ignored, not deleted.
+ */
 export function changedValues<T extends object, U extends Partial<T>>(
   baseline: T,
   values: U

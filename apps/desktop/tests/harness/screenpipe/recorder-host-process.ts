@@ -1,6 +1,6 @@
-// Runs the production Recorder over the fake Screenpipe in a process of its own,
-// so a test can kill it without finalizers, as a crash would. It prints "ready"
-// once capture runs. Electron's singleton and OS integration are not involved.
+// Runs the production Recorder over the fake Screenpipe in its own process, so a
+// test can kill it without finalizers, as a crash does. It prints "ready" when
+// capture runs. The Electron singleton and OS integration are not used.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Deferred, Effect, Layer, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";

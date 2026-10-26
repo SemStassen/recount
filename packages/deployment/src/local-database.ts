@@ -26,7 +26,7 @@ export const LocalDatabase = Effect.gen(function* () {
         internal: 5432,
       },
     ],
-    // Docker creates this named volume if absent and preserves it across container removal.
+    // Docker creates this named volume if it does not exist. The volume stays when the container is removed.
     volumes: [
       {
         hostPath: "recount_postgres-data",
@@ -52,7 +52,7 @@ export const LocalDatabase = Effect.gen(function* () {
   }).pipe(Alchemy.AdoptPolicy.adopt(true));
 
   // The pinned container provider does not reconcile a manually stopped container
-  // when its props are unchanged. Docker start is idempotent and runs each dev apply.
+  // when its props do not change. Docker start is idempotent, so it runs on each dev apply.
   const startPostgres = yield* Command.Exec("postgres-start", {
     command: Output.interpolate`docker start ${postgresContainer.id}`,
     memo: false,

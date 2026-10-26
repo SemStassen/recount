@@ -23,8 +23,8 @@ export function AnimationSpeedMenu() {
     const slowedFrom = realNow();
     performance.now = () => slowedFrom + (realNow() - slowedFrom) * speed;
 
-    // CSS transitions and animations, and the ones `motion` hands to the
-    // browser, are Web Animations. Each frame catches the ones that just started.
+    // CSS transitions and animations are Web Animations, and so are the ones
+    // that `motion` gives to the browser. Each frame finds the ones that just started.
     let frame = requestAnimationFrame(function applySpeed() {
       for (const animation of document.getAnimations()) {
         animation.playbackRate = speed;

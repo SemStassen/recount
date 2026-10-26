@@ -12,10 +12,12 @@ interface OtpParams {
 }
 
 /**
- * Await provider acceptance, not inbox delivery; local development only logs.
- * No automatic retries. Infrastructure failures are defects, and failure or
- * interruption can leave acceptance unknown. Retrying may duplicate a message.
- * Callers own whether submission failure fails their workflow.
+ * Waits until the provider accepts the message, not until inbox delivery.
+ * Local development only logs the message.
+ *
+ * There are no automatic retries. Infrastructure failures are defects. After a
+ * failure or an interruption, acceptance can be unknown, so a retry can send
+ * the message twice. Each caller decides if a failed send fails its workflow.
  */
 export interface MailerShape {
   readonly sendSignInOtp: (params: OtpParams) => Effect.Effect<void>;

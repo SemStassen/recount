@@ -53,7 +53,6 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     );
 };
 
-/** What one `AppRpcClient.mutation` call takes. */
 interface MutationInput<Payload> {
   readonly payload: Payload;
   readonly reactivityKeys?: ReadonlyArray<string> | undefined;
@@ -61,7 +60,7 @@ interface MutationInput<Payload> {
 }
 
 /**
- * Decodes a mutation's wire response into a domain value and binds its invalidation keys and
+ * Decodes a mutation's wire response into a domain value. Binds its invalidation keys and
  * headers, so callers pass only the payload.
  */
 export const rpcMutation = <Payload, Success, Failure, Decoded>(

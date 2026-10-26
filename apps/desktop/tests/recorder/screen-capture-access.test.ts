@@ -8,7 +8,7 @@ import {
 import { fakeElectron } from "../harness/electron.ts";
 
 describe("macOS screen capture consent", () => {
-  // Consent exists only on macOS; the checks are no-ops elsewhere.
+  // Consent exists only on macOS. On other platforms, the checks do nothing.
   const onMacOS = Effect.acquireRelease(
     Effect.sync(() => {
       const { platform } = process;

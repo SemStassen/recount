@@ -83,7 +83,7 @@ const integrationOperationsLayer = IntegrationOperations.layer.pipe(
 
 /**
  * Request-scoped capability graph. Repositories capture the trusted
- * WorkspaceActor from the environment; global infrastructure stays outside it.
+ * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const WorkspaceExecutionLayer = Layer.mergeAll(
   integrationOperationsLayer,

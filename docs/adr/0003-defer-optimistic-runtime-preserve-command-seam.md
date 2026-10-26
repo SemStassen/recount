@@ -4,15 +4,23 @@ status: accepted
 
 # Defer the optimistic runtime; preserve the command seam
 
-Recount has no client-side optimistic runtime, queue, delivery retry or reconciliation; the server is authoritative. Capability modules still keep Command schemas, public operations and narrow repository ports free of database, HTTP, Electron, provider SDKs and browser state, so the same load-decide-write workflow can later run with client adapters. The intended future executor is reason enough to keep the seam; a second shipping runtime is not required.
+Recount has no client-side optimistic runtime, queue, delivery retry or reconciliation. The server is authoritative.
 
-The seam does not promise that any adapter can replace SQL: a client adapter must meet the workflow's lookup, ownership, atomicity and rollback semantics, and server authorization stays authoritative.
+Capability modules still keep these parts free of the database, HTTP, Electron, provider SDKs and browser state:
 
-Before adding a client runtime, decide:
+- Command schemas
+- public operations
+- narrow repository ports
 
-1. the authoritative read and synchronization source;
-2. ordered delivery and retries after ambiguous failures;
-3. reconciliation of accepted, rejected and stale Commands;
-4. whether there is a queue, and if so its persistence and recovery.
+Thus the same load-decide-write workflow can run with client adapters later. The planned future executor is sufficient reason to keep the seam. A second runtime in production is not necessary.
 
-These also settle stable command IDs and defaults, and how server outcomes affect predictions. Until then, use server-backed queries and mutations. A browser query cache or a host capability is not a client command runtime.
+The seam does not promise that any adapter can replace SQL. A client adapter must give the same lookup, ownership, atomicity and rollback semantics as the workflow expects. Server authorization stays authoritative.
+
+Before you add a client runtime, decide these items:
+
+1. The authoritative source for reads and synchronization.
+2. Ordered delivery, and retries after ambiguous failures.
+3. Reconciliation of accepted, rejected and stale Commands.
+4. If there is a queue, its persistence and recovery.
+
+These decisions also set stable command IDs and defaults, and how server outcomes change predictions. Until then, use server-backed queries and mutations. A browser query cache or a host capability is not a client command runtime.

@@ -1,8 +1,12 @@
 # Recount
 
-Recount records work performed by people in shared workspaces. It is pre-release.
+Recount records the work that people do in shared workspaces. It is not released yet.
 
-Install Bun, Vite+ (`vp`) and Docker, and start Docker. Local development needs no cloud accounts.
+Local development needs no cloud accounts. To start:
+
+1. Install Bun, Vite+ (`vp`) and Docker.
+2. Start Docker.
+3. Run these commands:
 
 ```sh
 bun install --frozen-lockfile
@@ -12,7 +16,7 @@ vp check      # formatting, lint, TypeScript, Effect diagnostics
 vp run ready  # docs links, checks, tests, builds
 ```
 
-`vp run deploy:prod` deploys production; see [deployment](docs/guides/deployment.md).
+`vp run deploy:prod` deploys production. Refer to [deployment](docs/guides/deployment.md).
 
 - [Agent instructions](AGENTS.md): repository rules.
 - [Task map](docs/README.md): where each kind of change lives.

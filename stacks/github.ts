@@ -5,10 +5,11 @@ import * as GitHub from "alchemy/GitHub";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer, Redacted } from "effect";
 
-// Mints the Cloudflare credentials the preview workflow uses and stores them,
-// with the PlanetScale service token from `.env.production`, as GitHub Actions
-// secrets. Deploy it from a profile that may create Cloudflare API tokens;
-// redeploy to rotate, destroy to revoke the Cloudflare token.
+// Creates the Cloudflare credentials for the preview workflow. Stores them as
+// GitHub Actions secrets, with the PlanetScale service token from
+// `.env.production`. Deploy this stack from a profile that can create
+// Cloudflare API tokens. Deploy again to rotate the Cloudflare token. Destroy
+// the stack to revoke it.
 
 const repository = { owner: "SemStassen", repository: "recount" };
 
@@ -32,7 +33,7 @@ export default Alchemy.Stack(
       hostname: productionWebDomain,
     });
 
-    // Zero Trust is account-wide; previews add Access applications to it.
+    // Zero Trust applies to the whole account. Previews add Access applications to it.
     yield* Cloudflare.Access.Organization("access-organization", {
       authDomain: "recount.cloudflareaccess.com",
       name: "Recount",
@@ -73,8 +74,8 @@ export default Alchemy.Stack(
       }
     );
 
-    // The PlanetScale token is created by hand in its dashboard, with access
-    // to the `recount` database.
+    // Create the PlanetScale token by hand in its dashboard. Give it access to
+    // the `recount` database.
     const planetscale = yield* Config.all({
       organization: Config.String("CI_PLANETSCALE_ORGANIZATION"),
       tokenId: Config.String("CI_PLANETSCALE_API_TOKEN_ID"),

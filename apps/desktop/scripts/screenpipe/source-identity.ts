@@ -11,7 +11,7 @@ const generatedDirectories = new Set([
   "coverage",
 ]);
 
-/** Hash source bytes, including dirty/new files, independently of Git history. */
+/** Hashes source bytes, also of changed and new files, independently of Git history. */
 export async function sourceIdentity(directory: string): Promise<string> {
   const hash = createHash("sha256");
 

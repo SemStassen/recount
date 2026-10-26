@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prepares Claude Code cloud sessions so `vp check` and `vp run ready` work.
-# Cloud containers start without node_modules or a global `vp`; local machines
-# already have both, so this only runs remotely.
+# Cloud containers start without node_modules or a global `vp`. Local machines
+# already have both, so this script runs only remotely.
 set -euo pipefail
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then

@@ -31,8 +31,8 @@ import { appRuntime } from "#runtime/runtime.ts";
 const authRoute = getRouteApi("/_auth");
 
 /**
- * Logging in and signing up are one flow: Better Auth's email code sign-in creates the
- * account when none exists. The intent only changes the copy and the link to the other.
+ * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
+ * if it does not exist. The intent changes only the text and the link to the other flow.
  */
 type EmailCodeIntent = "login" | "signup";
 
