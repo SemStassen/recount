@@ -19,7 +19,7 @@ import { instantsEvery } from "#lib/utils/date-time.ts";
 
 import {
   SettingsGroup,
-  SettingsGroupReveal,
+  SettingsGroupCollapsible,
   SettingsGroupRow,
 } from "../../-components/settings-group.tsx";
 import {
@@ -134,7 +134,7 @@ export function DailyReviewSettings({
                       }}
                     />
                   </SettingsGroupRow>
-                  <SettingsGroupReveal open={reminder.enabled}>
+                  <SettingsGroupCollapsible open={reminder.enabled}>
                     <SettingsGroupRow label="Reminder time">
                       <TimeCombobox
                         value={DateTime.setParts(CLOCK_DAY, {
@@ -172,7 +172,7 @@ export function DailyReviewSettings({
                         }}
                       />
                     </SettingsGroupRow>
-                  </SettingsGroupReveal>
+                  </SettingsGroupCollapsible>
                 </SettingsGroup>
               </SettingsSubsection>
             </>
