@@ -100,6 +100,10 @@ export const $spacing = stylex.defineConsts({
   "16": "64px",
 } as const);
 
+export const $breakpoint = stylex.defineConsts({
+  mobile: "@media (width < 768px)",
+} as const);
+
 export const $zIndex = stylex.defineConsts({
   base: 0,
   overlay: 30,

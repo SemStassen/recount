@@ -12,6 +12,7 @@ export function CalendarHeaderCell({ children }: CalendarHeaderCellProps) {
 
 const styles = stylex.create({
   root: {
+    overflow: "hidden",
     alignItems: "center",
     backgroundColor: $color.background,
     display: "flex",
