@@ -123,7 +123,7 @@ const interruptAndJoinWorker = <A, E>(worker: Fiber.Fiber<A, E>) =>
     yield* Fiber.interrupt(worker);
     const exit = yield* Fiber.await(worker);
 
-    if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {
+    if (Exit.hasDies(exit)) {
       return yield* failWithFatalCause(exit.cause);
     }
 

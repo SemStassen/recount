@@ -1,16 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
-import type { WorkSuggestionDecision } from "@recount/app-ui/host";
 import { ProjectId, WorkspaceId } from "@recount/kernel";
 
-import type { GeneratedSuggestion } from "../../src/main/work-suggestions/ports.ts";
+import type { GeneratedSuggestion } from "./ports.ts";
 import {
   applyDecision,
   dayView,
   emptyWorkSuggestionTimeline,
   generationStart,
   withGeneratedSuggestions,
-} from "../../src/main/work-suggestions/work-suggestion-timeline.ts";
-import type { WorkSuggestionTimeline } from "../../src/main/work-suggestions/work-suggestion-timeline.ts";
+} from "./work-suggestion-timeline.ts";
+import type { WorkSuggestionTimeline } from "./work-suggestion-timeline.ts";
 
 const minute = 60_000;
 
@@ -73,11 +72,6 @@ const regenerate = (
     day
   );
 
-const review = (
-  timeline: WorkSuggestionTimeline,
-  step: WorkSuggestionDecision
-) => applyDecision(timeline, step);
-
 const through = (timeline: WorkSuggestionTimeline) =>
   dayView(timeline, day).through;
 
@@ -122,7 +116,7 @@ describe("generating a day in steps", () => {
 
 describe("viewing the timeline by day", () => {
   it("keeps decisions and progress when the calendar's zone changes", () => {
-    const reviewed = review(
+    const reviewed = applyDecision(
       run(empty, hour(13), suggestion("a", hour(9), hour(10))),
       { kind: "accepted", suggestionId: "a" }
     );
@@ -151,7 +145,7 @@ describe("viewing the timeline by day", () => {
 
 describe("reviewing suggestions", () => {
   it("keeps a decision when the day is generated again", () => {
-    const reviewed = review(
+    const reviewed = applyDecision(
       regenerate(empty, suggestion("a", hour(9), hour(10))),
       { kind: "accepted", suggestionId: "a" }
     );
@@ -197,7 +191,7 @@ describe("reviewing suggestions", () => {
   });
 
   it("drops pieces of new suggestions too short to review", () => {
-    const reviewed = review(
+    const reviewed = applyDecision(
       regenerate(empty, suggestion("a", hour(9), hour(10))),
       { kind: "dismissed", suggestionId: "a" }
     );
@@ -211,11 +205,16 @@ describe("reviewing suggestions", () => {
   });
 
   it("leaves the day unchanged on a repeated step", () => {
-    const once = review(regenerate(empty, suggestion("a", hour(9), hour(10))), {
-      kind: "dismissed",
-      suggestionId: "a",
-    });
+    const once = applyDecision(
+      regenerate(empty, suggestion("a", hour(9), hour(10))),
+      {
+        kind: "dismissed",
+        suggestionId: "a",
+      }
+    );
 
-    expect(review(once, { kind: "dismissed", suggestionId: "a" })).toBe(once);
+    expect(applyDecision(once, { kind: "dismissed", suggestionId: "a" })).toBe(
+      once
+    );
   });
 });
