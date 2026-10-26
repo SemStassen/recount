@@ -145,7 +145,6 @@ const styles = stylex.create({
     fontWeight: $fontWeight.semibold,
     letterSpacing: "-0.035em",
     lineHeight: 1.05,
-    textWrap: "balance",
     maxWidth: "14ch",
   },
   lead: {
@@ -155,7 +154,6 @@ const styles = stylex.create({
   },
   leadSentence: {
     display: "block",
-    textWrap: "balance",
   },
   actions: {
     gap: $spacing[3],
