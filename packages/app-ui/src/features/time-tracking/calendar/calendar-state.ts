@@ -11,7 +11,7 @@ interface CalendarSelection {
   readonly view: CalendarView;
 }
 
-/** The focused date and its presentation; visible days are derived from both. */
+/** The focused date and its presentation. The visible days come from both. */
 export const calendarSelectionAtom = Atom.make<CalendarSelection>({
   focusedDay: startOfDayInZone(DateTime.nowUnsafe(), DateTime.zoneMakeLocal()),
   view: "day",

@@ -226,7 +226,7 @@ const toastIcons = {
   loading: <Spinner size="sm" />,
 };
 
-/** Mount inside ToastProvider; use the individual parts for custom rendering. */
+/** Mount inside ToastProvider. For custom rendering, use the separate parts. */
 export function Toaster({ portalProps, ...props }: ToasterProps) {
   const { toasts } = useToastManager();
 

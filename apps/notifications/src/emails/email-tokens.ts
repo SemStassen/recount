@@ -1,5 +1,5 @@
-// Intentionally duplicate the UI's light-theme values in email-safe form,
-// keeping notification rendering independent of StyleX and the web build.
+// A copy of the UI's light-theme values, in a form that email supports. It
+// keeps email rendering independent of StyleX and the web build.
 export const emailTokens = {
   color: {
     background: "#ffffff",

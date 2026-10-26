@@ -21,11 +21,11 @@ export function DeveloperTools() {
     scan({
       enabled: isScanEnabled,
       showToolbar: isScanEnabled,
-      // Desktop's CSP disallows blob workers; draw on the main thread instead.
+      // Desktop's CSP blocks blob workers, so draw on the main thread.
       useOffscreenCanvasWorker: false,
     });
 
-    // Startup restores saved options; apply the requested pause state afterwards.
+    // Startup restores saved options. Apply the requested pause state after that.
     setOptions({ enabled: isScanEnabled });
     setScanEnabled(isScanEnabled);
   };

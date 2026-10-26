@@ -2,9 +2,9 @@ import { RecordedActivitySummary } from "@recount/app-ui/host";
 import { Schema } from "effect";
 
 /**
- * The fields Recount reads from `/activity-summary`; stays native-only.
- * Undeclared fields (audio, captured text, memories, guidance) are dropped
- * while decoding, so they never enter the recorder and cannot break it.
+ * The fields that Recount reads from `/activity-summary`. It stays native-only.
+ * Decoding drops undeclared fields (audio, captured text, memories, guidance),
+ * so they never enter the recorder and cannot break it.
  */
 export const ScreenpipeActivitySummary = Schema.Struct({
   apps: Schema.Array(

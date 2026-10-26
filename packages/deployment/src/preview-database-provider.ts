@@ -77,8 +77,8 @@ export const PreviewDatabaseProvider = Provider.effect(
       diff: () => Effect.succeed({ action: "update" as const }),
       reconcile: ({ news }) =>
         Effect.gen(function* () {
-          // The admin role can reach production data, so only ever create,
-          // migrate and seed a preview's own database.
+          // The admin role can access production data. Create, migrate and
+          // seed only the preview's own database.
           if (!isPreviewDatabaseName(news.name)) {
             return yield* Effect.die(
               new Error(`Refusing non-preview database "${news.name}"`)
@@ -132,9 +132,9 @@ export const PreviewDatabaseProvider = Provider.effect(
             }
           });
 
-          // Only the deploy that creates the database seeds it, so a new
-          // database that fails to migrate or seed is dropped for the next
-          // deploy to create again.
+          // Only the deploy that creates the database seeds it. If a new
+          // database fails to migrate or seed, drop it. The next deploy then
+          // creates it again.
           yield* isNew
             ? migrateAndSeed.pipe(
                 Effect.onError(() =>
