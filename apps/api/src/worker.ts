@@ -3,9 +3,10 @@ import { apiDomainForStage } from "@recount/deployment/domains";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
-import { Config, Effect, Layer } from "effect";
+import { Config, Effect, Layer, Option } from "effect";
 import { HttpRouter } from "effect/http";
 
+import { devServerOrigin as desktopDevServerOrigin } from "../../desktop/dev-server.ts";
 import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { ApiWorker } from "../deployment.ts";
@@ -41,12 +42,11 @@ export default ApiWorker.make(
           // Return the Output to keep the reverse URL dependency late-bound.
           return webWorker.url.as<string>();
         }),
+        ...(isLocalDev && { DESKTOP_ORIGIN: desktopDevServerOrigin }),
       },
     };
   }),
   Effect.gen(function* () {
-    const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
-
     const readApplicationSecrets = yield* applicationSecrets;
     const workerUrl = yield* Cloudflare.Worker.URL;
 
@@ -73,11 +73,14 @@ export default ApiWorker.make(
               Effect.orDie
             );
 
-            const trustedOrigins = [webAppOrigin];
+            const desktopOrigin = yield* Config.option(
+              Config.String("DESKTOP_ORIGIN")
+            ).pipe(Effect.orDie);
 
-            if (isLocalDev) {
-              trustedOrigins.push("http://localhost:3001");
-            }
+            const trustedOrigins = [
+              webAppOrigin,
+              ...Option.toArray(desktopOrigin),
+            ];
 
             return apiHttpLayer({
               db: { connectionString },
