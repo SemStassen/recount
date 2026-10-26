@@ -23,7 +23,7 @@ export default defineConfig({
         prefix: "stylex",
       },
     }),
-    tanstackStart(),
+    tanstackStart({ prerender: { enabled: true } }),
     viteReact(),
   ],
 });
