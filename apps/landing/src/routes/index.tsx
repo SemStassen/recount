@@ -52,11 +52,15 @@ function LandingPage() {
       <main>
         <section {...stylex.props(styles.hero)}>
           <h1 {...stylex.props(styles.title)}>
-            Time tracking that fills itself in
+            Time tracking that enters itself
           </h1>
           <p {...stylex.props(styles.lead)}>
-            Recount notes what you work on and suggests time entries. You review
-            them once a day and bill your clients.
+            <span {...stylex.props(styles.leadSentence)}>
+              Recount notes what you work on and suggests time entries.
+            </span>
+            <span {...stylex.props(styles.leadSentence)}>
+              You review them once a day and bill your clients.
+            </span>
           </p>
           <div {...stylex.props(styles.actions)}>
             <Button
@@ -108,8 +112,13 @@ const styles = stylex.create({
   },
   header: {
     alignItems: "center",
+    backgroundColor: $color.background,
     display: "flex",
+    insetBlockStart: 0,
     justifyContent: "space-between",
+    position: "sticky",
+    // Above the hero buttons, which are positioned.
+    zIndex: 1,
     height: "64px",
   },
   brand: {
@@ -136,15 +145,15 @@ const styles = stylex.create({
     fontWeight: $fontWeight.semibold,
     letterSpacing: "-0.035em",
     lineHeight: 1.05,
-    textWrap: "balance",
     maxWidth: "14ch",
   },
   lead: {
     color: $color.mutedForeground,
     fontSize: $fontSize.xl,
     marginBlockStart: $spacing[6],
-    textWrap: "pretty",
-    maxWidth: "44ch",
+  },
+  leadSentence: {
+    display: "block",
   },
   actions: {
     gap: $spacing[3],
