@@ -62,10 +62,10 @@ A typed local time such as “09:00 on 25 October” is not yet an instant. It n
 
 The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers resolved instants as `DateTime.Zoned` values. Typed text becomes instants through [time text](../../packages/app-ui/src/lib/time-text.ts), with this policy:
 
-- A typed local time resolves in the zone of the given day or time. `clockTimesOnDay` gives its instants on that date. `clockTimesAfter` gives its first occurrence after that time, which can be on a later date.
+- A typed local time resolves in the zone of the given day or time: on that date (Started at, Reminder time), or at its first occurrence after that time, which can be on a later date (Stopped at).
 - A repeated local time (overlap) gives both instants. The picker shows each one with its UTC offset.
-- A skipped local time (gap) does not occur on that date. `clockTimesAfter` finds it on the next date.
-- `timesAfterDuration` adds elapsed time, so "2h" is two real hours across a clock change.
+- A skipped local time (gap) does not occur on that date. After a time, it occurs on the next date.
+- A typed duration adds elapsed time, so "2h" is two real hours across a clock change.
 
 A clock time without a date, such as the review reminder time, is not an instant. Its picker uses a day in a fixed UTC offset, so each clock time occurs exactly once.
 

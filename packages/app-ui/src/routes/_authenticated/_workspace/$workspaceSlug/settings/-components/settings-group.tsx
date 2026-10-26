@@ -47,13 +47,15 @@ export function SettingsGroupRow({
 }
 
 /** Shows rows only while `open`, with a height animation. */
+interface SettingsGroupCollapsibleProps {
+  open: boolean;
+  children: ReactNode;
+}
+
 export function SettingsGroupCollapsible({
   open,
   children,
-}: {
-  open: boolean;
-  children: ReactNode;
-}) {
+}: SettingsGroupCollapsibleProps) {
   return (
     <AnimatePresence initial={false}>
       {open && (
