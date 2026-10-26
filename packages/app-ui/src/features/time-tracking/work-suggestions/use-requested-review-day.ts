@@ -10,11 +10,7 @@ import { startOfDayInZone } from "#lib/utils/date-time.ts";
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
 
 /** Opens the day a review notification asked for, at startup or while the window is open. */
-export function RequestedReviewDay({
-  workspaces,
-}: {
-  readonly workspaces: ReadonlyArray<Workspace>;
-}) {
+export function useRequestedReviewDay(workspaces: ReadonlyArray<Workspace>) {
   const { workSuggestions } = useAppHost();
   const setSelection = useAtomSet(calendarSelectionAtom);
   const navigate = useNavigate();
@@ -58,6 +54,4 @@ export function RequestedReviewDay({
         })
       : undefined;
   }, [workSuggestions]);
-
-  return null;
 }

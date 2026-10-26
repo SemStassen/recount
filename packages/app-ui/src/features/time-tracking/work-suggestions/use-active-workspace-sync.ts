@@ -15,11 +15,7 @@ import { catalogOf } from "./use-work-suggestions.ts";
  * Hands the open Workspace to the host, with what suggestions may name and the calendar's zone,
  * so background generation and the review reminder work on what the user sees.
  */
-export function ActiveWorkspaceSync({
-  workspace,
-}: {
-  readonly workspace: Workspace;
-}) {
+export function useActiveWorkspaceSync(workspace: Workspace) {
   const { workSuggestions } = useAppHost();
   const projects = useWorkspaceAtomValue(listProjectsQuery);
   const activities = useWorkspaceAtomValue(listActivitiesQuery);
@@ -38,6 +34,4 @@ export function ActiveWorkspaceSync({
       );
     }
   }, [workSuggestions, workspace.id, projects, activities, calendarZone]);
-
-  return null;
 }
