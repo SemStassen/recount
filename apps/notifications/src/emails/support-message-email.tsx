@@ -6,13 +6,13 @@ import { emailTokens } from "./email-tokens.ts";
 interface SupportMessageEmailProps {
   readonly message: string;
   readonly sender: { id: string; fullName: string; email: string };
-  readonly workspace: { id: string; name: string; slug: string };
+  readonly workspaceId: string;
 }
 
 export function SupportMessageEmail({
   message,
   sender,
-  workspace,
+  workspaceId,
 }: SupportMessageEmailProps) {
   return (
     <EmailLayout title={`Support message from ${sender.fullName}`}>
@@ -21,7 +21,7 @@ export function SupportMessageEmail({
       <Text style={{ color: emailTokens.color.mutedForeground }}>
         User: {sender.fullName} ({sender.email}), {sender.id}
         <br />
-        Workspace: {workspace.name} ({workspace.slug}), {workspace.id}
+        Workspace: {workspaceId}
       </Text>
     </EmailLayout>
   );

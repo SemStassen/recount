@@ -1,6 +1,5 @@
 import type {
   EmailAddress,
-  Slug,
   UserId,
   WorkspaceId,
   WorkspaceInvitationId,
@@ -34,7 +33,7 @@ export interface MailerShape {
   readonly sendSupportMessage: (params: {
     message: string;
     sender: { id: UserId; fullName: string; email: EmailAddress };
-    workspace: { id: WorkspaceId; name: string; slug: Slug };
+    workspaceId: WorkspaceId;
   }) => Effect.Effect<void>;
 }
 

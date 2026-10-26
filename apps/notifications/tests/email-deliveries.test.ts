@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   EmailAddress,
-  Slug,
   UserId,
   WorkspaceId,
   WorkspaceInvitationId,
@@ -120,11 +119,7 @@ describe("notification email delivery", () => {
             fullName: "Alice",
             email: EmailAddress.make("alice@example.com"),
           },
-          workspace: {
-            id: WorkspaceId.make("0195b0f2-8b61-7000-8000-000000000002"),
-            name: "Design",
-            slug: Slug.make("design"),
-          },
+          workspaceId: WorkspaceId.make("0195b0f2-8b61-7000-8000-000000000002"),
         });
 
         expect(messages).toHaveLength(1);
@@ -134,7 +129,9 @@ describe("notification email delivery", () => {
         });
         expect(messages[0]?.text).toContain("The <b>timer</b> stops.");
         expect(messages[0]?.text).toContain("alice@example.com");
-        expect(messages[0]?.text).toContain("design");
+        expect(messages[0]?.text).toContain(
+          "0195b0f2-8b61-7000-8000-000000000002"
+        );
         expect(messages[0]?.html).not.toContain("<b>timer</b>");
       }).pipe(Effect.provide(makeMailerLayer(messages)));
     }

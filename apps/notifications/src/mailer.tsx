@@ -98,7 +98,7 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
             <SupportMessageEmail
               message={params.message}
               sender={params.sender}
-              workspace={params.workspace}
+              workspaceId={params.workspaceId}
             />
           ),
       });

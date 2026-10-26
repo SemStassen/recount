@@ -1,4 +1,3 @@
-import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
@@ -17,17 +16,12 @@ export class SupportOperations extends Context.Service<
       const actor = yield* WorkspaceActor;
       const user = yield* UserActor;
 
-      const workspaceLookup = yield* WorkspaceLookupRepository;
       const mailer = yield* Mailer;
 
       return SupportOperations.of({
         sendMessage: Effect.fn("SupportOperations.sendMessage")(function* (
           message: string
         ) {
-          const workspace = yield* workspaceLookup
-            .getById(actor.workspaceId)
-            .pipe(Effect.orDie);
-
           yield* mailer.sendSupportMessage({
             message,
             sender: {
@@ -35,7 +29,7 @@ export class SupportOperations extends Context.Service<
               fullName: user.fullName,
               email: user.email,
             },
-            workspace,
+            workspaceId: actor.workspaceId,
           });
         }),
       });
