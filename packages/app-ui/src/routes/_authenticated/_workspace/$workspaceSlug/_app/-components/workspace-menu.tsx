@@ -76,7 +76,7 @@ export function WorkspaceMenu() {
               supportDialogHandle.open(null);
             }}
           >
-            Contact
+            Contact us
           </MenuItem>
           <MenuSeparator />
           <MenuItem
