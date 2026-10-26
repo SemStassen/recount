@@ -1,3 +1,4 @@
+import { subtractIntervals } from "@recount/kernel";
 import { Schema } from "effect";
 
 export const Interval = Schema.Struct({
@@ -18,11 +19,8 @@ export function withCovered(
   removed: Interval,
   added: Interval
 ): Array<Interval> {
-  const kept = intervals.flatMap(({ start, end }) =>
-    [
-      { start, end: Math.min(end, removed.start) },
-      { start: Math.max(start, removed.end), end },
-    ].filter((piece) => piece.end > piece.start)
+  const kept = intervals.flatMap((interval) =>
+    subtractIntervals(interval, [removed])
   );
 
   const merged: Array<Interval> = [];
@@ -51,20 +49,12 @@ export function outside<S extends Interval & { readonly id: string }>(
   suggestion: S,
   settled: ReadonlyArray<Interval>
 ): Array<S> {
-  let pieces: Array<Interval> = [suggestion];
+  const pieces = subtractIntervals(suggestion, settled);
+  const [onlyPiece] = pieces;
 
-  for (const covered of settled) {
-    pieces = pieces.flatMap((piece) =>
-      covered.end <= piece.start || covered.start >= piece.end
-        ? [piece]
-        : [
-            { start: piece.start, end: covered.start },
-            { start: covered.end, end: piece.end },
-          ].filter(({ start, end }) => end > start)
-    );
-  }
-
-  return pieces.length === 1 && pieces[0] === suggestion
+  return pieces.length === 1 &&
+    onlyPiece?.start === suggestion.start &&
+    onlyPiece.end === suggestion.end
     ? [suggestion]
     : pieces.map((piece) => ({
         ...suggestion,

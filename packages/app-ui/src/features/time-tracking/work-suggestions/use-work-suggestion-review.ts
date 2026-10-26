@@ -1,4 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
+import { subtractIntervals } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
 import { use } from "react";
@@ -72,25 +73,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
 
   /** The parts of a suggestion nothing logged covers. */
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
-    let parts = [{ start: suggestion.start, end: suggestion.end }];
-
-    for (const interval of logged) {
-      parts = parts.flatMap((part) =>
-        interval.end <= part.start || part.end <= interval.start
-          ? [part]
-          : [
-              ...(part.start < interval.start
-                ? [{ start: part.start, end: interval.start }]
-                : []),
-              ...(interval.end < part.end
-                ? [{ start: interval.end, end: part.end }]
-                : []),
-            ]
-      );
-    }
-
     // A sliver, such as a timer stopped a few seconds after the suggestion ends, is not an entry.
-    return parts.filter(({ start, end }) => end - start >= 60_000);
+    return subtractIntervals(suggestion, logged).filter(
+      ({ start, end }) => end - start >= 60_000
+    );
   }
 
   async function record(
