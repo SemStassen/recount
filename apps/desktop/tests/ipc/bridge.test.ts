@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, vi } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
-import { Cause, Effect, Exit, Result, Schema } from "effect";
+import { Effect, Exit, Result, Schema } from "effect";
 
 import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { desktopRecordedActivity } from "../../src/renderer/recorded-activity.ts";
@@ -63,7 +63,7 @@ describe("desktop bridge", () => {
           desktopRecordedActivity.getCaptureStatus
         );
 
-        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+        expect(Exit.hasDies(exit)).toBe(true);
       })
   );
 });

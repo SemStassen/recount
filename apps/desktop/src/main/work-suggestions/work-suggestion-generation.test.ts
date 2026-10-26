@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
-import { Cause, Effect, Exit } from "effect";
+import { Effect, Exit } from "effect";
 
 import { generateWorkSuggestions } from "./work-suggestion-generation.ts";
 
@@ -278,7 +278,7 @@ describe("work suggestion generation", () => {
         )
       );
 
-      expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+      expect(Exit.hasDies(exit)).toBe(true);
     })
   );
 

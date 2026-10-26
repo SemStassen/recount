@@ -4,7 +4,7 @@ import type {
   WorkSuggestions,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer } from "effect";
+import { Cause, Context, Effect, Exit, Fiber, Latch, Layer } from "effect";
 
 import { WorkSuggestionGeneration } from "./ports.ts";
 import { WorkSuggestionStore } from "./work-suggestion-store.ts";
@@ -42,7 +42,7 @@ export class WorkSuggestionHost extends Context.Service<
         | {
             runId: string;
             fiber: Fiber.Fiber<WorkSuggestionDay, WorkSuggestionError>;
-            settled: Deferred.Deferred<void>;
+            settled: Latch.Latch;
           }
         | undefined;
 
@@ -87,8 +87,7 @@ export class WorkSuggestionHost extends Context.Service<
                 return dayView(timeline, request);
               });
 
-              // oxlint-disable-next-line typescript/no-invalid-void-type -- A void type argument on a call is valid; Oxlint only allows it on type references.
-              const settled = yield* Deferred.make<void>();
+              const settled = yield* Latch.make();
 
               const fiber = yield* operation.pipe(
                 Effect.interruptible,
@@ -120,7 +119,7 @@ export class WorkSuggestionHost extends Context.Service<
                       active = undefined;
                     }
 
-                    yield* Deferred.done(settled, Exit.void);
+                    yield* settled.open;
                   })
                 )
               );
@@ -149,7 +148,7 @@ export class WorkSuggestionHost extends Context.Service<
             if (run?.runId === runId) {
               yield* Fiber.interrupt(run.fiber);
               // Acknowledgement includes releasing the host's busy state.
-              yield* Deferred.await(run.settled);
+              yield* run.settled.await;
             }
           }),
       });

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkspaceId } from "@recount/kernel";
+import type { Cause } from "effect";
 import {
-  Cause,
   ConfigProvider,
   Deferred,
   Effect,
   Exit,
   Fiber,
+  Latch,
   Queue,
   Schema,
   Sink,
@@ -42,7 +43,7 @@ const makeClassifier = Effect.fnUntraced(function* (
 ) {
   const output = yield* Queue.unbounded<Uint8Array, Cause.Done>();
   const exited = yield* Deferred.make<ChildProcessSpawner.ExitCode>();
-  const entered = yield* Deferred.make<boolean>();
+  const entered = yield* Latch.make();
   let hasStopped = false;
 
   const handle = ChildProcessSpawner.makeHandle({
@@ -83,7 +84,7 @@ const makeClassifier = Effect.fnUntraced(function* (
               decoder.decode(chunk)
             );
 
-            yield* Deferred.succeed(entered, true);
+            yield* entered.open;
 
             if (mode === "stalled") {
               return;
@@ -143,7 +144,7 @@ describe("native classifier Effect adapter", () => {
         host.classifier.classify(candidate, request)
       );
 
-      expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+      expect(Exit.hasDies(exit)).toBe(true);
       expect(host.stopped()).toBe(true);
     })
   );
@@ -156,7 +157,7 @@ describe("native classifier Effect adapter", () => {
         .classify(candidate, request)
         .pipe(Effect.forkChild);
 
-      yield* Deferred.await(host.entered);
+      yield* host.entered.await;
       yield* Fiber.interrupt(running);
       expect(host.stopped()).toBe(true);
     })
