@@ -11,9 +11,7 @@ describe("native source identity", () => {
       const path = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped();
 
-      const identity = Effect.tryPromise(
-        async () => await sourceIdentity(directory)
-      );
+      const identity = sourceIdentity(directory);
 
       const file = path.join(directory, "Cargo.lock");
 
@@ -43,9 +41,7 @@ describe("native source identity", () => {
       const path = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped();
 
-      const identity = Effect.tryPromise(
-        async () => await sourceIdentity(directory)
-      );
+      const identity = sourceIdentity(directory);
 
       const original = yield* identity;
 

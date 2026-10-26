@@ -17,8 +17,10 @@ const scopeOverrides = (
 
 // Effect's barrels tree-shake under Rolldown and load only installed code. The
 // platform barrels re-export every adapter, including ones whose optional peers
-// (such as redis) are not installed, so those import per module.
-const effectImportPatterns = [
+// (such as redis) are not installed, so those import per module. Effect's
+// FileSystem, Path and ChildProcess replace the Node modules: they put failures
+// in the error channel and tie processes and temporary files to a Scope.
+const restrictedImportPatterns = [
   {
     regex: "^effect/([A-Z]|[a-z-]+/)",
     message:
@@ -28,6 +30,11 @@ const effectImportPatterns = [
     regex: "^@effect/platform-[a-z]+$",
     message:
       'Import platform modules per module, e.g. "@effect/platform-node/NodeRuntime".',
+  },
+  {
+    regex: "^(node:)?(fs|fs/promises|child_process|path)$",
+    message:
+      'Use FileSystem and Path from "effect", and ChildProcess from "effect/process".',
   },
 ];
 
@@ -93,7 +100,7 @@ export const lintConfig = {
             message: "Import test APIs from @effect/vitest.",
           },
         ],
-        patterns: effectImportPatterns,
+        patterns: restrictedImportPatterns,
       },
     ],
     "@stylexjs/sort-keys": "error",
@@ -170,7 +177,7 @@ export const lintConfig = {
                 message: "Frontend tests import test APIs from vite-plus/test.",
               },
             ],
-            patterns: effectImportPatterns,
+            patterns: restrictedImportPatterns,
           },
         ],
       },
