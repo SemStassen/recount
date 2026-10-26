@@ -32,7 +32,7 @@ const ScreenpipeHealth = Schema.Struct({
   vision_db_write_stalled: Schema.Boolean,
 });
 
-type ScreenpipeHealth = typeof ScreenpipeHealth.Type;
+export type ScreenpipeHealth = typeof ScreenpipeHealth.Type;
 
 interface ScreenpipeClientShape {
   readonly setCaptureEnabled: (

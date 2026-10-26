@@ -8,11 +8,8 @@ import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 
 import { EmailDelivery } from "../src/email-delivery.ts";
+import type { EmailMessage } from "../src/email-delivery.ts";
 import { mailerLayer } from "../src/mailer.tsx";
-
-type EmailMessage = Parameters<
-  Parameters<typeof EmailDelivery.of>[0]["send"]
->[0];
 
 const makeMailerLayer = (
   messages: Array<EmailMessage>,
