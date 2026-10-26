@@ -9,7 +9,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { withForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { suggestClockTimes, suggestDurations } from "#lib/time-suggestions.ts";
+import { clockTimesFromText, durationEndsFromText } from "#lib/time-text.ts";
 import {
   formatDuration,
   formatTimeWithMinutes,
@@ -73,8 +73,8 @@ export const TimeEntryFormFields = withForm({
                     zonedDayBounds(start).end,
                     TIME_STEP
                   ),
-                  suggest: (text) =>
-                    suggestClockTimes(text, DateTime.startOf(start, "day")),
+                  itemsForQuery: (text) =>
+                    clockTimesFromText(text, DateTime.startOf(start, "day")),
                   trigger: {
                     xstyle: styles.timePropertiesTrigger,
                     render: ({ children, ...props }) => (
@@ -104,11 +104,11 @@ export const TimeEntryFormFields = withForm({
                     DateTime.addDuration(start, STOP_CHOICES_WINDOW),
                     TIME_STEP
                   ),
-                  suggest: (text) => [
-                    ...suggestDurations(text, start),
+                  itemsForQuery: (text) => [
+                    ...durationEndsFromText(text, start),
                     // From one minute after the start, so "9" for an entry that starts at 9:00
                     // does not offer an entry of no length.
-                    ...suggestClockTimes(
+                    ...clockTimesFromText(
                       text,
                       DateTime.addDuration(start, Duration.minutes(1))
                     ),

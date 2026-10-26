@@ -16,7 +16,7 @@ import type {
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { suggestClockTimes } from "#lib/time-suggestions.ts";
+import { clockTimesFromText } from "#lib/time-text.ts";
 import { instantsEvery, zonedDayBounds } from "#lib/utils/date-time.ts";
 
 import {
@@ -172,8 +172,8 @@ export function DailyReviewSettings({
                               zonedDayBounds(CLOCK_DAY).end,
                               REMINDER_TIME_STEP
                             )}
-                            suggest={(text) =>
-                              suggestClockTimes(text, CLOCK_DAY)
+                            itemsForQuery={(text) =>
+                              clockTimesFromText(text, CLOCK_DAY)
                             }
                             disabled={saveResult.waiting}
                             trigger={{

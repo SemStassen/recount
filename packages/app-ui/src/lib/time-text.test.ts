@@ -1,7 +1,7 @@
 import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { suggestClockTimes, suggestDurations } from "./time-suggestions.ts";
+import { clockTimesFromText, durationEndsFromText } from "./time-text.ts";
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 
@@ -11,7 +11,7 @@ const at = (local: string) =>
 const clocks = (times: ReadonlyArray<DateTime.Zoned>) =>
   times.map((time) => DateTime.formatIsoZoned(time).slice(0, 16));
 
-describe("clock time suggestions", () => {
+describe("clock times in typed text", () => {
   it.each([
     ["5", ["2026-10-26T05:00", "2026-10-26T17:00"]],
     ["50", ["2026-10-26T05:00", "2026-10-26T17:00"]],
@@ -31,26 +31,28 @@ describe("clock time suggestions", () => {
     ["12am", ["2026-10-26T00:00"]],
   ])("reads %j as its times on the day", (text, expected) => {
     expect(
-      clocks(suggestClockTimes(text, at("2026-10-26T00:00")))
+      clocks(clockTimesFromText(text, at("2026-10-26T00:00")))
     ).toStrictEqual(expected);
   });
 
   it.each(["", "abc", "99", "5:60", "13pm", "pm", "260", "1760", "90m", "5m"])(
-    "suggests nothing for %j",
+    "finds no time in %j",
     (text) => {
-      expect(suggestClockTimes(text, at("2026-10-26T00:00"))).toStrictEqual([]);
+      expect(clockTimesFromText(text, at("2026-10-26T00:00"))).toStrictEqual(
+        []
+      );
     }
   );
 
   it("takes the first occurrence from the given time on", () => {
     expect(
-      clocks(suggestClockTimes("1:20am", at("2026-10-26T22:00")))
+      clocks(clockTimesFromText("1:20am", at("2026-10-26T22:00")))
     ).toStrictEqual(["2026-10-27T01:20"]);
   });
 
   it("offers both instants of a repeated local time", () => {
     expect(
-      suggestClockTimes("2:30am", at("2026-10-25T00:00")).map(
+      clockTimesFromText("2:30am", at("2026-10-25T00:00")).map(
         DateTime.formatIso
       )
     ).toStrictEqual(["2026-10-25T00:30:00.000Z", "2026-10-25T01:30:00.000Z"]);
@@ -62,18 +64,18 @@ describe("clock time suggestions", () => {
     });
 
     expect(
-      suggestClockTimes("2:30am", afterFirst).map(DateTime.formatIso)
+      clockTimesFromText("2:30am", afterFirst).map(DateTime.formatIso)
     ).toStrictEqual(["2026-10-25T01:30:00.000Z"]);
   });
 
   it("moves a skipped local time to the next day it occurs", () => {
     expect(
-      clocks(suggestClockTimes("2:30am", at("2026-03-29T00:00")))
+      clocks(clockTimesFromText("2:30am", at("2026-03-29T00:00")))
     ).toStrictEqual(["2026-03-30T02:30"]);
   });
 });
 
-describe("duration suggestions", () => {
+describe("durations in typed text", () => {
   it.each([
     ["1h", "2026-10-26T10:00"],
     ["1 hour", "2026-10-26T10:00"],
@@ -85,11 +87,13 @@ describe("duration suggestions", () => {
     ["90 min", "2026-10-26T10:30"],
   ])("ends %j after the start", (text, expected) => {
     expect(
-      clocks(suggestDurations(text, at("2026-10-26T09:00")))
+      clocks(durationEndsFromText(text, at("2026-10-26T09:00")))
     ).toStrictEqual([expected]);
   });
 
-  it.each(["1", "0h", "0m", "h", "1x"])("suggests nothing for %j", (text) => {
-    expect(suggestDurations(text, at("2026-10-26T09:00"))).toStrictEqual([]);
+  it.each(["1", "0h", "0m", "h", "1x"])("finds no time in %j", (text) => {
+    expect(durationEndsFromText(text, at("2026-10-26T09:00"))).toStrictEqual(
+      []
+    );
   });
 });
