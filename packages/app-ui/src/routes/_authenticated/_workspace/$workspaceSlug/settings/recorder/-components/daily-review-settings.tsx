@@ -30,6 +30,12 @@ import {
 
 const REMINDER_TIME_STEP = Duration.minutes(15);
 
+// The reminder is a clock time, not an instant. A day in a zone without clock changes has
+// every clock time exactly once, also when the local day has a daylight saving change.
+const CLOCK_DAY = DateTime.makeZonedUnsafe(0, {
+  timeZone: DateTime.zoneMakeOffset(0),
+});
+
 const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   const settings = Atom.make(
     operations.getSettings.pipe(Effect.tapDefect(Effect.logError))
@@ -92,11 +98,6 @@ export function DailyReviewSettings({
         onSuccess: ({ value: settings }) => {
           const { reminder } = settings;
 
-          const today = DateTime.startOf(
-            DateTime.setZone(DateTime.nowUnsafe(), DateTime.zoneMakeLocal()),
-            "day"
-          );
-
           return (
             <>
               <SettingsSubsection title="Suggestions">
@@ -149,7 +150,7 @@ export function DailyReviewSettings({
                           xstyle={styles.revealedRow}
                         >
                           <TimeCombobox
-                            value={DateTime.setParts(today, {
+                            value={DateTime.setParts(CLOCK_DAY, {
                               hour: Math.floor(
                                 reminder.minutesAfterMidnight / 60
                               ),
@@ -167,11 +168,13 @@ export function DailyReviewSettings({
                               });
                             }}
                             items={instantsEvery(
-                              today,
-                              zonedDayBounds(today).end,
+                              CLOCK_DAY,
+                              zonedDayBounds(CLOCK_DAY).end,
                               REMINDER_TIME_STEP
                             )}
-                            suggest={(text) => suggestClockTimes(text, today)}
+                            suggest={(text) =>
+                              suggestClockTimes(text, CLOCK_DAY)
+                            }
                             trigger={{
                               "aria-label": "Reminder time",
                               disabled: saveResult.waiting,
