@@ -3,6 +3,7 @@ import * as Output from "alchemy/Output";
 import { Effect } from "effect";
 
 interface PreviewUrls {
+  readonly landingUrl: Output.Output<string | undefined>;
   readonly webUrl: Output.Output<string | undefined>;
   readonly apiUrl: Output.Output<string | undefined>;
 }
@@ -13,6 +14,7 @@ interface PreviewUrls {
  * request. Each push edits that comment.
  */
 export const PreviewComment = Effect.fn(function* ({
+  landingUrl,
   webUrl,
   apiUrl,
 }: PreviewUrls) {
@@ -31,6 +33,7 @@ export const PreviewComment = Effect.fn(function* ({
 
       | | |
       | --- | --- |
+      | Landing page | ${landingUrl} |
       | Web app | ${webUrl} |
       | Client API | ${apiUrl} |
 

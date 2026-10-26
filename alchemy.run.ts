@@ -14,6 +14,8 @@ import { Config, Effect, Layer } from "effect";
 import { ApiWorker } from "./apps/api/deployment.ts";
 import ApiWorkerLayer from "./apps/api/src/worker.ts";
 import { DesktopDev } from "./apps/desktop/deployment.ts";
+import { LandingWorker } from "./apps/landing/deployment.ts";
+import LandingWorkerLayer from "./apps/landing/worker.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebWorker } from "./apps/web/deployment.ts";
 import WebWorkerLayer from "./apps/web/worker.ts";
@@ -72,8 +74,13 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const apiWorker = yield* ApiWorker;
     const webWorker = yield* WebWorker;
+    const landingWorker = yield* LandingWorker;
 
-    yield* PreviewComment({ webUrl: webWorker.url, apiUrl: apiWorker.url });
+    yield* PreviewComment({
+      landingUrl: landingWorker.url,
+      webUrl: webWorker.url,
+      apiUrl: apiWorker.url,
+    });
 
     // Desktop starts only on request. Web-only work and hosts without a display can then run the local stack.
     const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
@@ -91,13 +98,15 @@ export default Alchemy.Stack(
         url: apiWorker.url,
       },
       webApp: { url: webWorker.url },
+      landing: { url: landingWorker.url },
     };
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
         ApiWorkerLayer,
         NotificationsWorkerLayer,
-        WebWorkerLayer
+        WebWorkerLayer,
+        LandingWorkerLayer
       ).pipe(Layer.provideMerge(Alchemy.RuntimeContext.phantom))
     )
   )
