@@ -2,7 +2,7 @@ import type { EmailAddress } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Context } from "effect";
 
-interface EmailMessage {
+export interface EmailMessage {
   readonly to: EmailAddress;
   readonly subject: string;
   readonly text: string;
