@@ -84,5 +84,6 @@ Check every change against these before handing it over. Rules marked (lint) are
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
 - Prefer plain Effect and library idioms over project helpers that only rename them; reuse an existing helper before writing a new one.
-- Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime).
+- Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime), including the states the change didn't target (desktop when building mobile, closed when building open).
+- A fix changes only what it fixes; reshape an API as its own step with its own reason.
 - Never mention other apps or projects in code, docs or pull request text; give the reason itself.
