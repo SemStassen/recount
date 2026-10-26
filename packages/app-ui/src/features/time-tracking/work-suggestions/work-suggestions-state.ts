@@ -43,13 +43,11 @@ const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
   )
 );
 
-/** A stored day as the host last returned it. Generation and review steps refresh it. */
 export const workSuggestionDayAtom = (
   host: WorkSuggestions,
   { workspaceId, start, end }: WorkSuggestionDayRange
 ) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
 
-/** Starts a run if no run is in progress in this window. */
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
   host: WorkSuggestions,

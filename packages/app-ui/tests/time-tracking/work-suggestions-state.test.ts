@@ -102,7 +102,6 @@ function makeFakeHost() {
   return { host, requests, cancelled, complete, latestRunId };
 }
 
-/** A registry disposed when the test finishes. */
 function makeRegistry() {
   const registry = AtomRegistry.make();
 

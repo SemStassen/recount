@@ -13,7 +13,6 @@ const at = (date: string, time: string) =>
     adjustForTimeZone: true,
   });
 
-// Friday 2 October 2026.
 const friday = (time: string) => at("2026-10-02", time);
 
 describe("reminder schedule", () => {

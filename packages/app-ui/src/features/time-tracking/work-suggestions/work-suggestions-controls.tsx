@@ -16,7 +16,6 @@ import {
   useWorkSuggestionGeneration,
 } from "./use-work-suggestions.ts";
 
-/** The review header of the day: the pending count, Accept all and generation. */
 export function WorkSuggestionsControls({
   editor,
 }: {

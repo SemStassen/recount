@@ -168,7 +168,6 @@ export const generateWorkSuggestions = Effect.fn(
       )
     );
 
-    // If the model cannot handle one block, only that block stays unclassified, not the full day.
     if (Result.isFailure(classified)) {
       if (!blockFailures.has(classified.failure.reason)) {
         return yield* classified.failure;

@@ -7,10 +7,6 @@ import { DateTime } from "effect";
  */
 const LATE_LIMIT_MINUTES = 60;
 
-/**
- * Whether the reminder fires at `now`. It must be on, on a workday (Monday to Friday), at or
- * shortly after its time, and not yet fired today.
- */
 export function isReminderDue(
   reminder: DailyReviewSettings["reminder"],
   lastRemindedDayStart: number | null,

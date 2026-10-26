@@ -181,7 +181,6 @@ export class ScreenpipeClient extends Context.Service<
 
                 return yield* response.json;
               }).pipe(
-                // Limit each page in time, so a stuck request fails and does not block the run.
                 Effect.timeout("60 seconds"),
                 Effect.mapError((cause) => new ScreenpipeError({ cause }))
               )

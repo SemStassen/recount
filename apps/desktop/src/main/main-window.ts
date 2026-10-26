@@ -35,7 +35,6 @@ interface MainWindowShape {
     operation: Effect.Effect<A, E>
   ) => Effect.Effect<A, E>;
   readonly isTrustedSender: (id: number) => boolean;
-  /** Tells an open renderer to read something again. Payloads go through requests. */
   readonly signal: (channel: DesktopSignal) => void;
 }
 

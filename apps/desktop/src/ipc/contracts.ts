@@ -112,7 +112,6 @@ export type DesktopSignal =
 
 export type DesktopBridge = BridgeOf<typeof desktopIpc> & {
   readonly signals: {
-    /** Returns an unsubscribe. */
     readonly subscribe: (
       signal: DesktopSignal,
       listener: () => void

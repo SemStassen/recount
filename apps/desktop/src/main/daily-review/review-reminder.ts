@@ -12,10 +12,6 @@ import { isReminderDue } from "./reminder-schedule.ts";
 // Electron stops sending clicks for a notification that nothing references.
 const shown = new Set<Notification>();
 
-/**
- * When the reminder is due, it prepares the review of today for the active Workspace. It adds the
- * work that finished after the last run. It shows a notification only if suggestions wait.
- */
 const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
   now: DateTime.DateTime
 ) {

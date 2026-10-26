@@ -23,7 +23,6 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-/** Each host gets its own settings state. The atom subscribers own it. */
 const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   const settings = Atom.make(
     operations.getSettings.pipe(Effect.tapDefect(Effect.logError))
