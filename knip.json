@@ -30,6 +30,10 @@
         "tests/**/*.ts"
       ]
     },
+    "apps/landing": {
+      "entry": ["worker.ts!", "src/routes/**/*.tsx!"],
+      "project": ["src/**/*.{ts,tsx}!", "*.ts"]
+    },
     "apps/notifications": {
       "entry": ["src/worker.ts!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]

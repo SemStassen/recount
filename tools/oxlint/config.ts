@@ -1,5 +1,4 @@
 import { recommended as effectLint } from "@effect/tsgo/oxlint-presets";
-import ultraciteOxlintAstro from "ultracite/oxlint/astro";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
@@ -207,6 +206,6 @@ export const lintConfig = {
       files: ["apps/landing/**"],
       ...reactLint,
     },
-    ...scopeOverrides("apps/landing", ultraciteOxlintAstro.overrides ?? []),
+    ...scopeOverrides("apps/landing", ultraciteOxlintTanstack.overrides ?? []),
   ],
 } satisfies OxlintConfig;

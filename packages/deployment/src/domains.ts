@@ -2,6 +2,8 @@ import { isPreviewStage, productionStage } from "./stage.ts";
 
 const zone = "recount.dev";
 
+const productionLandingDomain = zone;
+
 export const productionWebDomain = `app.${zone}`;
 
 export const productionApiDomain = `client-api.${zone}`;
@@ -27,4 +29,12 @@ export const apiDomainForStage = (stage: string) => {
   }
 
   return isPreviewStage(stage) ? previewDomain(stage, "api") : undefined;
+};
+
+export const landingDomainForStage = (stage: string) => {
+  if (stage === productionStage) {
+    return productionLandingDomain;
+  }
+
+  return isPreviewStage(stage) ? previewDomain(stage, "landing") : undefined;
 };
