@@ -16,7 +16,7 @@ import { useState } from "react";
 import { useIsMobile } from "#hooks/use-media-query.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
-import { $appShell, $appShellVars } from "./app-shell.stylex.ts";
+import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps {
   /** Whether the sidebar is open beside the page on desktop; otherwise its toggle sits over the page header. */
@@ -26,13 +26,15 @@ interface AppShellProps {
 
 /** Frames a page with a sidebar beside it. */
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
+  const isMobile = useIsMobile();
+  // On mobile every sidebar is a sheet, so it is never open beside the page.
+  const isSidebarBeside = isSidebarOpen && !isMobile;
+
   return (
     <div
       {...stylex.props(
         styles.root,
-        isSidebarOpen
-          ? styles.toggleOverHeaderWhileOpen
-          : styles.toggleOverHeader
+        !isSidebarBeside && styles.toggleOverHeader
       )}
     >
       {children}
@@ -168,11 +170,6 @@ const styles = stylex.create({
   },
   toggleOverHeader: {
     [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
-  },
-  // A var override with a media condition can't be used here: StyleX emits its
-  // default unlayered and its media rule in a layer, so the default always wins.
-  toggleOverHeaderWhileOpen: {
-    [$appPage.headerInsetStart]: $appShellVars.openSidebarToggleRoom,
   },
   main: {
     margin: $appShell.margin,
