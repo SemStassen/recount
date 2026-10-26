@@ -1,12 +1,12 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { memberOf, withoutPipe } from "./effect-call.ts";
+import { memberPropertyName, withoutPipe } from "../ast-utils.ts";
 
 const isContextService = (node: ESTree.Node | null) =>
   node?.type === "CallExpression" &&
   node.callee.type === "CallExpression" &&
-  memberOf(node.callee.callee, "Context") === "Service";
+  memberPropertyName(node.callee.callee, "Context") === "Service";
 
 // `Layer.effect(Service, …)`, optionally followed by `.pipe(…)`.
 const layerService = (node: ESTree.Node | null) => {
@@ -15,7 +15,7 @@ const layerService = (node: ESTree.Node | null) => {
   const service = call?.type === "CallExpression" ? call.arguments[0] : null;
 
   return call?.type === "CallExpression" &&
-    memberOf(call.callee, "Layer") !== null &&
+    memberPropertyName(call.callee, "Layer") !== null &&
     service?.type === "Identifier"
     ? service.name
     : undefined;
