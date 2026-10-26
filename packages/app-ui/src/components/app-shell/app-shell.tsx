@@ -27,14 +27,13 @@ interface AppShellProps {
 /** Frames a page with a sidebar beside it. */
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
   const isMobile = useIsMobile();
-  // On mobile every sidebar is a sheet, so it is never open beside the page.
-  const isSidebarBeside = isSidebarOpen && !isMobile;
 
   return (
     <div
       {...stylex.props(
         styles.root,
-        !isSidebarBeside && styles.toggleOverHeader
+        // On mobile every sidebar is a sheet, so its toggle always sits over the header.
+        (!isSidebarOpen || isMobile) && styles.toggleOverHeader
       )}
     >
       {children}
