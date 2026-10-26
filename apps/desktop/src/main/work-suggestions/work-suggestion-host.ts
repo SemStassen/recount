@@ -42,7 +42,7 @@ export class WorkSuggestionHost extends Context.Service<
         | {
             runId: string;
             fiber: Fiber.Fiber<WorkSuggestionDay, WorkSuggestionError>;
-            settled: Deferred.Deferred<boolean>;
+            settled: Deferred.Deferred<void>;
           }
         | undefined;
 
@@ -92,7 +92,8 @@ export class WorkSuggestionHost extends Context.Service<
                 return dayView(timeline, request);
               });
 
-              const settled = yield* Deferred.make<boolean>();
+              // oxlint-disable-next-line typescript/no-invalid-void-type -- A void type argument on a call is valid; Oxlint only allows it on type references.
+              const settled = yield* Deferred.make<void>();
 
               const fiber = yield* operation.pipe(
                 Effect.interruptible,
@@ -123,7 +124,7 @@ export class WorkSuggestionHost extends Context.Service<
                     if (active?.fiber === fiber) {
                       active = undefined;
                     }
-                  }).pipe(Effect.andThen(Deferred.succeed(settled, true)))
+                  }).pipe(Effect.andThen(Deferred.done(settled, Exit.void)))
                 )
               );
             })
