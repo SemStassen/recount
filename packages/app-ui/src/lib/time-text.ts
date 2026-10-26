@@ -30,7 +30,7 @@ export function clockTimesFromText(
 
 /**
  * The time that a typed duration after `start` ends at. A duration needs a unit, so "1" stays a
- * clock time.
+ * clock time. Up to 999 hours or 9999 minutes, so the end stays a valid date.
  *
  * @example "1h", "1 hour", "1h30", "1.5h", "90m", "90 min"
  */
@@ -39,7 +39,7 @@ export function durationEndsFromText(
   start: DateTime.Zoned
 ): Array<DateTime.Zoned> {
   const groups =
-    /^(?:(?<hours>\d+(?:[.,]\d+)?)h(?<hourMinutes>\d{1,2})?m?|(?<minutes>\d+)m)$/u.exec(
+    /^(?:(?<hours>\d{1,3}(?:[.,]\d+)?)h(?<hourMinutes>\d{1,2})?m?|(?<minutes>\d{1,4})m)$/u.exec(
       text
         .toLowerCase()
         .replaceAll(/\s+/gu, "")
