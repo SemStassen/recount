@@ -50,6 +50,15 @@ The [task map](docs/README.md) points to the code, guide and tests for each kind
 
 Leave docs alone unless asked, or unless a change makes existing guidance misleading; then edit only the affected lines. Docs hold what the code cannot show: ownership, reasons, and gotchas. Commands, exports and file lists stay in manifests and source. Give each fact one home (glossary in `CONTEXT.md`, rules in `AGENTS.md`, current structure in `docs/architecture.md`, decisions in `docs/adr/`, task guidance in `docs/guides/`, entry points in package READMEs) and link to it elsewhere. Use relative links and run `vp run docs:check`, which verifies local paths only.
 
+Write docs, comments and PR text in [Simplified Technical English](https://en.wikipedia.org/wiki/Simplified_Technical_English):
+
+- Use short sentences: up to 20 words for an instruction, up to 25 for a description. Put one idea in each sentence.
+- Use the active voice and the simple present tense. Write rules as instructions: "Do not export…", not "Nothing is exported…".
+- Use one word for one meaning. Keep code names and the glossary terms of `CONTEXT.md` as they are.
+- Prefer simple verbs to phrasal verbs: "send", not "hand over"; "read again", not "re-read".
+- Use a numbered list for steps and a bulleted list for conditions or options. Do not join clauses with semicolons.
+- Write the reason, not a comparison with a different product.
+
 ## Review standards
 
 Check every change against these before handing it over. Rules marked (lint) are enforced by `recount/*` Oxlint rules; when a new rule can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/` rather than only writing it down.
