@@ -1,55 +1,61 @@
-import { WorkSuggestionError } from "@recount/app-ui/host";
+import { ActiveWorkspace } from "@recount/app-ui/host";
 import type { WorkSuggestions } from "@recount/app-ui/host";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
-import type { DesktopBridge } from "../ipc/contracts.ts";
-import { desktopIpc } from "../ipc/contracts.ts";
-
-const invoke = <A, E>(
-  call: (bridge: DesktopBridge["workSuggestions"]) => Promise<Schema.Json>,
-  contract: {
-    readonly decode: (
-      raw: Schema.Json
-    ) => Effect.Effect<A, E | Schema.SchemaError>;
-  }
-) =>
-  Effect.gen(function* () {
-    const bridge = globalThis.window?.recount;
-
-    if (!bridge) {
-      return yield* Effect.die(new Error("The preload bridge is missing."));
-    }
-
-    const raw = yield* Effect.tryPromise({
-      try: async () => await call(bridge.workSuggestions),
-      catch: () => new WorkSuggestionError({ reason: "failed" }),
-    });
-
-    return yield* contract
-      .decode(raw)
-      .pipe(
-        Effect.mapError((error) =>
-          Schema.isSchemaError(error)
-            ? new WorkSuggestionError({ reason: "failed" })
-            : error
-        )
-      );
-  });
+import { desktopIpc, desktopSignals } from "../ipc/contracts.ts";
+import { invokeBridge, subscribeToSignal } from "./invoke-bridge.ts";
 
 export const desktopWorkSuggestions: WorkSuggestions = {
   generate: (request) =>
-    invoke(
-      async (bridge) => await bridge.generate(request),
+    invokeBridge(
+      async ({ workSuggestions }) => await workSuggestions.generate(request),
       desktopIpc.workSuggestions.generate
     ),
   progress: (runId) =>
-    invoke(
-      async (bridge) => await bridge.progress({ runId }),
+    invokeBridge(
+      async ({ workSuggestions }) => await workSuggestions.progress({ runId }),
       desktopIpc.workSuggestions.progress
     ),
   cancel: (runId) =>
-    invoke(
-      async (bridge) => await bridge.cancel({ runId }),
+    invokeBridge(
+      async ({ workSuggestions }) => await workSuggestions.cancel({ runId }),
       desktopIpc.workSuggestions.cancel
     ),
+  listForDay: (dayRange) =>
+    invokeBridge(
+      async ({ workSuggestions }) => await workSuggestions.listForDay(dayRange),
+      desktopIpc.workSuggestions.listForDay
+    ),
+  recordDecision: (dayRange, decision) =>
+    invokeBridge(
+      async ({ workSuggestions }) =>
+        await workSuggestions.recordDecision({ dayRange, decision }),
+      desktopIpc.workSuggestions.recordDecision
+    ),
+  onDayChanged: (listener) =>
+    subscribeToSignal(desktopSignals.dayChanged, listener),
+  getSettings: invokeBridge(
+    async ({ workSuggestions }) => await workSuggestions.getSettings(),
+    desktopIpc.workSuggestions.getSettings
+  ),
+  setSettings: (settings) =>
+    invokeBridge(
+      async ({ workSuggestions }) =>
+        await workSuggestions.setSettings(settings),
+      desktopIpc.workSuggestions.setSettings
+    ),
+  setActiveWorkspace: (workspace) =>
+    invokeBridge(
+      async ({ workSuggestions }) =>
+        await workSuggestions.setActiveWorkspace(
+          Schema.encodeSync(ActiveWorkspace)(workspace)
+        ),
+      desktopIpc.workSuggestions.setActiveWorkspace
+    ),
+  takeDayToOpen: invokeBridge(
+    async ({ workSuggestions }) => await workSuggestions.takeDayToOpen(),
+    desktopIpc.workSuggestions.takeDayToOpen
+  ),
+  onDayToOpen: (listener) =>
+    subscribeToSignal(desktopSignals.dayToOpen, listener),
 };

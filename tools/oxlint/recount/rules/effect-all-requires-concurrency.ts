@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { isEffectCall } from "./effect-call.ts";
+import { isEffectCall } from "../ast-utils.ts";
 
 function setsConcurrency(options: ESTree.Node | undefined): boolean {
   // A variable or spread cannot prove that concurrency was configured.

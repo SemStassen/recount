@@ -32,9 +32,14 @@ Drag empty space to select an interval, the card middle to move, or an invisible
 
 ## Suggestions scope
 
-Controls use [useWorkSuggestionActions](../work-suggestions/use-work-suggestions.ts); the lane reads generated suggestions and the Project catalog. One in-memory atom holds suggestions and active run ID. Entry selection opens an update draft; suggestion selection seeds ordinary creation in the same form. Approving a suggestion creates a Time Entry and leaves the suggestion displayed.
+The host stores suggestions for each Workspace by instant. It returns a day as a range over them (see [Work Suggestions](../../../../../../apps/desktop/src/main/work-suggestions/README.md)). The interface holds no list of suggestions.
 
-Changing host, day range, or zone, switching to week view, leaving the screen, or remounting on Workspace change cancels native generation and clears results. Returning starts empty. Superseded/cancelled runs cannot publish late results. Scope changes preserve the calendar DOM/scroll position. There are no session objects, scope-keyed caches, or persisted suggestions.
+- [useWorkSuggestionDay](../work-suggestions/use-work-suggestions.ts) reads the focused day through one atom for each host and day.
+- One generation atom tracks the single active run. A run for a different day shows only as busy.
+- A run continues when the user navigates away, and stores its result when it finishes. After a background run, the host tells the lane to read the day again.
+- [useWorkSuggestionReview](../work-suggestions/use-work-suggestion-review.ts) writes the Time Entries first. It records each decision on the host only after the server confirms. Then it refreshes the day.
+- The lane shows only pending suggestions. Accepted suggestions show as Time Entries.
+- A click on a suggestion opens it as a draft. Save accepts it. The panel menu dismisses it.
 
 ## Time-scale vocabulary
 
@@ -60,7 +65,7 @@ Name functions by operation/result, predicates with `is`/`has`, and numeric coor
 - Day view uses a chronological 23/24/25-hour elapsed axis, omits skipped clock ranges, and stacks repeated occurrences vertically. Entries crossing a transition remain continuous. The same projection serves suggestions.
 - Week view keeps shared 24-hour wall-clock rows with a 64px minimum hour height. Skipped ranges are shaded; repeated occurrences reserve separate offset-labeled horizontal lanes even when one has no entries. Overlaps are calculated within each occurrence.
 - [Interval layout](./layout/calendar-interval-layout.ts) clips to the displayed day/occurrences and returns chronological pieces. Visibility is decided before visual minimums. A 20-minute elapsed visual minimum is applied before splitting/collision calculation; pieces may be smaller and day bounds still clip them. Actual timestamps/duration remain unchanged, and cards have no independent CSS minimum height that could cover a gap.
-- Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface, and keyboard target per interval, with recorded/suggested styling, Project labels, focus/disabled behavior, and a shared right margin. Suggestions add a dashed border and review accessible name. Labels describe the full original interval once.
+- Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface and keyboard target for each interval. It has recorded or suggested styles, Project labels, focus behavior and a shared right margin. Suggestions add a dashed border and a review accessible name. Labels describe the full original interval one time.
 - [makeCalendarEntrySurface](./layout/calendar-entry-surface.ts) joins pieces into a stepped outline while preserving skipped-hour/collision gaps. Labels use the largest piece. Rectangular cards use CSS; only non-rectangular surfaces require SVG and measurement for pixel-sized rounding/spacing.
 
 All pieces retain one entry identity, highlight together, and open the same editor. UTC endpoints own elapsed duration; visual height does not measure it. Query, privacy, and editor intent remain with the recorded/suggestion lane owners.

@@ -38,7 +38,6 @@ interface CalendarEntryProps {
     } | null;
   };
   readonly zone: DateTime.TimeZone;
-  readonly disabled?: boolean;
   readonly onClick?: (() => void) | undefined;
 }
 
@@ -49,7 +48,6 @@ export function CalendarEntry({
   layoutPieces,
   entry: { startedAt, stoppedAt, project },
   zone,
-  disabled,
   onClick,
 }: CalendarEntryProps) {
   const [surfaceSize, setSurfaceSize] = useState({
@@ -122,7 +120,6 @@ export function CalendarEntry({
     <button
       ref={surface ? measureSurface : undefined}
       type="button"
-      disabled={disabled}
       tabIndex={isPreview ? -1 : undefined}
       {...calendarEntryProps(entryId, "move")}
       onClick={onClick}
@@ -324,7 +321,6 @@ const styles = stylex.create({
     color: $color.foreground,
     cursor: "pointer",
     display: "flex",
-    opacity: { default: null, ":disabled": 0.6 },
     outlineColor: $color.ring,
     outlineOffset: 2,
     outlineStyle: { default: "none", ":focus-visible": "solid" },

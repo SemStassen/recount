@@ -5,7 +5,6 @@ import { Effect, FileSystem, Path } from "effect";
 import { runCargo } from "./cargo.ts";
 import {
   buildStamp,
-  executableName,
   screenpipePaths,
   sourceDirectory,
   upstreamRevision,
@@ -91,6 +90,7 @@ const build = Effect.gen(function* () {
     prefix: ".stage-",
   });
 
+  const executableName = path.basename(executablePath);
   const stagedExecutablePath = path.join(stagingDirectory, executableName);
 
   yield* fileSystem.copyFile(

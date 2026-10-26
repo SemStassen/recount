@@ -1,11 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Context, Deferred, Effect, Fiber, Layer } from "effect";
+import { WorkspaceId } from "@recount/kernel";
+import { Context, Effect, Fiber, Latch, Layer } from "effect";
 
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
+import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 
 const request = {
   runId: "first",
+  scope: "day" as const,
+  workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
   start: 0,
   end: 60_000,
   projects: [],
@@ -17,9 +21,9 @@ describe("work suggestion cancellation", () => {
     "cancel stops generation, and a new run starts only after the old one cleaned up",
     () =>
       Effect.gen(function* () {
-        const generating = yield* Deferred.make<boolean>();
-        const cleaningUp = yield* Deferred.make<boolean>();
-        const finishCleanup = yield* Deferred.make<boolean>();
+        const generating = yield* Latch.make();
+        const cleaningUp = yield* Latch.make();
+        const finishCleanup = yield* Latch.make();
         let runs = 0;
 
         const host = Context.get(
@@ -27,57 +31,54 @@ describe("work suggestion cancellation", () => {
             WorkSuggestionHost.layer.pipe(
               Layer.provide(
                 Layer.succeed(WorkSuggestionGeneration, {
-                  generate: ({ runId, start, end }) =>
+                  generate: ({ end }) =>
                     Effect.suspend(() => {
                       runs += 1;
 
                       return runs === 1
-                        ? Deferred.succeed(generating, true).pipe(
+                        ? generating.open.pipe(
                             Effect.andThen(Effect.never),
                             Effect.ensuring(
-                              Deferred.succeed(cleaningUp, true).pipe(
-                                Effect.andThen(Deferred.await(finishCleanup))
+                              cleaningUp.open.pipe(
+                                Effect.andThen(finishCleanup.await)
                               )
                             )
                           )
                         : Effect.succeed({
-                            runId,
-                            start,
                             end,
                             suggestions: [],
-                            gaps: [],
-                            observationCount: 0,
                           });
                     }),
                 })
-              )
+              ),
+              Layer.provide(dailyReviewStorageTempLayer)
             )
           ),
           WorkSuggestionHost
         );
 
         const first = yield* host.generate(request).pipe(Effect.forkChild);
-        yield* Deferred.await(generating);
+        yield* generating.await;
 
         const cancelling = yield* host
           .cancel(request.runId)
           .pipe(Effect.forkChild);
 
-        yield* Deferred.await(cleaningUp);
+        yield* cleaningUp.await;
 
         expect(
           yield* host.generate({ ...request, runId: "early" }).pipe(Effect.flip)
         ).toMatchObject({ reason: "busy" });
         expect(cancelling.pollUnsafe()).toBeUndefined();
 
-        yield* Deferred.succeed(finishCleanup, true);
+        yield* finishCleanup.open;
         yield* Fiber.join(cancelling);
         expect(yield* Fiber.join(first).pipe(Effect.flip)).toMatchObject({
           reason: "cancelled",
         });
         expect(
-          (yield* host.generate({ ...request, runId: "next" })).runId
-        ).toBe("next");
+          (yield* host.generate({ ...request, runId: "next" })).through
+        ).not.toBeNull();
         expect(runs).toBe(2);
       })
   );

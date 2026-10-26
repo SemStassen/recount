@@ -1,7 +1,9 @@
-import type { WorkEvidence } from "@recount/app-ui/host";
 import { Array as EffectArray, Order } from "effect";
 
-import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
+import type {
+  WorkEvidence,
+  RecordedActivityEvidence,
+} from "../recorder/recording-engine.ts";
 
 /** Provisional conservative thresholds, not measured product guarantees. */
 export const preparationLimits = {

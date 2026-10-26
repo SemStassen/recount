@@ -33,14 +33,12 @@ export const defineIpcContract = <
     handle:
       <R>(handler: (payload: P["Type"]) => Effect.Effect<A, E, R>) =>
       (...rawArgs: ReadonlyArray<Schema.Json | undefined>) =>
-        Schema.decodeUnknownEffect(args)(rawArgs).pipe(
-          Effect.flatMap((decoded) =>
-            handler(decoded[0]).pipe(
-              Effect.result,
-              Effect.flatMap(Schema.encodeEffect(reply))
-            )
-          )
-        ),
+        Effect.gen(function* () {
+          const [decoded] = yield* Schema.decodeUnknownEffect(args)(rawArgs);
+          const result = yield* Effect.result(handler(decoded));
+
+          return yield* Schema.encodeEffect(reply)(result);
+        }),
     decode: (raw: Schema.Json) =>
       Schema.decodeEffect(reply)(raw).pipe(Effect.flatMap(Effect.fromResult)),
   };

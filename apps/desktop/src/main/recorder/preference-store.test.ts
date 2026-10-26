@@ -41,7 +41,7 @@ describe("recorder preference persistence", () => {
   );
 
   it.effect(
-    "cleans partial writes and preserves typed failures when cleanup also fails",
+    "cleans partial writes and dies with the write failure when cleanup also fails",
     () =>
       Effect.gen(function* () {
         const writeError = PlatformError.badArgument({
@@ -67,12 +67,12 @@ describe("recorder preference persistence", () => {
             }).pipe(Effect.andThen(Effect.fail(cleanupError))),
         });
 
-        const error = yield* Effect.gen(function* () {
+        const defect = yield* Effect.gen(function* () {
           const store = yield* RecorderPreferenceStore;
 
           return yield* store.save({ captureEnabled: false });
         }).pipe(
-          Effect.flip,
+          Effect.catchDefect(Effect.succeed),
           Effect.provide(
             RecorderPreferenceStore.layer("/test").pipe(
               Layer.provide(
@@ -85,9 +85,9 @@ describe("recorder preference persistence", () => {
           )
         );
 
-        expect(error.cause).toBe(writeError);
+        expect(defect).toBe(writeError);
         expect(removed).toHaveLength(1);
-        expect(removed[0]).toContain(".recorder-preferences-");
+        expect(removed[0]).toMatch(/\/test\/\..+\.tmp$/u);
       })
   );
 });

@@ -2,8 +2,6 @@ export type { AppHost } from "./app-host.tsx";
 
 export {
   CaptureStatus,
-  RecordedActivityFailedError,
-  RecordedActivityHistoryUnavailableError,
   RecordedActivityStatus,
   RecordedActivitySummaryQuery,
   RecordedActivitySummary,
@@ -12,12 +10,18 @@ export {
 export type { RecordedActivity } from "./recorded-activity.ts";
 
 export {
-  WorkEvidence,
+  ActiveWorkspace,
+  DailyReviewSettings,
+  ReviewedWorkSuggestion,
   WorkSuggestion,
+  WorkSuggestionDay,
+  WorkSuggestionDayRange,
   WorkSuggestionRequest,
-  WorkSuggestionResult,
+  WorkSuggestionDecision,
   WorkSuggestionError,
   WorkSuggestionProgress,
+  subtractIntervals,
+  workSuggestionDayRange,
 } from "./work-suggestions.ts";
 
 export type { WorkSuggestions } from "./work-suggestions.ts";

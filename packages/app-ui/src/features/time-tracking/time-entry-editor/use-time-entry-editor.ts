@@ -23,6 +23,15 @@ export interface TimeEntryEditorSelection {
   readonly entry: CompletedTimeEntry | null;
   readonly zone: DateTime.TimeZone;
   readonly initialValues: TimeEntryFormValues;
+  readonly suggestion?: SuggestionDraftSteps | undefined;
+}
+
+/**
+ * A draft opened from a Work Suggestion. Save accepts the suggestion. The user can also dismiss it.
+ */
+interface SuggestionDraftSteps {
+  readonly onAccepted: () => void;
+  readonly dismiss: () => Promise<void>;
 }
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
@@ -32,7 +41,7 @@ export interface NewTimeEntryDraft extends TimeEntryInterval {
 }
 
 /** Reads the form's state without `setState`; `useStore` accepts it as a source. */
-export interface TimeEntryDraftState {
+interface TimeEntryDraftState {
   readonly get: () => { readonly values: TimeEntryFormValues };
   readonly subscribe: (
     listener: (state: { readonly values: TimeEntryFormValues }) => void
@@ -80,6 +89,7 @@ export function useTimeEntryEditor() {
 
       if (!selection.entry) {
         if (await writes.create(input)) {
+          selection.suggestion?.onAccepted();
           closeIfStillOpen(selection);
         }
 
@@ -122,11 +132,16 @@ export function useTimeEntryEditor() {
   }
 
   /** Opens a new entry from a gesture's interval or a Work Suggestion. */
-  function handleCreateFrom(zone: DateTime.TimeZone, draft: NewTimeEntryDraft) {
+  function handleCreateFrom(
+    zone: DateTime.TimeZone,
+    draft: NewTimeEntryDraft,
+    suggestion?: SuggestionDraftSteps
+  ) {
     open({
       id: TimeEntryId.make(generateUUID()),
       entry: null,
       zone,
+      suggestion,
       initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
         startedAt: draft.startedAt,
         stoppedAt: draft.stoppedAt,
@@ -192,6 +207,15 @@ export function useTimeEntryEditor() {
     }
   }
 
+  async function handleDismissSuggestion() {
+    if (!selection?.suggestion) {
+      return;
+    }
+
+    await selection.suggestion.dismiss();
+    closeIfStillOpen(selection);
+  }
+
   /** Read-only form state, for draft subscribers that must not edit or submit. */
   const draftState: TimeEntryDraftState = form.store;
 
@@ -207,6 +231,7 @@ export function useTimeEntryEditor() {
     handleSave,
     handleClose,
     handleDelete,
+    handleDismissSuggestion,
   };
 }
 

@@ -1,106 +1,112 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { DateTime } from "effect";
-import { AsyncResult } from "effect/reactivity";
-import { use, useEffect } from "react";
+import type { Activity } from "@recount/domain/activity";
+import type { Project } from "@recount/domain/project";
+import { getRouteApi } from "@tanstack/react-router";
+import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
-import type { WorkSuggestionError } from "#host/work-suggestions.ts";
-import { zonedDayBounds } from "#lib/utils/date-time.ts";
+import { workSuggestionDayRange } from "#host/work-suggestions.ts";
+import type {
+  WorkSuggestionCatalog,
+  WorkSuggestionDayRange,
+  WorkSuggestionError,
+} from "#host/work-suggestions.ts";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
 import {
   cancelWorkSuggestions,
-  clearWorkSuggestions,
   generateWorkSuggestions,
-  workSuggestionsAtom,
+  workSuggestionDayAtom,
+  workSuggestionGenerationAtom,
 } from "./work-suggestions-state.ts";
 
-/** Controls generate and cancel requests, clearing the list when their scope changes. */
-export function useWorkSuggestionActions() {
-  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
+export function useWorkSuggestionsHost() {
   const { workSuggestions } = useAppHost();
-  const { start, end } = zonedDayBounds(focusedDay);
-  const startMillis = start.epochMilliseconds;
-  const endMillis = end.epochMilliseconds + 1;
-  const zone = DateTime.zoneToString(start.zone);
 
-  const host =
-    workSuggestions.kind === "supported" ? workSuggestions.operations : null;
+  if (workSuggestions.kind === "unsupported") {
+    throw new Error("Work Suggestions are not supported by this host.");
+  }
 
+  return workSuggestions.operations;
+}
+
+export function useWorkSuggestionDay() {
+  const { focusedDay } = useAtomValue(calendarSelectionAtom);
+  const host = useWorkSuggestionsHost();
+
+  const workspaceId = workspaceRoute.useRouteContext({
+    select: ({ workspace }) => workspace.id,
+  });
+
+  const dayRange = workSuggestionDayRange(workspaceId, focusedDay);
+
+  return {
+    host,
+    dayRange,
+    focusedDay,
+    dayResult: useAtomValue(workSuggestionDayAtom(host, dayRange)),
+  };
+}
+
+/** Generate and cancel for `dayRange`. A run for a different day shows only as busy. */
+export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
+  const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
+  const generation = useAtomValue(workSuggestionGenerationAtom);
+  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
-  useEffect(
-    () => () => {
-      if (host !== null) {
-        clearWorkSuggestions(registry, host);
-      }
-    },
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Scope changes must clear suggestions even when cleanup does not read the scope.
-    [registry, host, startMillis, endMillis, zone, view]
-  );
+  const isThisDay =
+    generation.kind !== "idle" &&
+    generation.dayRange.workspaceId === dayRange.workspaceId &&
+    generation.dayRange.start === dayRange.start &&
+    generation.dayRange.end === dayRange.end;
 
-  const { generation } = useAtomValue(workSuggestionsAtom);
-  const isGenerating = generation.kind === "generating";
-  const isCancelling = generation.kind === "cancelling";
+  const isBusy =
+    generation.kind === "generating" || generation.kind === "cancelling";
+
   let error: string | null = null;
 
-  if (generation.kind === "failed") {
+  if (isThisDay && generation.kind === "failed") {
     error = workSuggestionFailureMessages[generation.reason];
   }
 
-  if (generation.kind === "cancelling" && generation.error !== null) {
-    error = "Could not cancel suggestion generation. Retry cancellation.";
-  }
-
-  const projects = useWorkspaceAtomValue(listProjectsQuery);
-  const activities = useWorkspaceAtomValue(listActivitiesQuery);
-
-  const generate = async () => {
-    if (
-      host === null ||
-      view !== "day" ||
-      !AsyncResult.isSuccess(projects) ||
-      !AsyncResult.isSuccess(activities)
-    ) {
-      return;
-    }
-
-    await generateWorkSuggestions(registry, host, {
-      start: startMillis,
-      end: endMillis,
-      projects: projects.value.map((project) => ({
-        id: project.id,
-        name: project.name,
-      })),
-      activities: activities.value
-        .filter((activity) => activity.archivedAt === null)
-        .map((activity) => ({ id: activity.id, name: activity.name })),
-    });
-  };
-
   return {
-    isGenerating,
-    isCancelling,
-    progress: generation.kind === "generating" ? generation.progress : null,
-    canCancel: isGenerating || (isCancelling && generation.error !== null),
+    generation: isThisDay ? generation : null,
+    isBusyElsewhere: isBusy && !isThisDay,
+    canGenerate: !isBusy,
+    canCancel: isThisDay && generation.kind === "generating",
     error,
-    canGenerate:
-      host !== null &&
-      view === "day" &&
-      !isGenerating &&
-      !isCancelling &&
-      AsyncResult.isSuccess(projects) &&
-      AsyncResult.isSuccess(activities),
-    generate,
-    cancel: () => {
-      if (host !== null) {
-        void cancelWorkSuggestions(registry, host);
-      }
+    /** Generates the whole day again, keeping decisions. */
+    regenerate: async () => {
+      await generateWorkSuggestions(registry, host, {
+        scope: "day",
+        ...dayRange,
+        ...catalogOf(projects, activities),
+      });
     },
+    cancel: () => {
+      void cancelWorkSuggestions(registry, host);
+    },
+  };
+}
+
+export function catalogOf(
+  projects: ReadonlyArray<Project>,
+  activities: ReadonlyArray<Activity>
+): WorkSuggestionCatalog {
+  return {
+    projects: projects.map(({ id, name }) => ({ id, name })),
+    activities: activities.flatMap(({ id, name, archivedAt }) =>
+      archivedAt === null ? [{ id, name }] : []
+    ),
   };
 }
 
@@ -108,13 +114,22 @@ const workSuggestionFailureMessages: Record<
   WorkSuggestionError["reason"],
   string
 > = {
-  unavailable: "Work suggestions are unavailable on this device.",
+  unavailable:
+    "This Mac can't run Apple Intelligence, which suggestions need. You can still add time entries by hand.",
+  appleIntelligenceOff:
+    "Turn on Apple Intelligence in System Settings, then generate again.",
+  modelNotReady:
+    "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.",
   historyUnavailable:
-    "Recorded activity is unavailable. Check the local recorder and try again.",
-  evidenceChanged: "Recorded activity changed during generation. Try again.",
-  limitExceeded: "There is too much activity to process for this day.",
-  invalidResult: "Suggestions could not be validated. Try again.",
+    "Recorded activity is unavailable. Check Screen Capture in Settings › Recorder, then try again.",
+  evidenceChanged:
+    "Recorded activity changed while it was being read. Generate again.",
+  limitExceeded:
+    "This day has more recorded activity than suggestions can process at once.",
+  invalidResult:
+    "The suggestions could not be checked, so none were kept. Generate again.",
   cancelled: "Suggestion generation was cancelled.",
   busy: "Another suggestion run is still finishing. Try again shortly.",
-  failed: "Could not generate suggestions. Try again.",
+  failed:
+    "Could not generate suggestions. Generate again; if it keeps failing, restart Recount.",
 };

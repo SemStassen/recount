@@ -16,10 +16,10 @@ export const ProviderCredentials = Schema.Union([LinearCredentials]);
 
 export type ProviderCredentials = typeof ProviderCredentials.Type;
 
-export const IntegrationCredentials = Schema.Struct({
+const IntegrationCredentials = Schema.Struct({
   id: IntegrationCredentialsId,
   integrationId: IntegrationId,
   credentials: ProviderCredentials,
 });
 
-export type IntegrationCredentials = typeof IntegrationCredentials.Type;
+type IntegrationCredentials = typeof IntegrationCredentials.Type;

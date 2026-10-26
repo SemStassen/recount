@@ -29,10 +29,13 @@ type DrizzleDb = PgEffectDatabase<
   PgDrizzle.EffectPgQueryResultHKT
 >;
 
-export class Database extends Context.Service<
-  Database,
-  { drizzle: DrizzleDb }
->()("@recount/db/Database") {
+interface DatabaseShape {
+  drizzle: DrizzleDb;
+}
+
+export class Database extends Context.Service<Database, DatabaseShape>()(
+  "@recount/db/Database"
+) {
   static readonly layerFromDrizzle = <E, R>(
     makeDrizzle: Effect.Effect<DrizzleDb, E, R>
   ) =>

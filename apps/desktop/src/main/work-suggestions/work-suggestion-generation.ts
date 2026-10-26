@@ -1,20 +1,25 @@
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import type {
-  WorkSuggestion,
   WorkSuggestionRequest,
-  WorkSuggestionResult,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
+import type { Scope } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
+import type { GeneratedSuggestion, WorkSuggestionResult } from "./ports.ts";
 import {
   prepareCandidates,
   preparationLimits,
 } from "./work-suggestion-preparation.ts";
 import type { Candidate } from "./work-suggestion-preparation.ts";
 
-const MINIMUM_SUGGESTION_DURATION = 10 * 60_000;
+/** Failures that affect only one block. The run can still classify the rest of the day. */
+const blockFailures: ReadonlySet<WorkSuggestionError["reason"]> = new Set([
+  "limitExceeded",
+  "invalidResult",
+  "failed",
+]);
 
 export const Classification = Schema.Struct({
   candidateId: Schema.String,
@@ -42,10 +47,17 @@ interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<RecordedActivityEvidence, WorkSuggestionError>;
-  readonly classify: (
-    candidate: Candidate,
-    request: WorkSuggestionRequest
-  ) => Effect.Effect<unknown, WorkSuggestionError>;
+  /** The run acquires it only when there is recorded work to classify. */
+  readonly acquireClassifier: Effect.Effect<
+    {
+      readonly classify: (
+        candidate: Candidate,
+        request: WorkSuggestionRequest
+      ) => Effect.Effect<unknown, WorkSuggestionError>;
+    },
+    never,
+    Scope.Scope
+  >;
   readonly reportProgress: (progress: WorkSuggestionProgress) => void;
 }
 
@@ -69,8 +81,8 @@ function validSnapshot(
 }
 
 function canMerge(
-  previous: WorkSuggestion,
-  suggestion: WorkSuggestion,
+  previous: GeneratedSuggestion,
+  suggestion: GeneratedSuggestion,
   snapshot: RecordedActivityEvidence
 ) {
   const previousContext = previous.evidence.at(-1);
@@ -112,15 +124,7 @@ export const generateWorkSuggestions = Effect.fn(
 )(function* (
   request: WorkSuggestionRequest,
   dependencies: WorkSuggestionGenerationDependencies
-): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError> {
-  if (
-    !Number.isFinite(request.start) ||
-    !Number.isFinite(request.end) ||
-    request.end <= request.start
-  ) {
-    return yield* new WorkSuggestionError({ reason: "invalidResult" });
-  }
-
+): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError, Scope.Scope> {
   dependencies.reportProgress({
     runId: request.runId,
     phase: "reading",
@@ -134,7 +138,11 @@ export const generateWorkSuggestions = Effect.fn(
   }
 
   const { candidates } = prepareCandidates(snapshot);
-  const proposals: Array<WorkSuggestion> = [];
+
+  const classifier = yield* Effect.cached(dependencies.acquireClassifier);
+  const proposals: Array<GeneratedSuggestion> = [];
+  let unclassifiedBlocks = 0;
+  let lastBlockFailure: WorkSuggestionError | null = null;
 
   for (const [index, candidate] of candidates.entries()) {
     dependencies.reportProgress({
@@ -144,20 +152,40 @@ export const generateWorkSuggestions = Effect.fn(
       total: candidates.length,
     });
 
-    const classification = yield* Schema.decodeUnknownEffect(
-      offeredClassification(candidate, request)
-    )(yield* dependencies.classify(candidate, request)).pipe(
-      Effect.mapError(
-        () => new WorkSuggestionError({ reason: "invalidResult" })
+    const { classify } = yield* classifier;
+
+    const classified = yield* Effect.result(
+      classify(candidate, request).pipe(
+        Effect.flatMap((reply) =>
+          Schema.decodeUnknownEffect(offeredClassification(candidate, request))(
+            reply
+          ).pipe(
+            Effect.mapError(
+              () => new WorkSuggestionError({ reason: "invalidResult" })
+            )
+          )
+        )
       )
     );
 
-    const suggestion: WorkSuggestion = {
+    if (Result.isFailure(classified)) {
+      if (!blockFailures.has(classified.failure.reason)) {
+        return yield* classified.failure;
+      }
+
+      unclassifiedBlocks += 1;
+      lastBlockFailure = classified.failure;
+    }
+
+    const classification = Result.isSuccess(classified)
+      ? classified.success
+      : { projectId: null, activityId: null };
+
+    const suggestion: GeneratedSuggestion = {
       id: `${request.runId}:${candidate.id}`,
       start: candidate.start,
       end: candidate.end,
       evidence: candidate.evidence,
-      uncertainBoundaries: true,
       projectId: classification.projectId,
       activityId: classification.activityId,
     };
@@ -175,25 +203,12 @@ export const generateWorkSuggestions = Effect.fn(
     }
   }
 
-  // Apply the minimum after merging so short, matching blocks can form one chunk.
-  const suggestions = proposals.filter(
-    (suggestion) =>
-      suggestion.end - suggestion.start >= MINIMUM_SUGGESTION_DURATION
-  );
-
-  const gaps: Array<WorkSuggestionResult["gaps"][number]> = [];
-  let cursor = request.start;
-
-  for (const suggestion of suggestions) {
-    if (suggestion.start > cursor) {
-      gaps.push({ start: cursor, end: suggestion.start });
-    }
-
-    cursor = suggestion.end;
-  }
-
-  if (cursor < request.end) {
-    gaps.push({ start: cursor, end: request.end });
+  // If a run classifies nothing, it fails. Thus it stores nothing, and the next run tries again. If
+  // all blocks fail without a reason that the interface can explain, it is a defect.
+  if (unclassifiedBlocks === candidates.length && lastBlockFailure !== null) {
+    return yield* lastBlockFailure.reason === "failed"
+      ? Effect.die(lastBlockFailure)
+      : lastBlockFailure;
   }
 
   dependencies.reportProgress({
@@ -204,11 +219,7 @@ export const generateWorkSuggestions = Effect.fn(
   });
 
   return {
-    runId: request.runId,
-    start: request.start,
-    end: request.end,
-    suggestions,
-    gaps,
-    observationCount: snapshot.observations.length,
+    end: snapshot.end,
+    suggestions: proposals,
   };
 });

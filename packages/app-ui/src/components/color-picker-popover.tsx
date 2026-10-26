@@ -13,7 +13,7 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { useId, useState } from "react";
 import type { HTMLAttributes } from "react";
 
-export const COLORS = [
+const COLORS = [
   { color: HexColor.make("#A2A6AC"), label: "Grey" },
   { color: HexColor.make("#95A2B3"), label: "Dark Grey" },
   { color: HexColor.make("#5E6AD2"), label: "Purple" },

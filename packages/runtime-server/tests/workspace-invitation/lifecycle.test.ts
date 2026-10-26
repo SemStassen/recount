@@ -539,10 +539,10 @@ describe("workspace invitation lifecycle", () => {
             const workspaceInvitationRecipientRepository =
               yield* WorkspaceInvitationRecipientRepository.make;
 
-            return {
+            return WorkspaceInvitationRecipientRepository.of({
               ...workspaceInvitationRecipientRepository,
               update: () => Effect.die(defect),
-            };
+            });
           })
         );
 

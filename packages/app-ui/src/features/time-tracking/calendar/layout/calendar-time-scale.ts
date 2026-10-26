@@ -340,7 +340,7 @@ export interface CalendarWallTimeBand {
 }
 
 /** Project constant-offset periods onto shared clock rows, without losing either occurrence. */
-export function getCalendarWallTimeBands(
+function getCalendarWallTimeBands(
   day: DateTime.Zoned
 ): Array<CalendarWallTimeBand> {
   const { start: startZoned, end: endZoned } = zonedDayBounds(day);

@@ -1,7 +1,6 @@
 import { HttpUrlString } from "@recount/kernel";
 import type { EmailAddress } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import type { MailerShape } from "@recount/notifications-shared";
 import { Effect, Layer, Schema } from "effect";
 import type { ReactElement } from "react";
 import { render, toPlainText } from "react-email";
@@ -34,7 +33,7 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
           yield* delivery.send({ to, subject, html, text: toPlainText(html) });
         }).pipe(Effect.annotateLogs({ notificationKind }));
 
-      return {
+      return Mailer.of({
         sendSignInOtp: (params) =>
           sendEmail(
             "sign-in-otp",
@@ -85,6 +84,6 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
               workspaceName={params.workspace.name}
             />
           ).pipe(Effect.annotateLogs({ invitationId: params.invitationId })),
-      } satisfies MailerShape;
+      });
     })
   );

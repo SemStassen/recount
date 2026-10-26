@@ -11,7 +11,6 @@ import {
   Stream,
 } from "effect";
 
-import type { RecorderPreferenceStoreError } from "../../src/main/recorder/errors.ts";
 import { RecorderPreferenceStore } from "../../src/main/recorder/preference-store.ts";
 import { Recorder } from "../../src/main/recorder/recorder.ts";
 import {
@@ -69,7 +68,7 @@ export interface RecorderHarnessOptions {
   /** Runs before a preference save is stored; failing it leaves the old value. */
   readonly savePreferences?: (
     preferences: RecorderPreferences
-  ) => Effect.Effect<void, RecorderPreferenceStoreError>;
+  ) => Effect.Effect<void>;
 }
 
 const matches = (status: RecordedActivityStatus, expected: StatusMatch) =>
@@ -198,7 +197,7 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
   });
 
   const preferences = RecorderPreferenceStore.of({
-    load: Effect.sync(() => stored),
+    load: Effect.sync(() => stored ?? { captureEnabled: false }),
     save: (next) =>
       (options.savePreferences?.(next) ?? Effect.void).pipe(
         Effect.andThen(

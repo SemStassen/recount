@@ -1,12 +1,14 @@
 import {
-  RecordedActivityFailedError,
-  RecordedActivityHistoryUnavailableError,
+  ActiveWorkspace,
+  DailyReviewSettings,
   RecordedActivityStatus,
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
+  WorkSuggestionDay,
+  WorkSuggestionDayRange,
   WorkSuggestionRequest,
-  WorkSuggestionResult,
   WorkSuggestionProgress,
+  WorkSuggestionDecision,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
 import { Schema } from "effect";
@@ -22,32 +24,29 @@ export const desktopIpc = {
       {
         payload: Schema.Struct({ query: RecordedActivitySummaryQuery }),
         success: RecordedActivitySummary,
-        error: Schema.Union([
-          RecordedActivityFailedError,
-          RecordedActivityHistoryUnavailableError,
-        ]),
+        error: Schema.Never,
       }
     ),
     getCaptureStatus: defineIpcContract("recordedActivity:getCaptureStatus", {
       payload: Schema.Void,
       success: RecordedActivityStatus,
-      error: RecordedActivityFailedError,
+      error: Schema.Never,
     }),
     retryCapture: defineIpcContract("recordedActivity:retryCapture", {
       payload: Schema.Void,
       success: RecordedActivityStatus,
-      error: RecordedActivityFailedError,
+      error: Schema.Never,
     }),
     setCaptureEnabled: defineIpcContract("recordedActivity:setCaptureEnabled", {
       payload: Schema.Struct({ enabled: Schema.Boolean }),
       success: RecordedActivityStatus,
-      error: RecordedActivityFailedError,
+      error: Schema.Never,
     }),
   },
   workSuggestions: {
     generate: defineIpcContract("workSuggestions:generate", {
       payload: WorkSuggestionRequest,
-      success: WorkSuggestionResult,
+      success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
     progress: defineIpcContract("workSuggestions:progress", {
@@ -58,11 +57,66 @@ export const desktopIpc = {
     cancel: defineIpcContract("workSuggestions:cancel", {
       payload: Schema.Struct({ runId: Schema.String }),
       success: Schema.Void,
-      error: WorkSuggestionError,
+      error: Schema.Never,
+    }),
+    listForDay: defineIpcContract("workSuggestions:listForDay", {
+      payload: WorkSuggestionDayRange,
+      success: WorkSuggestionDay,
+      error: Schema.Never,
+    }),
+    recordDecision: defineIpcContract("workSuggestions:recordDecision", {
+      payload: Schema.Struct({
+        dayRange: WorkSuggestionDayRange,
+        decision: WorkSuggestionDecision,
+      }),
+      success: WorkSuggestionDay,
+      error: Schema.Never,
+    }),
+    getSettings: defineIpcContract("workSuggestions:getSettings", {
+      payload: Schema.Void,
+      success: DailyReviewSettings,
+      error: Schema.Never,
+    }),
+    setSettings: defineIpcContract("workSuggestions:setSettings", {
+      payload: DailyReviewSettings,
+      success: Schema.Void,
+      error: Schema.Never,
+    }),
+    setActiveWorkspace: defineIpcContract(
+      "workSuggestions:setActiveWorkspace",
+      {
+        payload: ActiveWorkspace,
+        success: Schema.Void,
+        error: Schema.Never,
+      }
+    ),
+    takeDayToOpen: defineIpcContract("workSuggestions:takeDayToOpen", {
+      payload: Schema.Void,
+      success: Schema.NullOr(WorkSuggestionDayRange),
+      error: Schema.Never,
     }),
   },
 };
 
-export type DesktopBridge = BridgeOf<typeof desktopIpc>;
+/**
+ * Signals from the main process to the renderer. They carry no payload. The renderer reads the
+ * details through requests.
+ */
+export const desktopSignals = {
+  dayToOpen: "workSuggestions:dayToOpen",
+  dayChanged: "workSuggestions:dayChanged",
+} as const;
+
+export type DesktopSignal =
+  (typeof desktopSignals)[keyof typeof desktopSignals];
+
+export type DesktopBridge = BridgeOf<typeof desktopIpc> & {
+  readonly signals: {
+    readonly subscribe: (
+      signal: DesktopSignal,
+      listener: () => void
+    ) => () => void;
+  };
+};
 
 export type DesktopIpcOperation = OperationsOf<typeof desktopIpc>;
