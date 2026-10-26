@@ -42,11 +42,6 @@ export function SettingsSidebar() {
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/recorder"
           />
-          <SidebarLink
-            label="Daily review"
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/daily-review"
-          />
         </SidebarGroup>
         <SidebarGroup label="Workspace">
           <SidebarLink
