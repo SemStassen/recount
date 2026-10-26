@@ -1,4 +1,5 @@
 import type { BaseProps, StyleXProps } from "@recount/ui/base-props";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $fontSize,
@@ -7,6 +8,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { AnimatePresence, motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
 
 type SettingsGroupProps = BaseProps<ComponentProps<"div">> & StyleXProps;
@@ -44,6 +46,33 @@ export function SettingsGroupRow({
   );
 }
 
+/** Shows rows only while `open`, with a height animation. */
+export function SettingsGroupReveal({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          initial={{ height: 0 }}
+          animate={{ height: "auto" }}
+          exit={{ height: 0 }}
+          transition={motionTransitions.standard}
+          {...stylex.props(styles.reveal)}
+        >
+          {/* The divider is inside the clipped element, so it closes with the rows instead of
+              disappearing in one step when they unmount. */}
+          <div {...stylex.props(styles.revealDivider)}>{children}</div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 const styles = stylex.create({
   group: {
     borderColor: $color.border,
@@ -63,6 +92,14 @@ const styles = stylex.create({
     borderTopColor: $color.border,
     borderTopStyle: "solid",
     borderTopWidth: { default: 1, ":first-child": 0 },
+  },
+  reveal: {
+    overflow: "hidden",
+  },
+  revealDivider: {
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: 1,
   },
   content: {
     gap: $spacing[1],
