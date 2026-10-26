@@ -6,14 +6,16 @@ import {
   MenuContent,
   MenuRadioGroup,
   MenuRadioItem,
+  MenuSubmenu,
+  MenuSubmenuContent,
+  MenuSubmenuTrigger,
   MenuTrigger,
 } from "@recount/ui/menu";
 
-import { calendarSelectionAtom } from "./calendar-state.ts";
-import type { CalendarView } from "./layout/calendar-time-scale.ts";
+import { CalendarDayCount, calendarDayCountAtom } from "#atoms/settings.ts";
 
 export function CalendarViewMenu() {
-  const [{ view }, setSelection] = useAtom(calendarSelectionAtom);
+  const [dayCount, setDayCount] = useAtom(calendarDayCountAtom);
 
   return (
     <Menu>
@@ -26,18 +28,35 @@ export function CalendarViewMenu() {
       />
       <MenuContent align="end">
         <MenuRadioGroup
-          value={view}
-          onValueChange={(nextView: CalendarView) => {
-            setSelection((current) => ({ ...current, view: nextView }));
+          value={dayCount}
+          onValueChange={(nextDayCount: CalendarDayCount) => {
+            setDayCount(nextDayCount);
           }}
         >
-          <MenuRadioItem value="day" closeOnClick={true}>
+          <MenuRadioItem value={1} closeOnClick={true}>
             Day view
           </MenuRadioItem>
-          <MenuRadioItem value="week" closeOnClick={true}>
+          <MenuRadioItem value={7} closeOnClick={true}>
             Week view
           </MenuRadioItem>
         </MenuRadioGroup>
+        <MenuSubmenu>
+          <MenuSubmenuTrigger>Display number of days</MenuSubmenuTrigger>
+          <MenuSubmenuContent>
+            <MenuRadioGroup
+              value={dayCount}
+              onValueChange={(nextDayCount: CalendarDayCount) => {
+                setDayCount(nextDayCount);
+              }}
+            >
+              {CalendarDayCount.literals.map((count) => (
+                <MenuRadioItem key={count} value={count} closeOnClick={true}>
+                  {count}
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </MenuSubmenuContent>
+        </MenuSubmenu>
       </MenuContent>
     </Menu>
   );

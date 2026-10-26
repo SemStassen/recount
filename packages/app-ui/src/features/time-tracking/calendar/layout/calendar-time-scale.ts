@@ -1,6 +1,7 @@
 import type { Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
+import type { CalendarDayCount } from "#atoms/settings.ts";
 import {
   addCalendarDays,
   weekdayIndex,
@@ -11,7 +12,7 @@ import {
 import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
 import type { CalendarInterval } from "./calendar-interval-layout.ts";
 
-/** Week view uses fixed wall-clock rows; day view follows elapsed time. */
+/** A single day follows elapsed time; several days share fixed wall-clock rows. */
 const CALENDAR_HOURS = 24;
 
 export const CALENDAR_MIN_HOUR_HEIGHT = 64;
@@ -19,21 +20,20 @@ export const CALENDAR_MIN_HOUR_HEIGHT = 64;
 /** Render short entries as 20 elapsed minutes; stored intervals stay unchanged. */
 const CALENDAR_MIN_VISUAL_DURATION = Duration.minutes(20);
 
-export type CalendarView = "day" | "week";
-
+/** Seven days show the week of the focused day; fewer days start at the focused day. */
 export function getCalendarDays(
   day: DateTime.Zoned,
-  view: CalendarView,
+  dayCount: CalendarDayCount,
   weekStartsOn: Weekday
 ) {
   const start =
-    view === "day"
-      ? DateTime.startOf(day, "day")
-      : DateTime.startOf(day, "week", {
+    dayCount === 7
+      ? DateTime.startOf(day, "week", {
           weekStartsOn: weekdayIndex[weekStartsOn],
-        });
+        })
+      : DateTime.startOf(day, "day");
 
-  return Array.from({ length: view === "day" ? 1 : 7 }, (_, index) =>
+  return Array.from({ length: dayCount }, (_, index) =>
     addCalendarDays(start, index)
   );
 }
@@ -53,31 +53,36 @@ interface CalendarClockChangeBand {
 }
 
 /** One day's projection; all geometry uses numeric percentages, not CSS values. */
-export function makeCalendarScale(day: DateTime.Zoned, view: CalendarView) {
+export function makeCalendarScale(
+  day: DateTime.Zoned,
+  dayCount: CalendarDayCount
+) {
+  const isMultiDay = dayCount > 1;
   const { start, end } = zonedDayBounds(day);
   const endUtc = DateTime.makeUnsafe(end.epochMilliseconds + 1);
   const bands = getCalendarWallTimeBands(day);
 
-  const totalScaleMinutes =
-    view === "week"
-      ? CALENDAR_HOURS * 60
-      : (endUtc.epochMilliseconds - start.epochMilliseconds) / 60_000;
+  const totalScaleMinutes = isMultiDay
+    ? CALENDAR_HOURS * 60
+    : (endUtc.epochMilliseconds - start.epochMilliseconds) / 60_000;
 
   const minutesToPercent = (minutes: number) =>
     (minutes / totalScaleMinutes) * 100;
 
   const getScaleMinute = (instant: DateTime.Utc) =>
-    view === "week"
+    isMultiDay
       ? getMinuteOfDayInZone(instant, day)
       : (instant.epochMilliseconds - start.epochMilliseconds) / 60_000;
 
-  const ticks = getCalendarTicks(bands, view, getScaleMinute).map((tick) => ({
-    ...tick,
-    topPercent: minutesToPercent(tick.minute),
-  }));
+  const ticks = getCalendarTicks(bands, isMultiDay, getScaleMinute).map(
+    (tick) => ({
+      ...tick,
+      topPercent: minutesToPercent(tick.minute),
+    })
+  );
 
   const clockChangeBands = bands.flatMap<CalendarClockChangeBand>((band) => {
-    if (view === "day") {
+    if (!isMultiDay) {
       return band.occurrences.length > 1
         ? band.occurrences.map((occurrence) => ({
             key: occurrence.startUtc.epochMilliseconds,
@@ -106,24 +111,23 @@ export function makeCalendarScale(day: DateTime.Zoned, view: CalendarView) {
         ];
   });
 
-  const layoutBands: ReadonlyArray<CalendarWallTimeBand> =
-    view === "week"
-      ? bands
-      : [
-          {
-            startMinute: 0,
-            endMinute: totalScaleMinutes,
-            occurrences: [
-              {
-                startUtc: DateTime.toUtc(start),
-                endUtc,
-                startMinute: 0,
-                endMinute: totalScaleMinutes,
-                offset: DateTime.zonedOffsetIso(start),
-              },
-            ],
-          },
-        ];
+  const layoutBands: ReadonlyArray<CalendarWallTimeBand> = isMultiDay
+    ? bands
+    : [
+        {
+          startMinute: 0,
+          endMinute: totalScaleMinutes,
+          occurrences: [
+            {
+              startUtc: DateTime.toUtc(start),
+              endUtc,
+              startMinute: 0,
+              endMinute: totalScaleMinutes,
+              offset: DateTime.zonedOffsetIso(start),
+            },
+          ],
+        },
+      ];
 
   return {
     startUtc: DateTime.toUtc(start),
@@ -158,7 +162,7 @@ export function makeCalendarScale(day: DateTime.Zoned, view: CalendarView) {
               ? Math.floor(value / stepMinutes)
               : Math.round(value / stepMinutes)) * stepMinutes;
 
-      if (view === "day") {
+      if (!isMultiDay) {
         return DateTime.makeUnsafe(
           start.epochMilliseconds +
             Math.max(0, Math.min(totalScaleMinutes, snap(minute))) * 60_000
@@ -207,11 +211,10 @@ export function makeCalendarScale(day: DateTime.Zoned, view: CalendarView) {
         DateTime.isGreaterThanOrEqualTo(instant, occurrence.startUtc) &&
         DateTime.isLessThan(instant, occurrence.endUtc);
 
-      const occurrences =
-        view === "week"
-          ? (bands.find((band) => band.occurrences.some(containsInstant))
-              ?.occurrences ?? [])
-          : [];
+      const occurrences = isMultiDay
+        ? (bands.find((band) => band.occurrences.some(containsInstant))
+            ?.occurrences ?? [])
+        : [];
 
       const occurrenceIndex = Math.max(
         0,
@@ -271,10 +274,10 @@ interface CalendarTick {
 
 function getCalendarTicks(
   bands: ReadonlyArray<CalendarWallTimeBand>,
-  view: CalendarView,
+  isMultiDay: boolean,
   getScaleMinute: (instant: DateTime.Utc) => number
 ): Array<CalendarTick> {
-  if (view === "week") {
+  if (isMultiDay) {
     return Array.from({ length: 23 }, (_, index) => ({
       minute: (index + 1) * 60,
       hour: index + 1,

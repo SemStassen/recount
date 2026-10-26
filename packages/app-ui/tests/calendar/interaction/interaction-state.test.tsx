@@ -158,7 +158,7 @@ const disposals: Array<() => void> = [];
 
 function setup() {
   const registry = AtomRegistry.make();
-  registry.set(calendarSelectionAtom, { focusedDay: day, view: "day" });
+  registry.set(calendarSelectionAtom, { focusedDay: day });
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -340,7 +340,6 @@ describe("form-owned calendar editing", () => {
         act(() => {
           c.registry.set(calendarSelectionAtom, {
             focusedDay: DateTime.add(day, { days: 1 }),
-            view: "week",
           });
         });
       }

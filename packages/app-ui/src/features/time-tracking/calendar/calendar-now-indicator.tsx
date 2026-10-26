@@ -10,6 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
+import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { formatTimeWithMinutesParts } from "#lib/utils/date-time-format.ts";
@@ -28,14 +29,15 @@ export function CalendarNowIndicator({
   day,
   placement = "lane",
 }: CalendarNowIndicatorProps) {
-  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
+  const { focusedDay } = useAtomValue(calendarSelectionAtom);
+  const dayCount = useAtomValue(calendarDayCountAtom);
   const scale = useAtomValue(calendarScaleAtom(day));
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
 
-  const hasToday = getCalendarDays(focusedDay, view, weekStartsOn).some(
+  const hasToday = getCalendarDays(focusedDay, dayCount, weekStartsOn).some(
     (visibleDay) => isSameDayInZone(nowUtc, visibleDay, day.zone)
   );
 
