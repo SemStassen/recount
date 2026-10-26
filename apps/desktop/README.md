@@ -6,7 +6,8 @@ One Electron process in the menu bar that runs the Recorder for its whole life a
 | --- | --- |
 | [`src/main`](src/main) | Main process: [entry](src/main/index.ts), [lifecycle](src/main/lifecycle.ts) and app menu, [tray](src/main/tray.ts), login item, [dashboard window](src/main/main-window.ts), IPC, paths; [composition.ts](src/main/composition.ts) wires it |
 | [`src/main/recorder`](src/main/recorder) | The Recorder: capture intent, power events, preferences, the Screenpipe adapter |
-| [`src/main/work-suggestions`](src/main/work-suggestions) | Local Work Suggestions and the Work Classifier adapter |
+| [`src/main/work-suggestions`](src/main/work-suggestions) | Local Work Suggestions: generation, the suggestion timeline and its store, the Work Classifier adapter |
+| [`src/main/daily-review`](src/main/daily-review) | When suggestions are made and reviewed: the background pass, the reminder, their settings |
 | [`src/preload`](src/preload) | The dashboard's narrow bridge, in the renderer's isolated context |
 | [`src/renderer`](src/renderer) | Adapts the bridge to app-ui's host contracts |
 | [`src/ipc`](src/ipc) | Electron-free IPC contracts shared by all three |
@@ -55,13 +56,53 @@ Shared UI → renderer/recorded-activity.ts → preload/main.ts
 
 The [dashboard window](src/main/main-window.ts) is sandboxed with context isolation and no Node integration, denies permission requests and pop-ups, and allows navigation only to the dev server or packaged origin. External links pass [window-security.ts](src/main/window-security.ts). This is a navigation policy, not a full Electron security review.
 
-## Work Suggestions (experimental, macOS)
+## Daily review (experimental, macOS)
 
-Inference stays in the main process: app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI, never prompts, model configuration or process protocols. The classifier is replaceable at the workflow's injected `acquireClassifier`.
+Recorded work becomes suggested Time Entries, made on this Mac and reviewed in the calendar. Nothing reaches the server until a suggestion is accepted, as a Time Entry.
 
-[work-suggestion-host.ts](src/main/work-suggestions/work-suggestion-host.ts) runs generation and records decisions on each Workspace's [suggestion timeline](src/main/work-suggestions/work-suggestion-timeline.ts), and every write goes through [one serialized store](src/main/work-suggestions/work-suggestion-store.ts): suggestions with their decisions and the time runs have covered, stored by instant in `daily-review/suggestions.json` in the data directory. A day in any time zone is a range over it, so a change of zone keeps every decision. Evidence stays with the run and is not stored. Suggestions are removed 14 days after they end, matching local history retention. A run reads chronological evidence from the Recorder (never a renderer channel), builds candidate intervals ([preparation limits](src/main/work-suggestions/work-suggestion-preparation.ts) are provisional), classifies them, and [validates and merges](src/main/work-suggestions/work-suggestion-generation.ts) the result. The evidence read pages OCR `/search` and fails rather than return partial evidence on pagination drift or past a 250 MB budget. It never enables capture.
+```text
+Recorder evidence → preparation → Work Classifier → generation → suggestion timeline (suggestions.json)
+       ↑ background pass every 15 min · reminder at the end of the day · Generate in the calendar
+                                         → review in the calendar → Time Entries
+```
 
-Runs are incremental. [The timeline](src/main/work-suggestions/work-suggestion-timeline.ts) keeps the time runs have covered, so each day shown knows where its suggestions are final (`through`); a run adds what finished since, holding back the suggestion still in progress and reading its last minute again, where work too short to be a block may have started. A block the classifier failed on names nothing; a run that classified nothing stores nothing and reports the classifier's reason, so the next run tries again. Expired suggestions are removed on each background pass. Regenerating the day keeps decided suggestions and offers only time no decision covers. [Background generation](src/main/daily-review/background-generation.ts) runs every 15 minutes while recorded history can be read, also with recording off, for the Workspace open in the interface with the catalog the interface last handed over, and waits while the Mac runs hot or Low Power Mode is on. A run without recorded work in its range starts no classifier. The optional end-of-day [reminder](src/main/daily-review/review-reminder.ts) brings today up to date and notifies only when suggestions are waiting. Both are in Settings › Recorder.
+| Folder | Owns |
+| --- | --- |
+| [`recorder`](src/main/recorder) | Capture and history reads; knows nothing of suggestions |
+| [`work-suggestions`](src/main/work-suggestions) | Turning evidence into suggestions and storing them and their decisions |
+| [`daily-review`](src/main/daily-review) | When that happens: the background pass, its conditions, the reminder, their settings |
+
+Inference stays in the main process: app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI, never prompts, model configuration or process protocols. Evidence, including captured text, never leaves the main process and is not stored.
+
+### Generating
+
+A run reads chronological evidence from the Recorder (never a renderer channel; it never enables capture). The read pages OCR `/search` and fails rather than return partial evidence on pagination drift or past a 250 MB budget. [Preparation](src/main/work-suggestions/work-suggestion-preparation.ts) cuts focused activity into candidate blocks; its limits are provisional. Ambiguous moments, such as two focused contexts at once, are never classified. [Generation](src/main/work-suggestions/work-suggestion-generation.ts) classifies each block against the Workspace's Projects and in-use Activities, validates the answer, and merges neighbouring blocks of the same work. A block the classifier fails on names nothing. A run that classifies nothing fails with the classifier's reason, so nothing is stored and the next run tries again. A run without recorded work starts no classifier. The classifier is replaceable at the workflow's injected `acquireClassifier`.
+
+[work-suggestion-host.ts](src/main/work-suggestions/work-suggestion-host.ts) runs one generation at a time (another request fails as `busy`), reports progress, and cancels on request, admitting the next run only after the old one cleaned up.
+
+### The suggestion timeline
+
+[The timeline](src/main/work-suggestions/work-suggestion-timeline.ts) holds each Workspace's suggestions, their decisions and the time runs have covered, by instant, in `daily-review/suggestions.json` in the data directory. Every write goes through [one serialized store](src/main/work-suggestions/work-suggestion-store.ts). A day in any time zone is a range over it, so a change of zone keeps every decision. Suggestions are removed 14 days after they end, matching local history retention.
+
+Runs are incremental: each day shown knows how far its suggestions are final (`through`), and a run adds what finished since. Two things wait for the next run: the suggestion still in progress, and the run's last minute, where work too short to be a block may have started. Decisions are settled time. Regenerating a day replaces only pending suggestions and offers only the time no decision covers. Suggestions under 10 minutes are left out.
+
+### When it runs
+
+- **Background pass** ([background-pass.ts](src/main/daily-review/background-pass.ts)), every 15 minutes from launch. It removes expired suggestions, finishes the latest earlier day a pass left unfinished (the Mac slept, the app quit), then brings today up to date. It runs for the Workspace open in the interface, with the catalog and calendar zone the interface last handed over (`setActiveWorkspace`). It runs only while history can be read (also with recording off), the setting is on, and [the Mac allows it](src/main/daily-review/background-work-conditions.ts): not while it runs hot or Low Power Mode is on (read from `pmset`). A pass that finds a run underway leaves the rest to the next pass.
+- **Reminder** ([review-reminder.ts](src/main/daily-review/review-reminder.ts)), off by default; 17:30 on weekdays when on. It checks every minute and skips a day more than an hour late ([schedule](src/main/daily-review/reminder-schedule.ts)). When due, it brings today up to date, even with background generation off, and notifies only when suggestions are pending. Clicking it opens the window on that day (`dayToOpen`).
+- **Generate / Regenerate day** in the calendar header, for the day shown.
+
+After a run, main signals `dayChanged` so an open window re-reads the day. Settings, the active Workspace and the last reminded day are in `daily-review/daily-review.json` ([store](src/main/daily-review/daily-review-store.ts)). Settings › Recorder shows the two settings under Daily review.
+
+### Reviewing
+
+The calendar shows pending suggestions beside the day's Time Entries ([app-ui](../../packages/app-ui/src/features/time-tracking/work-suggestions)).
+
+- **Accept all** in the header takes every pending suggestion whose Project and Activity still exist. It creates Time Entries only for the parts no Time Entry covers yet, then records each decision. A failed write leaves that suggestion pending, and accepting again fills only the rest.
+- **Clicking a suggestion** opens it as an editor draft, on its one unlogged part if exactly one is left, otherwise on the whole suggestion. Saving creates that Time Entry and accepts the suggestion; the panel can dismiss it instead.
+- A Project deleted or an Activity archived since generation shows as unknown, and saving asks for another.
+
+### The Work Classifier
 
 [The Swift classifier](native/work-classifier.swift) uses only Apple's on-device `SystemLanguageModel.default`, one process per run and a fresh session per block, with UTF-8 byte budgets inside the 4,096-token context; oversized requests fail rather than truncate. It returns `appleIntelligenceOff`, `modelNotReady` or `unavailable` when the model cannot run. Build it with `native:build:classifier` (Xcode, macOS 26 SDK); the app works without it.
 
