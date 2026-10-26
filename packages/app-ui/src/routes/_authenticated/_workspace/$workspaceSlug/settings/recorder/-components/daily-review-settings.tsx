@@ -175,9 +175,9 @@ export function DailyReviewSettings({
                             suggest={(text) =>
                               suggestClockTimes(text, CLOCK_DAY)
                             }
+                            disabled={saveResult.waiting}
                             trigger={{
                               "aria-label": "Reminder time",
-                              disabled: saveResult.waiting,
                               render: ({ children, ...props }) => (
                                 <button type="button" {...props}>
                                   <Icons.Clock />
