@@ -26,7 +26,6 @@ export interface TimeComboboxProps {
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
   trigger?: ComboboxTriggerProps;
   disabled?: boolean;
-  onBlur?: () => void;
 }
 
 /** Before anything is typed, the current value is the first option, also when it is not one of `items`. */
@@ -38,7 +37,6 @@ export function TimeCombobox({
   itemLabel = formatTimeWithMinutes,
   trigger,
   disabled,
-  onBlur,
 }: TimeComboboxProps) {
   const [query, setQuery] = useState("");
 
@@ -71,7 +69,7 @@ export function TimeCombobox({
         <ComboboxValue />
       </ComboboxTrigger>
       <ComboboxContent>
-        <ComboboxInput onBlur={onBlur} />
+        <ComboboxInput />
         <ComboboxEmpty>No results found</ComboboxEmpty>
         <ComboboxList>
           {(time: DateTime.Zoned) => (
