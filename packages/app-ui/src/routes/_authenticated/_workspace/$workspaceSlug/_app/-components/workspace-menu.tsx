@@ -12,6 +12,7 @@ import {
 } from "@recount/ui/menu";
 import { getRouteApi, Link } from "@tanstack/react-router";
 
+import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 
 const routeApi = getRouteApi(
@@ -64,6 +65,13 @@ export function WorkspaceMenu() {
             </Link>
           }
         />
+        <MenuItem
+          onClick={() => {
+            supportDialogHandle.open(null);
+          }}
+        >
+          Contact us
+        </MenuItem>
         <MenuSeparator />
         <MenuItem
           onClick={() => {

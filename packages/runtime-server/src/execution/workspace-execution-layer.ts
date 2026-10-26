@@ -13,6 +13,7 @@ import {
   IntegrationQueries,
 } from "#capabilities/integrations";
 import { ProjectQueries } from "#capabilities/project";
+import { SupportOperations } from "#capabilities/support";
 import { TimeTrackingQueries } from "#capabilities/time-tracking";
 import {
   WorkspaceInvitationManagementOperations,
@@ -72,7 +73,8 @@ const operationsLayer = Layer.mergeAll(
   TimeTrackingOperations.layer,
   WorkspaceOperations.layer,
   WorkspaceMemberOperations.layer,
-  WorkspaceInvitationManagementOperations.layer
+  WorkspaceInvitationManagementOperations.layer,
+  SupportOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(
