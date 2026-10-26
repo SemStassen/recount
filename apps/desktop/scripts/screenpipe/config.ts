@@ -28,7 +28,7 @@ export const screenpipePaths = Effect.gen(function* () {
 
 /** Informational source identity, not a substitute for Cargo freshness checks. */
 export const buildStamp = (profile: "release" | "release-dev") =>
-  Effect.tryPromise(async () => await sourceIdentity(sourceDirectory)).pipe(
+  sourceIdentity(sourceDirectory).pipe(
     Effect.map(
       (identity) =>
         `${identity} ${process.platform} ${process.arch} ${profile}\n`

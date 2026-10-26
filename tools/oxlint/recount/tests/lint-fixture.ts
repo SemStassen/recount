@@ -1,3 +1,4 @@
+// oxlint-disable eslint/no-restricted-imports -- Rule tests stay synchronous, like the plugin rules they run.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
