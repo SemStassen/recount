@@ -60,7 +60,11 @@ On a fall-back day, the [time-entry picker](../../packages/app-ui/src/features/t
 
 A typed local time such as “09:00 on 25 October” is not yet an instant. It needs a calendar date, a named zone, and, during a repeated or skipped hour, an explicit resolution policy. Do not parse a `datetime-local` string as UTC or apply `DateTime.setZone` to an already-created instant and assume that reinterprets the original wall time. [HTML `datetime-local` values contain no zone](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/datetime-local).
 
-The current time-entry combobox avoids that conversion: it offers already-resolved instants and stores their epoch-millisecond values. If free-text local time entry is added, define its DST gap and overlap behavior before converting it to `DateTime.Utc`.
+The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers resolved instants and stores their epoch-millisecond values. Typed text becomes instants through [time suggestions](../../packages/app-ui/src/lib/time-suggestions.ts), with this policy:
+
+- A typed local time resolves in the zone of the time it counts from, at its first occurrence from that time on.
+- A repeated local time (overlap) gives both instants. The picker shows each one with its UTC offset.
+- A skipped local time (gap) does not occur on that day. Its first occurrence is on the next day.
 
 ## A zone preference (not built yet)
 

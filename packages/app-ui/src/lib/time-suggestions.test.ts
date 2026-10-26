@@ -35,7 +35,7 @@ describe("clock time suggestions", () => {
     ).toStrictEqual(expected);
   });
 
-  it.each(["", "abc", "99", "5:60", "13pm", "pm", "260", "1760"])(
+  it.each(["", "abc", "99", "5:60", "13pm", "pm", "260", "1760", "90m", "5m"])(
     "suggests nothing for %j",
     (text) => {
       expect(suggestClockTimes(text, at("2026-10-26T00:00"))).toStrictEqual([]);
@@ -46,6 +46,30 @@ describe("clock time suggestions", () => {
     expect(
       clocks(suggestClockTimes("1:20am", at("2026-10-26T22:00")))
     ).toStrictEqual(["2026-10-27T01:20"]);
+  });
+
+  it("offers both instants of a repeated local time", () => {
+    expect(
+      suggestClockTimes("2:30am", at("2026-10-25T00:00")).map(
+        DateTime.formatIso
+      )
+    ).toStrictEqual(["2026-10-25T00:30:00.000Z", "2026-10-25T01:30:00.000Z"]);
+  });
+
+  it("finds the second instant of a repeated local time after the first has passed", () => {
+    const afterFirst = DateTime.makeZonedUnsafe("2026-10-25T00:45:00Z", {
+      timeZone: zone,
+    });
+
+    expect(
+      suggestClockTimes("2:30am", afterFirst).map(DateTime.formatIso)
+    ).toStrictEqual(["2026-10-25T01:30:00.000Z"]);
+  });
+
+  it("moves a skipped local time to the next day it occurs", () => {
+    expect(
+      clocks(suggestClockTimes("2:30am", at("2026-03-29T00:00")))
+    ).toStrictEqual(["2026-03-30T02:30"]);
   });
 });
 

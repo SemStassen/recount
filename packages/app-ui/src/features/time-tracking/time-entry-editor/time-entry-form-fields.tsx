@@ -26,20 +26,6 @@ const TIME_STEP = Duration.minutes(15);
 
 const STOP_CHOICES_WINDOW = Duration.hours(24);
 
-function getStartedAtItems(day: DateTime.Zoned) {
-  const { start, end } = zonedDayBounds(day);
-
-  return instantsEvery(start, end, TIME_STEP);
-}
-
-function getStoppedAtItems(start: DateTime.Zoned) {
-  return instantsEvery(
-    DateTime.addDuration(start, TIME_STEP),
-    DateTime.addDuration(start, STOP_CHOICES_WINDOW),
-    TIME_STEP
-  );
-}
-
 /** Types the `zone` prop as any zone. A literal infers only `Named`, and the lint removes widening casts. */
 function anyZone(): DateTime.TimeZone {
   return DateTime.zoneMakeLocal();
@@ -82,7 +68,11 @@ export const TimeEntryFormFields = withForm({
                 }}
                 zone={zone}
                 timeCombobox={{
-                  items: getStartedAtItems(start),
+                  items: instantsEvery(
+                    zonedDayBounds(start).start,
+                    zonedDayBounds(start).end,
+                    TIME_STEP
+                  ),
                   suggest: (text) =>
                     suggestClockTimes(text, DateTime.startOf(start, "day")),
                   trigger: {
@@ -109,10 +99,19 @@ export const TimeEntryFormFields = withForm({
                 }}
                 zone={zone}
                 timeCombobox={{
-                  items: getStoppedAtItems(start),
+                  items: instantsEvery(
+                    DateTime.addDuration(start, TIME_STEP),
+                    DateTime.addDuration(start, STOP_CHOICES_WINDOW),
+                    TIME_STEP
+                  ),
                   suggest: (text) => [
                     ...suggestDurations(text, start),
-                    ...suggestClockTimes(text, start),
+                    // From one minute after the start, so "9" for an entry that starts at 9:00
+                    // does not offer an entry of no length.
+                    ...suggestClockTimes(
+                      text,
+                      DateTime.addDuration(start, Duration.minutes(1))
+                    ),
                   ],
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>

@@ -1,8 +1,10 @@
-import { DateTime, Duration } from "effect";
+import { DateTime, Duration, Option } from "effect";
 
 /**
- * The times that typed clock text stands for, each at its first occurrence from `from` on. Without
- * am or pm, both are returned. Unfinished text reads as the earliest time it can still become.
+ * The times that typed clock text stands for, each at its first occurrence from `from` on, in the
+ * zone of `from`. Without am or pm, both are returned. Unfinished text reads as the earliest time
+ * it can still become. A repeated local time returns both instants. A skipped local time does not
+ * occur that day, so its first occurrence is on a later day.
  *
  * @example "5" and "50" → 5:00 and 17:00, "53" → 5:30 and 17:30, "5p" and "17" → 17:00
  */
@@ -10,16 +12,46 @@ export function suggestClockTimes(
   text: string,
   from: DateTime.Zoned
 ): Array<DateTime.Zoned> {
-  return parseClockTimes(text).map((parts) => {
-    const time = DateTime.setParts(from, {
-      ...parts,
-      second: 0,
-      millisecond: 0,
-    });
+  return parseClockTimes(text).flatMap((clock) => {
+    for (let days = 0; days <= 2; days += 1) {
+      const occurrences = clockOccurrences(
+        DateTime.add(from, { days }),
+        clock
+      ).filter((time) => DateTime.isGreaterThanOrEqualTo(time, from));
 
-    return DateTime.isLessThan(time, from)
-      ? DateTime.add(time, { days: 1 })
-      : time;
+      if (occurrences.length > 0) {
+        return occurrences;
+      }
+    }
+
+    return [];
+  });
+}
+
+/** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
+function clockOccurrences(
+  day: DateTime.Zoned,
+  clock: ClockTime
+): Array<DateTime.Zoned> {
+  const { year, month, day: date } = DateTime.toParts(day);
+
+  const instants = (["earlier", "later"] as const).flatMap((disambiguation) =>
+    Option.toArray(
+      DateTime.makeZoned(
+        { year, month, day: date, hour: clock.hour, minute: clock.minute },
+        { timeZone: day.zone, adjustForTimeZone: true, disambiguation }
+      )
+    )
+  );
+
+  return instants.filter((time, index) => {
+    const { hour, minute } = DateTime.toParts(time);
+
+    return (
+      hour === clock.hour &&
+      minute === clock.minute &&
+      instants.findIndex((other) => DateTime.Equivalence(other, time)) === index
+    );
   });
 }
 
@@ -66,7 +98,7 @@ interface ClockTime {
 
 function parseClockTimes(text: string): Array<ClockTime> {
   const groups =
-    /^(?<clock>\d{1,2}(?::\d{0,2})?|\d{3,4})\s*(?<meridiem>[ap])?\.?m?\.?$/u.exec(
+    /^(?<clock>\d{1,2}(?::\d{0,2})?|\d{3,4})\s*(?:(?<meridiem>[ap])\.?m?\.?)?$/u.exec(
       text.trim().toLowerCase()
     )?.groups;
 
