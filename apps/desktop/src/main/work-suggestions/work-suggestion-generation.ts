@@ -3,7 +3,7 @@ import type {
   WorkSuggestionRequest,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 import type { Scope } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
@@ -154,33 +154,33 @@ export const generateWorkSuggestions = Effect.fn(
 
     const { classify } = yield* classifier;
 
-    const classified = yield* classify(candidate, request).pipe(
-      Effect.flatMap((reply) =>
-        Schema.decodeUnknownEffect(offeredClassification(candidate, request))(
-          reply
-        ).pipe(
-          Effect.mapError(
-            () => new WorkSuggestionError({ reason: "invalidResult" })
+    const classified = yield* Effect.result(
+      classify(candidate, request).pipe(
+        Effect.flatMap((reply) =>
+          Schema.decodeUnknownEffect(offeredClassification(candidate, request))(
+            reply
+          ).pipe(
+            Effect.mapError(
+              () => new WorkSuggestionError({ reason: "invalidResult" })
+            )
           )
         )
-      ),
-      // One block the model cannot handle leaves that block unclassified, not the whole day.
-      Effect.catchIf(
-        (error) => blockFailures.has(error.reason),
-        (error) => Effect.succeed(error)
       )
     );
 
-    const isUnclassified = classified instanceof WorkSuggestionError;
+    // One block the model cannot handle leaves that block unclassified, not the whole day.
+    if (Result.isFailure(classified)) {
+      if (!blockFailures.has(classified.failure.reason)) {
+        return yield* classified.failure;
+      }
 
-    if (isUnclassified) {
       unclassifiedBlocks += 1;
-      lastBlockFailure = classified;
+      lastBlockFailure = classified.failure;
     }
 
-    const classification = isUnclassified
-      ? { projectId: null, activityId: null }
-      : classified;
+    const classification = Result.isSuccess(classified)
+      ? classified.success
+      : { projectId: null, activityId: null };
 
     const suggestion: GeneratedSuggestion = {
       id: `${request.runId}:${candidate.id}`,
