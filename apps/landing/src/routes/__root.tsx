@@ -4,7 +4,6 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 
 import stylesUrl from "../styles.css?url";
 
@@ -33,20 +32,12 @@ export const Route = createRootRoute({
 
 function RootDocument() {
   return (
-    <Document>
-      <Outlet />
-    </Document>
-  );
-}
-
-function Document({ children }: { readonly children: ReactNode }) {
-  return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        <Outlet />
         <Scripts />
       </body>
     </html>
