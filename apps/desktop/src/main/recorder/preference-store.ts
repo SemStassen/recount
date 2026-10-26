@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
-import { jsonDocument } from "../json-document.ts";
+import { makeJsonDocument } from "../json-document.ts";
 
 const RecorderPreferences = Schema.Struct({
   captureEnabled: Schema.Boolean,
@@ -24,7 +24,7 @@ export class RecorderPreferenceStore extends Context.Service<
       Effect.gen(function* () {
         const path = yield* Path.Path;
 
-        const document = yield* jsonDocument(
+        const document = yield* makeJsonDocument(
           RecorderPreferences,
           path.join(dataDirectory, "recorder-preferences.json"),
           { captureEnabled: false }

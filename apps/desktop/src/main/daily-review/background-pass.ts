@@ -15,17 +15,15 @@ import { BackgroundWorkConditions } from "./background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
 
 /**
- * Adds what finished since the day's last run and tells an open window to re-read it. Failures,
- * defects included, are logged and the next run tries again. False when another run held the host.
+ * Adds what finished since the day's last run and tells an open window to re-read it. Fails only
+ * when another run holds the host; other failures, defects included, are logged and the next run
+ * tries again.
  */
-export const continueDay = Effect.fn("desktop/continueDay")(function* (
-  dayRange: WorkSuggestionDayRange,
-  { catalog }: ActiveWorkspace
-) {
-  const host = yield* WorkSuggestionHost;
-  const window = yield* MainWindow;
+export const continueDay = Effect.fn("desktop/continueDay")(
+  function* (dayRange: WorkSuggestionDayRange, { catalog }: ActiveWorkspace) {
+    const host = yield* WorkSuggestionHost;
+    const window = yield* MainWindow;
 
-  return yield* Effect.gen(function* () {
     yield* host.generate({
       runId: generateUUID(),
       scope: "remaining",
@@ -33,31 +31,29 @@ export const continueDay = Effect.fn("desktop/continueDay")(function* (
       ...catalog,
     });
     window.signal(desktopSignals.dayChanged);
-
-    return true;
-  }).pipe(
-    Effect.catch((error) =>
-      error.reason === "busy"
-        ? Effect.succeed(false)
-        : Effect.logWarning(
-            "[desktop] background suggestion generation failed.",
-            error.reason
-          ).pipe(Effect.as(true))
-    ),
-    Effect.catchDefect((defect) =>
-      Effect.logError(
+  },
+  Effect.catchIf(
+    (error) => error.reason !== "busy",
+    (error) =>
+      Effect.logWarning(
         "[desktop] background suggestion generation failed.",
-        defect
-      ).pipe(Effect.as(true))
+        error.reason
+      )
+  ),
+  Effect.catchDefect((defect) =>
+    Effect.logError(
+      "[desktop] background suggestion generation failed.",
+      defect
     )
-  );
-});
+  )
+);
 
 /**
  * One background pass. It removes expired suggestions, then, for the active Workspace, finishes
  * the latest earlier day a pass left unfinished (the Mac slept, the app quit) and brings today up
  * to date. Generation runs only while recorded history can be read, background generation is
  * enabled, and the Mac allows it. Recording may be off: work recorded earlier still needs suggestions.
+ * A run underway holds the host, so the pass leaves the rest to the next one.
  */
 export const generateInBackground = Effect.fn("desktop/generateInBackground")(
   function* (now: DateTime.DateTime) {
@@ -104,5 +100,9 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     }
 
     yield* continueDay(today, activeWorkspace);
-  }
+  },
+  Effect.catchIf(
+    (error) => error.reason === "busy",
+    () => Effect.void
+  )
 );

@@ -1,7 +1,7 @@
 import { WorkspaceId } from "@recount/kernel";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
-import { jsonDocument } from "../json-document.ts";
+import { makeJsonDocument } from "../json-document.ts";
 import {
   emptyWorkSuggestionTimeline,
   WorkSuggestionTimeline,
@@ -36,7 +36,7 @@ export class WorkSuggestionStore extends Context.Service<
       Effect.gen(function* () {
         const path = yield* Path.Path;
 
-        const document = yield* jsonDocument(
+        const document = yield* makeJsonDocument(
           Schema.Record(WorkspaceId, WorkSuggestionTimeline),
           path.join(directory, "suggestions.json"),
           {}

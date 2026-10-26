@@ -1,5 +1,4 @@
 import type {
-  WorkEvidence,
   WorkSuggestion,
   WorkSuggestionError,
   WorkSuggestionProgress,
@@ -7,6 +6,8 @@ import type {
 } from "@recount/app-ui/host";
 import type { Effect } from "effect";
 import { Context } from "effect";
+
+import type { WorkEvidence } from "../recorder/recording-engine.ts";
 
 /** A suggestion as one run proposed it, before the day's minimum length and decisions apply. */
 export interface GeneratedSuggestion extends WorkSuggestion {
@@ -19,8 +20,6 @@ export interface WorkSuggestionResult {
   readonly end: number;
   /** Merged and in order, the last one possibly still in progress at `end`. */
   readonly suggestions: ReadonlyArray<GeneratedSuggestion>;
-  /** Set when the classifier failed on every block, with the reason it gave. */
-  readonly failure: WorkSuggestionError | null;
 }
 
 interface WorkSuggestionGenerationShape {

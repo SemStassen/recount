@@ -7,7 +7,7 @@ import { Effect, FileSystem, Path, Schema, Semaphore } from "effect";
  * other's change. The file is the app's own state, so failing to read or write it is a defect,
  * not an error callers handle.
  */
-export const jsonDocument = <A, I>(
+export const makeJsonDocument = <A, I>(
   schema: Schema.Codec<A, I>,
   filePath: string,
   initial: A
@@ -29,43 +29,41 @@ export const jsonDocument = <A, I>(
       );
     }).pipe(Effect.orDie);
 
-    const write = Effect.fn("desktop/jsonDocument.write")(function* (value: A) {
-      const contents = yield* Schema.encodeEffect(codec)(value);
-
-      yield* fs.makeDirectory(directory, { recursive: true, mode: 0o700 });
-
-      yield* Effect.acquireUseRelease(
-        Effect.succeed(path.join(directory, `.${generateUUID()}.tmp`)),
-        (temporary) =>
-          fs
-            .writeFileString(temporary, contents, { mode: 0o600 })
-            .pipe(Effect.andThen(fs.rename(temporary, filePath))),
-        (temporary) =>
-          fs
-            .remove(temporary, { force: true })
-            .pipe(
-              Effect.catch((error) =>
-                Effect.logWarning(
-                  "[desktop] could not remove a temporary file.",
-                  temporary,
-                  error
-                )
-              )
-            )
-      );
-    });
-
     return {
       get,
       update: (update: (current: A) => A) =>
         writes.withPermit(
           Effect.gen(function* () {
             const next = update(yield* get);
+            const contents = yield* Schema.encodeEffect(codec)(next);
 
-            yield* write(next).pipe(Effect.orDie);
+            yield* fs.makeDirectory(directory, {
+              recursive: true,
+              mode: 0o700,
+            });
+
+            yield* Effect.acquireUseRelease(
+              Effect.succeed(path.join(directory, `.${generateUUID()}.tmp`)),
+              (temporary) =>
+                fs
+                  .writeFileString(temporary, contents, { mode: 0o600 })
+                  .pipe(Effect.andThen(fs.rename(temporary, filePath))),
+              (temporary) =>
+                fs
+                  .remove(temporary, { force: true })
+                  .pipe(
+                    Effect.catch((error) =>
+                      Effect.logWarning(
+                        "[desktop] could not remove a temporary file.",
+                        temporary,
+                        error
+                      )
+                    )
+                  )
+            );
 
             return next;
-          })
+          }).pipe(Effect.orDie)
         ),
     };
   });

@@ -1,27 +1,13 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-const isMember = (node: ESTree.Node, object: string, property: string) =>
-  node.type === "MemberExpression" &&
-  !node.computed &&
-  node.object.type === "Identifier" &&
-  node.object.name === object &&
-  node.property.type === "Identifier" &&
-  node.property.name === property;
+import { isEffectCall, memberOf, withoutPipe } from "./effect-call.ts";
 
 // `Effect.gen(…)`, optionally followed by `.pipe(…)`.
 const effectGen = (node: ESTree.Node | undefined) => {
-  const call =
-    node?.type === "CallExpression" &&
-    node.callee.type === "MemberExpression" &&
-    !node.callee.computed &&
-    node.callee.property.type === "Identifier" &&
-    node.callee.property.name === "pipe"
-      ? node.callee.object
-      : node;
+  const call = withoutPipe(node);
 
-  return call?.type === "CallExpression" &&
-    isMember(call.callee, "Effect", "gen")
+  return call?.type === "CallExpression" && isEffectCall(call, "gen")
     ? call
     : undefined;
 };
@@ -45,7 +31,7 @@ export const serviceLayerOfRule = defineRule({
         const [service, effect] = node.arguments;
 
         if (
-          !isMember(node.callee, "Layer", "effect") ||
+          memberOf(node.callee, "Layer") !== "effect" ||
           service?.type !== "Identifier"
         ) {
           return;
@@ -71,7 +57,7 @@ export const serviceLayerOfRule = defineRule({
 
           if (
             value?.type === "CallExpression" &&
-            isMember(value.callee, service.name, "of")
+            memberOf(value.callee, service.name) === "of"
           ) {
             continue;
           }

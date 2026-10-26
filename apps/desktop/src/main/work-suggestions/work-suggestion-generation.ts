@@ -204,12 +204,12 @@ export const generateWorkSuggestions = Effect.fn(
     }
   }
 
-  const failure =
-    unclassifiedBlocks === candidates.length ? lastBlockFailure : null;
-
-  // The classifier failing every block without a reason the interface can explain is a defect.
-  if (failure?.reason === "failed") {
-    return yield* Effect.die(failure);
+  // A run that classified nothing fails, so nothing is stored and the next run tries again.
+  // Failing every block without a reason the interface can explain is a defect.
+  if (unclassifiedBlocks === candidates.length && lastBlockFailure !== null) {
+    return yield* lastBlockFailure.reason === "failed"
+      ? Effect.die(lastBlockFailure)
+      : lastBlockFailure;
   }
 
   dependencies.reportProgress({
@@ -222,6 +222,5 @@ export const generateWorkSuggestions = Effect.fn(
   return {
     end: snapshot.end,
     suggestions: proposals,
-    failure,
   };
 });

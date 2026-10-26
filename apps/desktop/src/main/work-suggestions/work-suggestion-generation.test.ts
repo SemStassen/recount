@@ -244,14 +244,11 @@ describe("work suggestion generation", () => {
     ["missing fields", { candidateId: "0" }],
   ] as const)("a classification naming %s is rejected", ([, output]) =>
     Effect.gen(function* () {
-      const { failure, suggestions } = yield* generate(minutes(0, 2), () =>
+      const failure = yield* generate(minutes(0, 2), () =>
         Effect.succeed(output)
-      );
+      ).pipe(Effect.flip);
 
-      expect(failure?.reason).toBe("invalidResult");
-      expect(suggestions).toMatchObject([
-        { projectId: null, activityId: null },
-      ]);
+      expect(failure.reason).toBe("invalidResult");
     })
   );
 
@@ -270,7 +267,6 @@ describe("work suggestion generation", () => {
         expect(
           result.suggestions.map(({ projectId }) => projectId)
         ).toStrictEqual([recount, null]);
-        expect(result.failure).toBeNull();
       })
   );
 
@@ -298,7 +294,6 @@ describe("work suggestion generation", () => {
       }).pipe(Effect.scoped);
 
       expect(result.suggestions).toStrictEqual([]);
-      expect(result.failure).toBeNull();
     })
   );
 });

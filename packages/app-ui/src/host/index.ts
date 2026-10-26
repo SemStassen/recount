@@ -13,7 +13,6 @@ export {
   ActiveWorkspace,
   DailyReviewSettings,
   ReviewedWorkSuggestion,
-  WorkEvidence,
   WorkSuggestion,
   WorkSuggestionDay,
   WorkSuggestionDayRange,

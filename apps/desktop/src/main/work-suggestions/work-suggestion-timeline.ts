@@ -1,4 +1,7 @@
-import { ReviewedWorkSuggestion } from "@recount/app-ui/host";
+import {
+  ReviewedWorkSuggestion,
+  subtractIntervals,
+} from "@recount/app-ui/host";
 import type {
   WorkSuggestionDay,
   WorkSuggestionDayRange,
@@ -7,17 +10,72 @@ import type {
 import { Schema, Struct } from "effect";
 
 import type { WorkSuggestionResult } from "./ports.ts";
-import {
-  byStart,
-  Interval,
-  outside,
-  overlaps,
-  withCovered,
-} from "./suggestion-intervals.ts";
 import { preparationLimits } from "./work-suggestion-preparation.ts";
 
 /** Shorter suggestions are omitted; their time stays unassigned. */
 const MINIMUM_SUGGESTION_DURATION = 10 * 60_000;
+
+const Interval = Schema.Struct({
+  start: Schema.Finite,
+  end: Schema.Finite,
+});
+
+type Interval = typeof Interval.Type;
+
+const overlaps = (a: Interval, b: Interval) =>
+  a.start < b.end && b.start < a.end;
+
+const byStart = (a: Interval, b: Interval) => a.start - b.start;
+
+/** The parts of `intervals` outside `removed`, then `added`, merged where they touch. */
+function withCovered(
+  intervals: ReadonlyArray<Interval>,
+  removed: Interval,
+  added: Interval
+): Array<Interval> {
+  const kept = intervals.flatMap((interval) =>
+    subtractIntervals(interval, [removed])
+  );
+
+  const merged: Array<Interval> = [];
+
+  for (const interval of [
+    ...kept,
+    ...(added.end > added.start ? [added] : []),
+  ].toSorted(byStart)) {
+    const last = merged.at(-1);
+
+    if (last !== undefined && interval.start <= last.end) {
+      merged[merged.length - 1] = {
+        start: last.start,
+        end: Math.max(last.end, interval.end),
+      };
+    } else {
+      merged.push(interval);
+    }
+  }
+
+  return merged;
+}
+
+/** The parts of `suggestion` that no `settled` interval covers. */
+function outside<S extends Interval & { readonly id: string }>(
+  suggestion: S,
+  settled: ReadonlyArray<Interval>
+): Array<S> {
+  const pieces = subtractIntervals(suggestion, settled);
+  const [onlyPiece] = pieces;
+
+  return pieces.length === 1 &&
+    onlyPiece?.start === suggestion.start &&
+    onlyPiece.end === suggestion.end
+    ? [suggestion]
+    : pieces.map((piece) => ({
+        ...suggestion,
+        ...piece,
+        id: `${suggestion.id}@${piece.start}`,
+      }));
+}
 
 /**
  * One Workspace's suggestions on this device, by instant and in no time zone, so any day the

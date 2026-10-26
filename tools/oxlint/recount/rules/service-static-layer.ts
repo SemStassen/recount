@@ -1,38 +1,21 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-const isMember = (
-  node: ESTree.Node,
-  object: string | undefined,
-  property: string
-) =>
-  node.type === "MemberExpression" &&
-  !node.computed &&
-  (object === undefined ||
-    (node.object.type === "Identifier" && node.object.name === object)) &&
-  node.property.type === "Identifier" &&
-  node.property.name === property;
+import { memberOf, withoutPipe } from "./effect-call.ts";
 
 const isContextService = (node: ESTree.Node | null) =>
   node?.type === "CallExpression" &&
   node.callee.type === "CallExpression" &&
-  isMember(node.callee.callee, "Context", "Service");
+  memberOf(node.callee.callee, "Context") === "Service";
 
 // `Layer.effect(Service, …)`, optionally followed by `.pipe(…)`.
 const layerService = (node: ESTree.Node | null) => {
-  const call =
-    node?.type === "CallExpression" &&
-    node.callee.type === "MemberExpression" &&
-    isMember(node.callee, undefined, "pipe")
-      ? node.callee.object
-      : node;
+  const call = withoutPipe(node);
 
   const service = call?.type === "CallExpression" ? call.arguments[0] : null;
 
   return call?.type === "CallExpression" &&
-    call.callee.type === "MemberExpression" &&
-    call.callee.object.type === "Identifier" &&
-    call.callee.object.name === "Layer" &&
+    memberOf(call.callee, "Layer") !== null &&
     service?.type === "Identifier"
     ? service.name
     : undefined;
