@@ -21,13 +21,17 @@ const recording: RecordedActivityStatus = {
   historyAvailability: "available",
 };
 
-/** Runs one background pass at `now` for an Auckland calendar; returns the requested ranges. */
-const backgroundPass = (
-  now: string,
+/**
+ * Runs a background pass at each of `passes` for an Auckland calendar; returns the requested
+ * ranges. Generation reaches the pass's time, as recorded work ends there.
+ */
+const backgroundPasses = (
+  passes: ReadonlyArray<string>,
   status: RecordedActivityStatus,
   isClassifierCrashing = false
 ) => {
   const requests: Array<WorkSuggestionRequest> = [];
+  let now = DateTime.makeUnsafe(0);
 
   const generationLayer = Layer.succeed(WorkSuggestionGeneration, {
     generate: (request) =>
@@ -38,7 +42,7 @@ const backgroundPass = (
           isClassifierCrashing
             ? Effect.die(new Error("The work classifier stopped."))
             : Effect.succeed({
-                end: request.end,
+                end: Math.min(request.end, now.epochMilliseconds),
                 suggestions: [],
                 failure: null,
               })
@@ -58,7 +62,10 @@ const backgroundPass = (
       },
     }));
 
-    yield* generateInBackground(DateTime.makeUnsafe(now));
+    for (const pass of passes) {
+      now = DateTime.makeUnsafe(pass);
+      yield* generateInBackground(now);
+    }
 
     return requests.map(({ start, end }) => ({ start, end }));
   }).pipe(
@@ -114,17 +121,50 @@ describe("background pass", () => {
     "asks for today in the calendar's zone only while history is readable: $when",
     ({ status, requests }) =>
       Effect.gen(function* () {
-        expect(yield* backgroundPass(fridayEveningUtc, status)).toStrictEqual(
-          requests
-        );
+        expect(
+          yield* backgroundPasses([fridayEveningUtc], status)
+        ).toStrictEqual(requests);
       })
   );
 
   it.effect("a crashed classifier is logged and the pass still completes", () =>
     Effect.gen(function* () {
       expect(
-        yield* backgroundPass(fridayEveningUtc, recording, true)
+        yield* backgroundPasses([fridayEveningUtc], recording, true)
       ).toStrictEqual([aucklandSaturday]);
     })
+  );
+
+  it.effect(
+    "finishes the last day a pass left unfinished, after the weekend",
+    () =>
+      Effect.gen(function* () {
+        const fridayDay = {
+          start: DateTime.makeUnsafe("2026-10-08T11:00:00Z").epochMilliseconds,
+          end: DateTime.makeUnsafe("2026-10-09T11:00:00Z").epochMilliseconds,
+        };
+
+        const mondayDay = {
+          start: DateTime.makeUnsafe("2026-10-11T11:00:00Z").epochMilliseconds,
+          end: DateTime.makeUnsafe("2026-10-12T11:00:00Z").epochMilliseconds,
+        };
+
+        // 17:45 on Friday and 09:00 on Monday in Auckland.
+        const fridayLastPass = "2026-10-09T04:45:00Z";
+
+        expect(
+          yield* backgroundPasses(
+            [fridayLastPass, "2026-10-11T20:00:00Z"],
+            recording
+          )
+        ).toStrictEqual([
+          fridayDay,
+          {
+            start: DateTime.makeUnsafe(fridayLastPass).epochMilliseconds,
+            end: fridayDay.end,
+          },
+          mondayDay,
+        ]);
+      })
   );
 });

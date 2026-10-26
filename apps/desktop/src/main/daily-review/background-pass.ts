@@ -59,9 +59,9 @@ export const continueDay = Effect.fn("desktop/continueDay")(function* (
 
 /**
  * One background pass. It removes expired suggestions, then, for the active Workspace, finishes
- * yesterday if a run left work in progress at midnight and brings today up to date. Generation
- * runs only while recorded history can be read, background generation is enabled, and the Mac
- * allows it. Recording may be off: work recorded earlier still needs suggestions.
+ * the latest earlier day a pass left unfinished (the Mac slept, the app quit) and brings today up
+ * to date. Generation runs only while recorded history can be read, background generation is
+ * enabled, and the Mac allows it. Recording may be off: work recorded earlier still needs suggestions.
  */
 export const generateInBackground = Effect.fn("desktop/generateInBackground")(
   function* (now: DateTime.DateTime) {
@@ -88,15 +88,23 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     const nowZoned = DateTime.setZone(now, activeWorkspace.calendarZone);
     const today = workSuggestionDayRange(activeWorkspace.workspaceId, nowZoned);
 
-    const yesterday = workSuggestionDayRange(
-      activeWorkspace.workspaceId,
-      DateTime.subtract(DateTime.startOf(nowZoned, "day"), { hours: 12 })
-    );
+    const { through } = yield* host.listForDay({
+      workspaceId: activeWorkspace.workspaceId,
+      start: 0,
+      end: today.start,
+    });
 
-    const { through } = yield* host.listForDay(yesterday);
-
-    if (through !== null && through < yesterday.end) {
-      yield* continueDay(yesterday, activeWorkspace);
+    if (through !== null && through < today.start) {
+      yield* continueDay(
+        workSuggestionDayRange(
+          activeWorkspace.workspaceId,
+          DateTime.setZone(
+            DateTime.makeUnsafe(through),
+            activeWorkspace.calendarZone
+          )
+        ),
+        activeWorkspace
+      );
     }
 
     yield* continueDay(today, activeWorkspace);
