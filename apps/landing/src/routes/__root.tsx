@@ -1,13 +1,21 @@
 import { Button } from "@recount/ui/button";
-import { $color, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
+import {
+  $breakpoint,
+  $color,
+  $fontWeight,
+  $spacing,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
   HeadContent,
   Link,
+  Outlet,
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+
+import { Header } from "../components/header.tsx";
 
 import stylesUrl from "../styles.css?url";
 
@@ -32,6 +40,7 @@ export const Route = createRootRoute({
       : [],
   }),
   shellComponent: RootDocument,
+  component: RootLayout,
   notFoundComponent: NotFound,
 });
 
@@ -49,6 +58,15 @@ function RootDocument({ children }: { readonly children: ReactNode }) {
   );
 }
 
+function RootLayout() {
+  return (
+    <div {...stylex.props(styles.page)}>
+      <Header />
+      <Outlet />
+    </div>
+  );
+}
+
 function NotFound() {
   return (
     <main {...stylex.props(styles.notFound)}>
@@ -62,15 +80,25 @@ function NotFound() {
 }
 
 const styles = stylex.create({
+  page: {
+    marginInline: "auto",
+    paddingInline: {
+      default: $spacing[8],
+      [$breakpoint.mobile]: $spacing[4],
+    },
+    display: "flex",
+    flexDirection: "column",
+    maxWidth: "1120px",
+    minHeight: "100dvh",
+  },
   notFound: {
     gap: $spacing[4],
-    paddingInline: $spacing[4],
     alignItems: "center",
     display: "flex",
     flexDirection: "column",
+    flexGrow: 1,
     justifyContent: "center",
     textAlign: "center",
-    minHeight: "100dvh",
   },
   notFoundTitle: {
     fontSize: "2rem",
