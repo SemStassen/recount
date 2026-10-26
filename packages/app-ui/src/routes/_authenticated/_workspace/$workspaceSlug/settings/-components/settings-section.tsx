@@ -43,9 +43,41 @@ export function SettingsSection({
   );
 }
 
+type SettingsSubsectionProps = BaseProps<ComponentProps<"section">> &
+  StyleXProps & {
+    title: ReactNode;
+  };
+
+export function SettingsSubsection({
+  title,
+  children,
+  xstyle,
+  ...props
+}: SettingsSubsectionProps) {
+  const headingId = useId();
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      {...props}
+      {...stylex.props(styles.subsection, xstyle)}
+    >
+      <h3 id={headingId} {...stylex.props(styles.subsectionTitle)}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
 const styles = stylex.create({
   section: {
     gap: $spacing[4],
+    display: "flex",
+    flexDirection: "column",
+  },
+  subsection: {
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
   },
@@ -56,6 +88,11 @@ const styles = stylex.create({
   },
   title: {
     fontSize: $fontSize.md,
+    fontWeight: $fontWeight.medium,
+    lineHeight: 1.4,
+  },
+  subsectionTitle: {
+    fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
     lineHeight: 1.4,
   },

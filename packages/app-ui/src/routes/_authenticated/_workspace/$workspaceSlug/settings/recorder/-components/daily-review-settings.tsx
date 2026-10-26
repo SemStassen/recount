@@ -1,22 +1,39 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import { Input } from "@recount/ui/input";
+import { Icons } from "@recount/ui/icons";
 import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
+import { useToastManager } from "@recount/ui/toast";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Effect } from "effect";
+import { DateTime, Duration, Effect, Exit } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
+import { TimeCombobox } from "#components/time-combobox.tsx";
 import type {
   DailyReviewSettings as Settings,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
+import { failureMessage } from "#lib/failure-message.ts";
+import { clockTimesOnDay } from "#lib/time-text.ts";
+import { instantsEvery } from "#lib/utils/date-time.ts";
 
 import {
   SettingsGroup,
+  SettingsGroupCollapsible,
   SettingsGroupRow,
 } from "../../-components/settings-group.tsx";
-import { SettingsSection } from "../../-components/settings-section.tsx";
+import {
+  SettingsSection,
+  SettingsSubsection,
+} from "../../-components/settings-section.tsx";
+
+const REMINDER_TIME_STEP = Duration.minutes(15);
+
+// The reminder is a clock time, not an instant. A day in a zone without clock changes has
+// every clock time exactly once, also when the local day has a daylight saving change.
+const CLOCK_DAY = DateTime.makeZonedUnsafe(0, {
+  timeZone: DateTime.zoneMakeOffset(0),
+});
 
 const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   const settings = Atom.make(
@@ -44,7 +61,24 @@ export function DailyReviewSettings({
 }) {
   const atoms = dailyReviewAtoms(operations);
   const settingsResult = useAtomValue(atoms.settings);
-  const [saveResult, save] = useAtom(atoms.setSettings);
+
+  const [saveResult, setSettings] = useAtom(atoms.setSettings, {
+    mode: "promiseExit",
+  });
+
+  const toastManager = useToastManager();
+
+  const save = async (next: Settings) => {
+    const exit = await setSettings(next);
+
+    if (Exit.isFailure(exit)) {
+      toastManager.add({
+        type: "error",
+        title: "Couldn't save your daily review settings",
+        description: failureMessage(exit.cause, {}),
+      });
+    }
+  };
 
   return (
     <SettingsSection title="Daily review">
@@ -64,79 +98,84 @@ export function DailyReviewSettings({
           const { reminder } = settings;
 
           return (
-            <SettingsGroup>
-              <SettingsGroupRow
-                label="Suggest during the day"
-                description={
-                  <>
-                    Finished stretches of recorded work become suggestions every
-                    15 minutes, on this Mac only.
-                    {AsyncResult.isFailure(saveResult) && (
-                      <span role="alert" {...stylex.props(styles.error)}>
-                        {" "}
-                        Could not save. Try again.
-                      </span>
-                    )}
-                  </>
-                }
-              >
-                <Switch
-                  aria-label="Suggest during the day"
-                  checked={settings.backgroundGeneration}
-                  disabled={saveResult.waiting}
-                  onCheckedChange={(backgroundGeneration) => {
-                    save({ ...settings, backgroundGeneration });
-                  }}
-                />
-              </SettingsGroupRow>
-              <SettingsGroupRow
-                label="Remind me to review"
-                description="On workdays, prepares the day's suggestions and notifies you when some are waiting. Nothing waiting, no notification."
-              >
-                <Switch
-                  aria-label="Remind me to review the day"
-                  checked={reminder.enabled}
-                  disabled={saveResult.waiting}
-                  onCheckedChange={(enabled) => {
-                    save({ ...settings, reminder: { ...reminder, enabled } });
-                  }}
-                />
-              </SettingsGroupRow>
-              <SettingsGroupRow
-                label="Reminder time"
-                description="Missed by more than an hour, for example while the Mac slept, it waits for the next workday."
-              >
-                <Input
-                  type="time"
-                  aria-label="Reminder time"
-                  required={true}
-                  disabled={!reminder.enabled}
-                  // Saved on blur. A save on each change would interrupt the user while they type
-                  // the minutes.
-                  defaultValue={`${String(Math.floor(reminder.minutesAfterMidnight / 60)).padStart(2, "0")}:${String(reminder.minutesAfterMidnight % 60).padStart(2, "0")}`}
-                  onBlur={(event) => {
-                    const [hour, minute] = event.currentTarget.value
-                      .split(":")
-                      .map(Number);
+            <>
+              <SettingsSubsection title="Suggestions">
+                <SettingsGroup>
+                  <SettingsGroupRow
+                    label="Background suggestions"
+                    description="Suggest time entries from your recorded work throughout the day."
+                  >
+                    <Switch
+                      aria-label="Background suggestions"
+                      checked={settings.backgroundGeneration}
+                      disabled={saveResult.waiting}
+                      onCheckedChange={(backgroundGeneration) => {
+                        void save({ ...settings, backgroundGeneration });
+                      }}
+                    />
+                  </SettingsGroupRow>
+                </SettingsGroup>
+              </SettingsSubsection>
+              <SettingsSubsection title="Reminder">
+                <SettingsGroup>
+                  <SettingsGroupRow
+                    label="Review reminder"
+                    description="Get a notification on workdays when suggestions are waiting."
+                  >
+                    <Switch
+                      aria-label="Review reminder"
+                      checked={reminder.enabled}
+                      disabled={saveResult.waiting}
+                      onCheckedChange={(enabled) => {
+                        void save({
+                          ...settings,
+                          reminder: { ...reminder, enabled },
+                        });
+                      }}
+                    />
+                  </SettingsGroupRow>
+                  <SettingsGroupCollapsible open={reminder.enabled}>
+                    <SettingsGroupRow label="Reminder time">
+                      <TimeCombobox
+                        value={DateTime.setParts(CLOCK_DAY, {
+                          hour: Math.floor(reminder.minutesAfterMidnight / 60),
+                          minute: reminder.minutesAfterMidnight % 60,
+                        })}
+                        onValueChange={(time) => {
+                          const { hour, minute } = DateTime.toParts(time);
 
-                    if (
-                      hour !== undefined &&
-                      minute !== undefined &&
-                      hour * 60 + minute !== reminder.minutesAfterMidnight
-                    ) {
-                      save({
-                        ...settings,
-                        reminder: {
-                          ...reminder,
-                          minutesAfterMidnight: hour * 60 + minute,
-                        },
-                      });
-                    }
-                  }}
-                  xstyle={styles.time}
-                />
-              </SettingsGroupRow>
-            </SettingsGroup>
+                          void save({
+                            ...settings,
+                            reminder: {
+                              ...reminder,
+                              minutesAfterMidnight: hour * 60 + minute,
+                            },
+                          });
+                        }}
+                        items={instantsEvery(
+                          CLOCK_DAY,
+                          DateTime.endOf(CLOCK_DAY, "day"),
+                          REMINDER_TIME_STEP
+                        )}
+                        itemsForQuery={(query) =>
+                          clockTimesOnDay(query, CLOCK_DAY)
+                        }
+                        disabled={saveResult.waiting}
+                        trigger={{
+                          "aria-label": "Reminder time",
+                          render: ({ children, ...props }) => (
+                            <button type="button" {...props}>
+                              <Icons.Clock />
+                              {children}
+                            </button>
+                          ),
+                        }}
+                      />
+                    </SettingsGroupRow>
+                  </SettingsGroupCollapsible>
+                </SettingsGroup>
+              </SettingsSubsection>
+            </>
           );
         },
       })}
@@ -145,9 +184,6 @@ export function DailyReviewSettings({
 }
 
 const styles = stylex.create({
-  time: {
-    width: "auto",
-  },
   error: {
     color: $color.destructive,
     fontSize: $fontSize.sm,

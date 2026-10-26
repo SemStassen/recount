@@ -14,7 +14,7 @@ For updates, validate all editable values. Then [changedValues](../../packages/a
 
 It compares own fields with Effect equality. It is not a deep diff or a conflict detector. If you add autosave or live refresh, decide the editing baseline. Move it forward after success, keep edits after failure, and handle edits made during a save.
 
-Controls convert between widget values and form input with stable primitive option values (epoch milliseconds for instant choices). Clearing a nullable selection is not the same as selecting a distinct item.
+Controls convert between widget values and form input. Option values are stable primitives, such as ids. An option value can also be an Effect value when the control needs more than an identity, and then the control compares options with its `Equivalence` (`isItemEqualToValue`). For example, the time picker uses `DateTime.Zoned`, because its labels need the zone, and the form field stores epoch milliseconds. Clearing a nullable selection is not the same as selecting a distinct item.
 
 ## Query state and routes
 

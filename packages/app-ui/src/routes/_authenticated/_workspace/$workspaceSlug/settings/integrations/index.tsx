@@ -98,7 +98,7 @@ function CreateLinearIntegrationForm() {
         name="apiKey"
         children={(field) => (
           <field.Input
-            label={{ children: "Api Key" }}
+            label={{ children: "API key" }}
             input={{
               type: "text",
             }}

@@ -46,10 +46,14 @@ import { Textarea } from "@recount/ui/textarea";
 import type { TextareaProps } from "@recount/ui/textarea";
 import * as stylex from "@stylexjs/stylex";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import { Option, Schema } from "effect";
+import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
+import { zonedFromMillis } from "#lib/utils/date-time.ts";
+
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
+import { TimeCombobox } from "./time-combobox.tsx";
+import type { TimeComboboxProps } from "./time-combobox.tsx";
 
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
@@ -273,12 +277,19 @@ function FormCombobox<Value extends FormComboboxValue>({
           // Selecting the item object lets a null-valued row behave like every other option.
           field.handleChange(item?.value ?? null);
         }}
+        onOpenChange={(open, eventDetails) => {
+          if (!open) {
+            field.handleBlur();
+          }
+
+          combobox.onOpenChange?.(open, eventDetails);
+        }}
       >
         <ComboboxTrigger {...trigger}>
           <ComboboxValue />
         </ComboboxTrigger>
         <ComboboxContent>
-          <ComboboxInput onBlur={field.handleBlur} />
+          <ComboboxInput />
           <ComboboxEmpty>No results found</ComboboxEmpty>
           <ComboboxList>
             {(item: FormComboboxItem<Value>) => (
@@ -289,6 +300,39 @@ function FormCombobox<Value extends FormComboboxValue>({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
+    </FormField>
+  );
+}
+
+interface FormTimeComboboxProps extends FormFieldProps {
+  /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
+  zone: DateTime.TimeZone;
+  timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
+}
+
+function FormTimeCombobox({
+  zone,
+  timeCombobox,
+  ...props
+}: FormTimeComboboxProps) {
+  const field = useFieldContext<number>();
+
+  return (
+    <FormField {...props}>
+      <TimeCombobox
+        {...timeCombobox}
+        value={zonedFromMillis(field.state.value, zone)}
+        onValueChange={(time) => {
+          field.handleChange(DateTime.toEpochMillis(time));
+        }}
+        onOpenChange={(open, eventDetails) => {
+          if (!open) {
+            field.handleBlur();
+          }
+
+          timeCombobox.onOpenChange?.(open, eventDetails);
+        }}
+      />
     </FormField>
   );
 }
@@ -367,6 +411,7 @@ export const { useAppForm, withForm } = createFormHook({
     Textarea: FormTextArea,
     Select: FormSelect,
     Combobox: FormCombobox,
+    TimeCombobox: FormTimeCombobox,
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
   },
