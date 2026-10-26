@@ -1,9 +1,13 @@
+import { Button } from "@recount/ui/button";
+import { $color, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import {
   HeadContent,
-  Outlet,
+  Link,
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
 import stylesUrl from "../styles.css?url";
 
@@ -27,19 +31,53 @@ export const Route = createRootRoute({
       ? [{ type: "module", src: "/@id/virtual:stylex:runtime" }]
       : [],
   }),
-  component: RootDocument,
+  shellComponent: RootDocument,
+  notFoundComponent: NotFound,
 });
 
-function RootDocument() {
+function RootDocument({ children }: { readonly children: ReactNode }) {
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
-        <Outlet />
+        {children}
         <Scripts />
       </body>
     </html>
   );
 }
+
+function NotFound() {
+  return (
+    <main {...stylex.props(styles.notFound)}>
+      <h1 {...stylex.props(styles.notFoundTitle)}>Page not found</h1>
+      <p {...stylex.props(styles.notFoundDescription)}>
+        This page doesn&rsquo;t exist.
+      </p>
+      <Button nativeButton={false} render={<Link to="/">Go home</Link>} />
+    </main>
+  );
+}
+
+const styles = stylex.create({
+  notFound: {
+    gap: $spacing[4],
+    paddingInline: $spacing[4],
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    textAlign: "center",
+    minHeight: "100dvh",
+  },
+  notFoundTitle: {
+    fontSize: "2rem",
+    fontWeight: $fontWeight.semibold,
+    letterSpacing: "-0.025em",
+  },
+  notFoundDescription: {
+    color: $color.mutedForeground,
+  },
+});
