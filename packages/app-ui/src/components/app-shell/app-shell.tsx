@@ -3,7 +3,6 @@ import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import {
-  $breakpoint,
   $color,
   $controlHeight,
   $radius,
@@ -27,13 +26,14 @@ interface AppShellProps {
 
 /** Frames a page with a sidebar beside it. */
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
+  const isMobile = useIsMobile();
+
   return (
     <div
       {...stylex.props(
         styles.root,
-        isSidebarOpen
-          ? styles.toggleOverHeaderOnMobile
-          : styles.toggleOverHeader
+        // On mobile every sidebar is a sheet, so its toggle always sits over the header.
+        (!isSidebarOpen || isMobile) && styles.toggleOverHeader
       )}
     >
       {children}
@@ -169,13 +169,6 @@ const styles = stylex.create({
   },
   toggleOverHeader: {
     [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
-  },
-  // On mobile every sidebar is a sheet, so its toggle sits over the page header.
-  toggleOverHeaderOnMobile: {
-    [$appPage.headerInsetStart]: {
-      default: "0px",
-      [$breakpoint.mobile]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
-    },
   },
   main: {
     margin: $appShell.margin,
