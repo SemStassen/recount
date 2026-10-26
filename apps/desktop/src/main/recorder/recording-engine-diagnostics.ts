@@ -106,14 +106,13 @@ export class RecordingEngineDiagnostics extends Context.Service<
                 Effect.matchEffect({
                   onSuccess: () => Effect.void,
                   onFailure: () =>
-                    Effect.suspend(() => {
+                    Effect.gen(function* () {
                       if (hasWarned) {
-                        return Effect.void;
+                        return;
                       }
 
                       hasWarned = true;
-
-                      return Effect.logWarning(
+                      yield* Effect.logWarning(
                         "[recorder] recording engine diagnostics could not be written."
                       );
                     }),

@@ -83,29 +83,25 @@ export async function generateWorkSuggestions(
 
   // Progress is best-effort; a failed poll leaves the last known value.
   const progressPolling = Effect.runFork(
-    host.progress(runId).pipe(
-      Effect.tap((progress) =>
-        Effect.sync(() => {
-          registry.update(workSuggestionGenerationAtom, (pending) => {
-            if (
-              pending.kind !== "generating" ||
-              pending.runId !== runId ||
-              progress.runId !== runId ||
-              // Keep the same state object while progress stands still to avoid re-renders.
-              (pending.progress?.phase === progress.phase &&
-                pending.progress.completed === progress.completed &&
-                pending.progress.total === progress.total)
-            ) {
-              return pending;
-            }
+    Effect.gen(function* () {
+      const progress = yield* host.progress(runId);
 
-            return { ...pending, progress };
-          });
-        })
-      ),
-      Effect.ignore,
-      Effect.repeat(Schedule.spaced("1 second"))
-    )
+      registry.update(workSuggestionGenerationAtom, (pending) => {
+        if (
+          pending.kind !== "generating" ||
+          pending.runId !== runId ||
+          progress.runId !== runId ||
+          // Keep the same state object while progress stands still to avoid re-renders.
+          (pending.progress?.phase === progress.phase &&
+            pending.progress.completed === progress.completed &&
+            pending.progress.total === progress.total)
+        ) {
+          return pending;
+        }
+
+        return { ...pending, progress };
+      });
+    }).pipe(Effect.ignore, Effect.repeat(Schedule.spaced("1 second")))
   );
 
   const exit = await Effect.runPromiseExit(

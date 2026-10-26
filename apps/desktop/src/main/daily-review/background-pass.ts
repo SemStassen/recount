@@ -25,36 +25,32 @@ export const continueDay = Effect.fn("desktop/continueDay")(function* (
   const host = yield* WorkSuggestionHost;
   const window = yield* MainWindow;
 
-  return yield* host
-    .generate({
+  return yield* Effect.gen(function* () {
+    yield* host.generate({
       runId: generateUUID(),
       scope: "remaining",
       ...dayRange,
       ...catalog,
-    })
-    .pipe(
-      Effect.andThen(
-        Effect.sync(() => {
-          window.signal(desktopSignals.dayChanged);
+    });
+    window.signal(desktopSignals.dayChanged);
 
-          return true;
-        })
-      ),
-      Effect.catch((error) =>
-        error.reason === "busy"
-          ? Effect.succeed(false)
-          : Effect.logWarning(
-              "[desktop] background suggestion generation failed.",
-              error.reason
-            ).pipe(Effect.as(true))
-      ),
-      Effect.catchDefect((defect) =>
-        Effect.logError(
-          "[desktop] background suggestion generation failed.",
-          defect
-        ).pipe(Effect.as(true))
-      )
-    );
+    return true;
+  }).pipe(
+    Effect.catch((error) =>
+      error.reason === "busy"
+        ? Effect.succeed(false)
+        : Effect.logWarning(
+            "[desktop] background suggestion generation failed.",
+            error.reason
+          ).pipe(Effect.as(true))
+    ),
+    Effect.catchDefect((defect) =>
+      Effect.logError(
+        "[desktop] background suggestion generation failed.",
+        defect
+      ).pipe(Effect.as(true))
+    )
+  );
 });
 
 /**

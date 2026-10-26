@@ -103,28 +103,30 @@ export class WorkSuggestionHost extends Context.Service<
               active = { runId: request.runId, fiber, settled };
 
               return yield* restore(
-                Fiber.await(fiber).pipe(
-                  Effect.flatMap((exit) => {
-                    if (
-                      Exit.isFailure(exit) &&
-                      Cause.hasInterruptsOnly(exit.cause)
-                    ) {
-                      return Effect.fail(
-                        new WorkSuggestionError({ reason: "cancelled" })
-                      );
-                    }
+                Effect.gen(function* () {
+                  const exit = yield* Fiber.await(fiber);
 
-                    return exit;
-                  })
-                )
+                  if (
+                    Exit.isFailure(exit) &&
+                    Cause.hasInterruptsOnly(exit.cause)
+                  ) {
+                    return yield* new WorkSuggestionError({
+                      reason: "cancelled",
+                    });
+                  }
+
+                  return yield* exit;
+                })
               ).pipe(
                 Effect.onInterrupt(() => Fiber.interrupt(fiber)),
                 Effect.ensuring(
-                  Effect.sync(() => {
+                  Effect.gen(function* () {
                     if (active?.fiber === fiber) {
                       active = undefined;
                     }
-                  }).pipe(Effect.andThen(Deferred.done(settled, Exit.void)))
+
+                    yield* Deferred.done(settled, Exit.void);
+                  })
                 )
               );
             })
