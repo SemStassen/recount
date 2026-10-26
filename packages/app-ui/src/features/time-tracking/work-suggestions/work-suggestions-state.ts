@@ -49,11 +49,6 @@ export const workSuggestionDayAtom = (
   { workspaceId, start, end }: WorkSuggestionDayRange
 ) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
 
-const failureReason = (
-  cause: Cause.Cause<WorkSuggestionError>
-): FailureReason =>
-  Option.getOrUndefined(Cause.findErrorOption(cause))?.reason ?? "failed";
-
 /** Starts a run unless one is already going in this window. */
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
@@ -115,7 +110,10 @@ export async function generateWorkSuggestions(
     registry.refresh(workSuggestionDayAtom(host, dayRange));
   }
 
-  const reason = Exit.isSuccess(exit) ? null : failureReason(exit.cause);
+  const reason = Exit.isSuccess(exit)
+    ? null
+    : (Option.getOrUndefined(Cause.findErrorOption(exit.cause))?.reason ??
+      "failed");
 
   registry.update(workSuggestionGenerationAtom, (pending): Generation => {
     if (

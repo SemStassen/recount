@@ -44,7 +44,6 @@ const backgroundPasses = (
             : Effect.succeed({
                 end: Math.min(request.end, now.epochMilliseconds),
                 suggestions: [],
-                failure: null,
               })
         )
       ),

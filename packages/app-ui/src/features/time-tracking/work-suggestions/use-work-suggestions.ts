@@ -2,12 +2,11 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
 import { getRouteApi } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { workSuggestionDayRange } from "#host/work-suggestions.ts";
 import type {
@@ -62,10 +61,8 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
   const generation = useAtomValue(workSuggestionGenerationAtom);
-  const projects = useWorkspaceAtomValue(listProjectsQuery);
-  const activities = useWorkspaceAtomValue(listActivitiesQuery);
-
-  const catalog = catalogOf(projects, activities);
+  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
   const isThisDay =
     generation.kind !== "idle" &&
@@ -76,8 +73,6 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const isBusy =
     generation.kind === "generating" || generation.kind === "cancelling";
 
-  const canGenerate = !isBusy && catalog !== null;
-
   let error: string | null = null;
 
   if (isThisDay && generation.kind === "failed") {
@@ -87,18 +82,16 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   return {
     generation: isThisDay ? generation : null,
     isBusyElsewhere: isBusy && !isThisDay,
-    canGenerate,
+    canGenerate: !isBusy,
     canCancel: isThisDay && generation.kind === "generating",
     error,
     /** Generates the whole day again, keeping decisions. */
     regenerate: async () => {
-      if (catalog !== null) {
-        await generateWorkSuggestions(registry, host, {
-          scope: "day",
-          ...dayRange,
-          ...catalog,
-        });
-      }
+      await generateWorkSuggestions(registry, host, {
+        scope: "day",
+        ...dayRange,
+        ...catalogOf(projects, activities),
+      });
     },
     cancel: () => {
       void cancelWorkSuggestions(registry, host);
@@ -108,17 +101,15 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
 
 /** What the classifier may choose from: every Project, and Activities still in use. */
 export function catalogOf(
-  projects: AsyncResult.AsyncResult<ReadonlyArray<Project>, unknown>,
-  activities: AsyncResult.AsyncResult<ReadonlyArray<Activity>, unknown>
-): WorkSuggestionCatalog | null {
-  return AsyncResult.isSuccess(projects) && AsyncResult.isSuccess(activities)
-    ? {
-        projects: projects.value.map(({ id, name }) => ({ id, name })),
-        activities: activities.value
-          .filter((activity) => activity.archivedAt === null)
-          .map(({ id, name }) => ({ id, name })),
-      }
-    : null;
+  projects: ReadonlyArray<Project>,
+  activities: ReadonlyArray<Activity>
+): WorkSuggestionCatalog {
+  return {
+    projects: projects.map(({ id, name }) => ({ id, name })),
+    activities: activities.flatMap(({ id, name, archivedAt }) =>
+      archivedAt === null ? [{ id, name }] : []
+    ),
+  };
 }
 
 /** Each failure says what happened and what to do about it. */

@@ -2,7 +2,7 @@ import { ActiveWorkspace, DailyReviewSettings } from "@recount/app-ui/host";
 import type { WorkSuggestionDayRange } from "@recount/app-ui/host";
 import { Context, Effect, Layer, Path, Schema } from "effect";
 
-import { jsonDocument } from "../json-document.ts";
+import { makeJsonDocument } from "../json-document.ts";
 
 const DailyReviewState = Schema.Struct({
   settings: DailyReviewSettings,
@@ -50,7 +50,7 @@ export class DailyReviewStore extends Context.Service<
         const path = yield* Path.Path;
         let dayToOpen: WorkSuggestionDayRange | null = null;
 
-        const document = yield* jsonDocument(
+        const document = yield* makeJsonDocument(
           DailyReviewState,
           path.join(directory, "daily-review.json"),
           initialState

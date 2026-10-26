@@ -1,18 +1,31 @@
 import type { ESTree } from "vite-plus/lint/plugins";
 
+/** The property name of `<object>.<name>`, or null for any other node. */
+export function memberOf(node: ESTree.Node, object: string): string | null {
+  return node.type === "MemberExpression" &&
+    !node.computed &&
+    node.object.type === "Identifier" &&
+    node.object.name === object &&
+    node.property.type === "Identifier"
+    ? node.property.name
+    : null;
+}
+
 /** Matches `Effect.<name>(...)` through the repository's conventional `Effect` namespace import. */
 export function isEffectCall(
   node: ESTree.CallExpression,
   name: string
 ): boolean {
-  const { callee } = node;
+  return memberOf(node.callee, "Effect") === name;
+}
 
-  return (
-    callee.type === "MemberExpression" &&
-    !callee.computed &&
-    callee.object.type === "Identifier" &&
-    callee.object.name === "Effect" &&
-    callee.property.type === "Identifier" &&
-    callee.property.name === name
-  );
+/** The call a trailing `.pipe(...)` is applied to, or the node itself without one. */
+export function withoutPipe(node: ESTree.Node | null | undefined) {
+  return node?.type === "CallExpression" &&
+    node.callee.type === "MemberExpression" &&
+    !node.callee.computed &&
+    node.callee.property.type === "Identifier" &&
+    node.callee.property.name === "pipe"
+    ? node.callee.object
+    : node;
 }

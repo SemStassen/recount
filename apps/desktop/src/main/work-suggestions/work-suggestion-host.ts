@@ -79,11 +79,6 @@ export class WorkSuggestionHost extends Context.Service<
                   }
                 );
 
-                // A run that classified nothing stores nothing, so the next run tries again.
-                if (result.failure !== null) {
-                  return yield* result.failure;
-                }
-
                 const timeline = yield* store.update(
                   request.workspaceId,
                   (current) => withGeneratedSuggestions(current, result, range)

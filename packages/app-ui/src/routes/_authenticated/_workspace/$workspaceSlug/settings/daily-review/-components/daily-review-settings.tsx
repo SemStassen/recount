@@ -76,10 +76,6 @@ export function DailyReviewSettings({
         onSuccess: ({ value: settings }) => {
           const { reminder } = settings;
 
-          const hours = String(Math.floor(reminder.minutesAfterMidnight / 60));
-
-          const minutes = String(reminder.minutesAfterMidnight % 60);
-
           return (
             <SettingsGroup>
               <SettingsGroupRow
@@ -129,7 +125,7 @@ export function DailyReviewSettings({
                   required={true}
                   disabled={!reminder.enabled}
                   // Saved on blur: saving each change would interrupt typing the minutes.
-                  defaultValue={`${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}`}
+                  defaultValue={`${String(Math.floor(reminder.minutesAfterMidnight / 60)).padStart(2, "0")}:${String(reminder.minutesAfterMidnight % 60).padStart(2, "0")}`}
                   onBlur={(event) => {
                     const [hour, minute] = event.currentTarget.value
                       .split(":")

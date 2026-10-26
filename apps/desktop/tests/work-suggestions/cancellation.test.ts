@@ -47,7 +47,6 @@ describe("work suggestion cancellation", () => {
                         : Effect.succeed({
                             end,
                             suggestions: [],
-                            failure: null,
                           });
                     }),
                 })

@@ -55,7 +55,6 @@ const run = (
     {
       end,
       suggestions,
-      failure: null,
     },
     { start, end: day.end }
   );
@@ -70,7 +69,6 @@ const regenerate = (
     {
       end: day.end,
       suggestions,
-      failure: null,
     },
     day
   );
@@ -189,7 +187,6 @@ describe("reviewing suggestions", () => {
       {
         end: hour(2),
         suggestions: [suggestion("a", hour(-1), hour(1))],
-        failure: null,
       },
       { start: hour(-2), end: hour(2) }
     );

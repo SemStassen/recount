@@ -1,6 +1,8 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
+import { isEffectCall, memberOf } from "./effect-call.ts";
+
 const catchOperators = new Set([
   "catch",
   "catchIf",
@@ -8,16 +10,6 @@ const catchOperators = new Set([
   "catchTags",
   "catchFilter",
 ]);
-
-const isEffectMember = (node: ESTree.Node, names: ReadonlySet<string>) =>
-  node.type === "MemberExpression" &&
-  !node.computed &&
-  node.object.type === "Identifier" &&
-  node.object.name === "Effect" &&
-  node.property.type === "Identifier" &&
-  names.has(node.property.name);
-
-const succeeds = new Set(["succeed"]);
 
 // What a handler returns: its expression body, or the argument of a single-return body.
 const returnedValue = (body: ESTree.Node) => {
@@ -48,7 +40,7 @@ const returnsItsError = (node: ESTree.Node) => {
   return (
     error?.type === "Identifier" &&
     returned?.type === "CallExpression" &&
-    isEffectMember(returned.callee, succeeds) &&
+    isEffectCall(returned, "succeed") &&
     returned.arguments[0]?.type === "Identifier" &&
     returned.arguments[0].name === error.name
   );
@@ -70,7 +62,7 @@ export const noErrorAsSuccessRule = defineRule({
   createOnce(context) {
     return {
       CallExpression(node) {
-        if (!isEffectMember(node.callee, catchOperators)) {
+        if (!catchOperators.has(memberOf(node.callee, "Effect") ?? "")) {
           return;
         }
 

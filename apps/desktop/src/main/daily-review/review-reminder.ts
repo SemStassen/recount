@@ -1,5 +1,5 @@
 import { workSuggestionDayRange } from "@recount/app-ui/host";
-import { DateTime, Effect, Layer, Schedule } from "effect";
+import { DateTime, Effect, Layer, Result, Schedule } from "effect";
 import { Notification } from "electron";
 
 import { desktopSignals } from "../../ipc/contracts.ts";
@@ -45,8 +45,12 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     nowZoned
   );
 
+  const continued = yield* Effect.result(
+    continueDay(dayRange, activeWorkspace)
+  );
+
   // A run underway holds the host; the next check tries again while the reminder is due.
-  if (!(yield* continueDay(dayRange, activeWorkspace))) {
+  if (Result.isFailure(continued)) {
     return;
   }
 
@@ -66,10 +70,6 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
   const pendingMinutes = Math.round(
     pending.reduce((total, { start, end }) => total + end - start, 0) / 60_000
   );
-
-  if (!Notification.isSupported()) {
-    return;
-  }
 
   const openReview = Effect.gen(function* () {
     yield* store.requestDayToOpen(dayRange);

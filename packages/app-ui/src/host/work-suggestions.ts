@@ -73,19 +73,6 @@ export const WorkSuggestionRequest = Schema.Struct({
 
 export type WorkSuggestionRequest = typeof WorkSuggestionRequest.Type;
 
-export const WorkEvidence = Schema.Struct({
-  id: Schema.String,
-  timestamp: instant,
-  app: Schema.String,
-  window: Schema.String,
-  url: Schema.NullOr(Schema.String),
-  text: Schema.String,
-  focused: Schema.NullOr(Schema.Boolean),
-  display: Schema.String,
-});
-
-export type WorkEvidence = typeof WorkEvidence.Type;
-
 export const WorkSuggestion = Schema.Struct({
   id: Schema.String,
   start: instant,

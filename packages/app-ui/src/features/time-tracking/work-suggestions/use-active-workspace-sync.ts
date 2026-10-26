@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
@@ -17,18 +17,16 @@ import { catalogOf } from "./use-work-suggestions.ts";
  */
 export function useActiveWorkspaceSync(workspace: Workspace) {
   const { workSuggestions } = useAppHost();
-  const projects = useWorkspaceAtomValue(listProjectsQuery);
-  const activities = useWorkspaceAtomValue(listActivitiesQuery);
+  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
   const calendarZone = useAtomValue(calendarSelectionAtom).focusedDay.zone;
 
   useEffect(() => {
-    const catalog = catalogOf(projects, activities);
-
-    if (workSuggestions.kind === "supported" && catalog !== null) {
+    if (workSuggestions.kind === "supported") {
       void Effect.runPromiseExit(
         workSuggestions.operations.setActiveWorkspace({
           workspaceId: workspace.id,
-          catalog,
+          catalog: catalogOf(projects, activities),
           calendarZone,
         })
       );

@@ -19,9 +19,6 @@ import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.t
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
-const isPending = (suggestion: ReviewedWorkSuggestion) =>
-  suggestion.status.kind === "pending";
-
 /**
  * Review steps on a stored day. Accepting creates Time Entries only for the time no Time Entry
  * covers yet, then records the decision, so a failed write leaves the suggestion
@@ -171,7 +168,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
-        (suggestion) => isPending(suggestion) && isKnown(suggestion)
+        (suggestion) =>
+          suggestion.status.kind === "pending" && isKnown(suggestion)
       ),
     /** In order, stopping at the first failure so one problem shows one toast. */
     acceptAll: async (
