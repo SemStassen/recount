@@ -106,14 +106,14 @@ describe("notification email delivery", () => {
   );
 
   it.effect(
-    "sends a contact message to the maintainer with a reply to the sender",
+    "sends a support message to the maintainer with a reply to the sender",
     () => {
       const messages: Array<EmailMessage> = [];
 
       return Effect.gen(function* () {
         const mailer = yield* Mailer;
 
-        yield* mailer.sendContactMessage({
+        yield* mailer.sendSupportMessage({
           message: "The <b>timer</b> stops.",
           sender: {
             id: UserId.make("0195b0f2-8b61-7000-8000-000000000003"),

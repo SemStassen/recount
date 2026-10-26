@@ -4,7 +4,7 @@ import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 import { workspaceMutation } from "./workspace-rpc.ts";
 
-export const sendContactMessageMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/contact/send"),
+export const sendSupportMessageMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/support/send-message"),
   { schema: Schema.Void, reactivityKeys: () => [] }
 );

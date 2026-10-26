@@ -8,12 +8,12 @@ import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
 import { ClientQueries } from "#capabilities/client";
-import { ContactOperations } from "#capabilities/contact";
 import {
   IntegrationOperations,
   IntegrationQueries,
 } from "#capabilities/integrations";
 import { ProjectQueries } from "#capabilities/project";
+import { SupportOperations } from "#capabilities/support";
 import { TimeTrackingQueries } from "#capabilities/time-tracking";
 import {
   WorkspaceInvitationManagementOperations,
@@ -74,7 +74,7 @@ const operationsLayer = Layer.mergeAll(
   WorkspaceOperations.layer,
   WorkspaceMemberOperations.layer,
   WorkspaceInvitationManagementOperations.layer,
-  ContactOperations.layer
+  SupportOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(

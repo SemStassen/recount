@@ -13,9 +13,9 @@ import {
 import { getRouteApi, Link } from "@tanstack/react-router";
 
 import {
-  ContactDialog,
-  contactDialogHandle,
-} from "#features/contact/contact-dialog.tsx";
+  SupportDialog,
+  supportDialogHandle,
+} from "#features/support/support-dialog.tsx";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 
 const routeApi = getRouteApi(
@@ -73,7 +73,7 @@ export function WorkspaceMenu() {
           />
           <MenuItem
             onClick={() => {
-              contactDialogHandle.open(null);
+              supportDialogHandle.open(null);
             }}
           >
             Contact
@@ -88,7 +88,7 @@ export function WorkspaceMenu() {
           </MenuItem>
         </MenuContent>
       </Menu>
-      <ContactDialog />
+      <SupportDialog />
     </>
   );
 }

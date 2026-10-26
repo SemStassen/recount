@@ -3,19 +3,19 @@ import { Hr, Text } from "react-email";
 import { EmailLayout } from "./email-layout.tsx";
 import { emailTokens } from "./email-tokens.ts";
 
-interface ContactMessageEmailProps {
+interface SupportMessageEmailProps {
   readonly message: string;
   readonly sender: { id: string; fullName: string; email: string };
   readonly workspace: { id: string; name: string; slug: string };
 }
 
-export function ContactMessageEmail({
+export function SupportMessageEmail({
   message,
   sender,
   workspace,
-}: ContactMessageEmailProps) {
+}: SupportMessageEmailProps) {
   return (
-    <EmailLayout title={`Contact message from ${sender.fullName}`}>
+    <EmailLayout title={`Support message from ${sender.fullName}`}>
       <Text style={{ whiteSpace: "pre-wrap" }}>{message}</Text>
       <Hr />
       <Text style={{ color: emailTokens.color.mutedForeground }}>

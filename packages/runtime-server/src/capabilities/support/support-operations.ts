@@ -3,16 +3,16 @@ import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
 
-interface ContactOperationsShape {
-  readonly send: (message: string) => Effect.Effect<void>;
+interface SupportOperationsShape {
+  readonly sendMessage: (message: string) => Effect.Effect<void>;
 }
 
-export class ContactOperations extends Context.Service<
-  ContactOperations,
-  ContactOperationsShape
->()("@recount/runtime-server/ContactOperations") {
+export class SupportOperations extends Context.Service<
+  SupportOperations,
+  SupportOperationsShape
+>()("@recount/runtime-server/SupportOperations") {
   static readonly layer = Layer.effect(
-    ContactOperations,
+    SupportOperations,
     Effect.gen(function* () {
       const actor = yield* WorkspaceActor;
       const user = yield* UserActor;
@@ -20,13 +20,15 @@ export class ContactOperations extends Context.Service<
       const workspaceLookup = yield* WorkspaceLookupRepository;
       const mailer = yield* Mailer;
 
-      return ContactOperations.of({
-        send: Effect.fn("ContactOperations.send")(function* (message: string) {
+      return SupportOperations.of({
+        sendMessage: Effect.fn("SupportOperations.sendMessage")(function* (
+          message: string
+        ) {
           const workspace = yield* workspaceLookup
             .getById(actor.workspaceId)
             .pipe(Effect.orDie);
 
-          yield* mailer.sendContactMessage({
+          yield* mailer.sendSupportMessage({
             message,
             sender: {
               id: user.userId,
