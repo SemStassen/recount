@@ -50,6 +50,12 @@ describe("clock times in typed text", () => {
     ).toStrictEqual(["2026-10-27T01:20"]);
   });
 
+  it("finds a time less than a minute after the given time", () => {
+    expect(
+      clocks(clockTimesFromText("9:01am", at("2026-10-26T09:00:30")))
+    ).toStrictEqual(["2026-10-26T09:01"]);
+  });
+
   it("offers both instants of a repeated local time", () => {
     expect(
       clockTimesFromText("2:30am", at("2026-10-25T00:00")).map(
@@ -91,9 +97,12 @@ describe("durations in typed text", () => {
     ).toStrictEqual([expected]);
   });
 
-  it.each(["1", "0h", "0m", "h", "1x"])("finds no time in %j", (text) => {
-    expect(durationEndsFromText(text, at("2026-10-26T09:00"))).toStrictEqual(
-      []
-    );
-  });
+  it.each(["1", "0h", "0m", "h", "1x", "3000000000h", "99999m"])(
+    "finds no time in %j",
+    (text) => {
+      expect(durationEndsFromText(text, at("2026-10-26T09:00"))).toStrictEqual(
+        []
+      );
+    }
+  );
 });
