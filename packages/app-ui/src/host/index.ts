@@ -21,6 +21,7 @@ export {
   WorkSuggestionDecision,
   WorkSuggestionError,
   WorkSuggestionProgress,
+  subtractIntervals,
   workSuggestionDayRange,
 } from "./work-suggestions.ts";
 

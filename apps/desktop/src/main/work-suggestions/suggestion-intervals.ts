@@ -1,4 +1,4 @@
-import { subtractIntervals } from "@recount/kernel";
+import { subtractIntervals } from "@recount/app-ui/host";
 import { Schema } from "effect";
 
 export const Interval = Schema.Struct({

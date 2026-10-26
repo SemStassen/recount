@@ -1,5 +1,4 @@
 import { RegistryContext } from "@effect/atom-react";
-import { subtractIntervals } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
 import { use } from "react";
@@ -8,6 +7,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { subtractIntervals } from "#host/work-suggestions.ts";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,
