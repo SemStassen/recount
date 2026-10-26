@@ -46,6 +46,8 @@ export const TimeEntryFormFields = withForm({
 
     const startedAt = useStore(form.store, (state) => state.values.startedAt);
 
+    // Both fields hold epoch milliseconds. Only the start needs a zone, because both pickers build
+    // their options from its day and time. The duration is elapsed time, so it needs none.
     const start = zonedFromMillis(startedAt, zone);
 
     const durationMillis = useStore(
