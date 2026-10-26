@@ -14,6 +14,7 @@ import type {
   DailyReviewSettings as Settings,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
+import { suggestClockTimes } from "#lib/time-suggestions.ts";
 import { instantsEvery, zonedDayBounds } from "#lib/utils/date-time.ts";
 
 import {
@@ -162,6 +163,7 @@ export function DailyReviewSettings({
                               zonedDayBounds(today).end,
                               REMINDER_TIME_STEP
                             )}
+                            suggest={(text) => suggestClockTimes(text, today)}
                             trigger={{
                               "aria-label": "Reminder time",
                               disabled: saveResult.waiting,

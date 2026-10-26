@@ -9,6 +9,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { withForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { suggestClockTimes, suggestDurations } from "#lib/time-suggestions.ts";
 import {
   formatDuration,
   formatTimeWithMinutes,
@@ -55,6 +56,8 @@ export const TimeEntryFormFields = withForm({
 
     const startedAt = useStore(form.store, (state) => state.values.startedAt);
 
+    const start = zonedFromMillis(startedAt, zone);
+
     const durationMillis = useStore(
       form.store,
       (state) => state.values.stoppedAt - state.values.startedAt
@@ -79,7 +82,9 @@ export const TimeEntryFormFields = withForm({
                 }}
                 zone={zone}
                 timeCombobox={{
-                  items: getStartedAtItems(zonedFromMillis(startedAt, zone)),
+                  items: getStartedAtItems(start),
+                  suggest: (text) =>
+                    suggestClockTimes(text, DateTime.startOf(start, "day")),
                   trigger: {
                     xstyle: styles.timePropertiesTrigger,
                     render: ({ children, ...props }) => (
@@ -104,19 +109,18 @@ export const TimeEntryFormFields = withForm({
                 }}
                 zone={zone}
                 timeCombobox={{
-                  items: getStoppedAtItems(zonedFromMillis(startedAt, zone)),
+                  items: getStoppedAtItems(start),
+                  suggest: (text) => [
+                    ...suggestDurations(text, start),
+                    ...suggestClockTimes(text, start),
+                  ],
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>
                       <span {...stylex.props(styles.stoppedAtLabelTime)}>
                         {formatTimeWithMinutes(time)}
                       </span>
                       <span {...stylex.props(styles.stoppedAtLabelDuration)}>
-                        {formatDuration(
-                          DateTime.distance(
-                            zonedFromMillis(startedAt, zone),
-                            time
-                          )
-                        )}
+                        {formatDuration(DateTime.distance(start, time))}
                       </span>
                     </div>
                   ),
