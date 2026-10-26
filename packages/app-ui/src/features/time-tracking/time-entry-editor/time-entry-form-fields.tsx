@@ -44,6 +44,9 @@ export const TimeEntryFormFields = withForm({
 
     const start = zonedFromMillis(startedAt, zone);
 
+    const isAfterStart = (time: DateTime.Zoned) =>
+      DateTime.isGreaterThan(time, start);
+
     const durationMillis = useStore(
       form.store,
       (state) => state.values.stoppedAt - state.values.startedAt
@@ -103,13 +106,12 @@ export const TimeEntryFormFields = withForm({
                     DateTime.startOf(start, "day"),
                     DateTime.addDuration(start, STOP_CHOICES_WINDOW),
                     TIME_STEP
-                  ).filter((time) => DateTime.isGreaterThan(time, start)),
-                  itemsForQuery: (text) => [
-                    ...durationEndsFromText(text, start),
-                    ...clockTimesFromText(text, start).filter((time) =>
-                      DateTime.isGreaterThan(time, start)
-                    ),
-                  ],
+                  ).filter(isAfterStart),
+                  itemsForQuery: (text) =>
+                    [
+                      ...durationEndsFromText(text, start),
+                      ...clockTimesFromText(text, start),
+                    ].filter(isAfterStart),
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>
                       <span {...stylex.props(styles.stoppedAtLabelTime)}>
