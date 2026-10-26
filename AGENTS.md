@@ -67,6 +67,7 @@ Check every change against these before handing it over. Rules marked (lint) are
 - Yield each service into a named const at the top of the generator (`const store = yield* Store;`), never `yield* (yield* Store).get`. (lint: `recount/no-inline-service-yield`)
 - Type only the failures the interface shows a specific message for or a caller recovers from; everything else dies (`Effect.orDie`, `Effect.die`), and the interface shows its generic retry. Never log an error and then swap it for a generic one.
 - Write Effect logic with more than one inline step as `Effect.gen` or `Effect.fn`; pipes are for short operators like `orDie` and `withSpan`. (lint: `recount/prefer-effect-gen`)
+- Keep failures in the error channel: to branch on an outcome, use `yield* Effect.result(...)`, never a catch that returns its error as a success. (lint: `recount/no-error-as-success`)
 - Handle an error where its handling applies: on the step when only that step's failure is handled differently (each step maps to its own reason, or the flow continues after recovering), at the end of the `Effect.gen`/`Effect.fn` when one handling covers the whole operation (translating domain errors at a boundary, logging and recovering a whole run).
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
