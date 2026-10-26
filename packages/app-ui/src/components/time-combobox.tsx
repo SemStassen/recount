@@ -15,9 +15,26 @@ import type { ReactNode } from "react";
 
 import { formatTimeWithMinutes } from "#lib/utils/date-time-format.ts";
 
-export interface TimeComboboxProps extends Pick<
+/** The picker owns its options, their labels and its query. A time picker always has a time. */
+type OwnedComboboxProps =
+  | "items"
+  | "filteredItems"
+  | "filter"
+  | "itemToStringLabel"
+  | "itemToStringValue"
+  | "isItemEqualToValue"
+  | "inputValue"
+  | "defaultInputValue"
+  | "onInputValueChange"
+  | "multiple"
+  | "children"
+  | "value"
+  | "defaultValue"
+  | "onValueChange";
+
+export interface TimeComboboxProps extends Omit<
   ComboboxProps<DateTime.Zoned>,
-  "disabled"
+  OwnedComboboxProps
 > {
   value: DateTime.Zoned;
   onValueChange: (time: DateTime.Zoned) => void;
@@ -40,7 +57,7 @@ export function TimeCombobox({
   itemLabel = formatTimeWithMinutes,
   trigger,
   onBlur,
-  disabled,
+  ...props
 }: TimeComboboxProps) {
   const [query, setQuery] = useState("");
 
@@ -51,6 +68,8 @@ export function TimeCombobox({
 
   return (
     <Combobox
+      autoHighlight={true}
+      {...props}
       items={options.filter(
         (time, index) =>
           options.findIndex((other) => DateTime.Equivalence(other, time)) ===
@@ -63,11 +82,9 @@ export function TimeCombobox({
         }
       }}
       onInputValueChange={setQuery}
-      autoHighlight={true}
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={formatTimeWithMinutes}
       filter={null}
-      disabled={disabled}
     >
       <ComboboxTrigger {...trigger}>
         <ComboboxValue />
