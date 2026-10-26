@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
+import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
@@ -69,15 +70,18 @@ export function ContactDialog() {
           }}
         >
           <DialogHeader>
-            <DialogTitle>Contact</DialogTitle>
+            <DialogTitle>Contact us</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <form.AppField
               name="message"
               children={(field) => (
                 <field.Textarea
-                  label={{ children: "Message" }}
-                  textarea={{ rows: 6 }}
+                  label={{
+                    children: "Message",
+                    xstyle: a11yStyles.visuallyHidden,
+                  }}
+                  textarea={{ rows: 6, placeholder: "Can you help me with..." }}
                 />
               )}
             />
