@@ -60,11 +60,12 @@ On a fall-back day, the [time-entry picker](../../packages/app-ui/src/features/t
 
 A typed local time such as “09:00 on 25 October” is not yet an instant. It needs a calendar date, a named zone, and, during a repeated or skipped hour, an explicit resolution policy. Do not parse a `datetime-local` string as UTC or apply `DateTime.setZone` to an already-created instant and assume that reinterprets the original wall time. [HTML `datetime-local` values contain no zone](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/datetime-local).
 
-The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers resolved instants as `DateTime.Zoned` values. Typed text becomes instants through [`clockTimesFromText` and `durationEndsFromText`](../../packages/app-ui/src/lib/time-text.ts), with this policy:
+The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers resolved instants as `DateTime.Zoned` values. Typed text becomes instants through [time text](../../packages/app-ui/src/lib/time-text.ts), with this policy:
 
-- A typed local time resolves in the zone of the time it counts from, at its first occurrence from that time on.
+- A typed local time resolves in the zone of the given day or time. `clockTimesOnDay` gives its instants on that date. `clockTimesAfter` gives its first occurrence after that time, which can be on a later date.
 - A repeated local time (overlap) gives both instants. The picker shows each one with its UTC offset.
-- A skipped local time (gap) does not occur on that day. Its first occurrence is on the next day.
+- A skipped local time (gap) does not occur on that date. `clockTimesAfter` finds it on the next date.
+- `timesAfterDuration` adds elapsed time, so "2h" is two real hours across a clock change.
 
 A clock time without a date, such as the review reminder time, is not an instant. Its picker uses a day in a fixed UTC offset, so each clock time occurs exactly once.
 

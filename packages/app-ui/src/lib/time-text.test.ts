@@ -1,7 +1,11 @@
 import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { clockTimesFromText, durationEndsFromText } from "./time-text.ts";
+import {
+  clockTimesAfter,
+  clockTimesOnDay,
+  timesAfterDuration,
+} from "./time-text.ts";
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 
@@ -30,37 +34,39 @@ describe("clock times in typed text", () => {
     ["5:12 PM", ["2026-10-26T17:12"]],
     ["12am", ["2026-10-26T00:00"]],
   ])("reads %j as its times on the day", (text, expected) => {
-    expect(
-      clocks(clockTimesFromText(text, at("2026-10-26T00:00")))
-    ).toStrictEqual(expected);
+    expect(clocks(clockTimesOnDay(text, at("2026-10-26T00:00")))).toStrictEqual(
+      expected
+    );
   });
 
   it.each(["", "abc", "99", "5:60", "13pm", "pm", "260", "1760", "90m", "5m"])(
     "finds no time in %j",
     (text) => {
-      expect(clockTimesFromText(text, at("2026-10-26T00:00"))).toStrictEqual(
-        []
-      );
+      expect(clockTimesOnDay(text, at("2026-10-26T00:00"))).toStrictEqual([]);
     }
   );
 
-  it("takes the first occurrence from the given time on", () => {
+  it("takes the first occurrence after the given time", () => {
     expect(
-      clocks(clockTimesFromText("1:20am", at("2026-10-26T22:00")))
+      clocks(clockTimesAfter("1:20am", at("2026-10-26T22:00")))
     ).toStrictEqual(["2026-10-27T01:20"]);
+  });
+
+  it("skips the given time itself", () => {
+    expect(
+      clocks(clockTimesAfter("9am", at("2026-10-26T09:00")))
+    ).toStrictEqual(["2026-10-27T09:00"]);
   });
 
   it("finds a time less than a minute after the given time", () => {
     expect(
-      clocks(clockTimesFromText("9:01am", at("2026-10-26T09:00:30")))
+      clocks(clockTimesAfter("9:01am", at("2026-10-26T09:00:30")))
     ).toStrictEqual(["2026-10-26T09:01"]);
   });
 
   it("offers both instants of a repeated local time", () => {
     expect(
-      clockTimesFromText("2:30am", at("2026-10-25T00:00")).map(
-        DateTime.formatIso
-      )
+      clockTimesOnDay("2:30am", at("2026-10-25T00:00")).map(DateTime.formatIso)
     ).toStrictEqual(["2026-10-25T00:30:00.000Z", "2026-10-25T01:30:00.000Z"]);
   });
 
@@ -70,13 +76,17 @@ describe("clock times in typed text", () => {
     });
 
     expect(
-      clockTimesFromText("2:30am", afterFirst).map(DateTime.formatIso)
+      clockTimesAfter("2:30am", afterFirst).map(DateTime.formatIso)
     ).toStrictEqual(["2026-10-25T01:30:00.000Z"]);
+  });
+
+  it("finds no time for a skipped local time on the day", () => {
+    expect(clockTimesOnDay("2:30am", at("2026-03-29T00:00"))).toStrictEqual([]);
   });
 
   it("moves a skipped local time to the next day it occurs", () => {
     expect(
-      clocks(clockTimesFromText("2:30am", at("2026-03-29T00:00")))
+      clocks(clockTimesAfter("2:30am", at("2026-03-29T00:00")))
     ).toStrictEqual(["2026-03-30T02:30"]);
   });
 });
@@ -93,20 +103,20 @@ describe("durations in typed text", () => {
     ["90 min", "2026-10-26T10:30"],
   ])("ends %j after the start", (text, expected) => {
     expect(
-      clocks(durationEndsFromText(text, at("2026-10-26T09:00")))
+      clocks(timesAfterDuration(text, at("2026-10-26T09:00")))
     ).toStrictEqual([expected]);
   });
 
   it("counts elapsed time across a clock change", () => {
     expect(
-      durationEndsFromText("2h", at("2026-10-25T00:30")).map(DateTime.formatIso)
+      timesAfterDuration("2h", at("2026-10-25T00:30")).map(DateTime.formatIso)
     ).toStrictEqual(["2026-10-25T00:30:00.000Z"]);
   });
 
   it.each(["1", "0h", "0m", "h", "1x", "3000000000h", "99999m"])(
     "finds no time in %j",
     (text) => {
-      expect(durationEndsFromText(text, at("2026-10-26T09:00"))).toStrictEqual(
+      expect(timesAfterDuration(text, at("2026-10-26T09:00"))).toStrictEqual(
         []
       );
     }

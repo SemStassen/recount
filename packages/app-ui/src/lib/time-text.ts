@@ -1,23 +1,33 @@
 import { DateTime, Duration, Option } from "effect";
 
 /**
- * The times that typed clock text stands for, each at its first occurrence from `from` on, in the
- * zone of `from`. Without am or pm, both are returned. Unfinished text reads as the earliest time
- * it can still become. A repeated local time returns both instants. A skipped local time does not
- * occur that day, so its first occurrence is on a later day.
+ * The times on the date of `day` that typed clock text stands for, in the zone of `day`. Without
+ * am or pm, both are returned. Unfinished text reads as the earliest time it can still become. A
+ * repeated local time returns both instants. A skipped local time returns none.
  *
  * @example "5" and "50" → 5:00 and 17:00, "53" → 5:30 and 17:30, "5p" and "17" → 17:00
  */
-export function clockTimesFromText(
+export function clockTimesOnDay(
   text: string,
-  from: DateTime.Zoned
+  day: DateTime.Zoned
+): Array<DateTime.Zoned> {
+  return parseClockTimes(text).flatMap((clock) => clockOccurrences(day, clock));
+}
+
+/**
+ * Like `clockTimesOnDay`, but each time at its first occurrence after `time`, which can be on a
+ * later date.
+ */
+export function clockTimesAfter(
+  text: string,
+  time: DateTime.Zoned
 ): Array<DateTime.Zoned> {
   return parseClockTimes(text).flatMap((clock) => {
     for (let days = 0; days <= 2; days += 1) {
       const occurrences = clockOccurrences(
-        DateTime.add(from, { days }),
+        DateTime.add(time, { days }),
         clock
-      ).filter((time) => DateTime.isGreaterThanOrEqualTo(time, from));
+      ).filter((occurrence) => DateTime.isGreaterThan(occurrence, time));
 
       if (occurrences.length > 0) {
         return occurrences;
@@ -34,7 +44,7 @@ export function clockTimesFromText(
  *
  * @example "1h", "1 hour", "1h30", "1.5h", "90m", "90 min"
  */
-export function durationEndsFromText(
+export function timesAfterDuration(
   text: string,
   start: DateTime.Zoned
 ): Array<DateTime.Zoned> {
