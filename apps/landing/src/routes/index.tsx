@@ -16,8 +16,6 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const macDownloadUrl = "https://releases.recount.dev/mac";
-
 const steps = [
   {
     title: "Work as usual",
@@ -42,11 +40,21 @@ function LandingPage() {
           <Icons.Logo size={20} />
           Recount
         </a>
-        <Button
-          variant="ghost"
-          nativeButton={false}
-          render={<a href={env.VITE_WEB_APP_URL}>Sign in</a>}
-        />
+        <div {...stylex.props(styles.headerActions)}>
+          <Button
+            variant="ghost"
+            nativeButton={false}
+            render={<a href={env.VITE_WEB_APP_URL}>Sign in</a>}
+          />
+          <Button
+            nativeButton={false}
+            render={
+              <a href={new URL("/signup", env.VITE_WEB_APP_URL).href}>
+                Sign up
+              </a>
+            }
+          />
+        </div>
       </header>
 
       <main>
@@ -63,11 +71,12 @@ function LandingPage() {
             </span>
           </p>
           <div {...stylex.props(styles.actions)}>
-            <Button
-              size="xl"
-              nativeButton={false}
-              render={<a href={macDownloadUrl}>Download for Mac</a>}
-            />
+            <div {...stylex.props(styles.download)}>
+              <Button size="xl" disabled={true}>
+                Download for Mac
+              </Button>
+              <span {...stylex.props(styles.comingSoon)}>Coming soon</span>
+            </div>
             <Button
               size="xl"
               variant="secondary"
@@ -121,6 +130,10 @@ const styles = stylex.create({
     zIndex: 1,
     height: "64px",
   },
+  headerActions: {
+    gap: $spacing[2],
+    display: "flex",
+  },
   brand: {
     gap: $spacing[2],
     textDecoration: "none",
@@ -157,10 +170,21 @@ const styles = stylex.create({
   },
   actions: {
     gap: $spacing[3],
+    alignItems: "flex-start",
     display: "flex",
     flexWrap: "wrap",
     justifyContent: "center",
     marginBlockStart: $spacing[10],
+  },
+  download: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+  },
+  comingSoon: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
   },
   section: {
     paddingBlock: {
