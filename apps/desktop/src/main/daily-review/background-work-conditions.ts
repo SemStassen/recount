@@ -7,9 +7,9 @@ interface BackgroundWorkConditionsShape {
 }
 
 /**
- * Whether the Mac can take on work nobody asked for: not while it runs hot or Low Power Mode is
- * on. Electron exposes no Low Power Mode state, so it is read from `pmset`; Macs that do not
- * report it count as off.
+ * Whether the Mac can do work that nobody asked for. It cannot when the Mac is hot or Low Power
+ * Mode is on. Electron does not expose Low Power Mode, so the app reads it from `pmset`. If a Mac
+ * does not report it, it counts as off.
  */
 export class BackgroundWorkConditions extends Context.Service<
   BackgroundWorkConditions,

@@ -9,12 +9,12 @@ import { continueDay } from "./background-pass.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
 import { isReminderDue } from "./reminder-schedule.ts";
 
-// Electron stops delivering clicks for notifications nothing references.
+// Electron stops sending clicks for a notification that nothing references.
 const shown = new Set<Notification>();
 
 /**
- * Prepares today's review for the active Workspace when it is due: adds what finished since
- * the last run, then notifies only if suggestions are waiting.
+ * When the reminder is due, it prepares the review of today for the active Workspace. It adds the
+ * work that finished after the last run. It shows a notification only if suggestions wait.
  */
 const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
   now: DateTime.DateTime
@@ -49,7 +49,7 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     continueDay(dayRange, activeWorkspace)
   );
 
-  // A run underway holds the host; the next check tries again while the reminder is due.
+  // A different run holds the host. While the reminder is due, the next check tries again.
   if (Result.isFailure(continued)) {
     return;
   }
@@ -97,7 +97,7 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
   notification.show();
 });
 
-/** Checks every minute, so sleep, clock changes, and new settings need no rescheduling. */
+/** Checks every minute. Thus sleep, clock changes and new settings need no new schedule. */
 export const ReviewReminderLayer = Layer.effectDiscard(
   DateTime.now.pipe(
     Effect.flatMap(remindIfDue),

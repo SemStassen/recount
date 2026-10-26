@@ -74,7 +74,7 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
         host.listForDay(dayRange)
       ),
     },
-    // A decision the interface acted on must be stored even if the window closes.
+    // The interface acted on this decision, so the host must store it, also if the window closes.
     [workSuggestions.recordDecision.channel]: {
       lifetime: "process",
       handle: workSuggestions.recordDecision.handle(({ dayRange, decision }) =>

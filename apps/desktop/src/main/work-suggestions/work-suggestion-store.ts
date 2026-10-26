@@ -7,7 +7,7 @@ import {
   WorkSuggestionTimeline,
 } from "./work-suggestion-timeline.ts";
 
-/** Kept no longer than the local recording history the suggestions were read from. */
+/** The store keeps suggestions no longer than the local recording history that they come from. */
 const RETENTION_MILLIS = 14 * 24 * 60 * 60_000;
 
 interface WorkSuggestionStoreShape {
@@ -23,8 +23,8 @@ interface WorkSuggestionStoreShape {
 }
 
 /**
- * Every Workspace's suggestion timeline on this device, in one file. Updates are serialized so
- * the interface and background generation never overwrite each other's decisions.
+ * The suggestion timelines of all Workspaces on this device, in one file. Updates are serialized.
+ * Thus the interface and background generation never overwrite the decisions of each other.
  */
 export class WorkSuggestionStore extends Context.Service<
   WorkSuggestionStore,

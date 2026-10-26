@@ -6,7 +6,10 @@ import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
 const instant = Schema.Finite;
 
-/** One Workspace's calendar day, in the calendar's zone. `end` is the next day's start (exclusive). */
+/**
+ * One calendar day of a Workspace, in the calendar time zone. `end` is the start of the next day
+ * (exclusive).
+ */
 export const WorkSuggestionDayRange = Schema.Struct({
   workspaceId: WorkspaceId,
   start: instant,
@@ -15,7 +18,7 @@ export const WorkSuggestionDayRange = Schema.Struct({
 
 export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
 
-/** The range of the calendar day containing `day`, in `day`'s zone. */
+/** The range of the calendar day that contains `day`, in the time zone of `day`. */
 export function workSuggestionDayRange(
   workspaceId: WorkspaceId,
   day: DateTime.Zoned
@@ -50,7 +53,7 @@ export function subtractIntervals(
   return parts;
 }
 
-/** The Projects and Activities a suggestion may name. */
+/** The Projects and Activities that a suggestion can name. */
 export const WorkSuggestionCatalog = Schema.Struct({
   projects: Schema.Array(Schema.Struct({ id: ProjectId, name: Schema.String })),
   activities: Schema.Array(
@@ -61,8 +64,9 @@ export const WorkSuggestionCatalog = Schema.Struct({
 export type WorkSuggestionCatalog = typeof WorkSuggestionCatalog.Type;
 
 /**
- * Domain-shaped local host boundary; no provider configuration or prompts. `remaining` adds
- * what finished since the day's last run; `day` generates the whole day again.
+ * The local host boundary, in domain terms. It has no provider configuration or prompts.
+ * `remaining` adds the work that finished after the last run of the day. `day` generates the full
+ * day again.
  */
 export const WorkSuggestionRequest = Schema.Struct({
   runId: Schema.String,
@@ -83,7 +87,7 @@ export const WorkSuggestion = Schema.Struct({
 
 export type WorkSuggestion = typeof WorkSuggestion.Type;
 
-/** What the owner decided. Only accepted suggestions ever reach the server, as Time Entries. */
+/** What the owner decided. Only accepted suggestions go to the server, as Time Entries. */
 const WorkSuggestionStatus = Schema.Struct({
   kind: Schema.Literals(["pending", "accepted", "dismissed"]),
 });
@@ -96,8 +100,8 @@ export const ReviewedWorkSuggestion = Schema.Struct({
 export type ReviewedWorkSuggestion = typeof ReviewedWorkSuggestion.Type;
 
 /**
- * A decision on one suggestion. A decision naming a suggestion that is gone or already decided
- * leaves the day unchanged, so a repeated or late one is harmless.
+ * A decision on one suggestion. If the decision names a suggestion that is gone or already decided,
+ * the day does not change. Thus a repeated or late decision does no harm.
  */
 export const WorkSuggestionDecision = Schema.Struct({
   kind: Schema.Literals(["accepted", "dismissed"]),
@@ -107,14 +111,15 @@ export const WorkSuggestionDecision = Schema.Struct({
 export type WorkSuggestionDecision = typeof WorkSuggestionDecision.Type;
 
 /**
- * A day's view of the Workspace's suggestions on this device: those overlapping the day, with
- * their decisions. Storage is by instant, so a day can be any range, in any time zone.
+ * The view of one day over the suggestions of the Workspace on this device: the suggestions that
+ * overlap the day, with their decisions. Storage is by instant, so a day can be any range, in any
+ * time zone.
  */
 export const WorkSuggestionDay = Schema.Struct({
   ...WorkSuggestionDayRange.fields,
   /**
-   * Suggestions are final up to here; work still in progress after it is not shown yet. Null
-   * when no run covered any of the day yet.
+   * Suggestions are final up to this point. Work after it that is still in progress is not shown
+   * yet. Null when no run covered a part of the day.
    */
   through: Schema.NullOr(instant),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
@@ -150,9 +155,9 @@ export const WorkSuggestionProgress = Schema.Struct({
 export type WorkSuggestionProgress = typeof WorkSuggestionProgress.Type;
 
 /**
- * How the daily review runs on this device. Background generation adds finished stretches of
- * recorded work to today's suggestions. The reminder notifies on workdays (Monday to Friday) at
- * a local clock time when suggestions are waiting.
+ * How the daily review runs on this device. Background generation adds finished periods of recorded
+ * work to the suggestions of today. On workdays (Monday to Friday), the reminder shows a
+ * notification at a local clock time when suggestions wait.
  */
 export const DailyReviewSettings = Schema.Struct({
   backgroundGeneration: Schema.Boolean,
@@ -167,8 +172,8 @@ export const DailyReviewSettings = Schema.Struct({
 export type DailyReviewSettings = typeof DailyReviewSettings.Type;
 
 /**
- * The Workspace open in the interface, with the catalog suggestions may name and the calendar's
- * time zone, so background runs and the reminder use the days the calendar shows.
+ * The Workspace that is open in the interface, with the catalog that suggestions can name and the
+ * calendar time zone. Thus background runs and the reminder use the days that the calendar shows.
  */
 export const ActiveWorkspace = Schema.Struct({
   workspaceId: WorkspaceId,
@@ -179,7 +184,7 @@ export const ActiveWorkspace = Schema.Struct({
 export type ActiveWorkspace = typeof ActiveWorkspace.Type;
 
 export interface WorkSuggestions {
-  /** Generates the request's day and returns it with earlier decisions kept. */
+  /** Generates the day of the request. Returns it with the earlier decisions kept. */
   readonly generate: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
@@ -194,16 +199,21 @@ export interface WorkSuggestions {
     dayRange: WorkSuggestionDayRange,
     decision: WorkSuggestionDecision
   ) => Effect.Effect<WorkSuggestionDay>;
-  /** Called when a run the interface did not start stored a day; returns an unsubscribe. */
+  /**
+   * Called when a run that the interface did not start stored a day. Returns an unsubscribe
+   * function.
+   */
   readonly onDayChanged: (listener: () => void) => () => void;
   readonly getSettings: Effect.Effect<DailyReviewSettings>;
   readonly setSettings: (settings: DailyReviewSettings) => Effect.Effect<void>;
-  /** Background generation and the reminder follow the Workspace set here. */
+  /** Background generation and the reminder use the Workspace that this sets. */
   readonly setActiveWorkspace: (
     workspace: ActiveWorkspace
   ) => Effect.Effect<void>;
-  /** The day a notification asked to review, once; null when none is waiting. */
+  /** The day that a notification asked to review, one time. Null when no day waits. */
   readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
-  /** Called when a day is requested while the interface is open; returns an unsubscribe. */
+  /**
+   * Called when a day is requested while the interface is open. Returns an unsubscribe function.
+   */
   readonly onDayToOpen: (listener: () => void) => () => void;
 }

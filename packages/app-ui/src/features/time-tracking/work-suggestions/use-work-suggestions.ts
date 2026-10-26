@@ -37,7 +37,7 @@ export function useWorkSuggestionsHost() {
   return workSuggestions.operations;
 }
 
-/** The focused day's stored suggestions, for the current Workspace. */
+/** The stored suggestions of the focused day, for the current Workspace. */
 export function useWorkSuggestionDay() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const host = useWorkSuggestionsHost();
@@ -56,7 +56,7 @@ export function useWorkSuggestionDay() {
   };
 }
 
-/** Generate and cancel for `dayRange`; another day's run shows only as busy. */
+/** Generate and cancel for `dayRange`. A run for a different day shows only as busy. */
 export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
@@ -99,7 +99,7 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   };
 }
 
-/** What the classifier may choose from: every Project, and Activities still in use. */
+/** What the classifier can choose from: all Projects, and the Activities still in use. */
 export function catalogOf(
   projects: ReadonlyArray<Project>,
   activities: ReadonlyArray<Activity>
@@ -112,7 +112,7 @@ export function catalogOf(
   };
 }
 
-/** Each failure says what happened and what to do about it. */
+/** Each message tells what happened and what to do. */
 const workSuggestionFailureMessages: Record<
   WorkSuggestionError["reason"],
   string

@@ -28,8 +28,8 @@ export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHostShape
 >()("@recount/desktop/WorkSuggestionHost") {
   /**
-   * Runs one generation at a time and stores its result. A run continues while the window
-   * navigates; closing the window that started it cancels it.
+   * Runs one generation at a time and stores its result. A run continues when the window navigates.
+   * If the window that started the run closes, the run stops.
    */
   static readonly layer = Layer.effect(
     WorkSuggestionHost,

@@ -2,7 +2,9 @@ import { DateTime, Effect, Layer, Schedule } from "effect";
 
 import { generateInBackground } from "./background-pass.ts";
 
-/** Every 15 minutes from launch; settings and the active Workspace are read on every pass. */
+/**
+ * Runs every 15 minutes after launch. Each pass reads the settings and the active Workspace again.
+ */
 export const BackgroundGenerationLayer = Layer.effectDiscard(
   DateTime.now.pipe(
     Effect.flatMap(generateInBackground),

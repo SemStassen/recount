@@ -5,7 +5,9 @@ import { Effect, FileSystem, Layer } from "effect";
 import { DailyReviewStore } from "../../src/main/daily-review/daily-review-store.ts";
 import { WorkSuggestionStore } from "../../src/main/work-suggestions/work-suggestion-store.ts";
 
-/** The suggestion and daily review files, in a directory that lives as long as the layer. */
+/**
+ * The suggestion file and the daily review file, in a directory that exists as long as the layer.
+ */
 export const dailyReviewStorageTempLayer = Layer.unwrap(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;

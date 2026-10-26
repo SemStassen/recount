@@ -9,16 +9,19 @@ import { Context } from "effect";
 
 import type { WorkEvidence } from "../recorder/recording-engine.ts";
 
-/** A suggestion as one run proposed it, before the day's minimum length and decisions apply. */
+/**
+ * A suggestion as one run proposed it, before the minimum length of the day and the decisions
+ * apply.
+ */
 export interface GeneratedSuggestion extends WorkSuggestion {
   readonly evidence: ReadonlyArray<WorkEvidence>;
 }
 
-/** One generation run's output, before it joins the day's earlier decisions. */
+/** The output of one generation run, before it joins the earlier decisions of the day. */
 export interface WorkSuggestionResult {
-  /** Where the evidence read ended; it stops short of activity still being recorded. */
+  /** Where the evidence read ended. It stops before activity that the Recorder still records. */
   readonly end: number;
-  /** Merged and in order, the last one possibly still in progress at `end`. */
+  /** Merged and in order. The last one can still be in progress at `end`. */
   readonly suggestions: ReadonlyArray<GeneratedSuggestion>;
 }
 

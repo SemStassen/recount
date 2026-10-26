@@ -16,7 +16,7 @@ import {
   useWorkSuggestionGeneration,
 } from "./use-work-suggestions.ts";
 
-/** The day's review header: how many are pending, bulk acceptance, and generation. */
+/** The review header of the day: the pending count, Accept all and generation. */
 export function WorkSuggestionsControls({
   editor,
 }: {

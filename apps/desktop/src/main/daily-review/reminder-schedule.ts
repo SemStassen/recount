@@ -1,11 +1,14 @@
 import type { DailyReviewSettings } from "@recount/app-ui/host";
 import { DateTime } from "effect";
 
-/** A reminder missed by more than this (the Mac slept, the app was closed) waits for tomorrow. */
+/**
+ * If the app misses the reminder by more than this (the Mac slept, the app was closed), the
+ * reminder waits for the next day.
+ */
 const LATE_LIMIT_MINUTES = 60;
 
 /**
- * Whether the reminder should fire at `now`: enabled, a workday (Monday to Friday), at or
+ * Whether the reminder fires at `now`. It must be on, on a workday (Monday to Friday), at or
  * shortly after its time, and not yet fired today.
  */
 export function isReminderDue(

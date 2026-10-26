@@ -11,7 +11,7 @@ const catchOperators = new Set([
   "catchFilter",
 ]);
 
-// What a handler returns: its expression body, or the argument of a single-return body.
+// What a handler returns: its expression body, or the argument of a body with a single return.
 const returnedValue = (body: ESTree.Node) => {
   if (body.type !== "BlockStatement") {
     return body;

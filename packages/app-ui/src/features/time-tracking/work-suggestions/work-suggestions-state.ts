@@ -37,19 +37,19 @@ export const workSuggestionGenerationAtom = Atom.make<Generation>({
 }).pipe(Atom.keepAlive);
 
 const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
-  // Plain-object keys compare structurally, so equal bounds share one atom.
+  // Plain-object keys compare by structure, so equal bounds share one atom.
   Atom.family((dayRange: WorkSuggestionDayRange) =>
     Atom.make(host.listForDay(dayRange).pipe(Effect.tapDefect(Effect.logError)))
   )
 );
 
-/** A stored day as the host last returned it; generation and review steps refresh it. */
+/** A stored day as the host last returned it. Generation and review steps refresh it. */
 export const workSuggestionDayAtom = (
   host: WorkSuggestions,
   { workspaceId, start, end }: WorkSuggestionDayRange
 ) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
 
-/** Starts a run unless one is already going in this window. */
+/** Starts a run if no run is in progress in this window. */
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
   host: WorkSuggestions,
@@ -86,7 +86,7 @@ export async function generateWorkSuggestions(
           pending.kind !== "generating" ||
           pending.runId !== runId ||
           progress.runId !== runId ||
-          // Keep the same state object while progress stands still to avoid re-renders.
+          // Keep the same state object while progress does not change, to prevent re-renders.
           (pending.progress?.phase === progress.phase &&
             pending.progress.completed === progress.completed &&
             pending.progress.total === progress.total)
@@ -105,7 +105,7 @@ export async function generateWorkSuggestions(
 
   await Effect.runPromise(Fiber.interrupt(progressPolling));
 
-  // The run was stored even if this window has moved to another day since.
+  // The host stored the run, also if this window moved to a different day.
   if (Exit.isSuccess(exit)) {
     registry.refresh(workSuggestionDayAtom(host, dayRange));
   }
@@ -123,7 +123,7 @@ export async function generateWorkSuggestions(
       return pending;
     }
 
-    // Completion proves host cleanup finished.
+    // Completion proves that the host cleanup is finished.
     if (pending.kind === "cancelling" || reason === null) {
       return { kind: "idle" };
     }
@@ -159,7 +159,7 @@ export async function cancelWorkSuggestions(
       return current;
     }
 
-    // A lost cancel request leaves the run going, so Cancel stays available.
+    // If a cancel request is lost, the run continues. Thus Cancel stays available.
     return Exit.isSuccess(exit) ? { kind: "idle" } : generation;
   });
 }

@@ -20,11 +20,11 @@ import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
 /**
- * Review steps on a stored day. Accepting creates Time Entries only for the time no Time Entry
- * covers yet, then records the decision, so a failed write leaves the suggestion
- * pending and accepting it again fills only the rest. A Project deleted or an Activity archived
- * since generation counts as unknown, so accepting asks for another one instead of failing on the
- * server.
+ * Review steps on a stored day. Accept creates Time Entries only for the time that no Time Entry
+ * covers. Then it records the decision. If a write fails, the suggestion stays pending, and a
+ * second accept fills only the remaining parts. If the user deleted the Project or archived the
+ * Activity after generation, it counts as unknown. Then accept asks for a different one and does
+ * not fail on the server.
  */
 export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const host = useWorkSuggestionsHost();
@@ -58,7 +58,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         : null,
   });
 
-  /** Its Project still exists, and its Activity, if it names one, is still in use. */
+  /** Its Project still exists. If it names an Activity, that Activity is still in use. */
   const isKnown = (suggestion: ReviewedWorkSuggestion) => {
     const { projectId, activityId } = knownClassification(suggestion);
 
@@ -68,9 +68,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     );
   };
 
-  /** The parts of a suggestion nothing logged covers. */
+  /** The parts of a suggestion that no logged time covers. */
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
-    // A sliver, such as a timer stopped a few seconds after the suggestion ends, is not an entry.
+    // A sliver is not an entry, for example a timer that stopped a few seconds after the suggestion
+    // ended.
     return subtractIntervals(suggestion, logged).filter(
       ({ start, end }) => end - start >= 60_000
     );
@@ -88,7 +89,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
 
     registry.refresh(workSuggestionDayAtom(host, dayRange));
 
-    // The suggestion may have been replaced meanwhile, such as by regenerating the day.
+    // A different run can have replaced the suggestion, for example when the user regenerated the
+    // day.
     const isRecorded =
       Exit.isSuccess(exit) &&
       exit.value.suggestions.some(
@@ -129,9 +131,9 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   }
 
   /**
-   * Opens the suggestion as an editable draft; saving it accepts the suggestion, and the panel can
-   * dismiss it. The draft spans the unlogged part when exactly one is left, otherwise the whole
-   * suggestion.
+   * Opens the suggestion as a draft in the editor. Save accepts the suggestion. The panel can
+   * dismiss it. If exactly one part is not logged, the draft covers that part. Otherwise it covers
+   * the full suggestion.
    */
   function edit(
     day: WorkSuggestionDay,
@@ -165,13 +167,13 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   return {
     isWriting: writes.isWriting,
     edit,
-    /** Pending suggestions Accept all can take as suggested; the rest need a decision. */
+    /** Pending suggestions that Accept all can take as they are. The others need a decision. */
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
         (suggestion) =>
           suggestion.status.kind === "pending" && isKnown(suggestion)
       ),
-    /** In order, stopping at the first failure so one problem shows one toast. */
+    /** In order. Stops at the first failure, so one problem shows one toast. */
     acceptAll: async (
       day: WorkSuggestionDay,
       suggestions: ReadonlyArray<ReviewedWorkSuggestion>

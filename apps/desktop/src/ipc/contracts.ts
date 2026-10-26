@@ -98,7 +98,10 @@ export const desktopIpc = {
   },
 };
 
-/** Main-to-renderer nudges without payloads; the renderer reads the details through requests. */
+/**
+ * Signals from the main process to the renderer. They carry no payload. The renderer reads the
+ * details through requests.
+ */
 export const desktopSignals = {
   dayToOpen: "workSuggestions:dayToOpen",
   dayChanged: "workSuggestions:dayChanged",

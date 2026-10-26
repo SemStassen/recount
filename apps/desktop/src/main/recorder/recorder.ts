@@ -712,7 +712,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         );
 
         return Recorder.of({
-          // Only evidence reads have a caller that recovers; the rest fail as defects.
+          // Only evidence reads have a caller that recovers. All other failures are defects.
           run: Effect.gen(function* () {
             const recordingEngineWorkerFiber = yield* withStateTransition(
               Effect.gen(function* () {

@@ -23,7 +23,7 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-/** Each host gets its own settings state, owned by atom subscribers. */
+/** Each host gets its own settings state. The atom subscribers own it. */
 const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   const settings = Atom.make(
     operations.getSettings.pipe(Effect.tapDefect(Effect.logError))
@@ -124,7 +124,8 @@ export function DailyReviewSettings({
                   aria-label="Reminder time"
                   required={true}
                   disabled={!reminder.enabled}
-                  // Saved on blur: saving each change would interrupt typing the minutes.
+                  // Saved on blur. A save on each change would interrupt the user while they type
+                  // the minutes.
                   defaultValue={`${String(Math.floor(reminder.minutesAfterMidnight / 60)).padStart(2, "0")}:${String(reminder.minutesAfterMidnight % 60).padStart(2, "0")}`}
                   onBlur={(event) => {
                     const [hour, minute] = event.currentTarget.value

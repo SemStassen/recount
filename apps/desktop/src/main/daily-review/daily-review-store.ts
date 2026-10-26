@@ -7,7 +7,7 @@ import { makeJsonDocument } from "../json-document.ts";
 const DailyReviewState = Schema.Struct({
   settings: DailyReviewSettings,
   activeWorkspace: Schema.NullOr(ActiveWorkspace),
-  /** Start of the day the reminder last fired for, so it fires once a day. */
+  /** The start of the day that the reminder last fired for. Thus it fires one time each day. */
   lastRemindedDayStart: Schema.NullOr(Schema.Finite),
 });
 
@@ -28,7 +28,7 @@ interface DailyReviewStoreShape {
   readonly update: (
     update: (current: DailyReviewState) => DailyReviewState
   ) => Effect.Effect<DailyReviewState>;
-  /** Holds a day for the interface to open, replacing any day still waiting. */
+  /** Holds a day for the interface to open. It replaces a day that still waits. */
   readonly requestDayToOpen: (
     dayRange: WorkSuggestionDayRange
   ) => Effect.Effect<void>;
@@ -36,8 +36,9 @@ interface DailyReviewStoreShape {
 }
 
 /**
- * The daily review on this device: the user's settings and what background generation and the
- * reminder work from, in one file, plus the day a notification asked the interface to open.
+ * The daily review on this device, in one file: the user's settings, and the data that background
+ * generation and the reminder use. It also holds the day that a notification asked the interface to
+ * open.
  */
 export class DailyReviewStore extends Context.Service<
   DailyReviewStore,
