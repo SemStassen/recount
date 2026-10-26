@@ -17,7 +17,9 @@ const scopeOverrides = (
 
 // Effect's barrels tree-shake under Rolldown and load only installed code. The
 // platform barrels re-export every adapter, including ones whose optional peers
-// (such as redis) are not installed, so those import per module.
+// (such as redis) are not installed, so those import per module. Effect's
+// FileSystem, Path and ChildProcess replace the Node modules: they put failures
+// in the error channel and tie processes and temporary files to a Scope.
 const restrictedImportPatterns = [
   {
     regex: "^effect/([A-Z]|[a-z-]+/)",
