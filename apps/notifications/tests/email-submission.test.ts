@@ -108,9 +108,10 @@ it.effect(
       }
     }).pipe(
       Effect.provide([
-        mailerLayer({ webAppOrigin: "https://app.recount.dev" }).pipe(
-          Layer.provide(delivery)
-        ),
+        mailerLayer({
+          webAppOrigin: "https://app.recount.dev",
+          supportRecipient: "support@recount.dev",
+        }).pipe(Layer.provide(delivery)),
         Logger.layer([logger], { mergeWithExisting: false }),
       ])
     );
