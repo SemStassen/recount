@@ -247,7 +247,7 @@ interface FormComboboxProps<
 > extends FormFieldProps {
   combobox: Omit<
     ComboboxProps<FormComboboxItem<Value>, false, FormComboboxItem<Value>>,
-    "value" | "onValueChange" | "children" | "items"
+    "value" | "onValueChange" | "onOpenChange" | "children" | "items"
   > & {
     items: ReadonlyArray<FormComboboxItem<Value>>;
   };
@@ -275,12 +275,17 @@ function FormCombobox<Value extends FormComboboxValue>({
           // Selecting the item object lets a null-valued row behave like every other option.
           field.handleChange(item?.value ?? null);
         }}
+        onOpenChange={(open) => {
+          if (!open) {
+            field.handleBlur();
+          }
+        }}
       >
         <ComboboxTrigger {...trigger}>
           <ComboboxValue />
         </ComboboxTrigger>
         <ComboboxContent>
-          <ComboboxInput onBlur={field.handleBlur} />
+          <ComboboxInput />
           <ComboboxEmpty>No results found</ComboboxEmpty>
           <ComboboxList>
             {(item: FormComboboxItem<Value>) => (
@@ -298,7 +303,10 @@ function FormCombobox<Value extends FormComboboxValue>({
 interface FormTimeComboboxProps extends FormFieldProps {
   /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
   zone: DateTime.TimeZone;
-  timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
+  timeCombobox: Omit<
+    TimeComboboxProps,
+    "value" | "onValueChange" | "onOpenChange"
+  >;
 }
 
 function FormTimeCombobox({
@@ -315,6 +323,11 @@ function FormTimeCombobox({
         value={zonedFromMillis(field.state.value, zone)}
         onValueChange={(time) => {
           field.handleChange(DateTime.toEpochMillis(time));
+        }}
+        onOpenChange={(open) => {
+          if (!open) {
+            field.handleBlur();
+          }
         }}
       />
     </FormField>

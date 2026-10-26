@@ -26,6 +26,7 @@ export interface TimeComboboxProps {
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
   trigger?: ComboboxTriggerProps;
   disabled?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
 /** Before anything is typed, the current value is the first option, also when it is not one of `items`. */
@@ -37,6 +38,7 @@ export function TimeCombobox({
   itemLabel = formatTimeWithMinutes,
   trigger,
   disabled,
+  onOpenChange,
 }: TimeComboboxProps) {
   const [query, setQuery] = useState("");
 
@@ -59,6 +61,7 @@ export function TimeCombobox({
         }
       }}
       onInputValueChange={setQuery}
+      onOpenChange={onOpenChange}
       autoHighlight={true}
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={formatTimeWithMinutes}
