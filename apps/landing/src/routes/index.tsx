@@ -1,5 +1,4 @@
 import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import {
   $breakpoint,
   $color,
@@ -34,114 +33,56 @@ const steps = [
 
 function LandingPage() {
   return (
-    <div {...stylex.props(styles.page)}>
-      <header {...stylex.props(styles.header)}>
-        <a href="/" {...stylex.props(styles.brand)}>
-          <Icons.Logo size={20} />
-          Recount
-        </a>
-        <div {...stylex.props(styles.headerActions)}>
+    <main>
+      <section {...stylex.props(styles.hero)}>
+        <h1 {...stylex.props(styles.title)}>
+          Time tracking that enters itself
+        </h1>
+        <p {...stylex.props(styles.lead)}>
+          <span {...stylex.props(styles.leadSentence)}>
+            Recount notes what you work on and suggests time entries.
+          </span>
+          <span {...stylex.props(styles.leadSentence)}>
+            You review them once a day and bill your clients.
+          </span>
+        </p>
+        <div {...stylex.props(styles.actions)}>
+          <div {...stylex.props(styles.download)}>
+            <Button size="xl" disabled={true}>
+              Download for Mac
+            </Button>
+            <span {...stylex.props(styles.comingSoon)}>Coming soon</span>
+          </div>
           <Button
-            variant="ghost"
+            size="xl"
+            variant="secondary"
             nativeButton={false}
-            render={<a href={env.VITE_WEB_APP_URL}>Sign in</a>}
-          />
-          <Button
-            nativeButton={false}
-            render={
-              <a href={new URL("/signup", env.VITE_WEB_APP_URL).href}>
-                Sign up
-              </a>
-            }
+            render={<a href={env.VITE_WEB_APP_URL}>Open web app</a>}
           />
         </div>
-      </header>
+      </section>
 
-      <main>
-        <section {...stylex.props(styles.hero)}>
-          <h1 {...stylex.props(styles.title)}>
-            Time tracking that enters itself
-          </h1>
-          <p {...stylex.props(styles.lead)}>
-            <span {...stylex.props(styles.leadSentence)}>
-              Recount notes what you work on and suggests time entries.
-            </span>
-            <span {...stylex.props(styles.leadSentence)}>
-              You review them once a day and bill your clients.
-            </span>
-          </p>
-          <div {...stylex.props(styles.actions)}>
-            <div {...stylex.props(styles.download)}>
-              <Button size="xl" disabled={true}>
-                Download for Mac
-              </Button>
-              <span {...stylex.props(styles.comingSoon)}>Coming soon</span>
-            </div>
-            <Button
-              size="xl"
-              variant="secondary"
-              nativeButton={false}
-              render={<a href={env.VITE_WEB_APP_URL}>Open web app</a>}
-            />
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="how-it-works"
-          {...stylex.props(styles.section)}
-        >
-          <h2 id="how-it-works" {...stylex.props(styles.sectionTitle)}>
-            How it works
-          </h2>
-          <ol {...stylex.props(styles.steps)}>
-            {steps.map((step, index) => (
-              <li key={step.title} {...stylex.props(styles.step)}>
-                <span {...stylex.props(styles.stepNumber)}>{index + 1}</span>
-                <h3 {...stylex.props(styles.stepTitle)}>{step.title}</h3>
-                <p {...stylex.props(styles.stepDescription)}>
-                  {step.description}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </main>
-    </div>
+      <section aria-labelledby="how-it-works" {...stylex.props(styles.section)}>
+        <h2 id="how-it-works" {...stylex.props(styles.sectionTitle)}>
+          How it works
+        </h2>
+        <ol {...stylex.props(styles.steps)}>
+          {steps.map((step, index) => (
+            <li key={step.title} {...stylex.props(styles.step)}>
+              <span {...stylex.props(styles.stepNumber)}>{index + 1}</span>
+              <h3 {...stylex.props(styles.stepTitle)}>{step.title}</h3>
+              <p {...stylex.props(styles.stepDescription)}>
+                {step.description}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
   );
 }
 
 const styles = stylex.create({
-  page: {
-    marginInline: "auto",
-    paddingInline: {
-      default: $spacing[8],
-      [$breakpoint.mobile]: $spacing[4],
-    },
-    maxWidth: "1120px",
-  },
-  header: {
-    alignItems: "center",
-    backgroundColor: $color.background,
-    display: "flex",
-    insetBlockStart: 0,
-    justifyContent: "space-between",
-    position: "sticky",
-    // Above the hero buttons, which are positioned.
-    zIndex: 1,
-    height: "64px",
-  },
-  headerActions: {
-    gap: $spacing[2],
-    display: "flex",
-  },
-  brand: {
-    gap: $spacing[2],
-    textDecoration: "none",
-    alignItems: "center",
-    color: $color.foreground,
-    display: "inline-flex",
-    fontWeight: $fontWeight.semibold,
-  },
   hero: {
     alignItems: "center",
     display: "flex",
