@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Cause, ConfigProvider, Deferred, Effect, Exit, Layer } from "effect";
+import { Cause, ConfigProvider, Effect, Exit, Latch, Layer } from "effect";
 import { app } from "electron";
 
 import { DesktopLayer } from "./composition.ts";
@@ -15,11 +15,10 @@ const program = Effect.gen(function* () {
     return;
   }
 
-  // oxlint-disable-next-line typescript/no-invalid-void-type -- A void type argument on a call is valid; Oxlint only allows it on type references.
-  const quitting = yield* Deferred.make<void>();
+  const quitting = yield* Latch.make();
 
   const quit = () => {
-    Deferred.doneUnsafe(quitting, Effect.void);
+    quitting.openUnsafe();
   };
 
   // Quitting closes the process scope first, which stops capture and Screenpipe.
@@ -47,7 +46,7 @@ const program = Effect.gen(function* () {
       await app.whenReady();
     });
     yield* desktopLifecycle.pipe(Effect.provide(DesktopLayer));
-  }).pipe(Effect.raceFirst(Deferred.await(quitting)));
+  }).pipe(Effect.raceFirst(quitting.await));
 }).pipe(
   Effect.scoped,
   // Keep explicit empty values distinct from missing configuration for validation.

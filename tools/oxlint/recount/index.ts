@@ -7,11 +7,16 @@ import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
+import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
+import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
+import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
+import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
+import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
 
 export default eslintCompatPlugin({
   meta: { name: "recount" },
@@ -23,10 +28,15 @@ export default eslintCompatPlugin({
     "layer-naming": layerNamingRule,
     "no-direct-env": noDirectEnvRule,
     "no-dynamic-import": noDynamicImportRule,
+    "no-error-as-success": noErrorAsSuccessRule,
+    "no-inline-service-yield": noInlineServiceYieldRule,
     "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
     "no-service-params": noServiceParamsRule,
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
+    "service-layer-of": serviceLayerOfRule,
+    "service-shape-interface": serviceShapeInterfaceRule,
+    "service-static-layer": serviceStaticLayerRule,
   },
 });

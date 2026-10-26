@@ -3,7 +3,7 @@ import { Atom } from "effect/reactivity";
 import type { AtomRegistry } from "effect/reactivity";
 
 import type {
-  WorkSuggestion,
+  WorkSuggestionDayRange,
   WorkSuggestionError,
   WorkSuggestionProgress,
   WorkSuggestionRequest,
@@ -17,37 +17,43 @@ type Generation =
   | {
       readonly kind: "generating";
       readonly runId: string;
+      readonly dayRange: WorkSuggestionDayRange;
       readonly progress: WorkSuggestionProgress | null;
     }
   | {
       readonly kind: "cancelling";
       readonly runId: string;
-      readonly error: FailureReason | null;
+      readonly dayRange: WorkSuggestionDayRange;
     }
-  | { readonly kind: "failed"; readonly reason: FailureReason };
+  | {
+      readonly kind: "failed";
+      readonly dayRange: WorkSuggestionDayRange;
+      readonly reason: FailureReason;
+    };
 
-interface WorkSuggestionsState {
-  readonly generation: Generation;
-  readonly suggestions: ReadonlyArray<WorkSuggestion>;
-}
-
-/** Shared in-memory list and host execution state; nothing is persisted. */
-export const workSuggestionsAtom = Atom.make<WorkSuggestionsState>({
-  generation: { kind: "idle" },
-  suggestions: [],
+/** The host runs one generation at a time, whichever day it is for. */
+export const workSuggestionGenerationAtom = Atom.make<Generation>({
+  kind: "idle",
 }).pipe(Atom.keepAlive);
 
-const failureReason = (
-  cause: Cause.Cause<WorkSuggestionError>
-): FailureReason =>
-  Option.getOrUndefined(Cause.findErrorOption(cause))?.reason ?? "failed";
+const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
+  // Plain-object keys compare by structure, so equal bounds share one atom.
+  Atom.family((dayRange: WorkSuggestionDayRange) =>
+    Atom.make(host.listForDay(dayRange).pipe(Effect.tapDefect(Effect.logError)))
+  )
+);
+
+export const workSuggestionDayAtom = (
+  host: WorkSuggestions,
+  { workspaceId, start, end }: WorkSuggestionDayRange
+) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
 
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
   host: WorkSuggestions,
   request: Omit<WorkSuggestionRequest, "runId">
 ) {
-  const { generation } = registry.get(workSuggestionsAtom);
+  const generation = registry.get(workSuggestionGenerationAtom);
 
   if (generation.kind === "generating" || generation.kind === "cancelling") {
     return;
@@ -55,41 +61,40 @@ export async function generateWorkSuggestions(
 
   const runId = crypto.randomUUID();
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => ({
-    ...current,
-    generation: { kind: "generating", runId, progress: null },
-  }));
+  const dayRange = {
+    workspaceId: request.workspaceId,
+    start: request.start,
+    end: request.end,
+  };
+
+  registry.set(workSuggestionGenerationAtom, {
+    kind: "generating",
+    runId,
+    dayRange,
+    progress: null,
+  });
 
   // Progress is best-effort; a failed poll leaves the last known value.
   const progressPolling = Effect.runFork(
-    host.progress(runId).pipe(
-      Effect.tap((progress) =>
-        Effect.sync(() => {
-          registry.update(
-            workSuggestionsAtom,
-            (current): WorkSuggestionsState => {
-              const pending = current.generation;
+    Effect.gen(function* () {
+      const progress = yield* host.progress(runId);
 
-              if (
-                pending.kind !== "generating" ||
-                pending.runId !== runId ||
-                progress.runId !== runId ||
-                // Keep the same state object while progress stands still to avoid re-renders.
-                (pending.progress?.phase === progress.phase &&
-                  pending.progress.completed === progress.completed &&
-                  pending.progress.total === progress.total)
-              ) {
-                return current;
-              }
+      registry.update(workSuggestionGenerationAtom, (pending) => {
+        if (
+          pending.kind !== "generating" ||
+          pending.runId !== runId ||
+          progress.runId !== runId ||
+          // Keep the same state object while progress does not change, to prevent re-renders.
+          (pending.progress?.phase === progress.phase &&
+            pending.progress.completed === progress.completed &&
+            pending.progress.total === progress.total)
+        ) {
+          return pending;
+        }
 
-              return { ...current, generation: { ...pending, progress } };
-            }
-          );
-        })
-      ),
-      Effect.ignore,
-      Effect.repeat(Schedule.spaced("1 second"))
-    )
+        return { ...pending, progress };
+      });
+    }).pipe(Effect.ignore, Effect.repeat(Schedule.spaced("1 second")))
   );
 
   const exit = await Effect.runPromiseExit(
@@ -98,37 +103,32 @@ export async function generateWorkSuggestions(
 
   await Effect.runPromise(Fiber.interrupt(progressPolling));
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => {
-    const pending = current.generation;
+  // The host stored the run, also if this window moved to a different day.
+  if (Exit.isSuccess(exit)) {
+    registry.refresh(workSuggestionDayAtom(host, dayRange));
+  }
 
+  const reason = Exit.isSuccess(exit)
+    ? null
+    : (Option.getOrUndefined(Cause.findErrorOption(exit.cause))?.reason ??
+      "failed");
+
+  registry.update(workSuggestionGenerationAtom, (pending): Generation => {
     if (
       (pending.kind !== "generating" && pending.kind !== "cancelling") ||
       pending.runId !== runId
     ) {
-      return current;
+      return pending;
     }
 
-    // Completion proves host cleanup finished, but an abandoned result cannot publish.
-    if (pending.kind === "cancelling") {
-      return { ...current, generation: { kind: "idle" } };
+    // Completion proves that the host cleanup is finished.
+    if (pending.kind === "cancelling" || reason === null) {
+      return { kind: "idle" };
     }
 
-    if (Exit.isSuccess(exit) && exit.value.runId === runId) {
-      return {
-        generation: { kind: "idle" },
-        suggestions: exit.value.suggestions,
-      };
-    }
-
-    const reason = Exit.isFailure(exit)
-      ? failureReason(exit.cause)
-      : "invalidResult";
-
-    return {
-      ...current,
-      generation:
-        reason === "cancelled" ? { kind: "idle" } : { kind: "failed", reason },
-    };
+    return reason === "cancelled"
+      ? { kind: "idle" }
+      : { kind: "failed", dayRange, reason };
   });
 }
 
@@ -136,51 +136,28 @@ export async function cancelWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
   host: WorkSuggestions
 ) {
-  const { generation } = registry.get(workSuggestionsAtom);
+  const generation = registry.get(workSuggestionGenerationAtom);
 
-  if (
-    generation.kind !== "generating" &&
-    !(generation.kind === "cancelling" && generation.error !== null)
-  ) {
+  if (generation.kind !== "generating") {
     return;
   }
 
   const cancelling: Generation = {
     kind: "cancelling",
     runId: generation.runId,
-    error: null,
+    dayRange: generation.dayRange,
   };
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => ({
-    ...current,
-    generation: cancelling,
-  }));
+  registry.set(workSuggestionGenerationAtom, cancelling);
 
   const exit = await Effect.runPromiseExit(host.cancel(generation.runId));
 
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState =>
-    current.generation === cancelling
-      ? {
-          ...current,
-          generation: Exit.isSuccess(exit)
-            ? { kind: "idle" }
-            : { ...cancelling, error: failureReason(exit.cause) },
-        }
-      : current
-  );
-}
+  registry.update(workSuggestionGenerationAtom, (current): Generation => {
+    if (current !== cancelling) {
+      return current;
+    }
 
-export function clearWorkSuggestions(
-  registry: AtomRegistry.AtomRegistry,
-  host: WorkSuggestions
-) {
-  void cancelWorkSuggestions(registry, host);
-  // Keep the cancellation gate across view changes until the host releases its run.
-  registry.update(workSuggestionsAtom, (current): WorkSuggestionsState => ({
-    generation:
-      current.generation.kind === "failed"
-        ? { kind: "idle" }
-        : current.generation,
-    suggestions: [],
-  }));
+    // If a cancel request is lost, the run continues. Thus Cancel stays available.
+    return Exit.isSuccess(exit) ? { kind: "idle" } : generation;
+  });
 }

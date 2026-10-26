@@ -2,7 +2,7 @@ import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { ConfigProvider, Context, Effect, Layer } from "effect";
 
-import { bundledRendererOrigin } from "../../src/main/bundled-renderer.ts";
+import { bundledRendererOrigin } from "../../src/main/bundled-renderer-requests.ts";
 import { MainWindow } from "../../src/main/main-window.ts";
 import { fakeElectron } from "../harness/electron.ts";
 

@@ -1,29 +1,48 @@
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import type {
+  WorkSuggestionDay,
   WorkSuggestions,
   WorkSuggestionProgress,
-  WorkSuggestionResult,
 } from "@recount/app-ui/host";
-import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer } from "effect";
+import { Cause, Context, Effect, Exit, Fiber, Latch, Layer } from "effect";
 
 import { WorkSuggestionGeneration } from "./ports.ts";
+import { WorkSuggestionStore } from "./work-suggestion-store.ts";
+import {
+  applyDecision,
+  dayView,
+  generationStart,
+  withGeneratedSuggestions,
+} from "./work-suggestion-timeline.ts";
+
+interface WorkSuggestionHostShape {
+  readonly generate: WorkSuggestions["generate"];
+  readonly progress: WorkSuggestions["progress"];
+  readonly cancel: WorkSuggestions["cancel"];
+  readonly listForDay: WorkSuggestions["listForDay"];
+  readonly recordDecision: WorkSuggestions["recordDecision"];
+}
 
 export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHost,
-  WorkSuggestions
+  WorkSuggestionHostShape
 >()("@recount/desktop/WorkSuggestionHost") {
-  /** One generation owner; adapters supply local work, never a client command executor. */
+  /**
+   * Runs one generation at a time and stores its result. A run continues when the window navigates.
+   * If the window that started the run closes, the run stops.
+   */
   static readonly layer = Layer.effect(
     WorkSuggestionHost,
     Effect.gen(function* () {
       const generation = yield* WorkSuggestionGeneration;
+      const store = yield* WorkSuggestionStore;
       const owner = yield* Effect.scope;
 
       let active:
         | {
             runId: string;
-            fiber: Fiber.Fiber<WorkSuggestionResult, WorkSuggestionError>;
-            settled: Deferred.Deferred<boolean>;
+            fiber: Fiber.Fiber<WorkSuggestionDay, WorkSuggestionError>;
+            settled: Latch.Latch;
           }
         | undefined;
 
@@ -44,11 +63,31 @@ export class WorkSuggestionHost extends Context.Service<
                 total: 0,
               };
 
-              const operation = generation.generate(request, (value) => {
-                progress = value;
+              const operation = Effect.gen(function* () {
+                const stored = yield* store.get(request.workspaceId);
+                const from = generationStart(stored, request, request.scope);
+                const range = { start: from, end: request.end };
+
+                if (from >= request.end) {
+                  return dayView(stored, request);
+                }
+
+                const result = yield* generation.generate(
+                  { ...request, start: from },
+                  (value) => {
+                    progress = value;
+                  }
+                );
+
+                const timeline = yield* store.update(
+                  request.workspaceId,
+                  (current) => withGeneratedSuggestions(current, result, range)
+                );
+
+                return dayView(timeline, request);
               });
 
-              const settled = yield* Deferred.make<boolean>();
+              const settled = yield* Latch.make();
 
               const fiber = yield* operation.pipe(
                 Effect.interruptible,
@@ -58,28 +97,30 @@ export class WorkSuggestionHost extends Context.Service<
               active = { runId: request.runId, fiber, settled };
 
               return yield* restore(
-                Fiber.await(fiber).pipe(
-                  Effect.flatMap((exit) => {
-                    if (
-                      Exit.isFailure(exit) &&
-                      Cause.hasInterruptsOnly(exit.cause)
-                    ) {
-                      return Effect.fail(
-                        new WorkSuggestionError({ reason: "cancelled" })
-                      );
-                    }
+                Effect.gen(function* () {
+                  const exit = yield* Fiber.await(fiber);
 
-                    return exit;
-                  })
-                )
+                  if (
+                    Exit.isFailure(exit) &&
+                    Cause.hasInterruptsOnly(exit.cause)
+                  ) {
+                    return yield* new WorkSuggestionError({
+                      reason: "cancelled",
+                    });
+                  }
+
+                  return yield* exit;
+                })
               ).pipe(
                 Effect.onInterrupt(() => Fiber.interrupt(fiber)),
                 Effect.ensuring(
-                  Effect.sync(() => {
+                  Effect.gen(function* () {
                     if (active?.fiber === fiber) {
                       active = undefined;
                     }
-                  }).pipe(Effect.andThen(Deferred.succeed(settled, true)))
+
+                    yield* settled.open;
+                  })
                 )
               );
             })
@@ -90,6 +131,16 @@ export class WorkSuggestionHost extends Context.Service<
               ? Effect.succeed(progress)
               : Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
           ),
+        listForDay: (dayRange) =>
+          store
+            .get(dayRange.workspaceId)
+            .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),
+        recordDecision: (dayRange, decision) =>
+          store
+            .update(dayRange.workspaceId, (current) =>
+              applyDecision(current, decision)
+            )
+            .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),
         cancel: (runId) =>
           Effect.gen(function* () {
             const run = active;
@@ -97,7 +148,7 @@ export class WorkSuggestionHost extends Context.Service<
             if (run?.runId === runId) {
               yield* Fiber.interrupt(run.fiber);
               // Acknowledgement includes releasing the host's busy state.
-              yield* Deferred.await(run.settled);
+              yield* run.settled.await;
             }
           }),
       });

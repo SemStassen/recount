@@ -41,6 +41,7 @@ The [task map](docs/README.md) points to the code, guide and tests for each kind
 - Entry points: a capability's `index.ts` serves consumers, `ports.ts` exports executor-supplied contracts and codecs, runtime `adapters.ts` exports concrete implementations, and `composition.ts` wires dependencies in execution roots and test setup.
 - Cross-capability imports use public entry points, `/ports` or `/adapters`; production modules never import test support. `recount/import-ownership` enforces this.
 - A test sits in `src` only when it exercises one file: it mirrors that file's name and imports only it and libraries. Every other test goes in the package's `tests/` directory, by capability: `fixtures` holds values, `harness` owns anything with a lifetime. Seeds, Effects that store starting data, sit in the package's `seed/` directory because tests and preview deployments both use them. Tests that spawn processes are `*.process.test.ts`.
+- Do not export a value only for a test. Tests use the public surface of a module. If logic needs its own test, move it into its own module that production code imports. A type that names part of a public signature can be exported for tests. `knip --production --exclude types` enforces this rule.
 - `TimeTracking` / `time-tracking` names the capability; `TimeEntry` / `time-entry` the entity; `timeEntries` collections and persistence bindings.
 - RPC group internals stay private unless a caller needs them. Wire errors expose only recovery-relevant data.
 - Task guides: [frontend](docs/guides/frontend.md) for forms, query state, routes and UI composition; [StyleX](docs/guides/stylex.md); [time zones](docs/guides/time-zones.md) for time fields, day bounds and display zones.
@@ -49,19 +50,36 @@ The [task map](docs/README.md) points to the code, guide and tests for each kind
 
 Leave docs alone unless asked, or unless a change makes existing guidance misleading; then edit only the affected lines. Docs hold what the code cannot show: ownership, reasons, and gotchas. Commands, exports and file lists stay in manifests and source. Give each fact one home (glossary in `CONTEXT.md`, rules in `AGENTS.md`, current structure in `docs/architecture.md`, decisions in `docs/adr/`, task guidance in `docs/guides/`, entry points in package READMEs) and link to it elsewhere. Use relative links and run `vp run docs:check`, which verifies local paths only.
 
+Write docs, comments and PR text in [Simplified Technical English](https://en.wikipedia.org/wiki/Simplified_Technical_English):
+
+- Use short sentences: up to 20 words for an instruction, up to 25 for a description. Put one idea in each sentence.
+- Use the active voice and the simple present tense. Write rules as instructions: "Do not export…", not "Nothing is exported…".
+- Use one word for one meaning. Keep code names and the glossary terms of `CONTEXT.md` as they are.
+- Prefer simple verbs to phrasal verbs: "send", not "hand over"; "read again", not "re-read".
+- Use a numbered list for steps and a bulleted list for conditions or options. Do not join clauses with semicolons.
+- Write the reason, not a comparison with a different product.
+
 ## Review standards
 
 Check every change against these before handing it over. Rules marked (lint) are enforced by `recount/*` Oxlint rules; when a new rule can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/` rather than only writing it down.
 
 - Every new file, helper, hook, option, test or plugin serves a caller or failure that exists today. Delete the rest.
-- Handle a failure specifically only when the user can act on it differently; everything else gets the generic error.
 - Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
 - Names say what a thing is, not where it came from or a sample value. One function does one thing; no "creates X unless you pass one" options.
 - `make…` builds a value, directly or as an Effect, and saves nothing (`makeCompletedTimeEntry`, `makeReportCatalog`). `create…` is a domain operation that persists (`TimeTrackingOperations.createCompletedTimeEntry`, `createProjectMutation`).
 - Repository Shape methods start with a storage verb: `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
 - Variables that hold a Layer end in `Layer`. (lint: `recount/layer-naming`)
+- Declare the shape of a service as `interface <Service>Shape` above the class. Pass it to `Context.Service<Service, ServiceShape>()`. (lint: `recount/service-shape-interface`)
+- A service owns its layer as `static readonly layer` on its class (`Store.layer`). Do not put a `StoreLayer` const next to it. A layer for a contract from a different file, such as a `<service>.pg.ts` adapter, is a `<Token><Implementation>Layer` const. (lint: `recount/service-static-layer`)
+- A layer returns `Service.of({...})`, with each member written inline. Thus the parameters get their types from the shape. Make a member a const first only if the layer also uses it. (lint: `recount/service-layer-of`)
 - Read Effect services from context (`yield* Service`, or provide them to a scope); never pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)
+- Yield each service into a named const at the top of the generator (`const store = yield* Store;`). Do not write `yield* (yield* Store).get`. (lint: `recount/no-inline-service-yield`)
+- Type a failure only if the interface shows a specific message for it, or a caller recovers from it. All other failures die (`Effect.orDie`, `Effect.die`), and the interface shows its generic retry. Do not log an error and then replace it with a generic one.
 - Write Effect logic with more than one inline step as `Effect.gen` or `Effect.fn`; pipes are for short operators like `orDie` and `withSpan`. (lint: `recount/prefer-effect-gen`)
+- Keep failures in the error channel. To branch on a result, use `yield* Effect.result(...)`. Do not use a catch that returns its error as a success. (lint: `recount/no-error-as-success`)
+- Handle an error at the point where the handling applies:
+  - On the step, if only the failure of that step gets different handling. Examples: each step maps to its own reason, or the flow continues after recovery.
+  - At the end of the `Effect.gen` or `Effect.fn`, if one handling covers the full operation. Examples: domain errors that change at a boundary, or a full run that logs and recovers.
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.

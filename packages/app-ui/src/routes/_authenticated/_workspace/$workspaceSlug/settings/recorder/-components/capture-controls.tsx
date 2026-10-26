@@ -6,10 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Match } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import type {
-  RecordedActivityFailedError,
-  RecordedActivityStatus,
-} from "#host/recorded-activity.ts";
+import type { RecordedActivityStatus } from "#host/recorded-activity.ts";
 
 import {
   SettingsGroup,
@@ -168,35 +165,17 @@ export function CaptureControls() {
 function ActionError({
   result,
 }: {
-  result: AsyncResult.AsyncResult<
-    RecordedActivityStatus,
-    RecordedActivityFailedError
-  >;
+  result: AsyncResult.AsyncResult<RecordedActivityStatus>;
 }) {
-  if (result.waiting) {
+  if (result.waiting || !AsyncResult.isFailure(result)) {
     return null;
   }
 
-  return AsyncResult.matchWithError(result, {
-    onInitial: () => null,
-    onSuccess: () => null,
-    onError: (error) => (
-      <span role="alert" {...stylex.props(styles.error)}>
-        {Match.value(error).pipe(
-          Match.tagsExhaustive({
-            "host/RecordedActivityFailedError": () => (
-              <>Could not complete the request. Try again.</>
-            ),
-          })
-        )}
-      </span>
-    ),
-    onDefect: () => (
-      <span role="alert" {...stylex.props(styles.error)}>
-        An unexpected problem occurred. Try again or restart Recount.
-      </span>
-    ),
-  });
+  return (
+    <span role="alert" {...stylex.props(styles.error)}>
+      Could not complete the request. Try again or restart Recount.
+    </span>
+  );
 }
 
 const styles = stylex.create({

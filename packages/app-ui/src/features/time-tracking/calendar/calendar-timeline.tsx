@@ -6,6 +6,7 @@ import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
+import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
 import { WorkSuggestionsLane } from "../work-suggestions/work-suggestions-lane.tsx";
 import { CalendarDayHeader } from "./calendar-day-header.tsx";
@@ -18,11 +19,10 @@ import { calendarSelectionAtom } from "./calendar-state.ts";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
 import { useCalendarInteraction } from "./interaction/use-calendar-interaction.ts";
-import type { CalendarEditor } from "./interaction/use-calendar-interaction.ts";
 import { getCalendarLanes } from "./layout/calendar-lanes.ts";
 
 interface CalendarTimelineProps {
-  readonly editor: CalendarEditor;
+  readonly editor: TimeEntryEditor;
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }
 
@@ -61,7 +61,7 @@ export function CalendarTimeline({
           {isRecorded ? (
             <CalendarDayHeader day={day} />
           ) : (
-            <WorkSuggestionsControls />
+            <WorkSuggestionsControls editor={editor} />
           )}
         </CalendarHeaderCell>
       ),
@@ -75,7 +75,7 @@ export function CalendarTimeline({
               onEdit={editor.handleEdit}
             />
           ) : (
-            <WorkSuggestionsLane onCreate={editor.handleCreateFrom} />
+            <WorkSuggestionsLane editor={editor} />
           )}
           <CalendarNowIndicator day={day} />
         </CalendarLane>

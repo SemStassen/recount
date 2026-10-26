@@ -1,10 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
+import { WorkspaceId } from "@recount/kernel";
 import type { Cause } from "effect";
 import {
   ConfigProvider,
   Deferred,
   Effect,
+  Exit,
   Fiber,
+  Latch,
   Queue,
   Schema,
   Sink,
@@ -16,6 +19,8 @@ import { acquireAppleWorkClassifier } from "./apple-work-classifier.ts";
 
 const request = {
   runId: "run",
+  scope: "day" as const,
+  workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
   start: 0,
   end: 60_000,
   projects: [],
@@ -38,7 +43,7 @@ const makeClassifier = Effect.fnUntraced(function* (
 ) {
   const output = yield* Queue.unbounded<Uint8Array, Cause.Done>();
   const exited = yield* Deferred.make<ChildProcessSpawner.ExitCode>();
-  const entered = yield* Deferred.make<boolean>();
+  const entered = yield* Latch.make();
   let hasStopped = false;
 
   const handle = ChildProcessSpawner.makeHandle({
@@ -79,7 +84,7 @@ const makeClassifier = Effect.fnUntraced(function* (
               decoder.decode(chunk)
             );
 
-            yield* Deferred.succeed(entered, true);
+            yield* entered.open;
 
             if (mode === "stalled") {
               return;
@@ -116,22 +121,32 @@ const makeClassifier = Effect.fnUntraced(function* (
 });
 
 describe("native classifier Effect adapter", () => {
-  it.effect.each([
-    ["malformed", "invalidResult"],
-    ["oversized", "failed"],
-  ] as const)(
-    "%s output fails with %s and terminates the classifier",
-    ([mode, reason]) =>
+  it.effect(
+    "malformed output fails as invalidResult and terminates the classifier",
+    () =>
       Effect.gen(function* () {
-        const host = yield* makeClassifier(mode);
+        const host = yield* makeClassifier("malformed");
 
         const error = yield* host.classifier
           .classify(candidate, request)
           .pipe(Effect.flip);
 
-        expect(error.reason).toBe(reason);
+        expect(error.reason).toBe("invalidResult");
         expect(host.stopped()).toBe(true);
       })
+  );
+
+  it.effect("oversized output dies and terminates the classifier", () =>
+    Effect.gen(function* () {
+      const host = yield* makeClassifier("oversized");
+
+      const exit = yield* Effect.exit(
+        host.classifier.classify(candidate, request)
+      );
+
+      expect(Exit.hasDies(exit)).toBe(true);
+      expect(host.stopped()).toBe(true);
+    })
   );
 
   it.effect("cancellation terminates a pending native exchange", () =>
@@ -142,7 +157,7 @@ describe("native classifier Effect adapter", () => {
         .classify(candidate, request)
         .pipe(Effect.forkChild);
 
-      yield* Deferred.await(host.entered);
+      yield* host.entered.await;
       yield* Fiber.interrupt(running);
       expect(host.stopped()).toBe(true);
     })

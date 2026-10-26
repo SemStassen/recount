@@ -2,10 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { Effect, Path } from "effect";
 
-import {
-  screenpipeExecutableName,
-  screenpipeExecutablePath,
-} from "../../src/main/recorder/screenpipe/process.ts";
+import { screenpipeExecutablePath } from "../../src/main/recorder/screenpipe/process.ts";
 import { sourceIdentity } from "./source-identity.ts";
 
 /** Immutable MIT provenance boundary; builds use desktop-owned local source. */
@@ -14,8 +11,6 @@ export const upstreamRevision = "892199f742e46d0c5d9e8c06687b35ca7c2b6547";
 export const sourceDirectory = fileURLToPath(
   new URL("../../native/screenpipe/", import.meta.url)
 );
-
-export const executableName = screenpipeExecutableName();
 
 export const screenpipePaths = Effect.gen(function* () {
   const path = yield* Path.Path;
