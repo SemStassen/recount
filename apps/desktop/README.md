@@ -27,22 +27,7 @@ Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Qu
 
 ## Recorder
 
-Start at [recorder.ts](src/main/recorder/recorder.ts). It separates what the user wants (`captureEnabled`) from what the machine is doing (sleep, lock, engine state). One state lock serializes transitions so disable, wake and recovery cannot each decide to restart capture; consent, readiness waits, child termination and query results happen outside it, so slow history reads never block pause or shutdown. A separate intent lock serializes preference writes.
-
-- **Enable** saves `true` before starting; **disable** stops capture before saving, so a disk failure cannot leave capture running.
-- Each acquisition attempt has a scope owning its child and queries; stale attempts cannot publish readiness, and replacements wait for the old cleanup.
-- Transient engine failures get three automatic retries (1, 2 and 3 seconds apart); missing helpers, configuration errors and denied consent need a manual retry. Engine defects end the Recorder root after cleanup.
-- Sleep and lock stop capture; capture resumes only when both are cleared.
-
-`setCaptureEnabled(true)` and `retryCapture` differ:
-
-| Situation | Enable capture | Retry capture |
-| --- | --- | --- |
-| Saved preference | Saves `true` first; a storage failure prevents starting | Untouched |
-| Capture disabled | Enables, then starts when eligible | Stays disabled; may recover the history service |
-| History service failed | Does not restart the engine | Requests a fresh engine attempt, even while disabled |
-
-Both reset the recovery budget and can return `capture: { phase: "starting" }`: success means startup began, so callers read the returned status. Retry never enables capture, and never depends on preference storage.
+[The Recorder](src/main/recorder/README.md) runs capture for the main process's whole life. It separates what the user wants (`captureEnabled`) from what the machine is doing (sleep, lock, engine state), and serializes transitions so disable, wake and recovery never race.
 
 ## Request path
 
@@ -66,25 +51,9 @@ Recorder evidence → preparation → Work Classifier → generation → suggest
                                          → review in the calendar → Time Entries
 ```
 
-| Folder | Owns |
-| --- | --- |
-| [`recorder`](src/main/recorder) | Capture and history reads; knows nothing of suggestions |
-| [`work-suggestions`](src/main/work-suggestions) | Turning evidence into suggestions and storing them and their decisions |
-| [`daily-review`](src/main/daily-review) | When that happens: the background pass, its conditions, the reminder, their settings |
-
 Inference stays in the main process: app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI, never prompts, model configuration or process protocols. Evidence, including captured text, never leaves the main process and is not stored.
 
-### Generating
-
-A run reads chronological evidence from the Recorder (never a renderer channel; it never enables capture). The read pages OCR `/search` and fails rather than return partial evidence on pagination drift or past a 250 MB budget. [Preparation](src/main/work-suggestions/work-suggestion-preparation.ts) cuts focused activity into candidate blocks; its limits are provisional. Ambiguous moments, such as two focused contexts at once, are never classified. [Generation](src/main/work-suggestions/work-suggestion-generation.ts) classifies each block against the Workspace's Projects and in-use Activities, validates the answer, and merges neighbouring blocks of the same work. A block the classifier fails on names nothing. A run that classifies nothing fails with the classifier's reason, so nothing is stored and the next run tries again. A run without recorded work starts no classifier. The classifier is replaceable at the workflow's injected `acquireClassifier`.
-
-[work-suggestion-host.ts](src/main/work-suggestions/work-suggestion-host.ts) runs one generation at a time (another request fails as `busy`), reports progress, and cancels on request, admitting the next run only after the old one cleaned up.
-
-### The suggestion timeline
-
-[The timeline](src/main/work-suggestions/work-suggestion-timeline.ts) holds each Workspace's suggestions, their decisions and the time runs have covered, by instant, in `daily-review/suggestions.json` in the data directory. Every write goes through [one serialized store](src/main/work-suggestions/work-suggestion-store.ts). A day in any time zone is a range over it, so a change of zone keeps every decision. Suggestions are removed 14 days after they end, matching local history retention.
-
-Runs are incremental: each day shown knows how far its suggestions are final (`through`), and a run adds what finished since. Two things wait for the next run: the suggestion still in progress, and the run's last minute, where work too short to be a block may have started. Decisions are settled time. Regenerating a day replaces only pending suggestions and offers only the time no decision covers. Suggestions under 10 minutes are left out.
+[Work Suggestions](src/main/work-suggestions/README.md) describes generation, the suggestion timeline and the Work Classifier. In short: a run cuts recorded focus into blocks, the on-device classifier names each block's Project and Activity, and the run merges them into suggestions on each Workspace's timeline in `daily-review/suggestions.json`. Runs are incremental, and decisions survive regenerating a day.
 
 ### When it runs
 
@@ -101,10 +70,6 @@ The calendar shows pending suggestions beside the day's Time Entries ([app-ui](.
 - **Accept all** in the header takes every pending suggestion whose Project and Activity still exist. It creates Time Entries only for the parts no Time Entry covers yet, then records each decision. A failed write leaves that suggestion pending, and accepting again fills only the rest.
 - **Clicking a suggestion** opens it as an editor draft, on its one unlogged part if exactly one is left, otherwise on the whole suggestion. Saving creates that Time Entry and accepts the suggestion; the panel can dismiss it instead.
 - A Project deleted or an Activity archived since generation shows as unknown, and saving asks for another.
-
-### The Work Classifier
-
-[The Swift classifier](native/work-classifier.swift) uses only Apple's on-device `SystemLanguageModel.default`, one process per run and a fresh session per block, with UTF-8 byte budgets inside the 4,096-token context; oversized requests fail rather than truncate. It returns `appleIntelligenceOff`, `modelNotReady` or `unavailable` when the model cannot run. Build it with `native:build:classifier` (Xcode, macOS 26 SDK); the app works without it.
 
 ## Development and builds
 
