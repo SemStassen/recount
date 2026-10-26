@@ -34,7 +34,7 @@ describe(changedValues, () => {
   });
 
   it("omits Effect values that are equal but not the same object", () => {
-    const decodeDate = Schema.decodeUnknownSync(Schema.DateTimeUtcFromMillis);
+    const decodeDate = Schema.decodeSync(Schema.DateTimeUtcFromMillis);
     const baseline = { at: decodeDate(0), projectId: "project-1" };
     const values = { at: decodeDate(0), projectId: "project-1" };
 
