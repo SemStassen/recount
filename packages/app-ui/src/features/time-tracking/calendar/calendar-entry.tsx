@@ -24,10 +24,10 @@ import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-lay
 
 const entryGapPropertyName = "--calendar-entry-gap";
 
-// The card lightness stays in a narrow band per theme for readable text, and moves
-// against the Project color's lightness so even white and black Projects stand out.
+// The card lightness stays in a narrow band per theme for readable text, and
+// follows the Project color's lightness so white and black Projects differ.
 const tint = (color: HexColor, light: number, dark: number) =>
-  `light-dark(oklch(from ${color} calc(${light} - l * 0.08) min(c, 0.08) h), oklch(from ${color} calc(${dark} - l * 0.1) min(c, 0.08) h))`;
+  `light-dark(oklch(from ${color} calc(${light} + l * 0.08) min(c, 0.08) h), oklch(from ${color} calc(${dark} + l * 0.1) min(c, 0.08) h))`;
 
 interface CalendarEntryProps {
   readonly variant: "recorded" | "suggested" | "preview";
@@ -327,8 +327,8 @@ const styles = stylex.create({
   },
   fill: (color: HexColor) => ({
     backgroundColor: {
-      default: tint(color, 0.97, 0.33),
-      ":hover": tint(color, 0.93, 0.38),
+      default: tint(color, 0.89, 0.23),
+      ":hover": tint(color, 0.85, 0.28),
     },
   }),
   position: (
@@ -411,8 +411,8 @@ const styles = stylex.create({
   }),
   surfaceFill: (color: HexColor) => ({
     fill: {
-      default: tint(color, 0.97, 0.33),
-      [stylex.when.ancestor(":hover")]: tint(color, 0.93, 0.38),
+      default: tint(color, 0.89, 0.23),
+      [stylex.when.ancestor(":hover")]: tint(color, 0.85, 0.28),
     },
   }),
   surfaceAccent: (color: HexColor) => ({
