@@ -47,11 +47,11 @@ const CreateIntegrationSchema = Schema.Struct({
   apiKey: ApiKeyCredentialsValue.fields.apiKey,
 });
 
-function CreateIntegrationForm({
-  provider,
-}: {
+interface CreateIntegrationFormProps {
   provider: IntegrationProvider;
-}) {
+}
+
+function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
   const toastManager = useToastManager();
 
   const createIntegration = useWorkspaceAtomSet(createIntegrationMutation, {

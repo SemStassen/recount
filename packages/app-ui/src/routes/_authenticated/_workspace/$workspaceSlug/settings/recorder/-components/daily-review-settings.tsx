@@ -54,11 +54,11 @@ const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   return { settings, setSettings };
 });
 
-export function DailyReviewSettings({
-  operations,
-}: {
+interface DailyReviewSettingsProps {
   readonly operations: WorkSuggestions;
-}) {
+}
+
+export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
   const atoms = dailyReviewAtoms(operations);
   const settingsResult = useAtomValue(atoms.settings);
 

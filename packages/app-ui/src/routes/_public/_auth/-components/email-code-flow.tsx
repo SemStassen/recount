@@ -41,11 +41,11 @@ type EmailCodeStep =
   | { step: "enter-email" }
   | { email: EmailAddress; step: "confirm-email" };
 
-export function EmailCodeFlow({
-  intent,
-}: {
+interface EmailCodeFlowProps {
   readonly intent: EmailCodeIntent;
-}) {
+}
+
+export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   const [state, setState] = useState<EmailCodeStep>({
     step: "choose-method",
   });

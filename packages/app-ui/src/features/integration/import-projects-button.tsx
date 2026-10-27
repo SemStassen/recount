@@ -10,11 +10,13 @@ import {
 } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
+interface ImportProjectsButtonProps {
+  integrationId: IntegrationId;
+}
+
 export function ImportProjectsButton({
   integrationId,
-}: {
-  integrationId: IntegrationId;
-}) {
+}: ImportProjectsButtonProps) {
   const toastManager = useToastManager();
 
   const importProjectsResult = useWorkspaceAtomValue(

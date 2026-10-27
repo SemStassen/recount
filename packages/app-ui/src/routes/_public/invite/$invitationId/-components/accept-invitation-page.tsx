@@ -16,11 +16,13 @@ import { InvitationDetails } from "./invitation-details.tsx";
 
 const invitationRoute = getRouteApi("/invite/$invitationId/accept");
 
+interface AcceptInvitationPageProps {
+  onAccepted: (workspaceSlug: string) => Promise<void>;
+}
+
 export function AcceptInvitationPage({
   onAccepted,
-}: {
-  onAccepted: (workspaceSlug: string) => Promise<void>;
-}) {
+}: AcceptInvitationPageProps) {
   const { invitationId } = invitationRoute.useParams();
   const { auth } = invitationRoute.useRouteContext();
   const navigate = invitationRoute.useNavigate();
