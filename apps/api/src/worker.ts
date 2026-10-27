@@ -12,6 +12,7 @@ import { ApiWorker } from "../deployment.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 import { apiHttpLayer } from "./composition.ts";
+import { RateLimits } from "./rate-limits.ts";
 
 export default ApiWorker.make(
   Effect.gen(function* () {
@@ -59,6 +60,8 @@ export default ApiWorker.make(
 
     const mailerLayer = mailerViaWorkerLayer(notificationsBinding);
 
+    const rateLimitsLayer = yield* RateLimits.layer;
+
     return {
       // Build inside each invocation so pools share the request's lifetime.
       fetch: HttpRouter.toHttpEffect(
@@ -85,7 +88,11 @@ export default ApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
-            }).pipe(Layer.provide(mailerLayer), Layer.provide(Http.Platform));
+            }).pipe(
+              Layer.provide(mailerLayer),
+              Layer.provide(rateLimitsLayer),
+              Layer.provide(Http.Platform)
+            );
           })
         )
       ).pipe(Effect.flatten),

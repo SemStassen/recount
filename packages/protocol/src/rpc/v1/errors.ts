@@ -1,6 +1,12 @@
 import { IntegrationId, TimeEntryId } from "@recount/kernel";
 import { Schema } from "effect";
 
+export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
+  "rpc/v1/TooManyRequestsError",
+  {},
+  { httpApiStatus: 429 }
+) {}
+
 export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFoundError>()(
   "rpc/v1/WorkspaceNotFoundError",
   {},
