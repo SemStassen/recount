@@ -49,3 +49,9 @@ export const ExternalProject = Schema.Struct({
 });
 
 export type ExternalProject = typeof ExternalProject.Type;
+
+export interface ExternalRecords {
+  readonly externalScopeId: ExternalScopeId;
+  readonly clients: ReadonlyArray<ExternalClient>;
+  readonly projects: ReadonlyArray<ExternalProject>;
+}
