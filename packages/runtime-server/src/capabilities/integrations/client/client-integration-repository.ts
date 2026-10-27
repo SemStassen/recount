@@ -10,7 +10,7 @@ interface ClientIntegrationRepositoryShape {
     provider: ClientIntegration["provider"];
     externalScopeId: ClientIntegration["externalScopeId"];
   }) => Effect.Effect<Array<ClientIntegration>>;
-  readonly insert: (
+  readonly upsert: (
     clientIntegration: ClientIntegration
   ) => Effect.Effect<ClientIntegration>;
 }
@@ -51,7 +51,7 @@ export class ClientIntegrationRepository extends Context.Service<
             .execute(),
       });
 
-      const insertClientIntegration = SqlSchema.findOne({
+      const upsertClientIntegration = SqlSchema.findOne({
         Request: ClientIntegration,
         Result: ClientIntegration,
         execute: (clientIntegration) =>
@@ -60,6 +60,15 @@ export class ClientIntegrationRepository extends Context.Service<
             .values({
               ...clientIntegration,
               workspaceId: workspaceActor.workspaceId,
+            })
+            .onConflictDoUpdate({
+              target: [
+                clientIntegrationsTable.workspaceId,
+                clientIntegrationsTable.provider,
+                clientIntegrationsTable.externalScopeId,
+                clientIntegrationsTable.externalClientId,
+              ],
+              set: { clientId: clientIntegration.clientId },
             })
             .returning()
             .execute(),
@@ -73,9 +82,9 @@ export class ClientIntegrationRepository extends Context.Service<
             );
           }
         ),
-        insert: Effect.fn("ClientIntegrationRepository.insert")(
+        upsert: Effect.fn("ClientIntegrationRepository.upsert")(
           function* (clientIntegration) {
-            return yield* insertClientIntegration(clientIntegration).pipe(
+            return yield* upsertClientIntegration(clientIntegration).pipe(
               Effect.orDie
             );
           }
