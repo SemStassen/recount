@@ -7,10 +7,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
 import { applyImportMutation } from "#atoms/integrations.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
@@ -36,11 +33,10 @@ export function ConfirmStep({
   const navigate = workspaceRoute.useNavigate();
   const toastManager = useToastManager();
 
-  const applyImportResult = useWorkspaceAtomValue(applyImportMutation);
-
-  const applyImport = useWorkspaceAtomSet(applyImportMutation, {
-    mode: "promiseExit",
-  });
+  const [applyImportResult, applyImport] = useWorkspaceAtom(
+    applyImportMutation,
+    { mode: "promiseExit" }
+  );
 
   const handleImport = async () => {
     const exit = await applyImport({

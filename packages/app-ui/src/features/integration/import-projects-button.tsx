@@ -5,10 +5,7 @@ import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { importIntegrationProjectsMutation } from "#atoms/integrations.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 interface ImportProjectsButtonProps {
@@ -20,11 +17,7 @@ export function ImportProjectsButton({
 }: ImportProjectsButtonProps) {
   const toastManager = useToastManager();
 
-  const importProjectsResult = useWorkspaceAtomValue(
-    importIntegrationProjectsMutation
-  );
-
-  const importProjects = useWorkspaceAtomSet(
+  const [importProjectsResult, importProjects] = useWorkspaceAtom(
     importIntegrationProjectsMutation,
     { mode: "promiseExit" }
   );
