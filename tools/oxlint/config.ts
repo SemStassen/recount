@@ -74,6 +74,7 @@ export const lintConfig = {
     "recount/import-ownership": "error",
     "recount/layer-naming": "error",
     "recount/no-direct-env": "error",
+    "recount/no-do-while": "error",
     "recount/no-dynamic-import": "error",
     "recount/no-error-as-success": "error",
     "recount/no-inline-service-yield": "error",
