@@ -1,3 +1,4 @@
+import type { Client } from "@recount/domain/client";
 import type { ClientId, ExternalClientId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -17,11 +18,6 @@ import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 /** `"new"` creates a Client from the upstream client. */
 export type ClientChoice = ClientId | "new";
 
-interface ClientChoiceItem {
-  readonly value: ClientChoice;
-  readonly label: string;
-}
-
 interface ClientRow {
   readonly id: ExternalClientId;
   readonly name: string;
@@ -30,21 +26,31 @@ interface ClientRow {
 
 const columnHelper = createAppColumnHelper<ClientRow>();
 
-export function ClientsStep({
-  sourceLabel,
-  clients,
-  choiceItems,
-  onChoiceChange,
-  onBack,
-  onContinue,
-}: {
+interface ClientsStepProps {
   sourceLabel: string;
   clients: ReadonlyArray<ClientRow>;
-  choiceItems: ReadonlyArray<ClientChoiceItem>;
+  existingClients: ReadonlyArray<Client>;
   onChoiceChange: (id: ExternalClientId, choice: ClientChoice) => void;
   onBack: () => void;
   onContinue: () => void;
-}) {
+}
+
+export function ClientsStep({
+  sourceLabel,
+  clients,
+  existingClients,
+  onChoiceChange,
+  onBack,
+  onContinue,
+}: ClientsStepProps) {
+  const choiceItems: ReadonlyArray<{ value: ClientChoice; label: string }> = [
+    { value: "new", label: "New client" },
+    ...existingClients.map((client) => ({
+      value: client.id,
+      label: client.name,
+    })),
+  ];
+
   const columns = columnHelper.columns([
     columnHelper.accessor("name", { header: "Client" }),
     columnHelper.display({

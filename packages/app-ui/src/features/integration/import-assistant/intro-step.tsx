@@ -2,13 +2,12 @@ import { Button } from "@recount/ui/button";
 
 import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
-export function IntroStep({
-  sourceLabel,
-  onContinue,
-}: {
+interface IntroStepProps {
   sourceLabel: string;
   onContinue: () => void;
-}) {
+}
+
+export function IntroStep({ sourceLabel, onContinue }: IntroStepProps) {
   return (
     <AssistantStep
       title={`Bring your ${sourceLabel} work into Recount`}

@@ -18,6 +18,15 @@ interface ProjectRow {
 
 const columnHelper = createAppColumnHelper<ProjectRow>();
 
+interface ProjectsStepProps {
+  sourceLabel: string;
+  preview: typeof ImportPreview.Type;
+  selectedProjectIds: ReadonlySet<ExternalProjectId>;
+  onSelectedProjectIdsChange: (ids: ReadonlySet<ExternalProjectId>) => void;
+  onBack: () => void;
+  onContinue: () => void;
+}
+
 export function ProjectsStep({
   sourceLabel,
   preview,
@@ -25,14 +34,7 @@ export function ProjectsStep({
   onSelectedProjectIdsChange,
   onBack,
   onContinue,
-}: {
-  sourceLabel: string;
-  preview: typeof ImportPreview.Type;
-  selectedProjectIds: ReadonlySet<ExternalProjectId>;
-  onSelectedProjectIdsChange: (ids: ReadonlySet<ExternalProjectId>) => void;
-  onBack: () => void;
-  onContinue: () => void;
-}) {
+}: ProjectsStepProps) {
   const clientNames = new Map(
     preview.clients.map((client) => [client.id, client.name])
   );

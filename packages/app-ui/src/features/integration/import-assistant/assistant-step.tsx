@@ -34,7 +34,11 @@ export function AssistantStep({
   );
 }
 
-export function AssistantStepText({ children }: { children: React.ReactNode }) {
+interface AssistantStepTextProps {
+  children: React.ReactNode;
+}
+
+export function AssistantStepText({ children }: AssistantStepTextProps) {
   return <p {...stylex.props(styles.description)}>{children}</p>;
 }
 

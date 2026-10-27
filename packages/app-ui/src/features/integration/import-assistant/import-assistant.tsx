@@ -36,7 +36,11 @@ type Preview = typeof ImportPreview.Type;
 
 const normalizeName = (name: string) => name.trim().toLowerCase();
 
-export function ImportAssistant({ source }: { source: ImportSource }) {
+interface ImportAssistantProps {
+  source: ImportSource;
+}
+
+export function ImportAssistant({ source }: ImportAssistantProps) {
   // Each import source is an Integration Provider with its own API.
   const provider = source;
   const sourceLabel = importSources[source].label;
@@ -157,13 +161,7 @@ export function ImportAssistant({ source }: { source: ImportSource }) {
         <ClientsStep
           sourceLabel={sourceLabel}
           clients={clientsToMap}
-          choiceItems={[
-            { value: "new", label: "New client" },
-            ...assignableClients.map((client) => ({
-              value: client.id,
-              label: client.name,
-            })),
-          ]}
+          existingClients={assignableClients}
           onChoiceChange={(id, choice) => {
             setClientChoices(new Map(clientChoices).set(id, choice));
           }}
