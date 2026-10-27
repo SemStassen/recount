@@ -21,7 +21,7 @@ import { inviteWorkspaceMemberMutation } from "#atoms/workspace-invitations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { appRuntime, track } from "#runtime/runtime.ts";
 
 const InviteMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
@@ -54,6 +54,7 @@ export function InviteMemberDialog() {
 
       Exit.match(exit, {
         onSuccess: () => {
+          track({ name: "member_invited" });
           inviteMemberDialogHandle.close();
           toastManager.add({
             type: "success",
