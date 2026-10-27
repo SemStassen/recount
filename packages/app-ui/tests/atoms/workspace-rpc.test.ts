@@ -1,6 +1,6 @@
 import { Activity } from "@recount/domain/activity";
-import { ActivityId, WorkspaceId, generateUUID } from "@recount/kernel";
-import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
+import { ActivityId, WorkspaceId, generateUuid } from "@recount/kernel";
+import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Duration, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
@@ -35,11 +35,11 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
-const first = WorkspaceId.make(generateUUID());
+const first = WorkspaceId.make(generateUuid());
 
-const second = WorkspaceId.make(generateUUID());
+const second = WorkspaceId.make(generateUuid());
 
-const id = ActivityId.make(generateUUID());
+const id = ActivityId.make(generateUuid());
 
 describe("workspace RPC context", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -74,7 +74,7 @@ describe("workspace RPC context", () => {
       "v1/activity/get",
       { id },
       {
-        headers: { [WORKSPACE_ID_HEADER]: first },
+        headers: { [workspaceIdHeader]: first },
         reactivityKeys: [`workspace:${first}:activities`],
       }
     );
@@ -145,7 +145,7 @@ describe("workspace RPC context", () => {
           index + 1,
           "v1/activity/update",
           { id, patch: { name: "Design" } },
-          { headers: { [WORKSPACE_ID_HEADER]: workspaceId } }
+          { headers: { [workspaceIdHeader]: workspaceId } }
         );
       }
     } finally {

@@ -14,8 +14,8 @@ import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
-import { WorkspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { workspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () =>
@@ -55,7 +55,7 @@ describe("updating one's own Workspace membership", () => {
 
       // The repository is checked directly as well as through the operations.
       const workspaceMemberRepository = yield* WorkspaceMemberRepository.pipe(
-        Effect.provide(WorkspaceMemberRepositoryPgLayer),
+        Effect.provide(workspaceMemberRepositoryPgLayer),
         asMember(actingMember)
       );
 
@@ -129,6 +129,6 @@ describe("updating one's own Workspace membership", () => {
       expect(
         yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

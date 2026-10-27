@@ -1,5 +1,5 @@
 import type { WorkspaceId } from "@recount/kernel";
-import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
+import { workspaceIdHeader } from "@recount/protocol/workspace";
 import type { Duration, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 import type { Rpc } from "effect/rpc";
@@ -55,5 +55,5 @@ export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
 };
 
 const workspaceHeaders = (workspaceId: WorkspaceId) => ({
-  [WORKSPACE_ID_HEADER]: workspaceId,
+  [workspaceIdHeader]: workspaceId,
 });

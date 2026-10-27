@@ -2,12 +2,12 @@ import { Layer, ManagedRuntime } from "effect";
 
 import { BetterAuthClient } from "./better-auth-client.ts";
 import { AppRpcClient } from "./rpc-client.ts";
-import { TracerLayer } from "./telemetry.ts";
+import { tracerLayer } from "./telemetry.ts";
 
 const appRuntimeLayer = Layer.mergeAll(
   AppRpcClient.layer,
   BetterAuthClient.layer,
-  TracerLayer
+  tracerLayer
 );
 
 /** Shared entry point for running Effects from interface callbacks and handlers. */

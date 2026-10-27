@@ -33,7 +33,7 @@ import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const updateProjectSchema = Schema.Struct({
+const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
@@ -86,7 +86,7 @@ function RouteComponent() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof updateProjectSchema.Encoded = {
+  const defaultValues: typeof UpdateProjectForm.Encoded = {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
@@ -99,11 +99,11 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateProjectSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(updateProjectSchema)(value)
+        Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
       const patch = changedValues(project, input);

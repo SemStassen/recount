@@ -24,7 +24,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
+export const timeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
   "v1/time-tracking/start-timer": withWorkspaceExecution(
     Effect.fn("Rpc.TimeTracking.startTimer")(
       function* (payload) {

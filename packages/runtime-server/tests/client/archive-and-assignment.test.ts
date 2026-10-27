@@ -18,7 +18,7 @@ import {
   HexColor,
   ProjectId,
   Transaction,
-  generateUUID,
+  generateUuid,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
@@ -29,7 +29,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -86,7 +86,7 @@ describe("client archival and project assignment", () => {
           Effect.gen(function* () {
             const created = yield* clientOperations.create(
               Client.make({
-                id: ClientId.make(generateUUID()),
+                id: ClientId.make(generateUuid()),
                 name: ClientName.make("Rolled back"),
               })
             );
@@ -114,7 +114,7 @@ describe("client archival and project assignment", () => {
       ).toStrictEqual(
         [projectWithClient.id, projectWithoutClient.id].toSorted()
       );
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect("enforces the project's client workspace in the database", () =>
@@ -145,7 +145,7 @@ describe("client archival and project assignment", () => {
         .execute();
 
       expect(project?.clientId).toBe(workspaceClient.id);
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect(
@@ -193,7 +193,7 @@ describe("client archival and project assignment", () => {
         expect(
           (yield* clientOperations.unarchive(workspaceClient.id)).archivedAt
         ).toBeNull();
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect(
@@ -244,7 +244,7 @@ describe("client archival and project assignment", () => {
             Project.make({
               isBillable: false,
               color: HexColor.make("#ffffff"),
-              id: ProjectId.make(generateUUID()),
+              id: ProjectId.make(generateUuid()),
               name: ProjectName.make("Derived"),
               clientId: workspaceClient.id,
               summary: "",
@@ -301,7 +301,7 @@ describe("client archival and project assignment", () => {
         expect(
           (yield* projectQueries.getById(projectWithoutClient.id)).clientId
         ).toBe(workspaceClient.id);
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect(
@@ -320,7 +320,7 @@ describe("client archival and project assignment", () => {
           asMember(ownerMember)
         );
 
-        const missingId = ClientId.make(generateUUID());
+        const missingId = ClientId.make(generateUuid());
 
         for (const id of [otherWorkspaceArchivedClient.id, missingId]) {
           expect(
@@ -352,6 +352,6 @@ describe("client archival and project assignment", () => {
           .execute();
 
         expect(stored?.archivedAt).not.toBeNull();
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

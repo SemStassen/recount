@@ -2,7 +2,7 @@ import { Database } from "@recount/db";
 import { Effect } from "effect";
 import { HttpServerResponse, HttpRouter } from "effect/http";
 
-export const HealthRouterLayer = HttpRouter.use((router) =>
+export const healthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const database = yield* Database;
 

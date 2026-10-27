@@ -7,7 +7,7 @@ import {
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
 import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
-import { generateUUID, ProjectId, Transaction } from "@recount/kernel";
+import { generateUuid, ProjectId, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type {
@@ -139,7 +139,7 @@ export class IntegrationOperations extends Context.Service<
                     const project = yield* projectOperations.create(
                       Project.make({
                         ...projectDefaults,
-                        id: ProjectId.make(generateUUID()),
+                        id: ProjectId.make(generateUuid()),
                         name: externalProject.name,
                         color: externalProject.color ?? projectDefaults.color,
                         summary:

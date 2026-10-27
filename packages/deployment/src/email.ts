@@ -7,7 +7,7 @@ import { productionEmailDomain } from "./domains.ts";
 
 export const defaultNotificationSenderAddress = `notifications@${productionEmailDomain}`;
 
-export const NotificationEmail = Cloudflare.Email.SendEmail(
+export const notificationEmail = Cloudflare.Email.SendEmail(
   "NotificationEmail",
   { allowedSenderAddresses: [defaultNotificationSenderAddress] }
 );

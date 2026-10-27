@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 describe("runtime test harness", () => {
   it.effect(
@@ -78,7 +78,7 @@ describe("runtime test harness", () => {
           .insert(clientsTable)
           .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
           .execute();
-      }).pipe(Effect.provide(RuntimeTestLayer));
+      }).pipe(Effect.provide(runtimeTestLayer));
 
       return Effect.gen(function* () {
         yield* probe;
