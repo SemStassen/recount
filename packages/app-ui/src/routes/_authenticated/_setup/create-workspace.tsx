@@ -20,7 +20,7 @@ import { createWorkspaceMutation } from "#atoms/workspaces.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
 import { failureMessage } from "#lib/failure-message.ts";
 import { slugify } from "#lib/utils/slugify.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { appRuntime, track } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/create-workspace"
@@ -62,6 +62,7 @@ function RouteComponent() {
 
       Exit.match(exit, {
         onSuccess: (workspace) => {
+          track({ name: "workspace_created" });
           void navigate({
             to: "/$workspaceSlug",
             params: {
