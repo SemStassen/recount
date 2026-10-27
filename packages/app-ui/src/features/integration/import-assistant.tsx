@@ -152,8 +152,10 @@ export function ImportAssistant({
     (client) => clientChoice(client) === "new"
   ).length;
 
+  const connectFormId = `import-${provider}-connect`;
+
   const connectForm = useAppForm({
-    formId: `import-${provider}-connect`,
+    formId: connectFormId,
     defaultValues: { apiKey } satisfies typeof ConnectSchema.Encoded,
     validationLogic: revalidateLogic(),
     validators: {
@@ -266,33 +268,39 @@ export function ImportAssistant({
       </ol>
 
       {step === "connect" && (
-        <Form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void connectForm.handleSubmit();
-          }}
-        >
+        <>
           <div {...stylex.props(styles.body)}>
             <StepHeader
               title={`Connect ${providerLabel}`}
               description="Recount uses the API key for this import only. Projects you already imported are skipped."
             />
-            <connectForm.AppField
-              name="apiKey"
-              children={(field) => (
-                <field.Input
-                  label={{ children: "API key" }}
-                  input={{ type: "password", autoComplete: "off" }}
-                />
-              )}
-            />
+            <Form
+              id={connectFormId}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void connectForm.handleSubmit();
+              }}
+            >
+              <connectForm.AppField
+                name="apiKey"
+                children={(field) => (
+                  <field.Input
+                    label={{ children: "API key" }}
+                    input={{ type: "password", autoComplete: "off" }}
+                  />
+                )}
+              />
+            </Form>
           </div>
           <div {...stylex.props(styles.footer)}>
             <connectForm.AppForm>
-              <connectForm.SubmitButton>Continue</connectForm.SubmitButton>
+              {/* The card's fixed height needs the footer outside the form, so the button submits it by id. */}
+              <connectForm.SubmitButton form={connectFormId}>
+                Continue
+              </connectForm.SubmitButton>
             </connectForm.AppForm>
           </div>
-        </Form>
+        </>
       )}
 
       {step === "projects" && (
@@ -478,6 +486,7 @@ const styles = stylex.create({
     color: $color.cardForeground,
     display: "flex",
     flexDirection: "column",
+    height: "32rem",
   },
   steps: {
     margin: 0,
@@ -508,6 +517,9 @@ const styles = stylex.create({
     gap: $spacing[4],
     display: "flex",
     flexDirection: "column",
+    flexGrow: 1,
+    minHeight: 0,
+    overflowY: "auto",
   },
   header: {
     gap: $spacing[1],
