@@ -3,7 +3,7 @@ import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
 import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq, notExists } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const ClientRepositoryPgLayer = Layer.effect(
@@ -77,6 +77,22 @@ export const ClientRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
+    const findClientId = SqlSchema.findOneOption({
+      Request: ClientRow.fields.id,
+      Result: Schema.Struct({ id: ClientRow.fields.id }),
+      execute: (clientId) =>
+        database.drizzle
+          .select({ id: clientsTable.id })
+          .from(clientsTable)
+          .where(
+            and(
+              eq(clientsTable.id, clientId),
+              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .execute(),
+    });
+
     return ClientRepository.of({
       insert: Effect.fn("ClientRepository.insert")(function* (client) {
         return yield* insertClient(client).pipe(Effect.orDie);
@@ -95,15 +111,17 @@ export const ClientRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ClientRepository.delete")(function* (client) {
-        // The caller holds the row, so no deleted row means a Project still uses it.
-        yield* deleteUnusedClient(client.id).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ClientInUseError({ clientId: client.id })
-            )
-          )
-        );
+        const deleted = yield* deleteUnusedClient(client.id).pipe(Effect.orDie);
+
+        if (Option.isSome(deleted)) {
+          return yield* Effect.void;
+        }
+
+        const remaining = yield* findClientId(client.id).pipe(Effect.orDie);
+
+        return yield* Option.isSome(remaining)
+          ? new ClientInUseError({ clientId: client.id })
+          : new ClientNotFoundError({ clientId: client.id });
       }),
     });
   })
