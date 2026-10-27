@@ -1,9 +1,5 @@
-import { Client, ClientOperations } from "@recount/domain/client";
 import type { ClientNotFoundError } from "@recount/domain/client";
-import {
-  ClientIntegration,
-  ProjectIntegration,
-} from "@recount/domain/integrations";
+import { ProjectIntegration } from "@recount/domain/integrations";
 import {
   Project,
   ProjectOperations,
@@ -11,15 +7,9 @@ import {
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
 import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
-import {
-  ClientId,
-  generateUUID,
-  ProjectId,
-  Transaction,
-} from "@recount/kernel";
+import { generateUUID, ProjectId, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
 import type {
   IntegrationCredentialsUnreadableError,
   IntegrationNotFoundError,
@@ -64,8 +54,6 @@ export class IntegrationOperations extends Context.Service<
       const integrationRepository = yield* IntegrationRepository;
       const linearProvider = yield* LinearProvider;
       const floatProvider = yield* FloatProvider;
-      const clientOperations = yield* ClientOperations;
-      const clientIntegrationRepository = yield* ClientIntegrationRepository;
       const projectOperations = yield* ProjectOperations;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
 
@@ -119,10 +107,9 @@ export class IntegrationOperations extends Context.Service<
 
             const provider = providers[integration.provider](credentials);
 
-            const { externalScopeId, clients, projects } = yield* Effect.all(
+            const { externalScopeId, projects } = yield* Effect.all(
               {
                 externalScopeId: provider.getExternalScopeId,
-                clients: provider.listClients,
                 projects: provider.listProjects,
               },
               { concurrency: "unbounded" }
@@ -146,55 +133,6 @@ export class IntegrationOperations extends Context.Service<
                   (externalProject) => !linkedProjectIds.has(externalProject.id)
                 );
 
-                const linkedClientIds = new Map(
-                  (yield* clientIntegrationRepository.listByScope({
-                    provider: integration.provider,
-                    externalScopeId,
-                  })).map((clientIntegration) => [
-                    clientIntegration.externalClientId,
-                    clientIntegration.clientId,
-                  ])
-                );
-
-                const referencedClientIds = new Set(
-                  projectsToImport.map(
-                    (externalProject) => externalProject.clientId
-                  )
-                );
-
-                const importedClientIds = yield* Effect.forEach(
-                  clients.filter(
-                    (externalClient) =>
-                      referencedClientIds.has(externalClient.id) &&
-                      !linkedClientIds.has(externalClient.id)
-                  ),
-                  Effect.fnUntraced(function* (externalClient) {
-                    const client = yield* clientOperations.create(
-                      Client.make({
-                        id: ClientId.make(generateUUID()),
-                        name: externalClient.name,
-                      })
-                    );
-
-                    yield* clientIntegrationRepository.insert(
-                      ClientIntegration.make({
-                        provider: integration.provider,
-                        externalScopeId,
-                        clientId: client.id,
-                        externalClientId: externalClient.id,
-                      })
-                    );
-
-                    return [externalClient.id, client.id] as const;
-                  }),
-                  { concurrency: 1 }
-                );
-
-                const clientIds = new Map([
-                  ...linkedClientIds,
-                  ...importedClientIds,
-                ]);
-
                 yield* Effect.forEach(
                   projectsToImport,
                   Effect.fnUntraced(function* (externalProject) {
@@ -206,10 +144,6 @@ export class IntegrationOperations extends Context.Service<
                         color: externalProject.color ?? projectDefaults.color,
                         summary:
                           externalProject.summary ?? projectDefaults.summary,
-                        clientId:
-                          externalProject.clientId === null
-                            ? null
-                            : (clientIds.get(externalProject.clientId) ?? null),
                       })
                     );
 
