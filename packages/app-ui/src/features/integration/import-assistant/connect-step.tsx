@@ -3,6 +3,7 @@ import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
+import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
@@ -40,10 +41,7 @@ export function ConnectStep({
     mode: "promiseExit",
   });
 
-  const formId = `import-${source}-connect`;
-
   const form = useAppForm({
-    formId,
     defaultValues: { apiKey } satisfies typeof ConnectSchema.Encoded,
     validationLogic: revalidateLogic(),
     validators: {
@@ -77,27 +75,26 @@ export function ConnectStep({
   });
 
   return (
-    <AssistantStep
-      title={`Connect ${sourceLabel}`}
-      description={`Your ${sourceLabel} API key is only used for this import and isn't saved.`}
-      actions={
-        <>
-          <Button variant="ghost" onClick={onBack}>
-            Back
-          </Button>
-          <form.AppForm>
-            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
-            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
-          </form.AppForm>
-        </>
-      }
+    <Form
+      xstyle={styles.form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
     >
-      <Form
-        id={formId}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void form.handleSubmit();
-        }}
+      <AssistantStep
+        title={`Connect ${sourceLabel}`}
+        description={`Your ${sourceLabel} API key is only used for this import and isn't saved.`}
+        actions={
+          <>
+            <Button variant="ghost" onClick={onBack}>
+              Back
+            </Button>
+            <form.AppForm>
+              <form.SubmitButton>Continue</form.SubmitButton>
+            </form.AppForm>
+          </>
+        }
       >
         <form.AppField
           name="apiKey"
@@ -108,7 +105,17 @@ export function ConnectStep({
             />
           )}
         />
-      </Form>
-    </AssistantStep>
+      </AssistantStep>
+    </Form>
   );
 }
+
+const styles = stylex.create({
+  // The form spans the body and the actions, so it takes the step's place in the card.
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    minHeight: 0,
+  },
+});
