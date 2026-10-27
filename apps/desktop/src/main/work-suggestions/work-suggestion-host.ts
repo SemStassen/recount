@@ -141,16 +141,15 @@ export class WorkSuggestionHost extends Context.Service<
               applyDecision(current, decision)
             )
             .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),
-        cancel: (runId) =>
-          Effect.gen(function* () {
-            const run = active;
+        cancel: Effect.fn("WorkSuggestionHost.cancel")(function* (runId) {
+          const run = active;
 
-            if (run?.runId === runId) {
-              yield* Fiber.interrupt(run.fiber);
-              // Acknowledgement includes releasing the host's busy state.
-              yield* run.settled.await;
-            }
-          }),
+          if (run?.runId === runId) {
+            yield* Fiber.interrupt(run.fiber);
+            // Acknowledgement includes releasing the host's busy state.
+            yield* run.settled.await;
+          }
+        }),
       });
     })
   );

@@ -116,67 +116,71 @@ export class TimeTrackingOperations extends Context.Service<
       const checkProjectAssignment = (projectId: ProjectId) =>
         projectLookup.getById(projectId).pipe(Effect.asVoid);
 
-      const checkActivityAssignment = (activityId: ActivityId) =>
-        Effect.gen(function* () {
-          const activity = yield* activityLookup.getById(activityId);
+      const checkActivityAssignment = Effect.fnUntraced(function* (
+        activityId: ActivityId
+      ) {
+        const activity = yield* activityLookup.getById(activityId);
 
-          if (activity.archivedAt !== null) {
-            return yield* new ActivityNotAssignableError({
-              activityId: activity.id,
-            });
-          }
+        if (activity.archivedAt !== null) {
+          return yield* new ActivityNotAssignableError({
+            activityId: activity.id,
+          });
+        }
 
-          return yield* Effect.void;
-        });
+        return yield* Effect.void;
+      });
 
-      const requireTimeEntry = (timeEntryId: TimeEntryId) =>
-        Effect.gen(function* () {
-          const row = yield* timeEntryRepository
-            .findByIdForUpdate(timeEntryId)
-            .pipe(
-              Effect.flatMap(
-                Option.match({
-                  onNone: () =>
-                    Effect.fail(
-                      new TimeEntryNotFoundError({
-                        timeEntryId,
-                      })
-                    ),
-                  onSome: Effect.succeed,
-                })
-              )
-            );
+      const requireTimeEntry = Effect.fnUntraced(function* (
+        timeEntryId: TimeEntryId
+      ) {
+        const row = yield* timeEntryRepository
+          .findByIdForUpdate(timeEntryId)
+          .pipe(
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.fail(
+                    new TimeEntryNotFoundError({
+                      timeEntryId,
+                    })
+                  ),
+                onSome: Effect.succeed,
+              })
+            )
+          );
 
-          const timeEntry = timeEntryFromRow(row);
+        const timeEntry = timeEntryFromRow(row);
 
-          return timeEntry;
-        });
+        return timeEntry;
+      });
 
-      const requireCompletedTimeEntry = (timeEntryId: TimeEntryId) =>
-        Effect.gen(function* () {
-          const timeEntry = yield* requireTimeEntry(timeEntryId);
+      const requireCompletedTimeEntry = Effect.fnUntraced(function* (
+        timeEntryId: TimeEntryId
+      ) {
+        const timeEntry = yield* requireTimeEntry(timeEntryId);
 
-          if (!isCompletedTimeEntry(timeEntry)) {
-            return yield* new CompletedTimeEntryExpectedError({
-              timeEntryId,
-            });
-          }
+        if (!isCompletedTimeEntry(timeEntry)) {
+          return yield* new CompletedTimeEntryExpectedError({
+            timeEntryId,
+          });
+        }
 
-          return timeEntry;
-        });
+        return timeEntry;
+      });
 
-      const requireTimer = (timeEntryId: TimeEntryId) =>
-        Effect.gen(function* () {
-          const timeEntry = yield* requireTimeEntry(timeEntryId);
+      const requireTimer = Effect.fnUntraced(function* (
+        timeEntryId: TimeEntryId
+      ) {
+        const timeEntry = yield* requireTimeEntry(timeEntryId);
 
-          if (!isTimer(timeEntry)) {
-            return yield* new TimerExpectedError({
-              timeEntryId,
-            });
-          }
+        if (!isTimer(timeEntry)) {
+          return yield* new TimerExpectedError({
+            timeEntryId,
+          });
+        }
 
-          return timeEntry;
-        });
+        return timeEntry;
+      });
 
       return TimeTrackingOperations.of({
         startTimer: Effect.fn("TimeTrackingOperations.startTimer")(

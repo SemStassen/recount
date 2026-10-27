@@ -76,97 +76,96 @@ const readOptionalConfig = (name: string) =>
   );
 
 /** Spawns the engine on a free loopback port with a fresh API token. Does not wait for readiness. */
-export const launchScreenpipe = (
+export const launchScreenpipe = Effect.fn("launchScreenpipe")(function* (
   options: ScreenpipeLaunchOptions
-): Effect.Effect<
+): Effect.fn.Return<
   ScreenpipeProcess,
   RecordingEngineFailure,
   Scope.Scope | FileSystem.FileSystem | ChildProcessSpawner.ChildProcessSpawner
-> =>
-  Effect.gen(function* () {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const { executablePath } = options;
+> {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const { executablePath } = options;
 
-    const executableExists = yield* fileSystem
-      .exists(executablePath)
-      .pipe(
-        Effect.mapError(
-          (cause) =>
-            new RecordingEngineFailure({ reason: "configuration", cause })
-        )
-      );
+  const executableExists = yield* fileSystem
+    .exists(executablePath)
+    .pipe(
+      Effect.mapError(
+        (cause) =>
+          new RecordingEngineFailure({ reason: "configuration", cause })
+      )
+    );
 
-    if (!executableExists) {
-      return yield* new RecordingEngineFailure({
-        reason: "missingExecutable",
-        cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#native:build:screenpipe\`.`,
-      });
+  if (!executableExists) {
+    return yield* new RecordingEngineFailure({
+      reason: "missingExecutable",
+      cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#native:build:screenpipe\`.`,
+    });
+  }
+
+  const port = yield* findAvailablePort(screenpipeLoopbackAddress).pipe(
+    Effect.mapError(
+      (cause) => new RecordingEngineFailure({ reason: "unavailable", cause })
+    )
+  );
+
+  const baseUrl = new URL(`http://${screenpipeLoopbackAddress}:${port}/`);
+  const apiKey = generateUUID();
+  const inheritedSearchPath = yield* readOptionalConfig("PATH");
+  const systemRoot = yield* readOptionalConfig("SystemRoot");
+
+  const child = yield* ChildProcess.make(
+    executablePath,
+    screenpipeRecordArguments({ ...options, port }),
+    {
+      env: {
+        SCREENPIPE_API_KEY: apiKey,
+        SCREENPIPE_EXECUTABLE: executablePath,
+        SCREENPIPE_DATA_DIR: options.dataDirectory,
+        PATH: options.searchPath ?? inheritedSearchPath,
+        SystemRoot: systemRoot,
+      },
+      stderr: options.stderr ?? "ignore",
+      stdout: "ignore",
+      windowsHide: true,
+      // Session closure must finish even if Screenpipe ignores SIGTERM.
+      forceKillAfter: "3 seconds",
     }
+  ).pipe(
+    Effect.mapError(
+      (cause) => new RecordingEngineFailure({ reason: "spawnFailed", cause })
+    )
+  );
 
-    const port = yield* findAvailablePort(screenpipeLoopbackAddress).pipe(
-      Effect.mapError(
-        (cause) => new RecordingEngineFailure({ reason: "unavailable", cause })
-      )
-    );
-
-    const baseUrl = new URL(`http://${screenpipeLoopbackAddress}:${port}/`);
-    const apiKey = generateUUID();
-    const inheritedSearchPath = yield* readOptionalConfig("PATH");
-    const systemRoot = yield* readOptionalConfig("SystemRoot");
-
-    const child = yield* ChildProcess.make(
-      executablePath,
-      screenpipeRecordArguments({ ...options, port }),
-      {
-        env: {
-          SCREENPIPE_API_KEY: apiKey,
-          SCREENPIPE_EXECUTABLE: executablePath,
-          SCREENPIPE_DATA_DIR: options.dataDirectory,
-          PATH: options.searchPath ?? inheritedSearchPath,
-          SystemRoot: systemRoot,
-        },
-        stderr: options.stderr ?? "ignore",
-        stdout: "ignore",
-        windowsHide: true,
-        // Session closure must finish even if Screenpipe ignores SIGTERM.
-        forceKillAfter: "3 seconds",
-      }
-    ).pipe(
-      Effect.mapError(
-        (cause) => new RecordingEngineFailure({ reason: "spawnFailed", cause })
-      )
-    );
-
-    return {
-      pid: child.pid,
-      baseUrl,
-      apiKey,
-      isRunning: child.isRunning.pipe(Effect.orDie),
-      kill: Effect.gen(function* () {
-        yield* child.kill({ killSignal: "SIGKILL" }).pipe(Effect.orDie);
-        // The process adapter reports signal termination as a typed failure;
-        // either result still joins the child's exit.
-        yield* child.exitCode.pipe(Effect.ignore);
-      }),
-      exited: child.exitCode.pipe(
-        Effect.matchEffect({
-          // Signal termination surfaces as a typed failure rather than an exit code.
-          onFailure: (cause) =>
-            Effect.fail(
-              new RecordingEngineFailure({ reason: "processExited", cause })
-            ),
-          onSuccess: (exitCode) =>
-            Effect.fail(
-              new RecordingEngineFailure({
-                reason: "processExited",
-                exitCode,
-                cause: "Recording engine exited unexpectedly",
-              })
-            ),
-        })
-      ),
-    } satisfies ScreenpipeProcess;
-  });
+  return {
+    pid: child.pid,
+    baseUrl,
+    apiKey,
+    isRunning: child.isRunning.pipe(Effect.orDie),
+    kill: Effect.gen(function* () {
+      yield* child.kill({ killSignal: "SIGKILL" }).pipe(Effect.orDie);
+      // The process adapter reports signal termination as a typed failure;
+      // either result still joins the child's exit.
+      yield* child.exitCode.pipe(Effect.ignore);
+    }),
+    exited: child.exitCode.pipe(
+      Effect.matchEffect({
+        // Signal termination surfaces as a typed failure rather than an exit code.
+        onFailure: (cause) =>
+          Effect.fail(
+            new RecordingEngineFailure({ reason: "processExited", cause })
+          ),
+        onSuccess: (exitCode) =>
+          Effect.fail(
+            new RecordingEngineFailure({
+              reason: "processExited",
+              exitCode,
+              cause: "Recording engine exited unexpectedly",
+            })
+          ),
+      })
+    ),
+  } satisfies ScreenpipeProcess;
+});
 
 /**
  * Polls `check` until it succeeds, failing if the engine exits first or the

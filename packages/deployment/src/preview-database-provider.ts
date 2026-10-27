@@ -75,76 +75,77 @@ export const PreviewDatabaseProvider = Provider.effect(
     return {
       // Reconcile on every deploy so new migrations reach the preview.
       diff: () => Effect.succeed({ action: "update" as const }),
-      reconcile: ({ news }) =>
-        Effect.gen(function* () {
-          // The admin role can access production data. Create, migrate and
-          // seed only the preview's own database.
-          if (!isPreviewDatabaseName(news.name)) {
-            return yield* Effect.die(
-              new Error(`Refusing non-preview database "${news.name}"`)
+      reconcile: Effect.fn("PreviewDatabaseProvider.reconcile")(function* ({
+        news,
+      }) {
+        // The admin role can access production data. Create, migrate and
+        // seed only the preview's own database.
+        if (!isPreviewDatabaseName(news.name)) {
+          return yield* Effect.die(
+            new Error(`Refusing non-preview database "${news.name}"`)
+          );
+        }
+
+        const adminUrl = Redacted.value(news.adminConnectionUrl);
+        const previewUrl = databaseUrl(adminUrl, news.name);
+
+        const isNew = yield* withClient(adminUrl, (client) =>
+          Effect.gen(function* () {
+            const existing = yield* query(
+              client,
+              "SELECT 1 FROM pg_database WHERE datname = $1",
+              [news.name]
             );
-          }
 
-          const adminUrl = Redacted.value(news.adminConnectionUrl);
-          const previewUrl = databaseUrl(adminUrl, news.name);
+            if (existing.rowCount !== 0) {
+              return false;
+            }
 
-          const isNew = yield* withClient(adminUrl, (client) =>
-            Effect.gen(function* () {
-              const existing = yield* query(
-                client,
-                "SELECT 1 FROM pg_database WHERE datname = $1",
-                [news.name]
-              );
+            yield* query(
+              client,
+              `CREATE DATABASE ${quoteIdentifier(news.name, "postgres")}`
+            );
 
-              if (existing.rowCount !== 0) {
-                return false;
-              }
+            return true;
+          })
+        );
 
-              yield* query(
-                client,
-                `CREATE DATABASE ${quoteIdentifier(news.name, "postgres")}`
-              );
-
-              return true;
-            })
+        const migrateAndSeed = Effect.gen(function* () {
+          yield* withClient(previewUrl, (client) =>
+            applyMigrations({
+              resolved: migrations,
+              executor: makePgMigrationExecutor(client),
+            }).pipe(
+              Effect.provideService(FileSystem.FileSystem, fileSystem),
+              Effect.provideService(Path.Path, path)
+            )
           );
 
-          const migrateAndSeed = Effect.gen(function* () {
-            yield* withClient(previewUrl, (client) =>
-              applyMigrations({
-                resolved: migrations,
-                executor: makePgMigrationExecutor(client),
-              }).pipe(
-                Effect.provideService(FileSystem.FileSystem, fileSystem),
-                Effect.provideService(Path.Path, path)
-              )
+          if (isNew) {
+            yield* seedPreviewDatabase().pipe(
+              Effect.provide(
+                Database.layer({
+                  connectionString: Redacted.make(previewUrl),
+                })
+              ),
+              Effect.orDie
             );
+          }
+        });
 
-            if (isNew) {
-              yield* seedPreviewDatabase().pipe(
-                Effect.provide(
-                  Database.layer({
-                    connectionString: Redacted.make(previewUrl),
-                  })
-                ),
-                Effect.orDie
-              );
-            }
-          });
-
-          // Only the deploy that creates the database seeds it. If a new
-          // database fails to migrate or seed, drop it. The next deploy then
-          // creates it again.
-          yield* isNew
-            ? migrateAndSeed.pipe(
-                Effect.onError(() =>
-                  dropDatabase(adminUrl, news.name).pipe(Effect.orDie)
-                )
+        // Only the deploy that creates the database seeds it. If a new
+        // database fails to migrate or seed, drop it. The next deploy then
+        // creates it again.
+        yield* isNew
+          ? migrateAndSeed.pipe(
+              Effect.onError(() =>
+                dropDatabase(adminUrl, news.name).pipe(Effect.orDie)
               )
-            : migrateAndSeed;
+            )
+          : migrateAndSeed;
 
-          return { name: news.name };
-        }),
+        return { name: news.name };
+      }),
       delete: ({ olds }) =>
         dropDatabase(Redacted.value(olds.adminConnectionUrl), olds.name),
       read: ({ output }) => Effect.succeed(output),
