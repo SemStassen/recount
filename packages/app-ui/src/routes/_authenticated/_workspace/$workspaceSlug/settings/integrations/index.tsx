@@ -1,5 +1,6 @@
 import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
-import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
+import type { IntegrationId } from "@recount/kernel";
+import type { IntegrationProvider } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";

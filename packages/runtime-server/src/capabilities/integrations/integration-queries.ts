@@ -1,9 +1,9 @@
 import { Database, integrationsTable } from "@recount/db";
+import type { IntegrationProvider } from "@recount/domain/integrations";
 import type {
   ClientId,
   ExternalClientId,
   ExternalProjectId,
-  IntegrationProvider,
   ProjectId,
 } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";

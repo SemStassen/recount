@@ -1,9 +1,4 @@
-import {
-  ClientId,
-  HexColor,
-  IntegrationProvider,
-  ProjectId,
-} from "@recount/kernel";
+import { ClientId, HexColor, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -13,6 +8,7 @@ import {
   ClientNotFoundError,
   ProjectNotFoundError,
 } from "./errors.ts";
+import { IntegrationProvider } from "./integration.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Project = Schema.Struct({

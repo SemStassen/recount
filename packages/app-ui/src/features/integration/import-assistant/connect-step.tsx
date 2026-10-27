@@ -1,6 +1,8 @@
 import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
-import type { IntegrationProvider } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import type {
+  IntegrationProvider,
+  ImportPreview,
+} from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";

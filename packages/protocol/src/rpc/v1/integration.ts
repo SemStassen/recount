@@ -3,7 +3,6 @@ import {
   ExternalClientId,
   ExternalProjectId,
   IntegrationId,
-  IntegrationProvider,
   ProjectId,
 } from "@recount/kernel";
 import { Schema } from "effect";
@@ -12,6 +11,10 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+
+export const IntegrationProvider = Schema.Literals(["linear", "float"]);
+
+export type IntegrationProvider = typeof IntegrationProvider.Type;
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,

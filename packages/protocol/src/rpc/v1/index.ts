@@ -22,6 +22,7 @@ export {
   ImportPlan,
   ImportPreview,
   ImportProjectsResult,
+  IntegrationProvider,
   IntegrationRpcs,
   IntegrationSummary,
 } from "./integration.ts";

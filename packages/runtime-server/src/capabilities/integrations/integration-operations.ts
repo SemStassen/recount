@@ -8,13 +8,14 @@ import {
   ClientIntegration,
   ProjectIntegration,
 } from "@recount/domain/integrations";
+import type { IntegrationProvider } from "@recount/domain/integrations";
 import {
   Project,
   ProjectOperations,
   projectDefaults,
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
-import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
+import type { IntegrationId } from "@recount/kernel";
 import {
   ClientId,
   generateUUID,
