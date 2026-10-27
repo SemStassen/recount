@@ -19,18 +19,19 @@ export class ProviderError extends Schema.TaggedError<ProviderError>()(
   }
 ) {}
 
-export interface ProviderShape {
+/** Reads the source scope of the credentials' account, which also checks the credentials. */
+export type ProviderShape = (credentials: ApiKeyCredentials) => {
   /** Reads the source scope of the credentials' account, which also checks the credentials. */
-  readonly getExternalScopeId: (
-    credentials: ApiKeyCredentials
-  ) => Effect.Effect<ExternalScopeId, ProviderError>;
-  readonly listClients: (
-    credentials: ApiKeyCredentials
-  ) => Effect.Effect<ReadonlyArray<ExternalClient>, ProviderError>;
-  readonly listProjects: (
-    credentials: ApiKeyCredentials
-  ) => Effect.Effect<ReadonlyArray<ExternalProject>, ProviderError>;
-}
+  readonly getExternalScopeId: Effect.Effect<ExternalScopeId, ProviderError>;
+  readonly listClients: Effect.Effect<
+    ReadonlyArray<ExternalClient>,
+    ProviderError
+  >;
+  readonly listProjects: Effect.Effect<
+    ReadonlyArray<ExternalProject>,
+    ProviderError
+  >;
+};
 
 export const ExternalClient = Schema.Struct({
   id: ClientIntegration.fields.externalClientId,

@@ -81,7 +81,7 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* (integrationId, provider, credentials) {
-            yield* providers[provider].getExternalScopeId(credentials);
+            yield* providers[provider](credentials).getExternalScopeId;
 
             return yield* transaction.run(
               Effect.gen(function* () {
@@ -121,13 +121,13 @@ export class IntegrationOperations extends Context.Service<
             const credentials =
               yield* integrationRepository.getCredentials(integrationId);
 
-            const provider = providers[integration.provider];
+            const provider = providers[integration.provider](credentials);
 
             const { externalScopeId, clients, projects } = yield* Effect.all(
               {
-                externalScopeId: provider.getExternalScopeId(credentials),
-                clients: provider.listClients(credentials),
-                projects: provider.listProjects(credentials),
+                externalScopeId: provider.getExternalScopeId,
+                clients: provider.listClients,
+                projects: provider.listProjects,
               },
               { concurrency: "unbounded" }
             );
