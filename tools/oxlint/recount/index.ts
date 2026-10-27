@@ -6,6 +6,7 @@ import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
+import { noDoWhileRule } from "./rules/no-do-while.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
@@ -27,6 +28,7 @@ export default eslintCompatPlugin({
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
     "no-direct-env": noDirectEnvRule,
+    "no-do-while": noDoWhileRule,
     "no-dynamic-import": noDynamicImportRule,
     "no-error-as-success": noErrorAsSuccessRule,
     "no-inline-service-yield": noInlineServiceYieldRule,

@@ -1,4 +1,13 @@
-import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
+import {
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schedule,
+  Schema,
+  Stream,
+} from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { ApiKeyCredentials } from "../api-key-credentials.ts";
@@ -61,30 +70,27 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
           item: Schema.Codec<A, I>,
           filters: Record<string, string> = {}
         ) =>
-          Effect.gen(function* () {
-            const items: Array<A> = [];
-            let page = 1;
-            let pageCount = 1;
-
-            do {
+          Stream.paginate(1, (page) =>
+            Effect.gen(function* () {
               const response = yield* floatClient.get(path, {
                 urlParams: { ...filters, page, "per-page": pageSize },
               });
 
-              items.push(
-                ...(yield* HttpClientResponse.schemaBodyJson(
-                  Schema.Array(item)
-                )(response))
-              );
+              const items = yield* HttpClientResponse.schemaBodyJson(
+                Schema.Array(item)
+              )(response);
 
-              pageCount = yield* Schema.decodeUnknownEffect(PageCount)(
+              const pageCount = yield* Schema.decodeUnknownEffect(PageCount)(
                 response.headers["x-pagination-page-count"]
               );
-              page += 1;
-            } while (page <= pageCount);
 
-            return items;
-          }).pipe(
+              return [
+                items,
+                page < pageCount ? Option.some(page + 1) : Option.none(),
+              ] as const;
+            })
+          ).pipe(
+            Stream.runCollect,
             Effect.mapError(
               (cause) => new ProviderError({ provider: "float", cause })
             ),
