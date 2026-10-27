@@ -1,7 +1,9 @@
 import { Effect, Layer, ManagedRuntime } from "effect";
 
+import { env } from "#env.ts";
+
+import type { AnalyticsEvent } from "./analytics-event.ts";
 import { Analytics } from "./analytics.ts";
-import type { AnalyticsEvent } from "./analytics.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 import { AppRpcClient } from "./rpc-client.ts";
 import { TracerLayer } from "./telemetry.ts";
@@ -9,14 +11,19 @@ import { TracerLayer } from "./telemetry.ts";
 const appRuntimeLayer = Layer.mergeAll(
   AppRpcClient.layer,
   BetterAuthClient.layer,
-  Analytics.layer,
+  env.VITE_POSTHOG_KEY === undefined
+    ? Analytics.noopLayer
+    : Analytics.posthogLayer({
+        key: env.VITE_POSTHOG_KEY,
+        host: env.VITE_POSTHOG_HOST,
+      }),
   TracerLayer
 );
 
 /** Shared entry point for running Effects from interface callbacks and handlers. */
 export const appRuntime = ManagedRuntime.make(appRuntimeLayer);
 
-/** Sends a product event without waiting for it. */
+/** Sends a product event in the background, so the caller does not wait for it. */
 export const track = (event: AnalyticsEvent): void => {
   appRuntime.runFork(
     Analytics.pipe(Effect.flatMap((analytics) => analytics.track(event)))
