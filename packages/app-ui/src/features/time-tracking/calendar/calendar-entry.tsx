@@ -1,4 +1,5 @@
-import type { HexColor, TimeEntryId } from "@recount/kernel";
+import type { TimeEntryId } from "@recount/kernel";
+import { HexColor } from "@recount/kernel";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
@@ -24,7 +25,7 @@ import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-lay
 const entryGapPropertyName = "--calendar-entry-gap";
 
 // A fixed lightness per theme keeps the card readable for light and dark Project colors.
-const tint = (color: string, light: number, dark: number) =>
+const tint = (color: HexColor, light: number, dark: number) =>
   `light-dark(oklch(from ${color} ${light} min(c, 0.08) h), oklch(from ${color} ${dark} min(c, 0.08) h))`;
 
 interface CalendarEntryProps {
@@ -97,7 +98,7 @@ export function CalendarEntry({
   const startTime = formatTimeWithMinutes(startZoned);
   const endTime = formatTimeWithMinutes(endZoned);
   const projectName = project?.name ?? "Unassigned";
-  const color = project?.color ?? $color.mutedForeground;
+  const color = project?.color ?? HexColor.make("#737373");
   const isSuggested = variant === "suggested";
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
@@ -201,7 +202,7 @@ function EntrySurface({
 }: {
   readonly surface: CalendarEntrySurface | null;
   readonly isSuggested: boolean;
-  readonly color: string;
+  readonly color: HexColor;
 }) {
   const clipId = useId();
 
@@ -323,7 +324,7 @@ const styles = stylex.create({
     textAlign: "start",
     marginRight: "var(--calendar-entry-gap)",
   },
-  fill: (color: string) => ({
+  fill: (color: HexColor) => ({
     backgroundColor: {
       default: tint(color, 0.95, 0.27),
       ":hover": tint(color, 0.91, 0.32),
@@ -407,19 +408,19 @@ const styles = stylex.create({
     top: `${topPercent}%`,
     width: `${widthPercent}%`,
   }),
-  surfaceFill: (color: string) => ({
+  surfaceFill: (color: HexColor) => ({
     fill: {
       default: tint(color, 0.95, 0.27),
       [stylex.when.ancestor(":hover")]: tint(color, 0.91, 0.32),
     },
   }),
-  surfaceAccent: (color: string) => ({
+  surfaceAccent: (color: HexColor) => ({
     fill: "none",
     stroke: color,
     strokeWidth: 8,
     pointerEvents: "none",
   }),
-  handle: (color: string) => ({
+  handle: (color: HexColor) => ({
     backgroundColor: color,
     flexShrink: 0,
     width: 3,
