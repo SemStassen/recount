@@ -1,7 +1,11 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 
-import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import {
+  AppPage,
+  AppPageBackLink,
+  AppPageContent,
+} from "#components/app-page.tsx";
 import {
   ImportAssistant,
   ImportSource,
@@ -27,6 +31,7 @@ function RouteComponent() {
 
   return (
     <AppPage>
+      <AppPageBackLink>Imports</AppPageBackLink>
       <AppPageContent width="narrow">
         <SettingsContent title={`Import from ${importSources[source].label}`}>
           <ImportAssistant source={source} />

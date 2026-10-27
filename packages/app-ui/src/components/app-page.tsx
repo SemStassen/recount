@@ -1,3 +1,5 @@
+import { Button } from "@recount/ui/button";
+import { Icons } from "@recount/ui/icons";
 import {
   $color,
   $duration,
@@ -5,6 +7,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { Link } from "@tanstack/react-router";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
 
@@ -14,6 +17,23 @@ interface AppPageProps {
 
 export function AppPage({ children }: AppPageProps) {
   return <section {...stylex.props(styles.root)}>{children}</section>;
+}
+
+/** Goes up one level in the route tree, so it also works when the page was opened from a link. */
+export function AppPageBackLink({ children }: AppPageProps) {
+  return (
+    <Button
+      nativeButton={false}
+      variant="ghost"
+      xstyle={styles.backLink}
+      render={
+        <Link to="..">
+          <Icons.ChevronLeft />
+          {children}
+        </Link>
+      }
+    />
+  );
 }
 
 export function AppPageHeader({ children }: AppPageProps) {
@@ -52,7 +72,13 @@ const styles = stylex.create({
     flex: "auto",
     display: "flex",
     flexDirection: "column",
+    position: "relative",
     minHeight: 0,
+  },
+  backLink: {
+    insetBlockStart: $spacing[4],
+    insetInlineStart: $spacing[4],
+    position: "absolute",
   },
   header: {
     gap: $spacing[3],
