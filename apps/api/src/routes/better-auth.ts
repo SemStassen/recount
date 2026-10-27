@@ -14,14 +14,6 @@ const decodeRequestWithEmail = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ email: Schema.String }))
 );
 
-const tooManyRequestsResponse = HttpServerResponse.jsonUnsafe(
-  {
-    code: "TOO_MANY_REQUESTS",
-    message: "Too many requests. Please try again later.",
-  },
-  { status: 429, headers: { "retry-after": "60" } }
-);
-
 export const BetterAuthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const betterAuth = yield* BetterAuth;
@@ -35,30 +27,21 @@ export const BetterAuthRouterLayer = HttpRouter.use((router) =>
           )
         );
 
-        if (webRequest.method === "POST") {
-          const clientIp = webRequest.headers.get("cf-connecting-ip");
+        const email = decodeRequestWithEmail(
+          yield* Effect.promise(async () => await webRequest.clone().text())
+        );
 
-          if (
-            clientIp !== null &&
-            !(yield* rateLimits.allows("authIp", clientIp))
-          ) {
-            return tooManyRequestsResponse;
-          }
-
-          const body = yield* Effect.promise(
-            async () => await webRequest.clone().text()
+        if (
+          Option.isSome(email) &&
+          !(yield* rateLimits.allows(
+            "authEmail",
+            email.value.email.toLowerCase()
+          ))
+        ) {
+          return yield* HttpServerResponse.json(
+            { code: "TOO_MANY_REQUESTS", message: "Too many requests." },
+            { status: 429 }
           );
-
-          const email = decodeRequestWithEmail(body).pipe(
-            Option.map((json) => json.email.trim().toLowerCase())
-          );
-
-          if (
-            Option.isSome(email) &&
-            !(yield* rateLimits.allows("authEmail", email.value))
-          ) {
-            return tooManyRequestsResponse;
-          }
         }
 
         const webResponse = yield* betterAuth.use(

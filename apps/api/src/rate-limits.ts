@@ -2,7 +2,7 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Context, Effect, Layer } from "effect";
 
-type RateLimitName = "authEmail" | "authIp" | "supportMessage";
+type RateLimitName = "authEmail" | "supportMessage";
 
 interface RateLimitsShape {
   readonly allows: (name: RateLimitName, key: string) => Effect.Effect<boolean>;
@@ -20,13 +20,9 @@ export class RateLimits extends Context.Service<RateLimits, RateLimitsShape>()(
         namespaceId: 1001,
         simple: { limit: 5, period: 60 },
       }),
-      authIp: yield* Cloudflare.RateLimit("AUTH_IP_RATE_LIMIT", {
-        namespaceId: 1002,
-        simple: { limit: 20, period: 60 },
-      }),
       supportMessage: yield* Cloudflare.RateLimit(
         "SUPPORT_MESSAGE_RATE_LIMIT",
-        { namespaceId: 1003, simple: { limit: 3, period: 60 } }
+        { namespaceId: 1002, simple: { limit: 3, period: 60 } }
       ),
     };
 
