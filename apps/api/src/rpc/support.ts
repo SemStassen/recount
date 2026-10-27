@@ -1,5 +1,6 @@
 import { UserActor } from "@recount/kernel";
 import { SupportRpcs } from "@recount/protocol/rpc/v1";
+import { TooManyRequestsError } from "@recount/protocol/rpc/v1/errors";
 import { SupportOperations } from "@recount/runtime-server/support";
 import { Effect } from "effect";
 
@@ -14,9 +15,7 @@ export const SupportRpcHandlersLayer = SupportRpcs.toLayer({
       const supportOperations = yield* SupportOperations;
 
       if (!(yield* rateLimits.allows("supportMessage", user.userId))) {
-        return yield* Effect.die(
-          new Error("Support message rate limit exceeded")
-        );
+        return yield* new TooManyRequestsError();
       }
 
       return yield* supportOperations.sendMessage(payload.message);
