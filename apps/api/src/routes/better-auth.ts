@@ -9,8 +9,7 @@ import {
 
 import { RateLimits } from "../rate-limits.ts";
 
-// Every request that sends or checks a login code names the email address.
-// Count it against the address and the client, whatever the endpoint.
+// Covers every endpoint that sends or checks a login code.
 const decodeRequestWithEmail = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ email: Schema.String }))
 );
