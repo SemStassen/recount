@@ -12,6 +12,7 @@ import { ApiWorker } from "../deployment.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 import { apiHttpLayer } from "./composition.ts";
+import { RateLimits } from "./rate-limits.ts";
 
 export default ApiWorker.make(
   Effect.gen(function* () {
@@ -59,6 +60,22 @@ export default ApiWorker.make(
 
     const mailerLayer = mailerViaWorkerLayer(notificationsBinding);
 
+    // Namespace IDs are unique per Cloudflare account, so every stage shares the counters.
+    const authEmailRateLimit = yield* Cloudflare.RateLimit(
+      "AUTH_EMAIL_RATE_LIMIT",
+      { namespaceId: 1001, simple: { limit: 5, period: 60 } }
+    );
+
+    const authIpRateLimit = yield* Cloudflare.RateLimit("AUTH_IP_RATE_LIMIT", {
+      namespaceId: 1002,
+      simple: { limit: 20, period: 60 },
+    });
+
+    const supportMessageRateLimit = yield* Cloudflare.RateLimit(
+      "SUPPORT_MESSAGE_RATE_LIMIT",
+      { namespaceId: 1003, simple: { limit: 3, period: 60 } }
+    );
+
     return {
       // Build inside each invocation so pools share the request's lifetime.
       fetch: HttpRouter.toHttpEffect(
@@ -75,6 +92,12 @@ export default ApiWorker.make(
 
             const trustedOrigins = [webAppOrigin];
 
+            const rateLimitsLayer = RateLimits.layer({
+              authEmail: yield* authEmailRateLimit.raw,
+              authIp: yield* authIpRateLimit.raw,
+              supportMessage: yield* supportMessageRateLimit.raw,
+            });
+
             if (isLocalDev) {
               trustedOrigins.push("http://localhost:3001");
             }
@@ -85,10 +108,21 @@ export default ApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
-            }).pipe(Layer.provide(mailerLayer), Layer.provide(Http.Platform));
+            }).pipe(
+              Layer.provide(mailerLayer),
+              Layer.provide(rateLimitsLayer),
+              Layer.provide(Http.Platform)
+            );
           })
         )
       ).pipe(Effect.flatten),
     };
-  }).pipe(Effect.provide(Cloudflare.Hyperdrive.ConnectBinding))
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        Cloudflare.Hyperdrive.ConnectBinding,
+        Cloudflare.Workers.RateLimitBinding
+      )
+    )
+  )
 );
