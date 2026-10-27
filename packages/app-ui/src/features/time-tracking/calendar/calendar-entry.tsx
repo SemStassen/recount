@@ -213,7 +213,7 @@ function EntrySurface({
 
   if (!surface) {
     return isSuggested ? null : (
-      <span {...stylex.props(styles.handle(color))} />
+      <span {...stylex.props(styles.accent(color))} />
     );
   }
 
@@ -425,7 +425,7 @@ const styles = stylex.create({
     strokeWidth: 8,
     pointerEvents: "none",
   }),
-  handle: (color: HexColor) => ({
+  accent: (color: HexColor) => ({
     backgroundColor: color,
     flexShrink: 0,
     width: 4,
