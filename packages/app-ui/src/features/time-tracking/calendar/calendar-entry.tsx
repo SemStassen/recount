@@ -23,13 +23,6 @@ import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-lay
 
 const entryGapPropertyName = "--calendar-entry-gap";
 
-// Entries without a Project fall back to a neutral color.
-const entryColor = `var(--calendar-entry-color, ${$color.mutedForeground})`;
-
-const entryFill = `color-mix(in oklab, ${entryColor} 14%, ${$color.card})`;
-
-const entryHoverFill = `color-mix(in oklab, ${entryColor} 22%, ${$color.card})`;
-
 interface CalendarEntryProps {
   readonly variant: "recorded" | "suggested" | "preview";
   readonly entryId?: TimeEntryId | undefined;
@@ -100,6 +93,7 @@ export function CalendarEntry({
   const startTime = formatTimeWithMinutes(startZoned);
   const endTime = formatTimeWithMinutes(endZoned);
   const projectName = project?.name ?? "Unassigned";
+  const color = project?.color ?? $color.mutedForeground;
   const isSuggested = variant === "suggested";
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
@@ -139,14 +133,14 @@ export function CalendarEntry({
           position.leftPercent,
           position.widthPercent
         ),
-        project && styles.color(project.color),
+        styles.fill(color),
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
         surface && stylex.defaultMarker(),
         isPreview && styles.preview
       )}
     >
-      <EntrySurface surface={surface} isSuggested={isSuggested} />
+      <EntrySurface surface={surface} isSuggested={isSuggested} color={color} />
       <EntryContent
         surface={surface}
         isSuggested={isSuggested}
@@ -199,14 +193,18 @@ type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;
 function EntrySurface({
   surface,
   isSuggested,
+  color,
 }: {
   readonly surface: CalendarEntrySurface | null;
   readonly isSuggested: boolean;
+  readonly color: string;
 }) {
   const clipId = useId();
 
   if (!surface) {
-    return isSuggested ? null : <span {...stylex.props(styles.handle)} />;
+    return isSuggested ? null : (
+      <span {...stylex.props(styles.handle(color))} />
+    );
   }
 
   return (
@@ -227,6 +225,7 @@ function EntrySurface({
           vectorEffect="non-scaling-stroke"
           {...stylex.props(
             styles.surfacePath,
+            styles.surfaceFill(color),
             isSuggested && styles.surfacePathSuggested
           )}
         />
@@ -234,7 +233,7 @@ function EntrySurface({
           <path
             d={surface.accentPath}
             vectorEffect="non-scaling-stroke"
-            {...stylex.props(styles.surfaceAccent)}
+            {...stylex.props(styles.surfaceAccent(color))}
           />
         )}
       </g>
@@ -309,7 +308,6 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderWidth: 1,
     overflow: "hidden",
-    backgroundColor: { default: entryFill, ":hover": entryHoverFill },
     color: $color.foreground,
     cursor: "pointer",
     display: "flex",
@@ -321,7 +319,12 @@ const styles = stylex.create({
     textAlign: "start",
     marginRight: "var(--calendar-entry-gap)",
   },
-  color: (color: HexColor) => ({ "--calendar-entry-color": color }),
+  fill: (color: string) => ({
+    backgroundColor: {
+      default: `color-mix(in oklab, ${color} 14%, ${$color.card})`,
+      ":hover": `color-mix(in oklab, ${color} 22%, ${$color.card})`,
+    },
+  }),
   position: (
     topPercent: number,
     heightPercent: number,
@@ -367,10 +370,6 @@ const styles = stylex.create({
     width: "100%",
   },
   surfacePath: {
-    fill: {
-      default: entryFill,
-      [stylex.when.ancestor(":hover")]: entryHoverFill,
-    },
     stroke: {
       default: "transparent",
       [stylex.when.ancestor(":focus-visible")]: $color.ring,
@@ -404,17 +403,24 @@ const styles = stylex.create({
     top: `${topPercent}%`,
     width: `${widthPercent}%`,
   }),
-  surfaceAccent: {
+  surfaceFill: (color: string) => ({
+    fill: {
+      default: `color-mix(in oklab, ${color} 14%, ${$color.card})`,
+      [stylex.when.ancestor(":hover")]:
+        `color-mix(in oklab, ${color} 22%, ${$color.card})`,
+    },
+  }),
+  surfaceAccent: (color: string) => ({
     fill: "none",
-    stroke: entryColor,
+    stroke: color,
     strokeWidth: 8,
     pointerEvents: "none",
-  },
-  handle: {
-    backgroundColor: entryColor,
+  }),
+  handle: (color: string) => ({
+    backgroundColor: color,
     flexShrink: 0,
     width: 3,
-  },
+  }),
   // Title and time share a line when they fit, so short entries keep their title.
   content: {
     overflow: "hidden",
