@@ -143,12 +143,6 @@ function RouteComponent() {
               >
                 <CreateIntegrationForm provider="linear" />
               </SettingsGroupRow>
-              <SettingsGroupRow
-                label="Float"
-                description="Connect Float, then import its projects and clients."
-              >
-                <CreateIntegrationForm provider="float" />
-              </SettingsGroupRow>
             </SettingsGroup>
           </SettingsSection>
           <SettingsSection title="Connected integrations">

@@ -1,4 +1,11 @@
-import { IntegrationId, IntegrationProvider } from "@recount/kernel";
+import {
+  ClientId,
+  ExternalClientId,
+  ExternalProjectId,
+  IntegrationId,
+  IntegrationProvider,
+  ProjectId,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -11,11 +18,54 @@ export const IntegrationSummary = Schema.Struct({
   provider: IntegrationProvider,
 }).annotate({ identifier: "RpcV1IntegrationSummary" });
 
+const ApiKeyCredentials = Schema.Struct({
+  apiKey: Schema.NonEmptyString,
+});
+
 const CreateIntegrationInput = Schema.Struct({
   provider: IntegrationProvider,
-  credentials: Schema.Struct({
-    apiKey: Schema.NonEmptyString,
+  credentials: ApiKeyCredentials,
+});
+
+export const ImportPreview = Schema.Struct({
+  clients: Schema.Array(
+    Schema.Struct({
+      id: ExternalClientId,
+      name: Schema.String,
+      clientId: Schema.NullOr(ClientId),
+    })
+  ),
+  projects: Schema.Array(
+    Schema.Struct({
+      id: ExternalProjectId,
+      name: Schema.String,
+      externalClientId: Schema.NullOr(ExternalClientId),
+      projectId: Schema.NullOr(ProjectId),
+    })
+  ),
+}).annotate({ identifier: "RpcV1ImportPreview" });
+
+export const ClientImportChoice = Schema.Union([
+  Schema.TaggedStruct("Create", {}),
+  Schema.TaggedStruct("Link", { clientId: ClientId }),
+]).pipe(Schema.toTaggedUnion("_tag"));
+
+const ApplyImportInput = Schema.Struct({
+  provider: IntegrationProvider,
+  credentials: ApiKeyCredentials,
+  plan: Schema.Struct({
+    externalProjectIds: Schema.Array(ExternalProjectId),
+    clients: Schema.Array(
+      Schema.Struct({
+        externalClientId: ExternalClientId,
+        choice: ClientImportChoice,
+      })
+    ),
   }),
+});
+
+export const ApplyImportResult = Schema.Struct({
+  imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
 export const ImportProjectsResult = Schema.Struct({
@@ -46,6 +96,25 @@ export class IntegrationRpcs extends RpcGroup.make(
     success: ImportProjectsResult,
     error: Schema.Union([
       IntegrationNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/integration/previewImport", {
+    payload: Schema.Struct({
+      provider: IntegrationProvider,
+      credentials: ApiKeyCredentials,
+    }),
+    success: ImportPreview,
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/integration/applyImport", {
+    payload: ApplyImportInput,
+    success: ApplyImportResult,
+    error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
