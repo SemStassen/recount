@@ -9,7 +9,7 @@ import {
 } from "@recount/domain/activity/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq, notExists } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const ActivityRepositoryPgLayer = Layer.effect(
@@ -86,6 +86,22 @@ export const ActivityRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
+    const findActivityId = SqlSchema.findOneOption({
+      Request: ActivityRow.fields.id,
+      Result: Schema.Struct({ id: ActivityRow.fields.id }),
+      execute: (activityId) =>
+        database.drizzle
+          .select({ id: activitiesTable.id })
+          .from(activitiesTable)
+          .where(
+            and(
+              eq(activitiesTable.id, activityId),
+              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .execute(),
+    });
+
     return ActivityRepository.of({
       insert: Effect.fn("ActivityRepository.insert")(function* (activity) {
         return yield* insertActivity(activity).pipe(Effect.orDie);
@@ -104,15 +120,19 @@ export const ActivityRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
-        // The caller holds the row, so no deleted row means a Time Entry still uses it.
-        yield* deleteUnusedActivity(activity.id).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ActivityInUseError({ activityId: activity.id })
-            )
-          )
+        const deleted = yield* deleteUnusedActivity(activity.id).pipe(
+          Effect.orDie
         );
+
+        if (Option.isSome(deleted)) {
+          return yield* Effect.void;
+        }
+
+        const remaining = yield* findActivityId(activity.id).pipe(Effect.orDie);
+
+        return yield* Option.isSome(remaining)
+          ? new ActivityInUseError({ activityId: activity.id })
+          : new ActivityNotFoundError({ activityId: activity.id });
       }),
     });
   })

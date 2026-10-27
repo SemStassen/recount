@@ -6,7 +6,7 @@ import {
 import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, notExists } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const ProjectRepositoryPgLayer = Layer.effect(
@@ -87,6 +87,22 @@ export const ProjectRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
+    const findProjectId = SqlSchema.findOneOption({
+      Request: ProjectId,
+      Result: Schema.Struct({ id: ProjectId }),
+      execute: (projectId) =>
+        database.drizzle
+          .select({ id: projectsTable.id })
+          .from(projectsTable)
+          .where(
+            and(
+              eq(projectsTable.id, projectId),
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .execute(),
+    });
+
     return ProjectRepository.of({
       insert: Effect.fn("ProjectRepository.insert")(function* (project) {
         return yield* insertProject(project).pipe(Effect.orDie);
@@ -105,15 +121,19 @@ export const ProjectRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
-        // The caller holds the row, so no deleted row means a Time Entry still uses it.
-        yield* deleteUnusedProject(project.id).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ProjectInUseError({ projectId: project.id })
-            )
-          )
+        const deleted = yield* deleteUnusedProject(project.id).pipe(
+          Effect.orDie
         );
+
+        if (Option.isSome(deleted)) {
+          return yield* Effect.void;
+        }
+
+        const remaining = yield* findProjectId(project.id).pipe(Effect.orDie);
+
+        return yield* Option.isSome(remaining)
+          ? new ProjectInUseError({ projectId: project.id })
+          : new ProjectNotFoundError({ projectId: project.id });
       }),
     });
   })

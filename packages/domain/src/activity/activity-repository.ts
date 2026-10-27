@@ -14,7 +14,7 @@ interface ActivityRepositoryShape {
   ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly delete: (
     activity: Activity
-  ) => Effect.Effect<void, ActivityInUseError>;
+  ) => Effect.Effect<void, ActivityInUseError | ActivityNotFoundError>;
 }
 
 export class ActivityRepository extends Context.Service<
