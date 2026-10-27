@@ -2,9 +2,9 @@ import { Client } from "@recount/domain/client";
 import {
   ClientIntegration,
   ProjectIntegration,
+  IntegrationProvider,
 } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
-import { IntegrationProvider } from "@recount/kernel";
 import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";

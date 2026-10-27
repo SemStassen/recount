@@ -50,12 +50,6 @@ export const IntegrationCredentialsId = UUIDV7.pipe(
 
 export type IntegrationCredentialsId = typeof IntegrationCredentialsId.Type;
 
-export const ProjectIntegrationId = UUIDV7.pipe(
-  Schema.brand("ProjectIntegrationId")
-);
-
-export type ProjectIntegrationId = typeof ProjectIntegrationId.Type;
-
 export const ExternalScopeId = Schema.NonEmptyString.pipe(
   Schema.brand("ExternalScopeId")
 );

@@ -14,7 +14,6 @@ export {
   EmailAddress,
   Slug,
   HexColor,
-  IntegrationProvider,
   WorkspaceRole,
   Weekday,
   HttpUrlString,

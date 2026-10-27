@@ -14,6 +14,12 @@ web / desktop           host composition; desktop also owns the local Recorder
 
 Arrows are imports. Domain does not import the database, the server, transport, browser state, Electron or provider SDKs. `recount/import-ownership` enforces the package boundaries.
 
+Put a type in the package that owns its meaning, not in the package that is shared by the most callers.
+
+- Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
+- A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/integrations`.
+- Protocol imports only kernel, and it declares its own literal sets. Thus a domain change does not change a released contract. A desktop build decodes responses with the schemas it was built with. After a desktop release, change `v1` only in ways that an older client accepts, and put a breaking change in a new version.
+
 ## Operations
 
 The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. They take canonical domain arguments. Thus an RPC handler (which adapts a materialized Command) and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, invitations) live in runtime-server.

@@ -1,10 +1,10 @@
+import { IntegrationProvider } from "@recount/domain/integrations";
 import {
   ClientId,
   ExternalClientId,
   ExternalProjectId,
   generateUUID,
   IntegrationId,
-  IntegrationProvider,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 

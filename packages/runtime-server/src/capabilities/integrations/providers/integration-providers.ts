@@ -1,4 +1,4 @@
-import type { IntegrationProvider } from "@recount/kernel";
+import type { IntegrationProvider } from "@recount/domain/integrations";
 import { Context, Effect, Layer } from "effect";
 
 import { FloatProvider } from "./float/float-provider.ts";
