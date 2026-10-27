@@ -428,19 +428,16 @@ const styles = stylex.create({
   handle: (color: HexColor) => ({
     backgroundColor: color,
     flexShrink: 0,
-    width: 3,
+    width: 4,
   }),
-  // Title and time share a line when they fit, so short entries keep their title.
   content: {
     overflow: "hidden",
     paddingBlock: 1,
     paddingInline: $spacing[1.5],
-    alignContent: "flex-start",
     boxSizing: "border-box",
     color: $color.mutedForeground,
-    columnGap: $spacing[1],
     display: "flex",
-    flexWrap: "wrap",
+    flexDirection: "column",
     fontSize: $fontSize.xs,
     fontVariantNumeric: "tabular-nums",
     lineHeight: "16px",
@@ -454,6 +451,7 @@ const styles = stylex.create({
   },
   title: {
     color: $color.foreground,
+    flexShrink: 0,
     fontWeight: $fontWeight.medium,
     maxWidth: "100%",
   },
