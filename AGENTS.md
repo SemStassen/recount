@@ -90,8 +90,9 @@ Check each change against these rules before you send it. `recount/*` Oxlint rul
 - Write Effect logic with more than one inline step as `Effect.gen` or `Effect.fn`. Use pipes only for short operators such as `orDie` and `withSpan`. (lint: `recount/prefer-effect-gen`)
 - Keep failures in the error channel. To branch on a result, use `yield* Effect.result(...)`. Do not use a catch that returns its error as a success. (lint: `recount/no-error-as-success`)
 - Handle an error at the point where the handling applies:
-  - On the step, if only the failure of that step gets different handling. Examples: each step maps to its own reason, or the flow continues after recovery.
-  - At the end of the `Effect.gen` or `Effect.fn`, if one handling covers the full operation. Examples: domain errors that change at a boundary, or a full run that logs and recovers.
+  - On the step, if only the failure of that step gets different handling. Examples: each step maps to its own reason, the other steps already fail with the correct error, or the flow continues after recovery.
+  - At the end of the operation, if one handling covers the full operation. Examples: domain errors that change at a boundary, or a full run that logs and recovers. In a function, write it as a trailing argument of `Effect.fn` (`Effect.fn("X.op")(function* () {...}, Effect.mapError(...))`), not as `(...) => Effect.gen(...).pipe(...)`. A trailing argument also gets the function's arguments: `(effect, input) => ...`.
+  - Test: if the handling at the end also catches failures that already have the correct error, put it on the step. For example, a `mapError` to `ProviderError` at the end wraps a `ProviderError` from a step in a second `ProviderError`.
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
