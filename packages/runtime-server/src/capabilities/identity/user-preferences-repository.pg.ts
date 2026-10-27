@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const UserPreferencesRepositoryPgLayer = Layer.effect(
+export const userPreferencesRepositoryPgLayer = Layer.effect(
   UserPreferencesRepository,
   Effect.gen(function* () {
     const database = yield* Database;

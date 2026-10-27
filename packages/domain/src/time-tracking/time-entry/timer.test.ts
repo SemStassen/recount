@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   ActivityId,
-  generateUUID,
+  generateUuid,
   ProjectId,
   TimeEntryId,
   WorkspaceMemberId,
@@ -12,10 +12,10 @@ import { CompletedTimeEntry } from "./completed-time-entry.ts";
 import { stopTimer, Timer } from "./timer.ts";
 
 const timer = Timer.make({
-  id: TimeEntryId.make(generateUUID()),
-  workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
-  projectId: ProjectId.make(generateUUID()),
-  activityId: ActivityId.make(generateUUID()),
+  id: TimeEntryId.make(generateUuid()),
+  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+  projectId: ProjectId.make(generateUuid()),
+  activityId: ActivityId.make(generateUuid()),
   startedAt: DateTime.makeUnsafe("2026-10-19T09:00:00Z"),
 });
 

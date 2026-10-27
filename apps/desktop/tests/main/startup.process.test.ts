@@ -10,7 +10,7 @@ import {
   Stream,
 } from "effect";
 
-import { DesktopLayer } from "../../src/main/composition.ts";
+import { desktopLayer } from "../../src/main/composition.ts";
 import { desktopLifecycle } from "../../src/main/lifecycle.ts";
 import { Recorder } from "../../src/main/recorder/recorder.ts";
 import { fakeElectron } from "../harness/electron.ts";
@@ -28,7 +28,7 @@ describe("desktop startup and quit", () => {
         const app = yield* Scope.fork(yield* Effect.scope);
 
         const desktop = yield* Layer.buildWithScope(
-          DesktopLayer.pipe(
+          desktopLayer.pipe(
             Layer.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer))),
             Layer.provide(
               ConfigProvider.layer(

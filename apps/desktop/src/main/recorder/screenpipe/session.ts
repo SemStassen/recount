@@ -1,4 +1,4 @@
-import { generateUUID } from "@recount/kernel";
+import { generateUuid } from "@recount/kernel";
 import { ConfigProvider, Context, Effect, FileSystem, Layer } from "effect";
 import { HttpClient } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
@@ -39,7 +39,7 @@ const acquireScreenpipeSession = (
 ) =>
   Effect.gen(function* () {
     const diagnostics = yield* RecordingEngineDiagnostics;
-    const sessionId = generateUUID();
+    const sessionId = generateUuid();
 
     const record = (event: RecordingEngineDiagnostic) =>
       diagnostics.record({ ...event, sessionId });

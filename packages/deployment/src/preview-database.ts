@@ -32,7 +32,7 @@ export const PreviewDatabase = Resource<PreviewDatabase>(
 
 // Each preview gets its own logical database `pr_<n>` on the
 // production node, so previews add no PlanetScale cost.
-export const PreviewDatabaseOrigin = Effect.gen(function* () {
+export const previewDatabaseOrigin = Effect.gen(function* () {
   const stack = yield* Alchemy.Stack;
 
   const database = yield* Planetscale.PostgresDatabase.ref(databaseId, {

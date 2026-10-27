@@ -1,4 +1,4 @@
-import { generateUUID } from "@recount/kernel";
+import { generateUuid } from "@recount/kernel";
 import { Config, Effect, FileSystem, Option, Schedule } from "effect";
 import type { Path, Scope } from "effect";
 import { ChildProcess } from "effect/process";
@@ -110,7 +110,7 @@ export const launchScreenpipe = (
     );
 
     const baseUrl = new URL(`http://${screenpipeLoopbackAddress}:${port}/`);
-    const apiKey = generateUUID();
+    const apiKey = generateUuid();
     const inheritedSearchPath = yield* readOptionalConfig("PATH");
     const systemRoot = yield* readOptionalConfig("SystemRoot");
 

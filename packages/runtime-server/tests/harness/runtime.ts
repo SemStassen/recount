@@ -6,8 +6,8 @@ import { Effect, Layer } from "effect";
 
 import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { UserExecutionLayer } from "../../src/execution/user-execution-layer.ts";
-import { WorkspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
+import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
+import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
@@ -27,7 +27,7 @@ export const unexpectedMailer = Mailer.of({
  * test. Mail and encryption fail immediately. A test that expects them
  * provides its own `Mailer` or `Encryption` before this layer.
  */
-export const RuntimeTestLayer = Layer.mergeAll(
+export const runtimeTestLayer = Layer.mergeAll(
   pgliteDatabaseLayer,
   Layer.succeed(Mailer, unexpectedMailer),
   Layer.succeed(
@@ -45,7 +45,7 @@ export const RuntimeTestLayer = Layer.mergeAll(
  * `yield* ClientOperations.pipe(asMember(member))` live until the test ends.
  */
 export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
-  const actorLayer = Layer.fresh(WorkspaceExecutionLayer).pipe(
+  const actorLayer = Layer.fresh(workspaceExecutionLayer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(WorkspaceActor, actor),
@@ -62,7 +62,7 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asMember` does. */
 export const asUser = (user: User) => {
-  const actorLayer = Layer.fresh(UserExecutionLayer).pipe(
+  const actorLayer = Layer.fresh(userExecutionLayer).pipe(
     Layer.provideMerge(Layer.succeed(UserActor, makeUserActor(user)))
   );
 

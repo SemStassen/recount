@@ -6,7 +6,7 @@ import {
   TimeEntryRow,
   timeEntryToRow,
 } from "@recount/domain/time-tracking/ports";
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
@@ -31,7 +31,7 @@ export const seedCompletedTimeEntry = Effect.fn("seedCompletedTimeEntry")(
     const database = yield* Database;
 
     const timeEntry = CompletedTimeEntry.make({
-      id: TimeEntryId.make(generateUUID()),
+      id: TimeEntryId.make(generateUuid()),
       workspaceMemberId: member.member.id,
       projectId: project?.id ?? null,
       activityId: activity?.id ?? null,

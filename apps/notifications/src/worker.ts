@@ -1,5 +1,5 @@
 import {
-  NotificationEmail,
+  notificationEmail,
   notificationSenderAddress,
 } from "@recount/deployment/email";
 import { Mailer } from "@recount/notifications-shared";
@@ -11,7 +11,7 @@ import { Config, Effect, Layer } from "effect";
 import { WebWorker } from "../../web/deployment.ts";
 import { NotificationsWorker } from "../deployment.ts";
 import { emailDeliveryCloudflareLayer } from "./email-delivery.cloudflare.ts";
-import { EmailDeliveryConsoleLayer } from "./email-delivery.console.ts";
+import { emailDeliveryConsoleLayer } from "./email-delivery.console.ts";
 import { mailerLayer } from "./mailer.tsx";
 
 export default NotificationsWorker.make(
@@ -44,7 +44,7 @@ export default NotificationsWorker.make(
 
     const emailClient = isLocalDev
       ? undefined
-      : yield* Cloudflare.Email.Send(yield* NotificationEmail);
+      : yield* Cloudflare.Email.Send(yield* notificationEmail);
 
     const configuredMailerLayer = Layer.unwrap(
       Effect.gen(function* () {
@@ -52,7 +52,7 @@ export default NotificationsWorker.make(
 
         const emailDeliveryLayer =
           emailClient === undefined
-            ? EmailDeliveryConsoleLayer
+            ? emailDeliveryConsoleLayer
             : emailDeliveryCloudflareLayer(
                 yield* emailClient.raw,
                 yield* Config.String("NOTIFICATION_EMAIL_SENDER")

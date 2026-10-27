@@ -7,7 +7,7 @@ import {
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
 import type { IntegrationId } from "@recount/kernel";
-import { generateUUID, ProjectId, Transaction } from "@recount/kernel";
+import { generateUuid, ProjectId, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import type { IntegrationCredentialsUnreadableError } from "./integration-errors.ts";
@@ -138,7 +138,7 @@ export class IntegrationOperations extends Context.Service<
                     function* (externalProject) {
                       const project = Project.make({
                         ...projectDefaults,
-                        id: ProjectId.make(generateUUID()),
+                        id: ProjectId.make(generateUuid()),
                         name: externalProject.name,
                         color: externalProject.color ?? projectDefaults.color,
                         summary: externalProject.summary,
