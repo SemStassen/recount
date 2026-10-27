@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 /** Stops defect details from crossing the RPC boundary. */
-export const ErrorBoundaryRpcMiddlewareLayer = Layer.succeed(
+export const errorBoundaryRpcMiddlewareLayer = Layer.succeed(
   RpcErrorBoundaryMiddleware,
   RpcErrorBoundaryMiddleware.of((effect) =>
     effect.pipe(

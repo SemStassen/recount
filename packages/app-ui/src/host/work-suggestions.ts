@@ -4,7 +4,7 @@ import { Schema } from "effect";
 
 import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
-const instant = Schema.Finite;
+const Instant = Schema.Finite;
 
 /**
  * One calendar day of a Workspace, in the calendar time zone. `end` is the start of the next day
@@ -12,8 +12,8 @@ const instant = Schema.Finite;
  */
 export const WorkSuggestionDayRange = Schema.Struct({
   workspaceId: WorkspaceId,
-  start: instant,
-  end: instant,
+  start: Instant,
+  end: Instant,
 });
 
 export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
@@ -76,8 +76,8 @@ export type WorkSuggestionRequest = typeof WorkSuggestionRequest.Type;
 
 export const WorkSuggestion = Schema.Struct({
   id: Schema.String,
-  start: instant,
-  end: instant,
+  start: Instant,
+  end: Instant,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
 });
@@ -118,7 +118,7 @@ export const WorkSuggestionDay = Schema.Struct({
    * Suggestions are final up to this point. Work after it that is still in progress is not shown
    * yet. Null when no run covered a part of the day.
    */
-  through: Schema.NullOr(instant),
+  through: Schema.NullOr(Instant),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 

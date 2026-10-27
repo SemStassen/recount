@@ -35,7 +35,7 @@ Typed errors are failures that a caller can act on: validation, authorization, a
 
 ## Server execution
 
-Session middleware provides a trusted `UserActor` (User ID, name, email, verification, Session ID). Workspace middleware adds a `WorkspaceActor` (Workspace, membership ID, role). Handlers wrap each invocation once in `withUserExecution` or `withWorkspaceExecution`. These build a fresh `UserExecutionLayer` or `WorkspaceExecutionLayer` ([ADR-0005](adr/0005-request-scoped-workspace-execution.md)). Services capture the actor they need when they are built. Workspace-bound repositories stay private and keep the verified Workspace predicate. Commands do not carry caller-supplied authority.
+Session middleware provides a trusted `UserActor` (User ID, name, email, verification, Session ID). Workspace middleware adds a `WorkspaceActor` (Workspace, membership ID, role). Handlers wrap each invocation once in `withUserExecution` or `withWorkspaceExecution`. These build a fresh `userExecutionLayer` or `workspaceExecutionLayer` ([ADR-0005](adr/0005-request-scoped-workspace-execution.md)). Services capture the actor they need when they are built. Workspace-bound repositories stay private and keep the verified Workspace predicate. Commands do not carry caller-supplied authority.
 
 The execution scope follows authority. To create a Workspace or accept an invitation, `UserActor` is sufficient. Roles are stored, but they restrict nothing yet. Operations enforce the capability-specific checks that exist. Internal callers use the trusted actor again. There is no bypass flag.
 

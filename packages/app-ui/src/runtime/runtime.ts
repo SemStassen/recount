@@ -6,7 +6,7 @@ import type { AnalyticsEvent } from "./analytics-event.ts";
 import { Analytics } from "./analytics.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 import { AppRpcClient } from "./rpc-client.ts";
-import { TracerLayer } from "./telemetry.ts";
+import { tracerLayer } from "./telemetry.ts";
 
 const appRuntimeLayer = Layer.mergeAll(
   AppRpcClient.layer,
@@ -17,7 +17,7 @@ const appRuntimeLayer = Layer.mergeAll(
         key: env.VITE_POSTHOG_KEY,
         host: env.VITE_POSTHOG_HOST,
       }),
-  TracerLayer
+  tracerLayer
 );
 
 /** Shared entry point for running Effects from interface callbacks and handlers. */

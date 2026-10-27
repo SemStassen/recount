@@ -7,12 +7,12 @@ describe("service-static-layer", () => {
     const reports = reportsPerCase("service-static-layer", {
       allowed: [
         `export class Store extends Context.Service<Store, StoreShape>()("Store") {\n  static readonly layer = Layer.effect(Store, make);\n}`,
-        `import { Store } from "./store.ts";\nexport const StorePgLayer = Layer.effect(Store, make);`,
-        `export class Store extends Context.Service<Store, StoreShape>()("Store") {}\nconst ClockLayer = Layer.succeed(Clock, clock);`,
+        `import { Store } from "./store.ts";\nexport const storePgLayer = Layer.effect(Store, make);`,
+        `export class Store extends Context.Service<Store, StoreShape>()("Store") {}\nconst clockLayer = Layer.succeed(Clock, clock);`,
       ],
       rejected: [
-        `export class Store extends Context.Service<Store, StoreShape>()("Store") {}\nexport const StoreLayer = Layer.effect(Store, make);`,
-        `export class Store extends Context.Service<Store, StoreShape>()("Store") {}\nconst StoreLayer = Layer.succeed(Store, store).pipe(Layer.provide(BaseLayer));`,
+        `export class Store extends Context.Service<Store, StoreShape>()("Store") {}\nexport const storeLayer = Layer.effect(Store, make);`,
+        `export class Store extends Context.Service<Store, StoreShape>()("Store") {}\nconst storeLayer = Layer.succeed(Store, store).pipe(Layer.provide(baseLayer));`,
       ],
     });
 

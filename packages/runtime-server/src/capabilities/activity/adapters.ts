@@ -1,3 +1,3 @@
-export { ActivityRepositoryPgLayer } from "./activity-repository.pg.ts";
+export { activityRepositoryPgLayer } from "./activity-repository.pg.ts";
 
-export { ActivityLookupRepositoryPgLayer } from "./activity-lookup-repository.pg.ts";
+export { activityLookupRepositoryPgLayer } from "./activity-lookup-repository.pg.ts";
