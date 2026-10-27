@@ -9,6 +9,7 @@ describe("no-hand-plural", () => {
         `const width = count === 1 ? 100 : 200;`,
         `const state = speed === 1 ? "success" : "warning";`,
         `const label = plural(count, { one: "day", other: \`\${count} days\` });`,
+        `const label = count === 1 ? "Import" : "Imported";`,
       ],
       rejected: [
         `const label = count === 1 ? "day" : \`\${count} days\`;`,
@@ -17,7 +18,7 @@ describe("no-hand-plural", () => {
       ],
     });
 
-    expect(reports.allowed).toStrictEqual([0, 0, 0]);
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0]);
     expect(reports.rejected).toStrictEqual([1, 1, 1]);
   });
 });

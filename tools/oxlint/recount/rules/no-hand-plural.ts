@@ -21,19 +21,14 @@ function words(node: ESTree.Node): ReadonlyArray<string> {
   return [];
 }
 
-// Inflections of one word extend it (day/days) or share a long stem (entry/entries).
-const isInflection = (left: string, right: string) => {
-  let stem = 0;
+const pluralForms = (word: string) => [
+  `${word}s`,
+  `${word}es`,
+  `${word.slice(0, -1)}ies`,
+];
 
-  while (stem < left.length && left[stem] === right[stem]) {
-    stem += 1;
-  }
-
-  return (
-    left !== right &&
-    (stem === Math.min(left.length, right.length) || stem >= 4)
-  );
-};
+const isInflection = (left: string, right: string) =>
+  pluralForms(left).includes(right) || pluralForms(right).includes(left);
 
 export const noHandPluralRule = defineRule({
   meta: {
