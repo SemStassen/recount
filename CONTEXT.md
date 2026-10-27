@@ -34,6 +34,10 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Integration Project**: An external project identified by its Provider, source scope, and external project ID. Within a Workspace, it corresponds to a maximum of one Project, and a Project has a maximum of one Integration Project. This upstream relationship stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
 
+**Import**: A one-time copy of Projects and Clients from an Integration Provider into a Workspace. The user picks the records, and the API key is used only for that Import. An Import links each record by its external ID, so a second Import skips records that are already linked. It does not synchronize later changes. _Avoid_: Sync
+
+**Import Source**: An Integration Provider that the user can start an Import from, such as Float. Every Import Source is an Integration Provider, but not every Integration Provider is an Import Source.
+
 **Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
 
 **Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
