@@ -5,6 +5,7 @@ import {
 } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
 import { IntegrationProvider } from "@recount/kernel";
+import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
@@ -20,34 +21,31 @@ export class ProviderError extends Schema.TaggedError<ProviderError>()(
 
 /** Server-only contract implemented by each external integration provider. */
 export interface ProviderShape {
-  readonly validateCredentials: (
+  /** Reads the source scope of the credentials' account, which also checks the credentials. */
+  readonly getExternalScopeId: (
     credentials: ApiKeyCredentials
-  ) => Effect.Effect<void, ProviderError>;
+  ) => Effect.Effect<ExternalScopeId, ProviderError>;
+  readonly listClients: (
+    credentials: ApiKeyCredentials
+  ) => Effect.Effect<ReadonlyArray<ExternalClient>, ProviderError>;
   readonly listProjects: (
     credentials: ApiKeyCredentials
-  ) => Effect.Effect<ExternalProjectCatalog, ProviderError>;
+  ) => Effect.Effect<ReadonlyArray<ExternalProject>, ProviderError>;
 }
 
-const ExternalClient = Schema.Struct({
+export const ExternalClient = Schema.Struct({
   id: ClientIntegration.fields.externalClientId,
   name: ClientName,
 });
 
 export type ExternalClient = typeof ExternalClient.Type;
 
-const ExternalProject = Schema.Struct({
+export const ExternalProject = Schema.Struct({
   id: ProjectIntegration.fields.externalProjectId,
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Project.fields.summary,
-  client: Schema.NullOr(ExternalClient),
+  clientId: Schema.NullOr(ClientIntegration.fields.externalClientId),
 });
 
-type ExternalProject = typeof ExternalProject.Type;
-
-export const ExternalProjectCatalog = Schema.Struct({
-  externalScopeId: ProjectIntegration.fields.externalScopeId,
-  projects: Schema.Array(ExternalProject),
-});
-
-export type ExternalProjectCatalog = typeof ExternalProjectCatalog.Type;
+export type ExternalProject = typeof ExternalProject.Type;
