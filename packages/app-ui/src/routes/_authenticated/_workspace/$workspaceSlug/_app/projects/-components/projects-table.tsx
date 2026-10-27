@@ -44,7 +44,7 @@ const columns = columnHelper.columns([
     id: "actions",
     header: "Actions",
     cell: ({ cell, row }) => (
-      <cell.ActionsCell label={`Actions for ${row.original.name}`}>
+      <cell.MenuCell label={`Actions for ${row.original.name}`}>
         <MenuItem
           onClick={() => {
             handleOpenDeleteProjectDialog(row.original.id);
@@ -52,7 +52,7 @@ const columns = columnHelper.columns([
         >
           Delete
         </MenuItem>
-      </cell.ActionsCell>
+      </cell.MenuCell>
     ),
   }),
 ]);
