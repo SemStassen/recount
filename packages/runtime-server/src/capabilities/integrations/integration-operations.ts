@@ -34,9 +34,8 @@ import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
-import { FloatProvider } from "./providers/float/float-provider.ts";
-import { LinearProvider } from "./providers/linear/linear-provider.ts";
-import type { ProviderError, ProviderShape } from "./providers/provider.ts";
+import { IntegrationProviders } from "./providers/integration-providers.ts";
+import type { ProviderError } from "./providers/provider.ts";
 
 interface IntegrationOperationsShape {
   createIntegration: (
@@ -76,24 +75,18 @@ export class IntegrationOperations extends Context.Service<
     Effect.gen(function* () {
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
-      const linearProvider = yield* LinearProvider;
-      const floatProvider = yield* FloatProvider;
+      const integrationProviders = yield* IntegrationProviders;
       const projectOperations = yield* ProjectOperations;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
       const clientOperations = yield* ClientOperations;
       const clientLookup = yield* ClientLookupRepository;
 
-      const providers = {
-        linear: linearProvider,
-        float: floatProvider,
-      } satisfies Record<IntegrationProvider, ProviderShape>;
-
       const readUpstream = Effect.fnUntraced(function* (
         provider: IntegrationProvider,
         credentials: ApiKeyCredentials
       ) {
-        const upstream = providers[provider](credentials);
+        const upstream = integrationProviders.get(provider)(credentials);
 
         return {
           provider,
@@ -243,7 +236,8 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* (integrationId, provider, credentials) {
-            yield* providers[provider](credentials).getExternalScopeId;
+            yield* integrationProviders.get(provider)(credentials)
+              .getExternalScopeId;
 
             return yield* transaction.run(
               Effect.gen(function* () {

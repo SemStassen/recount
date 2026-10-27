@@ -15,9 +15,8 @@ import { ClientIntegrationRepository } from "./client/client-integration-reposit
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
-import { FloatProvider } from "./providers/float/float-provider.ts";
-import { LinearProvider } from "./providers/linear/linear-provider.ts";
-import type { ProviderError, ProviderShape } from "./providers/provider.ts";
+import { IntegrationProviders } from "./providers/integration-providers.ts";
+import type { ProviderError } from "./providers/provider.ts";
 
 /** Upstream records with the local record each one is already linked to. */
 interface ImportPreview {
@@ -51,15 +50,9 @@ export class IntegrationQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
-      const linearProvider = yield* LinearProvider;
-      const floatProvider = yield* FloatProvider;
+      const integrationProviders = yield* IntegrationProviders;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
-
-      const providers = {
-        linear: linearProvider,
-        float: floatProvider,
-      } satisfies Record<IntegrationProvider, ProviderShape>;
 
       const listIntegrations = SqlSchema.findAll({
         Request: Schema.Void,
@@ -80,7 +73,7 @@ export class IntegrationQueries extends Context.Service<
         ),
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
           function* (provider, credentials) {
-            const upstream = providers[provider](credentials);
+            const upstream = integrationProviders.get(provider)(credentials);
 
             const { externalScopeId, clients, projects } = yield* Effect.all(
               {

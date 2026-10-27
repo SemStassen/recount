@@ -41,6 +41,7 @@ import {
   ClientIntegrationRepository,
   FloatApiClient,
   FloatProvider,
+  IntegrationProviders,
   IntegrationRepository,
   ProjectIntegrationRepository,
   LinearApiClient,
@@ -83,8 +84,12 @@ const operationsLayer = Layer.mergeAll(
 const integrationSourcesLayer = Layer.mergeAll(
   ClientIntegrationRepository.layer,
   ProjectIntegrationRepository.layer,
-  LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer)),
-  FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))
+  IntegrationProviders.layer.pipe(
+    Layer.provide(
+      LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
+    ),
+    Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
+  )
 );
 
 const integrationsLayer = Layer.mergeAll(

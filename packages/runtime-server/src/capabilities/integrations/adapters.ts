@@ -11,3 +11,5 @@ export { LinearProvider } from "./providers/linear/linear-provider.ts";
 export { FloatApiClient } from "./providers/float/float-api-client.ts";
 
 export { FloatProvider } from "./providers/float/float-provider.ts";
+
+export { IntegrationProviders } from "./providers/integration-providers.ts";
