@@ -1,3 +1,4 @@
+import { plural } from "@recount/kernel";
 import type { IntegrationProvider } from "@recount/kernel";
 import type { ImportPlan } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -11,7 +12,6 @@ import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
-import { pluralize } from "./pluralize.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -56,7 +56,10 @@ export function ConfirmStep({
       onSuccess: (result) => {
         toastManager.add({
           type: "success",
-          title: `Imported ${pluralize(result.imported, "project")}`,
+          title: plural(result.imported, {
+            one: "Imported 1 project",
+            other: `Imported ${result.imported} projects`,
+          }),
         });
         void navigate({ to: "/$workspaceSlug/projects" });
       },
@@ -70,7 +73,17 @@ export function ConfirmStep({
     });
   };
 
-  const projects = pluralize(plan.externalProjectIds.length, "project");
+  const projectCount = plan.externalProjectIds.length;
+
+  const projects = plural(projectCount, {
+    one: "1 project",
+    other: `${projectCount} projects`,
+  });
+
+  const clients = plural(newClientCount, {
+    one: "1 client",
+    other: `${newClientCount} clients`,
+  });
 
   return (
     <AssistantStep
@@ -78,7 +91,7 @@ export function ConfirmStep({
       description={
         newClientCount === 0
           ? `Import ${projects}.`
-          : `Import ${projects} and create ${pluralize(newClientCount, "client")}.`
+          : `Import ${projects} and create ${clients}.`
       }
       actions={
         <>
