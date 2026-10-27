@@ -13,7 +13,10 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { ApiKeyCredentials } from "../api-key-credentials.ts";
 import { ProviderError } from "../provider.ts";
 
-/** Float caps a page at 200 records. */
+/**
+ * Float caps a page at 200 records.
+ * @see https://developer.float.com/api_reference.html
+ */
 const pageSize = 200;
 
 const PageCount = Schema.NumberFromString.check(Schema.isInt());
