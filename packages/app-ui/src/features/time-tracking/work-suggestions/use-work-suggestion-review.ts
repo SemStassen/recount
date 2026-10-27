@@ -36,7 +36,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
 
   const projectIds = new Set(
-    projects.filter(({ isArchived }) => !isArchived).map(({ id }) => id)
+    projects.filter(({ archivedAt }) => archivedAt === null).map(({ id }) => id)
   );
 
   const activityIds = new Set(

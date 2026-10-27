@@ -35,23 +35,17 @@ export const updateClientMutation = workspaceMutation(
   }
 );
 
-// A Project is archived while its Client is, so these also change the Project list.
-const clientArchiveReactivityKeys = workspaceReactivityKeys(
-  "clients",
-  "projects"
-);
-
 export const archiveClientMutation = workspaceMutation(
   AppRpcClient.mutation("v1/client/archive"),
   {
     schema: Client,
-    reactivityKeys: clientArchiveReactivityKeys,
+    reactivityKeys: clientsReactivityKeys,
   }
 );
 
 export const unarchiveClientMutation = workspaceMutation(
   AppRpcClient.mutation("v1/client/unarchive"),
-  { schema: Client, reactivityKeys: clientArchiveReactivityKeys }
+  { schema: Client, reactivityKeys: clientsReactivityKeys }
 );
 
 export const deleteClientMutation = workspaceMutation(

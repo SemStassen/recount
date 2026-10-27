@@ -43,7 +43,8 @@ const columns = columnHelper.columns([
   columnHelper.display({
     id: "status",
     header: "Status",
-    cell: ({ row }) => (row.original.isArchived ? "Archived" : "Active"),
+    cell: ({ row }) =>
+      row.original.archivedAt === null ? "Active" : "Archived",
   }),
   columnHelper.display({
     id: "actions",

@@ -9,7 +9,6 @@ import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const ProjectView = Schema.Struct({
   ...Project.fields,
-  isArchived: Schema.Boolean,
   externalProject: Schema.NullOr(
     Schema.Struct({
       provider: ProjectIntegration.fields.provider,

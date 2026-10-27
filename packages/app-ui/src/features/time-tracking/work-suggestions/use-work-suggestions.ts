@@ -103,8 +103,8 @@ export function catalogOf(
   activities: ReadonlyArray<Activity>
 ): WorkSuggestionCatalog {
   return {
-    projects: projects.flatMap(({ id, name, isArchived }) =>
-      isArchived ? [] : [{ id, name }]
+    projects: projects.flatMap(({ id, name, archivedAt }) =>
+      archivedAt === null ? [{ id, name }] : []
     ),
     activities: activities.flatMap(({ id, name, archivedAt }) =>
       archivedAt === null ? [{ id, name }] : []
