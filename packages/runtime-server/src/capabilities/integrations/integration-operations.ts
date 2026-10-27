@@ -6,23 +6,27 @@ import {
   projectDefaults,
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
-import type { IntegrationId } from "@recount/kernel";
+import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
 import { generateUuid, ProjectId, Transaction } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 
-import type { IntegrationCredentialsUnreadableError } from "./integration-errors.ts";
-import { IntegrationNotFoundError } from "./integration-errors.ts";
+import type {
+  IntegrationCredentialsUnreadableError,
+  IntegrationNotFoundError,
+} from "./integration-errors.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
-import type { LinearCredentials } from "./providers/linear/linear-credentials.ts";
+import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
+import { FloatProvider } from "./providers/float/float-provider.ts";
 import { LinearProvider } from "./providers/linear/linear-provider.ts";
-import type { ProviderError } from "./providers/provider.ts";
+import type { ProviderError, ProviderShape } from "./providers/provider.ts";
 
 interface IntegrationOperationsShape {
-  createLinearIntegration: (
+  createIntegration: (
     integrationId: IntegrationId,
-    credentials: LinearCredentials
+    provider: IntegrationProvider,
+    credentials: ApiKeyCredentials
   ) => Effect.Effect<Integration, ProviderError>;
   deleteIntegration: (
     integrationId: IntegrationId
@@ -49,51 +53,44 @@ export class IntegrationOperations extends Context.Service<
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const linearProvider = yield* LinearProvider;
+      const floatProvider = yield* FloatProvider;
       const projectOperations = yield* ProjectOperations;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
 
+      const providers = {
+        linear: linearProvider,
+        float: floatProvider,
+      } satisfies Record<IntegrationProvider, ProviderShape>;
+
       return IntegrationOperations.of({
-        createLinearIntegration: Effect.fn(
-          "IntegrationOperations.createLinearIntegration"
-        )(function* (integrationId, credentials) {
-          yield* linearProvider.validateCredentials(credentials);
+        createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
+          function* (integrationId, provider, credentials) {
+            yield* providers[provider](credentials).getExternalScopeId;
 
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const integration =
-                yield* integrationRepository.insertIntegration(
-                  Integration.make({
-                    id: integrationId,
-                    provider: "linear",
-                  })
-                );
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const integration =
+                  yield* integrationRepository.insertIntegration(
+                    Integration.make({
+                      id: integrationId,
+                      provider,
+                    })
+                  );
 
-              yield* integrationRepository.insertCredentials({
-                integrationId: integration.id,
-                credentials,
-              });
+                yield* integrationRepository.insertCredentials({
+                  integrationId: integration.id,
+                  credentials,
+                });
 
-              return integration;
-            })
-          );
-        }),
+                return integration;
+              })
+            );
+          }
+        ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* (integrationId) {
-            const integration = yield* integrationRepository
-              .findById(integrationId)
-              .pipe(
-                Effect.flatMap(
-                  Option.match({
-                    onNone: () =>
-                      Effect.fail(
-                        new IntegrationNotFoundError({
-                          integrationId,
-                        })
-                      ),
-                    onSome: Effect.succeed,
-                  })
-                )
-              );
+            const integration =
+              yield* integrationRepository.getById(integrationId);
 
             yield* integrationRepository.delete(integration);
 
@@ -102,61 +99,63 @@ export class IntegrationOperations extends Context.Service<
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
           function* (integrationId) {
+            const integration =
+              yield* integrationRepository.getById(integrationId);
+
             const credentials =
               yield* integrationRepository.getCredentials(integrationId);
 
-            const { externalScopeId, projects } =
-              yield* linearProvider.listProjects(credentials);
+            const provider = providers[integration.provider](credentials);
+
+            const { externalScopeId, projects } = yield* Effect.all(
+              {
+                externalScopeId: provider.getExternalScopeId,
+                projects: provider.listProjects,
+              },
+              { concurrency: "unbounded" }
+            );
 
             return yield* transaction.run(
               Effect.gen(function* () {
                 const projectIntegrations =
                   yield* projectIntegrationRepository.listByScope({
-                    provider: "linear",
+                    provider: integration.provider,
                     externalScopeId,
                   });
 
-                const seenExternalProjectIds = new Set(
+                const linkedProjectIds = new Set(
                   projectIntegrations.map(
                     (projectIntegration) => projectIntegration.externalProjectId
                   )
                 );
 
-                const projectsToImport = projects.filter((externalProject) => {
-                  if (seenExternalProjectIds.has(externalProject.id)) {
-                    return false;
-                  }
-
-                  seenExternalProjectIds.add(externalProject.id);
-
-                  return true;
-                });
+                const projectsToImport = projects.filter(
+                  (externalProject) => !linkedProjectIds.has(externalProject.id)
+                );
 
                 yield* Effect.forEach(
                   projectsToImport,
-                  Effect.fn("IntegrationOperations.importProject")(
-                    function* (externalProject) {
-                      const project = Project.make({
+                  Effect.fnUntraced(function* (externalProject) {
+                    const project = yield* projectOperations.create(
+                      Project.make({
                         ...projectDefaults,
                         id: ProjectId.make(generateUuid()),
                         name: externalProject.name,
                         color: externalProject.color ?? projectDefaults.color,
-                        summary: externalProject.summary,
-                      });
+                        summary:
+                          externalProject.summary ?? projectDefaults.summary,
+                      })
+                    );
 
-                      const createdProject =
-                        yield* projectOperations.create(project);
-
-                      yield* projectIntegrationRepository.insert(
-                        ProjectIntegration.make({
-                          provider: "linear",
-                          externalScopeId,
-                          projectId: createdProject.id,
-                          externalProjectId: externalProject.id,
-                        })
-                      );
-                    }
-                  ),
+                    yield* projectIntegrationRepository.insert(
+                      ProjectIntegration.make({
+                        provider: integration.provider,
+                        externalScopeId,
+                        projectId: project.id,
+                        externalProjectId: externalProject.id,
+                      })
+                    );
+                  }),
                   { concurrency: 1, discard: true }
                 );
 

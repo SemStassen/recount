@@ -39,46 +39,45 @@ export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
       return WorkSuggestionGeneration.of({
         generate: (request, reportProgress) =>
           generateWorkSuggestions(request, {
-            readEvidence: () =>
-              Effect.gen(function* () {
-                // Freeze the snapshot of today when the run starts. Never infer the future end of a
-                // day. Stop before now, so frames that the engine still writes cannot change the
-                // read.
-                const end = Math.min(
-                  request.end,
-                  DateTime.toEpochMillis(yield* DateTime.now) -
-                    Duration.toMillis(evidenceSettleMargin)
-                );
+            readEvidence: Effect.fnUntraced(function* () {
+              // Freeze the snapshot of today when the run starts. Never infer the future end of a
+              // day. Stop before now, so frames that the engine still writes cannot change the
+              // read.
+              const end = Math.min(
+                request.end,
+                DateTime.toEpochMillis(yield* DateTime.now) -
+                  Duration.toMillis(evidenceSettleMargin)
+              );
 
-                if (end <= request.start) {
-                  return {
-                    start: request.start,
-                    end: request.start,
-                    observations: [],
-                  };
-                }
+              if (end <= request.start) {
+                return {
+                  start: request.start,
+                  end: request.start,
+                  observations: [],
+                };
+              }
 
-                return yield* recorder
-                  .getRecordedActivityEvidence({ start: request.start, end })
-                  .pipe(
-                    Effect.mapError((error) => {
-                      if (
-                        Predicate.isTagged(
-                          error,
-                          "desktop/RecordedActivityEvidenceError"
-                        )
-                      ) {
-                        return new WorkSuggestionError({
-                          reason: error.reason,
-                        });
-                      }
-
+              return yield* recorder
+                .getRecordedActivityEvidence({ start: request.start, end })
+                .pipe(
+                  Effect.mapError((error) => {
+                    if (
+                      Predicate.isTagged(
+                        error,
+                        "desktop/RecordedActivityEvidenceError"
+                      )
+                    ) {
                       return new WorkSuggestionError({
-                        reason: "historyUnavailable",
+                        reason: error.reason,
                       });
-                    })
-                  );
-              }),
+                    }
+
+                    return new WorkSuggestionError({
+                      reason: "historyUnavailable",
+                    });
+                  })
+                );
+            }),
             acquireClassifier: acquireAppleWorkClassifier(classifierPath).pipe(
               Effect.provideContext(classifierContext)
             ),

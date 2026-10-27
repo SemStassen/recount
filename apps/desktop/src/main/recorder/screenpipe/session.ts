@@ -33,11 +33,11 @@ type RequireCaptureAccess = (
 ) => Effect.Effect<void, RecordingEngineFailure>;
 
 /** Acquires one ready engine serving history. Closing the caller's scope terminates the child. */
-const acquireScreenpipeSession = (
-  options: ScreenpipeSessionOptions,
-  requireAccess: RequireCaptureAccess
-) =>
-  Effect.gen(function* () {
+const acquireScreenpipeSession = Effect.fn("acquireScreenpipeSession")(
+  function* (
+    options: ScreenpipeSessionOptions,
+    requireAccess: RequireCaptureAccess
+  ) {
     const diagnostics = yield* RecordingEngineDiagnostics;
     const sessionId = generateUuid();
 
@@ -114,7 +114,8 @@ const acquireScreenpipeSession = (
         record({ event: "failed", ...failureDiagnostic(failure) })
       )
     );
-  });
+  }
+);
 
 /** Captures native dependencies once; each open still owns its token, client and child scope. */
 export const recordingEngineScreenpipeLayer = (

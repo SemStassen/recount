@@ -24,16 +24,15 @@ export const CompletedTimeEntry = Schema.Struct({
 
 export type CompletedTimeEntry = typeof CompletedTimeEntry.Type;
 
-export const makeCompletedTimeEntry = (
+export const makeCompletedTimeEntry = Effect.fnUntraced(function* (
   timeEntry: Parameters<typeof CompletedTimeEntry.make>[0]
-): Effect.Effect<CompletedTimeEntry, InvalidTimeEntryIntervalError> =>
-  Effect.gen(function* () {
-    if (!hasValidInterval(timeEntry)) {
-      return yield* new InvalidTimeEntryIntervalError();
-    }
+): Effect.fn.Return<CompletedTimeEntry, InvalidTimeEntryIntervalError> {
+  if (!hasValidInterval(timeEntry)) {
+    return yield* new InvalidTimeEntryIntervalError();
+  }
 
-    return CompletedTimeEntry.make(timeEntry, { disableChecks: true });
-  });
+  return CompletedTimeEntry.make(timeEntry, { disableChecks: true });
+});
 
 export const CompletedTimeEntryPatch = Schema.Struct({
   projectId: Schema.optionalKey(CompletedTimeEntry.fields.projectId),

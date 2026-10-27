@@ -548,28 +548,27 @@ export const fakeElectron = {
     windows: state.windows.filter((window) => !window.isDestroyed()).length,
   }),
   /** Waits until the fake reaches a state, re-checking after every change. */
-  waitFor: (isReached: () => boolean) =>
-    Effect.gen(function* () {
-      const reached = yield* Latch.make();
+  waitFor: Effect.fnUntraced(function* (isReached: () => boolean) {
+    const reached = yield* Latch.make();
 
-      const check = () => {
-        if (isReached()) {
-          reached.openUnsafe();
-        }
-      };
+    const check = () => {
+      if (isReached()) {
+        reached.openUnsafe();
+      }
+    };
 
-      yield* Effect.acquireRelease(
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        changes.on("change", check);
+      }),
+      () =>
         Effect.sync(() => {
-          changes.on("change", check);
-        }),
-        () =>
-          Effect.sync(() => {
-            changes.removeListener("change", check);
-          })
-      );
-      check();
-      yield* reached.await;
-    }).pipe(Effect.scoped),
+          changes.removeListener("change", check);
+        })
+    );
+    check();
+    yield* reached.await;
+  }, Effect.scoped),
   reset: () => {
     app.removeAllListeners();
     powerMonitor.removeAllListeners();

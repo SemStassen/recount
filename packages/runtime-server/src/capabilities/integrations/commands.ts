@@ -1,20 +1,23 @@
-import { generateUuid, IntegrationId } from "@recount/kernel";
+import {
+  generateUuid,
+  IntegrationId,
+  IntegrationProvider,
+} from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-import { LinearCredentials } from "./providers/linear/linear-credentials.ts";
+import { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 
-export const CreateLinearIntegrationCommand = Schema.Struct({
+export const CreateIntegrationCommand = Schema.Struct({
   id: IntegrationId.pipe(
     Schema.withConstructorDefault(
       Effect.sync(() => IntegrationId.make(generateUuid()))
     )
   ),
-  provider: Schema.Literal("linear"),
-  credentials: LinearCredentials,
+  provider: IntegrationProvider,
+  credentials: ApiKeyCredentials,
 });
 
-export type CreateLinearIntegrationCommand =
-  typeof CreateLinearIntegrationCommand.Type;
+export type CreateIntegrationCommand = typeof CreateIntegrationCommand.Type;
 
 export const DeleteIntegrationCommand = Schema.Struct({ id: IntegrationId });
 
