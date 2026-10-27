@@ -1,5 +1,8 @@
 import { ClientName } from "@recount/domain/client";
-import { ProjectIntegration } from "@recount/domain/integrations";
+import {
+  ClientIntegration,
+  ProjectIntegration,
+} from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
 import { IntegrationProvider } from "@recount/kernel";
 import type { Effect } from "effect";
@@ -25,12 +28,19 @@ export interface ProviderShape {
   ) => Effect.Effect<ExternalProjectCatalog, ProviderError>;
 }
 
+const ExternalClient = Schema.Struct({
+  id: ClientIntegration.fields.externalClientId,
+  name: ClientName,
+});
+
+export type ExternalClient = typeof ExternalClient.Type;
+
 const ExternalProject = Schema.Struct({
   id: ProjectIntegration.fields.externalProjectId,
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Project.fields.summary,
-  clientName: Schema.NullOr(ClientName),
+  client: Schema.NullOr(ExternalClient),
 });
 
 type ExternalProject = typeof ExternalProject.Type;
