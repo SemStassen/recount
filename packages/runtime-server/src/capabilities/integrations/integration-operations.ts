@@ -10,11 +10,7 @@ import {
   projectDefaults,
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
-import type {
-  ExternalClientId,
-  IntegrationId,
-  IntegrationProvider,
-} from "@recount/kernel";
+import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
 import {
   ClientId,
   generateUUID,
@@ -132,13 +128,6 @@ export class IntegrationOperations extends Context.Service<
               { concurrency: "unbounded" }
             );
 
-            const externalClients = new Map(
-              clients.map((externalClient) => [
-                externalClient.id,
-                externalClient,
-              ])
-            );
-
             return yield* transaction.run(
               Effect.gen(function* () {
                 const projectIntegrations =
@@ -147,23 +136,17 @@ export class IntegrationOperations extends Context.Service<
                     externalScopeId,
                   });
 
-                const seenExternalProjectIds = new Set(
+                const linkedProjectIds = new Set(
                   projectIntegrations.map(
                     (projectIntegration) => projectIntegration.externalProjectId
                   )
                 );
 
-                const projectsToImport = projects.filter((externalProject) => {
-                  if (seenExternalProjectIds.has(externalProject.id)) {
-                    return false;
-                  }
+                const projectsToImport = projects.filter(
+                  (externalProject) => !linkedProjectIds.has(externalProject.id)
+                );
 
-                  seenExternalProjectIds.add(externalProject.id);
-
-                  return true;
-                });
-
-                const clientIds = new Map<ExternalClientId, ClientId>(
+                const linkedClientIds = new Map(
                   (yield* clientIntegrationRepository.listByScope({
                     provider: integration.provider,
                     externalScopeId,
@@ -173,47 +156,50 @@ export class IntegrationOperations extends Context.Service<
                   ])
                 );
 
-                const resolveClientId = Effect.fn(
-                  "IntegrationOperations.resolveClientId"
-                )(function* (externalClientId: ExternalClientId) {
-                  const linkedClientId = clientIds.get(externalClientId);
+                const referencedClientIds = new Set(
+                  projectsToImport.map(
+                    (externalProject) => externalProject.clientId
+                  )
+                );
 
-                  if (linkedClientId !== undefined) {
-                    return linkedClientId;
-                  }
+                const importedClientIds = yield* Effect.forEach(
+                  clients.filter(
+                    (externalClient) =>
+                      referencedClientIds.has(externalClient.id) &&
+                      !linkedClientIds.has(externalClient.id)
+                  ),
+                  Effect.fnUntraced(function* (externalClient) {
+                    const client = yield* clientOperations.create(
+                      Client.make({
+                        id: ClientId.make(generateUUID()),
+                        name: externalClient.name,
+                      })
+                    );
 
-                  const externalClient = externalClients.get(externalClientId);
+                    yield* clientIntegrationRepository.insert(
+                      ClientIntegration.make({
+                        provider: integration.provider,
+                        externalScopeId,
+                        clientId: client.id,
+                        externalClientId: externalClient.id,
+                      })
+                    );
 
-                  if (externalClient === undefined) {
-                    return null;
-                  }
+                    return [externalClient.id, client.id] as const;
+                  }),
+                  { concurrency: 1 }
+                );
 
-                  const client = yield* clientOperations.create(
-                    Client.make({
-                      id: ClientId.make(generateUUID()),
-                      name: externalClient.name,
-                    })
-                  );
-
-                  yield* clientIntegrationRepository.insert(
-                    ClientIntegration.make({
-                      provider: integration.provider,
-                      externalScopeId,
-                      clientId: client.id,
-                      externalClientId: externalClient.id,
-                    })
-                  );
-
-                  clientIds.set(externalClient.id, client.id);
-
-                  return client.id;
-                });
+                const clientIds = new Map([
+                  ...linkedClientIds,
+                  ...importedClientIds,
+                ]);
 
                 yield* Effect.forEach(
                   projectsToImport,
-                  Effect.fn("IntegrationOperations.importProject")(
-                    function* (externalProject) {
-                      const project = Project.make({
+                  Effect.fnUntraced(function* (externalProject) {
+                    const project = yield* projectOperations.create(
+                      Project.make({
                         ...projectDefaults,
                         id: ProjectId.make(generateUUID()),
                         name: externalProject.name,
@@ -223,22 +209,19 @@ export class IntegrationOperations extends Context.Service<
                         clientId:
                           externalProject.clientId === null
                             ? null
-                            : yield* resolveClientId(externalProject.clientId),
-                      });
+                            : (clientIds.get(externalProject.clientId) ?? null),
+                      })
+                    );
 
-                      const createdProject =
-                        yield* projectOperations.create(project);
-
-                      yield* projectIntegrationRepository.insert(
-                        ProjectIntegration.make({
-                          provider: integration.provider,
-                          externalScopeId,
-                          projectId: createdProject.id,
-                          externalProjectId: externalProject.id,
-                        })
-                      );
-                    }
-                  ),
+                    yield* projectIntegrationRepository.insert(
+                      ProjectIntegration.make({
+                        provider: integration.provider,
+                        externalScopeId,
+                        projectId: project.id,
+                        externalProjectId: externalProject.id,
+                      })
+                    );
+                  }),
                   { concurrency: 1, discard: true }
                 );
 
