@@ -3,12 +3,11 @@ import { Context, Effect, Layer, Schema } from "effect";
 import type { ProviderShape } from "../provider.ts";
 import { ExternalProjectCatalog, ProviderError } from "../provider.ts";
 import { LinearApiClient } from "./linear-api-client.ts";
-import type { LinearCredentials } from "./linear-credentials.ts";
 
 /** Adapts Linear's API client to Recount's provider contract. */
 export class LinearProvider extends Context.Service<
   LinearProvider,
-  ProviderShape<LinearCredentials>
+  ProviderShape
 >()("@recount/integrations/LinearProvider") {
   static readonly layer = Layer.effect(
     LinearProvider,
@@ -47,6 +46,7 @@ export class LinearProvider extends Context.Service<
                       name,
                       color,
                       summary: description,
+                      clientName: null,
                     })
                   ),
                 };

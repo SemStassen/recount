@@ -19,7 +19,8 @@ import {
   IntegrationCredentialsUnreadableError,
   IntegrationNotFoundError,
 } from "./integration-errors.ts";
-import { Integration, ProviderCredentials } from "./integration.ts";
+import { Integration } from "./integration.ts";
+import { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 
 const IntegrationCredentialsRow = Schema.Struct({
   id: IntegrationCredentialsId,
@@ -29,7 +30,7 @@ const IntegrationCredentialsRow = Schema.Struct({
 
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
-const ProviderCredentialsJson = Schema.fromJsonString(ProviderCredentials);
+const ApiKeyCredentialsJson = Schema.fromJsonString(ApiKeyCredentials);
 
 interface IntegrationRepositoryShape {
   readonly insertIntegration: (
@@ -37,13 +38,13 @@ interface IntegrationRepositoryShape {
   ) => Effect.Effect<Integration>;
   readonly insertCredentials: (params: {
     integrationId: IntegrationId;
-    credentials: ProviderCredentials;
+    credentials: ApiKeyCredentials;
   }) => Effect.Effect<void>;
   /** Reads a serialized credential payload only for server-side provider execution. */
   readonly getCredentials: (
     integrationId: IntegrationId
   ) => Effect.Effect<
-    ProviderCredentials,
+    ApiKeyCredentials,
     IntegrationCredentialsUnreadableError | IntegrationNotFoundError
   >;
   readonly delete: (
@@ -154,7 +155,7 @@ export class IntegrationRepository extends Context.Service<
         insertCredentials: Effect.fn("IntegrationRepository.insertCredentials")(
           function* ({ integrationId, credentials }) {
             const serializedCredentials = yield* Schema.encodeEffect(
-              ProviderCredentialsJson
+              ApiKeyCredentialsJson
             )(credentials).pipe(Effect.orDie);
 
             const encryptedCredentials = Redacted.make(
@@ -187,9 +188,7 @@ export class IntegrationRepository extends Context.Service<
               Redacted.value(storedCredentials.credentials)
             );
 
-            return yield* Schema.decodeEffect(ProviderCredentialsJson)(
-              plaintext
-            );
+            return yield* Schema.decodeEffect(ApiKeyCredentialsJson)(plaintext);
           },
           (effect, integrationId) =>
             Effect.catchTags(effect, {

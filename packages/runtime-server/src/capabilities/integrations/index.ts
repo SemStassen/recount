@@ -1,7 +1,7 @@
 export { Integration } from "./integration.ts";
 
 export {
-  CreateLinearIntegrationCommand,
+  CreateIntegrationCommand,
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
 } from "./commands.ts";

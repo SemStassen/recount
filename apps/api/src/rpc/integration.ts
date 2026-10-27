@@ -1,7 +1,7 @@
 import { IntegrationRpcs } from "@recount/protocol/rpc/v1";
 import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import {
-  CreateLinearIntegrationCommand,
+  CreateIntegrationCommand,
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
   IntegrationOperations,
@@ -18,13 +18,14 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       function* (payload) {
         const integrationOperations = yield* IntegrationOperations;
 
-        const command = yield* CreateLinearIntegrationCommand.makeEffect({
+        const command = yield* CreateIntegrationCommand.makeEffect({
           ...payload,
           credentials: Redacted.make(payload.credentials),
         });
 
-        return yield* integrationOperations.createLinearIntegration(
+        return yield* integrationOperations.createIntegration(
           command.id,
+          command.provider,
           command.credentials
         );
       },
