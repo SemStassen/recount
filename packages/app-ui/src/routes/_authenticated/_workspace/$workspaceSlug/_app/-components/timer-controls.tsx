@@ -94,23 +94,25 @@ export function TimerControls() {
 
     const exit = await startTimer({ startedAt: DateTime.nowUnsafe() });
 
-    if (Exit.isSuccess(exit)) {
-      track({ name: "timer_started" });
-
-      return;
-    }
-
-    toastManager.add({
-      type: "error",
-      title: "Couldn't start timer",
-      description: failureMessage(exit.cause, {
-        "rpc/v1/TimerAlreadyRunningError": "A timer is already running.",
-        "rpc/v1/ProjectNotFoundError": "The selected project no longer exists.",
-        "rpc/v1/ActivityNotFoundError":
-          "The selected activity no longer exists.",
-        "rpc/v1/ActivityNotAssignableError":
-          "Archived activities can't be assigned to time entries.",
-      }),
+    Exit.match(exit, {
+      onSuccess: () => {
+        track({ name: "timer_started" });
+      },
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't start timer",
+          description: failureMessage(cause, {
+            "rpc/v1/TimerAlreadyRunningError": "A timer is already running.",
+            "rpc/v1/ProjectNotFoundError":
+              "The selected project no longer exists.",
+            "rpc/v1/ActivityNotFoundError":
+              "The selected activity no longer exists.",
+            "rpc/v1/ActivityNotAssignableError":
+              "Archived activities can't be assigned to time entries.",
+          }),
+        });
+      },
     });
   };
 
