@@ -228,7 +228,8 @@ export class IntegrationOperations extends Context.Service<
                         id: ProjectId.make(generateUUID()),
                         name: externalProject.name,
                         color: externalProject.color ?? projectDefaults.color,
-                        summary: externalProject.summary,
+                        summary:
+                          externalProject.summary ?? projectDefaults.summary,
                         clientId:
                           externalProject.clientId === null
                             ? null

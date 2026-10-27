@@ -43,7 +43,7 @@ export const ExternalProject = Schema.Struct({
   id: ProjectIntegration.fields.externalProjectId,
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
-  summary: Project.fields.summary,
+  summary: Schema.NullOr(Project.fields.summary),
   clientId: Schema.NullOr(ExternalClient.fields.id),
 });
 
