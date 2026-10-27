@@ -22,7 +22,6 @@ const FloatProject = Schema.Struct({
   client_id: Schema.optional(Schema.NullOr(Schema.Int)),
   color: Schema.optional(Schema.NullOr(Schema.String)),
   notes: Schema.optional(Schema.NullOr(Schema.String)),
-  active: Schema.optional(Schema.Int),
 });
 
 /**
@@ -57,7 +56,11 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
           })
         );
 
-        const listAll = <A, I>(path: string, item: Schema.Codec<A, I>) =>
+        const listAll = <A, I>(
+          path: string,
+          item: Schema.Codec<A, I>,
+          filters: Record<string, string> = {}
+        ) =>
           Effect.gen(function* () {
             const items: Array<A> = [];
             let page = 1;
@@ -65,7 +68,7 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
 
             do {
               const response = yield* floatClient.get(path, {
-                urlParams: { page, "per-page": pageSize },
+                urlParams: { ...filters, page, "per-page": pageSize },
               });
 
               items.push(
@@ -90,7 +93,9 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
 
         return {
           listClients: listAll("/clients", FloatClient),
-          listProjects: listAll("/projects", FloatProject),
+          listActiveProjects: listAll("/projects", FloatProject, {
+            active: "1",
+          }),
         };
       };
     }),
