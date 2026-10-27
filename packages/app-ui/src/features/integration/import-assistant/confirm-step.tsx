@@ -20,7 +20,7 @@ const workspaceRoute = getRouteApi(
 interface ConfirmStepProps {
   provider: IntegrationProvider;
   apiKey: string;
-  plan: typeof ImportPlan.Type;
+  plan: ImportPlan;
   newClientCount: number;
   onBack: () => void;
 }

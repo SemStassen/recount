@@ -20,7 +20,7 @@ const columnHelper = createAppColumnHelper<ProjectRow>();
 
 interface ProjectsStepProps {
   sourceLabel: string;
-  preview: typeof ImportPreview.Type;
+  preview: ImportPreview;
   selectedProjectIds: ReadonlySet<ExternalProjectId>;
   onSelectedProjectIdsChange: (ids: ReadonlySet<ExternalProjectId>) => void;
   onBack: () => void;
