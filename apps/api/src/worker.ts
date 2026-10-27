@@ -60,21 +60,7 @@ export default ApiWorker.make(
 
     const mailerLayer = mailerViaWorkerLayer(notificationsBinding);
 
-    // Namespace IDs are unique per Cloudflare account, so every stage shares the counters.
-    const authEmailRateLimit = yield* Cloudflare.RateLimit(
-      "AUTH_EMAIL_RATE_LIMIT",
-      { namespaceId: 1001, simple: { limit: 5, period: 60 } }
-    );
-
-    const authIpRateLimit = yield* Cloudflare.RateLimit("AUTH_IP_RATE_LIMIT", {
-      namespaceId: 1002,
-      simple: { limit: 20, period: 60 },
-    });
-
-    const supportMessageRateLimit = yield* Cloudflare.RateLimit(
-      "SUPPORT_MESSAGE_RATE_LIMIT",
-      { namespaceId: 1003, simple: { limit: 3, period: 60 } }
-    );
+    const rateLimitsLayer = yield* RateLimits.layer;
 
     return {
       // Build inside each invocation so pools share the request's lifetime.
@@ -91,12 +77,6 @@ export default ApiWorker.make(
             );
 
             const trustedOrigins = [webAppOrigin];
-
-            const rateLimitsLayer = RateLimits.layer({
-              authEmail: yield* authEmailRateLimit.raw,
-              authIp: yield* authIpRateLimit.raw,
-              supportMessage: yield* supportMessageRateLimit.raw,
-            });
 
             if (isLocalDev) {
               trustedOrigins.push("http://localhost:3001");
@@ -117,12 +97,5 @@ export default ApiWorker.make(
         )
       ).pipe(Effect.flatten),
     };
-  }).pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        Cloudflare.Hyperdrive.ConnectBinding,
-        Cloudflare.Workers.RateLimitBinding
-      )
-    )
-  )
+  }).pipe(Effect.provide(Cloudflare.Hyperdrive.ConnectBinding))
 );
