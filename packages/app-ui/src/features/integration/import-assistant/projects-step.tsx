@@ -14,35 +14,9 @@ interface ProjectRow {
   readonly name: string;
   readonly clientName: string | null;
   readonly isImported: boolean;
-  readonly isSelected: boolean;
-  readonly setSelected: (isSelected: boolean) => void;
 }
 
 const columnHelper = createAppColumnHelper<ProjectRow>();
-
-const columns = columnHelper.columns([
-  columnHelper.accessor("name", { header: "Project" }),
-  columnHelper.accessor("clientName", {
-    header: "Client",
-    cell: ({ getValue }) => getValue() ?? "—",
-  }),
-  columnHelper.display({
-    id: "import",
-    header: "Import",
-    cell: ({ row }) =>
-      row.original.isImported ? (
-        <span {...stylex.props(styles.muted)}>Already imported</span>
-      ) : (
-        <Switch
-          aria-label={`Import ${row.original.name}`}
-          checked={row.original.isSelected}
-          onCheckedChange={(checked) => {
-            row.original.setSelected(checked);
-          }}
-        />
-      ),
-  }),
-]);
 
 export function ProjectsStep({
   sourceLabel,
@@ -63,6 +37,42 @@ export function ProjectsStep({
     preview.clients.map((client) => [client.id, client.name])
   );
 
+  const setSelected = (id: ExternalProjectId, isSelected: boolean) => {
+    const next = new Set(selectedProjectIds);
+
+    if (isSelected) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+
+    onSelectedProjectIdsChange(next);
+  };
+
+  const columns = columnHelper.columns([
+    columnHelper.accessor("name", { header: "Project" }),
+    columnHelper.accessor("clientName", {
+      header: "Client",
+      cell: ({ getValue }) => getValue() ?? "—",
+    }),
+    columnHelper.display({
+      id: "import",
+      header: "Import",
+      cell: ({ row }) =>
+        row.original.isImported ? (
+          <span {...stylex.props(styles.muted)}>Already imported</span>
+        ) : (
+          <Switch
+            aria-label={`Import ${row.original.name}`}
+            checked={selectedProjectIds.has(row.original.id)}
+            onCheckedChange={(checked) => {
+              setSelected(row.original.id, checked);
+            }}
+          />
+        ),
+    }),
+  ]);
+
   const table = useAppTable(
     {
       columns,
@@ -75,18 +85,6 @@ export function ProjectsStep({
               ? null
               : (clientNames.get(project.externalClientId) ?? null),
           isImported: project.projectId !== null,
-          isSelected: selectedProjectIds.has(project.id),
-          setSelected: (isSelected: boolean) => {
-            const next = new Set(selectedProjectIds);
-
-            if (isSelected) {
-              next.add(project.id);
-            } else {
-              next.delete(project.id);
-            }
-
-            onSelectedProjectIdsChange(next);
-          },
         }))
         .toSorted((a, b) => Number(a.isImported) - Number(b.isImported)),
       getRowId: (project) => project.id,

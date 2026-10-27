@@ -26,42 +26,9 @@ interface ClientRow {
   readonly id: ExternalClientId;
   readonly name: string;
   readonly choice: ClientChoice;
-  readonly choiceItems: ReadonlyArray<ClientChoiceItem>;
-  readonly setChoice: (choice: ClientChoice) => void;
 }
 
 const columnHelper = createAppColumnHelper<ClientRow>();
-
-const columns = columnHelper.columns([
-  columnHelper.accessor("name", { header: "Client" }),
-  columnHelper.display({
-    id: "importAs",
-    header: "Import as",
-    cell: ({ row }) => (
-      <Select<ClientChoice>
-        items={row.original.choiceItems}
-        value={row.original.choice}
-        onValueChange={(value) => {
-          if (value !== null) {
-            row.original.setChoice(value);
-          }
-        }}
-      >
-        <SelectTrigger aria-label={`Import ${row.original.name} as`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {row.original.choiceItems.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              <SelectItemText>{item.label}</SelectItemText>
-              <SelectItemIndicator />
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    ),
-  }),
-]);
 
 export function ClientsStep({
   sourceLabel,
@@ -72,26 +39,47 @@ export function ClientsStep({
   onContinue,
 }: {
   sourceLabel: string;
-  clients: ReadonlyArray<{
-    id: ExternalClientId;
-    name: string;
-    choice: ClientChoice;
-  }>;
+  clients: ReadonlyArray<ClientRow>;
   choiceItems: ReadonlyArray<ClientChoiceItem>;
   onChoiceChange: (id: ExternalClientId, choice: ClientChoice) => void;
   onBack: () => void;
   onContinue: () => void;
 }) {
+  const columns = columnHelper.columns([
+    columnHelper.accessor("name", { header: "Client" }),
+    columnHelper.display({
+      id: "importAs",
+      header: "Import as",
+      cell: ({ row }) => (
+        <Select<ClientChoice>
+          items={choiceItems}
+          value={row.original.choice}
+          onValueChange={(value) => {
+            if (value !== null) {
+              onChoiceChange(row.original.id, value);
+            }
+          }}
+        >
+          <SelectTrigger aria-label={`Import ${row.original.name} as`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {choiceItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                <SelectItemText>{item.label}</SelectItemText>
+                <SelectItemIndicator />
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ),
+    }),
+  ]);
+
   const table = useAppTable(
     {
       columns,
-      data: clients.map((client) => ({
-        ...client,
-        choiceItems,
-        setChoice: (choice: ClientChoice) => {
-          onChoiceChange(client.id, choice);
-        },
-      })),
+      data: clients,
       getRowId: (client) => client.id,
     },
     () => null
