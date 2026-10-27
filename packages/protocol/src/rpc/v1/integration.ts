@@ -66,7 +66,7 @@ const ApplyImportInput = Schema.Struct({
   plan: ImportPlan,
 });
 
-export const ApplyImportResult = Schema.Struct({
+export const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
@@ -115,7 +115,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/applyImport", {
     payload: ApplyImportInput,
-    success: ApplyImportResult,
+    success: ImportResult,
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

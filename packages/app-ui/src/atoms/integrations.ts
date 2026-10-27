@@ -1,5 +1,5 @@
 import {
-  ApplyImportResult,
+  ImportResult,
   ImportPreview,
   ImportProjectsResult,
   IntegrationSummary,
@@ -50,7 +50,7 @@ export const previewImportMutation = workspaceMutation(
 export const applyImportMutation = workspaceMutation(
   AppRpcClient.mutation("v1/integration/applyImport"),
   {
-    schema: ApplyImportResult,
+    schema: ImportResult,
     reactivityKeys: workspaceReactivityKeys("clients", "projects"),
   }
 );

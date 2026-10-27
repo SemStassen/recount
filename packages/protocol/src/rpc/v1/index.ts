@@ -17,7 +17,7 @@ export { ActivityRpcs } from "./activity.ts";
 export { ClientRpcs } from "./client.ts";
 
 export {
-  ApplyImportResult,
+  ImportResult,
   ClientImportChoice,
   ImportPlan,
   ImportPreview,
