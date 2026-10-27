@@ -13,6 +13,7 @@ import type {
   WorkSuggestionDay,
   WorkSuggestionDecision,
 } from "#host/work-suggestions.ts";
+import { track } from "#runtime/runtime.ts";
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
@@ -99,13 +100,17 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
           id === decision.suggestionId && status.kind === decision.kind
       );
 
-    if (!isRecorded) {
-      toast.add({
-        type: "error",
-        title: "Couldn't save your review",
-        description: "The suggestion is still open. Try again.",
-      });
+    if (isRecorded) {
+      track({ name: "suggestion_reviewed", decision: decision.kind });
+
+      return;
     }
+
+    toast.add({
+      type: "error",
+      title: "Couldn't save your review",
+      description: "The suggestion is still open. Try again.",
+    });
   }
 
   async function acceptUnlogged(

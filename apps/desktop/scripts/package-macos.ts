@@ -43,8 +43,6 @@ const program = Effect.gen(function* () {
           extendEnv: true,
           env: {
             VITE_BACKEND_URL: backendUrl.origin,
-            VITE_POSTHOG_KEY: "",
-            VITE_POSTHOG_HOST: "https://eu.i.posthog.com",
           },
         });
 
