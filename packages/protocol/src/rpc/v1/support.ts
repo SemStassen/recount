@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { TooManyRequestsError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class SupportRpcs extends RpcGroup.make(
@@ -11,6 +12,7 @@ export class SupportRpcs extends RpcGroup.make(
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
+      TooManyRequestsError,
     ]),
   })
 )

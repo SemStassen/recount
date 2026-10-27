@@ -27,10 +27,6 @@ export function SidebarContent({ children }: SidebarSlotProps) {
   return <nav {...stylex.props(styles.content)}>{children}</nav>;
 }
 
-export function SidebarFooter({ children }: SidebarSlotProps) {
-  return <div {...stylex.props(styles.footer)}>{children}</div>;
-}
-
 interface SidebarGroupProps extends SidebarSlotProps {
   readonly label: string;
 }
@@ -45,17 +41,17 @@ export function SidebarGroup({ label, children }: SidebarGroupProps) {
 }
 
 type SidebarLinkProps = LinkProps & {
-  readonly label: string;
+  readonly children: React.ReactNode;
 };
 
-export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
+export function SidebarLink({ children, ...linkProps }: SidebarLinkProps) {
   return (
     <li>
       <Button
         nativeButton={false}
         variant="ghost"
         xstyle={styles.link}
-        render={<Link {...linkProps}>{label}</Link>}
+        render={<Link {...linkProps}>{children}</Link>}
       />
     </li>
   );
@@ -85,14 +81,22 @@ const styles = stylex.create({
     flexDirection: "column",
     flexGrow: 1,
   },
-  footer: {
-    display: "flex",
-  },
   groupLabel: {
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },
+  // The router marks the link to the current page with aria-current.
   link: {
+    backgroundColor: {
+      "[aria-current='page']": $color.muted,
+      default: "transparent",
+      ":hover": $color.muted,
+    },
+    color: {
+      "[aria-current='page']": $color.foreground,
+      default: $color.mutedForeground,
+      ":hover": $color.foreground,
+    },
     justifyContent: "start",
     width: "100%",
   },

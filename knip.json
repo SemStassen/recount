@@ -43,6 +43,9 @@
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "packages/app-ui": {
+      "entry": [
+        "src/routes/_authenticated/_workspace/$workspaceSlug/_app/-components/timer-controls.tsx!"
+      ],
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "packages/db": {

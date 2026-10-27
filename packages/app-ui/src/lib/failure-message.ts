@@ -23,6 +23,7 @@ const sharedMessages = {
   signedOut: "Your session has ended. Sign in again to continue.",
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
+  tooManyRequests: "Too many requests. Wait a minute and try again.",
   unexpected: "Something went wrong. Try again.",
 };
 
@@ -63,6 +64,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["Unauthorized", sharedMessages.signedOut],
   ["Forbidden", sharedMessages.forbidden],
   ["InternalServerError", sharedMessages.unavailable],
+  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
 const failureTag = (cause: Cause.Cause<unknown>) => {
