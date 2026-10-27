@@ -2,6 +2,10 @@ import { Button } from "@recount/ui/button";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import {
+  ImportSource,
+  importSources,
+} from "#features/integration/import-assistant.tsx";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -21,23 +25,27 @@ function RouteComponent() {
       <AppPageContent width="narrow">
         <SettingsContent title="Imports">
           <SettingsGroup>
-            <SettingsGroupRow
-              label="Float"
-              description="Import projects and clients."
-            >
-              <Button
-                nativeButton={false}
-                variant="secondary"
-                render={
-                  <Link
-                    from="/$workspaceSlug"
-                    to="/$workspaceSlug/settings/imports/float"
-                  >
-                    Import
-                  </Link>
-                }
-              />
-            </SettingsGroupRow>
+            {ImportSource.literals.map((source) => (
+              <SettingsGroupRow
+                key={source}
+                label={importSources[source].label}
+                description={importSources[source].description}
+              >
+                <Button
+                  nativeButton={false}
+                  variant="secondary"
+                  render={
+                    <Link
+                      from="/$workspaceSlug"
+                      to="/$workspaceSlug/settings/imports/$source"
+                      params={{ source }}
+                    >
+                      Import
+                    </Link>
+                  }
+                />
+              </SettingsGroupRow>
+            ))}
           </SettingsGroup>
         </SettingsContent>
       </AppPageContent>
