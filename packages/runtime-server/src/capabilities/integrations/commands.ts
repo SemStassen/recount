@@ -33,7 +33,7 @@ export const ImportIntegrationProjectsCommand = Schema.Struct({
 export type ImportIntegrationProjectsCommand =
   typeof ImportIntegrationProjectsCommand.Type;
 
-/** How an upstream client becomes a Client: a new Client, or a link to an existing one. */
+/** How an external client becomes a Client: a new Client, or a link to an existing one. */
 export const ClientImportChoice = Schema.Union([
   Schema.TaggedStruct("Create", {}),
   Schema.TaggedStruct("Link", { clientId: ClientId }),

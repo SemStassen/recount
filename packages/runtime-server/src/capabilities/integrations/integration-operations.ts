@@ -83,19 +83,20 @@ export class IntegrationOperations extends Context.Service<
       const clientOperations = yield* ClientOperations;
       const clientLookup = yield* ClientLookupRepository;
 
-      const readUpstream = Effect.fnUntraced(function* (
+      const readExternalRecords = Effect.fnUntraced(function* (
         provider: IntegrationProvider,
         credentials: ApiKeyCredentials
       ) {
-        const upstream = integrationProviders.get(provider)(credentials);
+        const integrationProvider =
+          integrationProviders.get(provider)(credentials);
 
         return {
           provider,
           ...(yield* Effect.all(
             {
-              externalScopeId: upstream.getExternalScopeId,
-              clients: upstream.listClients,
-              projects: upstream.listProjects,
+              externalScopeId: integrationProvider.getExternalScopeId,
+              clients: integrationProvider.listClients,
+              projects: integrationProvider.listProjects,
             },
             { concurrency: "unbounded" }
           )),
@@ -103,11 +104,11 @@ export class IntegrationOperations extends Context.Service<
       });
 
       /** Creates the planned Projects and their Clients. Records that are already linked stay as they are. */
-      const importUpstream = Effect.fnUntraced(function* (
-        upstream: Effect.Success<ReturnType<typeof readUpstream>>,
+      const importExternalRecords = Effect.fnUntraced(function* (
+        externalRecords: Effect.Success<ReturnType<typeof readExternalRecords>>,
         plan: ImportPlan
       ) {
-        const { provider, externalScopeId } = upstream;
+        const { provider, externalScopeId } = externalRecords;
 
         return yield* transaction.run(
           Effect.gen(function* () {
@@ -131,7 +132,7 @@ export class IntegrationOperations extends Context.Service<
 
             const plannedProjectIds = new Set(plan.externalProjectIds);
 
-            const projectsToImport = upstream.projects.filter(
+            const projectsToImport = externalRecords.projects.filter(
               (externalProject) =>
                 plannedProjectIds.has(externalProject.id) &&
                 !linkedProjectIds.has(externalProject.id)
@@ -159,7 +160,7 @@ export class IntegrationOperations extends Context.Service<
               ])
             );
 
-            const clientsToLink = upstream.clients.filter(
+            const clientsToLink = externalRecords.clients.filter(
               (externalClient) =>
                 neededClientIds.has(externalClient.id) &&
                 !clientIds.has(externalClient.id)
@@ -278,13 +279,13 @@ export class IntegrationOperations extends Context.Service<
             const credentials =
               yield* integrationRepository.getCredentials(integrationId);
 
-            const upstream = yield* readUpstream(
+            const externalRecords = yield* readExternalRecords(
               integration.provider,
               credentials
             );
 
-            const imported = yield* importUpstream(upstream, {
-              externalProjectIds: upstream.projects.map(
+            const imported = yield* importExternalRecords(externalRecords, {
+              externalProjectIds: externalRecords.projects.map(
                 (project) => project.id
               ),
               clients: [],
@@ -292,15 +293,21 @@ export class IntegrationOperations extends Context.Service<
 
             return {
               imported,
-              skipped: upstream.projects.length - imported,
+              skipped: externalRecords.projects.length - imported,
             };
           }
         ),
         applyImport: Effect.fn("IntegrationOperations.applyImport")(
           function* (provider, credentials, plan) {
-            const upstream = yield* readUpstream(provider, credentials);
+            const externalRecords = yield* readExternalRecords(
+              provider,
+              credentials
+            );
 
-            const imported = yield* importUpstream(upstream, plan);
+            const imported = yield* importExternalRecords(
+              externalRecords,
+              plan
+            );
 
             return { imported };
           }

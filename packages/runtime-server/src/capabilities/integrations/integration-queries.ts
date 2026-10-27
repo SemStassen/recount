@@ -18,7 +18,7 @@ import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 import { IntegrationProviders } from "./providers/integration-providers.ts";
 import type { ProviderError } from "./providers/provider.ts";
 
-/** Upstream records with the local record each one is already linked to. */
+/** The Integration Provider's records, each with the local record each one is already linked to. */
 interface ImportPreview {
   readonly clients: ReadonlyArray<{
     readonly id: ExternalClientId;
@@ -73,13 +73,14 @@ export class IntegrationQueries extends Context.Service<
         ),
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
           function* (provider, credentials) {
-            const upstream = integrationProviders.get(provider)(credentials);
+            const integrationProvider =
+              integrationProviders.get(provider)(credentials);
 
             const { externalScopeId, clients, projects } = yield* Effect.all(
               {
-                externalScopeId: upstream.getExternalScopeId,
-                clients: upstream.listClients,
-                projects: upstream.listProjects,
+                externalScopeId: integrationProvider.getExternalScopeId,
+                clients: integrationProvider.listClients,
+                projects: integrationProvider.listProjects,
               },
               { concurrency: "unbounded" }
             );

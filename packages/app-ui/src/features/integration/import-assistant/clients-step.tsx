@@ -15,7 +15,7 @@ import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
-/** `"new"` creates a Client from the upstream client. */
+/** `"new"` creates a Client from the external client. */
 export type ClientChoice = ClientId | "new";
 
 interface ClientRow {

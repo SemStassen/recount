@@ -12,6 +12,7 @@ import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { equalsIgnoreCase } from "#lib/utils/equals-ignore-case.ts";
 
 import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
@@ -80,11 +81,8 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
       name: client.name,
       choice:
         clientChoices.get(client.id) ??
-        assignableClients.find(
-          (existing) =>
-            existing.name.localeCompare(client.name, undefined, {
-              sensitivity: "accent",
-            }) === 0
+        assignableClients.find((existing) =>
+          equalsIgnoreCase(existing.name, client.name)
         )?.id ??
         "new",
     }));
