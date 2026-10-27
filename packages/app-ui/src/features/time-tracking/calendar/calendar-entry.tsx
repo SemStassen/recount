@@ -310,7 +310,7 @@ const styles = stylex.create({
     borderColor: "transparent",
     borderRadius: $radius.md,
     borderStyle: "solid",
-    borderWidth: 1,
+    borderWidth: 2,
     overflow: "hidden",
     color: $color.foreground,
     cursor: "pointer",
