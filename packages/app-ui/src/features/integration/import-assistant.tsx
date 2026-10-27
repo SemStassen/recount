@@ -402,11 +402,11 @@ export function ImportAssistant({ source }: { source: ImportSource }) {
         <>
           <div {...stylex.props(styles.body)}>
             <StepHeader
-              title="Welcome to the import assistant"
-              description={`You're about to import projects and clients from ${providerLabel} in a few steps. After you connect, you choose which projects to import and how their clients map to yours.`}
+              title={`Bring your ${providerLabel} work into Recount`}
+              description={`Connect ${providerLabel}, pick the projects you want, and match their clients to yours. Nothing changes in ${providerLabel}.`}
             />
             <p {...stylex.props(styles.description)}>
-              {`Running the import again skips anything you already imported. Recount uses your API key for this import only and doesn't save it. Nothing changes in ${providerLabel}.`}
+              {`Your API key is only used for this import and isn't saved. Import again any time: projects that are already here are skipped.`}
             </p>
             <Form
               id={connectFormId}
