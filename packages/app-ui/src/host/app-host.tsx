@@ -6,6 +6,7 @@ import type { WorkSuggestions } from "./work-suggestions.ts";
 
 /** Browser-safe capabilities supplied by the application host. */
 export interface AppHost {
+  readonly platform: "web" | "desktop";
   readonly workSuggestions:
     | { readonly kind: "unsupported" }
     | { readonly kind: "supported"; readonly operations: WorkSuggestions };
