@@ -16,6 +16,17 @@ export default WebWorker.make(
     const apiWorker = yield* ApiWorker;
     const domain = webDomainForStage(stack.stage);
 
+    const posthogKey = yield* Config.String("VITE_POSTHOG_KEY").pipe(
+      Config.withDefault("")
+    );
+
+    // Without a key, analytics is off. Production must not ship that way unnoticed.
+    if (stack.stage === productionStage && posthogKey === "") {
+      return yield* Effect.die(
+        new Error("Set VITE_POSTHOG_KEY in .env.production before deploying.")
+      );
+    }
+
     return {
       name: `web-app-${stack.stage}`,
       isExternal: true,
@@ -29,11 +40,7 @@ export default WebWorker.make(
       assets: { notFoundHandling: "single-page-application" },
       env: {
         VITE_BACKEND_URL: apiWorker.url.as<string>(),
-        // Without a key, analytics is off. Production must not ship that way unnoticed.
-        VITE_POSTHOG_KEY:
-          stack.stage === productionStage
-            ? Config.NonEmptyString("VITE_POSTHOG_KEY")
-            : Config.String("VITE_POSTHOG_KEY").pipe(Config.withDefault("")),
+        VITE_POSTHOG_KEY: posthogKey,
         VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST"),
       },
     } satisfies Cloudflare.WorkerProps;
