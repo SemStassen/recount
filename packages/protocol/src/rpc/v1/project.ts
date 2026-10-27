@@ -28,7 +28,6 @@ const Project = Schema.Struct({
 
 const ProjectView = Schema.Struct({
   ...Project.fields,
-  isArchived: Schema.Boolean,
   externalProject: Schema.NullOr(
     Schema.Struct({
       provider: IntegrationProvider,

@@ -44,83 +44,63 @@ const setup = Effect.gen(function* () {
 });
 
 describe("project archive and delete", () => {
-  it.effect(
-    "archives a project for new work through its own archive or its client's",
-    () =>
-      Effect.gen(function* () {
-        const { member, client, project, clientProject } = yield* setup;
+  it.effect("archives a project for new work, independent of its client", () =>
+    Effect.gen(function* () {
+      const { member, client, project, clientProject } = yield* setup;
 
-        const projectOperations = yield* ProjectOperations.pipe(
-          asMember(member)
-        );
+      const projectOperations = yield* ProjectOperations.pipe(asMember(member));
 
-        const clientOperations = yield* ClientOperations.pipe(asMember(member));
+      const clientOperations = yield* ClientOperations.pipe(asMember(member));
 
-        const projectQueries = yield* ProjectQueries.pipe(asMember(member));
+      const projectQueries = yield* ProjectQueries.pipe(asMember(member));
 
-        const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
-          asMember(member)
-        );
+      const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
+        asMember(member)
+      );
 
-        const createEntry = (projectId: typeof project.id) =>
-          timeTrackingOperations.createCompletedTimeEntry({
+      const createEntry = (projectId: typeof project.id) =>
+        timeTrackingOperations.createCompletedTimeEntry({
+          id: TimeEntryId.make(generateUUID()),
+          projectId,
+          activityId: null,
+          startedAt,
+          stoppedAt,
+        });
+
+      const archived = yield* projectOperations.archive(
+        project.id,
+        archiveTime
+      );
+
+      expect(archived.archivedAt).toStrictEqual(archiveTime);
+
+      expect(
+        (yield* projectQueries.getById(project.id)).archivedAt
+      ).toStrictEqual(archiveTime);
+      expect(yield* createEntry(project.id).pipe(Effect.flip)).toStrictEqual(
+        new ProjectNotAssignableError({ projectId: project.id })
+      );
+      expect(
+        yield* timeTrackingOperations
+          .startTimer({
             id: TimeEntryId.make(generateUUID()),
-            projectId,
+            projectId: project.id,
             activityId: null,
             startedAt,
-            stoppedAt,
-          });
+          })
+          .pipe(Effect.flip)
+      ).toStrictEqual(new ProjectNotAssignableError({ projectId: project.id }));
 
-        const archived = yield* projectOperations.archive(
-          project.id,
-          archiveTime
-        );
+      yield* clientOperations.archive(client.id, archiveTime);
 
-        expect(archived.archivedAt).toStrictEqual(archiveTime);
+      expect((yield* createEntry(clientProject.id)).projectId).toBe(
+        clientProject.id
+      );
 
-        yield* clientOperations.archive(client.id, archiveTime);
+      yield* projectOperations.unarchive(project.id);
 
-        const views = yield* projectQueries.list;
-
-        expect(
-          views.map(({ id, archivedAt, isArchived }) => ({
-            id,
-            archivedAt,
-            isArchived,
-          }))
-        ).toStrictEqual(
-          expect.arrayContaining([
-            { id: project.id, archivedAt: archiveTime, isArchived: true },
-            { id: clientProject.id, archivedAt: null, isArchived: true },
-          ])
-        );
-
-        for (const projectId of [project.id, clientProject.id]) {
-          expect(yield* createEntry(projectId).pipe(Effect.flip)).toStrictEqual(
-            new ProjectNotAssignableError({ projectId })
-          );
-          expect(
-            yield* timeTrackingOperations
-              .startTimer({
-                id: TimeEntryId.make(generateUUID()),
-                projectId,
-                activityId: null,
-                startedAt,
-              })
-              .pipe(Effect.flip)
-          ).toStrictEqual(new ProjectNotAssignableError({ projectId }));
-        }
-
-        yield* projectOperations.unarchive(project.id);
-        yield* clientOperations.unarchive(client.id);
-
-        expect(
-          (yield* projectQueries.list).every(({ isArchived }) => !isArchived)
-        ).toBe(true);
-        expect((yield* createEntry(clientProject.id)).projectId).toBe(
-          clientProject.id
-        );
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      expect((yield* createEntry(project.id)).projectId).toBe(project.id);
+    }).pipe(Effect.provide(RuntimeTestLayer))
   );
 
   it.effect(

@@ -151,7 +151,8 @@ export const TimeEntryFormFields = withForm({
                   ...projects
                     .filter(
                       (project) =>
-                        !project.isArchived || project.id === field.state.value
+                        project.archivedAt === null ||
+                        project.id === field.state.value
                     )
                     .map((project) => ({
                       label: project.name,

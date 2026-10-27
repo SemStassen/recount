@@ -1,21 +1,14 @@
-import {
-  clientsTable,
-  Database,
-  projectsTable,
-  projectIntegrationsTable,
-} from "@recount/db";
+import { Database, projectsTable, projectIntegrationsTable } from "@recount/db";
 import { ProjectIntegration } from "@recount/domain/integrations";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
-import { and, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 const ProjectView = Schema.Struct({
   ...ProjectRow.fields,
-  /** True when the Project or its Client is archived. */
-  isArchived: Schema.Boolean,
   externalProject: Schema.NullOr(
     Schema.Struct({
       provider: ProjectIntegration.fields.provider,
@@ -43,39 +36,28 @@ export class ProjectQueries extends Context.Service<
 
       const workspaceActor = yield* WorkspaceActor;
 
-      const selectProjectViews = () =>
-        database.drizzle
-          .select({
-            ...getTableColumns(projectsTable),
-            isArchived: sql<boolean>`${projectsTable.archivedAt} is not null or ${clientsTable.archivedAt} is not null`,
-            externalProject: {
-              provider: projectIntegrationsTable.provider,
-            },
-          })
-          .from(projectsTable)
-          .leftJoin(
-            clientsTable,
-            and(
-              eq(clientsTable.id, projectsTable.clientId),
-              eq(clientsTable.workspaceId, projectsTable.workspaceId)
-            )
-          )
-          .leftJoin(
-            projectIntegrationsTable,
-            and(
-              eq(projectIntegrationsTable.projectId, projectsTable.id),
-              eq(
-                projectIntegrationsTable.workspaceId,
-                projectsTable.workspaceId
-              )
-            )
-          );
-
       const getProject = SqlSchema.findOneOption({
         Request: ProjectId,
         Result: ProjectView,
         execute: (id) =>
-          selectProjectViews()
+          database.drizzle
+            .select({
+              ...getTableColumns(projectsTable),
+              externalProject: {
+                provider: projectIntegrationsTable.provider,
+              },
+            })
+            .from(projectsTable)
+            .leftJoin(
+              projectIntegrationsTable,
+              and(
+                eq(projectIntegrationsTable.projectId, projectsTable.id),
+                eq(
+                  projectIntegrationsTable.workspaceId,
+                  projectsTable.workspaceId
+                )
+              )
+            )
             .where(
               and(
                 eq(projectsTable.id, id),
@@ -90,7 +72,24 @@ export class ProjectQueries extends Context.Service<
         Request: Schema.Void,
         Result: ProjectView,
         execute: () =>
-          selectProjectViews()
+          database.drizzle
+            .select({
+              ...getTableColumns(projectsTable),
+              externalProject: {
+                provider: projectIntegrationsTable.provider,
+              },
+            })
+            .from(projectsTable)
+            .leftJoin(
+              projectIntegrationsTable,
+              and(
+                eq(projectIntegrationsTable.projectId, projectsTable.id),
+                eq(
+                  projectIntegrationsTable.workspaceId,
+                  projectsTable.workspaceId
+                )
+              )
+            )
             .where(eq(projectsTable.workspaceId, workspaceActor.workspaceId))
             .execute(),
       });

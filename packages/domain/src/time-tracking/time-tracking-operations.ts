@@ -8,7 +8,6 @@ import { Context, Effect, Layer, Option } from "effect";
 
 import type { ActivityNotFoundError } from "#activity";
 import { ActivityLookupRepository } from "#activity";
-import { ClientLookupRepository } from "#client";
 import type { ProjectNotFoundError } from "#project";
 import { ProjectLookupRepository } from "#project";
 
@@ -116,21 +115,14 @@ export class TimeTrackingOperations extends Context.Service<
       const timeEntryRepository = yield* TimeEntryRepository;
       const activityLookup = yield* ActivityLookupRepository;
       const projectLookup = yield* ProjectLookupRepository;
-      const clientLookup = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
-      // A Project is archived for new work when it or its Client is archived.
       const checkProjectAssignment = Effect.fnUntraced(function* (
         projectId: ProjectId
       ) {
         const project = yield* projectLookup.getById(projectId);
 
-        const client =
-          project.clientId === null
-            ? null
-            : yield* clientLookup.getById(project.clientId).pipe(Effect.orDie);
-
-        if (project.archivedAt !== null || client?.archivedAt) {
+        if (project.archivedAt !== null) {
           return yield* new ProjectNotAssignableError({
             projectId: project.id,
           });
