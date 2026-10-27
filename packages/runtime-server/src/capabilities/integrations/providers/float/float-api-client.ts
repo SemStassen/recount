@@ -9,11 +9,13 @@ const pageSize = 200;
 
 const PageCount = Schema.NumberFromString.check(Schema.isInt());
 
+/** @see https://developer.float.com/api_reference.html#Clients */
 const FloatClient = Schema.Struct({
   client_id: Schema.Int,
   name: Schema.String,
 });
 
+/** @see https://developer.float.com/api_reference.html#Projects */
 const FloatProject = Schema.Struct({
   project_id: Schema.Int,
   name: Schema.String,
@@ -23,6 +25,10 @@ const FloatProject = Schema.Struct({
   active: Schema.optional(Schema.Int),
 });
 
+/**
+ * Authentication, User-Agent, rate limits and paging:
+ * @see https://developer.float.com/api_reference.html
+ */
 export class FloatApiClient extends Context.Service<FloatApiClient>()(
   "@recount/integrations/FloatApiClient",
   {
