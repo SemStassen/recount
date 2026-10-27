@@ -32,8 +32,6 @@ const steps = [
 /** The intro comes before the numbered steps, so the stepper leaves it out. */
 type Step = "intro" | (typeof steps)[number]["id"];
 
-const normalizeName = (name: string) => name.trim().toLowerCase();
-
 interface ImportAssistantProps {
   source: ImportSource;
 }
@@ -84,7 +82,9 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
         clientChoices.get(client.id) ??
         assignableClients.find(
           (existing) =>
-            normalizeName(existing.name) === normalizeName(client.name)
+            existing.name.localeCompare(client.name, undefined, {
+              sensitivity: "accent",
+            }) === 0
         )?.id ??
         "new",
     }));
