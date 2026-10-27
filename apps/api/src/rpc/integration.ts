@@ -80,12 +80,6 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
           ),
         "integrations/IntegrationCredentialsUnreadableError": () =>
           Effect.fail(new HttpApiError.InternalServerError()),
-        "integrations/ProviderError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
-        "client/ClientNotFoundError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
-        "project/ClientNotAssignableError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
       })
     )
   ),
@@ -123,15 +117,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "integrations/ProviderError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
-        "client/ClientNotFoundError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
-        "project/ClientNotAssignableError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
-      })
+      )
     )
   ),
   "v1/integration/list": withWorkspaceExecution(

@@ -73,17 +73,8 @@ export class IntegrationQueries extends Context.Service<
         ),
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
           function* (provider, credentials) {
-            const integrationProvider =
-              integrationProviders.get(provider)(credentials);
-
-            const { externalScopeId, clients, projects } = yield* Effect.all(
-              {
-                externalScopeId: integrationProvider.getExternalScopeId,
-                clients: integrationProvider.listClients,
-                projects: integrationProvider.listProjects,
-              },
-              { concurrency: "unbounded" }
-            );
+            const { externalScopeId, clients, projects } =
+              yield* integrationProviders.read(provider, credentials);
 
             const [clientIntegrations, projectIntegrations] = yield* Effect.all(
               [
