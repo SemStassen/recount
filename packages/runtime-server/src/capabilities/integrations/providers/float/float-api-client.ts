@@ -69,15 +69,17 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
         );
 
         const listAll = <A, I>(
-          path: string,
-          item: Schema.Codec<A, I>,
-          filters: Record<string, string> = {}
+          request: HttpClientRequest.HttpClientRequest,
+          item: Schema.Codec<A, I>
         ) =>
           Stream.paginate(1, (page) =>
             Effect.gen(function* () {
-              const response = yield* floatClient.get(path, {
-                urlParams: { ...filters, page, "per-page": pageSize },
-              });
+              const response = yield* floatClient.execute(
+                HttpClientRequest.appendUrlParams(request, {
+                  page,
+                  "per-page": pageSize,
+                })
+              );
 
               const items = yield* HttpClientResponse.schemaBodyJson(
                 Schema.Array(item)
@@ -97,14 +99,17 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
             Effect.mapError(
               (cause) => new ProviderError({ provider: "float", cause })
             ),
-            Effect.withSpan("FloatApi.listAll", { attributes: { path } })
+            Effect.withSpan("FloatApi.listAll", {
+              attributes: { url: request.url },
+            })
           );
 
         return {
-          listClients: listAll("/clients", FloatClient),
-          listActiveProjects: listAll("/projects", FloatProject, {
-            active: "1",
-          }),
+          listClients: listAll(HttpClientRequest.get("/clients"), FloatClient),
+          listActiveProjects: listAll(
+            HttpClientRequest.get("/projects", { urlParams: { active: 1 } }),
+            FloatProject
+          ),
         };
       };
     }),
