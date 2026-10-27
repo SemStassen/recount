@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   $color,
-  $fontFamily,
   $fontSize,
   $fontWeight,
   $spacing,
@@ -52,8 +51,8 @@ const styles = stylex.create({
     alignItems: "center",
     color: $color.mutedForeground,
     display: "flex",
-    fontFamily: $fontFamily.monospace,
     fontSize: $fontSize.sm,
+    fontVariantNumeric: "tabular-nums",
     fontWeight: $fontWeight.medium,
   },
   weekdayIsToday: { color: $color.foreground },
