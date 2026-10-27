@@ -1,4 +1,4 @@
-import { generateUUID, ProjectId } from "@recount/kernel";
+import { generateUuid, ProjectId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { Project, projectDefaults, ProjectPatch } from "./project.ts";
@@ -6,7 +6,7 @@ import { Project, projectDefaults, ProjectPatch } from "./project.ts";
 export const CreateProjectCommand = Schema.Struct({
   id: ProjectId.pipe(
     Schema.withConstructorDefault(
-      Effect.sync(() => ProjectId.make(generateUUID()))
+      Effect.sync(() => ProjectId.make(generateUuid()))
     )
   ),
   clientId: Project.fields.clientId.pipe(

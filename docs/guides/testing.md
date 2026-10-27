@@ -22,8 +22,8 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
   - All other fields default to the plain valid state of the domain. A test passes only the values that it is about, so each value that it writes is important.
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
-- [`RuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `UserExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts).
+- [`runtimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
+- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts).
 
 Seed the world, act as one person, then assert:
 
@@ -50,7 +50,7 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
     expect(error).toStrictEqual(
       new ActivityNotFoundError({ activityId: otherWorkspaceActivity.id })
     );
-  }).pipe(Effect.provide(RuntimeTestLayer))
+  }).pipe(Effect.provide(runtimeTestLayer))
 );
 ```
 
@@ -63,7 +63,7 @@ Seeds write rows directly, with no actor. They do not call operations, for these
 
 Operations capture their actor when they are built. Thus a test that acts as one person binds its services once (`yield* ClientOperations.pipe(asMember(ownerMember))`). A test that changes between people wraps each effect (`read.pipe(asMember(memberWithEntry))`). `asMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-tracking/ownership.test.ts).
 
-A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(RuntimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
+A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(runtimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
 
 A Map repository or an identity `Transaction.run` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters. Pool, locking and deployment behavior need a specific native PostgreSQL test.
 

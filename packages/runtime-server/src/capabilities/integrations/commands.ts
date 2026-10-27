@@ -1,4 +1,4 @@
-import { generateUUID, IntegrationId } from "@recount/kernel";
+import { generateUuid, IntegrationId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { LinearCredentials } from "./providers/linear/linear-credentials.ts";
@@ -6,7 +6,7 @@ import { LinearCredentials } from "./providers/linear/linear-credentials.ts";
 export const CreateLinearIntegrationCommand = Schema.Struct({
   id: IntegrationId.pipe(
     Schema.withConstructorDefault(
-      Effect.sync(() => IntegrationId.make(generateUUID()))
+      Effect.sync(() => IntegrationId.make(generateUuid()))
     )
   ),
   provider: Schema.Literal("linear"),

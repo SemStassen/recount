@@ -66,7 +66,7 @@ const dropDatabase = (adminConnectionUrl: string, name: string) =>
     )
   ).pipe(Effect.asVoid);
 
-export const PreviewDatabaseProvider = Provider.effect(
+export const previewDatabaseProviderLayer = Provider.effect(
   PreviewDatabase,
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;

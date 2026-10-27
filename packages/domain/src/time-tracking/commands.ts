@@ -1,4 +1,4 @@
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import {
@@ -9,7 +9,7 @@ import { Timer } from "./time-entry/timer.ts";
 
 const GeneratedTimeEntryId = TimeEntryId.pipe(
   Schema.withConstructorDefault(
-    Effect.sync(() => TimeEntryId.make(generateUUID()))
+    Effect.sync(() => TimeEntryId.make(generateUuid()))
   )
 );
 

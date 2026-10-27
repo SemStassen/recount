@@ -2,7 +2,7 @@ import {
   WorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
-import { generateUUID, WorkspaceMemberId } from "@recount/kernel";
+import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
 import type { UserId, WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -36,7 +36,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
             );
 
             const workspaceMember = WorkspaceMember.make({
-              id: WorkspaceMemberId.make(generateUUID()),
+              id: WorkspaceMemberId.make(generateUuid()),
               userId: params.userId,
               role: params.role,
               username,

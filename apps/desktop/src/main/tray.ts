@@ -46,7 +46,7 @@ const captureStatusLabel = ({
 };
 
 /** Menu-bar controls that stay available while the dashboard is closed. */
-export const TrayLayer = Layer.effectDiscard(
+export const trayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const recorder = yield* Recorder;
     const window = yield* MainWindow;

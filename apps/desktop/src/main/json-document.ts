@@ -1,4 +1,4 @@
-import { generateUUID } from "@recount/kernel";
+import { generateUuid } from "@recount/kernel";
 import { Effect, FileSystem, Path, Schema, Semaphore } from "effect";
 
 /**
@@ -42,7 +42,7 @@ export const makeJsonDocument = <A, I>(
             });
 
             yield* Effect.acquireUseRelease(
-              Effect.succeed(path.join(directory, `.${generateUUID()}.tmp`)),
+              Effect.succeed(path.join(directory, `.${generateUuid()}.tmp`)),
               (temporary) =>
                 fs
                   .writeFileString(temporary, contents, { mode: 0o600 })

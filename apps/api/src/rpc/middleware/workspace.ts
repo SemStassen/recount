@@ -1,11 +1,11 @@
 import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
-import { WORKSPACE_ID_HEADER } from "@recount/protocol/workspace";
+import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
 
-export const WorkspaceRpcMiddlewareLayer = Layer.effect(
+export const workspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
   Effect.gen(function* () {
     const resolver = yield* WorkspaceActorResolver;
@@ -14,11 +14,11 @@ export const WorkspaceRpcMiddlewareLayer = Layer.effect(
       Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(
         function* (effect, { headers }) {
           const user = yield* UserActor;
-          const rawWorkspaceId = headers[WORKSPACE_ID_HEADER];
+          const rawWorkspaceId = headers[workspaceIdHeader];
 
           if (rawWorkspaceId === undefined) {
             yield* Effect.logDebug("Workspace header missing", {
-              header: WORKSPACE_ID_HEADER,
+              header: workspaceIdHeader,
             });
 
             return yield* new HttpApiError.BadRequest();

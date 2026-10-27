@@ -3,7 +3,7 @@ import { Activity, ActivityName } from "@recount/domain/activity";
 import { ActivityRow } from "@recount/domain/activity/ports";
 import type { Workspace } from "@recount/domain/workspace";
 import type { WorkspaceId } from "@recount/kernel";
-import { ActivityId, generateUUID } from "@recount/kernel";
+import { ActivityId, generateUuid } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
@@ -20,7 +20,7 @@ export const seedActivity = Effect.fn("seedActivity")(function* ({
   const database = yield* Database;
 
   const activity = Activity.make({
-    id: ActivityId.make(generateUUID()),
+    id: ActivityId.make(generateUuid()),
     name: ActivityName.make(name),
     ...overrides,
   });
