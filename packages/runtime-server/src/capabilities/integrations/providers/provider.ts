@@ -1,10 +1,7 @@
 import { Client } from "@recount/domain/client";
-import {
-  ClientIntegration,
-  ProjectIntegration,
-} from "@recount/domain/integrations";
+import { ProjectIntegration } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
-import { IntegrationProvider } from "@recount/kernel";
+import { ExternalClientId, IntegrationProvider } from "@recount/kernel";
 import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
@@ -34,7 +31,7 @@ export type ProviderShape = (credentials: ApiKeyCredentials) => {
 };
 
 export const ExternalClient = Schema.Struct({
-  id: ClientIntegration.fields.externalClientId,
+  id: ExternalClientId,
   name: Client.fields.name,
 });
 
