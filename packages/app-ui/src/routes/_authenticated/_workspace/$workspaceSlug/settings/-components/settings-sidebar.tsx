@@ -28,37 +28,43 @@ export function SettingsSidebar() {
       <SidebarContent>
         <SidebarGroup label="Account">
           <SidebarLink
-            label="Profile"
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/profile"
-          />
+          >
+            Profile
+          </SidebarLink>
           <SidebarLink
-            label="Preferences"
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/preferences"
-          />
+          >
+            Preferences
+          </SidebarLink>
           <SidebarLink
-            label="Recorder"
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/recorder"
-          />
+          >
+            Recorder
+          </SidebarLink>
         </SidebarGroup>
         <SidebarGroup label="Workspace">
           <SidebarLink
-            label="General"
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/workspace"
-          />
+          >
+            General
+          </SidebarLink>
           <SidebarLink
-            label="Members"
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/members"
-          />
+          >
+            Members
+          </SidebarLink>
           <SidebarLink
-            label="Integrations"
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/integrations"
-          />
+          >
+            Integrations
+          </SidebarLink>
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>

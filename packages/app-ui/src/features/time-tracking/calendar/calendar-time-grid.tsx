@@ -1,10 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  $color,
-  $fontFamily,
-  $fontSize,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
@@ -83,8 +78,8 @@ const styles = stylex.create({
   },
   hourLabel: {
     color: $color.mutedForeground,
-    fontFamily: $fontFamily.monospace,
     fontSize: $fontSize.xs,
+    fontVariantNumeric: "tabular-nums",
     position: "absolute",
     transform: "translateY(-50%)",
     right: $spacing[1.5],

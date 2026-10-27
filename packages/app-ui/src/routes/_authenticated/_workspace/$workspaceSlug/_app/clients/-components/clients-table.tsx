@@ -1,6 +1,5 @@
 import type { Client } from "@recount/domain/client";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
+import { MenuItem } from "@recount/ui/menu";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
@@ -27,19 +26,16 @@ const columns = columnHelper.columns([
   columnHelper.display({
     id: "actions",
     header: "Actions",
-    cell: ({ row }) => (
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Delete ${row.original.name}`}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          handleOpenDeleteClientDialog(row.original.id);
-        }}
-      >
-        <Icons.Close />
-      </Button>
+    cell: ({ cell, row }) => (
+      <cell.MenuCell label={`Actions for ${row.original.name}`}>
+        <MenuItem
+          onClick={() => {
+            handleOpenDeleteClientDialog(row.original.id);
+          }}
+        >
+          Delete
+        </MenuItem>
+      </cell.MenuCell>
     ),
   }),
 ]);
