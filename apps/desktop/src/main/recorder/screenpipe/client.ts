@@ -97,8 +97,8 @@ export class ScreenpipeClient extends Context.Service<
         );
 
         return ScreenpipeClient.of({
-          setCaptureEnabled: (isEnabled, shouldRequestPermissions = false) =>
-            Effect.gen(function* () {
+          setCaptureEnabled: Effect.fn("ScreenpipeClient.setCaptureEnabled")(
+            function* (isEnabled, shouldRequestPermissions = false) {
               const response = yield* httpClient
                 .post("/capture", {
                   body: HttpBody.jsonUnsafe({
@@ -119,20 +119,20 @@ export class ScreenpipeClient extends Context.Service<
               }
 
               return yield* Effect.void;
-            }).pipe(
-              Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
-                Effect.fail(new ScreenpipeError({ cause }))
-              ),
-              Effect.timeoutOrElse({
-                duration: "15 seconds",
-                orElse: () =>
-                  Effect.fail(
-                    new ScreenpipeError({
-                      cause: "Capture transition timed out",
-                    })
-                  ),
-              })
+            },
+            Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
+              Effect.fail(new ScreenpipeError({ cause }))
             ),
+            Effect.timeoutOrElse({
+              duration: "15 seconds",
+              orElse: () =>
+                Effect.fail(
+                  new ScreenpipeError({
+                    cause: "Capture transition timed out",
+                  })
+                ),
+            })
+          ),
           checkHistoryReady: Effect.gen(function* () {
             const response = yield* httpClient
               .get("/capture")
@@ -155,38 +155,42 @@ export class ScreenpipeClient extends Context.Service<
           ),
           getHealth,
           getRecordedActivityEvidence: (query) =>
-            readRecordedActivityEvidence(query, (offset) =>
-              Effect.gen(function* () {
-                // An instant out of range fails as a ScreenpipeError, not as a defect.
-                const [startTime, endTime] = yield* Effect.try(() => [
-                  DateTime.formatIso(DateTime.makeUnsafe(query.start)),
-                  DateTime.formatIso(DateTime.makeUnsafe(query.end)),
-                ]);
+            readRecordedActivityEvidence(
+              query,
+              Effect.fn("ScreenpipeClient.searchEvidencePage")(
+                function* (offset) {
+                  // An instant out of range fails as a ScreenpipeError, not as a defect.
+                  const [startTime, endTime] = yield* Effect.try(() => [
+                    DateTime.formatIso(DateTime.makeUnsafe(query.start)),
+                    DateTime.formatIso(DateTime.makeUnsafe(query.end)),
+                  ]);
 
-                const response = yield* httpClient
-                  .get("/search", {
-                    urlParams: {
-                      content_type: "ocr",
-                      start_time: startTime,
-                      end_time: endTime,
-                      include_cloud: false,
-                      include_frames: false,
-                      // Read the database, not a response that an earlier run cached.
-                      no_cache: true,
-                      limit: evidenceLimits.pageSize,
-                      offset,
-                    },
-                  })
-                  .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+                  const response = yield* httpClient
+                    .get("/search", {
+                      urlParams: {
+                        content_type: "ocr",
+                        start_time: startTime,
+                        end_time: endTime,
+                        include_cloud: false,
+                        include_frames: false,
+                        // Read the database, not a response that an earlier run cached.
+                        no_cache: true,
+                        limit: evidenceLimits.pageSize,
+                        offset,
+                      },
+                    })
+                    .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-                return yield* response.json;
-              }).pipe(
+                  return yield* response.json;
+                },
                 Effect.timeout("60 seconds"),
                 Effect.mapError((cause) => new ScreenpipeError({ cause }))
               )
             ),
-          getRecordedActivitySummary: (query) =>
-            Effect.gen(function* () {
+          getRecordedActivitySummary: Effect.fn(
+            "ScreenpipeClient.getRecordedActivitySummary"
+          )(
+            function* (query) {
               const response = yield* httpClient
                 .get("/activity-summary", {
                   urlParams: {
@@ -205,7 +209,9 @@ export class ScreenpipeClient extends Context.Service<
               )(yield* response.json);
 
               return toRecordedActivitySummary(summary);
-            }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause }))),
+            },
+            Effect.mapError((cause) => new ScreenpipeError({ cause }))
+          ),
         });
       })
     );

@@ -738,8 +738,8 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               Effect.catchCause(failWithFatalCause)
             );
           }),
-          handlePowerEvent: (event) =>
-            Effect.gen(function* () {
+          handlePowerEvent: Effect.fn("Recorder.handlePowerEvent")(
+            function* (event) {
               let waitForCaptureCleanup = Effect.void;
               yield* withStateTransition(
                 Effect.gen(function* () {
@@ -770,24 +770,24 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                 })
               );
               yield* waitForCaptureCleanup;
-            }).pipe(
-              Effect.uninterruptible,
-              Effect.catchCause(failWithFatalCause)
-            ),
+            },
+            Effect.uninterruptible,
+            Effect.catchCause(failWithFatalCause)
+          ),
           getCaptureStatus,
           captureStatusChanges: SubscriptionRef.changes(captureStatus),
-          setCaptureEnabled: (isEnabled) =>
-            Effect.gen(function* () {
+          setCaptureEnabled: Effect.fn("Recorder.setCaptureEnabled")(
+            function* (isEnabled) {
               const acceptedIntent = yield* acceptCaptureIntent(isEnabled);
               yield* persistAndApplyCaptureIntent(acceptedIntent).pipe(
                 Effect.ensuring(acceptedIntent.waitForRetiredCapture)
               );
 
               return yield* getCaptureStatus;
-            }).pipe(
-              Effect.uninterruptible,
-              Effect.catchCause(failWithFatalCause)
-            ),
+            },
+            Effect.uninterruptible,
+            Effect.catchCause(failWithFatalCause)
+          ),
           retryCapture: withStateTransition(
             Effect.gen(function* () {
               yield* ensureRecorderIsOpen;
