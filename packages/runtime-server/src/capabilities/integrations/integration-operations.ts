@@ -13,7 +13,6 @@ import {
   ProjectOperations,
   projectDefaults,
 } from "@recount/domain/project";
-import type { IntegrationId } from "@recount/kernel";
 import {
   ClientId,
   generateUUID,
@@ -24,7 +23,13 @@ import { Context, Effect, Layer } from "effect";
 
 import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
 import { ClientImportChoice } from "./commands.ts";
-import type { ImportPlan } from "./commands.ts";
+import type {
+  ApplyImportCommand,
+  CreateIntegrationCommand,
+  DeleteIntegrationCommand,
+  ImportIntegrationProjectsCommand,
+  ImportPlan,
+} from "./commands.ts";
 import type {
   IntegrationCredentialsUnreadableError,
   IntegrationNotFoundError,
@@ -32,29 +37,24 @@ import type {
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
-import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 import { IntegrationProviders } from "./providers/integration-providers.ts";
 import type { ExternalRecords, ProviderError } from "./providers/provider.ts";
 
 interface IntegrationOperationsShape {
   createIntegration: (
-    integrationId: IntegrationId,
-    provider: IntegrationProvider,
-    credentials: ApiKeyCredentials
+    command: CreateIntegrationCommand
   ) => Effect.Effect<Integration, ProviderError>;
   deleteIntegration: (
-    integrationId: IntegrationId
+    command: DeleteIntegrationCommand
   ) => Effect.Effect<void, IntegrationNotFoundError>;
   importProjects: (
-    integrationId: IntegrationId
+    command: ImportIntegrationProjectsCommand
   ) => Effect.Effect<
     { imported: number; skipped: number },
     IntegrationNotFoundError | IntegrationCredentialsUnreadableError
   >;
   applyImport: (
-    provider: IntegrationProvider,
-    credentials: ApiKeyCredentials,
-    plan: ImportPlan
+    command: ApplyImportCommand
   ) => Effect.Effect<{ imported: number }>;
 }
 
@@ -224,7 +224,7 @@ export class IntegrationOperations extends Context.Service<
 
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
-          function* (integrationId, provider, credentials) {
+          function* ({ id, provider, credentials }) {
             yield* integrationProviders.get(provider)(credentials)
               .getExternalScopeId;
 
@@ -233,7 +233,7 @@ export class IntegrationOperations extends Context.Service<
                 const integration =
                   yield* integrationRepository.insertIntegration(
                     Integration.make({
-                      id: integrationId,
+                      id,
                       provider,
                     })
                   );
@@ -249,9 +249,8 @@ export class IntegrationOperations extends Context.Service<
           }
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
-          function* (integrationId) {
-            const integration =
-              yield* integrationRepository.getById(integrationId);
+          function* ({ id }) {
+            const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
 
@@ -259,12 +258,10 @@ export class IntegrationOperations extends Context.Service<
           }
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
-          function* (integrationId) {
-            const integration =
-              yield* integrationRepository.getById(integrationId);
+          function* ({ id }) {
+            const integration = yield* integrationRepository.getById(id);
 
-            const credentials =
-              yield* integrationRepository.getCredentials(integrationId);
+            const credentials = yield* integrationRepository.getCredentials(id);
 
             const externalRecords = yield* integrationProviders
               .read(integration.provider, credentials)
@@ -287,21 +284,23 @@ export class IntegrationOperations extends Context.Service<
             };
           }
         ),
-        applyImport: Effect.fn("IntegrationOperations.applyImport")(
-          function* (provider, credentials, plan) {
-            const externalRecords = yield* integrationProviders
-              .read(provider, credentials)
-              .pipe(Effect.orDie);
+        applyImport: Effect.fn("IntegrationOperations.applyImport")(function* ({
+          provider,
+          credentials,
+          plan,
+        }) {
+          const externalRecords = yield* integrationProviders
+            .read(provider, credentials)
+            .pipe(Effect.orDie);
 
-            const imported = yield* importExternalRecords(
-              provider,
-              externalRecords,
-              plan
-            );
+          const imported = yield* importExternalRecords(
+            provider,
+            externalRecords,
+            plan
+          );
 
-            return { imported };
-          }
-        ),
+          return { imported };
+        }),
       });
     })
   );

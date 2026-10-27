@@ -24,11 +24,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
           credentials: Redacted.make(payload.credentials),
         });
 
-        return yield* integrationOperations.createIntegration(
-          command.id,
-          command.provider,
-          command.credentials
-        );
+        return yield* integrationOperations.createIntegration(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -45,7 +41,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         const integrationOperations = yield* IntegrationOperations;
         const command = yield* DeleteIntegrationCommand.makeEffect(payload);
 
-        return yield* integrationOperations.deleteIntegration(command.id);
+        return yield* integrationOperations.deleteIntegration(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -68,7 +64,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         const command =
           yield* ImportIntegrationProjectsCommand.makeEffect(payload);
 
-        return yield* integrationOperations.importProjects(command.id);
+        return yield* integrationOperations.importProjects(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -109,11 +105,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
           credentials: Redacted.make(payload.credentials),
         });
 
-        return yield* integrationOperations.applyImport(
-          command.provider,
-          command.credentials,
-          command.plan
-        );
+        return yield* integrationOperations.applyImport(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
