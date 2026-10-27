@@ -68,11 +68,6 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     pending.reduce((total, { start, end }) => total + end - start, 0) / 60_000
   );
 
-  const waitingSuggestions = plural(pending.length, {
-    one: "1 suggestion is",
-    other: `${pending.length} suggestions are`,
-  });
-
   const openReview = Effect.gen(function* () {
     yield* store.requestDayToOpen(dayRange);
     yield* window.openOrFocus;
@@ -85,7 +80,7 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
 
   const notification = new Notification({
     title: "Review your day",
-    body: `${waitingSuggestions} waiting, ${Math.floor(pendingMinutes / 60)}h ${String(pendingMinutes % 60).padStart(2, "0")}m in total.`,
+    body: `${plural(pending.length, { one: "1 suggestion is", other: `${pending.length} suggestions are` })} waiting, ${Math.floor(pendingMinutes / 60)}h ${String(pendingMinutes % 60).padStart(2, "0")}m in total.`,
   });
 
   shown.add(notification);

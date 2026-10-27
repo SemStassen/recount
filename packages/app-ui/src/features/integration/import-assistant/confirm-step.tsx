@@ -80,18 +80,13 @@ export function ConfirmStep({
     other: `${projectCount} projects`,
   });
 
-  const clients = plural(newClientCount, {
-    one: "1 client",
-    other: `${newClientCount} clients`,
-  });
-
   return (
     <AssistantStep
       title="Confirm"
       description={
         newClientCount === 0
           ? `Import ${projects}.`
-          : `Import ${projects} and create ${clients}.`
+          : `Import ${projects} and create ${plural(newClientCount, { one: "1 client", other: `${newClientCount} clients` })}.`
       }
       actions={
         <>
