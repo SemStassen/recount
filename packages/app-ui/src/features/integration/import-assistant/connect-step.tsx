@@ -19,19 +19,21 @@ const ConnectSchema = Schema.Struct({
   apiKey: ApiKeyCredentialsValue.fields.apiKey,
 });
 
+interface ConnectStepProps {
+  provider: IntegrationProvider;
+  sourceLabel: string;
+  apiKey: string;
+  onBack: () => void;
+  onConnected: (apiKey: string, preview: typeof ImportPreview.Type) => void;
+}
+
 export function ConnectStep({
   provider,
   sourceLabel,
   apiKey,
   onBack,
   onConnected,
-}: {
-  provider: IntegrationProvider;
-  sourceLabel: string;
-  apiKey: string;
-  onBack: () => void;
-  onConnected: (apiKey: string, preview: typeof ImportPreview.Type) => void;
-}) {
+}: ConnectStepProps) {
   const toastManager = useToastManager();
 
   const previewImport = useWorkspaceAtomSet(previewImportMutation, {

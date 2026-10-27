@@ -17,19 +17,21 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
+interface ConfirmStepProps {
+  provider: IntegrationProvider;
+  apiKey: string;
+  plan: typeof ImportPlan.Type;
+  newClientCount: number;
+  onBack: () => void;
+}
+
 export function ConfirmStep({
   provider,
   apiKey,
   plan,
   newClientCount,
   onBack,
-}: {
-  provider: IntegrationProvider;
-  apiKey: string;
-  plan: typeof ImportPlan.Type;
-  newClientCount: number;
-  onBack: () => void;
-}) {
+}: ConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
   const toastManager = useToastManager();
 
