@@ -1,4 +1,4 @@
-import { ExternalScopeId, HexColor } from "@recount/kernel";
+import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Predicate, Schema } from "effect";
 
 import type { ProviderShape } from "../provider.ts";
@@ -46,20 +46,18 @@ export class FloatProvider extends Context.Service<
               yield* floatApiClient(credentials).listActiveProjects;
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-              projects.map((project) => {
+              projects.map((project) => ({
+                id: String(project.project_id),
+                name: project.name,
                 // Float sends hex colors without the leading `#`.
-                const color = `#${project.color ?? ""}`;
-
-                return {
-                  id: String(project.project_id),
-                  name: project.name,
-                  color: Schema.is(HexColor)(color) ? color : null,
-                  summary: project.notes ?? "",
-                  clientId: Predicate.isNullish(project.client_id)
-                    ? null
-                    : String(project.client_id),
-                };
-              })
+                color: Predicate.isNullish(project.color)
+                  ? null
+                  : `#${project.color}`,
+                summary: project.notes ?? "",
+                clientId: Predicate.isNullish(project.client_id)
+                  ? null
+                  : String(project.client_id),
+              }))
             ).pipe(
               Effect.mapError(
                 (cause) => new ProviderError({ provider: "float", cause })
