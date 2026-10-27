@@ -78,6 +78,7 @@ export const lintConfig = {
     "recount/no-do-while": "error",
     "recount/no-dynamic-import": "error",
     "recount/no-error-as-success": "error",
+    "recount/no-hand-plural": "error",
     "recount/no-inline-service-yield": "error",
     "recount/no-instanceof-passthrough-remap": "error",
     "recount/no-service-params": "error",
