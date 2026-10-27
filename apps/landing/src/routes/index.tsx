@@ -19,15 +19,17 @@ const steps = [
   {
     title: "Work as usual",
     description:
-      "The desktop app records what you work on. Screen recordings stay on your device.",
+      "The desktop app records your screen while you work. The recordings stay on your device.",
   },
   {
     title: "Review once a day",
-    description: "Accept, edit or dismiss the suggested time entries.",
+    description:
+      "Recount suggests time entries. Accept, edit or dismiss each one.",
   },
   {
     title: "Bill your clients",
-    description: "Report hours by client and project, and export them.",
+    description:
+      "See hours per client and project, and export them for your invoices.",
   },
 ];
 
@@ -35,15 +37,13 @@ function LandingPage() {
   return (
     <main>
       <section {...stylex.props(styles.hero)}>
-        <h1 {...stylex.props(styles.title)}>
-          Time tracking that enters itself
-        </h1>
+        <h1 {...stylex.props(styles.title)}>Never lose billable hours again</h1>
         <p {...stylex.props(styles.lead)}>
           <span {...stylex.props(styles.leadSentence)}>
-            Recount notes what you work on and suggests time entries.
+            Recount drafts your time entries from what you worked on.
           </span>
           <span {...stylex.props(styles.leadSentence)}>
-            You review them once a day and bill your clients.
+            You check them once a day.
           </span>
         </p>
         <div {...stylex.props(styles.actions)}>
