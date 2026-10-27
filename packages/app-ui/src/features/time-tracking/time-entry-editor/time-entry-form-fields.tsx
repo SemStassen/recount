@@ -26,9 +26,9 @@ import {
 
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
 
-const TIME_STEP = Duration.minutes(15);
+const timeStep = Duration.minutes(15);
 
-const STOP_CHOICES_WINDOW = Duration.hours(24);
+const stopChoicesWindow = Duration.hours(24);
 
 /** Types the `zone` prop as any zone. A literal infers only `Named`, and the lint removes widening casts. */
 function anyZone(): DateTime.TimeZone {
@@ -77,7 +77,7 @@ export const TimeEntryFormFields = withForm({
                   items: instantsEvery(
                     zonedDayBounds(start).start,
                     zonedDayBounds(start).end,
-                    TIME_STEP
+                    timeStep
                   ),
                   itemsForQuery: (query) => clockTimesOnDay(query, start),
                   trigger: {
@@ -106,8 +106,8 @@ export const TimeEntryFormFields = withForm({
                 timeCombobox={{
                   items: instantsEvery(
                     DateTime.startOf(start, "day"),
-                    DateTime.addDuration(start, STOP_CHOICES_WINDOW),
-                    TIME_STEP
+                    DateTime.addDuration(start, stopChoicesWindow),
+                    timeStep
                   ).filter((time) => DateTime.isGreaterThan(time, start)),
                   itemsForQuery: (query) => [
                     ...timesAfterDuration(query, start),

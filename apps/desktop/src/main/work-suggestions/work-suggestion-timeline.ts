@@ -7,12 +7,12 @@ import type {
   WorkSuggestionDayRange,
   WorkSuggestionDecision,
 } from "@recount/app-ui/host";
-import { Schema, Struct } from "effect";
+import { Duration, Schema, Struct } from "effect";
 
 import type { WorkSuggestionResult } from "./ports.ts";
 import { preparationLimits } from "./work-suggestion-preparation.ts";
 
-const MINIMUM_SUGGESTION_DURATION = 10 * 60_000;
+const minimumSuggestionDuration = Duration.minutes(10);
 
 const Interval = Schema.Struct({
   start: Schema.Finite,
@@ -161,7 +161,10 @@ export function withGeneratedSuggestions(
   const pending = finished
     .map((suggestion) => Struct.omit(suggestion, ["evidence"]))
     .flatMap((suggestion) => partsOutside(suggestion, decided))
-    .filter(({ start, end }) => end - start >= MINIMUM_SUGGESTION_DURATION)
+    .filter(
+      ({ start, end }) =>
+        end - start >= Duration.toMillis(minimumSuggestionDuration)
+    )
     .map((suggestion): ReviewedWorkSuggestion => ({
       ...suggestion,
       status: { kind: "pending" },
