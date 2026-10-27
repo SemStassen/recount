@@ -19,7 +19,7 @@ import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 export type ClientChoice = ClientId | "new";
 
 interface ClientRow {
-  readonly id: ExternalClientId;
+  readonly externalId: ExternalClientId;
   readonly name: string;
   readonly choice: ClientChoice;
 }
@@ -30,7 +30,7 @@ interface ClientsStepProps {
   sourceLabel: string;
   externalClients: ReadonlyArray<ClientRow>;
   clients: ReadonlyArray<Client>;
-  onChoiceChange: (id: ExternalClientId, choice: ClientChoice) => void;
+  onChoiceChange: (externalId: ExternalClientId, choice: ClientChoice) => void;
   onBack: () => void;
   onContinue: () => void;
 }
@@ -62,7 +62,7 @@ export function ClientsStep({
           value={row.original.choice}
           onValueChange={(value) => {
             if (value !== null) {
-              onChoiceChange(row.original.id, value);
+              onChoiceChange(row.original.externalId, value);
             }
           }}
         >
@@ -86,7 +86,7 @@ export function ClientsStep({
     {
       columns,
       data: externalClients,
-      getRowId: (client) => client.id,
+      getRowId: (client) => client.externalId,
     },
     () => null
   );

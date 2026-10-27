@@ -65,7 +65,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
 
   const projectsToImport = preview.projects.filter(
     (project) =>
-      project.projectId === null && selectedProjectIds.has(project.id)
+      project.projectId === null && selectedProjectIds.has(project.externalId)
   );
 
   const clientsToMap = preview.clients
@@ -73,14 +73,14 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
       (client) =>
         client.clientId === null &&
         projectsToImport.some(
-          (project) => project.externalClientId === client.id
+          (project) => project.externalClientId === client.externalId
         )
     )
     .map((client) => ({
-      id: client.id,
+      externalId: client.externalId,
       name: client.name,
       choice:
-        clientChoices.get(client.id) ??
+        clientChoices.get(client.externalId) ??
         assignableClients.find((existing) =>
           equalsIgnoreCase(existing.name, client.name)
         )?.id ??
@@ -131,7 +131,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
               new Set(
                 loaded.projects
                   .filter((project) => project.projectId === null)
-                  .map((project) => project.id)
+                  .map((project) => project.externalId)
               )
             );
             setClientChoices(new Map());
@@ -156,8 +156,8 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
           sourceLabel={sourceLabel}
           externalClients={clientsToMap}
           clients={assignableClients}
-          onChoiceChange={(id, choice) => {
-            setClientChoices(new Map(clientChoices).set(id, choice));
+          onChoiceChange={(externalId, choice) => {
+            setClientChoices(new Map(clientChoices).set(externalId, choice));
           }}
           onBack={goBack}
           onContinue={goForward}
@@ -169,9 +169,11 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
           source={source}
           apiKey={apiKey}
           plan={{
-            externalProjectIds: projectsToImport.map((project) => project.id),
+            externalProjectIds: projectsToImport.map(
+              (project) => project.externalId
+            ),
             clients: clientsToMap.map((client) => ({
-              externalClientId: client.id,
+              externalClientId: client.externalId,
               choice:
                 client.choice === "new"
                   ? ClientImportChoice.cases.Create.make({})

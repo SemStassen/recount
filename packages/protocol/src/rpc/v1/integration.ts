@@ -35,14 +35,14 @@ const CreateIntegrationInput = Schema.Struct({
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(
     Schema.Struct({
-      id: ExternalClientId,
+      externalId: ExternalClientId,
       name: Schema.String,
       clientId: Schema.NullOr(ClientId),
     })
   ),
   projects: Schema.Array(
     Schema.Struct({
-      id: ExternalProjectId,
+      externalId: ExternalProjectId,
       name: Schema.String,
       externalClientId: Schema.NullOr(ExternalClientId),
       projectId: Schema.NullOr(ProjectId),
