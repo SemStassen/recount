@@ -14,50 +14,48 @@ import type { DateTime } from "effect";
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
 
 /** Store a completed Time Entry owned by a seeded member, in that member's Workspace. */
-export const seedCompletedTimeEntry = Effect.fn("seedCompletedTimeEntry")(
-  function* ({
-    member,
-    project,
-    activity,
+export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
+  member,
+  project,
+  activity,
+  startedAt,
+  stoppedAt,
+}: {
+  readonly member: WorkspaceMemberSeed;
+  readonly project?: Project;
+  readonly activity?: Activity;
+  readonly startedAt: DateTime.Utc;
+  readonly stoppedAt: DateTime.Utc;
+}) {
+  const database = yield* Database;
+
+  const timeEntry = CompletedTimeEntry.make({
+    id: TimeEntryId.make(generateUuid()),
+    workspaceMemberId: member.member.id,
+    projectId: project?.id ?? null,
+    activityId: activity?.id ?? null,
     startedAt,
     stoppedAt,
-  }: {
-    readonly member: WorkspaceMemberSeed;
-    readonly project?: Project;
-    readonly activity?: Activity;
-    readonly startedAt: DateTime.Utc;
-    readonly stoppedAt: DateTime.Utc;
-  }) {
-    const database = yield* Database;
+  });
 
-    const timeEntry = CompletedTimeEntry.make({
-      id: TimeEntryId.make(generateUuid()),
-      workspaceMemberId: member.member.id,
-      projectId: project?.id ?? null,
-      activityId: activity?.id ?? null,
-      startedAt,
-      stoppedAt,
-    });
+  const row = yield* Schema.encodeEffect(TimeEntryRow)(
+    timeEntryToRow(timeEntry)
+  ).pipe(Effect.orDie);
 
-    const row = yield* Schema.encodeEffect(TimeEntryRow)(
-      timeEntryToRow(timeEntry)
-    ).pipe(Effect.orDie);
+  yield* database.drizzle
+    .insert(timeEntriesTable)
+    .values({
+      id: row.id,
+      workspaceId: member.actor.workspaceId,
+      workspaceMemberId: row.workspaceMemberId,
+      projectId: row.projectId,
+      activityId: row.activityId,
+      startedAt: row.startedAt,
+      stoppedAt: row.stoppedAt,
+    } satisfies typeof TimeEntryRow.Encoded & {
+      readonly workspaceId: WorkspaceId;
+    })
+    .execute();
 
-    yield* database.drizzle
-      .insert(timeEntriesTable)
-      .values({
-        id: row.id,
-        workspaceId: member.actor.workspaceId,
-        workspaceMemberId: row.workspaceMemberId,
-        projectId: row.projectId,
-        activityId: row.activityId,
-        startedAt: row.startedAt,
-        stoppedAt: row.stoppedAt,
-      } satisfies typeof TimeEntryRow.Encoded & {
-        readonly workspaceId: WorkspaceId;
-      })
-      .execute();
-
-    return timeEntry;
-  }
-);
+  return timeEntry;
+});

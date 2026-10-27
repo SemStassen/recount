@@ -47,136 +47,137 @@ export const evidenceLimits = {
  * on the total, line up by offset, and cover exactly that many distinct frames,
  * or no result.
  */
-export const readRecordedActivityEvidence = (
+export const readRecordedActivityEvidence = Effect.fn(
+  "readRecordedActivityEvidence"
+)(function* (
   query: RecordedActivityEvidenceQuery,
   fetchPage: (offset: number) => Effect.Effect<unknown, ScreenpipeError>
-) =>
-  Effect.gen(function* () {
-    if (
-      !Number.isFinite(query.start) ||
-      !Number.isFinite(query.end) ||
-      query.end <= query.start
-    ) {
-      return yield* new RecordedActivityEvidenceError({
-        reason: "invalidResult",
-      });
-    }
+) {
+  if (
+    !Number.isFinite(query.start) ||
+    !Number.isFinite(query.end) ||
+    query.end <= query.start
+  ) {
+    return yield* new RecordedActivityEvidenceError({
+      reason: "invalidResult",
+    });
+  }
 
-    const read = Effect.gen(function* () {
-      const observations = new Map<string, WorkEvidence>();
-      let expected: number | undefined;
-      let offset = 0;
-      let bytes = 0;
-      const encoder = new TextEncoder();
+  const read = Effect.gen(function* () {
+    const observations = new Map<string, WorkEvidence>();
+    let expected: number | undefined;
+    let offset = 0;
+    let bytes = 0;
+    const encoder = new TextEncoder();
 
-      while (true) {
-        const page = yield* Schema.decodeUnknownEffect(SearchPage)(
-          yield* fetchPage(offset)
-        ).pipe(
-          Effect.mapError(
-            () => new RecordedActivityEvidenceError({ reason: "invalidResult" })
-          )
-        );
+    while (true) {
+      const page = yield* Schema.decodeUnknownEffect(SearchPage)(
+        yield* fetchPage(offset)
+      ).pipe(
+        Effect.mapError(
+          () => new RecordedActivityEvidenceError({ reason: "invalidResult" })
+        )
+      );
 
-        if (
-          page.pagination.offset !== offset ||
-          page.pagination.limit !== evidenceLimits.pageSize ||
-          (expected !== undefined && expected !== page.pagination.total)
-        ) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "evidenceChanged",
-          });
-        }
-
-        expected = page.pagination.total;
-
-        if (
-          page.data.length > evidenceLimits.pageSize ||
-          offset + page.data.length > expected ||
-          (page.data.length === 0 && offset < expected)
-        ) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "evidenceChanged",
-          });
-        }
-
-        for (const { content } of page.data) {
-          const timestamp = Date.parse(content.timestamp);
-
-          if (!Number.isFinite(timestamp)) {
-            return yield* new RecordedActivityEvidenceError({
-              reason: "invalidResult",
-            });
-          }
-
-          const observation = WorkEvidence.make({
-            id: String(content.frame_id),
-            timestamp,
-            app: content.app_name,
-            window: content.window_name,
-            url: content.browser_url,
-            text: content.text,
-            focused: content.focused,
-            display: content.device_name,
-          });
-
-          if (!Number.isFinite(observation.timestamp)) {
-            return yield* new RecordedActivityEvidenceError({
-              reason: "invalidResult",
-            });
-          }
-
-          bytes += encoder.encode(JSON.stringify(observation)).length;
-
-          if (bytes > evidenceLimits.bytes) {
-            return yield* new RecordedActivityEvidenceError({
-              reason: "limitExceeded",
-            });
-          }
-
-          const existing = observations.get(observation.id);
-
-          if (
-            existing &&
-            JSON.stringify(existing) !== JSON.stringify(observation)
-          ) {
-            return yield* new RecordedActivityEvidenceError({
-              reason: "evidenceChanged",
-            });
-          }
-
-          observations.set(observation.id, observation);
-        }
-
-        offset += page.data.length;
-
-        if (offset >= expected) {
-          break;
-        }
-      }
-
-      // A repeated frame on different offset pages could mask a skipped row.
-      if (observations.size !== expected) {
+      if (
+        page.pagination.offset !== offset ||
+        page.pagination.limit !== evidenceLimits.pageSize ||
+        (expected !== undefined && expected !== page.pagination.total)
+      ) {
         return yield* new RecordedActivityEvidenceError({
           reason: "evidenceChanged",
         });
       }
 
-      return EffectArray.sort(
-        [...observations.values()],
-        Order.make(
-          (a: WorkEvidence, b: WorkEvidence) =>
-            Order.Number(a.timestamp, b.timestamp) || Order.String(a.id, b.id)
-        )
-      );
-    });
+      expected = page.pagination.total;
 
-    const observations = yield* read;
+      if (
+        page.data.length > evidenceLimits.pageSize ||
+        offset + page.data.length > expected ||
+        (page.data.length === 0 && offset < expected)
+      ) {
+        return yield* new RecordedActivityEvidenceError({
+          reason: "evidenceChanged",
+        });
+      }
 
-    return {
-      ...query,
-      observations: observations.filter(
-        (e) => e.timestamp >= query.start && e.timestamp < query.end
-      ),
-    };
+      for (const { content } of page.data) {
+        const timestamp = Date.parse(content.timestamp);
+
+        if (!Number.isFinite(timestamp)) {
+          return yield* new RecordedActivityEvidenceError({
+            reason: "invalidResult",
+          });
+        }
+
+        const observation = WorkEvidence.make({
+          id: String(content.frame_id),
+          timestamp,
+          app: content.app_name,
+          window: content.window_name,
+          url: content.browser_url,
+          text: content.text,
+          focused: content.focused,
+          display: content.device_name,
+        });
+
+        if (!Number.isFinite(observation.timestamp)) {
+          return yield* new RecordedActivityEvidenceError({
+            reason: "invalidResult",
+          });
+        }
+
+        bytes += encoder.encode(JSON.stringify(observation)).length;
+
+        if (bytes > evidenceLimits.bytes) {
+          return yield* new RecordedActivityEvidenceError({
+            reason: "limitExceeded",
+          });
+        }
+
+        const existing = observations.get(observation.id);
+
+        if (
+          existing &&
+          JSON.stringify(existing) !== JSON.stringify(observation)
+        ) {
+          return yield* new RecordedActivityEvidenceError({
+            reason: "evidenceChanged",
+          });
+        }
+
+        observations.set(observation.id, observation);
+      }
+
+      offset += page.data.length;
+
+      if (offset >= expected) {
+        break;
+      }
+    }
+
+    // A repeated frame on different offset pages could mask a skipped row.
+    if (observations.size !== expected) {
+      return yield* new RecordedActivityEvidenceError({
+        reason: "evidenceChanged",
+      });
+    }
+
+    return EffectArray.sort(
+      [...observations.values()],
+      Order.make(
+        (a: WorkEvidence, b: WorkEvidence) =>
+          Order.Number(a.timestamp, b.timestamp) || Order.String(a.id, b.id)
+      )
+    );
   });
+
+  const observations = yield* read;
+
+  return {
+    ...query,
+    observations: observations.filter(
+      (e) => e.timestamp >= query.start && e.timestamp < query.end
+    ),
+  };
+});

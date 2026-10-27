@@ -57,12 +57,11 @@ const makeClassifier = Effect.fnUntraced(function* (
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     unref: Effect.succeed(Effect.void),
-    kill: () =>
-      Effect.gen(function* () {
-        hasStopped = true;
-        yield* Queue.end(output);
-        yield* Deferred.succeed(exited, ChildProcessSpawner.ExitCode(0));
-      }),
+    kill: Effect.fnUntraced(function* () {
+      hasStopped = true;
+      yield* Queue.end(output);
+      yield* Deferred.succeed(exited, ChildProcessSpawner.ExitCode(0));
+    }),
   });
 
   const spawner = ChildProcessSpawner.make((command) =>

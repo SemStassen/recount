@@ -18,35 +18,32 @@ const dependenciesLayer = Layer.mergeAll(
 );
 
 /** The production session launching a fake Screenpipe in the given mode. */
-const startSession = (mode: FakeScreenpipeMode) =>
-  Effect.gen(function* () {
-    const fake = yield* makeFakeScreenpipe({ mode });
+const startSession = Effect.fnUntraced(function* (mode: FakeScreenpipeMode) {
+  const fake = yield* makeFakeScreenpipe({ mode });
 
-    return {
-      fake,
-      acquire: Effect.gen(function* () {
-        const recordingEngine = yield* RecordingEngine;
+  return {
+    fake,
+    acquire: Effect.gen(function* () {
+      const recordingEngine = yield* RecordingEngine;
 
-        return yield* recordingEngine.open;
-      }).pipe(
-        Effect.provide(
-          recordingEngineScreenpipeLayer(
-            {
-              executablePath: fake.executablePath,
-              dataDirectory: fake.dataDirectory,
-            },
-            () => Effect.void
-          ).pipe(
-            Layer.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer)))
-          )
+      return yield* recordingEngine.open;
+    }).pipe(
+      Effect.provide(
+        recordingEngineScreenpipeLayer(
+          {
+            executablePath: fake.executablePath,
+            dataDirectory: fake.dataDirectory,
+          },
+          () => Effect.void
+        ).pipe(
+          Layer.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer)))
         )
-      ),
-      /** Whether the fake this session started is still running. */
-      isChildRunning: fake.child.pipe(
-        Effect.flatMap((child) => child.isRunning)
-      ),
-    };
-  });
+      )
+    ),
+    /** Whether the fake this session started is still running. */
+    isChildRunning: fake.child.pipe(Effect.flatMap((child) => child.isRunning)),
+  };
+});
 
 describe("Screenpipe session", () => {
   it.live(

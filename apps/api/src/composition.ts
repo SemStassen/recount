@@ -9,10 +9,12 @@ import type { BetterAuthOptions } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
-import { Effect, Layer } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
+import { Layer } from "effect";
+import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
+
+import { healthRouterLayer } from "#routes/health.ts";
 
 import { apiErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
@@ -31,29 +33,6 @@ import { workspaceInvitationPublicRpcHandlersLayer } from "./rpc/workspace-invit
 import { workspaceInvitationRecipientRpcHandlersLayer } from "./rpc/workspace-invitation-recipient.ts";
 import { workspaceMemberRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { workspaceRpcHandlersLayer } from "./rpc/workspace.ts";
-
-const healthRoutesLayer = Layer.unwrap(
-  Effect.gen(function* () {
-    const database = yield* Database;
-
-    return HttpRouter.use((router) =>
-      router.add(
-        "GET",
-        "/health",
-        Effect.gen(function* () {
-          yield* database.drizzle.execute("SELECT 1").pipe(Effect.orDie);
-
-          return yield* HttpServerResponse.json(
-            { status: "ok" },
-            {
-              headers: { "cache-control": "no-store" },
-            }
-          );
-        })
-      )
-    );
-  })
-);
 
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
@@ -87,7 +66,7 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 const httpRoutesLayer = Layer.mergeAll(
   rpcRoutesLayer,
   betterAuthRouterLayer,
-  healthRoutesLayer
+  healthRouterLayer
 );
 
 const runtimeServicesLayer = Layer.succeed(
@@ -114,9 +93,10 @@ export const apiHttpLayer = (config: {
     Layer.provideMerge(databaseLayer)
   );
 
-  const configuredServicesLayer = Layer.merge(
+  const configuredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),
-    Encryption.layer(config.encryption)
+    Encryption.layer(config.encryption),
+    FetchHttpClient.layer
   );
 
   return httpRoutesLayer.pipe(

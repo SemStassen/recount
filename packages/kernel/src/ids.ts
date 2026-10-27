@@ -67,3 +67,9 @@ export const ExternalProjectId = Schema.NonEmptyString.pipe(
 );
 
 export type ExternalProjectId = typeof ExternalProjectId.Type;
+
+export const ExternalClientId = Schema.NonEmptyString.pipe(
+  Schema.brand("ExternalClientId")
+);
+
+export type ExternalClientId = typeof ExternalClientId.Type;

@@ -1,4 +1,4 @@
-import { IntegrationId } from "@recount/kernel";
+import { IntegrationId, IntegrationProvider } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -8,17 +8,15 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
-  provider: Schema.Literal("linear"),
+  provider: IntegrationProvider,
 }).annotate({ identifier: "RpcV1IntegrationSummary" });
 
-const CreateIntegrationInput = Schema.Union([
-  Schema.Struct({
-    provider: Schema.Literal("linear"),
-    credentials: Schema.Struct({
-      apiKey: Schema.NonEmptyString,
-    }),
+const CreateIntegrationInput = Schema.Struct({
+  provider: IntegrationProvider,
+  credentials: Schema.Struct({
+    apiKey: Schema.NonEmptyString,
   }),
-]);
+});
 
 export const ImportProjectsResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),

@@ -75,8 +75,8 @@ export const previewDatabaseProviderLayer = Provider.effect(
     return {
       // Reconcile on every deploy so new migrations reach the preview.
       diff: () => Effect.succeed({ action: "update" as const }),
-      reconcile: ({ news }) =>
-        Effect.gen(function* () {
+      reconcile: Effect.fn("previewDatabaseProviderLayer.reconcile")(
+        function* ({ news }) {
           // The admin role can access production data. Create, migrate and
           // seed only the preview's own database.
           if (!isPreviewDatabaseName(news.name)) {
@@ -144,7 +144,8 @@ export const previewDatabaseProviderLayer = Provider.effect(
             : migrateAndSeed;
 
           return { name: news.name };
-        }),
+        }
+      ),
       delete: ({ olds }) =>
         dropDatabase(Redacted.value(olds.adminConnectionUrl), olds.name),
       read: ({ output }) => Effect.succeed(output),

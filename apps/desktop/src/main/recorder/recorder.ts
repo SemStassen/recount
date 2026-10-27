@@ -118,17 +118,18 @@ const failWithFatalCause = <E>(cause: Cause.Cause<E>) =>
 
 // Interrupting a fiber waits, but discards its Exit. Inspect it explicitly so
 // cleanup defects cannot be mistaken for a successful stop.
-const interruptAndJoinWorker = <A, E>(worker: Fiber.Fiber<A, E>) =>
-  Effect.gen(function* () {
-    yield* Fiber.interrupt(worker);
-    const exit = yield* Fiber.await(worker);
+const interruptAndJoinWorker = Effect.fnUntraced(function* <A, E>(
+  worker: Fiber.Fiber<A, E>
+) {
+  yield* Fiber.interrupt(worker);
+  const exit = yield* Fiber.await(worker);
 
-    if (Exit.hasDies(exit)) {
-      return yield* failWithFatalCause(exit.cause);
-    }
+  if (Exit.hasDies(exit)) {
+    return yield* failWithFatalCause(exit.cause);
+  }
 
-    return yield* Effect.void;
-  });
+  return yield* Effect.void;
+});
 
 /** One serialization point for capture enablement, power state, and recording engine lifetime. */
 export class Recorder extends Context.Service<Recorder, RecorderShape>()(
@@ -246,22 +247,21 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           };
         });
 
-        const requestEligibleCapture = (
+        const requestEligibleCapture = Effect.fnUntraced(function* (
           accessMode: CaptureAccessMode = "check"
-        ) =>
-          Effect.gen(function* () {
-            if (
-              isCaptureEligible() &&
-              captureLifetime.state.phase === "stopped"
-            ) {
-              if (accessMode === "request") {
-                captureLifetime.pendingAccessMode = "request";
-              }
-
-              captureLifetime.state = { phase: "starting" };
-              yield* captureLifetime.changeRequested.open;
+        ) {
+          if (
+            isCaptureEligible() &&
+            captureLifetime.state.phase === "stopped"
+          ) {
+            if (accessMode === "request") {
+              captureLifetime.pendingAccessMode = "request";
             }
-          });
+
+            captureLifetime.state = { phase: "starting" };
+            yield* captureLifetime.changeRequested.open;
+          }
+        });
 
         const beginCaptureAttempt = Effect.gen(function* () {
           yield* captureLifetime.changeRequested.close;
@@ -295,30 +295,30 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           }
         });
 
-        const recordCaptureFailure = (failure: RecordingEngineFailure) =>
-          Effect.gen(function* () {
-            if (
-              !isCaptureEligible() ||
-              captureLifetime.changeRequested.isOpen()
-            ) {
-              return false;
-            }
+        const recordCaptureFailure = Effect.fnUntraced(function* (
+          failure: RecordingEngineFailure
+        ) {
+          if (
+            !isCaptureEligible() ||
+            captureLifetime.changeRequested.isOpen()
+          ) {
+            return false;
+          }
 
-            captureLifetime.state = { phase: "failed", reason: failure.reason };
+          captureLifetime.state = { phase: "failed", reason: failure.reason };
 
-            if (
-              !failure.retryable ||
-              captureLifetime.recoveryAttempts >=
-                (options.recoveryAttempts ?? 3)
-            ) {
-              return false;
-            }
+          if (
+            !failure.retryable ||
+            captureLifetime.recoveryAttempts >= (options.recoveryAttempts ?? 3)
+          ) {
+            return false;
+          }
 
-            captureLifetime.recoveryAttempts += 1;
-            yield* captureLifetime.changeRequested.close;
+          captureLifetime.recoveryAttempts += 1;
+          yield* captureLifetime.changeRequested.close;
 
-            return true;
-          });
+          return true;
+        });
 
         const prepareCaptureRecovery = Effect.sync(() => {
           if (isCaptureEligible()) {
@@ -326,10 +326,8 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           }
         });
 
-        const runCaptureLifetime = (
-          recordingEngineSession: RecordingEngineSession
-        ) =>
-          Effect.gen(function* () {
+        const runCaptureLifetime = Effect.fnUntraced(
+          function* (recordingEngineSession: RecordingEngineSession) {
             const captureWorkerFiber = yield* withStateTransition(
               Effect.gen(function* () {
                 const captureAccessMode = yield* beginCaptureAttempt;
@@ -430,7 +428,9 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             }
 
             return yield* Effect.void;
-          }).pipe(Effect.forever);
+          },
+          (effect) => Effect.forever(effect)
+        );
 
         // Each attempt owns acquisition, queries, and cleanup. Recovery cannot open
         // another recording engine until the preceding scoped attempt has completely closed.
@@ -738,8 +738,8 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               Effect.catchCause(failWithFatalCause)
             );
           }),
-          handlePowerEvent: (event) =>
-            Effect.gen(function* () {
+          handlePowerEvent: Effect.fn("Recorder.handlePowerEvent")(
+            function* (event) {
               let waitForCaptureCleanup = Effect.void;
               yield* withStateTransition(
                 Effect.gen(function* () {
@@ -770,24 +770,24 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                 })
               );
               yield* waitForCaptureCleanup;
-            }).pipe(
-              Effect.uninterruptible,
-              Effect.catchCause(failWithFatalCause)
-            ),
+            },
+            Effect.uninterruptible,
+            Effect.catchCause(failWithFatalCause)
+          ),
           getCaptureStatus,
           captureStatusChanges: SubscriptionRef.changes(captureStatus),
-          setCaptureEnabled: (isEnabled) =>
-            Effect.gen(function* () {
+          setCaptureEnabled: Effect.fn("Recorder.setCaptureEnabled")(
+            function* (isEnabled) {
               const acceptedIntent = yield* acceptCaptureIntent(isEnabled);
               yield* persistAndApplyCaptureIntent(acceptedIntent).pipe(
                 Effect.ensuring(acceptedIntent.waitForRetiredCapture)
               );
 
               return yield* getCaptureStatus;
-            }).pipe(
-              Effect.uninterruptible,
-              Effect.catchCause(failWithFatalCause)
-            ),
+            },
+            Effect.uninterruptible,
+            Effect.catchCause(failWithFatalCause)
+          ),
           retryCapture: withStateTransition(
             Effect.gen(function* () {
               yield* ensureRecorderIsOpen;

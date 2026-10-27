@@ -10,30 +10,29 @@ import {
   upstreamRevision,
 } from "./config.ts";
 
-const verifyProvenance = (path: Path.Path) =>
-  Effect.gen(function* () {
-    const fileSystem = yield* FileSystem.FileSystem;
+const verifyProvenance = Effect.fnUntraced(function* (path: Path.Path) {
+  const fileSystem = yield* FileSystem.FileSystem;
 
-    const provenance = yield* fileSystem.readFileString(
-      path.join(sourceDirectory, "UPSTREAM.md")
+  const provenance = yield* fileSystem.readFileString(
+    path.join(sourceDirectory, "UPSTREAM.md")
+  );
+
+  if (!provenance.includes(upstreamRevision)) {
+    return yield* Effect.die(
+      new Error(
+        `Screenpipe source does not attest to upstream ${upstreamRevision}.`
+      )
     );
+  }
 
-    if (!provenance.includes(upstreamRevision)) {
-      return yield* Effect.die(
-        new Error(
-          `Screenpipe source does not attest to upstream ${upstreamRevision}.`
-        )
-      );
-    }
+  if (yield* fileSystem.exists(path.join(sourceDirectory, "ee"))) {
+    return yield* Effect.die(
+      new Error("The Screenpipe enterprise directory must remain excluded.")
+    );
+  }
 
-    if (yield* fileSystem.exists(path.join(sourceDirectory, "ee"))) {
-      return yield* Effect.die(
-        new Error("The Screenpipe enterprise directory must remain excluded.")
-      );
-    }
-
-    return yield* Effect.void;
-  });
+  return yield* Effect.void;
+});
 
 /** Build the local fork; Cargo owns freshness and retains its target cache. */
 const build = Effect.gen(function* () {

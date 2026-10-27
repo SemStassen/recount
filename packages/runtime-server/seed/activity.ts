@@ -8,7 +8,7 @@ import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 /** Store an Activity in a Workspace through the row schema of its repository. Unset fields take the domain defaults. */
-export const seedActivity = Effect.fn("seedActivity")(function* ({
+export const seedActivity = Effect.fnUntraced(function* ({
   workspace,
   name = "Test activity",
   ...overrides
