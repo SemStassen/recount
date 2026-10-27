@@ -10,7 +10,6 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import type { Option } from "effect";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -50,9 +49,9 @@ interface IntegrationRepositoryShape {
   readonly delete: (
     integration: Integration
   ) => Effect.Effect<void, IntegrationNotFoundError>;
-  readonly findById: (
+  readonly getById: (
     integrationId: IntegrationId
-  ) => Effect.Effect<Option.Option<Integration>>;
+  ) => Effect.Effect<Integration, IntegrationNotFoundError>;
 }
 
 export class IntegrationRepository extends Context.Service<
@@ -207,9 +206,16 @@ export class IntegrationRepository extends Context.Service<
             return yield* deleteIntegration(integration.id).pipe(Effect.orDie);
           }
         ),
-        findById: Effect.fn("IntegrationRepository.findById")(
+        getById: Effect.fn("IntegrationRepository.getById")(
           function* (integrationId) {
-            return yield* findIntegrationById(integrationId).pipe(Effect.orDie);
+            return yield* findIntegrationById(integrationId).pipe(
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () => new IntegrationNotFoundError({ integrationId })
+                )
+              )
+            );
           }
         ),
       });

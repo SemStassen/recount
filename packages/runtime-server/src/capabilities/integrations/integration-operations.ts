@@ -24,8 +24,10 @@ import {
 import { Context, Effect, Layer } from "effect";
 
 import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
-import type { IntegrationCredentialsUnreadableError } from "./integration-errors.ts";
-import { IntegrationNotFoundError } from "./integration-errors.ts";
+import type {
+  IntegrationCredentialsUnreadableError,
+  IntegrationNotFoundError,
+} from "./integration-errors.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
@@ -76,20 +78,6 @@ export class IntegrationOperations extends Context.Service<
         float: floatProvider,
       } satisfies Record<IntegrationProvider, ProviderShape>;
 
-      const findIntegration = Effect.fn(
-        "IntegrationOperations.findIntegration"
-      )(function* (integrationId: IntegrationId) {
-        return yield* integrationRepository
-          .findById(integrationId)
-          .pipe(
-            Effect.flatMap(
-              Effect.fromOption(
-                () => new IntegrationNotFoundError({ integrationId })
-              )
-            )
-          );
-      });
-
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* (integrationId, provider, credentials) {
@@ -117,7 +105,8 @@ export class IntegrationOperations extends Context.Service<
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* (integrationId) {
-            const integration = yield* findIntegration(integrationId);
+            const integration =
+              yield* integrationRepository.getById(integrationId);
 
             yield* integrationRepository.delete(integration);
 
@@ -126,7 +115,8 @@ export class IntegrationOperations extends Context.Service<
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
           function* (integrationId) {
-            const integration = yield* findIntegration(integrationId);
+            const integration =
+              yield* integrationRepository.getById(integrationId);
 
             const credentials =
               yield* integrationRepository.getCredentials(integrationId);
