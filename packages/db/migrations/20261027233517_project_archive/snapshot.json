@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "1da4b162-c7b1-4eb6-8aee-1b728df80f8d",
+  "id": "5657d91a-a9a0-4193-bff2-11c3463bfb2b",
   "prevIds": ["9ea53e38-3f00-4bd1-a439-01c2b412d52e"],
   "ddl": [
     {
@@ -2275,7 +2275,7 @@
       "tableTo": "projects",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "time_entries_project_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2288,7 +2288,7 @@
       "tableTo": "activities",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "time_entries_activity_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2301,7 +2301,7 @@
       "tableTo": "workspace_members",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "time_entries_workspace_member_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
