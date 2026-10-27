@@ -1,16 +1,9 @@
 import { ExternalScopeId, HexColor } from "@recount/kernel";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Predicate, Schema } from "effect";
 
 import type { ProviderShape } from "../provider.ts";
 import { ExternalClient, ExternalProject, ProviderError } from "../provider.ts";
 import { FloatApiClient } from "./float-api-client.ts";
-
-/** Float sends colors as hex without the leading `#`. */
-const toHexColor = (color: string | null | undefined) => {
-  const hexColor = `#${color?.replace(/^#/u, "") ?? ""}`;
-
-  return Schema.is(HexColor)(hexColor) ? hexColor : null;
-};
 
 export class FloatProvider extends Context.Service<
   FloatProvider,
@@ -53,16 +46,20 @@ export class FloatProvider extends Context.Service<
               yield* floatApiClient(credentials).listActiveProjects;
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-              projects.map((project) => ({
-                id: String(project.project_id),
-                name: project.name,
-                color: toHexColor(project.color),
-                summary: project.notes ?? "",
-                clientId:
-                  project.client_id === undefined || project.client_id === null
+              projects.map((project) => {
+                // Float sends hex colors without the leading `#`.
+                const color = `#${project.color ?? ""}`;
+
+                return {
+                  id: String(project.project_id),
+                  name: project.name,
+                  color: Schema.is(HexColor)(color) ? color : null,
+                  summary: project.notes ?? "",
+                  clientId: Predicate.isNullish(project.client_id)
                     ? null
                     : String(project.client_id),
-              }))
+                };
+              })
             ).pipe(
               Effect.mapError(
                 (cause) => new ProviderError({ provider: "float", cause })
