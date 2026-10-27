@@ -157,7 +157,7 @@ export class ScreenpipeClient extends Context.Service<
           getRecordedActivityEvidence: (query) =>
             readRecordedActivityEvidence(
               query,
-              Effect.fn("ScreenpipeClient.searchEvidencePage")(
+              Effect.fnUntraced(
                 function* (offset) {
                   // An instant out of range fails as a ScreenpipeError, not as a defect.
                   const [startTime, endTime] = yield* Effect.try(() => [

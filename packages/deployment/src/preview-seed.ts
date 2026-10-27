@@ -64,7 +64,7 @@ const randomQuarterHourBetween = Effect.fn("randomQuarterHourBetween")(
 );
 
 /** Fills one part of a workday with back-to-back entries and some short breaks. */
-const seedWorkStretch = Effect.fn("seedWorkStretch")(function* ({
+const seedWorkStretch = Effect.fnUntraced(function* ({
   member,
   works,
   start,

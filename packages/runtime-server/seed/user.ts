@@ -4,7 +4,7 @@ import { EmailAddress, generateUUID, UserId } from "@recount/kernel";
 import { Effect } from "effect";
 
 /** Store a User with no memberships; the email is verified unless the test says otherwise. */
-export const seedUser = Effect.fn("seedUser")(function* ({
+export const seedUser = Effect.fnUntraced(function* ({
   fullName = "Test user",
   email,
   emailVerified = true,
