@@ -7,7 +7,7 @@ import {
 import type { RecordedActivityEvidenceQuery } from "../recording-engine.ts";
 import type { ScreenpipeError } from "./errors.ts";
 
-const searchPage = Schema.Struct({
+const SearchPage = Schema.Struct({
   data: Schema.Array(
     Schema.Struct({
       type: Schema.Literal("OCR"),
@@ -71,7 +71,7 @@ export const readRecordedActivityEvidence = Effect.fn(
     const encoder = new TextEncoder();
 
     while (true) {
-      const page = yield* Schema.decodeUnknownEffect(searchPage)(
+      const page = yield* Schema.decodeUnknownEffect(SearchPage)(
         yield* fetchPage(offset)
       ).pipe(
         Effect.mapError(

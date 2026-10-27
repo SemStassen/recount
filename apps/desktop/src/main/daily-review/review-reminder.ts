@@ -94,7 +94,7 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
 });
 
 /** Checks every minute. Thus sleep, clock changes and new settings need no new schedule. */
-export const ReviewReminderLayer = Layer.effectDiscard(
+export const reviewReminderLayer = Layer.effectDiscard(
   DateTime.now.pipe(
     Effect.flatMap(remindIfDue),
     Effect.catchCause((cause) =>

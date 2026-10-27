@@ -41,12 +41,13 @@ export const layerNamingRule = defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      description: "End the names of variables that hold a Layer in `Layer`.",
+      description:
+        "Name variables that hold a Layer in camelCase, ending in `Layer`.",
     },
     schema: [],
     messages: {
       suffix:
-        "Name `{{name}}` `<Token>[Implementation]Layer`; it holds a Layer.",
+        "Name `{{name}}` `<token>[Implementation]Layer`; it holds a Layer.",
     },
   },
   createOnce(context) {
@@ -55,7 +56,7 @@ export const layerNamingRule = defineRule({
         if (
           node.id.type === "Identifier" &&
           node.init !== null &&
-          !node.id.name.endsWith("Layer") &&
+          !/^[a-z].*Layer$/u.test(node.id.name) &&
           isLayerConstruction(node.init)
         ) {
           context.report({

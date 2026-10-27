@@ -21,21 +21,21 @@ import {
 } from "#capabilities/workspace-invitation";
 import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import {
-  WorkspaceMemberLookupRepositoryPgLayer,
-  WorkspaceMemberRepositoryPgLayer,
+  workspaceMemberLookupRepositoryPgLayer,
+  workspaceMemberRepositoryPgLayer,
 } from "#capabilities/workspace-member/adapters";
 import {
-  WorkspaceLookupRepositoryPgLayer,
-  WorkspaceRepositoryPgLayer,
+  workspaceLookupRepositoryPgLayer,
+  workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
 
 import {
-  ActivityLookupRepositoryPgLayer,
-  ActivityRepositoryPgLayer,
+  activityLookupRepositoryPgLayer,
+  activityRepositoryPgLayer,
 } from "../capabilities/activity/adapters.ts";
 import {
-  ClientLookupRepositoryPgLayer,
-  ClientRepositoryPgLayer,
+  clientLookupRepositoryPgLayer,
+  clientRepositoryPgLayer,
 } from "../capabilities/client/adapters.ts";
 import {
   ClientIntegrationRepository,
@@ -47,26 +47,26 @@ import {
   LinearProvider,
 } from "../capabilities/integrations/adapters.ts";
 import {
-  ProjectLookupRepositoryPgLayer,
-  ProjectRepositoryPgLayer,
+  projectLookupRepositoryPgLayer,
+  projectRepositoryPgLayer,
 } from "../capabilities/project/adapters.ts";
-import { TimeEntryRepositoryPgLayer } from "../capabilities/time-tracking/adapters.ts";
+import { timeEntryRepositoryPgLayer } from "../capabilities/time-tracking/adapters.ts";
 import { WorkspaceInvitationRepository } from "../capabilities/workspace-invitation/adapters.ts";
-import { UserExecutionLayer } from "./user-execution-layer.ts";
+import { userExecutionLayer } from "./user-execution-layer.ts";
 
 const repositoriesLayer = Layer.mergeAll(
-  ActivityRepositoryPgLayer,
-  ActivityLookupRepositoryPgLayer,
-  ClientRepositoryPgLayer,
-  ClientLookupRepositoryPgLayer,
-  ProjectRepositoryPgLayer,
-  ProjectLookupRepositoryPgLayer,
-  TimeEntryRepositoryPgLayer,
-  WorkspaceRepositoryPgLayer,
-  WorkspaceMemberRepositoryPgLayer,
+  activityRepositoryPgLayer,
+  activityLookupRepositoryPgLayer,
+  clientRepositoryPgLayer,
+  clientLookupRepositoryPgLayer,
+  projectRepositoryPgLayer,
+  projectLookupRepositoryPgLayer,
+  timeEntryRepositoryPgLayer,
+  workspaceRepositoryPgLayer,
+  workspaceMemberRepositoryPgLayer,
   WorkspaceInvitationRepository.layer,
-  WorkspaceLookupRepositoryPgLayer,
-  WorkspaceMemberLookupRepositoryPgLayer
+  workspaceLookupRepositoryPgLayer,
+  workspaceMemberLookupRepositoryPgLayer
 );
 
 const operationsLayer = Layer.mergeAll(
@@ -94,7 +94,7 @@ const integrationOperationsLayer = IntegrationOperations.layer.pipe(
  * Request-scoped capability graph. Repositories capture the trusted
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
-export const WorkspaceExecutionLayer = Layer.mergeAll(
+export const workspaceExecutionLayer = Layer.mergeAll(
   integrationOperationsLayer,
   IntegrationQueries.layer,
   ActivityQueries.layer,
@@ -105,5 +105,5 @@ export const WorkspaceExecutionLayer = Layer.mergeAll(
   WorkspaceInvitationManagementQueries.layer
 ).pipe(
   Layer.provideMerge(operationsLayer),
-  Layer.provideMerge(UserExecutionLayer)
+  Layer.provideMerge(userExecutionLayer)
 );

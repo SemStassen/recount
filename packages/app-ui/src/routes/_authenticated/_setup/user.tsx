@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/user")({
   component: RouteComponent,
 });
 
-const updateUserSchema = Schema.Struct({
+const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,
 });
 
@@ -24,7 +24,7 @@ function RouteComponent() {
   const resumeNavigation = useResumeNavigation();
   const toastManager = useToastManager();
 
-  const defaultValues: typeof updateUserSchema.Encoded = {
+  const defaultValues: typeof UpdateUserForm.Encoded = {
     fullName: "",
   };
 
@@ -32,12 +32,12 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateUserSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateUserForm),
     },
     onSubmit: async ({ value }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(updateUserSchema)(value);
+          const input = yield* Schema.decodeEffect(UpdateUserForm)(value);
 
           const auth = yield* BetterAuthClient;
 

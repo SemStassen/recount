@@ -4,7 +4,7 @@ import { SqlError } from "effect/sql";
 
 import { Database } from "./database.ts";
 
-export const TransactionPgLayer = Layer.effect(
+export const transactionPgLayer = Layer.effect(
   Transaction,
   Effect.gen(function* () {
     const database = yield* Database;

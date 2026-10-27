@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -22,7 +22,7 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-export const deleteActivityDialogHandle = DialogCreateHandle<ActivityId>();
+export const deleteActivityDialogHandle = createDialogHandle<ActivityId>();
 
 export function DeleteActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
