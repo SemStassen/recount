@@ -9,7 +9,7 @@ import {
 
 import { RateLimits } from "../rate-limits.ts";
 
-export const BetterAuthRouterLayer = HttpRouter.use((router) =>
+export const betterAuthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const betterAuth = yield* BetterAuth;
     const rateLimits = yield* RateLimits;

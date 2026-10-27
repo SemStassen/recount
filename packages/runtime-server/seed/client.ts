@@ -3,7 +3,7 @@ import { Client, ClientName } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
 import type { Workspace } from "@recount/domain/workspace";
 import type { WorkspaceId } from "@recount/kernel";
-import { ClientId, generateUUID } from "@recount/kernel";
+import { ClientId, generateUuid } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
@@ -20,7 +20,7 @@ export const seedClient = Effect.fnUntraced(function* ({
   const database = yield* Database;
 
   const client = Client.make({
-    id: ClientId.make(generateUUID()),
+    id: ClientId.make(generateUuid()),
     name: ClientName.make(name),
     ...overrides,
   });

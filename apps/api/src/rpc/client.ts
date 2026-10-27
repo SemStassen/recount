@@ -20,7 +20,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const ClientRpcHandlersLayer = ClientRpcs.toLayer({
+export const clientRpcHandlersLayer = ClientRpcs.toLayer({
   "v1/client/create": withWorkspaceExecution(
     Effect.fn("Rpc.Client.create")(
       function* (payload) {

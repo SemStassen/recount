@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -18,7 +18,7 @@ import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 export const deleteIntegrationDialogHandle =
-  DialogCreateHandle<IntegrationId>();
+  createDialogHandle<IntegrationId>();
 
 export function DeleteIntegrationDialog() {
   const toastManager = useToastManager();

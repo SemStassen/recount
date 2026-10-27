@@ -3,7 +3,7 @@ import { Database, workspaceMembersTable } from "@recount/db";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import {
   AuthorizationError,
-  generateUUID,
+  generateUuid,
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
@@ -14,7 +14,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -105,7 +105,7 @@ describe("time-tracking ownership in one Workspace", () => {
         );
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(runtimeTestLayer)
       );
     }
   );
@@ -136,7 +136,7 @@ describe("time-tracking ownership in one Workspace", () => {
         const timer = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
             timeTrackingOperations.startTimer({
-              id: TimeEntryId.make(generateUUID()),
+              id: TimeEntryId.make(generateUuid()),
               projectId: null,
               activityId: null,
               startedAt,
@@ -219,7 +219,7 @@ describe("time-tracking ownership in one Workspace", () => {
           yield* timeTrackingOperations.deleteTimeEntry(completed.id);
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asTimerOwner);
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect("refuses to delete a member who has time entries", () =>
@@ -241,6 +241,6 @@ describe("time-tracking ownership in one Workspace", () => {
         .pipe(Effect.exit);
 
       expect(exit._tag).toBe("Failure");
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });
