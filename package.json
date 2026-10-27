@@ -28,9 +28,9 @@
     "@effect/platform-node": "catalog:effect",
     "@effect/sql-pg": "catalog:effect",
     "@recount/deployment": "workspace:*",
-    "alchemy": "2.0.0-beta.83",
+    "alchemy": "catalog:",
     "effect": "catalog:effect",
-    "pg": "^8.23.1"
+    "pg": "catalog:"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.50.0",
@@ -40,7 +40,6 @@
     "@tools/oxfmt": "workspace:*",
     "@tools/oxlint": "workspace:*",
     "@types/node": "catalog:",
-    "@types/pg": "^8.23.1",
     "knip": "^6.41.0",
     "lefthook": "^2.2.1",
     "typescript": "7.0.2",
@@ -63,9 +62,12 @@
   },
   "catalog": {
     "@types/node": "^26.6.5",
+    "@types/pg": "^8.23.1",
+    "alchemy": "2.0.0-beta.83",
     "better-auth": "^1.7.7",
     "drizzle-orm": "1.0.0-rc.5-5935859",
     "drizzle-kit": "1.0.0-rc.5-5935859",
+    "pg": "^8.23.1",
     "ultracite": "8.0.0",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.1.0",
     "vite-plus": "1.1.0"
