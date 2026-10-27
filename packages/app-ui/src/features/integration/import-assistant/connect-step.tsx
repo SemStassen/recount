@@ -42,6 +42,7 @@ export function ConnectStep({
   });
 
   const form = useAppForm({
+    formId: `import-${source}-connect`,
     defaultValues: { apiKey } satisfies typeof ConnectSchema.Encoded,
     validationLogic: revalidateLogic(),
     validators: {
