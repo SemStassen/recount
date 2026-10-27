@@ -8,6 +8,7 @@ import { Context, Effect, Layer, Option } from "effect";
 
 import type { ActivityNotFoundError } from "#activity";
 import { ActivityLookupRepository } from "#activity";
+import { ClientLookupRepository } from "#client";
 import type { ProjectNotFoundError } from "#project";
 import { ProjectLookupRepository } from "#project";
 
@@ -33,6 +34,7 @@ import {
   ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
   NoActiveTimerError,
+  ProjectNotAssignableError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
   TimerExpectedError,
@@ -55,6 +57,7 @@ interface TimeTrackingOperationsShape {
     Timer,
     | TimerAlreadyRunningError
     | ProjectNotFoundError
+    | ProjectNotAssignableError
     | ActivityNotFoundError
     | ActivityNotAssignableError
   >;
@@ -80,6 +83,7 @@ interface TimeTrackingOperationsShape {
     | ActivityNotFoundError
     | ActivityNotAssignableError
     | ProjectNotFoundError
+    | ProjectNotAssignableError
   >;
   readonly updateCompletedTimeEntry: (
     timeEntryId: TimeEntryId,
@@ -93,6 +97,7 @@ interface TimeTrackingOperationsShape {
     | ActivityNotAssignableError
     | AuthorizationError
     | ProjectNotFoundError
+    | ProjectNotAssignableError
   >;
   readonly deleteTimeEntry: (
     timeEntryId: TimeEntryId
@@ -111,10 +116,28 @@ export class TimeTrackingOperations extends Context.Service<
       const timeEntryRepository = yield* TimeEntryRepository;
       const activityLookup = yield* ActivityLookupRepository;
       const projectLookup = yield* ProjectLookupRepository;
+      const clientLookup = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
-      const checkProjectAssignment = (projectId: ProjectId) =>
-        projectLookup.getById(projectId).pipe(Effect.asVoid);
+      // A Project is archived for new work when it or its Client is archived.
+      const checkProjectAssignment = Effect.fnUntraced(function* (
+        projectId: ProjectId
+      ) {
+        const project = yield* projectLookup.getById(projectId);
+
+        const client =
+          project.clientId === null
+            ? null
+            : yield* clientLookup.getById(project.clientId).pipe(Effect.orDie);
+
+        if (project.archivedAt !== null || client?.archivedAt) {
+          return yield* new ProjectNotAssignableError({
+            projectId: project.id,
+          });
+        }
+
+        return yield* Effect.void;
+      });
 
       const checkActivityAssignment = Effect.fnUntraced(function* (
         activityId: ActivityId
@@ -309,6 +332,7 @@ export class TimeTrackingOperations extends Context.Service<
                 patch
               );
 
+              // Existing links remain valid after a project is archived.
               if (
                 updated.projectId !== null &&
                 updated.projectId !== completedTimeEntry.projectId

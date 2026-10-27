@@ -1,7 +1,7 @@
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { ClientNotFoundError } from "./client-errors.ts";
+import type { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
 import type { Client } from "./client.ts";
 
 interface ClientRepositoryShape {
@@ -9,7 +9,7 @@ interface ClientRepositoryShape {
   readonly update: (
     client: Client
   ) => Effect.Effect<Client, ClientNotFoundError>;
-  readonly delete: (client: Client) => Effect.Effect<void, ClientNotFoundError>;
+  readonly delete: (client: Client) => Effect.Effect<void, ClientInUseError>;
 }
 
 export class ClientRepository extends Context.Service<

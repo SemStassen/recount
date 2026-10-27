@@ -1,8 +1,11 @@
-import { Database, projectsTable } from "@recount/db";
-import { Project, ProjectNotFoundError } from "@recount/domain/project";
-import { ProjectRepository } from "@recount/domain/project/ports";
+import { Database, projectsTable, timeEntriesTable } from "@recount/db";
+import {
+  ProjectInUseError,
+  ProjectNotFoundError,
+} from "@recount/domain/project";
+import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { and, eq, notExists } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -13,8 +16,8 @@ export const ProjectRepositoryPgLayer = Layer.effect(
     const workspaceActor = yield* WorkspaceActor;
 
     const insertProject = SqlSchema.findOne({
-      Request: Project,
-      Result: Project,
+      Request: ProjectRow,
+      Result: ProjectRow,
       execute: (project) =>
         database.drizzle
           .insert(projectsTable)
@@ -31,14 +34,15 @@ export const ProjectRepositoryPgLayer = Layer.effect(
       Request: Schema.Struct({
         projectId: ProjectId,
         values: Schema.Struct({
-          clientId: Project.fields.clientId,
-          name: Project.fields.name,
-          isBillable: Project.fields.isBillable,
-          color: Project.fields.color,
-          summary: Project.fields.summary,
+          clientId: ProjectRow.fields.clientId,
+          name: ProjectRow.fields.name,
+          isBillable: ProjectRow.fields.isBillable,
+          color: ProjectRow.fields.color,
+          summary: ProjectRow.fields.summary,
+          archivedAt: ProjectRow.fields.archivedAt,
         }),
       }),
-      Result: Project,
+      Result: ProjectRow,
       execute: ({ projectId, values }) =>
         database.drizzle
           .update(projectsTable)
@@ -53,15 +57,30 @@ export const ProjectRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteProject = SqlSchema.void({
+    const deleteUnusedProject = SqlSchema.findOneOption({
       Request: ProjectId,
+      Result: ProjectRow,
       execute: (projectId) =>
         database.drizzle
           .delete(projectsTable)
           .where(
             and(
               eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId),
+              notExists(
+                database.drizzle
+                  .select({ id: timeEntriesTable.id })
+                  .from(timeEntriesTable)
+                  .where(
+                    and(
+                      eq(timeEntriesTable.projectId, projectsTable.id),
+                      eq(
+                        timeEntriesTable.workspaceId,
+                        projectsTable.workspaceId
+                      )
+                    )
+                  )
+              )
             )
           )
           .returning()
@@ -86,7 +105,15 @@ export const ProjectRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
-        yield* deleteProject(project.id).pipe(Effect.orDie);
+        // The caller holds the row, so no deleted row means a Time Entry still uses it.
+        yield* deleteUnusedProject(project.id).pipe(
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new ProjectInUseError({ projectId: project.id })
+            )
+          )
+        );
       }),
     });
   })

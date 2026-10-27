@@ -41,6 +41,11 @@ const columns = columnHelper.columns([
     },
   }),
   columnHelper.display({
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => (row.original.isArchived ? "Archived" : "Active"),
+  }),
+  columnHelper.display({
     id: "actions",
     header: "Actions",
     cell: ({ cell, row }) => (
@@ -73,7 +78,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
 
   return (
     <table.AppTable>
-      <table.Content label="Projects" columns="1fr 1fr 1fr auto">
+      <table.Content label="Projects" columns="1fr 1fr 1fr 1fr auto">
         <table.Header />
         <table.Body>
           {() =>

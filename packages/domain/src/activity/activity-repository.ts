@@ -1,7 +1,10 @@
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { ActivityNotFoundError } from "./activity-errors.ts";
+import type {
+  ActivityInUseError,
+  ActivityNotFoundError,
+} from "./activity-errors.ts";
 import type { Activity } from "./activity.ts";
 
 interface ActivityRepositoryShape {
@@ -11,7 +14,7 @@ interface ActivityRepositoryShape {
   ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly delete: (
     activity: Activity
-  ) => Effect.Effect<void, ActivityNotFoundError>;
+  ) => Effect.Effect<void, ActivityInUseError>;
 }
 
 export class ActivityRepository extends Context.Service<

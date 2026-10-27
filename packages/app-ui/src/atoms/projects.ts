@@ -9,6 +9,7 @@ import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const ProjectView = Schema.Struct({
   ...Project.fields,
+  isArchived: Schema.Boolean,
   externalProject: Schema.NullOr(
     Schema.Struct({
       provider: ProjectIntegration.fields.provider,
@@ -45,6 +46,16 @@ export const updateProjectMutation = workspaceMutation(
     schema: Project,
     reactivityKeys: projectsReactivityKeys,
   }
+);
+
+export const archiveProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/archive"),
+  { schema: Project, reactivityKeys: projectsReactivityKeys }
+);
+
+export const unarchiveProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/unarchive"),
+  { schema: Project, reactivityKeys: projectsReactivityKeys }
 );
 
 export const deleteProjectMutation = workspaceMutation(

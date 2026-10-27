@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
-import type { Database } from "@recount/db";
+import { Database, workspaceMembersTable } from "@recount/db";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import {
   AuthorizationError,
@@ -7,6 +7,7 @@ import {
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Option } from "effect";
 
 import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
@@ -219,5 +220,27 @@ describe("time-tracking ownership in one Workspace", () => {
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asTimerOwner);
       }).pipe(Effect.provide(RuntimeTestLayer))
+  );
+
+  it.effect("refuses to delete a member who has time entries", () =>
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      yield* seedCompletedTimeEntry({ member, startedAt, stoppedAt });
+
+      const exit = yield* database.drizzle
+        .delete(workspaceMembersTable)
+        .where(eq(workspaceMembersTable.id, member.member.id))
+        .execute()
+        .pipe(Effect.exit);
+
+      expect(exit._tag).toBe("Failure");
+    }).pipe(Effect.provide(RuntimeTestLayer))
   );
 });

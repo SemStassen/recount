@@ -1,0 +1,2 @@
+ALTER TABLE "projects" ADD COLUMN "archived_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "time_entries" DROP CONSTRAINT "time_entries_workspace_member_id_workspace_id_fkey", ADD CONSTRAINT "time_entries_workspace_member_id_workspace_id_fkey" FOREIGN KEY ("workspace_member_id","workspace_id") REFERENCES "workspace_members"("id","workspace_id");

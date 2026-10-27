@@ -105,6 +105,8 @@ export function TimerControls() {
             "The selected activity no longer exists.",
           "rpc/v1/ActivityNotAssignableError":
             "Archived activities can't be assigned to time entries.",
+          "rpc/v1/ProjectNotAssignableError":
+            "Archived projects can't be assigned to time entries.",
         }),
       });
     }

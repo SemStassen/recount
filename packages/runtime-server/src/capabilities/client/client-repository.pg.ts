@@ -1,8 +1,8 @@
-import { Database, clientsTable } from "@recount/db";
-import { ClientNotFoundError } from "@recount/domain/client";
+import { Database, clientsTable, projectsTable } from "@recount/db";
+import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
 import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
 import { WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { and, eq, notExists } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -50,15 +50,27 @@ export const ClientRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteClient = SqlSchema.void({
+    const deleteUnusedClient = SqlSchema.findOneOption({
       Request: ClientRow.fields.id,
+      Result: ClientRow,
       execute: (clientId) =>
         database.drizzle
           .delete(clientsTable)
           .where(
             and(
               eq(clientsTable.id, clientId),
-              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
+              eq(clientsTable.workspaceId, workspaceActor.workspaceId),
+              notExists(
+                database.drizzle
+                  .select({ id: projectsTable.id })
+                  .from(projectsTable)
+                  .where(
+                    and(
+                      eq(projectsTable.clientId, clientsTable.id),
+                      eq(projectsTable.workspaceId, clientsTable.workspaceId)
+                    )
+                  )
+              )
             )
           )
           .returning()
@@ -83,7 +95,15 @@ export const ClientRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ClientRepository.delete")(function* (client) {
-        yield* deleteClient(client.id).pipe(Effect.orDie);
+        // The caller holds the row, so no deleted row means a Project still uses it.
+        yield* deleteUnusedClient(client.id).pipe(
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new ClientInUseError({ clientId: client.id })
+            )
+          )
+        );
       }),
     });
   })

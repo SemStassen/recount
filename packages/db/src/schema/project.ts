@@ -3,6 +3,7 @@ import {
   foreignKey,
   pgTable,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -26,6 +27,7 @@ export const projectsTable = pgTable(
     isBillable: boolean("is_billable").default(true).notNull(),
     color: text("color").default("#ffffff").notNull(),
     summary: text("summary").default("").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...metadataColumns(),
   },
   (table) => [
