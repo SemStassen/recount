@@ -269,7 +269,7 @@ const stopRowClick = (event: React.MouseEvent) => {
   event.stopPropagation();
 };
 
-function ActionsCell({
+function MenuCell({
   label,
   children,
 }: {
@@ -312,7 +312,7 @@ const appTableHook = createTableHook({
     Group: TableGroup,
     Row: TableRow,
   },
-  cellComponents: { ActionsCell, ExpandableCell },
+  cellComponents: { MenuCell, ExpandableCell },
 });
 
 export const { useAppTable, createAppColumnHelper } = appTableHook;
