@@ -5,11 +5,13 @@ import {
   Outlet,
   createRootRouteWithContext,
 } from "@tanstack/react-router";
-import { Option, Schema } from "effect";
-import { Suspense, lazy } from "react";
+import { Effect, Option, Schema } from "effect";
+import { Suspense, lazy, useEffect } from "react";
 
-import { PostHogProvider } from "#lib/integrations/posthog.tsx";
+import { useAppHost } from "#host/app-host.tsx";
+import { Analytics } from "#runtime/analytics.ts";
 import type { authClient } from "#runtime/auth-client.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 // React Scan hooks into React on import, so it loads before the app renders.
 // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate React Scan.
@@ -60,19 +62,32 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootLayout() {
+  const userId = Route.useRouteContext({ select: ({ auth }) => auth?.user.id });
+  const host = useAppHost();
+
+  useEffect(() => {
+    if (userId !== undefined) {
+      appRuntime.runFork(
+        Analytics.pipe(
+          Effect.flatMap((analytics) =>
+            analytics.identify({ id: userId, platform: host.platform })
+          )
+        )
+      );
+    }
+  }, [userId, host]);
+
   return (
     <>
       <HeadContent />
-      <PostHogProvider>
-        <div {...stylex.props(styles.content)}>
-          <Outlet />
-          {DeveloperTools && (
-            <Suspense fallback={null}>
-              <DeveloperTools />
-            </Suspense>
-          )}
-        </div>
-      </PostHogProvider>
+      <div {...stylex.props(styles.content)}>
+        <Outlet />
+        {DeveloperTools && (
+          <Suspense fallback={null}>
+            <DeveloperTools />
+          </Suspense>
+        )}
+      </div>
     </>
   );
 }

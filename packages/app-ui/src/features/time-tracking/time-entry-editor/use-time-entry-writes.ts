@@ -14,6 +14,7 @@ import type {
   FailureMessages,
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
+import { track } from "#runtime/runtime.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
@@ -74,11 +75,17 @@ export function useTimeEntryWrites() {
   }
 
   async function create(input: TimeEntryFields) {
-    return await write(
+    const isCreated = await write(
       async () => await createEntry(input),
       "Couldn't save time entry",
       fieldFailureMessages
     );
+
+    if (isCreated) {
+      track({ name: "time_entry_created" });
+    }
+
+    return isCreated;
   }
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
