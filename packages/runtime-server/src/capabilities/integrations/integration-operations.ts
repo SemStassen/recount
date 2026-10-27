@@ -32,11 +32,7 @@ import { ProjectIntegrationRepository } from "./project/project-integration-repo
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 import { FloatProvider } from "./providers/float/float-provider.ts";
 import { LinearProvider } from "./providers/linear/linear-provider.ts";
-import type {
-  ExternalClient,
-  ProviderError,
-  ProviderShape,
-} from "./providers/provider.ts";
+import type { ProviderError, ProviderShape } from "./providers/provider.ts";
 
 interface IntegrationOperationsShape {
   createIntegration: (
@@ -97,7 +93,7 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* (integrationId, provider, credentials) {
-            yield* providers[provider].validateCredentials(credentials);
+            yield* providers[provider].getExternalScopeId(credentials);
 
             return yield* transaction.run(
               Effect.gen(function* () {
@@ -135,8 +131,23 @@ export class IntegrationOperations extends Context.Service<
             const credentials =
               yield* integrationRepository.getCredentials(integrationId);
 
-            const { externalScopeId, projects } =
-              yield* providers[integration.provider].listProjects(credentials);
+            const provider = providers[integration.provider];
+
+            const { externalScopeId, clients, projects } = yield* Effect.all(
+              {
+                externalScopeId: provider.getExternalScopeId(credentials),
+                clients: provider.listClients(credentials),
+                projects: provider.listProjects(credentials),
+              },
+              { concurrency: "unbounded" }
+            );
+
+            const externalClients = new Map(
+              clients.map((externalClient) => [
+                externalClient.id,
+                externalClient,
+              ])
+            );
 
             return yield* transaction.run(
               Effect.gen(function* () {
@@ -174,11 +185,17 @@ export class IntegrationOperations extends Context.Service<
 
                 const resolveClientId = Effect.fn(
                   "IntegrationOperations.resolveClientId"
-                )(function* (externalClient: ExternalClient) {
-                  const clientId = clientIds.get(externalClient.id);
+                )(function* (externalClientId: ExternalClientId) {
+                  const linkedClientId = clientIds.get(externalClientId);
 
-                  if (clientId !== undefined) {
-                    return clientId;
+                  if (linkedClientId !== undefined) {
+                    return linkedClientId;
+                  }
+
+                  const externalClient = externalClients.get(externalClientId);
+
+                  if (externalClient === undefined) {
+                    return null;
                   }
 
                   const client = yield* clientOperations.create(
@@ -213,9 +230,9 @@ export class IntegrationOperations extends Context.Service<
                         color: externalProject.color ?? projectDefaults.color,
                         summary: externalProject.summary,
                         clientId:
-                          externalProject.client === null
+                          externalProject.clientId === null
                             ? null
-                            : yield* resolveClientId(externalProject.client),
+                            : yield* resolveClientId(externalProject.clientId),
                       });
 
                       const createdProject =

@@ -1,8 +1,8 @@
-import { HexColor } from "@recount/kernel";
+import { ExternalScopeId, HexColor } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ProviderShape } from "../provider.ts";
-import { ExternalProjectCatalog, ProviderError } from "../provider.ts";
+import { ExternalClient, ExternalProject, ProviderError } from "../provider.ts";
 import { FloatApiClient } from "./float-api-client.ts";
 
 const FloatClient = Schema.Struct({
@@ -37,48 +37,56 @@ export class FloatProvider extends Context.Service<
       const floatApiClient = yield* FloatApiClient;
 
       return FloatProvider.of({
-        validateCredentials: Effect.fn("FloatProvider.validateCredentials")(
+        getExternalScopeId: Effect.fn("FloatProvider.getExternalScopeId")(
           function* (credentials) {
             yield* floatApiClient(credentials).listAll("/clients", FloatClient);
+
+            // Float's API exposes no account ID. Its IDs are unique across
+            // Float accounts, so all Float records share one scope.
+            return ExternalScopeId.make("float");
+          }
+        ),
+        listClients: Effect.fn("FloatProvider.listClients")(
+          function* (credentials) {
+            const clients = yield* floatApiClient(credentials).listAll(
+              "/clients",
+              FloatClient
+            );
+
+            return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
+              clients.map((client) => ({
+                id: String(client.client_id),
+                name: client.name,
+              }))
+            ).pipe(
+              Effect.mapError(
+                (cause) => new ProviderError({ provider: "float", cause })
+              )
+            );
           }
         ),
         listProjects: Effect.fn("FloatProvider.listProjects")(
           function* (credentials) {
-            const floatApi = floatApiClient(credentials);
-
-            const [clients, projects] = yield* Effect.all(
-              [
-                floatApi.listAll("/clients", FloatClient),
-                floatApi.listAll("/projects", FloatProject),
-              ],
-              { concurrency: "unbounded" }
+            const projects = yield* floatApiClient(credentials).listAll(
+              "/projects",
+              FloatProject
             );
 
-            const clientsById = new Map(
-              clients.map((client) => [
-                client.client_id,
-                { id: String(client.client_id), name: client.name },
-              ])
-            );
-
-            return yield* Schema.decodeEffect(ExternalProjectCatalog)({
-              // Float's API exposes no account ID. Its IDs are unique across
-              // Float accounts, so all Float records share one scope.
-              externalScopeId: "float",
-              projects: projects
+            return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
+              projects
                 .filter((project) => project.active !== 0)
                 .map((project) => ({
                   id: String(project.project_id),
                   name: project.name,
                   color: toHexColor(project.color),
                   summary: project.notes ?? "",
-                  client:
+                  clientId:
                     project.client_id === undefined ||
                     project.client_id === null
                       ? null
-                      : (clientsById.get(project.client_id) ?? null),
-                })),
-            }).pipe(
+                      : String(project.client_id),
+                }))
+            ).pipe(
               Effect.mapError(
                 (cause) => new ProviderError({ provider: "float", cause })
               )

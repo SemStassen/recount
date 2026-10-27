@@ -1,7 +1,8 @@
+import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ProviderShape } from "../provider.ts";
-import { ExternalProjectCatalog, ProviderError } from "../provider.ts";
+import { ExternalProject, ProviderError } from "../provider.ts";
 import { LinearApiClient } from "./linear-api-client.ts";
 
 /** Adapts Linear's API client to Recount's provider contract. */
@@ -15,19 +16,20 @@ export class LinearProvider extends Context.Service<
       const linearApiClient = yield* LinearApiClient;
 
       return LinearProvider.of({
-        validateCredentials: Effect.fn("LinearProvider.validateCredentials")(
+        getExternalScopeId: Effect.fn("LinearProvider.getExternalScopeId")(
           function* (credentials) {
-            yield* linearApiClient(credentials).use(async (client) => {
-              const _viewer = await client.viewer;
-            });
+            const organization = yield* linearApiClient(credentials).use(
+              async (client) => await client.organization
+            );
+
+            return ExternalScopeId.make(organization.id);
           }
         ),
+        listClients: () => Effect.succeed([]),
         listProjects: Effect.fn("LinearProvider.listProjects")(
           function* (credentials) {
-            const response = yield* linearApiClient(credentials).use(
+            const projects = yield* linearApiClient(credentials).use(
               async (client) => {
-                const organization = await client.organization;
-
                 const projectConnection = await client.projects({
                   includeArchived: false,
                 });
@@ -38,23 +40,20 @@ export class LinearProvider extends Context.Service<
                   await projectConnection.fetchNext();
                 }
 
-                return {
-                  externalScopeId: organization.id,
-                  projects: projectConnection.nodes.map(
-                    ({ id, name, color, description }) => ({
-                      id,
-                      name,
-                      color,
-                      summary: description,
-                      client: null,
-                    })
-                  ),
-                };
+                return projectConnection.nodes.map(
+                  ({ id, name, color, description }) => ({
+                    id,
+                    name,
+                    color,
+                    summary: description,
+                    clientId: null,
+                  })
+                );
               }
             );
 
-            return yield* Schema.decodeEffect(ExternalProjectCatalog)(
-              response
+            return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
+              projects
             ).pipe(
               Effect.mapError(
                 (cause) => new ProviderError({ provider: "linear", cause })
