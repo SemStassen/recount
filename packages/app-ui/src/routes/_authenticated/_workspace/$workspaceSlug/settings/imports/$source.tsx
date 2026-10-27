@@ -6,11 +6,11 @@ import {
   AppPageBackLink,
   AppPageContent,
 } from "#components/app-page.tsx";
+import { ImportAssistant } from "#features/integration/import-assistant/import-assistant.tsx";
 import {
-  ImportAssistant,
   ImportSource,
   importSources,
-} from "#features/integration/import-assistant.tsx";
+} from "#features/integration/import-assistant/import-sources.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 

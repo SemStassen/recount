@@ -50,18 +50,20 @@ export const ClientImportChoice = Schema.Union([
   Schema.TaggedStruct("Link", { clientId: ClientId }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
+export const ImportPlan = Schema.Struct({
+  externalProjectIds: Schema.Array(ExternalProjectId),
+  clients: Schema.Array(
+    Schema.Struct({
+      externalClientId: ExternalClientId,
+      choice: ClientImportChoice,
+    })
+  ),
+}).annotate({ identifier: "RpcV1ImportPlan" });
+
 const ApplyImportInput = Schema.Struct({
   provider: IntegrationProvider,
   credentials: ApiKeyCredentials,
-  plan: Schema.Struct({
-    externalProjectIds: Schema.Array(ExternalProjectId),
-    clients: Schema.Array(
-      Schema.Struct({
-        externalClientId: ExternalClientId,
-        choice: ClientImportChoice,
-      })
-    ),
-  }),
+  plan: ImportPlan,
 });
 
 export const ApplyImportResult = Schema.Struct({
