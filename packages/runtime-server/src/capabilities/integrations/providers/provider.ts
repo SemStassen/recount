@@ -19,7 +19,6 @@ export class ProviderError extends Schema.TaggedError<ProviderError>()(
   }
 ) {}
 
-/** Server-only contract implemented by each external integration provider. */
 export interface ProviderShape {
   /** Reads the source scope of the credentials' account, which also checks the credentials. */
   readonly getExternalScopeId: (

@@ -26,7 +26,6 @@ const toHexColor = (color: string | null | undefined) => {
   return Schema.is(HexColor)(hexColor) ? hexColor : null;
 };
 
-/** Adapts Float's REST API to Recount's provider contract. */
 export class FloatProvider extends Context.Service<
   FloatProvider,
   ProviderShape

@@ -38,7 +38,6 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
         );
 
         return {
-          /** Reads every page of a Float list endpoint. */
           listAll: <A, I>(path: string, item: Schema.Codec<A, I>) =>
             Effect.gen(function* () {
               const items: Array<A> = [];

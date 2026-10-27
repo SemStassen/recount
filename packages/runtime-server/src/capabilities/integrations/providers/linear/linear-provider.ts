@@ -5,7 +5,6 @@ import type { ProviderShape } from "../provider.ts";
 import { ExternalProject, ProviderError } from "../provider.ts";
 import { LinearApiClient } from "./linear-api-client.ts";
 
-/** Adapts Linear's API client to Recount's provider contract. */
 export class LinearProvider extends Context.Service<
   LinearProvider,
   ProviderShape
