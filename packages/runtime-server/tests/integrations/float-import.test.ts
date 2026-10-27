@@ -104,14 +104,11 @@ describe("Float project import", () => {
         credentials: Redacted.make({ apiKey: "float-token" }),
       });
 
-      const integration = yield* integrationOperations.createIntegration(
-        command.id,
-        command.provider,
-        command.credentials
-      );
+      const integration =
+        yield* integrationOperations.createIntegration(command);
 
       expect(
-        yield* integrationOperations.importProjects(integration.id)
+        yield* integrationOperations.importProjects({ id: integration.id })
       ).toStrictEqual({ imported: 3, skipped: 0 });
 
       const projectsByName = new Map(
@@ -163,7 +160,7 @@ describe("Float project import", () => {
       );
 
       expect(
-        yield* laterIntegrationOperations.importProjects(integration.id)
+        yield* laterIntegrationOperations.importProjects({ id: integration.id })
       ).toStrictEqual({ imported: 1, skipped: 3 });
     }).pipe(
       Effect.provide(
@@ -217,13 +214,9 @@ describe("Float project import", () => {
         },
       });
 
-      expect(
-        yield* integrationOperations.applyImport(
-          command.provider,
-          command.credentials,
-          command.plan
-        )
-      ).toStrictEqual({ imported: 2 });
+      expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
+        imported: 2,
+      });
 
       const clients = yield* clientQueries.list;
 
@@ -280,17 +273,16 @@ describe("Float project import", () => {
       );
 
       expect(
-        yield* laterIntegrationOperations.applyImport(
-          command.provider,
-          command.credentials,
-          {
+        yield* laterIntegrationOperations.applyImport({
+          ...command,
+          plan: {
             externalProjectIds: [
               ...preview.projects.map((project) => project.externalId),
               ExternalProjectId.make("105"),
             ],
             clients: [],
-          }
-        )
+          },
+        })
       ).toStrictEqual({ imported: 2 });
 
       expect(yield* clientQueries.list).toHaveLength(2);
@@ -355,13 +347,9 @@ describe("Float project import", () => {
           },
         });
 
-        expect(
-          yield* integrationOperations.applyImport(
-            command.provider,
-            command.credentials,
-            command.plan
-          )
-        ).toStrictEqual({ imported: 2 });
+        expect(yield* integrationOperations.applyImport(command)).toStrictEqual(
+          { imported: 2 }
+        );
 
         expect(
           (yield* projectQueries.list).map((project) => project.clientId)
@@ -380,10 +368,9 @@ describe("Float project import", () => {
         );
 
         expect(
-          yield* laterIntegrationOperations.applyImport(
-            command.provider,
-            command.credentials,
-            {
+          yield* laterIntegrationOperations.applyImport({
+            ...command,
+            plan: {
               externalProjectIds: [ExternalProjectId.make("105")],
               clients: [
                 {
@@ -391,8 +378,8 @@ describe("Float project import", () => {
                   choice: ClientImportChoice.cases.Create.make({}),
                 },
               ],
-            }
-          )
+            },
+          })
         ).toStrictEqual({ imported: 1 });
 
         const acmeApp = (yield* projectQueries.list).find(
