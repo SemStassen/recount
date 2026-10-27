@@ -39,8 +39,6 @@ interface ImportAssistantProps {
 }
 
 export function ImportAssistant({ source }: ImportAssistantProps) {
-  // Each import source is an Integration Provider with its own API.
-  const provider = source;
   const sourceLabel = importSources[source].label;
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
@@ -124,7 +122,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
 
       {step === "connect" && (
         <ConnectStep
-          provider={provider}
+          source={source}
           sourceLabel={sourceLabel}
           apiKey={apiKey}
           onBack={goBack}
@@ -158,8 +156,8 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
       {step === "clients" && (
         <ClientsStep
           sourceLabel={sourceLabel}
-          clients={clientsToMap}
-          existingClients={assignableClients}
+          externalClients={clientsToMap}
+          clients={assignableClients}
           onChoiceChange={(id, choice) => {
             setClientChoices(new Map(clientChoices).set(id, choice));
           }}
@@ -170,7 +168,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
 
       {step === "confirm" && (
         <ConfirmStep
-          provider={provider}
+          source={source}
           apiKey={apiKey}
           plan={{
             externalProjectIds: projectsToImport.map((project) => project.id),
@@ -184,9 +182,6 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
                     }),
             })),
           }}
-          newClientCount={
-            clientsToMap.filter((client) => client.choice === "new").length
-          }
           onBack={goBack}
         />
       )}

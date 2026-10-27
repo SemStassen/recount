@@ -1,5 +1,4 @@
 import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
-import type { IntegrationProvider } from "@recount/domain/integrations";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -14,13 +13,14 @@ import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
+import type { ImportSource } from "./import-sources.ts";
 
 const ConnectSchema = Schema.Struct({
   apiKey: ApiKeyCredentialsValue.fields.apiKey,
 });
 
 interface ConnectStepProps {
-  provider: IntegrationProvider;
+  source: ImportSource;
   sourceLabel: string;
   apiKey: string;
   onBack: () => void;
@@ -28,7 +28,7 @@ interface ConnectStepProps {
 }
 
 export function ConnectStep({
-  provider,
+  source,
   sourceLabel,
   apiKey,
   onBack,
@@ -40,7 +40,7 @@ export function ConnectStep({
     mode: "promiseExit",
   });
 
-  const formId = `import-${provider}-connect`;
+  const formId = `import-${source}-connect`;
 
   const form = useAppForm({
     formId,
@@ -55,7 +55,7 @@ export function ConnectStep({
       );
 
       const exit = await previewImport({
-        provider,
+        provider: source,
         credentials: { apiKey: input.apiKey },
       });
 

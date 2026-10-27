@@ -28,8 +28,8 @@ const columnHelper = createAppColumnHelper<ClientRow>();
 
 interface ClientsStepProps {
   sourceLabel: string;
-  clients: ReadonlyArray<ClientRow>;
-  existingClients: ReadonlyArray<Client>;
+  externalClients: ReadonlyArray<ClientRow>;
+  clients: ReadonlyArray<Client>;
   onChoiceChange: (id: ExternalClientId, choice: ClientChoice) => void;
   onBack: () => void;
   onContinue: () => void;
@@ -37,15 +37,15 @@ interface ClientsStepProps {
 
 export function ClientsStep({
   sourceLabel,
+  externalClients,
   clients,
-  existingClients,
   onChoiceChange,
   onBack,
   onContinue,
 }: ClientsStepProps) {
   const choiceItems: ReadonlyArray<{ value: ClientChoice; label: string }> = [
     { value: "new", label: "New client" },
-    ...existingClients.map((client) => ({
+    ...clients.map((client) => ({
       value: client.id,
       label: client.name,
     })),
@@ -85,7 +85,7 @@ export function ClientsStep({
   const table = useAppTable(
     {
       columns,
-      data: clients,
+      data: externalClients,
       getRowId: (client) => client.id,
     },
     () => null
@@ -104,7 +104,7 @@ export function ClientsStep({
         </>
       }
     >
-      {clients.length === 0 ? (
+      {externalClients.length === 0 ? (
         <AssistantStepText>
           The selected projects have no new clients.
         </AssistantStepText>

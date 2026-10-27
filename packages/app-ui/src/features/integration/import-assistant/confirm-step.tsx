@@ -1,5 +1,5 @@
-import type { IntegrationProvider } from "@recount/domain/integrations";
 import { plural } from "@recount/kernel";
+import { ClientImportChoice } from "@recount/protocol/rpc/v1";
 import type { ImportPlan } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
@@ -12,24 +12,23 @@ import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
+import type { ImportSource } from "./import-sources.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
 interface ConfirmStepProps {
-  provider: IntegrationProvider;
+  source: ImportSource;
   apiKey: string;
   plan: ImportPlan;
-  newClientCount: number;
   onBack: () => void;
 }
 
 export function ConfirmStep({
-  provider,
+  source,
   apiKey,
   plan,
-  newClientCount,
   onBack,
 }: ConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
@@ -45,7 +44,7 @@ export function ConfirmStep({
     setIsImporting(true);
 
     const exit = await applyImport({
-      provider,
+      provider: source,
       credentials: { apiKey },
       plan,
     });
@@ -79,6 +78,10 @@ export function ConfirmStep({
     one: "1 project",
     other: `${projectCount} projects`,
   });
+
+  const newClientCount = plan.clients.filter((client) =>
+    ClientImportChoice.guards.Create(client.choice)
+  ).length;
 
   return (
     <AssistantStep
