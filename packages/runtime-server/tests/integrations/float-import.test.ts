@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ClientOperations } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import { Effect, Layer, Redacted } from "effect";
+import { DateTime, Effect, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { seedClient } from "../../seed/client.ts";
@@ -308,5 +309,106 @@ describe("Float project import", () => {
         )
       )
     )
+  );
+  it.effect(
+    "links several Float clients to one Client and maps them again when it is archived",
+    () =>
+      Effect.gen(function* () {
+        const { workspace, ownerMember } = yield* setup;
+
+        const acmeGroup = yield* seedClient({ workspace, name: "Acme Group" });
+
+        const integrationOperations = yield* IntegrationOperations.pipe(
+          asMember(ownerMember)
+        );
+
+        const clientOperations = yield* ClientOperations.pipe(
+          asMember(ownerMember)
+        );
+
+        const projectQueries = yield* ProjectQueries.pipe(
+          asMember(ownerMember)
+        );
+
+        const command = yield* ApplyImportCommand.makeEffect({
+          provider: "float",
+          credentials: Redacted.make({ apiKey: "float-token" }),
+          plan: {
+            externalProjectIds: [
+              ExternalProjectId.make("101"),
+              ExternalProjectId.make("102"),
+            ],
+            clients: [
+              {
+                externalClientId: ExternalClientId.make("1"),
+                choice: ClientImportChoice.cases.Link.make({
+                  clientId: acmeGroup.id,
+                }),
+              },
+              {
+                externalClientId: ExternalClientId.make("2"),
+                choice: ClientImportChoice.cases.Link.make({
+                  clientId: acmeGroup.id,
+                }),
+              },
+            ],
+          },
+        });
+
+        expect(
+          yield* integrationOperations.applyImport(
+            command.provider,
+            command.credentials,
+            command.plan
+          )
+        ).toStrictEqual({ imported: 2 });
+
+        expect(
+          (yield* projectQueries.list).map((project) => project.clientId)
+        ).toStrictEqual([acmeGroup.id, acmeGroup.id]);
+
+        yield* clientOperations.archive(acmeGroup.id, yield* DateTime.now);
+
+        const laterIntegrationOperations = yield* IntegrationOperations.pipe(
+          asMember(ownerMember),
+          Effect.provide(
+            floatHttpClientLayer([
+              ...floatProjectPages,
+              [{ project_id: 105, name: "Acme app", client_id: 1, active: 1 }],
+            ])
+          )
+        );
+
+        expect(
+          yield* laterIntegrationOperations.applyImport(
+            command.provider,
+            command.credentials,
+            {
+              externalProjectIds: [ExternalProjectId.make("105")],
+              clients: [
+                {
+                  externalClientId: ExternalClientId.make("1"),
+                  choice: ClientImportChoice.cases.Create.make({}),
+                },
+              ],
+            }
+          )
+        ).toStrictEqual({ imported: 1 });
+
+        const acmeApp = (yield* projectQueries.list).find(
+          (project) => project.name === "Acme app"
+        );
+
+        expect(acmeApp?.clientId).not.toBeNull();
+        expect(acmeApp?.clientId).not.toBe(acmeGroup.id);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            RuntimeTestLayer,
+            floatHttpClientLayer(floatProjectPages),
+            TestEncryptionLayer
+          )
+        )
+      )
   );
 });

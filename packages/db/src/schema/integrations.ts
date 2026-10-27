@@ -1,5 +1,6 @@
 import {
   foreignKey,
+  index,
   jsonb,
   pgTable,
   text,
@@ -132,7 +133,7 @@ export const clientIntegrationsTable = pgTable(
       columns: [table.clientId, table.workspaceId],
       foreignColumns: [clientsTable.id, clientsTable.workspaceId],
     }).onDelete("cascade"),
-    uniqueIndex("client_integrations_client_id_workspace_id_key").on(
+    index("client_integrations_client_id_workspace_id_idx").on(
       table.clientId,
       table.workspaceId
     ),
