@@ -228,27 +228,29 @@ export function ImportAssistant({
   const projectsTable = useAppTable(
     {
       columns: projectColumns,
-      data: preview.projects.map((project) => ({
-        id: project.id,
-        name: project.name,
-        clientName:
-          project.externalClientId === null
-            ? null
-            : (externalClientNames.get(project.externalClientId) ?? null),
-        isImported: project.projectId !== null,
-        isSelected: selectedProjectIds.has(project.id),
-        setSelected: (isSelected: boolean) => {
-          const next = new Set(selectedProjectIds);
+      data: preview.projects
+        .map((project) => ({
+          id: project.id,
+          name: project.name,
+          clientName:
+            project.externalClientId === null
+              ? null
+              : (externalClientNames.get(project.externalClientId) ?? null),
+          isImported: project.projectId !== null,
+          isSelected: selectedProjectIds.has(project.id),
+          setSelected: (isSelected: boolean) => {
+            const next = new Set(selectedProjectIds);
 
-          if (isSelected) {
-            next.add(project.id);
-          } else {
-            next.delete(project.id);
-          }
+            if (isSelected) {
+              next.add(project.id);
+            } else {
+              next.delete(project.id);
+            }
 
-          setSelectedProjectIds(next);
-        },
-      })),
+            setSelectedProjectIds(next);
+          },
+        }))
+        .toSorted((a, b) => Number(a.isImported) - Number(b.isImported)),
       getRowId: (project) => project.id,
     },
     () => null
