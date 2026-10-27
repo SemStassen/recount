@@ -5,3 +5,8 @@ export class ActivityNotFoundError extends Schema.TaggedError<ActivityNotFoundEr
   "activity/ActivityNotFoundError",
   { activityId: ActivityId }
 ) {}
+
+export class ActivityInUseError extends Schema.TaggedError<ActivityInUseError>()(
+  "activity/ActivityInUseError",
+  { activityId: ActivityId }
+) {}

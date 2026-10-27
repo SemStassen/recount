@@ -10,7 +10,10 @@ import {
   ClientPatch,
 } from "@recount/domain/client";
 import { ClientRpcs } from "@recount/protocol/rpc/v1";
-import { ClientNotFoundError } from "@recount/protocol/rpc/v1/errors";
+import {
+  ClientInUseError,
+  ClientNotFoundError,
+} from "@recount/protocol/rpc/v1/errors";
 import { ClientQueries } from "@recount/runtime-server/client";
 import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -106,6 +109,7 @@ export const ClientRpcHandlersLayer = ClientRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
+        "client/ClientInUseError": () => Effect.fail(new ClientInUseError()),
         "client/ClientNotFoundError": () =>
           Effect.fail(new ClientNotFoundError()),
       })

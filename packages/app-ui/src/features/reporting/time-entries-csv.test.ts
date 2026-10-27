@@ -31,6 +31,7 @@ const project = {
     color: HexColor.make("#ff8800"),
     summary: "",
   }),
+  isArchived: false,
   externalProject: null,
 };
 

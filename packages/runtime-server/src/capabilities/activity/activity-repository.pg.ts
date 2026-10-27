@@ -1,11 +1,14 @@
-import { Database, activitiesTable } from "@recount/db";
-import { ActivityNotFoundError } from "@recount/domain/activity";
+import { Database, activitiesTable, timeEntriesTable } from "@recount/db";
+import {
+  ActivityInUseError,
+  ActivityNotFoundError,
+} from "@recount/domain/activity";
 import {
   ActivityRepository,
   ActivityRow,
 } from "@recount/domain/activity/ports";
 import { WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { and, eq, notExists } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -53,15 +56,30 @@ export const ActivityRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteActivity = SqlSchema.void({
+    const deleteUnusedActivity = SqlSchema.findOneOption({
       Request: ActivityRow.fields.id,
+      Result: ActivityRow,
       execute: (activityId) =>
         database.drizzle
           .delete(activitiesTable)
           .where(
             and(
               eq(activitiesTable.id, activityId),
-              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
+              eq(activitiesTable.workspaceId, workspaceActor.workspaceId),
+              notExists(
+                database.drizzle
+                  .select({ id: timeEntriesTable.id })
+                  .from(timeEntriesTable)
+                  .where(
+                    and(
+                      eq(timeEntriesTable.activityId, activitiesTable.id),
+                      eq(
+                        timeEntriesTable.workspaceId,
+                        activitiesTable.workspaceId
+                      )
+                    )
+                  )
+              )
             )
           )
           .returning()
@@ -86,7 +104,15 @@ export const ActivityRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
-        yield* deleteActivity(activity.id).pipe(Effect.orDie);
+        // The caller holds the row, so no deleted row means a Time Entry still uses it.
+        yield* deleteUnusedActivity(activity.id).pipe(
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new ActivityInUseError({ activityId: activity.id })
+            )
+          )
+        );
       }),
     });
   })

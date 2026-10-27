@@ -13,6 +13,7 @@ import {
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
   NoActiveTimerError,
+  ProjectNotAssignableError,
   ProjectNotFoundError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
@@ -50,6 +51,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ActivityNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
+        "time-tracking/ProjectNotAssignableError": () =>
+          Effect.fail(new ProjectNotAssignableError()),
       })
     )
   ),
@@ -103,6 +106,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ProjectNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
+        "time-tracking/ProjectNotAssignableError": () =>
+          Effect.fail(new ProjectNotAssignableError()),
       })
     )
   ),
@@ -135,6 +140,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ActivityNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
+        "time-tracking/ProjectNotAssignableError": () =>
+          Effect.fail(new ProjectNotAssignableError()),
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
       })

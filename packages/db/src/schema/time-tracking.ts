@@ -56,7 +56,7 @@ export const timeEntriesTable = pgTable(
         workspaceMembersTable.id,
         workspaceMembersTable.workspaceId,
       ],
-    }).onDelete("cascade"),
+    }).onDelete("no action"),
     uniqueIndex("time_entries_one_running_per_member_idx")
       .on(table.workspaceMemberId)
       .where(isNull(table.stoppedAt)),

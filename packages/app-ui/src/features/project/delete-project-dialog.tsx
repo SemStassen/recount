@@ -40,6 +40,8 @@ export function DeleteProjectDialog() {
           type: "error",
           title: "Couldn't delete project",
           description: failureMessage(cause, {
+            "rpc/v1/ProjectInUseError":
+              "This project has time entries. Archive it instead.",
             "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
           }),
         });

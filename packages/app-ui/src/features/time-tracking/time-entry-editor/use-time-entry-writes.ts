@@ -25,6 +25,8 @@ const fieldFailureMessages = {
   "rpc/v1/ActivityNotFoundError": "The selected activity no longer exists.",
   "rpc/v1/ActivityNotAssignableError":
     "Archived activities can't be assigned to time entries.",
+  "rpc/v1/ProjectNotAssignableError":
+    "Archived projects can't be assigned to time entries.",
 } as const;
 
 const notFoundMessage = "This time entry no longer exists.";

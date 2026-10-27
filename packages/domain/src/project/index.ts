@@ -12,6 +12,8 @@ export * from "./project-errors.ts";
 export { ProjectLookupRepository } from "./project-lookup-repository.ts";
 
 export {
+  ArchiveProjectCommand,
+  UnarchiveProjectCommand,
   CreateProjectCommand,
   UpdateProjectCommand,
   DeleteProjectCommand,

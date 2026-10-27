@@ -148,10 +148,15 @@ export const TimeEntryFormFields = withForm({
               combobox={{
                 items: [
                   { label: "No project", value: null },
-                  ...projects.map((project) => ({
-                    label: project.name,
-                    value: project.id,
-                  })),
+                  ...projects
+                    .filter(
+                      (project) =>
+                        !project.isArchived || project.id === field.state.value
+                    )
+                    .map((project) => ({
+                      label: project.name,
+                      value: project.id,
+                    })),
                 ],
               }}
             />
@@ -168,10 +173,16 @@ export const TimeEntryFormFields = withForm({
               combobox={{
                 items: [
                   { label: "No activity", value: null },
-                  ...activities.map((activity) => ({
-                    label: activity.name,
-                    value: activity.id,
-                  })),
+                  ...activities
+                    .filter(
+                      (activity) =>
+                        activity.archivedAt === null ||
+                        activity.id === field.state.value
+                    )
+                    .map((activity) => ({
+                      label: activity.name,
+                      value: activity.id,
+                    })),
                 ],
               }}
             />
