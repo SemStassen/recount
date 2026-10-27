@@ -46,9 +46,7 @@ interface IntegrationRepositoryShape {
     ApiKeyCredentials,
     IntegrationCredentialsUnreadableError | IntegrationNotFoundError
   >;
-  readonly delete: (
-    integration: Integration
-  ) => Effect.Effect<void, IntegrationNotFoundError>;
+  readonly delete: (integration: Integration) => Effect.Effect<void>;
   readonly getById: (
     integrationId: IntegrationId
   ) => Effect.Effect<Integration, IntegrationNotFoundError>;

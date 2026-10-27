@@ -1,5 +1,5 @@
 import { Database, clientsTable, isConstraintError } from "@recount/db";
-import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
+import { ClientInUseError } from "@recount/domain/client";
 import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -27,7 +27,7 @@ export const clientRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateClient = SqlSchema.findOneOption({
+    const updateClient = SqlSchema.findOne({
       Request: Schema.Struct({
         clientId: ClientRow.fields.id,
         values: Schema.Struct({
@@ -72,14 +72,7 @@ export const clientRepositoryPgLayer = Layer.effect(
         return yield* updateClient({
           clientId: client.id,
           values: client,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ClientNotFoundError({ clientId: client.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ClientRepository.delete")(function* (client) {
         return yield* deleteClient(client.id).pipe(
