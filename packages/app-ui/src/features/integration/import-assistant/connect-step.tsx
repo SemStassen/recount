@@ -42,9 +42,11 @@ export function ConnectStep({
 
   const formId = `import-${source}-connect`;
 
+  const defaultValues: typeof ConnectSchema.Encoded = { apiKey };
+
   const form = useAppForm({
     formId,
-    defaultValues: { apiKey } satisfies typeof ConnectSchema.Encoded,
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(ConnectSchema),
