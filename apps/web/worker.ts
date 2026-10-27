@@ -1,6 +1,6 @@
 import { webDomainForStage } from "@recount/deployment/domains";
 import { previewAccess } from "@recount/deployment/preview-access";
-import { isPreviewStage } from "@recount/deployment/stage";
+import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
 import type * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect } from "effect";
@@ -29,9 +29,11 @@ export default WebWorker.make(
       assets: { notFoundHandling: "single-page-application" },
       env: {
         VITE_BACKEND_URL: apiWorker.url.as<string>(),
-        VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY").pipe(
-          Config.withDefault("")
-        ),
+        // Without a key, analytics is off. Production must not ship that way unnoticed.
+        VITE_POSTHOG_KEY:
+          stack.stage === productionStage
+            ? Config.NonEmptyString("VITE_POSTHOG_KEY")
+            : Config.String("VITE_POSTHOG_KEY").pipe(Config.withDefault("")),
         VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST"),
       },
     } satisfies Cloudflare.WorkerProps;

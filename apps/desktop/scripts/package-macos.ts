@@ -7,6 +7,7 @@ import { productionApiDomain } from "@recount/deployment/domains";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
+import { loadEnv } from "vite-plus";
 
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
@@ -32,6 +33,19 @@ const program = Effect.gen(function* () {
   const require = createRequire(import.meta.url);
 
   const backendUrl = new URL(`https://${productionApiDomain}`);
+
+  // Without a key, analytics is off. A release must not ship that way unnoticed.
+  const buildEnv = loadEnv(
+    "production",
+    path.resolve(desktop, "../.."),
+    "VITE_"
+  );
+
+  if ((buildEnv.VITE_POSTHOG_KEY ?? "") === "") {
+    return yield* Effect.die(
+      new Error("Set VITE_POSTHOG_KEY in .env.production before packaging.")
+    );
+  }
 
   const run = (command: string, args: Array<string>, shouldCapture = false) =>
     Effect.scoped(
