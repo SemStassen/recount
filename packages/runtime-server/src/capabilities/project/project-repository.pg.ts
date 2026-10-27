@@ -1,12 +1,12 @@
-import { Database, projectsTable, timeEntriesTable } from "@recount/db";
+import { Database, projectsTable, isConstraintError } from "@recount/db";
 import {
   ProjectInUseError,
   ProjectNotFoundError,
 } from "@recount/domain/project";
 import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
-import { and, eq, notExists } from "drizzle-orm";
-import { Effect, Layer, Option, Schema } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const ProjectRepositoryPgLayer = Layer.effect(
@@ -57,43 +57,11 @@ export const ProjectRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteUnusedProject = SqlSchema.findOneOption({
+    const deleteProject = SqlSchema.void({
       Request: ProjectId,
-      Result: ProjectRow,
       execute: (projectId) =>
         database.drizzle
           .delete(projectsTable)
-          .where(
-            and(
-              eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceActor.workspaceId),
-              notExists(
-                database.drizzle
-                  .select({ id: timeEntriesTable.id })
-                  .from(timeEntriesTable)
-                  .where(
-                    and(
-                      eq(timeEntriesTable.projectId, projectsTable.id),
-                      eq(
-                        timeEntriesTable.workspaceId,
-                        projectsTable.workspaceId
-                      )
-                    )
-                  )
-              )
-            )
-          )
-          .returning()
-          .execute(),
-    });
-
-    const findProjectId = SqlSchema.findOneOption({
-      Request: ProjectId,
-      Result: Schema.Struct({ id: ProjectId }),
-      execute: (projectId) =>
-        database.drizzle
-          .select({ id: projectsTable.id })
-          .from(projectsTable)
           .where(
             and(
               eq(projectsTable.id, projectId),
@@ -121,19 +89,13 @@ export const ProjectRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
-        const deleted = yield* deleteUnusedProject(project.id).pipe(
-          Effect.orDie
+        return yield* deleteProject(project.id).pipe(
+          Effect.catchIf(
+            isConstraintError,
+            () => Effect.fail(new ProjectInUseError({ projectId: project.id })),
+            Effect.die
+          )
         );
-
-        if (Option.isSome(deleted)) {
-          return yield* Effect.void;
-        }
-
-        const remaining = yield* findProjectId(project.id).pipe(Effect.orDie);
-
-        return yield* Option.isSome(remaining)
-          ? new ProjectInUseError({ projectId: project.id })
-          : new ProjectNotFoundError({ projectId: project.id });
       }),
     });
   })
