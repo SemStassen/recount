@@ -1,11 +1,11 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { Activity } from "@recount/domain/activity";
+import type { Project } from "@recount/domain/project";
 import { getRouteApi } from "@tanstack/react-router";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import type { ProjectView } from "#atoms/projects.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { workSuggestionDayRange } from "#host/work-suggestions.ts";
@@ -99,7 +99,7 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
 }
 
 export function catalogOf(
-  projects: ReadonlyArray<ProjectView>,
+  projects: ReadonlyArray<Project>,
   activities: ReadonlyArray<Activity>
 ): WorkSuggestionCatalog {
   return {

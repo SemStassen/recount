@@ -6,7 +6,6 @@ import type { Workspace } from "@recount/domain/workspace";
 import type { WorkspaceId } from "@recount/kernel";
 import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
-import type { DateTime } from "effect";
 
 /** Store a Project in a Workspace through the row schema of its repository, optionally for one of its Clients. Other fields take the domain defaults. */
 export const seedProject = Effect.fnUntraced(function* ({
@@ -15,14 +14,12 @@ export const seedProject = Effect.fnUntraced(function* ({
   name = "Test project",
   isBillable = projectDefaults.isBillable,
   color = projectDefaults.color,
-  archivedAt = null,
 }: {
   readonly workspace: Workspace;
   readonly client?: Client;
   readonly name?: string;
   readonly isBillable?: boolean;
   readonly color?: string;
-  readonly archivedAt?: DateTime.Utc | null;
 }) {
   const database = yield* Database;
 
@@ -33,7 +30,6 @@ export const seedProject = Effect.fnUntraced(function* ({
     name: ProjectName.make(name),
     isBillable,
     color: HexColor.make(color),
-    archivedAt,
   });
 
   const row = yield* Schema.encodeEffect(ProjectRow)(project).pipe(
