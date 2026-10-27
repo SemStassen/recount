@@ -248,21 +248,24 @@ describe("Float project import", () => {
       );
 
       expect(
-        preview.clients.map(({ id, clientId }) => ({ id, clientId }))
+        preview.clients.map(({ externalId, clientId }) => ({
+          externalId,
+          clientId,
+        }))
       ).toStrictEqual([
-        { id: "1", clientId: acme?.id },
-        { id: "2", clientId: globex.id },
+        { externalId: "1", clientId: acme?.id },
+        { externalId: "2", clientId: globex.id },
       ]);
 
       expect(
-        preview.projects.map(({ id, projectId }) => ({
-          id,
+        preview.projects.map(({ externalId, projectId }) => ({
+          externalId,
           imported: projectId !== null,
         }))
       ).toStrictEqual([
-        { id: "101", imported: true },
-        { id: "102", imported: true },
-        { id: "103", imported: false },
+        { externalId: "101", imported: true },
+        { externalId: "102", imported: true },
+        { externalId: "103", imported: false },
       ]);
 
       const laterIntegrationOperations = yield* IntegrationOperations.pipe(
@@ -281,7 +284,7 @@ describe("Float project import", () => {
           command.credentials,
           {
             externalProjectIds: [
-              ...preview.projects.map((project) => project.id),
+              ...preview.projects.map((project) => project.externalId),
               ExternalProjectId.make("105"),
             ],
             clients: [],

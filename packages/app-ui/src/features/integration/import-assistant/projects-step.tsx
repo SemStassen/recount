@@ -10,7 +10,7 @@ import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
 interface ProjectRow {
-  readonly id: ExternalProjectId;
+  readonly externalId: ExternalProjectId;
   readonly name: string;
   readonly clientName: string | null;
   readonly isImported: boolean;
@@ -36,16 +36,16 @@ export function ProjectsStep({
   onContinue,
 }: ProjectsStepProps) {
   const clientNames = new Map(
-    preview.clients.map((client) => [client.id, client.name])
+    preview.clients.map((client) => [client.externalId, client.name])
   );
 
-  const setSelected = (id: ExternalProjectId, isSelected: boolean) => {
+  const setSelected = (externalId: ExternalProjectId, isSelected: boolean) => {
     const next = new Set(selectedProjectIds);
 
     if (isSelected) {
-      next.add(id);
+      next.add(externalId);
     } else {
-      next.delete(id);
+      next.delete(externalId);
     }
 
     onSelectedProjectIdsChange(next);
@@ -66,9 +66,9 @@ export function ProjectsStep({
         ) : (
           <Switch
             aria-label={`Import ${row.original.name}`}
-            checked={selectedProjectIds.has(row.original.id)}
+            checked={selectedProjectIds.has(row.original.externalId)}
             onCheckedChange={(checked) => {
-              setSelected(row.original.id, checked);
+              setSelected(row.original.externalId, checked);
             }}
           />
         ),
@@ -80,7 +80,7 @@ export function ProjectsStep({
       columns,
       data: preview.projects
         .map((project) => ({
-          id: project.id,
+          externalId: project.externalId,
           name: project.name,
           clientName:
             project.externalClientId === null
@@ -89,7 +89,7 @@ export function ProjectsStep({
           isImported: project.projectId !== null,
         }))
         .toSorted((a, b) => Number(a.isImported) - Number(b.isImported)),
-      getRowId: (project) => project.id,
+      getRowId: (project) => project.externalId,
     },
     () => null
   );

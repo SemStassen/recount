@@ -21,12 +21,12 @@ import type { ProviderError } from "./providers/provider.ts";
 /** The Integration Provider's records, each with the local record each one is already linked to. */
 interface ImportPreview {
   readonly clients: ReadonlyArray<{
-    readonly id: ExternalClientId;
+    readonly externalId: ExternalClientId;
     readonly name: string;
     readonly clientId: ClientId | null;
   }>;
   readonly projects: ReadonlyArray<{
-    readonly id: ExternalProjectId;
+    readonly externalId: ExternalProjectId;
     readonly name: string;
     readonly externalClientId: ExternalClientId | null;
     readonly projectId: ProjectId | null;
@@ -115,12 +115,12 @@ export class IntegrationQueries extends Context.Service<
 
             return {
               clients: clients.map((client) => ({
-                id: client.id,
+                externalId: client.id,
                 name: client.name,
                 clientId: clientIds.get(client.id) ?? null,
               })),
               projects: projects.map((project) => ({
-                id: project.id,
+                externalId: project.id,
                 name: project.name,
                 externalClientId: project.clientId,
                 projectId: projectIds.get(project.id) ?? null,
