@@ -58,7 +58,8 @@ const steps = [
   { id: "confirm", label: "Confirm" },
 ] as const;
 
-type Step = (typeof steps)[number]["id"];
+/** The intro comes before the numbered steps, so the stepper leaves it out. */
+type Step = "intro" | (typeof steps)[number]["id"];
 
 type Preview = typeof ImportPreview.Type;
 
@@ -176,7 +177,7 @@ export function ImportAssistant({ source }: { source: ImportSource }) {
     mode: "promiseExit",
   });
 
-  const [step, setStep] = useState<Step>("connect");
+  const [step, setStep] = useState<Step>("intro");
   const [isImporting, setIsImporting] = useState(false);
   // The API key stays in memory for this import only.
   const [apiKey, setApiKey] = useState("");
@@ -374,7 +375,7 @@ export function ImportAssistant({ source }: { source: ImportSource }) {
   const stepIndex = steps.findIndex((candidate) => candidate.id === step);
 
   const goBack = () => {
-    setStep(steps[stepIndex - 1]?.id ?? "connect");
+    setStep(steps[stepIndex - 1]?.id ?? "intro");
   };
 
   const goForward = () => {
@@ -398,7 +399,7 @@ export function ImportAssistant({ source }: { source: ImportSource }) {
         ))}
       </ol>
 
-      {step === "connect" && (
+      {step === "intro" && (
         <>
           <div {...stylex.props(styles.body)}>
             <StepHeader
@@ -406,8 +407,22 @@ export function ImportAssistant({ source }: { source: ImportSource }) {
               description={`Connect ${providerLabel}, pick the projects you want, and match their clients to yours. Nothing changes in ${providerLabel}.`}
             />
             <p {...stylex.props(styles.description)}>
-              {`Your API key is only used for this import and isn't saved. Import again any time: projects that are already here are skipped.`}
+              Import again any time: projects that are already here are skipped.
             </p>
+          </div>
+          <div {...stylex.props(styles.footer)}>
+            <Button onClick={goForward}>Continue</Button>
+          </div>
+        </>
+      )}
+
+      {step === "connect" && (
+        <>
+          <div {...stylex.props(styles.body)}>
+            <StepHeader
+              title={`Connect ${providerLabel}`}
+              description={`Your ${providerLabel} API key is only used for this import and isn't saved.`}
+            />
             <Form
               id={connectFormId}
               onSubmit={(e) => {
@@ -427,6 +442,9 @@ export function ImportAssistant({ source }: { source: ImportSource }) {
             </Form>
           </div>
           <div {...stylex.props(styles.footer)}>
+            <Button variant="ghost" onClick={goBack}>
+              Back
+            </Button>
             <connectForm.AppForm>
               {/* The card's fixed height needs the footer outside the form, so the button submits it by id. */}
               <connectForm.SubmitButton form={connectFormId}>
