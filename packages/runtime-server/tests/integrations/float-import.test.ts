@@ -42,9 +42,17 @@ const floatHttpClientLayer = (projectPages: typeof floatProjectPages) =>
     HttpClient.make((request, url) => {
       const page = Number(url.searchParams.get("page") ?? "1");
 
+      const active = url.searchParams.get("active");
+
       const [body, pageCount] =
         url.pathname === "/v3/projects"
-          ? [projectPages[page - 1], projectPages.length]
+          ? [
+              projectPages[page - 1]?.filter(
+                (project) =>
+                  active === null || String(project.active) === active
+              ),
+              projectPages.length,
+            ]
           : [floatClients, 1];
 
       return Effect.succeed(

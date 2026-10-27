@@ -49,22 +49,20 @@ export class FloatProvider extends Context.Service<
         ),
         listProjects: Effect.fn("FloatProvider.listProjects")(
           function* (credentials) {
-            const projects = yield* floatApiClient(credentials).listProjects;
+            const projects =
+              yield* floatApiClient(credentials).listActiveProjects;
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-              projects
-                .filter((project) => project.active !== 0)
-                .map((project) => ({
-                  id: String(project.project_id),
-                  name: project.name,
-                  color: toHexColor(project.color),
-                  summary: project.notes ?? "",
-                  clientId:
-                    project.client_id === undefined ||
-                    project.client_id === null
-                      ? null
-                      : String(project.client_id),
-                }))
+              projects.map((project) => ({
+                id: String(project.project_id),
+                name: project.name,
+                color: toHexColor(project.color),
+                summary: project.notes ?? "",
+                clientId:
+                  project.client_id === undefined || project.client_id === null
+                    ? null
+                    : String(project.client_id),
+              }))
             ).pipe(
               Effect.mapError(
                 (cause) => new ProviderError({ provider: "float", cause })
