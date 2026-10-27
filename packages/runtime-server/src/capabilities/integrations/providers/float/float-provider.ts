@@ -14,19 +14,19 @@ export class FloatProvider extends Context.Service<
     Effect.gen(function* () {
       const floatApiClient = yield* FloatApiClient;
 
-      return FloatProvider.of({
-        getExternalScopeId: Effect.fn("FloatProvider.getExternalScopeId")(
-          function* (credentials) {
-            yield* floatApiClient(credentials).listClients;
+      return FloatProvider.of((credentials) => {
+        const float = floatApiClient(credentials);
+
+        return {
+          getExternalScopeId: Effect.gen(function* () {
+            yield* float.listClients;
 
             // Float's API exposes no account ID. Its IDs are unique across
             // Float accounts, so all Float records share one scope.
             return ExternalScopeId.make("float");
-          }
-        ),
-        listClients: Effect.fn("FloatProvider.listClients")(
-          function* (credentials) {
-            const clients = yield* floatApiClient(credentials).listClients;
+          }).pipe(Effect.withSpan("FloatProvider.getExternalScopeId")),
+          listClients: Effect.gen(function* () {
+            const clients = yield* float.listClients;
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
               clients.map((client) => ({
@@ -38,12 +38,9 @@ export class FloatProvider extends Context.Service<
                 (cause) => new ProviderError({ provider: "float", cause })
               )
             );
-          }
-        ),
-        listProjects: Effect.fn("FloatProvider.listProjects")(
-          function* (credentials) {
-            const projects =
-              yield* floatApiClient(credentials).listActiveProjects;
+          }).pipe(Effect.withSpan("FloatProvider.listClients")),
+          listProjects: Effect.gen(function* () {
+            const projects = yield* float.listActiveProjects;
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
               projects.map((project) => ({
@@ -63,8 +60,8 @@ export class FloatProvider extends Context.Service<
                 (cause) => new ProviderError({ provider: "float", cause })
               )
             );
-          }
-        ),
+          }).pipe(Effect.withSpan("FloatProvider.listProjects")),
+        };
       });
     })
   );

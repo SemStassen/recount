@@ -14,42 +14,40 @@ export class LinearProvider extends Context.Service<
     Effect.gen(function* () {
       const linearApiClient = yield* LinearApiClient;
 
-      return LinearProvider.of({
-        getExternalScopeId: Effect.fn("LinearProvider.getExternalScopeId")(
-          function* (credentials) {
-            const organization = yield* linearApiClient(credentials).use(
+      return LinearProvider.of((credentials) => {
+        const linear = linearApiClient(credentials);
+
+        return {
+          getExternalScopeId: Effect.gen(function* () {
+            const organization = yield* linear.use(
               async (client) => await client.organization
             );
 
             return ExternalScopeId.make(organization.id);
-          }
-        ),
-        listClients: () => Effect.succeed([]),
-        listProjects: Effect.fn("LinearProvider.listProjects")(
-          function* (credentials) {
-            const projects = yield* linearApiClient(credentials).use(
-              async (client) => {
-                const projectConnection = await client.projects({
-                  includeArchived: false,
-                });
+          }).pipe(Effect.withSpan("LinearProvider.getExternalScopeId")),
+          listClients: Effect.succeed([]),
+          listProjects: Effect.gen(function* () {
+            const projects = yield* linear.use(async (client) => {
+              const projectConnection = await client.projects({
+                includeArchived: false,
+              });
 
-                while (projectConnection.pageInfo.hasNextPage) {
-                  // Cursor pagination depends on the preceding response.
-                  // eslint-disable-next-line no-await-in-loop
-                  await projectConnection.fetchNext();
-                }
-
-                return projectConnection.nodes.map(
-                  ({ id, name, color, description }) => ({
-                    id,
-                    name,
-                    color,
-                    summary: description,
-                    clientId: null,
-                  })
-                );
+              while (projectConnection.pageInfo.hasNextPage) {
+                // Cursor pagination depends on the preceding response.
+                // eslint-disable-next-line no-await-in-loop
+                await projectConnection.fetchNext();
               }
-            );
+
+              return projectConnection.nodes.map(
+                ({ id, name, color, description }) => ({
+                  id,
+                  name,
+                  color,
+                  summary: description,
+                  clientId: null,
+                })
+              );
+            });
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
               projects
@@ -58,8 +56,8 @@ export class LinearProvider extends Context.Service<
                 (cause) => new ProviderError({ provider: "linear", cause })
               )
             );
-          }
-        ),
+          }).pipe(Effect.withSpan("LinearProvider.listProjects")),
+        };
       });
     })
   );
