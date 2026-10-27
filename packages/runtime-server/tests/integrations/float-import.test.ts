@@ -18,7 +18,6 @@ const floatClients = [
   { client_id: 2, name: "Globex" },
 ];
 
-/** Float returns two pages of projects to cover paging. */
 const floatProjectPages = [
   [
     {
@@ -166,7 +165,6 @@ describe("Float project import", () => {
         name: ClientName.make("Acme BV"),
       });
 
-      // A later import sees a new Float project for the renamed Client.
       const laterIntegrationOperations = yield* IntegrationOperations.pipe(
         asMember(ownerMember),
         Effect.provide(

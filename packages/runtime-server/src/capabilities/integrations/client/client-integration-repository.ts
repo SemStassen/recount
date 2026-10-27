@@ -15,7 +15,6 @@ interface ClientIntegrationRepositoryShape {
   ) => Effect.Effect<ClientIntegration>;
 }
 
-/** Private persistence for server-side imports. It does not own Client behavior. */
 export class ClientIntegrationRepository extends Context.Service<
   ClientIntegrationRepository,
   ClientIntegrationRepositoryShape
