@@ -8,7 +8,7 @@ import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 /** Store a Client in a Workspace through the row schema of its repository. Unset fields take the domain defaults. */
-export const seedClient = Effect.fn("seedClient")(function* ({
+export const seedClient = Effect.fnUntraced(function* ({
   workspace,
   name = "Test client",
   ...overrides

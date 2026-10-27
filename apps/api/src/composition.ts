@@ -10,7 +10,7 @@ import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
 import { Layer } from "effect";
-import { HttpMiddleware, HttpRouter } from "effect/http";
+import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
@@ -93,9 +93,10 @@ export const apiHttpLayer = (config: {
     Layer.provideMerge(DatabaseLayer)
   );
 
-  const ConfiguredServicesLayer = Layer.merge(
+  const ConfiguredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),
-    Encryption.layer(config.encryption)
+    Encryption.layer(config.encryption),
+    FetchHttpClient.layer
   );
 
   return HttpRoutesLayer.pipe(

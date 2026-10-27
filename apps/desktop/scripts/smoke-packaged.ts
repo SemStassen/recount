@@ -257,12 +257,12 @@ const program = Effect.gen(function* () {
 
   let nextId = 0;
 
-  const send = (
-    method: string,
-    params: Record<string, Schema.Json> = {},
-    sessionId?: string
-  ) =>
-    Effect.gen(function* () {
+  const send = Effect.fnUntraced(
+    function* (
+      method: string,
+      params: Record<string, Schema.Json> = {},
+      sessionId?: string
+    ) {
       nextId += 1;
       const id = nextId;
       const reply = yield* Deferred.make<unknown>();
@@ -272,7 +272,10 @@ const program = Effect.gen(function* () {
       return yield* Deferred.await(reply).pipe(
         Effect.ensuring(Effect.sync(() => replies.delete(id)))
       );
-    }).pipe(Effect.timeout("15 seconds"), Effect.orDie);
+    },
+    Effect.timeout("15 seconds"),
+    Effect.orDie
+  );
 
   const pages = send("Target.getTargets").pipe(
     Effect.flatMap(

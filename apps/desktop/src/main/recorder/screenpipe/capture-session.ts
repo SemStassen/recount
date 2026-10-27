@@ -1,5 +1,4 @@
 import { Effect, Result } from "effect";
-import type { Scope } from "effect";
 
 import { failureDiagnostic } from "../recording-engine-diagnostics.ts";
 import type { RecordingEngineDiagnostic } from "../recording-engine-diagnostics.ts";
@@ -24,15 +23,11 @@ export interface ScreenpipeCaptureOptions {
  * capture stops and the engine continues to serve history. If the engine does
  * not acknowledge the stop, it is killed, so it cannot continue to capture.
  */
-export const acquireScreenpipeCapture = (
-  { engine, health, record, requireAccess }: ScreenpipeCaptureOptions,
-  access: CaptureAccessMode
-): Effect.Effect<
-  CaptureSession,
-  RecordingEngineFailure,
-  Scope.Scope | ScreenpipeClient
-> =>
-  Effect.gen(function* () {
+export const acquireScreenpipeCapture = Effect.fn("acquireScreenpipeCapture")(
+  function* (
+    { engine, health, record, requireAccess }: ScreenpipeCaptureOptions,
+    access: CaptureAccessMode
+  ) {
     const client = yield* ScreenpipeClient;
 
     yield* requireAccess(access);
@@ -80,12 +75,13 @@ export const acquireScreenpipeCapture = (
         )
       ),
     } satisfies CaptureSession;
-  }).pipe(
-    Effect.tapError((failure) =>
+  },
+  (effect, { record }) =>
+    Effect.tapError(effect, (failure) =>
       record({
         event: "failed",
         capture: "failed",
         ...failureDiagnostic(failure),
       })
     )
-  );
+);

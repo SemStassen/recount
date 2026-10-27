@@ -105,17 +105,16 @@ export class RecordingEngineDiagnostics extends Context.Service<
                 Effect.timeout("1 second"),
                 Effect.matchEffect({
                   onSuccess: () => Effect.void,
-                  onFailure: () =>
-                    Effect.gen(function* () {
-                      if (hasWarned) {
-                        return;
-                      }
+                  onFailure: Effect.fnUntraced(function* () {
+                    if (hasWarned) {
+                      return;
+                    }
 
-                      hasWarned = true;
-                      yield* Effect.logWarning(
-                        "[recorder] recording engine diagnostics could not be written."
-                      );
-                    }),
+                    hasWarned = true;
+                    yield* Effect.logWarning(
+                      "[recorder] recording engine diagnostics could not be written."
+                    );
+                  }),
                 })
               )
             ),

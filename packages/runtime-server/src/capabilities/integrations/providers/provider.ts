@@ -1,10 +1,15 @@
+import { Client } from "@recount/domain/client";
 import {
-  IntegrationProvider,
+  ClientIntegration,
   ProjectIntegration,
 } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
+import { IntegrationProvider } from "@recount/kernel";
+import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
+
+import type { ApiKeyCredentials } from "./api-key-credentials.ts";
 
 export class ProviderError extends Schema.TaggedError<ProviderError>()(
   "integrations/ProviderError",
@@ -14,28 +19,33 @@ export class ProviderError extends Schema.TaggedError<ProviderError>()(
   }
 ) {}
 
-/** Server-only contract implemented by each external integration provider. */
-export interface ProviderShape<Credentials> {
-  readonly validateCredentials: (
-    credentials: Credentials
-  ) => Effect.Effect<void, ProviderError>;
-  readonly listProjects: (
-    credentials: Credentials
-  ) => Effect.Effect<ExternalProjectCatalog, ProviderError>;
-}
+/** Reads the source scope of the credentials' account, which also checks the credentials. */
+export type ProviderShape = (credentials: ApiKeyCredentials) => {
+  /** Reads the source scope of the credentials' account, which also checks the credentials. */
+  readonly getExternalScopeId: Effect.Effect<ExternalScopeId, ProviderError>;
+  readonly listClients: Effect.Effect<
+    ReadonlyArray<ExternalClient>,
+    ProviderError
+  >;
+  readonly listProjects: Effect.Effect<
+    ReadonlyArray<ExternalProject>,
+    ProviderError
+  >;
+};
 
-const ExternalProject = Schema.Struct({
+export const ExternalClient = Schema.Struct({
+  id: ClientIntegration.fields.externalClientId,
+  name: Client.fields.name,
+});
+
+export type ExternalClient = typeof ExternalClient.Type;
+
+export const ExternalProject = Schema.Struct({
   id: ProjectIntegration.fields.externalProjectId,
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
-  summary: Project.fields.summary,
+  summary: Schema.NullOr(Project.fields.summary),
+  clientId: Schema.NullOr(ExternalClient.fields.id),
 });
 
-type ExternalProject = typeof ExternalProject.Type;
-
-export const ExternalProjectCatalog = Schema.Struct({
-  externalScopeId: ProjectIntegration.fields.externalScopeId,
-  projects: Schema.Array(ExternalProject),
-});
-
-export type ExternalProjectCatalog = typeof ExternalProjectCatalog.Type;
+export type ExternalProject = typeof ExternalProject.Type;

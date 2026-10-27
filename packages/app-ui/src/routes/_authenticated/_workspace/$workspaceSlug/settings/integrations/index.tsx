@@ -1,5 +1,5 @@
-import { LinearCredentialsValue } from "@recount/domain/integrations";
-import type { IntegrationId } from "@recount/kernel";
+import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
+import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -38,35 +38,44 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
-const CreateLinearIntegrationSchema = Schema.Struct({
-  apiKey: LinearCredentialsValue.fields.apiKey,
+const providerLabels = {
+  linear: "Linear",
+  float: "Float",
+} satisfies Record<IntegrationProvider, string>;
+
+const CreateIntegrationSchema = Schema.Struct({
+  apiKey: ApiKeyCredentialsValue.fields.apiKey,
 });
 
-function CreateLinearIntegrationForm() {
+function CreateIntegrationForm({
+  provider,
+}: {
+  provider: IntegrationProvider;
+}) {
   const toastManager = useToastManager();
 
   const createIntegration = useWorkspaceAtomSet(createIntegrationMutation, {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof CreateLinearIntegrationSchema.Encoded = {
+  const defaultValues: typeof CreateIntegrationSchema.Encoded = {
     apiKey: "",
   };
 
   const form = useAppForm({
-    formId: "create-linear-integration",
+    formId: `create-${provider}-integration`,
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateLinearIntegrationSchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateIntegrationSchema),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateLinearIntegrationSchema)(value)
+        Schema.decodeEffect(CreateIntegrationSchema)(value)
       );
 
       const exit = await createIntegration({
-        provider: "linear",
+        provider,
         credentials: {
           apiKey: input.apiKey,
         },
@@ -74,12 +83,15 @@ function CreateLinearIntegrationForm() {
 
       Exit.match(exit, {
         onSuccess: () => {
-          toastManager.add({ type: "success", title: "Linear connected" });
+          toastManager.add({
+            type: "success",
+            title: `${providerLabels[provider]} connected`,
+          });
         },
         onFailure: (cause) => {
           toastManager.add({
             type: "error",
-            title: "Couldn't connect Linear",
+            title: `Couldn't connect ${providerLabels[provider]}`,
             description: failureMessage(cause, {}),
           });
         },
@@ -129,7 +141,13 @@ function RouteComponent() {
                 label="Linear"
                 description="Connect Linear, then import its projects as editable copies."
               >
-                <CreateLinearIntegrationForm />
+                <CreateIntegrationForm provider="linear" />
+              </SettingsGroupRow>
+              <SettingsGroupRow
+                label="Float"
+                description="Connect Float, then import its projects and clients."
+              >
+                <CreateIntegrationForm provider="float" />
               </SettingsGroupRow>
             </SettingsGroup>
           </SettingsSection>
@@ -142,25 +160,21 @@ function RouteComponent() {
                 loaded.length === 0 ? (
                   <AppEmptyState
                     title="No integrations connected"
-                    description="Connect Linear above to import projects."
+                    description="Connect an integration above to import projects."
                   />
                 ) : (
                   <>
                     {loaded.map((integration) => (
                       <SettingsGroup key={integration.id}>
                         <SettingsGroupRow
-                          label={
-                            integration.provider === "linear"
-                              ? "Linear"
-                              : integration.provider
-                          }
+                          label={providerLabels[integration.provider]}
                           description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
                         >
                           <ImportProjectsButton
                             integrationId={integration.id}
                           />
                           <Button
-                            aria-label={`Disconnect ${integration.provider}`}
+                            aria-label={`Disconnect ${providerLabels[integration.provider]}`}
                             onClick={() => {
                               handleOpenDeleteIntegrationDialog(integration.id);
                             }}

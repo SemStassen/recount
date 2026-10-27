@@ -25,16 +25,19 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
 
       const delivery = yield* EmailDelivery;
 
-      const sendEmail = (
-        notificationKind: string,
-        envelope: Pick<EmailMessage, "to" | "subject" | "replyTo">,
-        content: ReactElement
-      ) =>
-        Effect.gen(function* () {
+      const sendEmail = Effect.fn("Mailer.sendEmail")(
+        function* (
+          notificationKind: string,
+          envelope: Pick<EmailMessage, "to" | "subject" | "replyTo">,
+          content: ReactElement
+        ) {
           const html = yield* Effect.promise(async () => await render(content));
 
           yield* delivery.send({ ...envelope, html, text: toPlainText(html) });
-        }).pipe(Effect.annotateLogs({ notificationKind }));
+        },
+        (effect, notificationKind) =>
+          Effect.annotateLogs(effect, { notificationKind })
+      );
 
       return Mailer.of({
         sendSignInOtp: (params) =>
