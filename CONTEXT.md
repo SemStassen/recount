@@ -28,7 +28,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Activity**: A reusable classification of the kind of work, such as Design, Development, or Project Management. It belongs to one Workspace and is available across its Projects. A Time Entry can have one Activity. This classification is different from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task
 
-**Integration Provider**: An external system that Recount can connect to, such as Linear. A Provider defines API behavior but is not Workspace data.
+**Integration Provider**: An external system that Recount can connect to, such as Linear or Float. A Provider defines API behavior but is not Workspace data.
 
 **Connected Integration**: One Workspace's authenticated connection to an account in an Integration Provider. It owns the secret credentials needed to access that provider account.
 

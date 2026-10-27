@@ -24,20 +24,23 @@ const healthOnlyClient = (
     getRecordedActivitySummary: () => unused,
   });
 
-const observeCaptureHealth = (
-  getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>,
-  ...args: Parameters<typeof acquireScreenpipeHealthObservation>
-) =>
-  Effect.gen(function* () {
+const observeCaptureHealth = Effect.fnUntraced(
+  function* (
+    getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>,
+    ...args: Parameters<typeof acquireScreenpipeHealthObservation>
+  ) {
     const health = yield* acquireScreenpipeHealthObservation(...args);
     yield* health.waitForFailure.pipe(Effect.forkScoped);
     const capture = yield* health.observeCapture;
 
     return yield* capture.waitForFailure;
-  }).pipe(
-    Effect.scoped,
-    Effect.provideService(ScreenpipeClient, healthOnlyClient(getHealth))
-  );
+  },
+  (effect, getHealth) =>
+    effect.pipe(
+      Effect.scoped,
+      Effect.provideService(ScreenpipeClient, healthOnlyClient(getHealth))
+    )
+);
 
 describe("Screenpipe health observation", () => {
   it.effect(

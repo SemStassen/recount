@@ -3,6 +3,7 @@ import type { User } from "@recount/domain/identity";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
+import { HttpClient } from "effect/http";
 
 import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
@@ -24,8 +25,9 @@ export const unexpectedMailer = Mailer.of({
 
 /**
  * Gives fresh storage on each provide, for seeds and for the actions under
- * test. Mail and encryption fail immediately. A test that expects them
- * provides its own `Mailer` or `Encryption` before this layer.
+ * test. Mail, encryption and outgoing HTTP fail immediately. A test that
+ * expects them provides its own `Mailer`, `Encryption` or `HttpClient` before
+ * this layer.
  */
 export const RuntimeTestLayer = Layer.mergeAll(
   pgliteDatabaseLayer,
@@ -36,6 +38,12 @@ export const RuntimeTestLayer = Layer.mergeAll(
       encrypt: () => Effect.die(new Error("Unexpected encryption")),
       decrypt: () => Effect.die(new Error("Unexpected decryption")),
     })
+  ),
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) =>
+      Effect.die(new Error(`Unexpected HTTP request to ${request.url}`))
+    )
   )
 );
 

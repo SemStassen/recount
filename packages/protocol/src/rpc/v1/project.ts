@@ -1,4 +1,9 @@
-import { ClientId, HexColor, ProjectId } from "@recount/kernel";
+import {
+  ClientId,
+  HexColor,
+  IntegrationProvider,
+  ProjectId,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -23,7 +28,7 @@ const ProjectView = Schema.Struct({
   ...Project.fields,
   externalProject: Schema.NullOr(
     Schema.Struct({
-      provider: Schema.Literal("linear"),
+      provider: IntegrationProvider,
     })
   ),
 }).annotate({ identifier: "RpcV1ProjectView" });
