@@ -1,3 +1,4 @@
+import { plural } from "@recount/kernel";
 import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
@@ -35,10 +36,16 @@ export function ImportProjectsButton({
       onSuccess: (result) => {
         toastManager.add({
           type: "success",
-          title: `Imported ${result.imported} projects`,
+          title: plural(result.imported, {
+            one: "Imported 1 project",
+            other: `Imported ${result.imported} projects`,
+          }),
           description:
             result.skipped > 0
-              ? `${result.skipped} were already imported.`
+              ? plural(result.skipped, {
+                  one: "1 was already imported.",
+                  other: `${result.skipped} were already imported.`,
+                })
               : undefined,
         });
       },
