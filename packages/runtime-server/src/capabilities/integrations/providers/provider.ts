@@ -1,4 +1,4 @@
-import { ClientName } from "@recount/domain/client";
+import { Client } from "@recount/domain/client";
 import {
   ClientIntegration,
   ProjectIntegration,
@@ -34,7 +34,7 @@ export interface ProviderShape {
 
 export const ExternalClient = Schema.Struct({
   id: ClientIntegration.fields.externalClientId,
-  name: ClientName,
+  name: Client.fields.name,
 });
 
 export type ExternalClient = typeof ExternalClient.Type;
@@ -44,7 +44,7 @@ export const ExternalProject = Schema.Struct({
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Project.fields.summary,
-  clientId: Schema.NullOr(ClientIntegration.fields.externalClientId),
+  clientId: Schema.NullOr(ExternalClient.fields.id),
 });
 
 export type ExternalProject = typeof ExternalProject.Type;
