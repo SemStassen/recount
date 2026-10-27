@@ -88,6 +88,6 @@ export function WorkspaceMenu() {
 
 const styles = stylex.create({
   trigger: {
-    justifyContent: "start",
+    alignSelf: "start",
   },
 });
