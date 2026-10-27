@@ -1,6 +1,7 @@
 import type { Client } from "@recount/domain/client";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
@@ -27,19 +28,41 @@ const columns = columnHelper.columns([
   columnHelper.display({
     id: "actions",
     header: "Actions",
+    // Rows are links, so clicks in the menu must not reach the row.
     cell: ({ row }) => (
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Delete ${row.original.name}`}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          handleOpenDeleteClientDialog(row.original.id);
-        }}
-      >
-        <Icons.Close />
-      </Button>
+      <Menu>
+        <MenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={`Actions for ${row.original.name}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              <Icons.DotsVertical aria-hidden="true" />
+            </Button>
+          }
+        />
+        <MenuContent
+          align="end"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
+          <MenuItem
+            onClick={() => {
+              handleOpenDeleteClientDialog(row.original.id);
+            }}
+          >
+            Delete
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     ),
   }),
 ]);
