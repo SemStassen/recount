@@ -54,13 +54,16 @@ export class FloatProvider extends Context.Service<
               { concurrency: "unbounded" }
             );
 
-            const clientNames = new Map(
-              clients.map((client) => [client.client_id, client.name])
+            const clientsById = new Map(
+              clients.map((client) => [
+                client.client_id,
+                { id: String(client.client_id), name: client.name },
+              ])
             );
 
             return yield* Schema.decodeEffect(ExternalProjectCatalog)({
-              // Float's API exposes no account ID. Its project IDs are unique
-              // across Float accounts, so all Float projects share one scope.
+              // Float's API exposes no account ID. Its IDs are unique across
+              // Float accounts, so all Float records share one scope.
               externalScopeId: "float",
               projects: projects
                 .filter((project) => project.active !== 0)
@@ -69,11 +72,11 @@ export class FloatProvider extends Context.Service<
                   name: project.name,
                   color: toHexColor(project.color),
                   summary: project.notes ?? "",
-                  clientName:
+                  client:
                     project.client_id === undefined ||
                     project.client_id === null
                       ? null
-                      : (clientNames.get(project.client_id) ?? null),
+                      : (clientsById.get(project.client_id) ?? null),
                 })),
             }).pipe(
               Effect.mapError(

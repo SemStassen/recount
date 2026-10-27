@@ -1,13 +1,20 @@
 import { Client, ClientOperations } from "@recount/domain/client";
-import type { ClientName, ClientNotFoundError } from "@recount/domain/client";
-import { ProjectIntegration } from "@recount/domain/integrations";
+import type { ClientNotFoundError } from "@recount/domain/client";
+import {
+  ClientIntegration,
+  ProjectIntegration,
+} from "@recount/domain/integrations";
 import {
   Project,
   ProjectOperations,
   projectDefaults,
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
-import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
+import type {
+  ExternalClientId,
+  IntegrationId,
+  IntegrationProvider,
+} from "@recount/kernel";
 import {
   ClientId,
   generateUUID,
@@ -16,8 +23,7 @@ import {
 } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ClientQueries } from "#capabilities/client";
-
+import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
 import type { IntegrationCredentialsUnreadableError } from "./integration-errors.ts";
 import { IntegrationNotFoundError } from "./integration-errors.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
@@ -26,7 +32,11 @@ import { ProjectIntegrationRepository } from "./project/project-integration-repo
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 import { FloatProvider } from "./providers/float/float-provider.ts";
 import { LinearProvider } from "./providers/linear/linear-provider.ts";
-import type { ProviderError, ProviderShape } from "./providers/provider.ts";
+import type {
+  ExternalClient,
+  ProviderError,
+  ProviderShape,
+} from "./providers/provider.ts";
 
 interface IntegrationOperationsShape {
   createIntegration: (
@@ -61,7 +71,7 @@ export class IntegrationOperations extends Context.Service<
       const linearProvider = yield* LinearProvider;
       const floatProvider = yield* FloatProvider;
       const clientOperations = yield* ClientOperations;
-      const clientQueries = yield* ClientQueries;
+      const clientIntegrationRepository = yield* ClientIntegrationRepository;
       const projectOperations = yield* ProjectOperations;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
 
@@ -152,17 +162,20 @@ export class IntegrationOperations extends Context.Service<
                   return true;
                 });
 
-                // Imported Projects join an unarchived Client with the same name.
-                const clientIds = new Map<ClientName, ClientId>(
-                  (yield* clientQueries.list)
-                    .filter((client) => client.archivedAt === null)
-                    .map((client) => [client.name, client.id])
+                const clientIds = new Map<ExternalClientId, ClientId>(
+                  (yield* clientIntegrationRepository.listByScope({
+                    provider: integration.provider,
+                    externalScopeId,
+                  })).map((clientIntegration) => [
+                    clientIntegration.externalClientId,
+                    clientIntegration.clientId,
+                  ])
                 );
 
                 const resolveClientId = Effect.fn(
                   "IntegrationOperations.resolveClientId"
-                )(function* (clientName: ClientName) {
-                  const clientId = clientIds.get(clientName);
+                )(function* (externalClient: ExternalClient) {
+                  const clientId = clientIds.get(externalClient.id);
 
                   if (clientId !== undefined) {
                     return clientId;
@@ -171,11 +184,20 @@ export class IntegrationOperations extends Context.Service<
                   const client = yield* clientOperations.create(
                     Client.make({
                       id: ClientId.make(generateUUID()),
-                      name: clientName,
+                      name: externalClient.name,
                     })
                   );
 
-                  clientIds.set(client.name, client.id);
+                  yield* clientIntegrationRepository.insert(
+                    ClientIntegration.make({
+                      provider: integration.provider,
+                      externalScopeId,
+                      clientId: client.id,
+                      externalClientId: externalClient.id,
+                    })
+                  );
+
+                  clientIds.set(externalClient.id, client.id);
 
                   return client.id;
                 });
@@ -191,11 +213,9 @@ export class IntegrationOperations extends Context.Service<
                         color: externalProject.color ?? projectDefaults.color,
                         summary: externalProject.summary,
                         clientId:
-                          externalProject.clientName === null
+                          externalProject.client === null
                             ? null
-                            : yield* resolveClientId(
-                                externalProject.clientName
-                              ),
+                            : yield* resolveClientId(externalProject.client),
                       });
 
                       const createdProject =

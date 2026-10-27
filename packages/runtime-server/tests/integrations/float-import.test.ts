@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ClientName, ClientOperations } from "@recount/domain/client";
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
@@ -36,26 +37,27 @@ const floatProjectPages = [
   ],
 ];
 
-const FloatHttpClientLayer = Layer.succeed(
-  HttpClient.HttpClient,
-  HttpClient.make((request, url) => {
-    const page = Number(url.searchParams.get("page") ?? "1");
+const floatHttpClientLayer = (projectPages: typeof floatProjectPages) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) => {
+      const page = Number(url.searchParams.get("page") ?? "1");
 
-    const [body, pageCount] =
-      url.pathname === "/v3/projects"
-        ? [floatProjectPages[page - 1], floatProjectPages.length]
-        : [floatClients, 1];
+      const [body, pageCount] =
+        url.pathname === "/v3/projects"
+          ? [projectPages[page - 1], projectPages.length]
+          : [floatClients, 1];
 
-    return Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        Response.json(body, {
-          headers: { "X-Pagination-Page-Count": String(pageCount) },
-        })
-      )
-    );
-  })
-);
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          Response.json(body, {
+            headers: { "X-Pagination-Page-Count": String(pageCount) },
+          })
+        )
+      );
+    })
+  );
 
 const TestEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
@@ -70,16 +72,20 @@ const setup = Effect.gen(function* () {
       workspace,
       role: "owner",
     }),
-    existingAcme: yield* seedClient({ workspace, name: "Acme" }),
+    manualAcme: yield* seedClient({ workspace, name: "Acme" }),
   };
 });
 
 describe("Float project import", () => {
   it.effect("imports active Float projects with their clients", () =>
     Effect.gen(function* () {
-      const { ownerMember, existingAcme } = yield* setup;
+      const { ownerMember, manualAcme } = yield* setup;
 
       const integrationOperations = yield* IntegrationOperations.pipe(
+        asMember(ownerMember)
+      );
+
+      const clientOperations = yield* ClientOperations.pipe(
         asMember(ownerMember)
       );
 
@@ -101,35 +107,44 @@ describe("Float project import", () => {
         yield* integrationOperations.importProjects(integration.id)
       ).toStrictEqual({ imported: 3, skipped: 0 });
 
-      const clients = yield* clientQueries.list;
-      const globex = clients.find((client) => client.name === "Globex");
+      const importedClients = (yield* clientQueries.list).filter(
+        (client) => client.id !== manualAcme.id
+      );
 
-      expect(clients.map((client) => client.name).toSorted()).toStrictEqual([
+      const clientIdByName = new Map(
+        importedClients.map((client) => [client.name, client.id])
+      );
+
+      expect([...clientIdByName.keys()].toSorted()).toStrictEqual([
         "Acme",
         "Globex",
       ]);
 
-      const projects = (yield* projectQueries.list)
-        .map(({ name, clientId, color, summary, externalProject }) => ({
-          name,
-          clientId,
-          color,
-          summary,
-          externalProject,
-        }))
-        .toSorted((a, b) => a.name.localeCompare(b.name));
+      const projectsByName = new Map(
+        (yield* projectQueries.list).map((project) => [project.name, project])
+      );
 
-      expect(projects).toStrictEqual([
+      expect(
+        [...projectsByName.values()]
+          .map(({ name, clientId, color, summary, externalProject }) => ({
+            name,
+            clientId,
+            color,
+            summary,
+            externalProject,
+          }))
+          .toSorted((a, b) => a.name.localeCompare(b.name))
+      ).toStrictEqual([
         {
           name: "Acme website",
-          clientId: existingAcme.id,
+          clientId: clientIdByName.get(ClientName.make("Acme")),
           color: "#3b82f6",
           summary: "Marketing site",
           externalProject: { provider: "float" },
         },
         {
           name: "Globex app",
-          clientId: globex?.id,
+          clientId: clientIdByName.get(ClientName.make("Globex")),
           color: "#ffffff",
           summary: "",
           externalProject: { provider: "float" },
@@ -143,14 +158,40 @@ describe("Float project import", () => {
         },
       ]);
 
+      const importedAcmeId = yield* Effect.fromNullishOr(
+        clientIdByName.get(ClientName.make("Acme"))
+      ).pipe(Effect.orDie);
+
+      yield* clientOperations.update(importedAcmeId, {
+        name: ClientName.make("Acme BV"),
+      });
+
+      // A later import sees a new Float project for the renamed Client.
+      const laterIntegrationOperations = yield* IntegrationOperations.pipe(
+        asMember(ownerMember),
+        Effect.provide(
+          floatHttpClientLayer([
+            ...floatProjectPages,
+            [{ project_id: 105, name: "Acme app", client_id: 1, active: 1 }],
+          ])
+        )
+      );
+
       expect(
-        yield* integrationOperations.importProjects(integration.id)
-      ).toStrictEqual({ imported: 0, skipped: 3 });
+        yield* laterIntegrationOperations.importProjects(integration.id)
+      ).toStrictEqual({ imported: 1, skipped: 3 });
+
+      expect(
+        (yield* projectQueries.list).find(
+          (project) => project.name === "Acme app"
+        )?.clientId
+      ).toBe(importedAcmeId);
+      expect(yield* clientQueries.list).toHaveLength(3);
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
           RuntimeTestLayer,
-          FloatHttpClientLayer,
+          floatHttpClientLayer(floatProjectPages),
           TestEncryptionLayer
         )
       )

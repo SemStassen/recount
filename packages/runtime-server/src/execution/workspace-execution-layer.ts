@@ -38,6 +38,7 @@ import {
   ClientRepositoryPgLayer,
 } from "../capabilities/client/adapters.ts";
 import {
+  ClientIntegrationRepository,
   FloatApiClient,
   FloatProvider,
   IntegrationRepository,
@@ -81,12 +82,12 @@ const operationsLayer = Layer.mergeAll(
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(
   Layer.provide(IntegrationRepository.layer),
+  Layer.provide(ClientIntegrationRepository.layer),
   Layer.provide(ProjectIntegrationRepository.layer),
   Layer.provide(
     LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
   ),
-  Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))),
-  Layer.provide(ClientQueries.layer)
+  Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
 );
 
 /**
