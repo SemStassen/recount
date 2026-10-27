@@ -150,13 +150,19 @@ const normalizeName = (name: string) => name.trim().toLowerCase();
 const pluralize = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-export function ImportAssistant({
-  provider,
-  providerLabel,
-}: {
-  provider: IntegrationProvider;
-  providerLabel: string;
-}) {
+export const ImportSource = Schema.Literals(["float"]);
+
+export type ImportSource = typeof ImportSource.Type;
+
+export const importSources = {
+  float: { label: "Float", description: "Import projects and clients." },
+} satisfies Record<ImportSource, { label: string; description: string }>;
+
+export function ImportAssistant({ source }: { source: ImportSource }) {
+  // Each import source is an Integration Provider with its own API.
+  const provider: IntegrationProvider = source;
+  const providerLabel = importSources[source].label;
+
   const navigate = workspaceRoute.useNavigate();
   const toastManager = useToastManager();
 

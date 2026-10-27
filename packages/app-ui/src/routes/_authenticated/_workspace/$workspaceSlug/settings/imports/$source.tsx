@@ -1,0 +1,37 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { Option, Schema } from "effect";
+
+import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import {
+  ImportAssistant,
+  ImportSource,
+  importSources,
+} from "#features/integration/import-assistant.tsx";
+
+import { SettingsContent } from "../-components/settings-content.tsx";
+
+export const Route = createFileRoute(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/$source"
+)({
+  params: {
+    parse: (params) =>
+      Schema.decodeUnknownOption(Schema.Struct({ source: ImportSource }))(
+        params
+      ).pipe(Option.getOrThrowWith(() => notFound())),
+  },
+  component: RouteComponent,
+});
+
+function RouteComponent() {
+  const { source } = Route.useParams();
+
+  return (
+    <AppPage>
+      <AppPageContent width="narrow">
+        <SettingsContent title={`Import from ${importSources[source].label}`}>
+          <ImportAssistant source={source} />
+        </SettingsContent>
+      </AppPageContent>
+    </AppPage>
+  );
+}
