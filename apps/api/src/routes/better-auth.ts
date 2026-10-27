@@ -9,11 +9,6 @@ import {
 
 import { RateLimits } from "../rate-limits.ts";
 
-// Covers every endpoint that sends or checks a login code.
-const decodeRequestWithEmail = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Struct({ email: Schema.String }))
-);
-
 export const BetterAuthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const betterAuth = yield* BetterAuth;
@@ -27,15 +22,16 @@ export const BetterAuthRouterLayer = HttpRouter.use((router) =>
           )
         );
 
-        const email = decodeRequestWithEmail(
-          yield* Effect.promise(async () => await webRequest.clone().text())
-        );
+        // Covers every endpoint that sends or checks a login code.
+        const body = Schema.decodeOption(
+          Schema.fromJsonString(Schema.Struct({ email: Schema.String }))
+        )(yield* Effect.promise(async () => await webRequest.clone().text()));
 
         if (
-          Option.isSome(email) &&
+          Option.isSome(body) &&
           !(yield* rateLimits.allows(
             "authEmail",
-            email.value.email.toLowerCase()
+            body.value.email.toLowerCase()
           ))
         ) {
           return yield* HttpServerResponse.json(
