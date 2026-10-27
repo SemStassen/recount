@@ -43,12 +43,12 @@ export const timeEntriesTable = pgTable(
       name: "time_entries_project_id_workspace_id_fkey",
       columns: [table.projectId, table.workspaceId],
       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
-    }).onDelete("no action"),
+    }).onDelete("restrict"),
     foreignKey({
       name: "time_entries_activity_id_workspace_id_fkey",
       columns: [table.activityId, table.workspaceId],
       foreignColumns: [activitiesTable.id, activitiesTable.workspaceId],
-    }).onDelete("no action"),
+    }).onDelete("restrict"),
     foreignKey({
       name: "time_entries_workspace_member_id_workspace_id_fkey",
       columns: [table.workspaceMemberId, table.workspaceId],
@@ -56,7 +56,7 @@ export const timeEntriesTable = pgTable(
         workspaceMembersTable.id,
         workspaceMembersTable.workspaceId,
       ],
-    }).onDelete("no action"),
+    }).onDelete("restrict"),
     uniqueIndex("time_entries_one_running_per_member_idx")
       .on(table.workspaceMemberId)
       .where(isNull(table.stoppedAt)),
