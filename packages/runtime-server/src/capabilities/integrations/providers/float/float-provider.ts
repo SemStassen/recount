@@ -5,20 +5,6 @@ import type { ProviderShape } from "../provider.ts";
 import { ExternalClient, ExternalProject, ProviderError } from "../provider.ts";
 import { FloatApiClient } from "./float-api-client.ts";
 
-const FloatClient = Schema.Struct({
-  client_id: Schema.Int,
-  name: Schema.String,
-});
-
-const FloatProject = Schema.Struct({
-  project_id: Schema.Int,
-  name: Schema.String,
-  client_id: Schema.optional(Schema.NullOr(Schema.Int)),
-  color: Schema.optional(Schema.NullOr(Schema.String)),
-  notes: Schema.optional(Schema.NullOr(Schema.String)),
-  active: Schema.optional(Schema.Int),
-});
-
 /** Float sends colors as hex without the leading `#`. */
 const toHexColor = (color: string | null | undefined) => {
   const hexColor = `#${color?.replace(/^#/u, "") ?? ""}`;
@@ -38,7 +24,7 @@ export class FloatProvider extends Context.Service<
       return FloatProvider.of({
         getExternalScopeId: Effect.fn("FloatProvider.getExternalScopeId")(
           function* (credentials) {
-            yield* floatApiClient(credentials).listAll("/clients", FloatClient);
+            yield* floatApiClient(credentials).listClients;
 
             // Float's API exposes no account ID. Its IDs are unique across
             // Float accounts, so all Float records share one scope.
@@ -47,10 +33,7 @@ export class FloatProvider extends Context.Service<
         ),
         listClients: Effect.fn("FloatProvider.listClients")(
           function* (credentials) {
-            const clients = yield* floatApiClient(credentials).listAll(
-              "/clients",
-              FloatClient
-            );
+            const clients = yield* floatApiClient(credentials).listClients;
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
               clients.map((client) => ({
@@ -66,10 +49,7 @@ export class FloatProvider extends Context.Service<
         ),
         listProjects: Effect.fn("FloatProvider.listProjects")(
           function* (credentials) {
-            const projects = yield* floatApiClient(credentials).listAll(
-              "/projects",
-              FloatProject
-            );
+            const projects = yield* floatApiClient(credentials).listProjects;
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
               projects
