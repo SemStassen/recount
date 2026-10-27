@@ -1,9 +1,7 @@
 import { ClientName } from "@recount/domain/client";
-import {
-  IntegrationProvider,
-  ProjectIntegration,
-} from "@recount/domain/integrations";
+import { ProjectIntegration } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
+import { IntegrationProvider } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
