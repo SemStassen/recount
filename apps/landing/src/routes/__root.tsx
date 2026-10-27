@@ -44,7 +44,11 @@ export const Route = createRootRoute({
   notFoundComponent: NotFound,
 });
 
-function RootDocument({ children }: { readonly children: ReactNode }) {
+interface RootDocumentProps {
+  readonly children: ReactNode;
+}
+
+function RootDocument({ children }: RootDocumentProps) {
   return (
     <html lang="en">
       <head>

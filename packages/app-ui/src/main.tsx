@@ -38,7 +38,11 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export function App({ host }: { readonly host: AppHost }) {
+interface AppProps {
+  readonly host: AppHost;
+}
+
+export function App({ host }: AppProps) {
   const auth = authClient.useSession();
 
   return (

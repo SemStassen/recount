@@ -7,15 +7,17 @@ import { Exit } from "effect";
 import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
+interface AcceptInvitationButtonProps {
+  invitationId: WorkspaceInvitationId;
+  onAccepted: (workspaceSlug: string) => Promise<void>;
+  onBeforeAccept: () => Promise<boolean>;
+}
+
 export function AcceptInvitationButton({
   invitationId,
   onAccepted,
   onBeforeAccept,
-}: {
-  invitationId: WorkspaceInvitationId;
-  onAccepted: (workspaceSlug: string) => Promise<void>;
-  onBeforeAccept: () => Promise<boolean>;
-}) {
+}: AcceptInvitationButtonProps) {
   const toastManager = useToastManager();
 
   const [acceptResult, acceptInvitation] = useAtom(
