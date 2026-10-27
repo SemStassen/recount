@@ -39,6 +39,7 @@ import {
   previewImportMutation,
 } from "#atoms/integrations.ts";
 import { useAppForm } from "#components/app-form.tsx";
+import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
@@ -67,6 +68,82 @@ type ClientChoice = ClientId | "new";
 const ConnectSchema = Schema.Struct({
   apiKey: ApiKeyCredentialsValue.fields.apiKey,
 });
+
+interface ProjectRow {
+  readonly id: ExternalProjectId;
+  readonly name: string;
+  readonly clientName: string | null;
+  readonly isImported: boolean;
+  readonly isSelected: boolean;
+  readonly setSelected: (isSelected: boolean) => void;
+}
+
+const projectColumnHelper = createAppColumnHelper<ProjectRow>();
+
+const projectColumns = projectColumnHelper.columns([
+  projectColumnHelper.accessor("name", { header: "Project" }),
+  projectColumnHelper.accessor("clientName", {
+    header: "Client",
+    cell: ({ getValue }) => getValue() ?? "—",
+  }),
+  projectColumnHelper.display({
+    id: "import",
+    header: "Import",
+    cell: ({ row }) =>
+      row.original.isImported ? (
+        <span {...stylex.props(styles.description)}>Already imported</span>
+      ) : (
+        <Switch
+          aria-label={`Import ${row.original.name}`}
+          checked={row.original.isSelected}
+          onCheckedChange={(checked) => {
+            row.original.setSelected(checked);
+          }}
+        />
+      ),
+  }),
+]);
+
+interface ClientRow {
+  readonly id: ExternalClientId;
+  readonly name: string;
+  readonly choice: ClientChoice;
+  readonly choiceItems: ReadonlyArray<{ value: ClientChoice; label: string }>;
+  readonly setChoice: (choice: ClientChoice) => void;
+}
+
+const clientColumnHelper = createAppColumnHelper<ClientRow>();
+
+const clientColumns = clientColumnHelper.columns([
+  clientColumnHelper.accessor("name", { header: "Client" }),
+  clientColumnHelper.display({
+    id: "importAs",
+    header: "Import as",
+    cell: ({ row }) => (
+      <Select<ClientChoice>
+        items={row.original.choiceItems}
+        value={row.original.choice}
+        onValueChange={(value) => {
+          if (value !== null) {
+            row.original.setChoice(value);
+          }
+        }}
+      >
+        <SelectTrigger aria-label={`Import ${row.original.name} as`}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {row.original.choiceItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              <SelectItemText>{item.label}</SelectItemText>
+              <SelectItemIndicator />
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ),
+  }),
+]);
 
 const normalizeName = (name: string) => name.trim().toLowerCase();
 
@@ -147,6 +224,52 @@ export function ImportAssistant({
       (existing) => normalizeName(existing.name) === normalizeName(client.name)
     )?.id ??
     "new";
+
+  const projectsTable = useAppTable(
+    {
+      columns: projectColumns,
+      data: preview.projects.map((project) => ({
+        id: project.id,
+        name: project.name,
+        clientName:
+          project.externalClientId === null
+            ? null
+            : (externalClientNames.get(project.externalClientId) ?? null),
+        isImported: project.projectId !== null,
+        isSelected: selectedProjectIds.has(project.id),
+        setSelected: (isSelected: boolean) => {
+          const next = new Set(selectedProjectIds);
+
+          if (isSelected) {
+            next.add(project.id);
+          } else {
+            next.delete(project.id);
+          }
+
+          setSelectedProjectIds(next);
+        },
+      })),
+      getRowId: (project) => project.id,
+    },
+    () => null
+  );
+
+  const clientsTable = useAppTable(
+    {
+      columns: clientColumns,
+      data: clientsToMap.map((client) => ({
+        id: client.id,
+        name: client.name,
+        choice: clientChoice(client),
+        choiceItems: clientChoiceItems,
+        setChoice: (choice: ClientChoice) => {
+          setClientChoices(new Map(clientChoices).set(client.id, choice));
+        },
+      })),
+      getRowId: (client) => client.id,
+    },
+    () => null
+  );
 
   const newClientCount = clientsToMap.filter(
     (client) => clientChoice(client) === "new"
@@ -315,49 +438,20 @@ export function ImportAssistant({
                 {providerLabel} has no active projects.
               </p>
             ) : (
-              <ul {...stylex.props(styles.list)}>
-                {preview.projects.map((project) => {
-                  const isImported = project.projectId !== null;
-
-                  const clientName =
-                    project.externalClientId === null
-                      ? undefined
-                      : externalClientNames.get(project.externalClientId);
-
-                  return (
-                    <li key={project.id} {...stylex.props(styles.row)}>
-                      <div {...stylex.props(styles.rowText)}>
-                        <span {...stylex.props(styles.rowLabel)}>
-                          {project.name}
-                        </span>
-                        {(isImported || clientName !== undefined) && (
-                          <span {...stylex.props(styles.description)}>
-                            {isImported ? "Already imported" : clientName}
-                          </span>
-                        )}
-                      </div>
-                      <Switch
-                        aria-label={project.name}
-                        checked={
-                          isImported || selectedProjectIds.has(project.id)
-                        }
-                        disabled={isImported}
-                        onCheckedChange={(checked) => {
-                          const next = new Set(selectedProjectIds);
-
-                          if (checked) {
-                            next.add(project.id);
-                          } else {
-                            next.delete(project.id);
-                          }
-
-                          setSelectedProjectIds(next);
-                        }}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
+              <projectsTable.AppTable>
+                <projectsTable.Content label="Projects" columns="1fr 1fr auto">
+                  <projectsTable.Header />
+                  <projectsTable.Body>
+                    {() =>
+                      projectsTable
+                        .getRowModel()
+                        .rows.map((row) => (
+                          <projectsTable.Row key={row.id} row={row} />
+                        ))
+                    }
+                  </projectsTable.Body>
+                </projectsTable.Content>
+              </projectsTable.AppTable>
             )}
           </div>
           <div {...stylex.props(styles.footer)}>
@@ -386,38 +480,20 @@ export function ImportAssistant({
                 The selected projects have no new clients.
               </p>
             ) : (
-              <ul {...stylex.props(styles.list)}>
-                {clientsToMap.map((client) => (
-                  <li key={client.id} {...stylex.props(styles.row)}>
-                    <span {...stylex.props(styles.rowText, styles.rowLabel)}>
-                      {client.name}
-                    </span>
-                    <Select<ClientChoice>
-                      items={clientChoiceItems}
-                      value={clientChoice(client)}
-                      onValueChange={(value) => {
-                        if (value !== null) {
-                          setClientChoices(
-                            new Map(clientChoices).set(client.id, value)
-                          );
-                        }
-                      }}
-                    >
-                      <SelectTrigger aria-label={client.name}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {clientChoiceItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            <SelectItemText>{item.label}</SelectItemText>
-                            <SelectItemIndicator />
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </li>
-                ))}
-              </ul>
+              <clientsTable.AppTable>
+                <clientsTable.Content label="Clients" columns="1fr auto">
+                  <clientsTable.Header />
+                  <clientsTable.Body>
+                    {() =>
+                      clientsTable
+                        .getRowModel()
+                        .rows.map((row) => (
+                          <clientsTable.Row key={row.id} row={row} />
+                        ))
+                    }
+                  </clientsTable.Body>
+                </clientsTable.Content>
+              </clientsTable.AppTable>
             )}
           </div>
           <div {...stylex.props(styles.footer)}>
@@ -536,31 +612,6 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
     lineHeight: 1.5,
-  },
-  list: {
-    margin: 0,
-    padding: 0,
-    listStyle: "none",
-  },
-  row: {
-    gap: $spacing[4],
-    paddingBlock: $spacing[3],
-    alignItems: "center",
-    display: "flex",
-    borderTopColor: $color.border,
-    borderTopStyle: "solid",
-    borderTopWidth: { default: 1, ":first-child": 0 },
-  },
-  rowText: {
-    gap: $spacing[1],
-    display: "flex",
-    flexDirection: "column",
-    flexGrow: 1,
-    minWidth: 0,
-  },
-  rowLabel: {
-    fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
   },
   footer: {
     padding: $spacing[4],
