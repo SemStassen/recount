@@ -66,13 +66,13 @@ export default NotificationsWorker.make(
       }).pipe(Effect.orDie)
     );
 
-    const useMailer = <A>(use: (mailer: MailerShape) => Effect.Effect<A>) =>
-      Effect.gen(function* () {
+    const useMailer = Effect.fnUntraced(
+      function* <A>(use: (mailer: MailerShape) => Effect.Effect<A>) {
         return yield* use(yield* Mailer);
-      }).pipe(
-        Effect.provide(configuredMailerLayer),
-        Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
-      );
+      },
+      Effect.provide(configuredMailerLayer),
+      Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
+    );
 
     return NotificationsWorker.of({
       sendSignInOtp: (params) =>

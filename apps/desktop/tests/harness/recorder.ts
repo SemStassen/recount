@@ -114,29 +114,28 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
 
   // The closing event is registered first so it runs after every other
   // finalizer of the lifetime, including the ones a script adds.
-  const recordLifetime = <A, E>(
+  const recordLifetime = Effect.fnUntraced(function* <A, E>(
     acquire: Effect.Effect<A, E, Scope.Scope>,
     events: {
       readonly opened: RecorderEvent;
       readonly failed: RecorderEvent;
       readonly closed: RecorderEvent;
     }
-  ) =>
-    Effect.gen(function* () {
-      let isOpen = false;
-      yield* Effect.addFinalizer(() =>
-        isOpen ? record(events.closed) : Effect.void
-      );
+  ) {
+    let isOpen = false;
+    yield* Effect.addFinalizer(() =>
+      isOpen ? record(events.closed) : Effect.void
+    );
 
-      const value = yield* acquire.pipe(
-        Effect.tapError(() => record(events.failed))
-      );
+    const value = yield* acquire.pipe(
+      Effect.tapError(() => record(events.failed))
+    );
 
-      isOpen = true;
-      yield* record(events.opened);
+    isOpen = true;
+    yield* record(events.opened);
 
-      return value;
-    });
+    return value;
+  });
 
   const acquireCapture: RecordingEngineSession["acquireCapture"] = (access) =>
     recordLifetime(

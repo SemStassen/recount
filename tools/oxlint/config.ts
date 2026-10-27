@@ -80,6 +80,7 @@ export const lintConfig = {
     "recount/no-inline-service-yield": "error",
     "recount/no-instanceof-passthrough-remap": "error",
     "recount/no-service-params": "error",
+    "recount/prefer-effect-fn": "error",
     "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
     "recount/repository-verbs": "error",

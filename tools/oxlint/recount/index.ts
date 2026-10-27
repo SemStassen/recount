@@ -12,6 +12,7 @@ import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
@@ -34,6 +35,7 @@ export default eslintCompatPlugin({
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
     "no-service-params": noServiceParamsRule,
+    "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
