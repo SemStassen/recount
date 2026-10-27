@@ -49,6 +49,7 @@ export class WorkspaceInvitationRepository extends Context.Service<
             )
           )
           .limit(1)
+          .for("update")
           .execute(),
     });
 

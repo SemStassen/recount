@@ -324,7 +324,7 @@ export class TimeTrackingOperations extends Context.Service<
                 patch
               );
 
-              // Existing links remain valid after a project is archived.
+              // Existing links stay valid after a Project or Activity is archived.
               if (
                 updated.projectId !== null &&
                 updated.projectId !== completedTimeEntry.projectId
@@ -332,7 +332,6 @@ export class TimeTrackingOperations extends Context.Service<
                 yield* checkProjectAssignment(updated.projectId);
               }
 
-              // Existing links remain valid after an activity is archived.
               if (
                 updated.activityId !== null &&
                 updated.activityId !== completedTimeEntry.activityId
