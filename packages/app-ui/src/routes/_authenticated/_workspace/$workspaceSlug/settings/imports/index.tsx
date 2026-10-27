@@ -5,7 +5,7 @@ import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import {
   ImportSource,
   importSources,
-} from "#features/integration/import-assistant.tsx";
+} from "#features/integration/import-assistant/import-sources.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
