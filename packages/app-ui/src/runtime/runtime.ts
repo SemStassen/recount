@@ -11,7 +11,7 @@ import { TracerLayer } from "./telemetry.ts";
 const appRuntimeLayer = Layer.mergeAll(
   AppRpcClient.layer,
   BetterAuthClient.layer,
-  env.VITE_POSTHOG_KEY === undefined
+  env.VITE_POSTHOG_KEY === undefined || env.VITE_POSTHOG_HOST === undefined
     ? Analytics.noopLayer
     : Analytics.posthogLayer({
         key: env.VITE_POSTHOG_KEY,
