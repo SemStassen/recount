@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -26,11 +26,11 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-const createActivitySchema = Schema.Struct({
+const CreateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
 
-export const createActivityDialogHandle = DialogCreateHandle();
+export const createActivityDialogHandle = createDialogHandle();
 
 export function CreateActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
@@ -41,7 +41,7 @@ export function CreateActivityDialog() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof createActivitySchema.Encoded = {
+  const defaultValues: typeof CreateActivityForm.Encoded = {
     name: "",
   };
 
@@ -50,11 +50,11 @@ export function CreateActivityDialog() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(createActivitySchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateActivityForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(createActivitySchema)(value)
+        Schema.decodeEffect(CreateActivityForm)(value)
       );
 
       const exit = await createActivity(input);

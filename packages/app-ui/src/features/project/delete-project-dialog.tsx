@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -17,7 +17,7 @@ import { deleteProjectMutation } from "#atoms/projects.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-export const deleteProjectDialogHandle = DialogCreateHandle<ProjectId>();
+export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 
 export function DeleteProjectDialog() {
   const toastManager = useToastManager();

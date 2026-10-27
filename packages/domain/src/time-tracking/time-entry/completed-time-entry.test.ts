@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
-  generateUUID,
+  generateUuid,
   ProjectId,
   TimeEntryId,
   WorkspaceMemberId,
@@ -18,8 +18,8 @@ const nine = DateTime.makeUnsafe("2026-10-19T09:00:00Z");
 const ten = DateTime.makeUnsafe("2026-10-19T10:00:00Z");
 
 const fields = {
-  id: TimeEntryId.make(generateUUID()),
-  workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
+  id: TimeEntryId.make(generateUuid()),
+  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
   projectId: null,
   activityId: null,
 };
@@ -58,7 +58,7 @@ describe("completed Time Entry intervals", () => {
         stoppedAt: ten,
       });
 
-      const projectId = ProjectId.make(generateUUID());
+      const projectId = ProjectId.make(generateUuid());
 
       expect(
         yield* updateCompletedTimeEntry(entry, { projectId })

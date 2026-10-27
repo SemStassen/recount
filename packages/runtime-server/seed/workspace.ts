@@ -1,6 +1,6 @@
 import { Database, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
-import { generateUUID, Slug, WorkspaceId } from "@recount/kernel";
+import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 
 /** Store a Workspace with no members; people and authority are seeded explicitly. */
@@ -12,7 +12,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
   readonly slug?: string;
 } = {}) {
   const database = yield* Database;
-  const id = WorkspaceId.make(generateUUID());
+  const id = WorkspaceId.make(generateUuid());
 
   const workspace = Workspace.make({
     id,

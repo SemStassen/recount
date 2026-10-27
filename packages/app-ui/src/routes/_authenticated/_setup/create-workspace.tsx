@@ -28,7 +28,7 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
-const createWorkspaceSchema = Schema.Struct({
+const CreateWorkspaceForm = Schema.Struct({
   name: Workspace.fields.name,
   slug: Workspace.fields.slug,
 });
@@ -42,7 +42,7 @@ function RouteComponent() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof createWorkspaceSchema.Encoded = {
+  const defaultValues: typeof CreateWorkspaceForm.Encoded = {
     name: "",
     slug: "",
   };
@@ -51,11 +51,11 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(createWorkspaceSchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateWorkspaceForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(createWorkspaceSchema)(value)
+        Schema.decodeEffect(CreateWorkspaceForm)(value)
       );
 
       const exit = await createWorkspace(input);

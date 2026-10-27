@@ -2,12 +2,12 @@ import { Config, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { app, ipcMain } from "electron";
 
-import { BackgroundGenerationLayer } from "./daily-review/background-generation.ts";
+import { backgroundGenerationLayer } from "./daily-review/background-generation.ts";
 import { BackgroundWorkConditions } from "./daily-review/background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
-import { ReviewReminderLayer } from "./daily-review/review-reminder.ts";
+import { reviewReminderLayer } from "./daily-review/review-reminder.ts";
 import { MainWindow } from "./main-window.ts";
-import { RecorderPowerEventsLayer } from "./recorder/power-events.ts";
+import { recorderPowerEventsLayer } from "./recorder/power-events.ts";
 import { RecorderPreferenceStore } from "./recorder/preference-store.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import { RecordingEngineDiagnostics } from "./recorder/recording-engine-diagnostics.ts";
@@ -18,12 +18,12 @@ import {
 import { screenpipeExecutablePath } from "./recorder/screenpipe/process.ts";
 import { recordingEngineScreenpipeLayer } from "./recorder/screenpipe/session.ts";
 import { desktopIpcLayer } from "./register-ipc.ts";
-import { TrayLayer } from "./tray.ts";
+import { trayLayer } from "./tray.ts";
 import { workSuggestionGenerationLocalLayer } from "./work-suggestions/work-suggestion-generation.local.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 import { WorkSuggestionStore } from "./work-suggestions/work-suggestion-store.ts";
 
-export const DesktopLayer = Layer.unwrap(
+export const desktopLayer = Layer.unwrap(
   Effect.gen(function* () {
     const path = yield* Path.Path;
     const dataDirectory = app.getPath("userData");
@@ -72,12 +72,12 @@ export const DesktopLayer = Layer.unwrap(
 
     return Layer.mergeAll(
       desktopIpcLayer(ipcMain),
-      ReviewReminderLayer,
-      BackgroundGenerationLayer.pipe(
+      reviewReminderLayer,
+      backgroundGenerationLayer.pipe(
         Layer.provide(BackgroundWorkConditions.layer)
       ),
-      TrayLayer,
-      RecorderPowerEventsLayer
+      trayLayer,
+      recorderPowerEventsLayer
     ).pipe(
       Layer.provideMerge(suggestions),
       Layer.provideMerge(

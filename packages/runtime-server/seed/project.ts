@@ -4,7 +4,7 @@ import { Project, ProjectName, projectDefaults } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
 import type { Workspace } from "@recount/domain/workspace";
 import type { WorkspaceId } from "@recount/kernel";
-import { generateUUID, HexColor, ProjectId } from "@recount/kernel";
+import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
@@ -28,7 +28,7 @@ export const seedProject = Effect.fnUntraced(function* ({
 
   const project = Project.make({
     ...projectDefaults,
-    id: ProjectId.make(generateUUID()),
+    id: ProjectId.make(generateUuid()),
     clientId: client?.id ?? projectDefaults.clientId,
     name: ProjectName.make(name),
     isBillable,

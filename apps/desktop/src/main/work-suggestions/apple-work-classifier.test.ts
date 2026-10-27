@@ -29,7 +29,7 @@ const request = {
 
 const candidate = { id: "candidate", start: 0, end: 60_000, evidence: [] };
 
-const nativeRequest = Schema.Struct({
+const NativeRequest = Schema.Struct({
   requestId: Schema.String,
   candidateId: Schema.String,
 });
@@ -79,7 +79,7 @@ const makeClassifier = Effect.fnUntraced(function* (
       yield* input.pipe(
         Stream.runForEach((chunk) =>
           Effect.gen(function* () {
-            yield* Schema.decodeEffect(Schema.fromJsonString(nativeRequest))(
+            yield* Schema.decodeEffect(Schema.fromJsonString(NativeRequest))(
               decoder.decode(chunk)
             );
 

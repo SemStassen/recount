@@ -3,7 +3,7 @@ import { Effect } from "effect";
 
 import { ApiWorker } from "../api/deployment.ts";
 
-export const DesktopDev = Effect.gen(function* () {
+export const desktopDev = Effect.gen(function* () {
   const apiWorker = yield* ApiWorker;
 
   return yield* Command.Dev("Desktop", {

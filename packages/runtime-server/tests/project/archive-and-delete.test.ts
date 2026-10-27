@@ -6,7 +6,7 @@ import {
   ProjectNotAssignableError,
   TimeTrackingOperations,
 } from "@recount/domain/time-tracking";
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { seedClient } from "../../seed/client.ts";
@@ -15,7 +15,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
@@ -60,7 +60,7 @@ describe("project archive and delete", () => {
 
       const createEntry = (projectId: typeof project.id) =>
         timeTrackingOperations.createCompletedTimeEntry({
-          id: TimeEntryId.make(generateUUID()),
+          id: TimeEntryId.make(generateUuid()),
           projectId,
           activityId: null,
           startedAt,
@@ -83,7 +83,7 @@ describe("project archive and delete", () => {
       expect(
         yield* timeTrackingOperations
           .startTimer({
-            id: TimeEntryId.make(generateUUID()),
+            id: TimeEntryId.make(generateUuid()),
             projectId: project.id,
             activityId: null,
             startedAt,
@@ -100,7 +100,7 @@ describe("project archive and delete", () => {
       yield* projectOperations.unarchive(project.id);
 
       expect((yield* createEntry(project.id)).projectId).toBe(project.id);
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect(
@@ -132,7 +132,7 @@ describe("project archive and delete", () => {
         );
 
         expect(updated.projectId).toBe(project.id);
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect("deletes only projects without time entries", () =>
@@ -161,6 +161,6 @@ describe("project archive and delete", () => {
           ({ id }) => id
         )
       ).toStrictEqual([project.id]);
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });
