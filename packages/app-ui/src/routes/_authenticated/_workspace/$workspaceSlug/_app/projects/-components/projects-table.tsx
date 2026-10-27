@@ -1,6 +1,4 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { MenuItem } from "@recount/ui/menu";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
@@ -45,41 +43,16 @@ const columns = columnHelper.columns([
   columnHelper.display({
     id: "actions",
     header: "Actions",
-    // Rows are links, so clicks in the menu must not reach the row.
-    cell: ({ row }) => (
-      <Menu>
-        <MenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={`Actions for ${row.original.name}`}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-              }}
-            >
-              <Icons.DotsVertical aria-hidden="true" />
-            </Button>
-          }
-        />
-        <MenuContent
-          align="end"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
+    cell: ({ cell, row }) => (
+      <cell.ActionsCell label={`Actions for ${row.original.name}`}>
+        <MenuItem
+          onClick={() => {
+            handleOpenDeleteProjectDialog(row.original.id);
           }}
         >
-          <MenuItem
-            onClick={() => {
-              handleOpenDeleteProjectDialog(row.original.id);
-            }}
-          >
-            Delete
-          </MenuItem>
-        </MenuContent>
-      </Menu>
+          Delete
+        </MenuItem>
+      </cell.ActionsCell>
     ),
   }),
 ]);

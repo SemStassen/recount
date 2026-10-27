@@ -9,6 +9,7 @@ import {
   ListHeader,
   ListRow,
 } from "@recount/ui/list";
+import { Menu, MenuContent, MenuTrigger } from "@recount/ui/menu";
 import { $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -263,6 +264,40 @@ function ExpandableCell({ children }: { children: React.ReactNode }) {
   );
 }
 
+const stopRowClick = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
+function ActionsCell({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            onClick={stopRowClick}
+          >
+            <Icons.DotsVertical aria-hidden="true" />
+          </Button>
+        }
+      />
+      <MenuContent align="end" onClick={stopRowClick}>
+        {children}
+      </MenuContent>
+    </Menu>
+  );
+}
+
 // Headers assemble from column definitions; rows render their cells.
 // Table state stays in TanStack Store; remote data remains owned by query atoms.
 const appTableHook = createTableHook({
@@ -277,7 +312,7 @@ const appTableHook = createTableHook({
     Group: TableGroup,
     Row: TableRow,
   },
-  cellComponents: { ExpandableCell },
+  cellComponents: { ActionsCell, ExpandableCell },
 });
 
 export const { useAppTable, createAppColumnHelper } = appTableHook;
