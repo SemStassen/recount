@@ -9,6 +9,20 @@ const pageSize = 200;
 
 const PageCount = Schema.NumberFromString.check(Schema.isInt());
 
+const FloatClient = Schema.Struct({
+  client_id: Schema.Int,
+  name: Schema.String,
+});
+
+const FloatProject = Schema.Struct({
+  project_id: Schema.Int,
+  name: Schema.String,
+  client_id: Schema.optional(Schema.NullOr(Schema.Int)),
+  color: Schema.optional(Schema.NullOr(Schema.String)),
+  notes: Schema.optional(Schema.NullOr(Schema.String)),
+  active: Schema.optional(Schema.Int),
+});
+
 export class FloatApiClient extends Context.Service<FloatApiClient>()(
   "@recount/integrations/FloatApiClient",
   {
@@ -37,37 +51,40 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
           })
         );
 
-        return {
-          listAll: <A, I>(path: string, item: Schema.Codec<A, I>) =>
-            Effect.gen(function* () {
-              const items: Array<A> = [];
-              let page = 1;
-              let pageCount = 1;
+        const listAll = <A, I>(path: string, item: Schema.Codec<A, I>) =>
+          Effect.gen(function* () {
+            const items: Array<A> = [];
+            let page = 1;
+            let pageCount = 1;
 
-              do {
-                const response = yield* floatClient.get(path, {
-                  urlParams: { page, "per-page": pageSize },
-                });
+            do {
+              const response = yield* floatClient.get(path, {
+                urlParams: { page, "per-page": pageSize },
+              });
 
-                items.push(
-                  ...(yield* HttpClientResponse.schemaBodyJson(
-                    Schema.Array(item)
-                  )(response))
-                );
+              items.push(
+                ...(yield* HttpClientResponse.schemaBodyJson(
+                  Schema.Array(item)
+                )(response))
+              );
 
-                pageCount = yield* Schema.decodeUnknownEffect(PageCount)(
-                  response.headers["x-pagination-page-count"]
-                );
-                page += 1;
-              } while (page <= pageCount);
+              pageCount = yield* Schema.decodeUnknownEffect(PageCount)(
+                response.headers["x-pagination-page-count"]
+              );
+              page += 1;
+            } while (page <= pageCount);
 
-              return items;
-            }).pipe(
-              Effect.mapError(
-                (cause) => new ProviderError({ provider: "float", cause })
-              ),
-              Effect.withSpan("FloatApi.listAll", { attributes: { path } })
+            return items;
+          }).pipe(
+            Effect.mapError(
+              (cause) => new ProviderError({ provider: "float", cause })
             ),
+            Effect.withSpan("FloatApi.listAll", { attributes: { path } })
+          );
+
+        return {
+          listClients: listAll("/clients", FloatClient),
+          listProjects: listAll("/projects", FloatProject),
         };
       };
     }),
