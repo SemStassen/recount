@@ -9,9 +9,7 @@ interface ClientRepositoryShape {
   readonly update: (
     client: Client
   ) => Effect.Effect<Client, ClientNotFoundError>;
-  readonly delete: (
-    client: Client
-  ) => Effect.Effect<void, ClientInUseError | ClientNotFoundError>;
+  readonly delete: (client: Client) => Effect.Effect<void, ClientInUseError>;
 }
 
 export class ClientRepository extends Context.Service<

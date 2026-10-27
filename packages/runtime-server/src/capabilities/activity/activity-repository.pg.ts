@@ -1,4 +1,4 @@
-import { Database, activitiesTable, timeEntriesTable } from "@recount/db";
+import { Database, activitiesTable, isConstraintError } from "@recount/db";
 import {
   ActivityInUseError,
   ActivityNotFoundError,
@@ -8,8 +8,8 @@ import {
   ActivityRow,
 } from "@recount/domain/activity/ports";
 import { WorkspaceActor } from "@recount/kernel";
-import { and, eq, notExists } from "drizzle-orm";
-import { Effect, Layer, Option, Schema } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const ActivityRepositoryPgLayer = Layer.effect(
@@ -56,43 +56,11 @@ export const ActivityRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteUnusedActivity = SqlSchema.findOneOption({
+    const deleteActivity = SqlSchema.void({
       Request: ActivityRow.fields.id,
-      Result: ActivityRow,
       execute: (activityId) =>
         database.drizzle
           .delete(activitiesTable)
-          .where(
-            and(
-              eq(activitiesTable.id, activityId),
-              eq(activitiesTable.workspaceId, workspaceActor.workspaceId),
-              notExists(
-                database.drizzle
-                  .select({ id: timeEntriesTable.id })
-                  .from(timeEntriesTable)
-                  .where(
-                    and(
-                      eq(timeEntriesTable.activityId, activitiesTable.id),
-                      eq(
-                        timeEntriesTable.workspaceId,
-                        activitiesTable.workspaceId
-                      )
-                    )
-                  )
-              )
-            )
-          )
-          .returning()
-          .execute(),
-    });
-
-    const findActivityId = SqlSchema.findOneOption({
-      Request: ActivityRow.fields.id,
-      Result: Schema.Struct({ id: ActivityRow.fields.id }),
-      execute: (activityId) =>
-        database.drizzle
-          .select({ id: activitiesTable.id })
-          .from(activitiesTable)
           .where(
             and(
               eq(activitiesTable.id, activityId),
@@ -120,19 +88,14 @@ export const ActivityRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
-        const deleted = yield* deleteUnusedActivity(activity.id).pipe(
-          Effect.orDie
+        return yield* deleteActivity(activity.id).pipe(
+          Effect.catchIf(
+            isConstraintError,
+            () =>
+              Effect.fail(new ActivityInUseError({ activityId: activity.id })),
+            Effect.die
+          )
         );
-
-        if (Option.isSome(deleted)) {
-          return yield* Effect.void;
-        }
-
-        const remaining = yield* findActivityId(activity.id).pipe(Effect.orDie);
-
-        return yield* Option.isSome(remaining)
-          ? new ActivityInUseError({ activityId: activity.id })
-          : new ActivityNotFoundError({ activityId: activity.id });
       }),
     });
   })

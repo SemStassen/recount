@@ -1,9 +1,9 @@
-import { Database, clientsTable, projectsTable } from "@recount/db";
+import { Database, clientsTable, isConstraintError } from "@recount/db";
 import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
 import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
 import { WorkspaceActor } from "@recount/kernel";
-import { and, eq, notExists } from "drizzle-orm";
-import { Effect, Layer, Option, Schema } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const ClientRepositoryPgLayer = Layer.effect(
@@ -50,40 +50,11 @@ export const ClientRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteUnusedClient = SqlSchema.findOneOption({
+    const deleteClient = SqlSchema.void({
       Request: ClientRow.fields.id,
-      Result: ClientRow,
       execute: (clientId) =>
         database.drizzle
           .delete(clientsTable)
-          .where(
-            and(
-              eq(clientsTable.id, clientId),
-              eq(clientsTable.workspaceId, workspaceActor.workspaceId),
-              notExists(
-                database.drizzle
-                  .select({ id: projectsTable.id })
-                  .from(projectsTable)
-                  .where(
-                    and(
-                      eq(projectsTable.clientId, clientsTable.id),
-                      eq(projectsTable.workspaceId, clientsTable.workspaceId)
-                    )
-                  )
-              )
-            )
-          )
-          .returning()
-          .execute(),
-    });
-
-    const findClientId = SqlSchema.findOneOption({
-      Request: ClientRow.fields.id,
-      Result: Schema.Struct({ id: ClientRow.fields.id }),
-      execute: (clientId) =>
-        database.drizzle
-          .select({ id: clientsTable.id })
-          .from(clientsTable)
           .where(
             and(
               eq(clientsTable.id, clientId),
@@ -111,17 +82,13 @@ export const ClientRepositoryPgLayer = Layer.effect(
         );
       }),
       delete: Effect.fn("ClientRepository.delete")(function* (client) {
-        const deleted = yield* deleteUnusedClient(client.id).pipe(Effect.orDie);
-
-        if (Option.isSome(deleted)) {
-          return yield* Effect.void;
-        }
-
-        const remaining = yield* findClientId(client.id).pipe(Effect.orDie);
-
-        return yield* Option.isSome(remaining)
-          ? new ClientInUseError({ clientId: client.id })
-          : new ClientNotFoundError({ clientId: client.id });
+        return yield* deleteClient(client.id).pipe(
+          Effect.catchIf(
+            isConstraintError,
+            () => Effect.fail(new ClientInUseError({ clientId: client.id })),
+            Effect.die
+          )
+        );
       }),
     });
   })

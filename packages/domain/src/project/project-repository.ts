@@ -12,9 +12,7 @@ interface ProjectRepositoryShape {
   readonly update: (
     project: Project
   ) => Effect.Effect<Project, ProjectNotFoundError>;
-  readonly delete: (
-    project: Project
-  ) => Effect.Effect<void, ProjectInUseError | ProjectNotFoundError>;
+  readonly delete: (project: Project) => Effect.Effect<void, ProjectInUseError>;
 }
 
 export class ProjectRepository extends Context.Service<
