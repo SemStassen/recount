@@ -7,7 +7,6 @@ import {
   ImportIntegrationProjectsCommand,
   IntegrationOperations,
   IntegrationQueries,
-  PreviewImportCommand,
 } from "@recount/runtime-server/integrations";
 import { Effect, Redacted, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -95,19 +94,11 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       function* (payload) {
         const integrationQueries = yield* IntegrationQueries;
 
-        const command = yield* PreviewImportCommand.makeEffect({
-          ...payload,
-          credentials: Redacted.make(payload.credentials),
-        });
-
         return yield* integrationQueries.previewImport(
-          command.provider,
-          command.credentials
+          payload.provider,
+          Redacted.make(payload.credentials)
         );
       },
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
       Effect.catchTags({
         "integrations/ProviderError": () =>
           Effect.fail(new HttpApiError.BadRequest()),
