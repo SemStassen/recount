@@ -1,9 +1,11 @@
 export { Integration } from "./integration.ts";
 
 export {
+  ApplyImportCommand,
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
+  PreviewImportCommand,
 } from "./commands.ts";
 
 export { IntegrationOperations } from "./integration-operations.ts";

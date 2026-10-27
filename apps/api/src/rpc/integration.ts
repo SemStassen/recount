@@ -1,11 +1,13 @@
 import { IntegrationRpcs } from "@recount/protocol/rpc/v1";
 import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import {
+  ApplyImportCommand,
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
   IntegrationOperations,
   IntegrationQueries,
+  PreviewImportCommand,
 } from "@recount/runtime-server/integrations";
 import { Effect, Redacted, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -79,6 +81,59 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
           ),
         "integrations/IntegrationCredentialsUnreadableError": () =>
           Effect.fail(new HttpApiError.InternalServerError()),
+        "integrations/ProviderError": () =>
+          Effect.fail(new HttpApiError.BadRequest()),
+        "client/ClientNotFoundError": () =>
+          Effect.fail(new HttpApiError.BadRequest()),
+        "project/ClientNotAssignableError": () =>
+          Effect.fail(new HttpApiError.BadRequest()),
+      })
+    )
+  ),
+  "v1/integration/previewImport": withWorkspaceExecution(
+    Effect.fn("Rpc.Integration.previewImport")(
+      function* (payload) {
+        const integrationQueries = yield* IntegrationQueries;
+
+        const command = yield* PreviewImportCommand.makeEffect({
+          ...payload,
+          credentials: Redacted.make(payload.credentials),
+        });
+
+        return yield* integrationQueries.previewImport(
+          command.provider,
+          command.credentials
+        );
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "integrations/ProviderError": () =>
+          Effect.fail(new HttpApiError.BadRequest()),
+      })
+    )
+  ),
+  "v1/integration/applyImport": withWorkspaceExecution(
+    Effect.fn("Rpc.Integration.applyImport")(
+      function* (payload) {
+        const integrationOperations = yield* IntegrationOperations;
+
+        const command = yield* ApplyImportCommand.makeEffect({
+          ...payload,
+          credentials: Redacted.make(payload.credentials),
+        });
+
+        return yield* integrationOperations.applyImport(
+          command.provider,
+          command.credentials,
+          command.plan
+        );
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
         "integrations/ProviderError": () =>
           Effect.fail(new HttpApiError.BadRequest()),
         "client/ClientNotFoundError": () =>

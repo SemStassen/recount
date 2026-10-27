@@ -1,4 +1,7 @@
 import {
+  ClientId,
+  ExternalClientId,
+  ExternalProjectId,
   generateUUID,
   IntegrationId,
   IntegrationProvider,
@@ -29,3 +32,36 @@ export const ImportIntegrationProjectsCommand = Schema.Struct({
 
 export type ImportIntegrationProjectsCommand =
   typeof ImportIntegrationProjectsCommand.Type;
+
+export const PreviewImportCommand = Schema.Struct({
+  provider: IntegrationProvider,
+  credentials: ApiKeyCredentials,
+});
+
+export type PreviewImportCommand = typeof PreviewImportCommand.Type;
+
+/** How an upstream client becomes a Client: a new Client, or a link to an existing one. */
+export const ClientImportChoice = Schema.Union([
+  Schema.TaggedStruct("Create", {}),
+  Schema.TaggedStruct("Link", { clientId: ClientId }),
+]).pipe(Schema.toTaggedUnion("_tag"));
+
+export const ImportPlan = Schema.Struct({
+  externalProjectIds: Schema.Array(ExternalProjectId),
+  clients: Schema.Array(
+    Schema.Struct({
+      externalClientId: ExternalClientId,
+      choice: ClientImportChoice,
+    })
+  ),
+});
+
+export type ImportPlan = typeof ImportPlan.Type;
+
+export const ApplyImportCommand = Schema.Struct({
+  provider: IntegrationProvider,
+  credentials: ApiKeyCredentials,
+  plan: ImportPlan,
+});
+
+export type ApplyImportCommand = typeof ApplyImportCommand.Type;

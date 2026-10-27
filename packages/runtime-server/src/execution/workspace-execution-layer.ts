@@ -80,23 +80,27 @@ const operationsLayer = Layer.mergeAll(
   SupportOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const integrationOperationsLayer = IntegrationOperations.layer.pipe(
-  Layer.provide(IntegrationRepository.layer),
-  Layer.provide(ClientIntegrationRepository.layer),
-  Layer.provide(ProjectIntegrationRepository.layer),
-  Layer.provide(
-    LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
-  ),
-  Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
+const integrationSourcesLayer = Layer.mergeAll(
+  ClientIntegrationRepository.layer,
+  ProjectIntegrationRepository.layer,
+  LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer)),
+  FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))
 );
+
+const integrationsLayer = Layer.mergeAll(
+  IntegrationOperations.layer.pipe(
+    Layer.provide(IntegrationRepository.layer),
+    Layer.provide(ClientLookupRepositoryPgLayer)
+  ),
+  IntegrationQueries.layer
+).pipe(Layer.provide(integrationSourcesLayer));
 
 /**
  * Request-scoped capability graph. Repositories capture the trusted
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const WorkspaceExecutionLayer = Layer.mergeAll(
-  integrationOperationsLayer,
-  IntegrationQueries.layer,
+  integrationsLayer,
   ActivityQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,

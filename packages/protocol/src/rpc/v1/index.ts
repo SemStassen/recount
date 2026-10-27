@@ -17,9 +17,12 @@ export { ActivityRpcs } from "./activity.ts";
 export { ClientRpcs } from "./client.ts";
 
 export {
+  ApplyImportResult,
+  ClientImportChoice,
+  ImportPreview,
+  ImportProjectsResult,
   IntegrationRpcs,
   IntegrationSummary,
-  ImportProjectsResult,
 } from "./integration.ts";
 
 export { ProjectRpcs } from "./project.ts";

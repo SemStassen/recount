@@ -65,6 +65,12 @@ export function SettingsSidebar() {
           >
             Integrations
           </SidebarLink>
+          <SidebarLink
+            from="/$workspaceSlug"
+            to="/$workspaceSlug/settings/imports"
+          >
+            Imports
+          </SidebarLink>
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>
