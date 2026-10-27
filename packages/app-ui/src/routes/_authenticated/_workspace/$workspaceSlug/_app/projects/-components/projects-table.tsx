@@ -1,5 +1,4 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
+import { MenuItem } from "@recount/ui/menu";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
@@ -27,7 +26,7 @@ const columns = columnHelper.columns([
     ),
   }),
   columnHelper.accessor("isBillable", {
-    header: "billable",
+    header: "Billable",
     sortFn: "boolean",
     cell: ({ row }) => (row.original.isBillable ? "Yes" : "No"),
   }),
@@ -44,19 +43,16 @@ const columns = columnHelper.columns([
   columnHelper.display({
     id: "actions",
     header: "Actions",
-    cell: ({ row }) => (
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Delete ${row.original.name}`}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          handleOpenDeleteProjectDialog(row.original.id);
-        }}
-      >
-        <Icons.Close />
-      </Button>
+    cell: ({ cell, row }) => (
+      <cell.MenuCell label={`Actions for ${row.original.name}`}>
+        <MenuItem
+          onClick={() => {
+            handleOpenDeleteProjectDialog(row.original.id);
+          }}
+        >
+          Delete
+        </MenuItem>
+      </cell.MenuCell>
     ),
   }),
 ]);

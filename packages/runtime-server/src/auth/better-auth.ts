@@ -37,6 +37,8 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         baseURL: config.baseUrl,
         database: pool,
         trustedOrigins: [...config.trustedOrigins],
+        // The HTTP host limits requests. This per-request instance can't keep counts.
+        rateLimit: { enabled: false },
         advanced: {
           database: {
             generateId: false,

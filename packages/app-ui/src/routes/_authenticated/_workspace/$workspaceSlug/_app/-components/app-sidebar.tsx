@@ -1,8 +1,8 @@
+import { Icons } from "@recount/ui/icons";
 import {
   $breakpoint,
   $color,
   $controlHeight,
-  $fontFamily,
   $fontSize,
   $fontWeight,
   $spacing,
@@ -13,13 +13,11 @@ import { $appPageHeader } from "#components/app-page.stylex.ts";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
 
-import { TimerControls } from "./timer-controls.tsx";
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
 export function AppSidebar() {
@@ -33,35 +31,31 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup label="Monitor">
           <SidebarLink
-            label="Time entries"
             from="/$workspaceSlug"
             to="/$workspaceSlug"
-          />
-          <SidebarLink
-            label="Reports"
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/reports"
-          />
-          <SidebarLink
-            label="Projects"
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/projects"
-          />
-          <SidebarLink
-            label="Clients"
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/clients"
-          />
-          <SidebarLink
-            label="Activities"
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/activities"
-          />
+            activeOptions={{ exact: true }}
+          >
+            <Icons.Calendar />
+            Time entries
+          </SidebarLink>
+          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/reports">
+            <Icons.Chart />
+            Reports
+          </SidebarLink>
+          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/projects">
+            <Icons.Folder />
+            Projects
+          </SidebarLink>
+          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/clients">
+            <Icons.UserGroup />
+            Clients
+          </SidebarLink>
+          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/activities">
+            <Icons.Tag />
+            Activities
+          </SidebarLink>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <TimerControls />
-      </SidebarFooter>
     </Sidebar>
   );
 }
@@ -76,7 +70,6 @@ const styles = stylex.create({
     },
   },
   title: {
-    fontFamily: $fontFamily.monospace,
     fontSize: $fontSize.lg,
     fontWeight: $fontWeight.medium,
   },

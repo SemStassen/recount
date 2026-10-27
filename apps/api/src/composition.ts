@@ -9,15 +9,12 @@ import type { BetterAuthOptions } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
-import { Effect, Layer } from "effect";
-import {
-  FetchHttpClient,
-  HttpMiddleware,
-  HttpRouter,
-  HttpServerResponse,
-} from "effect/http";
+import { Layer } from "effect";
+import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
+
+import { HealthRouterLayer } from "#routes/health.ts";
 
 import { ApiErrorReporterLayer } from "./error-reporter.ts";
 import { BetterAuthRouterLayer } from "./routes/better-auth.ts";
@@ -36,29 +33,6 @@ import { WorkspaceInvitationPublicRpcHandlersLayer } from "./rpc/workspace-invit
 import { WorkspaceInvitationRecipientRpcHandlersLayer } from "./rpc/workspace-invitation-recipient.ts";
 import { WorkspaceMemberRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { WorkspaceRpcHandlersLayer } from "./rpc/workspace.ts";
-
-const HealthRoutesLayer = Layer.unwrap(
-  Effect.gen(function* () {
-    const database = yield* Database;
-
-    return HttpRouter.use((router) =>
-      router.add(
-        "GET",
-        "/health",
-        Effect.gen(function* () {
-          yield* database.drizzle.execute("SELECT 1").pipe(Effect.orDie);
-
-          return yield* HttpServerResponse.json(
-            { status: "ok" },
-            {
-              headers: { "cache-control": "no-store" },
-            }
-          );
-        })
-      )
-    );
-  })
-);
 
 const RpcImplementationsLayer = Layer.mergeAll(
   ActivityRpcHandlersLayer,
@@ -92,7 +66,7 @@ const RpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 const HttpRoutesLayer = Layer.mergeAll(
   RpcRoutesLayer,
   BetterAuthRouterLayer,
-  HealthRoutesLayer
+  HealthRouterLayer
 );
 
 const RuntimeServicesLayer = Layer.succeed(
