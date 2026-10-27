@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   $color,
-  $fontFamily,
   $fontSize,
   $radius,
   $spacing,
@@ -126,8 +125,8 @@ const styles = stylex.create({
   },
   label: {
     color: $color.primary,
-    fontFamily: $fontFamily.monospace,
     fontSize: $fontSize.xs,
+    fontVariantNumeric: "tabular-nums",
     position: "absolute",
     transform: "translateY(-50%)",
     whiteSpace: "nowrap",

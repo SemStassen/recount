@@ -1,9 +1,7 @@
-import type { TimeEntryId } from "@recount/kernel";
-import { HexColor } from "@recount/kernel";
+import type { HexColor, TimeEntryId } from "@recount/kernel";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
-  $fontFamily,
   $fontSize,
   $fontWeight,
   $radius,
@@ -24,6 +22,13 @@ import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 const entryGapPropertyName = "--calendar-entry-gap";
+
+// Entries without a Project fall back to a neutral color.
+const entryColor = `var(--calendar-entry-color, ${$color.mutedForeground})`;
+
+const entryFill = `color-mix(in oklab, ${entryColor} 14%, ${$color.card})`;
+
+const entryHoverFill = `color-mix(in oklab, ${entryColor} 22%, ${$color.card})`;
 
 interface CalendarEntryProps {
   readonly variant: "recorded" | "suggested" | "preview";
@@ -134,17 +139,14 @@ export function CalendarEntry({
           position.leftPercent,
           position.widthPercent
         ),
+        project && styles.color(project.color),
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
         surface && stylex.defaultMarker(),
         isPreview && styles.preview
       )}
     >
-      <EntrySurface
-        surface={surface}
-        isSuggested={isSuggested}
-        color={project?.color ?? HexColor.make("#ff0000")}
-      />
+      <EntrySurface surface={surface} isSuggested={isSuggested} />
       <EntryContent
         surface={surface}
         isSuggested={isSuggested}
@@ -197,18 +199,14 @@ type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;
 function EntrySurface({
   surface,
   isSuggested,
-  color,
 }: {
   readonly surface: CalendarEntrySurface | null;
   readonly isSuggested: boolean;
-  readonly color: HexColor;
 }) {
   const clipId = useId();
 
   if (!surface) {
-    return isSuggested ? null : (
-      <span {...stylex.props(styles.handle(color))} />
-    );
+    return isSuggested ? null : <span {...stylex.props(styles.handle)} />;
   }
 
   return (
@@ -236,7 +234,7 @@ function EntrySurface({
           <path
             d={surface.accentPath}
             vectorEffect="non-scaling-stroke"
-            {...stylex.props(styles.surfaceAccent(color))}
+            {...stylex.props(styles.surfaceAccent)}
           />
         )}
       </g>
@@ -280,13 +278,7 @@ function EntryContent({
           )
       )}
     >
-      <span
-        {...stylex.props(
-          styles.title,
-          isCompact && styles.titleCompact,
-          textStyles.truncate
-        )}
-      >
+      <span {...stylex.props(styles.title, textStyles.truncate)}>
         {isSplit ? (
           <>{duration} total</>
         ) : (
@@ -312,12 +304,12 @@ function EntryContent({
 const styles = stylex.create({
   root: {
     "--calendar-entry-gap": $spacing[1.5],
-    borderColor: $color.border,
+    borderColor: "transparent",
     borderRadius: $radius.md,
     borderStyle: "solid",
     borderWidth: 1,
     overflow: "hidden",
-    backgroundColor: { default: $color.card, ":hover": $color.accent },
+    backgroundColor: { default: entryFill, ":hover": entryHoverFill },
     color: $color.foreground,
     cursor: "pointer",
     display: "flex",
@@ -329,6 +321,7 @@ const styles = stylex.create({
     textAlign: "start",
     marginRight: "var(--calendar-entry-gap)",
   },
+  color: (color: HexColor) => ({ "--calendar-entry-color": color }),
   position: (
     topPercent: number,
     heightPercent: number,
@@ -375,11 +368,11 @@ const styles = stylex.create({
   },
   surfacePath: {
     fill: {
-      default: $color.card,
-      [stylex.when.ancestor(":hover")]: $color.accent,
+      default: entryFill,
+      [stylex.when.ancestor(":hover")]: entryHoverFill,
     },
     stroke: {
-      default: $color.border,
+      default: "transparent",
       [stylex.when.ancestor(":focus-visible")]: $color.ring,
     },
     strokeLinejoin: "round",
@@ -411,51 +404,49 @@ const styles = stylex.create({
     top: `${topPercent}%`,
     width: `${widthPercent}%`,
   }),
-  surfaceAccent: (color: HexColor) => ({
+  surfaceAccent: {
     fill: "none",
-    stroke: color,
+    stroke: entryColor,
     strokeWidth: 8,
     pointerEvents: "none",
-  }),
-  handle: (color: HexColor) => ({
-    backgroundColor: color,
+  },
+  handle: {
+    backgroundColor: entryColor,
     flexShrink: 0,
-    width: 4,
-  }),
+    width: 3,
+  },
+  // Title and time share a line when they fit, so short entries keep their title.
   content: {
-    padding: $spacing[1],
-    gap: $spacing[0.5],
     overflow: "hidden",
+    paddingBlock: 1,
+    paddingInline: $spacing[1.5],
+    alignContent: "flex-start",
     boxSizing: "border-box",
     color: $color.mutedForeground,
+    columnGap: $spacing[1],
     display: "flex",
-    flexDirection: "column",
+    flexWrap: "wrap",
     fontSize: $fontSize.xs,
+    fontVariantNumeric: "tabular-nums",
+    lineHeight: "16px",
     minWidth: 0,
   },
   suggestedContent: {
     padding: $spacing[2],
   },
   contentCompact: {
-    gap: 0,
     paddingBlock: 0,
-  },
-  titleCompact: {
-    flexShrink: 0,
-    fontSize: $fontSize.xs,
-    lineHeight: "16px",
   },
   title: {
     color: $color.foreground,
-    fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
+    maxWidth: "100%",
   },
   time: {
     whiteSpace: "nowrap",
   },
   recordedTime: {
-    gap: $spacing[1],
+    gap: $spacing[0.5],
     display: "flex",
-    fontFamily: $fontFamily.monospace,
   },
 });

@@ -1,5 +1,6 @@
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
@@ -27,7 +28,7 @@ const columns = columnHelper.columns([
     ),
   }),
   columnHelper.accessor("isBillable", {
-    header: "billable",
+    header: "Billable",
     sortFn: "boolean",
     cell: ({ row }) => (row.original.isBillable ? "Yes" : "No"),
   }),
@@ -44,19 +45,41 @@ const columns = columnHelper.columns([
   columnHelper.display({
     id: "actions",
     header: "Actions",
+    // Rows are links, so clicks in the menu must not reach the row.
     cell: ({ row }) => (
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Delete ${row.original.name}`}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          handleOpenDeleteProjectDialog(row.original.id);
-        }}
-      >
-        <Icons.Close />
-      </Button>
+      <Menu>
+        <MenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={`Actions for ${row.original.name}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              <Icons.DotsVertical aria-hidden="true" />
+            </Button>
+          }
+        />
+        <MenuContent
+          align="end"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
+          <MenuItem
+            onClick={() => {
+              handleOpenDeleteProjectDialog(row.original.id);
+            }}
+          >
+            Delete
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     ),
   }),
 ]);
