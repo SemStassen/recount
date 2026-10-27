@@ -1,4 +1,4 @@
-export { LinearCredentialsValue } from "./linear-credentials.ts";
+export { ApiKeyCredentialsValue } from "./api-key-credentials.ts";
 
 export { IntegrationProvider } from "./integration-provider.ts";
 

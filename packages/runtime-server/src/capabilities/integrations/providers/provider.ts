@@ -1,3 +1,4 @@
+import { ClientName } from "@recount/domain/client";
 import {
   IntegrationProvider,
   ProjectIntegration,
@@ -5,6 +6,8 @@ import {
 import { Project } from "@recount/domain/project";
 import type { Effect } from "effect";
 import { Schema } from "effect";
+
+import type { ApiKeyCredentials } from "./api-key-credentials.ts";
 
 export class ProviderError extends Schema.TaggedError<ProviderError>()(
   "integrations/ProviderError",
@@ -15,12 +18,12 @@ export class ProviderError extends Schema.TaggedError<ProviderError>()(
 ) {}
 
 /** Server-only contract implemented by each external integration provider. */
-export interface ProviderShape<Credentials> {
+export interface ProviderShape {
   readonly validateCredentials: (
-    credentials: Credentials
+    credentials: ApiKeyCredentials
   ) => Effect.Effect<void, ProviderError>;
   readonly listProjects: (
-    credentials: Credentials
+    credentials: ApiKeyCredentials
   ) => Effect.Effect<ExternalProjectCatalog, ProviderError>;
 }
 
@@ -29,6 +32,7 @@ const ExternalProject = Schema.Struct({
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Project.fields.summary,
+  clientName: Schema.NullOr(ClientName),
 });
 
 type ExternalProject = typeof ExternalProject.Type;

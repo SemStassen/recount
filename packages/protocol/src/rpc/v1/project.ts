@@ -8,6 +8,7 @@ import {
   ClientNotFoundError,
   ProjectNotFoundError,
 } from "./errors.ts";
+import { IntegrationProvider } from "./integration.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Project = Schema.Struct({
@@ -23,7 +24,7 @@ const ProjectView = Schema.Struct({
   ...Project.fields,
   externalProject: Schema.NullOr(
     Schema.Struct({
-      provider: Schema.Literal("linear"),
+      provider: IntegrationProvider,
     })
   ),
 }).annotate({ identifier: "RpcV1ProjectView" });
