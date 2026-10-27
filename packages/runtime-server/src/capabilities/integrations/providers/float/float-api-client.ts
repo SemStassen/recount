@@ -55,8 +55,8 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
                   )(response))
                 );
 
-                pageCount = yield* Schema.decodeEffect(PageCount)(
-                  response.headers["x-pagination-page-count"] ?? "1"
+                pageCount = yield* Schema.decodeUnknownEffect(PageCount)(
+                  response.headers["x-pagination-page-count"]
                 );
                 page += 1;
               } while (page <= pageCount);
