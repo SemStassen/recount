@@ -5,10 +5,12 @@ import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
-import { useState } from "react";
 
 import { applyImportMutation } from "#atoms/integrations.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
@@ -34,22 +36,18 @@ export function ConfirmStep({
   const navigate = workspaceRoute.useNavigate();
   const toastManager = useToastManager();
 
+  const applyImportResult = useWorkspaceAtomValue(applyImportMutation);
+
   const applyImport = useWorkspaceAtomSet(applyImportMutation, {
     mode: "promiseExit",
   });
 
-  const [isImporting, setIsImporting] = useState(false);
-
   const handleImport = async () => {
-    setIsImporting(true);
-
     const exit = await applyImport({
       provider: source,
       credentials: { apiKey },
       plan,
     });
-
-    setIsImporting(false);
 
     Exit.match(exit, {
       onSuccess: (result) => {
@@ -93,17 +91,21 @@ export function ConfirmStep({
       }
       actions={
         <>
-          <Button variant="ghost" disabled={isImporting} onClick={onBack}>
+          <Button
+            variant="ghost"
+            disabled={applyImportResult.waiting}
+            onClick={onBack}
+          >
             Back
           </Button>
           <Button
-            disabled={isImporting}
-            aria-busy={isImporting}
+            disabled={applyImportResult.waiting}
+            aria-busy={applyImportResult.waiting}
             onClick={() => {
               void handleImport();
             }}
           >
-            {isImporting ? "Importing..." : "Import"}
+            {applyImportResult.waiting ? "Importing..." : "Import"}
           </Button>
         </>
       }
