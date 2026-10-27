@@ -1,8 +1,5 @@
 import { Database, activitiesTable, isConstraintError } from "@recount/db";
-import {
-  ActivityInUseError,
-  ActivityNotFoundError,
-} from "@recount/domain/activity";
+import { ActivityInUseError } from "@recount/domain/activity";
 import {
   ActivityRepository,
   ActivityRow,
@@ -33,7 +30,7 @@ export const activityRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateActivity = SqlSchema.findOneOption({
+    const updateActivity = SqlSchema.findOne({
       Request: Schema.Struct({
         activityId: ActivityRow.fields.id,
         values: Schema.Struct({
@@ -78,14 +75,7 @@ export const activityRepositoryPgLayer = Layer.effect(
         return yield* updateActivity({
           activityId: activity.id,
           values: activity,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ActivityNotFoundError({ activityId: activity.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
         return yield* deleteActivity(activity.id).pipe(

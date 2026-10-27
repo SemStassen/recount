@@ -25,7 +25,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateWorkspace = SqlSchema.findOneOption({
+    const updateWorkspace = SqlSchema.findOne({
       Request: Schema.Struct({
         values: Schema.Struct({
           name: Workspace.fields.name,
@@ -53,15 +53,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
       update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
         return yield* updateWorkspace({
           values: workspace,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () =>
-                new WorkspaceNotFoundError({ workspaceId: actor.workspaceId })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
     });
   })

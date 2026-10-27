@@ -1,8 +1,5 @@
 import { Database, projectsTable, isConstraintError } from "@recount/db";
-import {
-  ProjectInUseError,
-  ProjectNotFoundError,
-} from "@recount/domain/project";
+import { ProjectInUseError } from "@recount/domain/project";
 import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -30,7 +27,7 @@ export const projectRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateProject = SqlSchema.findOneOption({
+    const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
         projectId: ProjectId,
         values: Schema.Struct({
@@ -79,14 +76,7 @@ export const projectRepositoryPgLayer = Layer.effect(
         return yield* updateProject({
           projectId: project.id,
           values: project,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ProjectNotFoundError({ projectId: project.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
         return yield* deleteProject(project.id).pipe(
