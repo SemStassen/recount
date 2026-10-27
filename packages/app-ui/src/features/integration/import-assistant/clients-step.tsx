@@ -57,7 +57,7 @@ export function ClientsStep({
       id: "importAs",
       header: "Import as",
       cell: ({ row }) => (
-        <Select<ClientChoice>
+        <Select
           items={choiceItems}
           value={row.original.choice}
           onValueChange={(value) => {

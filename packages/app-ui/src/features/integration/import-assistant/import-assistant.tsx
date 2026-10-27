@@ -32,8 +32,6 @@ const steps = [
 /** The intro comes before the numbered steps, so the stepper leaves it out. */
 type Step = "intro" | (typeof steps)[number]["id"];
 
-type Preview = typeof ImportPreview.Type;
-
 const normalizeName = (name: string) => name.trim().toLowerCase();
 
 interface ImportAssistantProps {
@@ -51,7 +49,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
   // The API key stays in memory for this import only.
   const [apiKey, setApiKey] = useState("");
 
-  const [preview, setPreview] = useState<Preview>({
+  const [preview, setPreview] = useState<ImportPreview>({
     clients: [],
     projects: [],
   });

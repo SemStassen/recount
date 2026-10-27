@@ -18,6 +18,8 @@ export const IntegrationSummary = Schema.Struct({
   provider: IntegrationProvider,
 }).annotate({ identifier: "RpcV1IntegrationSummary" });
 
+export type IntegrationSummary = typeof IntegrationSummary.Type;
+
 const ApiKeyCredentials = Schema.Struct({
   apiKey: Schema.NonEmptyString,
 });
@@ -45,10 +47,14 @@ export const ImportPreview = Schema.Struct({
   ),
 }).annotate({ identifier: "RpcV1ImportPreview" });
 
+export type ImportPreview = typeof ImportPreview.Type;
+
 export const ClientImportChoice = Schema.Union([
   Schema.TaggedStruct("Create", {}),
   Schema.TaggedStruct("Link", { clientId: ClientId }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
+
+export type ClientImportChoice = typeof ClientImportChoice.Type;
 
 export const ImportPlan = Schema.Struct({
   externalProjectIds: Schema.Array(ExternalProjectId),
@@ -60,6 +66,8 @@ export const ImportPlan = Schema.Struct({
   ),
 }).annotate({ identifier: "RpcV1ImportPlan" });
 
+export type ImportPlan = typeof ImportPlan.Type;
+
 const ApplyImportInput = Schema.Struct({
   provider: IntegrationProvider,
   credentials: ApiKeyCredentials,
@@ -70,10 +78,14 @@ export const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
+export type ImportResult = typeof ImportResult.Type;
+
 export const ImportProjectsResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   skipped: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
+
+export type ImportProjectsResult = typeof ImportProjectsResult.Type;
 
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {

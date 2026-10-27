@@ -24,7 +24,7 @@ interface ConnectStepProps {
   sourceLabel: string;
   apiKey: string;
   onBack: () => void;
-  onConnected: (apiKey: string, preview: typeof ImportPreview.Type) => void;
+  onConnected: (apiKey: string, preview: ImportPreview) => void;
 }
 
 export function ConnectStep({
