@@ -33,13 +33,6 @@ export const ImportIntegrationProjectsCommand = Schema.Struct({
 export type ImportIntegrationProjectsCommand =
   typeof ImportIntegrationProjectsCommand.Type;
 
-export const PreviewImportCommand = Schema.Struct({
-  provider: IntegrationProvider,
-  credentials: ApiKeyCredentials,
-});
-
-export type PreviewImportCommand = typeof PreviewImportCommand.Type;
-
 /** How an upstream client becomes a Client: a new Client, or a link to an existing one. */
 export const ClientImportChoice = Schema.Union([
   Schema.TaggedStruct("Create", {}),
