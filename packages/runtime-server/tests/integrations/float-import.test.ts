@@ -315,6 +315,10 @@ describe("Float project import", () => {
           asMember(ownerMember)
         );
 
+        const integrationQueries = yield* IntegrationQueries.pipe(
+          asMember(ownerMember)
+        );
+
         const command = yield* ApplyImportCommand.makeEffect({
           provider: "float",
           credentials: Redacted.make({ apiKey: "float-token" }),
@@ -346,6 +350,13 @@ describe("Float project import", () => {
           id: acmeGroup.id,
           archivedAt: yield* DateTime.now,
         });
+
+        expect(
+          (yield* integrationQueries.previewImport(
+            command.provider,
+            command.credentials
+          )).clients.map((client) => client.clientId)
+        ).toStrictEqual([null, null]);
 
         const laterIntegrationOperations = yield* IntegrationOperations.pipe(
           asMember(ownerMember),

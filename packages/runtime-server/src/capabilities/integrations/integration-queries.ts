@@ -11,14 +11,12 @@ import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
+import { ImportReader } from "./import-reader.ts";
 import { Integration } from "./integration.ts";
-import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
-import { IntegrationProviders } from "./providers/integration-providers.ts";
 import type { ProviderError } from "./providers/provider.ts";
 
-/** The Integration Provider's records, each with the local record each one is already linked to. */
+/** The Integration Provider's records, each with the local record an Import links it to. */
 interface ImportPreview {
   readonly clients: ReadonlyArray<{
     readonly externalId: ExternalClientId;
@@ -50,9 +48,7 @@ export class IntegrationQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
-      const integrationProviders = yield* IntegrationProviders;
-      const clientIntegrationRepository = yield* ClientIntegrationRepository;
-      const projectIntegrationRepository = yield* ProjectIntegrationRepository;
+      const importReader = yield* ImportReader;
 
       const listIntegrations = SqlSchema.findAll({
         Request: Schema.Void,
@@ -73,57 +69,22 @@ export class IntegrationQueries extends Context.Service<
         ),
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
           function* (provider, credentials) {
-            const integrationProvider =
-              integrationProviders.get(provider)(credentials);
-
-            const { externalScopeId, clients, projects } = yield* Effect.all(
-              {
-                externalScopeId: integrationProvider.getExternalScopeId,
-                clients: integrationProvider.listClients,
-                projects: integrationProvider.listProjects,
-              },
-              { concurrency: "unbounded" }
-            );
-
-            const [clientIntegrations, projectIntegrations] = yield* Effect.all(
-              [
-                clientIntegrationRepository.listByScope({
-                  provider,
-                  externalScopeId,
-                }),
-                projectIntegrationRepository.listByScope({
-                  provider,
-                  externalScopeId,
-                }),
-              ],
-              { concurrency: "unbounded" }
-            );
-
-            const clientIds = new Map(
-              clientIntegrations.map((clientIntegration) => [
-                clientIntegration.externalClientId,
-                clientIntegration.clientId,
-              ])
-            );
-
-            const projectIds = new Map(
-              projectIntegrations.map((projectIntegration) => [
-                projectIntegration.externalProjectId,
-                projectIntegration.projectId,
-              ])
+            const { clients, projects } = yield* importReader.readLinks(
+              provider,
+              yield* importReader.readExternalRecords(provider, credentials)
             );
 
             return {
               clients: clients.map((client) => ({
                 externalId: client.id,
                 name: client.name,
-                clientId: clientIds.get(client.id) ?? null,
+                clientId: client.clientId,
               })),
               projects: projects.map((project) => ({
                 externalId: project.id,
                 name: project.name,
                 externalClientId: project.clientId,
-                projectId: projectIds.get(project.id) ?? null,
+                projectId: project.projectId,
               })),
             };
           }
