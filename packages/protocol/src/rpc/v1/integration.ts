@@ -48,11 +48,8 @@ export const ImportPreview = Schema.Struct({
 export type ImportPreview = typeof ImportPreview.Type;
 
 export const ClientImport = Schema.Union([
-  Schema.TaggedStruct("Create", { externalClientId: ExternalClientId }),
-  Schema.TaggedStruct("Link", {
-    externalClientId: ExternalClientId,
-    clientId: ClientId,
-  }),
+  Schema.TaggedStruct("Create", {}),
+  Schema.TaggedStruct("Link", { clientId: ClientId }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type ClientImport = typeof ClientImport.Type;
@@ -116,7 +113,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       provider: IntegrationProvider,
       credentials: ApiKeyCredentials,
       externalProjectIds: Schema.Array(ExternalProjectId),
-      clients: Schema.Array(ClientImport),
+      clients: Schema.Record(ExternalClientId, ClientImport),
     }),
     success: ImportResult,
     error: Schema.Union([

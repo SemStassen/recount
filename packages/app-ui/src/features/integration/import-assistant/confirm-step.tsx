@@ -1,4 +1,4 @@
-import type { ExternalProjectId } from "@recount/kernel";
+import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
 import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -21,7 +21,7 @@ interface ConfirmStepProps {
   source: ImportSource;
   apiKey: string;
   externalProjectIds: ReadonlyArray<ExternalProjectId>;
-  clients: ReadonlyArray<ClientImport>;
+  clients: Readonly<Record<ExternalClientId, ClientImport>>;
   onBack: () => void;
 }
 
@@ -76,7 +76,9 @@ export function ConfirmStep({
     other: `${projectCount} projects`,
   });
 
-  const newClientCount = clients.filter(ClientImport.guards.Create).length;
+  const newClientCount = Object.values(clients).filter(
+    ClientImport.guards.Create
+  ).length;
 
   return (
     <AssistantStep
