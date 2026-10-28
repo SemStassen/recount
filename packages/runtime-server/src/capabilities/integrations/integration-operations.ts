@@ -32,6 +32,7 @@ import type {
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
+import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 import { IntegrationProviders } from "./providers/integration-providers.ts";
 import type { ExternalRecords, ProviderError } from "./providers/provider.ts";
 
@@ -68,6 +69,23 @@ export class IntegrationOperations extends Context.Service<
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
       const clientOperations = yield* ClientOperations;
       const clientLookup = yield* ClientLookupRepository;
+
+      const readExternalRecords = Effect.fnUntraced(function* (
+        provider: IntegrationProvider,
+        credentials: ApiKeyCredentials
+      ) {
+        const integrationProvider =
+          integrationProviders.get(provider)(credentials);
+
+        return yield* Effect.all(
+          {
+            externalScopeId: integrationProvider.getExternalScopeId,
+            clients: integrationProvider.listClients,
+            projects: integrationProvider.listProjects,
+          },
+          { concurrency: "unbounded" }
+        );
+      }, Effect.orDie);
 
       const importExternalRecords = Effect.fnUntraced(function* (
         provider: IntegrationProvider,
@@ -253,9 +271,10 @@ export class IntegrationOperations extends Context.Service<
 
             const credentials = yield* integrationRepository.getCredentials(id);
 
-            const externalRecords = yield* integrationProviders
-              .read(integration.provider, credentials)
-              .pipe(Effect.orDie);
+            const externalRecords = yield* readExternalRecords(
+              integration.provider,
+              credentials
+            );
 
             const imported = yield* importExternalRecords(
               integration.provider,
@@ -279,9 +298,10 @@ export class IntegrationOperations extends Context.Service<
           credentials,
           plan,
         }) {
-          const externalRecords = yield* integrationProviders
-            .read(provider, credentials)
-            .pipe(Effect.orDie);
+          const externalRecords = yield* readExternalRecords(
+            provider,
+            credentials
+          );
 
           const imported = yield* importExternalRecords(
             provider,
