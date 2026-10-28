@@ -13,6 +13,7 @@ import {
   ProjectOperations,
   projectDefaults,
 } from "@recount/domain/project";
+import type { ExternalScopeId } from "@recount/kernel";
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -33,7 +34,17 @@ import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 import { IntegrationProviders } from "./providers/integration-providers.ts";
-import type { ExternalRecords, ProviderError } from "./providers/provider.ts";
+import type {
+  ExternalClient,
+  ExternalProject,
+  ProviderError,
+} from "./providers/provider.ts";
+
+interface ExternalRecords {
+  readonly externalScopeId: ExternalScopeId;
+  readonly clients: ReadonlyArray<ExternalClient>;
+  readonly projects: ReadonlyArray<ExternalProject>;
+}
 
 interface IntegrationOperationsShape {
   createIntegration: (
