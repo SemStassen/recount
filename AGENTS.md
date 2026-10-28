@@ -73,7 +73,9 @@ Write docs, comments and PR text in [Simplified Technical English](https://en.wi
 
 ## Review standards
 
-Check each change against these rules before you send it. `recount/*` Oxlint rules enforce the rules marked (lint). When a new rule can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/`. Do not only write it down.
+Check each change against these rules before you send it. `recount/*` Oxlint rules enforce the rules marked (lint). When a rule is broken more than once and can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/`. Do not add a lint rule for a one-off mistake.
+
+When review feedback names a pattern, search the full codebase and fix every instance in the same change. Say how many instances you fixed.
 
 - Every new file, helper, hook, option, test or plugin serves a caller or failure that exists today. Delete the rest.
 - Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
@@ -102,9 +104,12 @@ Check each change against these rules before you send it. `recount/*` Oxlint rul
   - Test: if the handling at the end also catches failures that already have the correct error, put it on the step. For example, a `mapError` to `ProviderError` at the end wraps a `ProviderError` from a step in a second `ProviderError`.
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
+- Define each type once. Import or derive it (`typeof X.Type`, the schema's fields) instead of declaring its fields again. The only exception is a contract seam: a protocol schema and the server Command that it maps to are deliberate copies.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
+- When two paths must agree, such as a preview and the write that it predicts, both call one function that owns the shared rules.
+- A function takes each fact once. If an argument already carries a value, do not also pass that value as a separate argument.
 - Each Operation takes one parameter: its Command. The client replays pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
-- Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one.
+- Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one. Before you write code for a common need (sorting, upsert, form submit, redaction), read the library's docs and types for a built-in, and compile it before you recommend it.
 - Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime), including the states the change didn't target (desktop when building mobile, closed when building open).
 - A fix changes only what it fixes. Change the shape of an API as a separate step, with its own reason.
 - Do not mention other apps or projects in code, docs or pull request text. Give the reason itself.
