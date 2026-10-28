@@ -1,6 +1,6 @@
 import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
-import type { IntegrationProvider } from "@recount/domain/integrations";
 import type { IntegrationId } from "@recount/kernel";
+import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -41,15 +41,14 @@ export const Route = createFileRoute(
 
 const providerLabels = {
   linear: "Linear",
-  float: "Float",
-} satisfies Record<IntegrationProvider, string>;
+} satisfies Record<IntegrationSummary["provider"], string>;
 
 const CreateIntegrationSchema = Schema.Struct({
   apiKey: ApiKeyCredentialsValue.fields.apiKey,
 });
 
 interface CreateIntegrationFormProps {
-  provider: IntegrationProvider;
+  provider: IntegrationSummary["provider"];
 }
 
 function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {

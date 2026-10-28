@@ -1,3 +1,4 @@
+import type { ImportSource } from "@recount/domain/integrations";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { ClientImport } from "@recount/protocol/rpc/v1";
@@ -18,7 +19,6 @@ import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { ConnectStep } from "./connect-step.tsx";
-import type { ImportSource } from "./import-sources.ts";
 import { importSources } from "./import-sources.ts";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";

@@ -16,9 +16,11 @@ export const IntegrationProvider = Schema.Literals(["linear", "float"]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
 
+const ImportSource = IntegrationProvider.pick(["float"]);
+
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
-  provider: IntegrationProvider,
+  provider: IntegrationProvider.pick(["linear"]),
 }).annotate({ identifier: "RpcV1IntegrationSummary" });
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
@@ -61,7 +63,7 @@ export const ImportResult = Schema.Struct({
 export type ImportResult = typeof ImportResult.Type;
 
 export const ImportProjectsResult = Schema.Struct({
-  imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  ...ImportResult.fields,
   skipped: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
@@ -70,7 +72,7 @@ export type ImportProjectsResult = typeof ImportProjectsResult.Type;
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {
     payload: Schema.Struct({
-      provider: IntegrationProvider,
+      provider: IntegrationSummary.fields.provider,
       credentials: ApiKeyCredentials,
     }),
     success: IntegrationSummary,
@@ -99,7 +101,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/previewImport", {
     payload: Schema.Struct({
-      provider: IntegrationProvider,
+      provider: ImportSource,
       credentials: ApiKeyCredentials,
     }),
     success: ImportPreview,
@@ -110,7 +112,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/applyImport", {
     payload: Schema.Struct({
-      provider: IntegrationProvider,
+      provider: ImportSource,
       credentials: ApiKeyCredentials,
       externalProjectIds: Schema.Array(ExternalProjectId),
       clients: Schema.Record(ExternalClientId, ClientImport),

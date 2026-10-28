@@ -1,3 +1,4 @@
+import type { ImportSource } from "@recount/domain/integrations";
 import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -13,7 +14,6 @@ import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
-import type { ImportSource } from "./import-sources.ts";
 
 const ConnectSchema = Schema.Struct({
   apiKey: ApiKeyCredentialsValue.fields.apiKey,

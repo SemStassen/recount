@@ -22,7 +22,7 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 ## Operations
 
-The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. They take canonical domain arguments. Thus an RPC handler (which adapts a materialized Command) and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, invitations) live in runtime-server.
+The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. Each operation takes one Command. Thus an RPC handler (which adapts its payload to a Command) and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, invitations) live in runtime-server.
 
 - Repository ports hold only what the operations need. Runtime query services own the caller-facing reads ([ADR-0002](adr/0002-command-side-repositories-and-runtime-owned-reads.md)). `insert` and `update` return the persisted entity. Later logic uses that entity.
 - Capability dependencies stay acyclic. A write to another capability calls the owning operation, not its repository. Read-only collaboration uses lookup ports.

@@ -1,8 +1,4 @@
-import { IntegrationProvider } from "@recount/domain/integrations";
-
-export const ImportSource = IntegrationProvider.pick(["float"]);
-
-export type ImportSource = typeof ImportSource.Type;
+import type { ImportSource } from "@recount/domain/integrations";
 
 export const importSources = {
   float: { label: "Float", description: "Import projects and clients." },
