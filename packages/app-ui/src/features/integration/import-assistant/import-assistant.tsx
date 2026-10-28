@@ -1,6 +1,6 @@
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
-import { ClientImportChoice } from "@recount/protocol/rpc/v1";
+import { ClientImport } from "@recount/protocol/rpc/v1";
 import {
   $color,
   $fontSize,
@@ -174,20 +174,19 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
         <ConfirmStep
           source={source}
           apiKey={apiKey}
-          plan={{
-            externalProjectIds: projectsToImport.map(
-              (project) => project.externalId
-            ),
-            clients: clientsToMap.map((client) => ({
-              externalClientId: client.externalId,
-              choice:
-                client.choice === "new"
-                  ? ClientImportChoice.cases.Create.make({})
-                  : ClientImportChoice.cases.Link.make({
-                      clientId: client.choice,
-                    }),
-            })),
-          }}
+          externalProjectIds={projectsToImport.map(
+            (project) => project.externalId
+          )}
+          clients={clientsToMap.map((client) =>
+            client.choice === "new"
+              ? ClientImport.cases.Create.make({
+                  externalClientId: client.externalId,
+                })
+              : ClientImport.cases.Link.make({
+                  externalClientId: client.externalId,
+                  clientId: client.choice,
+                })
+          )}
           onBack={goBack}
         />
       )}

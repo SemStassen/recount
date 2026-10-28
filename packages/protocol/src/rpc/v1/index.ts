@@ -18,8 +18,7 @@ export { ClientRpcs } from "./client.ts";
 
 export {
   ImportResult,
-  ClientImportChoice,
-  ImportPlan,
+  ClientImport,
   ImportPreview,
   ImportProjectsResult,
   IntegrationProvider,
