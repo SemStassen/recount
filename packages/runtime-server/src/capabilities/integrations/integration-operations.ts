@@ -7,7 +7,6 @@ import {
   ClientIntegration,
   ProjectIntegration,
 } from "@recount/domain/integrations";
-import type { IntegrationProvider } from "@recount/domain/integrations";
 import {
   CreateProjectCommand,
   ProjectOperations,
@@ -72,21 +71,18 @@ export class IntegrationOperations extends Context.Service<
       const importReader = yield* ImportReader;
 
       const importExternalRecords = Effect.fnUntraced(function* (
-        provider: IntegrationProvider,
         externalRecords: ExternalRecords,
         {
           externalProjectIds,
           clients,
         }: Pick<ApplyImportCommand, "externalProjectIds" | "clients">
       ) {
-        const { externalScopeId } = externalRecords;
+        const { provider, externalScopeId } = externalRecords;
 
         return yield* transaction.run(
           Effect.gen(function* () {
-            const linkedRecords = yield* importReader.readLinks(
-              provider,
-              externalRecords
-            );
+            const linkedRecords =
+              yield* importReader.withLinks(externalRecords);
 
             const plannedProjectIds = new Set(externalProjectIds);
 
@@ -231,16 +227,12 @@ export class IntegrationOperations extends Context.Service<
               .readExternalRecords(integration.provider, credentials)
               .pipe(Effect.orDie);
 
-            const imported = yield* importExternalRecords(
-              integration.provider,
-              externalRecords,
-              {
-                externalProjectIds: externalRecords.projects.map(
-                  (project) => project.id
-                ),
-                clients: {},
-              }
-            );
+            const imported = yield* importExternalRecords(externalRecords, {
+              externalProjectIds: externalRecords.projects.map(
+                (project) => project.id
+              ),
+              clients: {},
+            });
 
             return {
               imported,
@@ -255,7 +247,6 @@ export class IntegrationOperations extends Context.Service<
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(
-              command.provider,
               externalRecords,
               command
             );

@@ -14,6 +14,7 @@ import type {
 } from "./providers/provider.ts";
 
 export interface ExternalRecords {
+  readonly provider: IntegrationProvider;
   readonly externalScopeId: ExternalScopeId;
   readonly clients: ReadonlyArray<ExternalClient>;
   readonly projects: ReadonlyArray<ExternalProject>;
@@ -34,8 +35,7 @@ interface ImportReaderShape {
     provider: IntegrationProvider,
     credentials: ApiKeyCredentials
   ) => Effect.Effect<ExternalRecords, ProviderError>;
-  readonly readLinks: (
-    provider: IntegrationProvider,
+  readonly withLinks: (
     externalRecords: ExternalRecords
   ) => Effect.Effect<LinkedExternalRecords>;
 }
@@ -58,7 +58,7 @@ export class ImportReader extends Context.Service<
             const integrationProvider =
               integrationProviders.get(provider)(credentials);
 
-            return yield* Effect.all(
+            const records = yield* Effect.all(
               {
                 externalScopeId: integrationProvider.getExternalScopeId,
                 clients: integrationProvider.listClients,
@@ -66,12 +66,16 @@ export class ImportReader extends Context.Service<
               },
               { concurrency: "unbounded" }
             );
+
+            return { provider, ...records };
           }
         ),
-        readLinks: Effect.fn("ImportReader.readLinks")(function* (
+        withLinks: Effect.fn("ImportReader.withLinks")(function* ({
           provider,
-          { externalScopeId, clients, projects }
-        ) {
+          externalScopeId,
+          clients,
+          projects,
+        }) {
           const [clientIntegrations, projectIntegrations] = yield* Effect.all(
             [
               clientIntegrationRepository.listByScope({

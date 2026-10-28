@@ -69,10 +69,13 @@ export class IntegrationQueries extends Context.Service<
         ),
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
           function* (provider, credentials) {
-            const { clients, projects } = yield* importReader.readLinks(
+            const externalRecords = yield* importReader.readExternalRecords(
               provider,
-              yield* importReader.readExternalRecords(provider, credentials)
+              credentials
             );
+
+            const { clients, projects } =
+              yield* importReader.withLinks(externalRecords);
 
             return {
               clients: clients.map((client) => ({
