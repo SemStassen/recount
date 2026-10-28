@@ -49,6 +49,8 @@ describe("import ownership", () => {
     ["apps/api/src/worker.ts", "@recount/deployment/database"],
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
+    ["apps/api/src/rpc/project.ts", "@recount/protocol/rpc/v1"],
+    ["packages/app-ui/src/atoms/integrations.ts", "@recount/protocol/rpc/v1"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -97,6 +99,11 @@ describe("import ownership", () => {
       "packages/runtime-server/seed/workspace.ts",
       "../../deployment/src/stage.ts",
     ],
+    [
+      "packages/runtime-server/src/capabilities/integrations/commands.ts",
+      "@recount/protocol/rpc/v1",
+    ],
+    ["packages/db/src/schema/projects.ts", "@recount/protocol"],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)

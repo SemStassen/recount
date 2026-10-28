@@ -19,6 +19,7 @@ Put a type in the package that owns its meaning, not in the package that is shar
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
 - A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/integrations`.
 - Protocol imports only kernel, and it declares its own literal sets. Thus a domain change does not change a released contract. A desktop build decodes responses with the schemas it was built with. After a desktop release, change `v1` only in ways that an older client accepts, and put a breaking change in a new version.
+- Only apps and app-ui import protocol. An RPC handler in `apps/api` turns the payload into a server Command and a domain error into a wire error, so runtime-server, domain and db never depend on the wire contract. (lint: `recount/import-ownership`)
 
 ## Operations
 
