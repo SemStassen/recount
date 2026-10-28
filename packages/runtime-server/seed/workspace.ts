@@ -1,15 +1,19 @@
 import { Database, workspacesTable } from "@recount/db";
-import { Workspace } from "@recount/domain/workspace";
+import type { HourlyRate } from "@recount/domain/billing";
+import { Workspace, workspaceDefaults } from "@recount/domain/workspace";
+import { WorkspaceRow } from "@recount/domain/workspace/ports";
 import { generateUUID, Slug, WorkspaceId } from "@recount/kernel";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
-/** Store a Workspace with no members; people and authority are seeded explicitly. */
+/** Store a Workspace with no members through the row schema of its repository; people and authority are seeded explicitly. */
 export const seedWorkspace = Effect.fnUntraced(function* ({
   name = "Test workspace",
   slug,
+  hourlyRate = workspaceDefaults.hourlyRate,
 }: {
   readonly name?: string;
   readonly slug?: string;
+  readonly hourlyRate?: HourlyRate | null;
 } = {}) {
   const database = yield* Database;
   const id = WorkspaceId.make(generateUUID());
@@ -18,15 +22,17 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
     id,
     name,
     slug: Slug.make(slug ?? `test-${id}`),
+    currency: workspaceDefaults.currency,
+    hourlyRate,
   });
+
+  const row = yield* Schema.encodeEffect(WorkspaceRow)(workspace).pipe(
+    Effect.orDie
+  );
 
   yield* database.drizzle
     .insert(workspacesTable)
-    .values({
-      id: workspace.id,
-      name: workspace.name,
-      slug: workspace.slug,
-    } satisfies Workspace)
+    .values(row satisfies typeof WorkspaceRow.Encoded)
     .execute();
 
   return workspace;

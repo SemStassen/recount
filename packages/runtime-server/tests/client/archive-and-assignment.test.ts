@@ -88,6 +88,7 @@ describe("client archival and project assignment", () => {
               Client.make({
                 id: ClientId.make(generateUUID()),
                 name: ClientName.make("Rolled back"),
+                hourlyRate: null,
               })
             );
 
@@ -243,6 +244,7 @@ describe("client archival and project assignment", () => {
           .create(
             Project.make({
               isBillable: false,
+              hourlyRate: null,
               color: HexColor.make("#ffffff"),
               id: ProjectId.make(generateUUID()),
               name: ProjectName.make("Derived"),

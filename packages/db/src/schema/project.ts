@@ -1,6 +1,7 @@
 import {
   boolean,
   foreignKey,
+  numeric,
   pgTable,
   text,
   uniqueIndex,
@@ -24,6 +25,7 @@ export const projectsTable = pgTable(
     clientId: uuid("client_id"),
     name: text("name").notNull(),
     isBillable: boolean("is_billable").default(true).notNull(),
+    hourlyRate: numeric("hourly_rate", { precision: 12, scale: 2 }),
     color: text("color").default("#ffffff").notNull(),
     summary: text("summary").default("").notNull(),
     ...metadataColumns(),

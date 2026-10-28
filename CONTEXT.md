@@ -24,6 +24,10 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
+**Hourly Rate**: The amount of the Workspace currency for one hour of billable work. A Workspace, a Client and a Project can each have one. The most specific one applies to a Time Entry: the rate of its Project, then of the Client of that Project, then of the Workspace.
+
+**Billable Amount**: The value of the billable time in a Time Entry: its duration multiplied by the Hourly Rate that applies. It always uses the current rates. Time Entries without a Project are not billable.
+
 **Project Assignment**: The relationship assigning a Time Entry to one Project in the same Workspace.
 
 **Activity**: A reusable classification of the kind of work, such as Design, Development, or Project Management. It belongs to one Workspace and is available across its Projects. A Time Entry can have one Activity. This classification is different from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task

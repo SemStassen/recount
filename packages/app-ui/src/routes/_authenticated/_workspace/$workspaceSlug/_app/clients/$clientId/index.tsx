@@ -28,6 +28,7 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import {
   useWorkspaceAtomSet,
@@ -39,6 +40,7 @@ import { appRuntime } from "#runtime/runtime.ts";
 
 const updateClientSchema = Schema.Struct({
   name: Client.fields.name,
+  hourlyRate: HourlyRateInput,
 });
 
 export const Route = createFileRoute(
@@ -78,6 +80,7 @@ const clientFailureMessages = {
 
 function RouteComponent() {
   const { clientId } = Route.useParams();
+  const { workspace } = Route.useRouteContext();
   const toastManager = useToastManager();
 
   const client = useWorkspaceAtomSuspense((workspaceId) =>
@@ -142,6 +145,7 @@ function RouteComponent() {
 
   const defaultValues: typeof updateClientSchema.Encoded = {
     name: client.name,
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(client.hourlyRate),
   };
 
   const form = useAppForm({
@@ -238,6 +242,22 @@ function RouteComponent() {
               />
             )}
           />
+          <form.AppField
+            name="hourlyRate"
+            children={(field) => (
+              <field.HourlyRate
+                field={{ xstyle: styles.rateField }}
+                label={{ children: "Rate" }}
+                description={{
+                  children: "Leave empty to use the workspace rate.",
+                }}
+                currency={workspace.currency}
+                placeholder={Schema.encodeSync(HourlyRateInput)(
+                  workspace.hourlyRate
+                )}
+              />
+            )}
+          />
           <form.AppForm>
             <form.SubmitButton variant="primary">
               Update client
@@ -254,5 +274,8 @@ const styles = stylex.create({
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
+  },
+  rateField: {
+    maxWidth: 320,
   },
 });

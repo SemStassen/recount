@@ -1,5 +1,8 @@
+import { billableAmount } from "@recount/domain/billing";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Array, DateTime, Duration, Order } from "effect";
+
+import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 
@@ -20,23 +23,44 @@ export function formatTimeEntriesCsv(
       (entry: CompletedTimeEntry) => entry.startedAt
     )
   ).map((entry) => {
-    const { project, client, activity, isBillable } = catalog.classify(entry);
+    const { project, client, activity, isBillable, hourlyRate } =
+      catalog.classify(entry);
+
+    const duration = DateTime.distance(entry.startedAt, entry.stoppedAt);
+    const billableRate = isBillable ? hourlyRate : null;
 
     return [
       localDateTime(entry.startedAt),
       localDateTime(entry.stoppedAt),
-      Duration.toHours(
-        DateTime.distance(entry.startedAt, entry.stoppedAt)
-      ).toFixed(2),
+      Duration.toHours(duration).toFixed(2),
       project?.name ?? "",
       client?.name ?? "",
       activity?.name ?? "",
       isBillable ? "Yes" : "No",
+      billableRate === null
+        ? ""
+        : formatMoneyDecimal(billableRate, catalog.currency),
+      billableRate === null
+        ? ""
+        : formatMoneyDecimal(
+            billableAmount(duration, billableRate),
+            catalog.currency
+          ),
     ];
   });
 
   return [
-    ["Start", "Stop", "Hours", "Project", "Client", "Activity", "Billable"],
+    [
+      "Start",
+      "Stop",
+      "Hours",
+      "Project",
+      "Client",
+      "Activity",
+      "Billable",
+      `Rate (${catalog.currency})`,
+      `Amount (${catalog.currency})`,
+    ],
     ...rows,
   ]
     .map((row) => row.map(csvField).join(","))

@@ -10,6 +10,9 @@ export const CreateClientCommand = Schema.Struct({
     )
   ),
   name: Client.fields.name,
+  hourlyRate: Client.fields.hourlyRate.pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
 });
 
 export type CreateClientCommand = typeof CreateClientCommand.Type;

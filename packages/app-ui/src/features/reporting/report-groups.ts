@@ -1,5 +1,6 @@
+import { billableAmount } from "@recount/domain/billing";
 import type { HexColor } from "@recount/kernel";
-import { Array, Duration, Match, Order, Schema } from "effect";
+import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
 import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
 
@@ -19,6 +20,8 @@ export interface ReportGroup {
   readonly color: HexColor | null;
   readonly duration: Duration.Duration;
   readonly billableDuration: Duration.Duration;
+  /** The value of the billable time that has an hourly rate. */
+  readonly billableAmount: BigDecimal.BigDecimal;
   readonly share: number | null;
   readonly subGroups: ReadonlyArray<ReportGroup>;
 }
@@ -26,6 +29,8 @@ export interface ReportGroup {
 type ClassifiedTotal = TimeEntryTotal & {
   readonly classification: Classification;
 };
+
+const noAmount = BigDecimal.fromBigInt(0n);
 
 // A Project belongs to one Client, so nothing nests a Client under a Project.
 const levelsByGrouping = {
@@ -90,12 +95,22 @@ function groupLevel(
   const groups = Array.fromIterable(buckets).map(([id, bucket]) => {
     let duration = Duration.zero;
     let billableDuration = Duration.zero;
+    let amount = noAmount;
 
     for (const total of bucket.totals) {
+      const { isBillable, hourlyRate } = total.classification;
+
       duration = Duration.sum(duration, total.duration);
 
-      if (total.classification.isBillable) {
+      if (isBillable) {
         billableDuration = Duration.sum(billableDuration, total.duration);
+
+        if (hourlyRate !== null) {
+          amount = BigDecimal.sum(
+            amount,
+            billableAmount(total.duration, hourlyRate)
+          );
+        }
       }
     }
 
@@ -114,6 +129,7 @@ function groupLevel(
       color: bucket.color,
       duration,
       billableDuration,
+      billableAmount: amount,
       share: null,
       subGroups: splitsFurther ? groupLevel(bucket.totals, nextLevels, id) : [],
     };
@@ -144,10 +160,12 @@ export function groupTotals(
 
   let duration = Duration.zero;
   let billableDuration = Duration.zero;
+  let amount = noAmount;
 
   for (const group of groups) {
     duration = Duration.sum(duration, group.duration);
     billableDuration = Duration.sum(billableDuration, group.billableDuration);
+    amount = BigDecimal.sum(amount, group.billableAmount);
   }
 
   let timeEntryCount = 0;
@@ -165,6 +183,7 @@ export function groupTotals(
     })),
     duration,
     billableDuration,
+    billableAmount: amount,
     timeEntryCount,
   };
 }

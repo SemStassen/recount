@@ -20,6 +20,7 @@ const Project = Schema.Struct({
   clientId: Schema.NullOr(ClientId),
   name: Schema.String,
   isBillable: Schema.Boolean,
+  hourlyRate: Schema.NullOr(Schema.BigDecimal),
   color: HexColor,
   summary: Schema.String,
 }).annotate({ identifier: "RpcV1Project" });
@@ -58,6 +59,7 @@ export class ProjectRpcs extends RpcGroup.make(
         clientId: Schema.optionalKey(Schema.NullOr(ClientId)),
         name: Schema.optionalKey(Schema.String),
         isBillable: Schema.optionalKey(Schema.Boolean),
+        hourlyRate: Schema.optionalKey(Schema.NullOr(Schema.BigDecimal)),
         color: Schema.optionalKey(HexColor),
         summary: Schema.optionalKey(Schema.String),
       }),

@@ -16,6 +16,9 @@ export const CreateProjectCommand = Schema.Struct({
   isBillable: Project.fields.isBillable.pipe(
     Schema.withConstructorDefault(Effect.succeed(projectDefaults.isBillable))
   ),
+  hourlyRate: Project.fields.hourlyRate.pipe(
+    Schema.withConstructorDefault(Effect.succeed(projectDefaults.hourlyRate))
+  ),
   color: Project.fields.color.pipe(
     Schema.withConstructorDefault(Effect.succeed(projectDefaults.color))
   ),

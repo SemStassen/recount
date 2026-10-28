@@ -1,6 +1,9 @@
 import { Database, workspacesTable } from "@recount/db";
-import { Workspace, WorkspaceNotFoundError } from "@recount/domain/workspace";
-import { WorkspaceRepository } from "@recount/domain/workspace/ports";
+import { WorkspaceNotFoundError } from "@recount/domain/workspace";
+import {
+  WorkspaceRepository,
+  WorkspaceRow,
+} from "@recount/domain/workspace/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -14,7 +17,7 @@ export const WorkspaceRepositoryPgLayer = Layer.effect(
 
     const getWorkspace = SqlSchema.findOneOption({
       Request: Schema.Void,
-      Result: Workspace,
+      Result: WorkspaceRow,
       execute: () =>
         database.drizzle
           .select()
@@ -28,10 +31,12 @@ export const WorkspaceRepositoryPgLayer = Layer.effect(
     const updateWorkspace = SqlSchema.findOneOption({
       Request: Schema.Struct({
         values: Schema.Struct({
-          name: Workspace.fields.name,
+          name: WorkspaceRow.fields.name,
+          currency: WorkspaceRow.fields.currency,
+          hourlyRate: WorkspaceRow.fields.hourlyRate,
         }),
       }),
-      Result: Workspace,
+      Result: WorkspaceRow,
       execute: ({ values }) =>
         database.drizzle
           .update(workspacesTable)

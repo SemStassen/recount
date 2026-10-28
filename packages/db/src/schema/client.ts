@@ -1,4 +1,5 @@
 import {
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -20,6 +21,7 @@ export const clientsTable = pgTable(
       })
       .notNull(),
     name: text("name").notNull(),
+    hourlyRate: numeric("hourly_rate", { precision: 12, scale: 2 }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...metadataColumns(),
   },
