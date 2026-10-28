@@ -1,7 +1,8 @@
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { logoMark } from "@recount/ui/logo-mark";
 import { Effect, FileSystem, Path } from "effect";
 import sharp from "sharp";
+
+import { logoMark } from "../../packages/ui/src/components/logo-mark.ts";
 
 // The primary and primaryForeground tokens in sRGB, because icon renderers do not read oklch.
 const lightColors = { tile: "#bb4d00", mark: "#fffbeb" };

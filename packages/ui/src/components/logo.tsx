@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
-import { logoMark } from "#logo-mark.ts";
 
 import { $color } from "../tokens.stylex.ts";
+import { logoMark } from "./logo-mark.ts";
 
 const styles = stylex.create({
   root: {
