@@ -5,8 +5,11 @@ import {
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
 } from "@recount/protocol/rpc/v1/errors";
-import { WorkspaceInvitationRecipientOperations } from "@recount/runtime-server/workspace-invitation";
-import { Effect } from "effect";
+import {
+  AcceptWorkspaceInvitationCommand,
+  WorkspaceInvitationRecipientOperations,
+} from "@recount/runtime-server/workspace-invitation";
+import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
@@ -19,8 +22,14 @@ export const workspaceInvitationRecipientRpcHandlersLayer =
           const workspaceInvitationRecipientOperations =
             yield* WorkspaceInvitationRecipientOperations;
 
-          return yield* workspaceInvitationRecipientOperations.accept(payload);
+          const command =
+            yield* AcceptWorkspaceInvitationCommand.makeEffect(payload);
+
+          return yield* workspaceInvitationRecipientOperations.accept(command);
         },
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
         Effect.catchTags({
           "authorization/AuthorizationError": () =>
             Effect.fail(new HttpApiError.Forbidden()),
