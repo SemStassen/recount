@@ -321,6 +321,7 @@
         "@effect/platform-bun": "catalog:effect",
         "@recount/config": "workspace:*",
         "effect": "catalog:effect",
+        "sharp": "^0.35.5",
       },
     },
   },
