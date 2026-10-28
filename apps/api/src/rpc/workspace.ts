@@ -93,7 +93,6 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
 
         const workspaces = yield* workspaceQueries.listForUser(user.userId);
 
-        // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach is not Array.forEach.
         return yield* Effect.forEach(workspaces, toWorkspaceResponse);
       })
     )

@@ -134,7 +134,6 @@ describe("workspace RPC context", () => {
       }
 
       await Effect.runPromise(
-        // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes a function, not a thisArg.
         Effect.forEach(workspaceIds, (workspaceId) =>
           AtomRegistry.getResult(registry, mutation(workspaceId))
         )
