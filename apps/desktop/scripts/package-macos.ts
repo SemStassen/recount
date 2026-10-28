@@ -3,7 +3,10 @@ import { createRequire } from "node:module";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { productionApiDomain } from "@recount/deployment/domains";
+import {
+  productionApiDomain,
+  productionUploadsDomain,
+} from "@recount/deployment/domains";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
@@ -32,6 +35,7 @@ const program = Effect.gen(function* () {
   const require = createRequire(import.meta.url);
 
   const backendUrl = new URL(`https://${productionApiDomain}`);
+  const uploadsUrl = new URL(`https://${productionUploadsDomain}`);
 
   const run = (command: string, args: Array<string>, shouldCapture = false) =>
     Effect.scoped(
@@ -43,6 +47,7 @@ const program = Effect.gen(function* () {
           extendEnv: true,
           env: {
             VITE_BACKEND_URL: backendUrl.origin,
+            VITE_UPLOADS_URL: uploadsUrl.origin,
           },
         });
 

@@ -2,21 +2,21 @@ import { FileStorage } from "@recount/runtime-server/file-storage";
 import { Effect, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
-// Avatar keys are random and never reused, so anyone may read them and caches
-// may keep them forever.
-export const avatarsRouterLayer = HttpRouter.use((router) =>
+// Deployed stages serve uploads on the bucket's own domain. A local bucket has
+// no domain, so local development serves it here.
+export const localUploadsRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const fileStorage = yield* FileStorage;
 
     yield* router.add(
       "GET",
-      "/avatars/:id",
+      "/uploads/:workspaceId/:fileId",
       Effect.gen(function* () {
-        const { id } = yield* HttpRouter.schemaPathParams(
-          Schema.Struct({ id: Schema.String })
+        const { workspaceId, fileId } = yield* HttpRouter.schemaPathParams(
+          Schema.Struct({ workspaceId: Schema.String, fileId: Schema.String })
         ).pipe(Effect.orDie);
 
-        const file = yield* fileStorage.get(`avatars/${id}`);
+        const file = yield* fileStorage.get(`${workspaceId}/${fileId}`);
 
         return Option.match(file, {
           onNone: () => HttpServerResponse.empty({ status: 404 }),

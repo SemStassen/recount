@@ -1,6 +1,6 @@
 import { applicationHyperdrive } from "@recount/deployment/database";
 import { apiDomainForStage } from "@recount/deployment/domains";
-import { applicationBucket } from "@recount/deployment/storage";
+import { uploadsBucket } from "@recount/deployment/storage";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
@@ -65,7 +65,7 @@ export default ApiWorker.make(
     const rateLimitsLayer = yield* RateLimits.layer;
 
     const fileStorageLayer = yield* fileStorageR2Layer(
-      yield* Cloudflare.R2.ReadWriteBucket(applicationBucket)
+      yield* Cloudflare.R2.ReadWriteBucket(uploadsBucket)
     );
 
     return {
@@ -94,6 +94,7 @@ export default ApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
+              shouldServeUploads: isLocalDev,
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
