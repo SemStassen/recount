@@ -1,3 +1,4 @@
+import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import {
   UpdateSelfWorkspaceMemberCommand,
   WorkspaceMemberOperations,
@@ -5,11 +6,30 @@ import {
 } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
+import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
 import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
+
+const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
+  Member extends WorkspaceMember,
+>(member: Member) {
+  const actor = yield* WorkspaceActor;
+  const fileUrls = yield* FileUrls;
+
+  return {
+    ...member,
+    avatarUrl:
+      member.avatarFileId === null
+        ? null
+        : fileUrls.make({
+            workspaceId: actor.workspaceId,
+            fileId: member.avatarFileId,
+          }),
+  };
+});
 
 export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/get-self": withWorkspaceExecution(
@@ -18,7 +38,9 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         const workspaceMemberQueries = yield* WorkspaceMemberQueries;
         const actor = yield* WorkspaceActor;
 
-        return yield* workspaceMemberQueries.getById(actor.workspaceMemberId);
+        return yield* toWorkspaceMemberResponse(
+          yield* workspaceMemberQueries.getById(actor.workspaceMemberId)
+        );
       },
       Effect.catchTags({
         "workspace-member/WorkspaceMemberNotFoundError": () =>
@@ -35,7 +57,9 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspaceMemberPatch)(payload),
         });
 
-        return yield* workspaceMemberOperations.updateSelf(command.patch);
+        return yield* toWorkspaceMemberResponse(
+          yield* workspaceMemberOperations.updateSelf(command.patch)
+        );
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -51,7 +75,10 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     Effect.fn("Rpc.WorkspaceMember.list")(function* () {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-      return yield* workspaceMemberQueries.list;
+      const members = yield* workspaceMemberQueries.list;
+
+      // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach is not Array.forEach.
+      return yield* Effect.forEach(members, toWorkspaceMemberResponse);
     })
   ),
 });

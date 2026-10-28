@@ -12,6 +12,7 @@ import {
   getSelfWorkspaceMemberQuery,
   updateSelfWorkspaceMemberMutation,
 } from "#atoms/workspace-members.ts";
+import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useSignOut } from "#hooks/use-sign-out.ts";
@@ -85,8 +86,11 @@ function SignOutButton() {
   );
 }
 
-function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
-  const { workspace } = Route.useRouteContext();
+function UpdateWorkspaceMemberForm({
+  member,
+}: {
+  member: WorkspaceMemberView;
+}) {
   const toastManager = useToastManager();
 
   const updateMember = useWorkspaceAtomSet(updateSelfWorkspaceMemberMutation, {
@@ -150,8 +154,7 @@ function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
       >
         <AvatarSetting
           label="Avatar"
-          workspaceId={workspace.id}
-          fileId={member.avatarFileId}
+          imageUrl={member.avatarUrl}
           name={member.username}
           shape="circle"
           isSaving={updateResult.waiting}

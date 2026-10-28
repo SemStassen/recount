@@ -21,7 +21,6 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { workspace } = Route.useRouteContext();
   const [search, setSearch] = useState("");
 
   const members = useWorkspaceAtomValue(listWorkspaceMembersQuery);
@@ -53,7 +52,6 @@ function RouteComponent() {
               >
                 {(loadedInvitations) => (
                   <WorkspaceMembersTable
-                    workspaceId={workspace.id}
                     members={loadedMembers}
                     invitations={loadedInvitations}
                     search={search}

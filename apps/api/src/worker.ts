@@ -1,5 +1,8 @@
 import { applicationHyperdrive } from "@recount/deployment/database";
-import { apiDomainForStage } from "@recount/deployment/domains";
+import {
+  apiDomainForStage,
+  uploadsDomainForStage,
+} from "@recount/deployment/domains";
 import { uploadsBucket } from "@recount/deployment/storage";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
@@ -9,7 +12,7 @@ import { HttpRouter } from "effect/http";
 
 import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
-import { ApiWorker } from "../deployment.ts";
+import { ApiWorker, localUploadsPath } from "../deployment.ts";
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";
@@ -27,6 +30,7 @@ export default ApiWorker.make(
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
     const domain = apiDomainForStage(stack.stage);
+    const uploadsDomain = uploadsDomainForStage(stack.stage);
 
     return {
       main: import.meta.url,
@@ -43,6 +47,9 @@ export default ApiWorker.make(
 
           // Return the Output to keep the reverse URL dependency late-bound.
           return webWorker.url.as<string>();
+        }),
+        ...(uploadsDomain !== undefined && {
+          UPLOADS_URL: `https://${uploadsDomain}`,
         }),
       },
     };
@@ -83,6 +90,10 @@ export default ApiWorker.make(
               Effect.orDie
             );
 
+            const uploadsUrl = isLocalDev
+              ? `${url}${localUploadsPath}`
+              : yield* Config.String("UPLOADS_URL").pipe(Effect.orDie);
+
             const trustedOrigins = [webAppOrigin];
 
             if (isLocalDev) {
@@ -96,6 +107,7 @@ export default ApiWorker.make(
                 key: encryptionKey,
               },
               shouldServeUploads: isLocalDev,
+              uploadsUrl,
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
