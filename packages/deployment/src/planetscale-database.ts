@@ -12,7 +12,7 @@ export const migrations = {
 
 // One single-node PS-5 database serves production; pull request previews
 // add logical databases to it (see preview-database.ts).
-export const ProductionDatabaseOrigin = Effect.gen(function* () {
+export const productionDatabaseOrigin = Effect.gen(function* () {
   const database = yield* Planetscale.PostgresDatabase(databaseId, {
     name: "recount",
     clusterSize: "PS_5",

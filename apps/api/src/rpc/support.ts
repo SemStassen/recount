@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import { RateLimits } from "../rate-limits.ts";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const SupportRpcHandlersLayer = SupportRpcs.toLayer({
+export const supportRpcHandlersLayer = SupportRpcs.toLayer({
   "v1/support/send-message": withWorkspaceExecution(
     Effect.fn("Rpc.Support.sendMessage")(function* (payload) {
       const user = yield* UserActor;

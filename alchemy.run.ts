@@ -1,5 +1,5 @@
-import { PreviewComment } from "@recount/deployment/preview-comment";
-import { PreviewDatabaseProvider } from "@recount/deployment/preview-database-provider";
+import { previewComment } from "@recount/deployment/preview-comment";
+import { previewDatabaseProviderLayer } from "@recount/deployment/preview-database-provider";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
 import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Session";
@@ -13,7 +13,7 @@ import { Config, Effect, Layer } from "effect";
 
 import { ApiWorker } from "./apps/api/deployment.ts";
 import ApiWorkerLayer from "./apps/api/src/worker.ts";
-import { DesktopDev } from "./apps/desktop/deployment.ts";
+import { desktopDev } from "./apps/desktop/deployment.ts";
 import { LandingWorker } from "./apps/landing/deployment.ts";
 import LandingWorkerLayer from "./apps/landing/worker.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
@@ -27,7 +27,7 @@ const deploymentProvidersLayer = Layer.mergeAll(
   Cloudflare.providers(),
   // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
   Planetscale.providers(),
-  PreviewDatabaseProvider,
+  previewDatabaseProviderLayer,
   Docker.providers(),
   Command.providers(),
   GitHub.providers()
@@ -76,7 +76,7 @@ export default Alchemy.Stack(
     const webWorker = yield* WebWorker;
     const landingWorker = yield* LandingWorker;
 
-    yield* PreviewComment({
+    yield* previewComment({
       landingUrl: landingWorker.url,
       webUrl: webWorker.url,
       apiUrl: apiWorker.url,
@@ -90,7 +90,7 @@ export default Alchemy.Stack(
     );
 
     if (isLocalDevelopment && withDesktop) {
-      yield* DesktopDev;
+      yield* desktopDev;
     }
 
     return {

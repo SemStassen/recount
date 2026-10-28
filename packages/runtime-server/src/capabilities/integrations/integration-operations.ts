@@ -210,11 +210,15 @@ export class IntegrationOperations extends Context.Service<
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* ({ id }) {
-            const integration = yield* integrationRepository.getById(id);
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const integration = yield* integrationRepository.getById(id);
 
-            yield* integrationRepository.delete(integration);
+                yield* integrationRepository.delete(integration);
 
-            return yield* Effect.void;
+                return yield* Effect.void;
+              })
+            );
           }
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(

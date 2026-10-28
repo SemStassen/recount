@@ -11,7 +11,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const WorkspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
+export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/get-self": withWorkspaceExecution(
     Effect.fn("Rpc.WorkspaceMember.getSelf")(
       function* () {

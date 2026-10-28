@@ -4,6 +4,7 @@ import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { effectAllRequiresConcurrencyRule } from "./rules/effect-all-requires-concurrency.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
+import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
@@ -30,6 +31,7 @@ export default eslintCompatPlugin({
     "component-props-interface": componentPropsInterfaceRule,
     "effect-all-requires-concurrency": effectAllRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
+    "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
     "no-direct-env": noDirectEnvRule,

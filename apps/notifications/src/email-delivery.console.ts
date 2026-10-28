@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 
 import { EmailDelivery } from "./email-delivery.ts";
 
-export const EmailDeliveryConsoleLayer = Layer.succeed(
+export const emailDeliveryConsoleLayer = Layer.succeed(
   EmailDelivery,
   EmailDelivery.of({
     send: (message) =>

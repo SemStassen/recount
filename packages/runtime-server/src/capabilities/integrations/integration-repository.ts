@@ -4,7 +4,7 @@ import {
   integrationsTable,
 } from "@recount/db";
 import {
-  generateUUID,
+  generateUuid,
   IntegrationCredentialsId,
   IntegrationId,
   WorkspaceActor,
@@ -46,9 +46,7 @@ interface IntegrationRepositoryShape {
     ApiKeyCredentials,
     IntegrationCredentialsUnreadableError | IntegrationNotFoundError
   >;
-  readonly delete: (
-    integration: Integration
-  ) => Effect.Effect<void, IntegrationNotFoundError>;
+  readonly delete: (integration: Integration) => Effect.Effect<void>;
   readonly getById: (
     integrationId: IntegrationId
   ) => Effect.Effect<Integration, IntegrationNotFoundError>;
@@ -142,6 +140,7 @@ export class IntegrationRepository extends Context.Service<
               )
             )
             .limit(1)
+            .for("update")
             .execute(),
       });
 
@@ -163,7 +162,7 @@ export class IntegrationRepository extends Context.Service<
 
             yield* insertIntegrationCredentials(
               IntegrationCredentialsRow.make({
-                id: IntegrationCredentialsId.make(generateUUID()),
+                id: IntegrationCredentialsId.make(generateUuid()),
                 integrationId,
                 credentials: encryptedCredentials,
               })

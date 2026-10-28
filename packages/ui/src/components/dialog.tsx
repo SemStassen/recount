@@ -81,7 +81,7 @@ const styles = stylex.create({
   },
 });
 
-export const DialogCreateHandle = DialogPrimitive.createHandle;
+export const createDialogHandle = DialogPrimitive.createHandle;
 
 type DialogProps<Payload> = BaseProps<DialogPrimitive.Root.Props<Payload>>;
 

@@ -79,7 +79,10 @@ vi.mock("@recount/ui/toast", () => ({
 vi.mock("#runtime/runtime.ts", async () => {
   const effect = await import("effect");
 
-  return { appRuntime: { runPromise: effect.Effect.runPromise } };
+  return {
+    appRuntime: { runPromise: effect.Effect.runPromise },
+    track: vi.fn<() => void>(),
+  };
 });
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");

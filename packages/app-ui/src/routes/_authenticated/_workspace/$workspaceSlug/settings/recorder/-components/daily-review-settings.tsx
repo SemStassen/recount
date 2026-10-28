@@ -27,11 +27,11 @@ import {
   SettingsSubsection,
 } from "../../-components/settings-section.tsx";
 
-const REMINDER_TIME_STEP = Duration.minutes(15);
+const reminderTimeStep = Duration.minutes(15);
 
 // The reminder is a clock time, not an instant. A day in a zone without clock changes has
 // every clock time exactly once, also when the local day has a daylight saving change.
-const CLOCK_DAY = DateTime.makeZonedUnsafe(0, {
+const clockDay = DateTime.makeZonedUnsafe(0, {
   timeZone: DateTime.zoneMakeOffset(0),
 });
 
@@ -137,7 +137,7 @@ export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
                   <SettingsGroupCollapsible open={reminder.enabled}>
                     <SettingsGroupRow label="Reminder time">
                       <TimeCombobox
-                        value={DateTime.setParts(CLOCK_DAY, {
+                        value={DateTime.setParts(clockDay, {
                           hour: Math.floor(reminder.minutesAfterMidnight / 60),
                           minute: reminder.minutesAfterMidnight % 60,
                         })}
@@ -153,12 +153,12 @@ export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
                           });
                         }}
                         items={instantsEvery(
-                          CLOCK_DAY,
-                          DateTime.endOf(CLOCK_DAY, "day"),
-                          REMINDER_TIME_STEP
+                          clockDay,
+                          DateTime.endOf(clockDay, "day"),
+                          reminderTimeStep
                         )}
                         itemsForQuery={(query) =>
-                          clockTimesOnDay(query, CLOCK_DAY)
+                          clockTimesOnDay(query, clockDay)
                         }
                         disabled={saveResult.waiting}
                         trigger={{

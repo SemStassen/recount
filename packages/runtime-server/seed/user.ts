@@ -1,6 +1,6 @@
 import { Database, usersTable } from "@recount/db";
 import { User } from "@recount/domain/identity";
-import { EmailAddress, generateUUID, UserId } from "@recount/kernel";
+import { EmailAddress, generateUuid, UserId } from "@recount/kernel";
 import { Effect } from "effect";
 
 /** Store a User with no memberships; the email is verified unless the test says otherwise. */
@@ -14,7 +14,7 @@ export const seedUser = Effect.fnUntraced(function* ({
   readonly emailVerified?: boolean;
 } = {}) {
   const database = yield* Database;
-  const id = UserId.make(generateUUID());
+  const id = UserId.make(generateUuid());
 
   const user = User.make({
     id,

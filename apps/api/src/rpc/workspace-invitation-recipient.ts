@@ -11,7 +11,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
 
-export const WorkspaceInvitationRecipientRpcHandlersLayer =
+export const workspaceInvitationRecipientRpcHandlersLayer =
   WorkspaceInvitationRecipientRpcs.toLayer({
     "v1/workspace-invitation/accept": withUserExecution(
       Effect.fn("Rpc.WorkspaceInvitation.accept")(

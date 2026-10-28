@@ -116,3 +116,27 @@ export class ActivityNotAssignableError extends Schema.TaggedError<ActivityNotAs
   {},
   { httpApiStatus: 409 }
 ) {}
+
+export class ActivityInUseError extends Schema.TaggedError<ActivityInUseError>()(
+  "rpc/v1/ActivityInUseError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
+export class ClientInUseError extends Schema.TaggedError<ClientInUseError>()(
+  "rpc/v1/ClientInUseError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
+export class ProjectInUseError extends Schema.TaggedError<ProjectInUseError>()(
+  "rpc/v1/ProjectInUseError",
+  {},
+  { httpApiStatus: 409 }
+) {}
+
+export class ProjectNotAssignableError extends Schema.TaggedError<ProjectNotAssignableError>()(
+  "rpc/v1/ProjectNotAssignableError",
+  {},
+  { httpApiStatus: 409 }
+) {}

@@ -7,6 +7,7 @@ import { Exit } from "effect";
 import { importIntegrationProjectsMutation } from "#atoms/integrations.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { track } from "#runtime/runtime.ts";
 
 interface ImportProjectsButtonProps {
   integrationId: IntegrationId;
@@ -27,6 +28,7 @@ export function ImportProjectsButton({
 
     Exit.match(exit, {
       onSuccess: (result) => {
+        track({ name: "projects_imported", count: result.imported });
         toastManager.add({
           type: "success",
           title: plural(result.imported, {

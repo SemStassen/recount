@@ -20,4 +20,4 @@ export {
   HttpUrlFromString,
 } from "./primitives.ts";
 
-export { generateUUID, plural } from "./utils.ts";
+export { generateUuid, plural } from "./utils.ts";

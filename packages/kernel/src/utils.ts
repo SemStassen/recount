@@ -1,6 +1,6 @@
 import * as uuid from "uuid";
 
-export const generateUUID = uuid.v7;
+export const generateUuid = uuid.v7;
 
 const englishPluralRules = new Intl.PluralRules("en-US");
 

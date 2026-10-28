@@ -14,6 +14,7 @@ import type {
   FailureMessages,
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
+import { track } from "#runtime/runtime.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
@@ -25,6 +26,8 @@ const fieldFailureMessages = {
   "rpc/v1/ActivityNotFoundError": "The selected activity no longer exists.",
   "rpc/v1/ActivityNotAssignableError":
     "Archived activities can't be assigned to time entries.",
+  "rpc/v1/ProjectNotAssignableError":
+    "Archived projects can't be assigned to time entries.",
 } as const;
 
 const notFoundMessage = "This time entry no longer exists.";
@@ -74,11 +77,17 @@ export function useTimeEntryWrites() {
   }
 
   async function create(input: TimeEntryFields) {
-    return await write(
+    const isCreated = await write(
       async () => await createEntry(input),
       "Couldn't save time entry",
       fieldFailureMessages
     );
+
+    if (isCreated) {
+      track({ name: "time_entry_created" });
+    }
+
+    return isCreated;
   }
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {

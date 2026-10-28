@@ -1,5 +1,5 @@
 import { Activity } from "@recount/domain/activity";
-import { ActivityId, generateUUID } from "@recount/kernel";
+import { ActivityId, generateUuid } from "@recount/kernel";
 import { Cause, Effect, Layer, Option, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
@@ -31,7 +31,7 @@ vi.mock(import("../../src/env.ts"), () => ({
 }));
 
 const response = {
-  id: ActivityId.make(generateUUID()),
+  id: ActivityId.make(generateUuid()),
   name: "Design",
   archivedAt: null,
 };
