@@ -14,10 +14,7 @@ import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
-import {
-  IntegrationCredentialsUnreadableError,
-  IntegrationNotFoundError,
-} from "./integration-errors.ts";
+import { IntegrationNotFoundError } from "./integration-errors.ts";
 import { Integration } from "./integration.ts";
 import { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 
@@ -42,10 +39,7 @@ interface IntegrationRepositoryShape {
   /** Reads a serialized credential payload only for server-side provider execution. */
   readonly getCredentials: (
     integrationId: IntegrationId
-  ) => Effect.Effect<
-    ApiKeyCredentials,
-    IntegrationCredentialsUnreadableError | IntegrationNotFoundError
-  >;
+  ) => Effect.Effect<ApiKeyCredentials, IntegrationNotFoundError>;
   readonly delete: (integration: Integration) => Effect.Effect<void>;
   readonly getById: (
     integrationId: IntegrationId
@@ -182,23 +176,14 @@ export class IntegrationRepository extends Context.Service<
               )
             );
 
-            const plaintext = yield* encryption.decrypt(
-              Redacted.value(storedCredentials.credentials)
-            );
+            const plaintext = yield* encryption
+              .decrypt(Redacted.value(storedCredentials.credentials))
+              .pipe(Effect.orDie);
 
-            return yield* Schema.decodeEffect(ApiKeyCredentialsJson)(plaintext);
-          },
-          (effect, integrationId) =>
-            Effect.catchTags(effect, {
-              DecryptionError: () =>
-                Effect.fail(
-                  new IntegrationCredentialsUnreadableError({ integrationId })
-                ),
-              SchemaError: () =>
-                Effect.fail(
-                  new IntegrationCredentialsUnreadableError({ integrationId })
-                ),
-            })
+            return yield* Schema.decodeEffect(ApiKeyCredentialsJson)(
+              plaintext
+            ).pipe(Effect.orDie);
+          }
         ),
         delete: Effect.fn("IntegrationRepository.delete")(
           function* (integration) {

@@ -1,5 +1,6 @@
 import { ClientLookupRepository } from "@recount/domain/client";
 import type { IntegrationProvider } from "@recount/domain/integrations";
+import { Transaction } from "@recount/kernel";
 import type { ClientId, ExternalScopeId, ProjectId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -47,6 +48,7 @@ export class ImportReader extends Context.Service<
   static readonly layer = Layer.effect(
     ImportReader,
     Effect.gen(function* () {
+      const transaction = yield* Transaction;
       const integrationProviders = yield* IntegrationProviders;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
@@ -70,66 +72,65 @@ export class ImportReader extends Context.Service<
             return { provider, ...records };
           }
         ),
-        withLinks: Effect.fn("ImportReader.withLinks")(function* ({
-          provider,
-          externalScopeId,
-          clients,
-          projects,
-        }) {
-          const [clientIntegrations, projectIntegrations] = yield* Effect.all(
-            [
-              clientIntegrationRepository.listByScope({
-                provider,
-                externalScopeId,
+        withLinks: Effect.fn("ImportReader.withLinks")(
+          function* ({ provider, externalScopeId, clients, projects }) {
+            const [clientIntegrations, projectIntegrations] = yield* Effect.all(
+              [
+                clientIntegrationRepository.listByScope({
+                  provider,
+                  externalScopeId,
+                }),
+                projectIntegrationRepository.listByScope({
+                  provider,
+                  externalScopeId,
+                }),
+              ],
+              { concurrency: "unbounded" }
+            );
+
+            const linkedClients = yield* Effect.forEach(
+              clientIntegrations,
+              Effect.fnUntraced(function* (clientIntegration) {
+                const client = yield* clientLookup.getById(
+                  clientIntegration.clientId
+                );
+
+                return [clientIntegration.externalClientId, client] as const;
               }),
-              projectIntegrationRepository.listByScope({
-                provider,
-                externalScopeId,
-              }),
-            ],
-            { concurrency: "unbounded" }
-          );
+              { concurrency: "unbounded" }
+            );
 
-          const linkedClients = yield* Effect.forEach(
-            clientIntegrations,
-            Effect.fnUntraced(function* (clientIntegration) {
-              const client = yield* clientLookup.getById(
-                clientIntegration.clientId
-              );
+            // An archived Client can't take new Projects, so an Import links its external client again.
+            const clientIds = new Map(
+              linkedClients
+                .filter(([, client]) => client.archivedAt === null)
+                .map(([externalClientId, client]) => [
+                  externalClientId,
+                  client.id,
+                ])
+            );
 
-              return [clientIntegration.externalClientId, client] as const;
-            }),
-            { concurrency: "unbounded" }
-          );
-
-          // An archived Client can't take new Projects, so an Import links its external client again.
-          const clientIds = new Map(
-            linkedClients
-              .filter(([, client]) => client.archivedAt === null)
-              .map(([externalClientId, client]) => [
-                externalClientId,
-                client.id,
+            const projectIds = new Map(
+              projectIntegrations.map((projectIntegration) => [
+                projectIntegration.externalProjectId,
+                projectIntegration.projectId,
               ])
-          );
+            );
 
-          const projectIds = new Map(
-            projectIntegrations.map((projectIntegration) => [
-              projectIntegration.externalProjectId,
-              projectIntegration.projectId,
-            ])
-          );
-
-          return {
-            clients: clients.map((client) => ({
-              ...client,
-              clientId: clientIds.get(client.id) ?? null,
-            })),
-            projects: projects.map((project) => ({
-              ...project,
-              projectId: projectIds.get(project.id) ?? null,
-            })),
-          };
-        }, Effect.orDie),
+            return {
+              clients: clients.map((client) => ({
+                ...client,
+                clientId: clientIds.get(client.id) ?? null,
+              })),
+              projects: projects.map((project) => ({
+                ...project,
+                projectId: projectIds.get(project.id) ?? null,
+              })),
+            };
+          },
+          transaction.run,
+          Effect.orDie
+        ),
       });
     })
   );

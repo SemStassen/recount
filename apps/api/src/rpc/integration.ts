@@ -36,6 +36,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
     Effect.fn("Rpc.Integration.delete")(
       function* (payload) {
         const integrationOperations = yield* IntegrationOperations;
+
         const command = yield* DeleteIntegrationCommand.makeEffect(payload);
 
         return yield* integrationOperations.deleteIntegration(command);
@@ -71,8 +72,6 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
           Effect.fail(
             new IntegrationNotFoundError({ integrationId: error.integrationId })
           ),
-        "integrations/IntegrationCredentialsUnreadableError": () =>
-          Effect.fail(new HttpApiError.InternalServerError()),
       })
     )
   ),
