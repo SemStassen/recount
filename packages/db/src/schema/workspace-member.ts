@@ -28,6 +28,7 @@ export const workspaceMembersTable = pgTable(
       .notNull(),
     role: workspaceMemberRoleEnum("role").default("member").notNull(),
     username: text("username").notNull(),
+    avatarKey: text("avatar_key"),
     ...metadataColumns(),
   },
   (table) => [

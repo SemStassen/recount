@@ -1,5 +1,6 @@
 import { Workspace } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
+import type { AvatarImage } from "@recount/protocol/rpc/v1";
 import { Form } from "@recount/ui/form";
 import {
   InputGroup,
@@ -12,14 +13,21 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { updateWorkspaceMutation } from "#atoms/workspaces.ts";
+import {
+  setWorkspaceAvatarMutation,
+  updateWorkspaceMutation,
+} from "#atoms/workspaces.ts";
 import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+import { AvatarSetting } from "../-components/avatar-setting.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
   SettingsGroup,
@@ -46,6 +54,31 @@ function RouteComponent() {
   const updateWorkspace = useWorkspaceAtomSet(updateWorkspaceMutation, {
     mode: "promiseExit",
   });
+
+  const setAvatarResult = useWorkspaceAtomValue(setWorkspaceAvatarMutation);
+
+  const setAvatar = useWorkspaceAtomSet(setWorkspaceAvatarMutation, {
+    mode: "promiseExit",
+  });
+
+  const handleAvatarChange = async (image: AvatarImage | null) => {
+    const exit = await setAvatar({ image });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        void router.invalidate();
+      },
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't update logo",
+          description: failureMessage(cause, {
+            "rpc/v1/WorkspaceNotFoundError": "This workspace no longer exists.",
+          }),
+        });
+      },
+    });
+  };
 
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
     name: workspace.name,
@@ -102,6 +135,16 @@ function RouteComponent() {
                   void form.handleSubmit();
                 }}
               >
+                <AvatarSetting
+                  label="Logo"
+                  avatarKey={workspace.avatarKey}
+                  name={workspace.name}
+                  shape="square"
+                  isSaving={setAvatarResult.waiting}
+                  onChange={(image) => {
+                    void handleAvatarChange(image);
+                  }}
+                />
                 <SettingsGroupRow>
                   <form.AppField
                     name="name"

@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { AvatarImage } from "./avatar.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const WorkspaceMember = Schema.Struct({
@@ -10,6 +11,7 @@ const WorkspaceMember = Schema.Struct({
   userId: UserId,
   role: WorkspaceRole,
   username: Schema.String,
+  avatarKey: Schema.NullOr(Schema.String),
   createdAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1WorkspaceMember" });
 
@@ -34,6 +36,22 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       userId: UserId,
       role: WorkspaceRole,
       username: Schema.String,
+      avatarKey: Schema.NullOr(Schema.String),
+    }),
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/workspace-member/set-self-avatar", {
+    payload: Schema.Struct({ image: Schema.NullOr(AvatarImage) }),
+    success: Schema.Struct({
+      id: WorkspaceMemberId,
+      userId: UserId,
+      role: WorkspaceRole,
+      username: Schema.String,
+      avatarKey: Schema.NullOr(Schema.String),
     }),
     error: Schema.Union([
       HttpApiError.BadRequest,

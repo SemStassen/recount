@@ -18,6 +18,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
     id,
     name,
     slug: Slug.make(slug ?? `test-${id}`),
+    avatarKey: null,
   });
 
   yield* database.drizzle
@@ -26,6 +27,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
+      avatarKey: workspace.avatarKey,
     } satisfies Workspace)
     .execute();
 

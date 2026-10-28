@@ -14,6 +14,8 @@ import { WorkspaceRpcs } from "./workspace.ts";
 
 export { ActivityRpcs } from "./activity.ts";
 
+export type { AvatarImage } from "./avatar.ts";
+
 export { ClientRpcs } from "./client.ts";
 
 export {

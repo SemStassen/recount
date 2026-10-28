@@ -32,3 +32,8 @@ export const updateSelfWorkspaceMemberMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-member/update-self"),
   { schema: WorkspaceMember, reactivityKeys: membersReactivityKeys }
 );
+
+export const setSelfWorkspaceMemberAvatarMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/set-self-avatar"),
+  { schema: WorkspaceMember, reactivityKeys: membersReactivityKeys }
+);

@@ -62,6 +62,7 @@ export class WorkspaceMemberQueries extends Context.Service<
               userId: workspaceMembersTable.userId,
               role: workspaceMembersTable.role,
               username: workspaceMembersTable.username,
+              avatarKey: workspaceMembersTable.avatarKey,
               createdAt: workspaceMembersTable.createdAt,
             })
             .from(workspaceMembersTable)

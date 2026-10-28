@@ -17,6 +17,7 @@ import type { RpcGroup } from "effect/rpc";
 import { healthRouterLayer } from "#routes/health.ts";
 
 import { apiErrorReporterLayer } from "./error-reporter.ts";
+import { avatarsRouterLayer } from "./routes/avatars.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
@@ -66,6 +67,7 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 const httpRoutesLayer = Layer.mergeAll(
   rpcRoutesLayer,
   betterAuthRouterLayer,
+  avatarsRouterLayer,
   healthRouterLayer
 );
 

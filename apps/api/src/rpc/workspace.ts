@@ -11,6 +11,10 @@ import {
   WorkspaceSlugTakenError,
 } from "@recount/protocol/rpc/v1/errors";
 import {
+  AvatarOperations,
+  SetAvatarCommand,
+} from "@recount/runtime-server/avatar";
+import {
   CreateWorkspaceCommand,
   WorkspaceCreationOperations,
   WorkspaceQueries,
@@ -32,7 +36,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
           return yield* workspaceCreationOperations.create(
-            Workspace.make(command)
+            Workspace.make({ ...command, avatarKey: null })
           );
         }),
       Effect.catchIf(SchemaIssue.isIssue, () =>
@@ -60,6 +64,24 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
       ),
       Effect.catchTags({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
+        "workspace/WorkspaceNotFoundError": () =>
+          Effect.fail(new WorkspaceNotFoundError()),
+      })
+    )
+  ),
+  "v1/workspace/set-avatar": withWorkspaceExecution(
+    Effect.fn("Rpc.Workspace.setAvatar")(
+      function* (payload) {
+        const avatarOperations = yield* AvatarOperations;
+
+        const command = yield* SetAvatarCommand.makeEffect(payload);
+
+        return yield* avatarOperations.setWorkspaceAvatar(command);
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
         "workspace/WorkspaceNotFoundError": () =>
           Effect.fail(new WorkspaceNotFoundError()),
       })
