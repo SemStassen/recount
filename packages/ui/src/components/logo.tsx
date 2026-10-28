@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
+import { logoMark } from "#logo-mark.ts";
 
 import { $color } from "../tokens.stylex.ts";
 
@@ -22,7 +23,6 @@ export interface LogoProps extends BaseProps<
   size?: number;
 }
 
-// The same drawing as the favicons in packages/app-ui/public and apps/landing/public.
 export function Logo({ size = 24, ...props }: LogoProps) {
   return (
     <svg
@@ -30,14 +30,19 @@ export function Logo({ size = 24, ...props }: LogoProps) {
       {...props}
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox={`0 0 ${logoMark.size} ${logoMark.size}`}
       {...stylex.props(styles.root)}
     >
-      <rect width="32" height="32" rx="8" {...stylex.props(styles.tile)} />
+      <rect
+        width={logoMark.size}
+        height={logoMark.size}
+        rx={logoMark.tileRadius}
+        {...stylex.props(styles.tile)}
+      />
       <g {...stylex.props(styles.mark)}>
-        <rect x="6" y="6" width="6" height="20" rx="2" />
-        <path d="M16 6h3a5 5 0 0 1 0 10h-3a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z" />
-        <rect x="18" y="18" width="8" height="8" rx="2" />
+        {logoMark.blockPaths.map((path) => (
+          <path key={path} d={path} />
+        ))}
       </g>
     </svg>
   );

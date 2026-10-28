@@ -10,6 +10,7 @@
     "./base-props": "./src/base-props.ts",
     "./tokens.stylex": "./src/tokens.stylex.ts",
     "./mixins.stylex": "./src/mixins.stylex.ts",
+    "./logo-mark": "./src/logo-mark.ts",
     "./motion": "./src/motion.ts"
   },
   "scripts": {},

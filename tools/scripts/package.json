@@ -4,11 +4,14 @@
   "type": "module",
   "scripts": {
     "clean": "bun clean.ts",
-    "check-docs": "bun check-docs.ts"
+    "check-docs": "bun check-docs.ts",
+    "generate-icons": "bun generate-icons.ts"
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:effect",
     "@recount/config": "workspace:*",
-    "effect": "catalog:effect"
+    "@recount/ui": "workspace:*",
+    "effect": "catalog:effect",
+    "sharp": "^0.35.5"
   }
 }
