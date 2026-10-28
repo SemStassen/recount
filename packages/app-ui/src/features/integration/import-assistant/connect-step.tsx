@@ -4,7 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Schema } from "effect";
+import { Exit, Redacted, Schema } from "effect";
 
 import { previewImportMutation } from "#atoms/integrations.ts";
 import { useAppForm } from "#components/app-form.tsx";
@@ -58,7 +58,7 @@ export function ConnectStep({
 
       const exit = await previewImport({
         provider: source,
-        credentials: { apiKey: input.apiKey },
+        credentials: Redacted.make({ apiKey: input.apiKey }),
       });
 
       Exit.match(exit, {
