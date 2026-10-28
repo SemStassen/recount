@@ -33,7 +33,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const update = SqlSchema.findOneOption({
+    const update = SqlSchema.findOne({
       Request: Schema.Struct({
         id: WorkspaceMemberId,
         username: WorkspaceMember.fields.username,
@@ -65,17 +65,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         );
       }),
       update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
-        return yield* update(member).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () =>
-                new WorkspaceMemberNotFoundError({
-                  workspaceMemberId: member.id,
-                })
-            )
-          )
-        );
+        return yield* update(member).pipe(Effect.orDie);
       }),
     });
   })

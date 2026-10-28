@@ -40,6 +40,8 @@ export function DeleteClientDialog() {
           type: "error",
           title: "Couldn't delete client",
           description: failureMessage(cause, {
+            "rpc/v1/ClientInUseError":
+              "This client has projects. Archive it instead.",
             "rpc/v1/ClientNotFoundError": "This client no longer exists.",
           }),
         });

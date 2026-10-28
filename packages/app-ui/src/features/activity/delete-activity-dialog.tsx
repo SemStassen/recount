@@ -48,6 +48,8 @@ export function DeleteActivityDialog() {
           type: "error",
           title: "Couldn't delete activity",
           description: failureMessage(cause, {
+            "rpc/v1/ActivityInUseError":
+              "This activity has time entries. Archive it instead.",
             "rpc/v1/ActivityNotFoundError": "This activity no longer exists.",
           }),
         });

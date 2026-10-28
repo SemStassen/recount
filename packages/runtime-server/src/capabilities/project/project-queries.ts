@@ -1,13 +1,14 @@
 import { Database, projectsTable, projectIntegrationsTable } from "@recount/db";
 import { ProjectIntegration } from "@recount/domain/integrations";
-import { Project, ProjectNotFoundError } from "@recount/domain/project";
+import { ProjectNotFoundError } from "@recount/domain/project";
+import { ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 const ProjectView = Schema.Struct({
-  ...Project.fields,
+  ...ProjectRow.fields,
   externalProject: Schema.NullOr(
     Schema.Struct({
       provider: ProjectIntegration.fields.provider,

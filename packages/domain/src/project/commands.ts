@@ -1,5 +1,5 @@
 import { generateUuid, ProjectId } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { Project, projectDefaults, ProjectPatch } from "./project.ts";
 
@@ -38,3 +38,16 @@ export const DeleteProjectCommand = Schema.Struct({
 });
 
 export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;
+
+export const ArchiveProjectCommand = Schema.Struct({
+  id: ProjectId,
+  archivedAt: Schema.DateTimeUtc.pipe(
+    Schema.withConstructorDefault(DateTime.now)
+  ),
+});
+
+export type ArchiveProjectCommand = typeof ArchiveProjectCommand.Type;
+
+export const UnarchiveProjectCommand = Schema.Struct({ id: ProjectId });
+
+export type UnarchiveProjectCommand = typeof UnarchiveProjectCommand.Type;

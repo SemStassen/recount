@@ -10,9 +10,7 @@ interface WorkspaceMemberRepositoryShape {
   readonly getById: (
     id: WorkspaceMemberId
   ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
-  readonly update: (
-    member: WorkspaceMember
-  ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
+  readonly update: (member: WorkspaceMember) => Effect.Effect<WorkspaceMember>;
 }
 
 export class WorkspaceMemberRepository extends Context.Service<

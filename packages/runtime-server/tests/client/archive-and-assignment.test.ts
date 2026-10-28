@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
 import {
   Client,
+  ClientInUseError,
   ClientName,
   ClientNotFoundError,
   ClientOperations,
@@ -353,5 +354,28 @@ describe("client archival and project assignment", () => {
 
         expect(stored?.archivedAt).not.toBeNull();
       }).pipe(Effect.provide(runtimeTestLayer))
+  );
+
+  it.effect("deletes only clients without projects", () =>
+    Effect.gen(function* () {
+      const { workspace, ownerMember, workspaceClient } = yield* setup;
+
+      const clientOperations = yield* ClientOperations.pipe(
+        asMember(ownerMember)
+      );
+
+      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+      const unusedClient = yield* seedClient({ workspace, name: "Unused" });
+
+      expect(
+        yield* clientOperations.delete(workspaceClient.id).pipe(Effect.flip)
+      ).toStrictEqual(new ClientInUseError({ clientId: workspaceClient.id }));
+
+      yield* clientOperations.delete(unusedClient.id);
+
+      expect(
+        (yield* clientQueries.list).map((client) => client.id)
+      ).toStrictEqual([workspaceClient.id]);
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });
