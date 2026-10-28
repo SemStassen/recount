@@ -27,11 +27,6 @@ const ApiKeyCredentials = Schema.Struct({
   apiKey: Schema.NonEmptyString,
 });
 
-const CreateIntegrationInput = Schema.Struct({
-  provider: IntegrationProvider,
-  credentials: ApiKeyCredentials,
-});
-
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(
     Schema.Struct({
@@ -71,12 +66,6 @@ export const ImportPlan = Schema.Struct({
 
 export type ImportPlan = typeof ImportPlan.Type;
 
-const ApplyImportInput = Schema.Struct({
-  provider: IntegrationProvider,
-  credentials: ApiKeyCredentials,
-  plan: ImportPlan,
-});
-
 export const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
@@ -92,7 +81,10 @@ export type ImportProjectsResult = typeof ImportProjectsResult.Type;
 
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {
-    payload: CreateIntegrationInput,
+    payload: Schema.Struct({
+      provider: IntegrationProvider,
+      credentials: ApiKeyCredentials,
+    }),
     success: IntegrationSummary,
     error: Schema.Union([
       HttpApiError.BadRequest,
@@ -129,7 +121,11 @@ export class IntegrationRpcs extends RpcGroup.make(
     ]),
   }),
   Rpc.make("v1/integration/applyImport", {
-    payload: ApplyImportInput,
+    payload: Schema.Struct({
+      provider: IntegrationProvider,
+      credentials: ApiKeyCredentials,
+      plan: ImportPlan,
+    }),
     success: ImportResult,
     error: Schema.Union([
       HttpApiError.BadRequest,
