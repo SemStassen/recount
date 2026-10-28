@@ -40,7 +40,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               userId: params.userId,
               role: params.role,
               username,
-              avatarKey: null,
+              avatarFileId: null,
             });
 
             return yield* workspaceMemberCreationRepository.insert({

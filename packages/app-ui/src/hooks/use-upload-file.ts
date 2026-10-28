@@ -1,4 +1,4 @@
-import { createUploadMutation } from "#atoms/uploads.ts";
+import { createFileMutation } from "#atoms/files.ts";
 
 import { useWorkspaceAtomSet } from "./workspace-atoms.ts";
 
@@ -7,14 +7,14 @@ interface UploadableFile {
   readonly contentType: "image/png" | "image/webp";
 }
 
-/** Uploads a file straight to storage and resolves with its key. */
+/** Records a file, uploads it straight to storage, and resolves with its id. */
 export function useUploadFile() {
-  const createUpload = useWorkspaceAtomSet(createUploadMutation, {
+  const createFile = useWorkspaceAtomSet(createFileMutation, {
     mode: "promise",
   });
 
   return async ({ blob, contentType }: UploadableFile) => {
-    const { key, uploadUrl } = await createUpload({ contentType });
+    const { id, uploadUrl } = await createFile({ contentType });
 
     const response = await fetch(uploadUrl, {
       method: "PUT",
@@ -26,6 +26,6 @@ export function useUploadFile() {
       throw new Error(`Upload failed with status ${response.status}`);
     }
 
-    return key;
+    return id;
   };
 }

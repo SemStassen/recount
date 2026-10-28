@@ -8,6 +8,7 @@ import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
 import { ClientQueries } from "#capabilities/client";
+import { FileOperations } from "#capabilities/file";
 import {
   IntegrationOperations,
   IntegrationQueries,
@@ -15,7 +16,6 @@ import {
 import { ProjectQueries } from "#capabilities/project";
 import { SupportOperations } from "#capabilities/support";
 import { TimeTrackingQueries } from "#capabilities/time-tracking";
-import { UploadOperations } from "#capabilities/upload";
 import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
@@ -38,6 +38,7 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "../capabilities/client/adapters.ts";
+import { FileRepository } from "../capabilities/file/adapters.ts";
 import {
   ClientIntegrationRepository,
   FloatApiClient,
@@ -60,6 +61,7 @@ const repositoriesLayer = Layer.mergeAll(
   activityLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
+  FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
   timeEntryRepositoryPgLayer,
@@ -79,7 +81,7 @@ const operationsLayer = Layer.mergeAll(
   WorkspaceMemberOperations.layer,
   WorkspaceInvitationManagementOperations.layer,
   SupportOperations.layer,
-  UploadOperations.layer
+  FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(

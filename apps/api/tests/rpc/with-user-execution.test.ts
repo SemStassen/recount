@@ -36,14 +36,14 @@ describe(withUserExecution, () => {
           id: WorkspaceId.make(generateUuid()),
           name: "First workspace",
           slug: Slug.make("first-workspace"),
-          avatarKey: null,
+          logoFileId: null,
         });
 
         const secondWorkspace = Workspace.make({
           id: WorkspaceId.make(generateUuid()),
           name: "Second workspace",
           slug: Slug.make("second-workspace"),
-          avatarKey: null,
+          logoFileId: null,
         });
 
         const database = yield* Database;

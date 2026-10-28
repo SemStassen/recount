@@ -1,4 +1,5 @@
 import { WorkspaceMember } from "@recount/domain/workspace-member";
+import type { FileId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
@@ -85,6 +86,7 @@ function SignOutButton() {
 }
 
 function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
+  const { workspace } = Route.useRouteContext();
   const toastManager = useToastManager();
 
   const updateMember = useWorkspaceAtomSet(updateSelfWorkspaceMemberMutation, {
@@ -93,8 +95,8 @@ function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
 
   const updateResult = useWorkspaceAtomValue(updateSelfWorkspaceMemberMutation);
 
-  const handleAvatarChange = async (avatarKey: string | null) => {
-    const exit = await updateMember({ avatarKey });
+  const handleAvatarChange = async (avatarFileId: FileId | null) => {
+    const exit = await updateMember({ avatarFileId });
 
     if (Exit.isFailure(exit)) {
       toastManager.add({
@@ -148,12 +150,13 @@ function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
       >
         <AvatarSetting
           label="Avatar"
-          avatarKey={member.avatarKey}
+          workspaceId={workspace.id}
+          fileId={member.avatarFileId}
           name={member.username}
           shape="circle"
           isSaving={updateResult.waiting}
-          onChange={(avatarKey) => {
-            void handleAvatarChange(avatarKey);
+          onChange={(avatarFileId) => {
+            void handleAvatarChange(avatarFileId);
           }}
         />
         <SettingsGroupRow>

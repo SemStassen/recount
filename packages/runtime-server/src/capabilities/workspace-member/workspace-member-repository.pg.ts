@@ -37,13 +37,13 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
       Request: Schema.Struct({
         id: WorkspaceMemberId,
         username: WorkspaceMember.fields.username,
-        avatarKey: WorkspaceMember.fields.avatarKey,
+        avatarFileId: WorkspaceMember.fields.avatarFileId,
       }),
       Result: WorkspaceMember,
-      execute: ({ id, username, avatarKey }) =>
+      execute: ({ id, username, avatarFileId }) =>
         database.drizzle
           .update(workspaceMembersTable)
-          .set({ username, avatarKey })
+          .set({ username, avatarFileId })
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, actor.workspaceId),

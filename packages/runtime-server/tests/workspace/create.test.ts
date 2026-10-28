@@ -38,7 +38,7 @@ describe("creating a Workspace", () => {
                 id: WorkspaceId.make(generateUuid()),
                 name: "New workspace",
                 slug,
-                avatarKey: null,
+                logoFileId: null,
               })
             )
           ),

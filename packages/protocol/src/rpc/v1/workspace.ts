@@ -1,4 +1,4 @@
-import { Slug, WorkspaceId } from "@recount/kernel";
+import { FileId, Slug, WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -10,7 +10,7 @@ const Workspace = Schema.Struct({
   id: WorkspaceId,
   name: Schema.String,
   slug: Slug,
-  avatarKey: Schema.NullOr(Schema.String),
+  logoFileId: Schema.NullOr(FileId),
 }).annotate({ identifier: "RpcV1Workspace" });
 
 export class WorkspaceRpcs extends RpcGroup.make(
@@ -29,7 +29,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace/update", {
     payload: Schema.Struct({
       name: Schema.optionalKey(Schema.String),
-      avatarKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      logoFileId: Schema.optionalKey(Schema.NullOr(FileId)),
     }),
     success: Workspace,
     error: Schema.Union([

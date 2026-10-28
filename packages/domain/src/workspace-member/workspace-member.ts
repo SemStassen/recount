@@ -1,4 +1,9 @@
-import { UserId, WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
+import {
+  FileId,
+  UserId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/kernel";
 import { Schema } from "effect";
 
 export const WorkspaceMemberUsername = Schema.Trim.check(
@@ -10,14 +15,14 @@ export const WorkspaceMember = Schema.Struct({
   userId: UserId,
   role: WorkspaceRole,
   username: WorkspaceMemberUsername,
-  avatarKey: Schema.NullOr(Schema.String),
+  avatarFileId: Schema.NullOr(FileId),
 });
 
 export type WorkspaceMember = typeof WorkspaceMember.Type;
 
 export const WorkspaceMemberPatch = Schema.Struct({
   username: Schema.optionalKey(WorkspaceMemberUsername),
-  avatarKey: Schema.optionalKey(WorkspaceMember.fields.avatarKey),
+  avatarFileId: Schema.optionalKey(WorkspaceMember.fields.avatarFileId),
 });
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
