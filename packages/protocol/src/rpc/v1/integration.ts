@@ -63,7 +63,7 @@ export const ImportResult = Schema.Struct({
 export type ImportResult = typeof ImportResult.Type;
 
 export const ImportProjectsResult = Schema.Struct({
-  ...ImportResult.fields,
+  imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   skipped: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
