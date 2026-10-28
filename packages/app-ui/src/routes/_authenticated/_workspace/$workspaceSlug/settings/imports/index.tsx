@@ -3,7 +3,7 @@ import { Button } from "@recount/ui/button";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { importSources } from "#features/integration/import-assistant/import-sources.ts";
+import { importSourceDisplay } from "#features/integration/import-assistant/import-source-display.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -26,8 +26,8 @@ function RouteComponent() {
             {ImportSource.literals.map((source) => (
               <SettingsGroupRow
                 key={source}
-                label={importSources[source].label}
-                description={importSources[source].description}
+                label={importSourceDisplay[source].label}
+                description={importSourceDisplay[source].description}
               >
                 <Button
                   nativeButton={false}

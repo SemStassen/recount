@@ -8,7 +8,7 @@ import {
   AppPageContent,
 } from "#components/app-page.tsx";
 import { ImportAssistant } from "#features/integration/import-assistant/import-assistant.tsx";
-import { importSources } from "#features/integration/import-assistant/import-sources.ts";
+import { importSourceDisplay } from "#features/integration/import-assistant/import-source-display.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 
@@ -31,7 +31,9 @@ function RouteComponent() {
     <AppPage>
       <AppPageBackLink>Imports</AppPageBackLink>
       <AppPageContent width="narrow">
-        <SettingsContent title={`Import from ${importSources[source].label}`}>
+        <SettingsContent
+          title={`Import from ${importSourceDisplay[source].label}`}
+        >
           <ImportAssistant source={source} />
         </SettingsContent>
       </AppPageContent>
