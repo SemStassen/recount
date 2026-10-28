@@ -1,8 +1,4 @@
-import {
-  Database,
-  clientIntegrationSourceKey,
-  clientIntegrationsTable,
-} from "@recount/db";
+import { Database, clientIntegrationsTable } from "@recount/db";
 import { ClientIntegration } from "@recount/domain/integrations";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -66,7 +62,12 @@ export class ClientIntegrationRepository extends Context.Service<
               workspaceId: workspaceActor.workspaceId,
             })
             .onConflictDoUpdate({
-              target: [...clientIntegrationSourceKey],
+              target: [
+                clientIntegrationsTable.workspaceId,
+                clientIntegrationsTable.provider,
+                clientIntegrationsTable.externalScopeId,
+                clientIntegrationsTable.externalClientId,
+              ],
               set: { clientId: clientIntegration.clientId },
             })
             .returning()
