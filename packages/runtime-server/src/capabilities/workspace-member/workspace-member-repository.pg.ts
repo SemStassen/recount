@@ -9,7 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const WorkspaceMemberRepositoryPgLayer = Layer.effect(
+export const workspaceMemberRepositoryPgLayer = Layer.effect(
   WorkspaceMemberRepository,
   Effect.gen(function* () {
     const database = yield* Database;
@@ -33,7 +33,7 @@ export const WorkspaceMemberRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const update = SqlSchema.findOneOption({
+    const update = SqlSchema.findOne({
       Request: Schema.Struct({
         id: WorkspaceMemberId,
         username: WorkspaceMember.fields.username,
@@ -65,17 +65,7 @@ export const WorkspaceMemberRepositoryPgLayer = Layer.effect(
         );
       }),
       update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
-        return yield* update(member).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () =>
-                new WorkspaceMemberNotFoundError({
-                  workspaceMemberId: member.id,
-                })
-            )
-          )
-        );
+        return yield* update(member).pipe(Effect.orDie);
       }),
     });
   })

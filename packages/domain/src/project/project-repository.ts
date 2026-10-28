@@ -1,17 +1,13 @@
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { ProjectNotFoundError } from "./project-errors.ts";
+import type { ProjectInUseError } from "./project-errors.ts";
 import type { Project } from "./project.ts";
 
 interface ProjectRepositoryShape {
   readonly insert: (project: Project) => Effect.Effect<Project>;
-  readonly update: (
-    project: Project
-  ) => Effect.Effect<Project, ProjectNotFoundError>;
-  readonly delete: (
-    project: Project
-  ) => Effect.Effect<void, ProjectNotFoundError>;
+  readonly update: (project: Project) => Effect.Effect<Project>;
+  readonly delete: (project: Project) => Effect.Effect<void, ProjectInUseError>;
 }
 
 export class ProjectRepository extends Context.Service<

@@ -5,7 +5,7 @@ import * as Docker from "alchemy/Docker";
 import * as Output from "alchemy/Output";
 import { Effect, Schedule } from "effect";
 
-export const LocalDatabase = Effect.gen(function* () {
+export const localDatabaseOrigin = Effect.gen(function* () {
   const postgresImage = yield* Docker.RemoteImage("postgres-image", {
     name: "postgres",
     tag: "18",

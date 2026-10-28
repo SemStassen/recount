@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "1b782da8-4b55-4ebc-beb4-c5f8ea9e8efc",
+  "id": "5657d91a-a9a0-4193-bff2-11c3463bfb2b",
   "prevIds": ["9ea53e38-3f00-4bd1-a439-01c2b412d52e"],
   "ddl": [
     {
@@ -517,19 +517,6 @@
       "table": "clients"
     },
     {
-      "type": "numeric(12,2)",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "hourly_rate",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "clients"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": false,
@@ -894,19 +881,6 @@
       "table": "projects"
     },
     {
-      "type": "numeric(12,2)",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "hourly_rate",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "projects"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -928,6 +902,19 @@
       "generated": null,
       "identity": null,
       "name": "summary",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "projects"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "archived_at",
       "entityType": "columns",
       "schema": "public",
       "table": "projects"
@@ -1635,32 +1622,6 @@
       "table": "workspaces"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'EUR'",
-      "generated": null,
-      "identity": null,
-      "name": "currency",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspaces"
-    },
-    {
-      "type": "numeric(12,2)",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "hourly_rate",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspaces"
-    },
-    {
       "type": "timestamp(0) with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -2314,7 +2275,7 @@
       "tableTo": "projects",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "time_entries_project_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2327,7 +2288,7 @@
       "tableTo": "activities",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "time_entries_activity_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2340,7 +2301,7 @@
       "tableTo": "workspace_members",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
+      "onDelete": "RESTRICT",
       "name": "time_entries_workspace_member_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",

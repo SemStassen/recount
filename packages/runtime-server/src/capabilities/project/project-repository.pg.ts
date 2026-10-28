@@ -1,12 +1,12 @@
-import { Database, projectsTable } from "@recount/db";
-import { ProjectNotFoundError } from "@recount/domain/project";
+import { Database, projectsTable, isConstraintError } from "@recount/db";
+import { ProjectInUseError } from "@recount/domain/project";
 import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const ProjectRepositoryPgLayer = Layer.effect(
+export const projectRepositoryPgLayer = Layer.effect(
   ProjectRepository,
   Effect.gen(function* () {
     const database = yield* Database;
@@ -27,7 +27,7 @@ export const ProjectRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateProject = SqlSchema.findOneOption({
+    const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
         projectId: ProjectId,
         values: Schema.Struct({
@@ -37,6 +37,7 @@ export const ProjectRepositoryPgLayer = Layer.effect(
           hourlyRate: ProjectRow.fields.hourlyRate,
           color: ProjectRow.fields.color,
           summary: ProjectRow.fields.summary,
+          archivedAt: ProjectRow.fields.archivedAt,
         }),
       }),
       Result: ProjectRow,
@@ -65,7 +66,6 @@ export const ProjectRepositoryPgLayer = Layer.effect(
               eq(projectsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
-          .returning()
           .execute(),
     });
 
@@ -77,17 +77,16 @@ export const ProjectRepositoryPgLayer = Layer.effect(
         return yield* updateProject({
           projectId: project.id,
           values: project,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ProjectNotFoundError({ projectId: project.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
-        yield* deleteProject(project.id).pipe(Effect.orDie);
+        return yield* deleteProject(project.id).pipe(
+          Effect.catchIf(
+            isConstraintError,
+            () => Effect.fail(new ProjectInUseError({ projectId: project.id })),
+            Effect.die
+          )
+        );
       }),
     });
   })

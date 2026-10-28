@@ -1,4 +1,4 @@
-import { WorkspaceExecutionLayer } from "@recount/runtime-server/workspace-execution-layer";
+import { workspaceExecutionLayer } from "@recount/runtime-server/workspace-execution-layer";
 import { Effect } from "effect";
 
 /** Binds workspace services per invocation, leaving other dependencies to the caller. */
@@ -7,5 +7,5 @@ export const withWorkspaceExecution =
   (payload: Payload) =>
     handler(payload).pipe(
       // Fresh layer memoization prevents reusing services that captured another request's actor.
-      Effect.provide(WorkspaceExecutionLayer, { local: true })
+      Effect.provide(workspaceExecutionLayer, { local: true })
     );

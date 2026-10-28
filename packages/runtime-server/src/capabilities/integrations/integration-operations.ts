@@ -7,7 +7,7 @@ import {
 } from "@recount/domain/project";
 import type { ClientNotAssignableError } from "@recount/domain/project";
 import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
-import { generateUUID, ProjectId, Transaction } from "@recount/kernel";
+import { generateUuid, ProjectId, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type {
@@ -89,12 +89,16 @@ export class IntegrationOperations extends Context.Service<
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* (integrationId) {
-            const integration =
-              yield* integrationRepository.getById(integrationId);
+            return yield* transaction.run(
+              Effect.gen(function* () {
+                const integration =
+                  yield* integrationRepository.getById(integrationId);
 
-            yield* integrationRepository.delete(integration);
+                yield* integrationRepository.delete(integration);
 
-            return yield* Effect.void;
+                return yield* Effect.void;
+              })
+            );
           }
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
@@ -139,7 +143,7 @@ export class IntegrationOperations extends Context.Service<
                     const project = yield* projectOperations.create(
                       Project.make({
                         ...projectDefaults,
-                        id: ProjectId.make(generateUUID()),
+                        id: ProjectId.make(generateUuid()),
                         name: externalProject.name,
                         color: externalProject.color ?? projectDefaults.color,
                         summary:

@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -26,11 +26,11 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-const createClientSchema = Schema.Struct({
+const CreateClientForm = Schema.Struct({
   name: Client.fields.name,
 });
 
-export const createClientDialogHandle = DialogCreateHandle();
+export const createClientDialogHandle = createDialogHandle();
 
 export function CreateClientDialog() {
   const navigate = workspaceRoute.useNavigate();
@@ -41,7 +41,7 @@ export function CreateClientDialog() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof createClientSchema.Encoded = {
+  const defaultValues: typeof CreateClientForm.Encoded = {
     name: "",
   };
 
@@ -50,11 +50,11 @@ export function CreateClientDialog() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(createClientSchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateClientForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(createClientSchema)(value)
+        Schema.decodeEffect(CreateClientForm)(value)
       );
 
       const exit = await createClient(input);

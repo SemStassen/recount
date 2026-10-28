@@ -6,7 +6,7 @@ import {
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import {
-  generateUUID,
+  generateUuid,
   WorkspaceActor,
   WorkspaceMemberId,
 } from "@recount/kernel";
@@ -34,7 +34,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   const database = yield* Database;
 
   const member = WorkspaceMember.make({
-    id: WorkspaceMemberId.make(generateUUID()),
+    id: WorkspaceMemberId.make(generateUuid()),
     userId: user.id,
     role,
     username: WorkspaceMemberUsername.make(username),

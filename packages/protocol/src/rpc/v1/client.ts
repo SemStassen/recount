@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { ClientNotFoundError } from "./errors.ts";
+import { ClientInUseError, ClientNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Client = Schema.Struct({
@@ -62,6 +62,7 @@ export class ClientRpcs extends RpcGroup.make(
     payload: Schema.Struct({ id: ClientId }),
     success: Schema.Void,
     error: Schema.Union([
+      ClientInUseError,
       ClientNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

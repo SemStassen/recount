@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { ActivityNotFoundError } from "./errors.ts";
+import { ActivityInUseError, ActivityNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Activity = Schema.Struct({
@@ -60,6 +60,7 @@ export class ActivityRpcs extends RpcGroup.make(
     payload: Schema.Struct({ id: ActivityId }),
     success: Schema.Void,
     error: Schema.Union([
+      ActivityInUseError,
       ActivityNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

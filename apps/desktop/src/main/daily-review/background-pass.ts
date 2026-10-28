@@ -3,7 +3,7 @@ import type {
   ActiveWorkspace,
   WorkSuggestionDayRange,
 } from "@recount/app-ui/host";
-import { generateUUID } from "@recount/kernel";
+import { generateUuid } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { desktopSignals } from "../../ipc/contracts.ts";
@@ -20,7 +20,7 @@ export const continueDay = Effect.fn("desktop/continueDay")(
     const window = yield* MainWindow;
 
     yield* host.generate({
-      runId: generateUUID(),
+      runId: generateUuid(),
       scope: "remaining",
       ...dayRange,
       ...catalog,

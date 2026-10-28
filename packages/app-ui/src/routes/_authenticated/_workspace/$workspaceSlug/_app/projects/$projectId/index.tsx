@@ -14,7 +14,12 @@ import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
-import { getProjectQuery, updateProjectMutation } from "#atoms/projects.ts";
+import {
+  archiveProjectMutation,
+  getProjectQuery,
+  unarchiveProjectMutation,
+  updateProjectMutation,
+} from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -35,7 +40,7 @@ import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const updateProjectSchema = Schema.Struct({
+const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
@@ -75,6 +80,10 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
+const projectFailureMessages = {
+  "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+};
+
 function RouteComponent() {
   const { projectId } = Route.useParams();
   const { workspace } = Route.useRouteContext();
@@ -90,7 +99,59 @@ function RouteComponent() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof updateProjectSchema.Encoded = {
+  const archiveProject = useWorkspaceAtomSet(archiveProjectMutation, {
+    mode: "promiseExit",
+  });
+
+  const unarchiveProject = useWorkspaceAtomSet(unarchiveProjectMutation, {
+    mode: "promiseExit",
+  });
+
+  const handleArchiveProject = async () => {
+    const exit = await archiveProject({
+      id: project.id,
+    });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        toastManager.add({
+          type: "success",
+          title: "Project archived",
+        });
+      },
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't archive project",
+          description: failureMessage(cause, projectFailureMessages),
+        });
+      },
+    });
+  };
+
+  const handleUnarchiveProject = async () => {
+    const exit = await unarchiveProject({
+      id: project.id,
+    });
+
+    Exit.match(exit, {
+      onSuccess: () => {
+        toastManager.add({
+          type: "success",
+          title: "Project unarchived",
+        });
+      },
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't unarchive project",
+          description: failureMessage(cause, projectFailureMessages),
+        });
+      },
+    });
+  };
+
+  const defaultValues: typeof UpdateProjectForm.Encoded = {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
@@ -104,11 +165,11 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateProjectSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(updateProjectSchema)(value)
+        Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
       const patch = changedValues(project, input);
@@ -130,7 +191,7 @@ function RouteComponent() {
             type: "error",
             title: "Couldn't update project",
             description: failureMessage(cause, {
-              "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+              ...projectFailureMessages,
               "rpc/v1/ClientNotFoundError":
                 "The selected client no longer exists.",
               "rpc/v1/ClientNotAssignableError":
@@ -160,6 +221,17 @@ function RouteComponent() {
           />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
+          {project.archivedAt ? (
+            <Button variant="ghost" onClick={handleUnarchiveProject}>
+              <Icons.Unarchive />
+              Unarchive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleArchiveProject}>
+              <Icons.Archive />
+              Archive
+            </Button>
+          )}
           <Button
             variant="ghost"
             onClick={() => {

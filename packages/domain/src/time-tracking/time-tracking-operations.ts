@@ -33,6 +33,7 @@ import {
   ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
   NoActiveTimerError,
+  ProjectNotAssignableError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
   TimerExpectedError,
@@ -55,6 +56,7 @@ interface TimeTrackingOperationsShape {
     Timer,
     | TimerAlreadyRunningError
     | ProjectNotFoundError
+    | ProjectNotAssignableError
     | ActivityNotFoundError
     | ActivityNotAssignableError
   >;
@@ -80,6 +82,7 @@ interface TimeTrackingOperationsShape {
     | ActivityNotFoundError
     | ActivityNotAssignableError
     | ProjectNotFoundError
+    | ProjectNotAssignableError
   >;
   readonly updateCompletedTimeEntry: (
     timeEntryId: TimeEntryId,
@@ -93,6 +96,7 @@ interface TimeTrackingOperationsShape {
     | ActivityNotAssignableError
     | AuthorizationError
     | ProjectNotFoundError
+    | ProjectNotAssignableError
   >;
   readonly deleteTimeEntry: (
     timeEntryId: TimeEntryId
@@ -113,8 +117,19 @@ export class TimeTrackingOperations extends Context.Service<
       const projectLookup = yield* ProjectLookupRepository;
       const transaction = yield* Transaction;
 
-      const checkProjectAssignment = (projectId: ProjectId) =>
-        projectLookup.getById(projectId).pipe(Effect.asVoid);
+      const checkProjectAssignment = Effect.fnUntraced(function* (
+        projectId: ProjectId
+      ) {
+        const project = yield* projectLookup.getById(projectId);
+
+        if (project.archivedAt !== null) {
+          return yield* new ProjectNotAssignableError({
+            projectId: project.id,
+          });
+        }
+
+        return yield* Effect.void;
+      });
 
       const checkActivityAssignment = Effect.fnUntraced(function* (
         activityId: ActivityId
@@ -309,6 +324,7 @@ export class TimeTrackingOperations extends Context.Service<
                 patch
               );
 
+              // Existing links stay valid after a Project or Activity is archived.
               if (
                 updated.projectId !== null &&
                 updated.projectId !== completedTimeEntry.projectId
@@ -316,7 +332,6 @@ export class TimeTrackingOperations extends Context.Service<
                 yield* checkProjectAssignment(updated.projectId);
               }
 
-              // Existing links remain valid after an activity is archived.
               if (
                 updated.activityId !== null &&
                 updated.activityId !== completedTimeEntry.activityId

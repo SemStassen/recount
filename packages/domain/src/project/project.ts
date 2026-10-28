@@ -1,5 +1,6 @@
 import { ClientId, HexColor, ProjectId } from "@recount/kernel";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
+import type { DateTime } from "effect";
 
 import { HourlyRate } from "#billing";
 
@@ -17,6 +18,9 @@ export const Project = Schema.Struct({
   hourlyRate: Schema.NullOr(HourlyRate),
   color: HexColor,
   summary: Schema.String,
+  archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
 });
 
 export type Project = typeof Project.Type;
@@ -43,3 +47,17 @@ export const ProjectPatch = Schema.Struct({
 });
 
 export type ProjectPatch = typeof ProjectPatch.Type;
+
+export function archiveProject(
+  project: Project,
+  archivedAt: DateTime.Utc
+): Project {
+  return Project.make({
+    ...project,
+    archivedAt: project.archivedAt ?? archivedAt,
+  });
+}
+
+export function unarchiveProject(project: Project): Project {
+  return Project.make({ ...project, archivedAt: null });
+}

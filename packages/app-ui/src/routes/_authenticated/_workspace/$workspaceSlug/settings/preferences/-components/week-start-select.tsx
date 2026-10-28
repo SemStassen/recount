@@ -20,7 +20,7 @@ import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { weekdayIndex } from "#lib/utils/date-time.ts";
 
-const ITEMS = Weekday.literals.map((weekday) => ({
+const weekStartItems = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday.
   label: DateTime.format(
     DateTime.makeUnsafe(Date.UTC(1970, 0, 4 + weekdayIndex[weekday])),
@@ -51,7 +51,7 @@ export function WeekStartSelect() {
 
   return (
     <Select
-      items={ITEMS}
+      items={weekStartItems}
       value={weekStartsOn}
       onValueChange={(value) => {
         if (value !== null) {
@@ -63,7 +63,7 @@ export function WeekStartSelect() {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {ITEMS.map((item) => (
+        {weekStartItems.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             <SelectItemText>{item.label}</SelectItemText>
             <SelectItemIndicator />

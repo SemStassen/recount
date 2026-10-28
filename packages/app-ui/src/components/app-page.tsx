@@ -86,7 +86,7 @@ const styles = stylex.create({
     marginInline: "auto",
     paddingInline: $spacing[4],
     overflowY: "scroll",
-    paddingTop: $spacing[4],
+    paddingTop: $spacing[10],
     width: "100%",
   },
   narrow: {

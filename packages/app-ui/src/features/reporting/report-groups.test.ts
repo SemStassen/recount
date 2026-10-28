@@ -6,7 +6,7 @@ import { Workspace } from "@recount/domain/workspace";
 import {
   ActivityId,
   ClientId,
-  generateUUID,
+  generateUuid,
   HexColor,
   ProjectId,
   Slug,
@@ -23,7 +23,7 @@ const rate = (amount: string) =>
   Schema.decodeSync(HourlyRate)(BigDecimal.fromStringUnsafe(amount));
 
 const workspace = Workspace.make({
-  id: WorkspaceId.make(generateUUID()),
+  id: WorkspaceId.make(generateUuid()),
   name: "Studio",
   slug: Slug.make("studio"),
   currency: CurrencyCode.make("EUR"),
@@ -31,14 +31,14 @@ const workspace = Workspace.make({
 });
 
 const client = Client.make({
-  id: ClientId.make(generateUUID()),
+  id: ClientId.make(generateUuid()),
   name: Client.fields.name.make("Acme"),
   hourlyRate: null,
 });
 
 const billableProject = {
   ...Project.make({
-    id: ProjectId.make(generateUUID()),
+    id: ProjectId.make(generateUuid()),
     clientId: client.id,
     name: Project.fields.name.make("Website"),
     isBillable: true,
@@ -50,12 +50,12 @@ const billableProject = {
 };
 
 const design = Activity.make({
-  id: ActivityId.make(generateUUID()),
+  id: ActivityId.make(generateUuid()),
   name: Activity.fields.name.make("Design"),
 });
 
 const development = Activity.make({
-  id: ActivityId.make(generateUUID()),
+  id: ActivityId.make(generateUuid()),
   name: Activity.fields.name.make("Development"),
 });
 
@@ -163,14 +163,14 @@ describe("report groups", () => {
 
   it("prices billable time at the most specific hourly rate", () => {
     const ratedClient = Client.make({
-      id: ClientId.make(generateUUID()),
+      id: ClientId.make(generateUuid()),
       name: Client.fields.name.make("Globex"),
       hourlyRate: rate("80"),
     });
 
     const project = (name: string, overrides: Partial<Project>) => ({
       ...Project.make({
-        id: ProjectId.make(generateUUID()),
+        id: ProjectId.make(generateUuid()),
         clientId: ratedClient.id,
         name: Project.fields.name.make(name),
         isBillable: true,

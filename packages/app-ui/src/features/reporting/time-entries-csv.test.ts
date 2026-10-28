@@ -7,7 +7,7 @@ import { Workspace } from "@recount/domain/workspace";
 import {
   ActivityId,
   ClientId,
-  generateUUID,
+  generateUuid,
   HexColor,
   ProjectId,
   Slug,
@@ -22,14 +22,14 @@ import { makeReportCatalog } from "./report-catalog.ts";
 import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
 
 const client = Client.make({
-  id: ClientId.make(generateUUID()),
+  id: ClientId.make(generateUuid()),
   name: Client.fields.name.make('Acme, "West"'),
   hourlyRate: null,
 });
 
 const project = {
   ...Project.make({
-    id: ProjectId.make(generateUUID()),
+    id: ProjectId.make(generateUuid()),
     clientId: client.id,
     name: Project.fields.name.make("=HYPERLINK(1)"),
     isBillable: true,
@@ -43,13 +43,13 @@ const project = {
 };
 
 const activity = Activity.make({
-  id: ActivityId.make(generateUUID()),
+  id: ActivityId.make(generateUuid()),
   name: Activity.fields.name.make("Design"),
 });
 
 const catalog = makeReportCatalog({
   workspace: Workspace.make({
-    id: WorkspaceId.make(generateUUID()),
+    id: WorkspaceId.make(generateUuid()),
     name: "Studio",
     slug: Slug.make("studio"),
     currency: CurrencyCode.make("EUR"),
@@ -66,8 +66,8 @@ const entry = (
   assignment: Pick<CompletedTimeEntry, "projectId" | "activityId">
 ) =>
   CompletedTimeEntry.make({
-    id: TimeEntryId.make(generateUUID()),
-    workspaceMemberId: WorkspaceMemberId.make(generateUUID()),
+    id: TimeEntryId.make(generateUuid()),
+    workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
     startedAt: DateTime.makeUnsafe(startedAt),
     stoppedAt: DateTime.makeUnsafe(stoppedAt),
     ...assignment,
