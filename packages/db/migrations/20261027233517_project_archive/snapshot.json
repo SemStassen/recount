@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "773afa0f-a535-4719-aa80-c7ea6a63b333",
+  "id": "5657d91a-a9a0-4193-bff2-11c3463bfb2b",
   "prevIds": ["9ea53e38-3f00-4bd1-a439-01c2b412d52e"],
   "ddl": [
     {
@@ -907,6 +907,19 @@
       "table": "projects"
     },
     {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "archived_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "projects"
+    },
+    {
       "type": "timestamp(0) with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1680,12 +1693,12 @@
           "opclass": null
         }
       ],
-      "isUnique": false,
+      "isUnique": true,
       "where": null,
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "client_integrations_client_id_workspace_id_idx",
+      "name": "client_integrations_client_id_workspace_id_key",
       "entityType": "indexes",
       "schema": "public",
       "table": "client_integrations"
@@ -2262,7 +2275,7 @@
       "tableTo": "projects",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "time_entries_project_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2275,7 +2288,7 @@
       "tableTo": "activities",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "time_entries_activity_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2288,7 +2301,7 @@
       "tableTo": "workspace_members",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
+      "onDelete": "RESTRICT",
       "name": "time_entries_workspace_member_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",

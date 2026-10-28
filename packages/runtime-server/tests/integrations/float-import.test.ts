@@ -17,7 +17,7 @@ import { IntegrationOperations } from "../../src/capabilities/integrations/integ
 import { IntegrationQueries } from "../../src/capabilities/integrations/integration-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 const floatProjectPages = [
   [
@@ -72,7 +72,7 @@ const floatHttpClientLayer = (projectPages: typeof floatProjectPages) =>
     })
   );
 
-const TestEncryptionLayer = Encryption.layer({
+const testEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
@@ -165,9 +165,9 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          RuntimeTestLayer,
+          runtimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
-          TestEncryptionLayer
+          testEncryptionLayer
         )
       )
     )
@@ -285,9 +285,9 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          RuntimeTestLayer,
+          runtimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
-          TestEncryptionLayer
+          testEncryptionLayer
         )
       )
     )
@@ -382,9 +382,9 @@ describe("Float project import", () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
-            RuntimeTestLayer,
+            runtimeTestLayer,
             floatHttpClientLayer(floatProjectPages),
-            TestEncryptionLayer
+            testEncryptionLayer
           )
         )
       )

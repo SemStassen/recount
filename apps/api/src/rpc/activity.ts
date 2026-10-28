@@ -9,14 +9,17 @@ import {
   ActivityPatch,
 } from "@recount/domain/activity";
 import { ActivityRpcs } from "@recount/protocol/rpc/v1";
-import { ActivityNotFoundError } from "@recount/protocol/rpc/v1/errors";
+import {
+  ActivityInUseError,
+  ActivityNotFoundError,
+} from "@recount/protocol/rpc/v1/errors";
 import { ActivityQueries } from "@recount/runtime-server/activity";
 import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const ActivityRpcHandlersLayer = ActivityRpcs.toLayer({
+export const activityRpcHandlersLayer = ActivityRpcs.toLayer({
   "v1/activity/create": withWorkspaceExecution(
     Effect.fn("Rpc.Activity.create")(
       function* (payload) {
@@ -105,6 +108,8 @@ export const ActivityRpcHandlersLayer = ActivityRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
+        "activity/ActivityInUseError": () =>
+          Effect.fail(new ActivityInUseError()),
         "activity/ActivityNotFoundError": () =>
           Effect.fail(new ActivityNotFoundError()),
       })

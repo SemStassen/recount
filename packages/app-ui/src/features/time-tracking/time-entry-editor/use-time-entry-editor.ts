@@ -1,6 +1,6 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { ActivityId, ProjectId } from "@recount/kernel";
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { getNewTimeEntryInterval } from "./new-time-entry-interval.ts";
 import {
   emptyTimeEntryFormValues,
-  timeEntryFieldsSchema,
+  TimeEntryFields,
 } from "./time-entry-form-schema.ts";
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
@@ -76,7 +76,7 @@ export function useTimeEntryEditor() {
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(timeEntryFieldsSchema),
+      onDynamic: Schema.toStandardSchemaV1(TimeEntryFields),
     },
     onSubmit: async ({ value }) => {
       if (!selection) {
@@ -84,7 +84,7 @@ export function useTimeEntryEditor() {
       }
 
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(timeEntryFieldsSchema)(value)
+        Schema.decodeEffect(TimeEntryFields)(value)
       );
 
       if (!selection.entry) {
@@ -138,11 +138,11 @@ export function useTimeEntryEditor() {
     suggestion?: SuggestionDraftSteps
   ) {
     open({
-      id: TimeEntryId.make(generateUUID()),
+      id: TimeEntryId.make(generateUuid()),
       entry: null,
       zone,
       suggestion,
-      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
+      initialValues: Schema.encodeSync(TimeEntryFields)({
         startedAt: draft.startedAt,
         stoppedAt: draft.stoppedAt,
         projectId: draft.projectId,
@@ -165,7 +165,7 @@ export function useTimeEntryEditor() {
       id: entry.id,
       entry,
       zone,
-      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
+      initialValues: Schema.encodeSync(TimeEntryFields)({
         startedAt: interval.startedAt,
         stoppedAt: interval.stoppedAt,
         projectId: entry.projectId,
@@ -178,16 +178,12 @@ export function useTimeEntryEditor() {
   function handleIntervalChange(interval: TimeEntryInterval) {
     form.setFieldValue(
       "startedAt",
-      Schema.encodeSync(timeEntryFieldsSchema.fields.startedAt)(
-        interval.startedAt
-      ),
+      Schema.encodeSync(TimeEntryFields.fields.startedAt)(interval.startedAt),
       { dontRunListeners: true }
     );
     form.setFieldValue(
       "stoppedAt",
-      Schema.encodeSync(timeEntryFieldsSchema.fields.stoppedAt)(
-        interval.stoppedAt
-      ),
+      Schema.encodeSync(TimeEntryFields.fields.stoppedAt)(interval.stoppedAt),
       { dontRunListeners: true }
     );
   }

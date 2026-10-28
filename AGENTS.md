@@ -36,7 +36,7 @@ The [task map](docs/README.md) points to the code, guide and tests for each kind
 ## Conventions
 
 - Bind operation services as `<entity>Operations` (`workspaceMemberOperations`) and lookups as `<entity>Lookup` (`workspaceLookup`).
-- Layer constants are `<Token>[Implementation]Layer`, Layer factories `<token>[Implementation]Layer(...)`, colocated defaults `.layer` or `.layer(options)`. PostgreSQL adapters use `PgLayer`.
+- Layer constants are `<token>[Implementation]Layer`, Layer factories `<token>[Implementation]Layer(...)`, colocated defaults `.layer` or `.layer(options)`. PostgreSQL adapters use `PgLayer`.
 - Each service has its own file named after it, with its Shape and implementation together. PostgreSQL implementations of shared contracts are `<service>.pg.ts` in runtime-server, beside the contract's `<service>.ts`.
 - Entry points: a capability's `index.ts` serves consumers, `ports.ts` exports executor-supplied contracts and codecs, runtime `adapters.ts` exports concrete implementations, and `composition.ts` wires dependencies in execution roots and test setup.
 - Imports between capabilities use public entry points, `/ports` or `/adapters`. Production modules do not import test support. `recount/import-ownership` enforces this.
@@ -80,10 +80,15 @@ Check each change against these rules before you send it. `recount/*` Oxlint rul
 - Names say what a thing is, not where it came from or a sample value. One function does one thing. Do not add "creates X unless you pass one" options.
 - `make…` builds a value, directly or as an Effect, and saves nothing (`makeCompletedTimeEntry`, `makeReportCatalog`). `create…` is a domain operation that persists (`TimeTrackingOperations.createCompletedTimeEntry`, `createProjectMutation`).
 - Repository Shape methods start with a storage verb: `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
-- Variables that hold a Layer end in `Layer`. (lint: `recount/layer-naming`)
+- Use PascalCase for a name that is a type: you can use it after `:`, with `new`, as `<X />` or as `typeof X.Type`. This includes classes, interfaces, type aliases, schemas, branded ids, service tags, errors and components. A schema and its type share one name (`const Project`, `type Project`). Use PascalCase also for an object that groups such names like a module (`Icons.Check`, `TimeTrackingPolicy.canStopTimer`). (lint: `recount/identifier-case` for schemas)
+- Use camelCase for all other names: functions, hooks, layers, atoms, tables, resources and constants. Do not use SCREAMING_CASE, because `const` already marks a fixed value. Put the unit in the name of a plain number (`edgePixels`). Use a `Duration` for a span of time where the code can (`Duration.days(14)`). (lint: `recount/identifier-case`)
+- Property names follow the data they describe (`Project.fields.name`). A name that a library requires stays as the library wants it (`export const Route`).
+- Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`. (lint: `recount/identifier-case`)
+- Name files in kebab-case.
+- Variables that hold a Layer are camelCase and end in `Layer`. (lint: `recount/layer-naming`)
 - Declare the shape of a service as `interface <Service>Shape` above the class. Pass it to `Context.Service<Service, ServiceShape>()`. (lint: `recount/service-shape-interface`)
 - Declare the props of a component as `interface <Component>Props` above the component. Do not write the props type inline. (lint: `recount/component-props-interface`)
-- A service owns its layer as `static readonly layer` on its class (`Store.layer`). Do not put a `StoreLayer` const next to it. A layer for a contract from a different file, such as a `<service>.pg.ts` adapter, is a `<Token><Implementation>Layer` const. (lint: `recount/service-static-layer`)
+- A service owns its layer as `static readonly layer` on its class (`Store.layer`). Do not put a `storeLayer` const next to it. A layer for a contract from a different file, such as a `<service>.pg.ts` adapter, is a `<token><Implementation>Layer` const. (lint: `recount/service-static-layer`)
 - A layer returns `Service.of({...})`, with each member written inline. Thus the parameters get their types from the shape. Make a member a const first only if the layer also uses it. (lint: `recount/service-layer-of`)
 - Read Effect services from context (`yield* Service`, or provide them to a scope). Do not pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)
 - Yield each service into a named const at the top of the generator (`const store = yield* Store;`). Do not write `yield* (yield* Store).get`. (lint: `recount/no-inline-service-yield`)

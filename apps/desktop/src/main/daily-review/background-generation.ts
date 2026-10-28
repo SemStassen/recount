@@ -2,7 +2,7 @@ import { DateTime, Effect, Layer, Schedule } from "effect";
 
 import { generateInBackground } from "./background-pass.ts";
 
-export const BackgroundGenerationLayer = Layer.effectDiscard(
+export const backgroundGenerationLayer = Layer.effectDiscard(
   DateTime.now.pipe(
     Effect.flatMap(generateInBackground),
     Effect.catchCause((cause) =>

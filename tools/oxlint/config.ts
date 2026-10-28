@@ -73,6 +73,7 @@ export const lintConfig = {
     "recount/boolean-naming": "warn",
     "recount/component-props-interface": "error",
     "recount/operation-takes-command": "error",
+    "recount/identifier-case": "error",
     "recount/import-ownership": "error",
     "recount/layer-naming": "error",
     "recount/no-direct-env": "error",

@@ -10,7 +10,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
 
-export const UserPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
+export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
   "v1/user-preferences/get": withUserExecution(
     Effect.fn("Rpc.UserPreferences.get")(function* () {
       const userPreferencesQueries = yield* UserPreferencesQueries;

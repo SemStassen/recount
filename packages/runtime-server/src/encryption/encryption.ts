@@ -5,9 +5,9 @@ const encoder = new TextEncoder();
 
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-const AES_GCM_IV_LENGTH = 12;
+const aesGcmIvLength = 12;
 
-const AES_GCM_TAG_LENGTH = 16;
+const aesGcmTagLength = 16;
 
 /** An opaque authenticated ciphertext envelope. */
 export const EncryptedValue = Schema.Struct({
@@ -32,7 +32,7 @@ interface EncryptionShape {
   ) => Effect.Effect<string, DecryptionError>;
 }
 
-const encryptionKeySchema = Schema.String.check(
+const EncryptionKey = Schema.String.check(
   // The built-in codec accepts line breaks and nonzero padding bits.
   Schema.makeFilter(
     (value) =>
@@ -51,7 +51,7 @@ const encryptionKeySchema = Schema.String.check(
   );
 
 const EncryptionOptions = Schema.Struct({
-  key: Schema.Redacted(encryptionKeySchema),
+  key: Schema.Redacted(EncryptionKey),
 });
 
 export type EncryptionOptions = typeof EncryptionOptions.Encoded;
@@ -80,15 +80,13 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
         return Encryption.of({
           encrypt: (value) =>
             Effect.promise(async () => {
-              const iv = crypto.getRandomValues(
-                new Uint8Array(AES_GCM_IV_LENGTH)
-              );
+              const iv = crypto.getRandomValues(new Uint8Array(aesGcmIvLength));
 
               const ciphertext = await crypto.subtle.encrypt(
                 {
                   name: "AES-GCM",
                   iv,
-                  tagLength: AES_GCM_TAG_LENGTH * 8,
+                  tagLength: aesGcmTagLength * 8,
                 },
                 key,
                 encoder.encode(value)
@@ -124,13 +122,13 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
               });
             }
 
-            if (iv.byteLength !== AES_GCM_IV_LENGTH) {
+            if (iv.byteLength !== aesGcmIvLength) {
               return yield* new DecryptionError({
                 cause: "Encrypted value has an invalid AES-GCM IV.",
               });
             }
 
-            if (ciphertext.byteLength < AES_GCM_TAG_LENGTH) {
+            if (ciphertext.byteLength < aesGcmTagLength) {
               return yield* new DecryptionError({
                 cause:
                   "Encrypted value is shorter than its AES-GCM authentication tag.",
@@ -143,7 +141,7 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
                   {
                     name: "AES-GCM",
                     iv: Uint8Array.from(iv),
-                    tagLength: AES_GCM_TAG_LENGTH * 8,
+                    tagLength: aesGcmTagLength * 8,
                   },
                   key,
                   Uint8Array.from(ciphertext)

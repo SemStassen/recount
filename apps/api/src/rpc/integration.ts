@@ -13,7 +13,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
+export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
   "v1/integration/create": withWorkspaceExecution(
     Effect.fn("Rpc.Integration.create")(
       function* (payload) {

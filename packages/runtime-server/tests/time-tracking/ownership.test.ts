@@ -1,19 +1,20 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
-import type { Database } from "@recount/db";
+import { Database, workspaceMembersTable } from "@recount/db";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import {
   AuthorizationError,
-  generateUUID,
+  generateUuid,
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Option } from "effect";
 
 import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -104,7 +105,7 @@ describe("time-tracking ownership in one Workspace", () => {
         );
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(runtimeTestLayer)
       );
     }
   );
@@ -135,7 +136,7 @@ describe("time-tracking ownership in one Workspace", () => {
         const timer = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
             timeTrackingOperations.startTimer({
-              id: TimeEntryId.make(generateUUID()),
+              id: TimeEntryId.make(generateUuid()),
               projectId: null,
               activityId: null,
               startedAt,
@@ -221,6 +222,28 @@ describe("time-tracking ownership in one Workspace", () => {
           yield* timeTrackingOperations.deleteTimeEntry({ id: completed.id });
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asTimerOwner);
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(runtimeTestLayer))
+  );
+
+  it.effect("refuses to delete a member who has time entries", () =>
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      yield* seedCompletedTimeEntry({ member, startedAt, stoppedAt });
+
+      const exit = yield* database.drizzle
+        .delete(workspaceMembersTable)
+        .where(eq(workspaceMembersTable.id, member.member.id))
+        .execute()
+        .pipe(Effect.exit);
+
+      expect(exit._tag).toBe("Failure");
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

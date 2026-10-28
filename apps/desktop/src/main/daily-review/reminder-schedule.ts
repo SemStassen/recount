@@ -5,7 +5,7 @@ import { DateTime } from "effect";
  * If the app misses the reminder by more than this (the Mac slept, the app was closed), the
  * reminder waits for the next day.
  */
-const LATE_LIMIT_MINUTES = 60;
+const lateLimitMinutes = 60;
 
 export function isReminderDue(
   reminder: DailyReviewSettings["reminder"],
@@ -20,7 +20,7 @@ export function isReminderDue(
     weekDay !== 0 &&
     weekDay !== 6 &&
     minutesLate >= 0 &&
-    minutesLate <= LATE_LIMIT_MINUTES &&
+    minutesLate <= lateLimitMinutes &&
     DateTime.startOf(now, "day").epochMilliseconds !== lastRemindedDayStart
   );
 }

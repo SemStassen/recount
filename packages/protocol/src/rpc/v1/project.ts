@@ -6,6 +6,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import {
   ClientNotAssignableError,
   ClientNotFoundError,
+  ProjectInUseError,
   ProjectNotFoundError,
 } from "./errors.ts";
 import { IntegrationProvider } from "./integration.ts";
@@ -18,6 +19,7 @@ const Project = Schema.Struct({
   isBillable: Schema.Boolean,
   color: HexColor,
   summary: Schema.String,
+  archivedAt: Schema.NullOr(Schema.DateTimeUtc),
 }).annotate({ identifier: "RpcV1Project" });
 
 const ProjectView = Schema.Struct({
@@ -67,10 +69,29 @@ export class ProjectRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/project/archive", {
+    payload: Schema.Struct({ id: ProjectId }),
+    success: Project,
+    error: Schema.Union([
+      ProjectNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/project/unarchive", {
+    payload: Schema.Struct({ id: ProjectId }),
+    success: Project,
+    error: Schema.Union([
+      ProjectNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/project/delete", {
     payload: Schema.Struct({ id: ProjectId }),
     success: Schema.Void,
     error: Schema.Union([
+      ProjectInUseError,
       ProjectNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

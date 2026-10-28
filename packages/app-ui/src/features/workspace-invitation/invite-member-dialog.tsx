@@ -5,7 +5,7 @@ import {
   DialogBody,
   DialogClose,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -21,13 +21,13 @@ import { inviteWorkspaceMemberMutation } from "#atoms/workspace-invitations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { appRuntime, track } from "#runtime/runtime.ts";
 
-const inviteMemberSchema = Schema.Struct({
+const InviteMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
 });
 
-const inviteMemberDialogHandle = DialogCreateHandle();
+const inviteMemberDialogHandle = createDialogHandle();
 
 export function InviteMemberDialog() {
   const toastManager = useToastManager();
@@ -36,24 +36,25 @@ export function InviteMemberDialog() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof inviteMemberSchema.Encoded = { email: "" };
+  const defaultValues: typeof InviteMemberForm.Encoded = { email: "" };
 
   const form = useAppForm({
     formId: "invite-workspace-member",
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(inviteMemberSchema),
+      onDynamic: Schema.toStandardSchemaV1(InviteMemberForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(inviteMemberSchema)(value)
+        Schema.decodeEffect(InviteMemberForm)(value)
       );
 
       const exit = await inviteMember(input);
 
       Exit.match(exit, {
         onSuccess: () => {
+          track({ name: "member_invited" });
           inviteMemberDialogHandle.close();
           toastManager.add({
             type: "success",

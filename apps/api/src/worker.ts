@@ -1,4 +1,4 @@
-import { ApplicationHyperdrive } from "@recount/deployment/database";
+import { applicationHyperdrive } from "@recount/deployment/database";
 import { apiDomainForStage } from "@recount/deployment/domains";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
@@ -52,7 +52,7 @@ export default ApiWorker.make(
     const workerUrl = yield* Cloudflare.Worker.URL;
 
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(
-      ApplicationHyperdrive
+      applicationHyperdrive
     );
 
     const notificationsBinding =

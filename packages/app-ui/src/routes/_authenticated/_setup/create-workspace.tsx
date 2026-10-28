@@ -20,7 +20,7 @@ import { createWorkspaceMutation } from "#atoms/workspaces.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
 import { failureMessage } from "#lib/failure-message.ts";
 import { slugify } from "#lib/utils/slugify.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { appRuntime, track } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/create-workspace"
@@ -28,7 +28,7 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
-const createWorkspaceSchema = Schema.Struct({
+const CreateWorkspaceForm = Schema.Struct({
   name: Workspace.fields.name,
   slug: Workspace.fields.slug,
 });
@@ -42,7 +42,7 @@ function RouteComponent() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof createWorkspaceSchema.Encoded = {
+  const defaultValues: typeof CreateWorkspaceForm.Encoded = {
     name: "",
     slug: "",
   };
@@ -51,17 +51,18 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(createWorkspaceSchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateWorkspaceForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(createWorkspaceSchema)(value)
+        Schema.decodeEffect(CreateWorkspaceForm)(value)
       );
 
       const exit = await createWorkspace(input);
 
       Exit.match(exit, {
         onSuccess: (workspace) => {
+          track({ name: "workspace_created" });
           void navigate({
             to: "/$workspaceSlug",
             params: {

@@ -14,7 +14,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const WorkspaceInvitationManagementRpcHandlersLayer =
+export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
     "v1/workspace-invitation/list-pending": withWorkspaceExecution(
       Effect.fn("Rpc.WorkspaceInvitation.listPending")(function* () {

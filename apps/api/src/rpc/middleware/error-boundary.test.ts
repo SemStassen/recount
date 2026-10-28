@@ -5,7 +5,7 @@ import { Headers } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcMessage } from "effect/rpc";
 
-import { ErrorBoundaryRpcMiddlewareLayer } from "./error-boundary.ts";
+import { errorBoundaryRpcMiddlewareLayer } from "./error-boundary.ts";
 
 const options = {
   client: new Rpc.ServerClient(1),
@@ -38,7 +38,7 @@ describe("RPC error boundary", () => {
         expect(messages).toContainEqual(["RPC request failed", defect]);
       }).pipe(
         Effect.provide([
-          ErrorBoundaryRpcMiddlewareLayer,
+          errorBoundaryRpcMiddlewareLayer,
           Logger.layer([logger], { mergeWithExisting: false }),
         ])
       );

@@ -8,7 +8,7 @@ import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
 import { Effect, FileSystem, Layer, Path } from "effect";
 
 import { Database } from "../../src/database.ts";
-import { TransactionPgLayer } from "../../src/transaction.pg.ts";
+import { transactionPgLayer } from "../../src/transaction.pg.ts";
 
 // Read once for each test file. Each database copies these bytes into its own filesystem.
 const migratedData = await Effect.gen(function* () {
@@ -75,7 +75,7 @@ class MigratedMemoryFS extends MemoryFS {
  *
  * The package's Vitest config lists `pglite-setup.ts` as global setup.
  */
-export const pgliteDatabaseLayer = TransactionPgLayer.pipe(
+export const pgliteDatabaseLayer = transactionPgLayer.pipe(
   Layer.provideMerge(
     Database.layerFromDrizzle(PgliteDrizzle.makeWithDefaults())
   ),

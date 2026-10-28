@@ -19,6 +19,7 @@ import {
   useWorkspaceAtomSet,
 } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { track } from "#runtime/runtime.ts";
 
 const formatDuration = (seconds: number) => {
   const parts = Duration.parts(Duration.seconds(seconds));
@@ -93,21 +94,28 @@ export function TimerControls() {
 
     const exit = await startTimer({ startedAt: DateTime.nowUnsafe() });
 
-    if (Exit.isFailure(exit)) {
-      toastManager.add({
-        type: "error",
-        title: "Couldn't start timer",
-        description: failureMessage(exit.cause, {
-          "rpc/v1/TimerAlreadyRunningError": "A timer is already running.",
-          "rpc/v1/ProjectNotFoundError":
-            "The selected project no longer exists.",
-          "rpc/v1/ActivityNotFoundError":
-            "The selected activity no longer exists.",
-          "rpc/v1/ActivityNotAssignableError":
-            "Archived activities can't be assigned to time entries.",
-        }),
-      });
-    }
+    Exit.match(exit, {
+      onSuccess: () => {
+        track({ name: "timer_started" });
+      },
+      onFailure: (cause) => {
+        toastManager.add({
+          type: "error",
+          title: "Couldn't start timer",
+          description: failureMessage(cause, {
+            "rpc/v1/TimerAlreadyRunningError": "A timer is already running.",
+            "rpc/v1/ProjectNotFoundError":
+              "The selected project no longer exists.",
+            "rpc/v1/ActivityNotFoundError":
+              "The selected activity no longer exists.",
+            "rpc/v1/ActivityNotAssignableError":
+              "Archived activities can't be assigned to time entries.",
+            "rpc/v1/ProjectNotAssignableError":
+              "Archived projects can't be assigned to time entries.",
+          }),
+        });
+      },
+    });
   };
 
   return (

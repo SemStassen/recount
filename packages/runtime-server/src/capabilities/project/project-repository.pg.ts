@@ -1,20 +1,20 @@
-import { Database, projectsTable } from "@recount/db";
-import { Project, ProjectNotFoundError } from "@recount/domain/project";
-import { ProjectRepository } from "@recount/domain/project/ports";
+import { Database, projectsTable, isConstraintError } from "@recount/db";
+import { ProjectInUseError } from "@recount/domain/project";
+import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const ProjectRepositoryPgLayer = Layer.effect(
+export const projectRepositoryPgLayer = Layer.effect(
   ProjectRepository,
   Effect.gen(function* () {
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
     const insertProject = SqlSchema.findOne({
-      Request: Project,
-      Result: Project,
+      Request: ProjectRow,
+      Result: ProjectRow,
       execute: (project) =>
         database.drizzle
           .insert(projectsTable)
@@ -27,18 +27,19 @@ export const ProjectRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateProject = SqlSchema.findOneOption({
+    const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
         projectId: ProjectId,
         values: Schema.Struct({
-          clientId: Project.fields.clientId,
-          name: Project.fields.name,
-          isBillable: Project.fields.isBillable,
-          color: Project.fields.color,
-          summary: Project.fields.summary,
+          clientId: ProjectRow.fields.clientId,
+          name: ProjectRow.fields.name,
+          isBillable: ProjectRow.fields.isBillable,
+          color: ProjectRow.fields.color,
+          summary: ProjectRow.fields.summary,
+          archivedAt: ProjectRow.fields.archivedAt,
         }),
       }),
-      Result: Project,
+      Result: ProjectRow,
       execute: ({ projectId, values }) =>
         database.drizzle
           .update(projectsTable)
@@ -64,7 +65,6 @@ export const ProjectRepositoryPgLayer = Layer.effect(
               eq(projectsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
-          .returning()
           .execute(),
     });
 
@@ -76,17 +76,16 @@ export const ProjectRepositoryPgLayer = Layer.effect(
         return yield* updateProject({
           projectId: project.id,
           values: project,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ProjectNotFoundError({ projectId: project.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
-        yield* deleteProject(project.id).pipe(Effect.orDie);
+        return yield* deleteProject(project.id).pipe(
+          Effect.catchIf(
+            isConstraintError,
+            () => Effect.fail(new ProjectInUseError({ projectId: project.id })),
+            Effect.die
+          )
+        );
       }),
     });
   })

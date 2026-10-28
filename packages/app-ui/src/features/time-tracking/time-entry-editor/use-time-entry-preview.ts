@@ -2,7 +2,7 @@ import { useStore } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
-import { timeEntryFieldsSchema } from "./time-entry-form-schema.ts";
+import { TimeEntryFields } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 /**
@@ -23,7 +23,7 @@ export function useTimeEntryPreview({
     return null;
   }
 
-  return Schema.decodeOption(timeEntryFieldsSchema)({
+  return Schema.decodeOption(TimeEntryFields)({
     startedAt,
     stoppedAt,
     projectId,

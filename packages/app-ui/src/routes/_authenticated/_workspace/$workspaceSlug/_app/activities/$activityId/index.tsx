@@ -37,7 +37,7 @@ import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const updateActivitySchema = Schema.Struct({
+const UpdateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
 
@@ -140,7 +140,7 @@ function RouteComponent() {
     });
   };
 
-  const defaultValues: typeof updateActivitySchema.Encoded = {
+  const defaultValues: typeof UpdateActivityForm.Encoded = {
     name: activity.name,
   };
 
@@ -149,11 +149,11 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateActivitySchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateActivityForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(updateActivitySchema)(value)
+        Schema.decodeEffect(UpdateActivityForm)(value)
       );
 
       const patch = changedValues(activity, input);

@@ -1,0 +1,4 @@
+ALTER TABLE "projects" ADD COLUMN "archived_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "time_entries" DROP CONSTRAINT "time_entries_project_id_workspace_id_fkey", ADD CONSTRAINT "time_entries_project_id_workspace_id_fkey" FOREIGN KEY ("project_id","workspace_id") REFERENCES "projects"("id","workspace_id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "time_entries" DROP CONSTRAINT "time_entries_activity_id_workspace_id_fkey", ADD CONSTRAINT "time_entries_activity_id_workspace_id_fkey" FOREIGN KEY ("activity_id","workspace_id") REFERENCES "activities"("id","workspace_id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "time_entries" DROP CONSTRAINT "time_entries_workspace_member_id_workspace_id_fkey", ADD CONSTRAINT "time_entries_workspace_member_id_workspace_id_fkey" FOREIGN KEY ("workspace_member_id","workspace_id") REFERENCES "workspace_members"("id","workspace_id") ON DELETE RESTRICT;
