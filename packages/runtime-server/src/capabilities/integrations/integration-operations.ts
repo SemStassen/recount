@@ -19,6 +19,7 @@ import { ClientIntegrationRepository } from "./client/client-integration-reposit
 import { ClientImport } from "./commands.ts";
 import type {
   ApplyImportCommand,
+  ImportSelection,
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
@@ -69,10 +70,7 @@ export class IntegrationOperations extends Context.Service<
 
       const importExternalRecords = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
-        {
-          externalProjectIds,
-          clients,
-        }: Pick<ApplyImportCommand, "externalProjectIds" | "clients">
+        { externalProjectIds, clients }: ImportSelection
       ) {
         const { provider, externalScopeId } = externalRecords;
 
