@@ -35,10 +35,6 @@ export function ProjectsStep({
   onBack,
   onContinue,
 }: ProjectsStepProps) {
-  const clientNames = new Map(
-    preview.clients.map((client) => [client.externalId, client.name])
-  );
-
   const setSelected = (externalId: ExternalProjectId, isSelected: boolean) => {
     const next = new Set(selectedProjectIds);
 
@@ -83,9 +79,9 @@ export function ProjectsStep({
           externalId: project.externalId,
           name: project.name,
           clientName:
-            project.externalClientId === null
-              ? null
-              : (clientNames.get(project.externalClientId) ?? null),
+            preview.clients.find(
+              (client) => client.externalId === project.externalClientId
+            )?.name ?? null,
           isImported: project.projectId !== null,
         }))
         .toSorted((a, b) => Number(a.isImported) - Number(b.isImported)),
