@@ -29,7 +29,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
       Request: Schema.Struct({
         values: Schema.Struct({
           name: Workspace.fields.name,
-          avatarKey: Workspace.fields.avatarKey,
+          logoFileId: Workspace.fields.logoFileId,
         }),
       }),
       Result: Workspace,

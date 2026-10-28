@@ -1,5 +1,6 @@
 import { Workspace } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
+import type { FileId } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
 import {
   InputGroup,
@@ -53,8 +54,8 @@ function RouteComponent() {
 
   const updateResult = useWorkspaceAtomValue(updateWorkspaceMutation);
 
-  const handleAvatarChange = async (avatarKey: string | null) => {
-    const exit = await updateWorkspace({ avatarKey });
+  const handleLogoChange = async (logoFileId: FileId | null) => {
+    const exit = await updateWorkspace({ logoFileId });
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -129,12 +130,13 @@ function RouteComponent() {
               >
                 <AvatarSetting
                   label="Logo"
-                  avatarKey={workspace.avatarKey}
+                  workspaceId={workspace.id}
+                  fileId={workspace.logoFileId}
                   name={workspace.name}
                   shape="square"
                   isSaving={updateResult.waiting}
-                  onChange={(avatarKey) => {
-                    void handleAvatarChange(avatarKey);
+                  onChange={(logoFileId) => {
+                    void handleLogoChange(logoFileId);
                   }}
                 />
                 <SettingsGroupRow>

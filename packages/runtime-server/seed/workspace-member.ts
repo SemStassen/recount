@@ -38,7 +38,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
     userId: user.id,
     role,
     username: WorkspaceMemberUsername.make(username),
-    avatarKey: null,
+    avatarFileId: null,
   });
 
   yield* database.drizzle
@@ -49,7 +49,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
       userId: member.userId,
       role: member.role,
       username: member.username,
-      avatarKey: member.avatarKey,
+      avatarFileId: member.avatarFileId,
     } satisfies WorkspaceMember & { readonly workspaceId: WorkspaceId })
     .execute();
 

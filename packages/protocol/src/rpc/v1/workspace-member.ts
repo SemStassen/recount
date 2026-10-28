@@ -1,4 +1,9 @@
-import { UserId, WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
+import {
+  FileId,
+  UserId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -10,7 +15,7 @@ const WorkspaceMember = Schema.Struct({
   userId: UserId,
   role: WorkspaceRole,
   username: Schema.String,
-  avatarKey: Schema.NullOr(Schema.String),
+  avatarFileId: Schema.NullOr(FileId),
   createdAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1WorkspaceMember" });
 
@@ -31,14 +36,14 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-member/update-self", {
     payload: Schema.Struct({
       username: Schema.optionalKey(Schema.String),
-      avatarKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      avatarFileId: Schema.optionalKey(Schema.NullOr(FileId)),
     }),
     success: Schema.Struct({
       id: WorkspaceMemberId,
       userId: UserId,
       role: WorkspaceRole,
       username: Schema.String,
-      avatarKey: Schema.NullOr(Schema.String),
+      avatarFileId: Schema.NullOr(FileId),
     }),
     error: Schema.Union([
       HttpApiError.BadRequest,

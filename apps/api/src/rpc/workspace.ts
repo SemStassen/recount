@@ -32,7 +32,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
           return yield* workspaceCreationOperations.create(
-            Workspace.make({ ...command, avatarKey: null })
+            Workspace.make({ ...command, logoFileId: null })
           );
         }),
       Effect.catchIf(SchemaIssue.isIssue, () =>

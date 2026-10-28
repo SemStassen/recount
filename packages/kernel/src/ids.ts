@@ -24,6 +24,10 @@ export const WorkspaceInvitationId = UuidV7.pipe(
 
 export type WorkspaceInvitationId = typeof WorkspaceInvitationId.Type;
 
+export const FileId = UuidV7.pipe(Schema.brand("FileId"));
+
+export type FileId = typeof FileId.Type;
+
 export const ActivityId = UuidV7.pipe(Schema.brand("ActivityId"));
 
 export type ActivityId = typeof ActivityId.Type;
