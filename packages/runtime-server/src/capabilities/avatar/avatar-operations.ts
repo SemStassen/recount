@@ -50,7 +50,7 @@ export class AvatarOperations extends Context.Service<
           return null;
         }
 
-        const key = `avatars/${generateUuid()}`;
+        const key = `${actor.workspaceId}/${generateUuid()}`;
 
         yield* fileStorage.put(key, image);
 

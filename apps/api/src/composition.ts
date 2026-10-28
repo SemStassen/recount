@@ -17,8 +17,8 @@ import type { RpcGroup } from "effect/rpc";
 import { healthRouterLayer } from "#routes/health.ts";
 
 import { apiErrorReporterLayer } from "./error-reporter.ts";
-import { avatarsRouterLayer } from "./routes/avatars.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
+import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
@@ -67,7 +67,6 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 const httpRoutesLayer = Layer.mergeAll(
   rpcRoutesLayer,
   betterAuthRouterLayer,
-  avatarsRouterLayer,
   healthRouterLayer
 );
 
@@ -85,6 +84,7 @@ export const apiHttpLayer = (config: {
   readonly db: DatabaseOptions;
   readonly auth: BetterAuthOptions;
   readonly encryption: EncryptionOptions;
+  readonly shouldServeUploads: boolean;
 }) => {
   const databaseLayer = Layer.merge(
     Database.layer(config.db),
@@ -101,7 +101,11 @@ export const apiHttpLayer = (config: {
     FetchHttpClient.layer
   );
 
-  return httpRoutesLayer.pipe(
+  const routesLayer = config.shouldServeUploads
+    ? Layer.merge(httpRoutesLayer, localUploadsRouterLayer)
+    : httpRoutesLayer;
+
+  return routesLayer.pipe(
     Layer.provide(applicationServicesLayer),
     Layer.provide(
       HttpRouter.cors({

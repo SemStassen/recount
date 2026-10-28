@@ -6,6 +6,7 @@ export const env = createEnv({
   clientPrefix: "VITE_",
   client: {
     VITE_BACKEND_URL: Schema.toStandardSchemaV1(HttpUrlString),
+    VITE_UPLOADS_URL: Schema.toStandardSchemaV1(HttpUrlString),
     VITE_POSTHOG_KEY: Schema.toStandardSchemaV1(
       Schema.optional(Schema.NonEmptyString)
     ),

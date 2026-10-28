@@ -1,8 +1,12 @@
-import { webDomainForStage } from "@recount/deployment/domains";
+import {
+  uploadsDomainForStage,
+  webDomainForStage,
+} from "@recount/deployment/domains";
 import { previewAccess } from "@recount/deployment/preview-access";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
 import type * as Cloudflare from "alchemy/Cloudflare";
+import * as Output from "alchemy/Output";
 import { Config, Effect } from "effect";
 
 import { ApiWorker } from "../api/deployment.ts";
@@ -15,6 +19,7 @@ export default WebWorker.make(
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
     const apiWorker = yield* ApiWorker;
     const domain = webDomainForStage(stack.stage);
+    const uploadsDomain = uploadsDomainForStage(stack.stage);
 
     const posthog = yield* Config.all({
       key: Config.String("VITE_POSTHOG_KEY").pipe(Config.withDefault("")),
@@ -46,6 +51,10 @@ export default WebWorker.make(
       assets: { notFoundHandling: "single-page-application" },
       env: {
         VITE_BACKEND_URL: apiWorker.url.as<string>(),
+        VITE_UPLOADS_URL:
+          uploadsDomain === undefined
+            ? apiWorker.url.pipe(Output.map((url) => `${url}/uploads`))
+            : `https://${uploadsDomain}`,
         VITE_POSTHOG_KEY: posthog.key,
         VITE_POSTHOG_HOST: posthog.host,
       },

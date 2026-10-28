@@ -20,7 +20,7 @@ export function AppAvatar({ avatarKey, name, ...props }: AppAvatarProps) {
   return (
     <Avatar aria-hidden={true} {...props}>
       {avatarKey != null && (
-        <AvatarImage src={`${env.VITE_BACKEND_URL}/${avatarKey}`} alt="" />
+        <AvatarImage src={`${env.VITE_UPLOADS_URL}/${avatarKey}`} alt="" />
       )}
       <AvatarFallback>{initials}</AvatarFallback>
     </Avatar>
