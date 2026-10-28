@@ -39,11 +39,18 @@ export const ClientImport = Schema.Union([
   Schema.TaggedStruct("Link", { clientId: ClientId }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
+/** The external projects an Import copies, and how each of their external clients becomes a Client. */
+export const ImportSelection = Schema.Struct({
+  externalProjectIds: Schema.Array(ExternalProjectId),
+  clients: Schema.Record(ExternalClientId, ClientImport),
+});
+
+export type ImportSelection = typeof ImportSelection.Type;
+
 export const ApplyImportCommand = Schema.Struct({
   provider: IntegrationProvider,
   credentials: ApiKeyCredentials,
-  externalProjectIds: Schema.Array(ExternalProjectId),
-  clients: Schema.Record(ExternalClientId, ClientImport),
+  ...ImportSelection.fields,
 });
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;
