@@ -19,9 +19,7 @@ export const WorkspaceInvitationRecipientRpcHandlersLayer =
           const workspaceInvitationRecipientOperations =
             yield* WorkspaceInvitationRecipientOperations;
 
-          return yield* workspaceInvitationRecipientOperations.accept(
-            payload.id
-          );
+          return yield* workspaceInvitationRecipientOperations.accept(payload);
         },
         Effect.catchTags({
           "authorization/AuthorizationError": () =>

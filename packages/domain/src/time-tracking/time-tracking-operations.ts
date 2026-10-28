@@ -11,12 +11,16 @@ import { ActivityLookupRepository } from "#activity";
 import type { ProjectNotFoundError } from "#project";
 import { ProjectLookupRepository } from "#project";
 
+import type {
+  CreateCompletedTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  StartTimerCommand,
+  StopTimerCommand,
+  UpdateCompletedTimeEntryCommand,
+} from "./commands.ts";
 import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
-import type {
-  CompletedTimeEntry,
-  CompletedTimeEntryPatch,
-} from "./time-entry/completed-time-entry.ts";
+import type { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 import {
   makeCompletedTimeEntry,
   updateCompletedTimeEntry,
@@ -50,7 +54,7 @@ const expectCompletedTimeEntry = (timeEntry: TimeEntry) =>
 
 interface TimeTrackingOperationsShape {
   readonly startTimer: (
-    input: Pick<Timer, "id" | "projectId" | "activityId" | "startedAt">
+    command: StartTimerCommand
   ) => Effect.Effect<
     Timer,
     | TimerAlreadyRunningError
@@ -59,8 +63,7 @@ interface TimeTrackingOperationsShape {
     | ActivityNotAssignableError
   >;
   readonly stopTimer: (
-    timeEntryId: TimeEntryId | undefined,
-    stoppedAt: CompletedTimeEntry["stoppedAt"]
+    command: StopTimerCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
     | TimeEntryNotFoundError
@@ -70,10 +73,7 @@ interface TimeTrackingOperationsShape {
     | AuthorizationError
   >;
   readonly createCompletedTimeEntry: (
-    input: Pick<
-      CompletedTimeEntry,
-      "id" | "projectId" | "activityId" | "startedAt" | "stoppedAt"
-    >
+    command: CreateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
     | InvalidTimeEntryIntervalError
@@ -82,8 +82,7 @@ interface TimeTrackingOperationsShape {
     | ProjectNotFoundError
   >;
   readonly updateCompletedTimeEntry: (
-    timeEntryId: TimeEntryId,
-    patch: CompletedTimeEntryPatch
+    command: UpdateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
     | TimeEntryNotFoundError
@@ -95,7 +94,7 @@ interface TimeTrackingOperationsShape {
     | ProjectNotFoundError
   >;
   readonly deleteTimeEntry: (
-    timeEntryId: TimeEntryId
+    command: DeleteTimeEntryCommand
   ) => Effect.Effect<void, TimeEntryNotFoundError | AuthorizationError>;
 }
 
@@ -221,45 +220,43 @@ export class TimeTrackingOperations extends Context.Service<
             );
           }
         ),
-        stopTimer: Effect.fn("TimeTrackingOperations.stopTimer")(
-          function* (timeEntryId, stoppedAt) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const timer = timeEntryId
-                  ? yield* requireTimer(timeEntryId)
-                  : yield* Effect.gen(function* () {
-                      const maybeRow =
-                        yield* timeEntryRepository.findActiveTimer(
-                          workspaceActor.workspaceMemberId
-                        );
+        stopTimer: Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
+          id: timeEntryId,
+          stoppedAt,
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const timer = timeEntryId
+                ? yield* requireTimer(timeEntryId)
+                : yield* Effect.gen(function* () {
+                    const maybeRow = yield* timeEntryRepository.findActiveTimer(
+                      workspaceActor.workspaceMemberId
+                    );
 
-                      if (Option.isNone(maybeRow)) {
-                        return yield* new NoActiveTimerError({
-                          workspaceMemberId: workspaceActor.workspaceMemberId,
-                        });
-                      }
+                    if (Option.isNone(maybeRow)) {
+                      return yield* new NoActiveTimerError({
+                        workspaceMemberId: workspaceActor.workspaceMemberId,
+                      });
+                    }
 
-                      return yield* expectTimer(
-                        timeEntryFromRow(maybeRow.value)
-                      );
-                    });
+                    return yield* expectTimer(timeEntryFromRow(maybeRow.value));
+                  });
 
-                if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
-                  return yield* new AuthorizationError();
-                }
+              if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
+                return yield* new AuthorizationError();
+              }
 
-                const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
+              const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
 
-                return yield* timeEntryRepository
-                  .update(timeEntryToRow(completedTimeEntry))
-                  .pipe(
-                    Effect.map(timeEntryFromRow),
-                    Effect.flatMap(expectCompletedTimeEntry)
-                  );
-              })
-            );
-          }
-        ),
+              return yield* timeEntryRepository
+                .update(timeEntryToRow(completedTimeEntry))
+                .pipe(
+                  Effect.map(timeEntryFromRow),
+                  Effect.flatMap(expectCompletedTimeEntry)
+                );
+            })
+          );
+        }),
         createCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.createCompletedTimeEntry"
         )(function* (input) {
@@ -289,7 +286,7 @@ export class TimeTrackingOperations extends Context.Service<
         }),
         updateCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.updateCompletedTimeEntry"
-        )(function* (timeEntryId, patch) {
+        )(function* ({ id: timeEntryId, patch }) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const completedTimeEntry =
@@ -334,7 +331,7 @@ export class TimeTrackingOperations extends Context.Service<
           );
         }),
         deleteTimeEntry: Effect.fn("TimeTrackingOperations.deleteTimeEntry")(
-          function* (timeEntryId) {
+          function* ({ id: timeEntryId }) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 const timeEntry = yield* requireTimeEntry(timeEntryId);

@@ -59,10 +59,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const timeTrackingOperations = yield* TimeTrackingOperations;
         const command = yield* StopTimerCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.stopTimer(
-          command.id,
-          command.stoppedAt
-        );
+        return yield* timeTrackingOperations.stopTimer(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -114,10 +111,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const command =
           yield* UpdateCompletedTimeEntryCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.updateCompletedTimeEntry(
-          command.id,
-          command.patch
-        );
+        return yield* timeTrackingOperations.updateCompletedTimeEntry(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -146,7 +140,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const timeTrackingOperations = yield* TimeTrackingOperations;
         const command = yield* DeleteTimeEntryCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.deleteTimeEntry(command.id);
+        return yield* timeTrackingOperations.deleteTimeEntry(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

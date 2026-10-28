@@ -98,6 +98,7 @@ Check each change against these rules before you send it. `recount/*` Oxlint rul
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
+- Each Operation takes one parameter: its Command. The client replays pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
 - Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one.
 - Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime), including the states the change didn't target (desktop when building mobile, closed when building open).
 - A fix changes only what it fixes. Change the shape of an API as a separate step, with its own reason.

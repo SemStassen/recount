@@ -50,9 +50,7 @@ export const WorkspaceInvitationManagementRpcHandlersLayer =
           const workspaceInvitationManagementOperations =
             yield* WorkspaceInvitationManagementOperations;
 
-          return yield* workspaceInvitationManagementOperations.revoke(
-            payload.id
-          );
+          return yield* workspaceInvitationManagementOperations.revoke(payload);
         },
         Effect.catchTags({
           "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
