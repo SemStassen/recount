@@ -1,6 +1,9 @@
-import type { AvatarImage } from "@recount/protocol/rpc/v1";
-
 const avatarSidePx = 256;
+
+interface AvatarImage {
+  readonly blob: Blob;
+  readonly contentType: "image/png" | "image/webp";
+}
 
 /** Crops the image to its center square and scales it to the stored size. */
 export async function makeAvatarImage(file: Blob): Promise<AvatarImage> {
@@ -31,7 +34,7 @@ export async function makeAvatarImage(file: Blob): Promise<AvatarImage> {
   const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.9 });
 
   return {
-    bytes: new Uint8Array(await blob.arrayBuffer()),
+    blob,
     contentType: blob.type === "image/webp" ? "image/webp" : "image/png",
   };
 }

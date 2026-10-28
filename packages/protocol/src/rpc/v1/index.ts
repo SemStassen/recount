@@ -5,6 +5,7 @@ import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
 import { SupportRpcs } from "./support.ts";
 import { TimeTrackingRpcs } from "./time-tracking.ts";
+import { UploadRpcs } from "./upload.ts";
 import { UserPreferencesRpcs } from "./user-preferences.ts";
 import { WorkspaceInvitationManagementRpcs } from "./workspace-invitation-management.ts";
 import { WorkspaceInvitationPublicRpcs } from "./workspace-invitation-public.ts";
@@ -13,8 +14,6 @@ import { WorkspaceMemberRpcs } from "./workspace-member.ts";
 import { WorkspaceRpcs } from "./workspace.ts";
 
 export { ActivityRpcs } from "./activity.ts";
-
-export type { AvatarImage } from "./avatar.ts";
 
 export { ClientRpcs } from "./client.ts";
 
@@ -29,6 +28,8 @@ export { ProjectRpcs } from "./project.ts";
 export { SupportRpcs } from "./support.ts";
 
 export { TimeTrackingRpcs } from "./time-tracking.ts";
+
+export { UploadRpcs } from "./upload.ts";
 
 export { UserPreferencesRpcs } from "./user-preferences.ts";
 
@@ -48,6 +49,7 @@ export class AppRpcs extends ClientRpcs.merge(
   IntegrationRpcs,
   SupportRpcs,
   TimeTrackingRpcs,
+  UploadRpcs,
   UserPreferencesRpcs,
   WorkspaceRpcs,
   WorkspaceMemberRpcs,

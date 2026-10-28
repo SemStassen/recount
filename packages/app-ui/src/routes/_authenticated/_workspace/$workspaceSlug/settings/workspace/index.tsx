@@ -1,6 +1,5 @@
 import { Workspace } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
-import type { AvatarImage } from "@recount/protocol/rpc/v1";
 import { Form } from "@recount/ui/form";
 import {
   InputGroup,
@@ -13,10 +12,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import {
-  setWorkspaceAvatarMutation,
-  updateWorkspaceMutation,
-} from "#atoms/workspaces.ts";
+import { updateWorkspaceMutation } from "#atoms/workspaces.ts";
 import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import {
@@ -55,14 +51,10 @@ function RouteComponent() {
     mode: "promiseExit",
   });
 
-  const setAvatarResult = useWorkspaceAtomValue(setWorkspaceAvatarMutation);
+  const updateResult = useWorkspaceAtomValue(updateWorkspaceMutation);
 
-  const setAvatar = useWorkspaceAtomSet(setWorkspaceAvatarMutation, {
-    mode: "promiseExit",
-  });
-
-  const handleAvatarChange = async (image: AvatarImage | null) => {
-    const exit = await setAvatar({ image });
+  const handleAvatarChange = async (avatarKey: string | null) => {
+    const exit = await updateWorkspace({ avatarKey });
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -140,9 +132,9 @@ function RouteComponent() {
                   avatarKey={workspace.avatarKey}
                   name={workspace.name}
                   shape="square"
-                  isSaving={setAvatarResult.waiting}
-                  onChange={(image) => {
-                    void handleAvatarChange(image);
+                  isSaving={updateResult.waiting}
+                  onChange={(avatarKey) => {
+                    void handleAvatarChange(avatarKey);
                   }}
                 />
                 <SettingsGroupRow>

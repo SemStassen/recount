@@ -27,11 +27,3 @@ export const updateWorkspaceMutation = workspaceMutation(
     reactivityKeys: workspacesReactivityKeys,
   }
 );
-
-export const setWorkspaceAvatarMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace/set-avatar"),
-  {
-    schema: Workspace,
-    reactivityKeys: workspacesReactivityKeys,
-  }
-);

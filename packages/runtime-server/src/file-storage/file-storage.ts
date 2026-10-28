@@ -8,9 +8,12 @@ export interface StoredFile {
 
 /** Storage failures are defects. */
 interface FileStorageShape {
-  readonly put: (key: string, file: StoredFile) => Effect.Effect<void>;
+  /** Returns a URL that accepts one `PUT` of a file with this content type. */
+  readonly createUploadUrl: (params: {
+    key: string;
+    contentType: string;
+  }) => Effect.Effect<string>;
   readonly get: (key: string) => Effect.Effect<Option.Option<StoredFile>>;
-  readonly delete: (key: string) => Effect.Effect<void>;
 }
 
 export class FileStorage extends Context.Service<

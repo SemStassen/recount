@@ -7,7 +7,6 @@ import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
-import { AvatarOperations } from "#capabilities/avatar";
 import { ClientQueries } from "#capabilities/client";
 import {
   IntegrationOperations,
@@ -16,6 +15,7 @@ import {
 import { ProjectQueries } from "#capabilities/project";
 import { SupportOperations } from "#capabilities/support";
 import { TimeTrackingQueries } from "#capabilities/time-tracking";
+import { UploadOperations } from "#capabilities/upload";
 import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
@@ -78,7 +78,8 @@ const operationsLayer = Layer.mergeAll(
   WorkspaceOperations.layer,
   WorkspaceMemberOperations.layer,
   WorkspaceInvitationManagementOperations.layer,
-  SupportOperations.layer
+  SupportOperations.layer,
+  UploadOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationOperationsLayer = IntegrationOperations.layer.pipe(
@@ -91,17 +92,11 @@ const integrationOperationsLayer = IntegrationOperations.layer.pipe(
   Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
 );
 
-const avatarOperationsLayer = AvatarOperations.layer.pipe(
-  Layer.provide(WorkspaceMemberQueries.layer),
-  Layer.provide(workspaceLookupRepositoryPgLayer)
-);
-
 /**
  * Request-scoped capability graph. Repositories capture the trusted
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
-  avatarOperationsLayer,
   integrationOperationsLayer,
   IntegrationQueries.layer,
   ActivityQueries.layer,

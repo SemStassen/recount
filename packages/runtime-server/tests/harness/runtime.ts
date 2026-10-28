@@ -35,9 +35,8 @@ export const runtimeTestLayer = Layer.mergeAll(
   Layer.succeed(
     FileStorage,
     FileStorage.of({
-      put: () => Effect.die(new Error("Unexpected file upload")),
+      createUploadUrl: () => Effect.die(new Error("Unexpected file upload")),
       get: () => Effect.die(new Error("Unexpected file read")),
-      delete: () => Effect.die(new Error("Unexpected file deletion")),
     })
   ),
   Layer.succeed(Mailer, unexpectedMailer),

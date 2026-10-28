@@ -65,7 +65,8 @@ export default ApiWorker.make(
     const rateLimitsLayer = yield* RateLimits.layer;
 
     const fileStorageLayer = yield* fileStorageR2Layer(
-      yield* Cloudflare.R2.ReadWriteBucket(uploadsBucket)
+      yield* Cloudflare.R2.ReadBucket(uploadsBucket),
+      yield* Cloudflare.R2.PresignPutObject(uploadsBucket)
     );
 
     return {
@@ -109,7 +110,8 @@ export default ApiWorker.make(
     Effect.provide(
       Layer.mergeAll(
         Cloudflare.Hyperdrive.ConnectBinding,
-        Cloudflare.R2.ReadWriteBucketBinding
+        Cloudflare.R2.ReadBucketBinding,
+        Cloudflare.R2.PresignPutObjectToken
       )
     )
   )
