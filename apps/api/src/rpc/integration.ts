@@ -8,7 +8,7 @@ import {
   IntegrationOperations,
   IntegrationQueries,
 } from "@recount/runtime-server/integrations";
-import { Effect, Redacted, SchemaIssue } from "effect";
+import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
@@ -19,10 +19,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       function* (payload) {
         const integrationOperations = yield* IntegrationOperations;
 
-        const command = yield* CreateIntegrationCommand.makeEffect({
-          ...payload,
-          credentials: Redacted.make(payload.credentials),
-        });
+        const command = yield* CreateIntegrationCommand.makeEffect(payload);
 
         return yield* integrationOperations.createIntegration(command);
       },
@@ -86,7 +83,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
 
         return yield* integrationQueries.previewImport(
           payload.provider,
-          Redacted.make(payload.credentials)
+          payload.credentials
         );
       },
       Effect.catchTags({
@@ -100,10 +97,7 @@ export const IntegrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       function* (payload) {
         const integrationOperations = yield* IntegrationOperations;
 
-        const command = yield* ApplyImportCommand.makeEffect({
-          ...payload,
-          credentials: Redacted.make(payload.credentials),
-        });
+        const command = yield* ApplyImportCommand.makeEffect(payload);
 
         return yield* integrationOperations.applyImport(command);
       },

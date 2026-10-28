@@ -23,9 +23,9 @@ export const IntegrationSummary = Schema.Struct({
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
-const ApiKeyCredentials = Schema.Struct({
-  apiKey: Schema.NonEmptyString,
-});
+const ApiKeyCredentials = Schema.RedactedFromValue(
+  Schema.Struct({ apiKey: Schema.NonEmptyString })
+);
 
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(

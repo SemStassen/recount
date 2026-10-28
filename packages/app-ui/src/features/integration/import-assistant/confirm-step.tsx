@@ -4,7 +4,7 @@ import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
-import { Exit } from "effect";
+import { Exit, Redacted } from "effect";
 
 import { applyImportMutation } from "#atoms/integrations.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
@@ -43,7 +43,7 @@ export function ConfirmStep({
   const handleImport = async () => {
     const exit = await applyImport({
       provider: source,
-      credentials: { apiKey },
+      credentials: Redacted.make({ apiKey }),
       externalProjectIds,
       clients,
     });

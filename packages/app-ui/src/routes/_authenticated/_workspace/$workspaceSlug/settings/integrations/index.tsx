@@ -7,7 +7,7 @@ import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Exit, Schema } from "effect";
+import { Exit, Redacted, Schema } from "effect";
 
 import {
   createIntegrationMutation,
@@ -77,9 +77,7 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
 
       const exit = await createIntegration({
         provider,
-        credentials: {
-          apiKey: input.apiKey,
-        },
+        credentials: Redacted.make({ apiKey: input.apiKey }),
       });
 
       Exit.match(exit, {
