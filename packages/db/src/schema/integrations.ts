@@ -7,7 +7,6 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { PgColumn } from "drizzle-orm/pg-core";
 
 import { metadataColumns, primaryIdColumn } from "../snippets.ts";
 import { clientsTable } from "./client.ts";
@@ -111,20 +110,6 @@ export const projectIntegrationsTable = pgTable(
   ]
 );
 
-// One list for the unique index and every ON CONFLICT target, so the two can't drift apart.
-const clientIntegrationSource = (
-  table: Record<
-    "workspaceId" | "provider" | "externalScopeId" | "externalClientId",
-    PgColumn
-  >
-) =>
-  [
-    table.workspaceId,
-    table.provider,
-    table.externalScopeId,
-    table.externalClientId,
-  ] as const;
-
 /** Links between Clients and provider sources. A link does not depend on credentials or connections. */
 export const clientIntegrationsTable = pgTable(
   "client_integrations",
@@ -153,11 +138,10 @@ export const clientIntegrationsTable = pgTable(
       table.workspaceId
     ),
     uniqueIndex("client_integrations_workspace_source_key").on(
-      ...clientIntegrationSource(table)
+      table.workspaceId,
+      table.provider,
+      table.externalScopeId,
+      table.externalClientId
     ),
   ]
-);
-
-export const clientIntegrationSourceKey = clientIntegrationSource(
-  clientIntegrationsTable
 );
