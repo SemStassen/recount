@@ -52,6 +52,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
+          .for("update")
           .execute(),
     });
 
