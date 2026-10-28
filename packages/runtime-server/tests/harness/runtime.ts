@@ -2,13 +2,15 @@ import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import type { User } from "@recount/domain/identity";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { HttpClient } from "effect/http";
 
 import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
 import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
+import { FileStorage } from "../../src/file-storage/file-storage.ts";
+import type { StoredFile } from "../../src/file-storage/file-storage.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
@@ -23,14 +25,31 @@ export const unexpectedMailer = Mailer.of({
   sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
+const memoryFileStorageLayer = Layer.sync(FileStorage, () => {
+  const files = new Map<string, StoredFile>();
+
+  return FileStorage.of({
+    put: (key, file) =>
+      Effect.sync(() => {
+        files.set(key, file);
+      }),
+    get: (key) => Effect.sync(() => Option.fromNullishOr(files.get(key))),
+    delete: (key) =>
+      Effect.sync(() => {
+        files.delete(key);
+      }),
+  });
+});
+
 /**
- * Gives fresh storage on each provide, for seeds and for the actions under
- * test. Mail, encryption and outgoing HTTP fail immediately. A test that
+ * Gives fresh database and file storage on each provide, for seeds and for the
+ * actions under test. Mail, encryption and outgoing HTTP fail immediately. A test that
  * expects them provides its own `Mailer`, `Encryption` or `HttpClient` before
  * this layer.
  */
 export const runtimeTestLayer = Layer.mergeAll(
   pgliteDatabaseLayer,
+  memoryFileStorageLayer,
   Layer.succeed(Mailer, unexpectedMailer),
   Layer.succeed(
     Encryption,

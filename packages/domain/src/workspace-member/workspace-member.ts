@@ -10,12 +10,14 @@ export const WorkspaceMember = Schema.Struct({
   userId: UserId,
   role: WorkspaceRole,
   username: WorkspaceMemberUsername,
+  avatarKey: Schema.NullOr(Schema.String),
 });
 
 export type WorkspaceMember = typeof WorkspaceMember.Type;
 
 export const WorkspaceMemberPatch = Schema.Struct({
   username: Schema.optionalKey(WorkspaceMemberUsername),
+  avatarKey: Schema.optionalKey(WorkspaceMember.fields.avatarKey),
 });
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;

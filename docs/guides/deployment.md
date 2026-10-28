@@ -1,6 +1,6 @@
 # Deployment
 
-The [Alchemy stack](../../alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive.
+The [Alchemy stack](../../alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive and stores files in one private R2 bucket for each stage.
 
 - Production is the `prod` stage at `recount.dev`, `app.recount.dev` and `client-api.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
 - Each pull request gets a preview stage `pr-<n>`.

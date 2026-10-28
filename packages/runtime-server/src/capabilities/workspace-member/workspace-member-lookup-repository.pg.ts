@@ -23,6 +23,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
             userId: workspaceMembersTable.userId,
             role: workspaceMembersTable.role,
             username: workspaceMembersTable.username,
+            avatarKey: workspaceMembersTable.avatarKey,
           })
           .from(workspaceMembersTable)
           .innerJoin(

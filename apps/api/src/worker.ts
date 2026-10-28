@@ -1,5 +1,6 @@
 import { applicationHyperdrive } from "@recount/deployment/database";
 import { apiDomainForStage } from "@recount/deployment/domains";
+import { applicationBucket } from "@recount/deployment/storage";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
@@ -9,6 +10,7 @@ import { HttpRouter } from "effect/http";
 import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { ApiWorker } from "../deployment.ts";
+import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 import { apiHttpLayer } from "./composition.ts";
@@ -62,6 +64,10 @@ export default ApiWorker.make(
 
     const rateLimitsLayer = yield* RateLimits.layer;
 
+    const fileStorageLayer = yield* fileStorageR2Layer(
+      yield* Cloudflare.R2.ReadWriteBucket(applicationBucket)
+    );
+
     return {
       // Build inside each invocation so pools share the request's lifetime.
       fetch: HttpRouter.toHttpEffect(
@@ -91,11 +97,19 @@ export default ApiWorker.make(
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
+              Layer.provide(fileStorageLayer),
               Layer.provide(Http.Platform)
             );
           })
         )
       ).pipe(Effect.flatten),
     };
-  }).pipe(Effect.provide(Cloudflare.Hyperdrive.ConnectBinding))
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        Cloudflare.Hyperdrive.ConnectBinding,
+        Cloudflare.R2.ReadWriteBucketBinding
+      )
+    )
+  )
 );

@@ -1,4 +1,5 @@
 import { WorkspaceMember } from "@recount/domain/workspace-member";
+import type { AvatarImage } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
@@ -9,6 +10,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import {
   getSelfWorkspaceMemberQuery,
+  setSelfWorkspaceMemberAvatarMutation,
   updateSelfWorkspaceMemberMutation,
 } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
@@ -22,6 +24,7 @@ import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+import { AvatarSetting } from "../-components/avatar-setting.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
   SettingsGroup,
@@ -86,6 +89,26 @@ function SignOutButton() {
 function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
   const toastManager = useToastManager();
 
+  const setAvatarResult = useWorkspaceAtomValue(
+    setSelfWorkspaceMemberAvatarMutation
+  );
+
+  const setAvatar = useWorkspaceAtomSet(setSelfWorkspaceMemberAvatarMutation, {
+    mode: "promiseExit",
+  });
+
+  const handleAvatarChange = async (image: AvatarImage | null) => {
+    const exit = await setAvatar({ image });
+
+    if (Exit.isFailure(exit)) {
+      toastManager.add({
+        type: "error",
+        title: "Couldn't update avatar",
+        description: failureMessage(exit.cause, {}),
+      });
+    }
+  };
+
   const updateMember = useWorkspaceAtomSet(updateSelfWorkspaceMemberMutation, {
     mode: "promiseExit",
   });
@@ -131,6 +154,16 @@ function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
           void form.handleSubmit();
         }}
       >
+        <AvatarSetting
+          label="Avatar"
+          avatarKey={member.avatarKey}
+          name={member.username}
+          shape="circle"
+          isSaving={setAvatarResult.waiting}
+          onChange={(image) => {
+            void handleAvatarChange(image);
+          }}
+        />
         <SettingsGroupRow>
           <form.AppField
             name="username"

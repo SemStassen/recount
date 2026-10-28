@@ -1,0 +1,65 @@
+import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
+import * as stylex from "@stylexjs/stylex";
+
+import type { BaseProps } from "#base-props.ts";
+
+import { $color, $fontWeight, $radius } from "../tokens.stylex.ts";
+
+const styles = stylex.create({
+  root: {
+    overflow: "hidden",
+    alignItems: "center",
+    backgroundColor: $color.muted,
+    color: $color.mutedForeground,
+    display: "inline-flex",
+    flexShrink: 0,
+    fontWeight: $fontWeight.medium,
+    justifyContent: "center",
+    userSelect: "none",
+  },
+  image: {
+    objectFit: "cover",
+    height: "100%",
+    width: "100%",
+  },
+});
+
+const shapeStyles = stylex.create({
+  circle: { borderRadius: $radius.full },
+  square: { borderRadius: "25%" },
+});
+
+const sizeStyles = stylex.create({
+  sm: { fontSize: "0.625rem", height: 20, width: 20 },
+  lg: { fontSize: "1.125rem", height: 48, width: 48 },
+});
+
+export interface AvatarProps extends BaseProps<AvatarPrimitive.Root.Props> {
+  shape?: keyof typeof shapeStyles;
+  size?: keyof typeof sizeStyles;
+}
+
+export function Avatar({
+  shape = "circle",
+  size = "sm",
+  ...props
+}: AvatarProps) {
+  return (
+    <AvatarPrimitive.Root
+      {...props}
+      {...stylex.props(styles.root, shapeStyles[shape], sizeStyles[size])}
+    />
+  );
+}
+
+type AvatarImageProps = BaseProps<AvatarPrimitive.Image.Props>;
+
+export function AvatarImage(props: AvatarImageProps) {
+  return <AvatarPrimitive.Image {...props} {...stylex.props(styles.image)} />;
+}
+
+type AvatarFallbackProps = BaseProps<AvatarPrimitive.Fallback.Props>;
+
+export function AvatarFallback(props: AvatarFallbackProps) {
+  return <AvatarPrimitive.Fallback {...props} />;
+}
