@@ -198,15 +198,12 @@ describe("Float project import", () => {
           ExternalProjectId.make("101"),
           ExternalProjectId.make("102"),
         ],
-        clients: [
-          ClientImport.cases.Create.make({
-            externalClientId: ExternalClientId.make("1"),
-          }),
-          ClientImport.cases.Link.make({
-            externalClientId: ExternalClientId.make("2"),
+        clients: {
+          [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+          [ExternalClientId.make("2")]: ClientImport.cases.Link.make({
             clientId: globex.id,
           }),
-        ],
+        },
       });
 
       expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
@@ -274,7 +271,7 @@ describe("Float project import", () => {
             ...preview.projects.map((project) => project.externalId),
             ExternalProjectId.make("105"),
           ],
-          clients: [],
+          clients: {},
         })
       ).toStrictEqual({ imported: 2 });
 
@@ -326,16 +323,14 @@ describe("Float project import", () => {
             ExternalProjectId.make("101"),
             ExternalProjectId.make("102"),
           ],
-          clients: [
-            ClientImport.cases.Link.make({
-              externalClientId: ExternalClientId.make("1"),
+          clients: {
+            [ExternalClientId.make("1")]: ClientImport.cases.Link.make({
               clientId: acmeGroup.id,
             }),
-            ClientImport.cases.Link.make({
-              externalClientId: ExternalClientId.make("2"),
+            [ExternalClientId.make("2")]: ClientImport.cases.Link.make({
               clientId: acmeGroup.id,
             }),
-          ],
+          },
         });
 
         expect(yield* integrationOperations.applyImport(command)).toStrictEqual(
@@ -372,11 +367,9 @@ describe("Float project import", () => {
           yield* laterIntegrationOperations.applyImport({
             ...command,
             externalProjectIds: [ExternalProjectId.make("105")],
-            clients: [
-              ClientImport.cases.Create.make({
-                externalClientId: ExternalClientId.make("1"),
-              }),
-            ],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+            },
           })
         ).toStrictEqual({ imported: 1 });
 

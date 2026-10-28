@@ -174,15 +174,13 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
           externalProjectIds={projectsToImport.map(
             (project) => project.externalId
           )}
-          clients={clientsToMap.map((client) =>
-            client.choice === "new"
-              ? ClientImport.cases.Create.make({
-                  externalClientId: client.externalId,
-                })
-              : ClientImport.cases.Link.make({
-                  externalClientId: client.externalId,
-                  clientId: client.choice,
-                })
+          clients={Object.fromEntries(
+            clientsToMap.map((client) => [
+              client.externalId,
+              client.choice === "new"
+                ? ClientImport.cases.Create.make({})
+                : ClientImport.cases.Link.make({ clientId: client.choice }),
+            ])
           )}
           onBack={goBack}
         />

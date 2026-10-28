@@ -112,13 +112,6 @@ export class IntegrationOperations extends Context.Service<
               )
             );
 
-            const clientImports = new Map(
-              clients.map((clientImport) => [
-                clientImport.externalClientId,
-                clientImport,
-              ])
-            );
-
             const clientsToLink = linkedRecords.clients.filter(
               (externalClient) =>
                 neededClientIds.has(externalClient.id) &&
@@ -128,7 +121,7 @@ export class IntegrationOperations extends Context.Service<
             yield* Effect.forEach(
               clientsToLink,
               Effect.fnUntraced(function* (externalClient) {
-                const clientImport = clientImports.get(externalClient.id);
+                const clientImport = clients[externalClient.id];
 
                 // Without a ClientImport, the client's Projects import without a Client.
                 if (clientImport === undefined) {
@@ -241,7 +234,7 @@ export class IntegrationOperations extends Context.Service<
                 externalProjectIds: externalRecords.projects.map(
                   (project) => project.id
                 ),
-                clients: [],
+                clients: {},
               }
             );
 
