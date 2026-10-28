@@ -1,6 +1,6 @@
-import { Schema } from "effect";
+import { IntegrationProvider } from "@recount/domain/integrations";
 
-export const ImportSource = Schema.Literals(["float"]);
+export const ImportSource = IntegrationProvider.pick(["float"]);
 
 export type ImportSource = typeof ImportSource.Type;
 
