@@ -91,7 +91,7 @@ export class ProjectOperations extends Context.Service<
 
               const updated = Project.make({ ...project, ...patch });
 
-              // Existing links remain valid after a client is archived.
+              // When a Client is archived, its existing links stay valid.
               if (
                 updated.clientId !== null &&
                 updated.clientId !== project.clientId
