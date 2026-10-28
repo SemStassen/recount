@@ -71,10 +71,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
   const clientsToMap = preview.clients
     .filter(
       (client) =>
-        // An archived linked Client can't take new Projects, so its client is mapped again.
-        !assignableClients.some(
-          (existing) => existing.id === client.clientId
-        ) &&
+        client.clientId === null &&
         projectsToImport.some(
           (project) => project.externalClientId === client.externalId
         )

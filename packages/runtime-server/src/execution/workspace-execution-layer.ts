@@ -9,6 +9,7 @@ import { Layer } from "effect";
 import { ActivityQueries } from "#capabilities/activity";
 import { ClientQueries } from "#capabilities/client";
 import {
+  ImportReader,
   IntegrationOperations,
   IntegrationQueries,
 } from "#capabilities/integrations";
@@ -93,12 +94,13 @@ const integrationSourcesLayer = Layer.mergeAll(
 );
 
 const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(
-    Layer.provide(IntegrationRepository.layer),
-    Layer.provide(ClientLookupRepositoryPgLayer)
-  ),
+  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
   IntegrationQueries.layer
-).pipe(Layer.provide(integrationSourcesLayer));
+).pipe(
+  Layer.provide(ImportReader.layer),
+  Layer.provide(ClientLookupRepositoryPgLayer),
+  Layer.provide(integrationSourcesLayer)
+);
 
 /**
  * Request-scoped capability graph. Repositories capture the trusted
