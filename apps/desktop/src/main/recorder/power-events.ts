@@ -4,7 +4,7 @@ import { powerMonitor } from "electron";
 import { Recorder } from "./recorder.ts";
 
 /** Applies sleep and screen-lock events to capture eligibility for the recorder lifetime. */
-export const RecorderPowerEventsLayer = Layer.effectDiscard(
+export const recorderPowerEventsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const recorder = yield* Recorder;
     const dispatch = yield* FiberSet.makeRuntime();

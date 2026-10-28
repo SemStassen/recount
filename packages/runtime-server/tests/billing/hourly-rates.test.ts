@@ -14,7 +14,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { WorkspaceQueries } from "../../src/capabilities/workspace/workspace-queries.ts";
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 const rate = (amount: string) =>
   Schema.decodeSync(HourlyRate)(BigDecimal.fromStringUnsafe(amount));
@@ -71,7 +71,7 @@ describe("hourly rates", () => {
         .execute();
 
       expect(row?.hourlyRate).toBe("0.01");
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 
   it.effect("stay when an update changes other fields", () =>
@@ -104,6 +104,6 @@ describe("hourly rates", () => {
 
       expect(updatedWorkspace.hourlyRate).toStrictEqual(rate("95.00"));
       expect(updatedClient.hourlyRate).toStrictEqual(rate("80.00"));
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

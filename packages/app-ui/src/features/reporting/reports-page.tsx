@@ -43,6 +43,7 @@ import {
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
 import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
+import { track } from "#runtime/runtime.ts";
 
 import { makeReportCatalog } from "./report-catalog.ts";
 import { ReportGrouping } from "./report-groups.ts";
@@ -171,6 +172,7 @@ export function ReportsPage() {
     link.href = url;
     link.download = `recount-time-entries-${DateTime.formatIsoDate(start)}-to-${DateTime.formatIsoDate(lastDay)}.csv`;
     link.click();
+    track({ name: "report_exported" });
     setTimeout(() => {
       URL.revokeObjectURL(url);
     }, 0);

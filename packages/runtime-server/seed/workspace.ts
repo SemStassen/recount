@@ -2,7 +2,7 @@ import { Database, workspacesTable } from "@recount/db";
 import type { HourlyRate } from "@recount/domain/billing";
 import { Workspace, workspaceDefaults } from "@recount/domain/workspace";
 import { WorkspaceRow } from "@recount/domain/workspace/ports";
-import { generateUUID, Slug, WorkspaceId } from "@recount/kernel";
+import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 /** Store a Workspace with no members through the row schema of its repository; people and authority are seeded explicitly. */
@@ -16,7 +16,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
   readonly hourlyRate?: HourlyRate | null;
 } = {}) {
   const database = yield* Database;
-  const id = WorkspaceId.make(generateUUID());
+  const id = WorkspaceId.make(generateUuid());
 
   const workspace = Workspace.make({
     id,

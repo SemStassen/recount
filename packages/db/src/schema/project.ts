@@ -4,6 +4,7 @@ import {
   numeric,
   pgTable,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -28,6 +29,7 @@ export const projectsTable = pgTable(
     hourlyRate: numeric("hourly_rate", { precision: 12, scale: 2 }),
     color: text("color").default("#ffffff").notNull(),
     summary: text("summary").default("").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...metadataColumns(),
   },
   (table) => [

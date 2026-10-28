@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const WorkspaceLookupRepositoryPgLayer = Layer.effect(
+export const workspaceLookupRepositoryPgLayer = Layer.effect(
   WorkspaceLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;

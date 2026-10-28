@@ -38,7 +38,7 @@ import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const updateClientSchema = Schema.Struct({
+const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
   hourlyRate: HourlyRateInput,
 });
@@ -143,7 +143,7 @@ function RouteComponent() {
     });
   };
 
-  const defaultValues: typeof updateClientSchema.Encoded = {
+  const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
     hourlyRate: Schema.encodeSync(HourlyRateInput)(client.hourlyRate),
   };
@@ -153,11 +153,11 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateClientSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(updateClientSchema)(value)
+        Schema.decodeEffect(UpdateClientForm)(value)
       );
 
       const patch = changedValues(client, input);

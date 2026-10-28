@@ -3,7 +3,7 @@ import { WorkspaceInvitationNotFoundError } from "@recount/protocol/rpc/v1/error
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
 import { Effect } from "effect";
 
-export const WorkspaceInvitationPublicRpcHandlersLayer =
+export const workspaceInvitationPublicRpcHandlersLayer =
   WorkspaceInvitationPublicRpcs.toLayer({
     "v1/workspace-invitation/get": Effect.fn("Rpc.WorkspaceInvitation.get")(
       function* ({ id }) {

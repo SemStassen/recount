@@ -8,11 +8,11 @@ import {
   findCalendarDays,
   findCalendarScroller,
 } from "./calendar-dom.ts";
-import { CALENDAR_TIME_STEP_MINUTES } from "./calendar-interval-proposal.ts";
+import { calendarTimeStepMinutes } from "./calendar-interval-proposal.ts";
 import type { CalendarHit } from "./calendar-interval-proposal.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
-const INTERACTIVE_SELECTOR = "button, a, input, select, textarea";
+const interactiveSelector = "button, a, input, select, textarea";
 
 /** What a press landed on inside a recorded lane. */
 export type CalendarPointerTarget =
@@ -44,7 +44,7 @@ export function getCalendarPointerTarget(
   }
 
   // Other controls inside a lane keep their own behavior.
-  if (target.closest(INTERACTIVE_SELECTOR)) {
+  if (target.closest(interactiveSelector)) {
     return null;
   }
 
@@ -56,7 +56,7 @@ export function isCalendarBackground(
   target: EventTarget | null,
   root: HTMLElement
 ) {
-  if (!(target instanceof Element) || target.closest(INTERACTIVE_SELECTOR)) {
+  if (!(target instanceof Element) || target.closest(interactiveSelector)) {
     return false;
   }
 
@@ -120,14 +120,14 @@ export function readCalendarHit(
     const floor = projection.scale.getInstantAtPosition(
       top,
       left,
-      CALENDAR_TIME_STEP_MINUTES,
+      calendarTimeStepMinutes,
       "floor"
     );
 
     const nearest = projection.scale.getInstantAtPosition(
       top,
       left,
-      CALENDAR_TIME_STEP_MINUTES
+      calendarTimeStepMinutes
     );
 
     if (!instant || !floor || !nearest) {

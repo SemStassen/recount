@@ -13,7 +13,7 @@ import {
 import { themePreferenceAtom } from "#atoms/settings.ts";
 import type { ThemePreference } from "#atoms/settings.ts";
 
-const ITEMS: ReadonlyArray<{
+const themeItems: ReadonlyArray<{
   Icon: typeof Icons.Sun;
   label: string;
   value: ThemePreference;
@@ -28,7 +28,7 @@ export function ThemeSelect() {
 
   return (
     <Select
-      items={ITEMS}
+      items={themeItems}
       value={theme}
       onValueChange={(value) => {
         if (value !== null) {
@@ -40,7 +40,7 @@ export function ThemeSelect() {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {ITEMS.map((item) => (
+        {themeItems.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             <item.Icon />
             <SelectItemText>{item.label}</SelectItemText>

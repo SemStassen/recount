@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 
 import { MainWindow } from "../../src/main/main-window.ts";
-import { TrayLayer } from "../../src/main/tray.ts";
+import { trayLayer } from "../../src/main/tray.ts";
 import { fakeElectron } from "../harness/electron.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
 
@@ -17,7 +17,7 @@ describe("menu bar item", () => {
     Effect.gen(function* () {
       const harness = yield* makeRecorderHarness({ recoveryAttempts: 0 });
       yield* Layer.build(
-        TrayLayer.pipe(
+        trayLayer.pipe(
           Layer.provide(harness.layer),
           Layer.provide(MainWindow.layer.pipe(Layer.provide(NodePath.layer)))
         )

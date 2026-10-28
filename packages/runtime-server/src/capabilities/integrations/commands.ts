@@ -1,5 +1,5 @@
 import {
-  generateUUID,
+  generateUuid,
   IntegrationId,
   IntegrationProvider,
 } from "@recount/kernel";
@@ -10,7 +10,7 @@ import { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 export const CreateIntegrationCommand = Schema.Struct({
   id: IntegrationId.pipe(
     Schema.withConstructorDefault(
-      Effect.sync(() => IntegrationId.make(generateUUID()))
+      Effect.sync(() => IntegrationId.make(generateUuid()))
     )
   ),
   provider: IntegrationProvider,

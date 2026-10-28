@@ -10,3 +10,8 @@ export class ClientNotAssignableError extends Schema.TaggedError<ClientNotAssign
   "project/ClientNotAssignableError",
   { clientId: ClientId }
 ) {}
+
+export class ProjectInUseError extends Schema.TaggedError<ProjectInUseError>()(
+  "project/ProjectInUseError",
+  { projectId: ProjectId }
+) {}
