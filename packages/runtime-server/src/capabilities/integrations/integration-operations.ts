@@ -116,7 +116,7 @@ export class IntegrationOperations extends Context.Service<
               Effect.fnUntraced(function* (externalClient) {
                 const clientImport = clients[externalClient.id];
 
-                // Without a ClientImport, the client's Projects import without a Client.
+                // If the Command has no ClientImport for a client, the client's Projects import without a Client.
                 if (clientImport === undefined) {
                   return;
                 }

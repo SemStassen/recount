@@ -19,7 +19,7 @@ export function AppPage({ children }: AppPageProps) {
   return <section {...stylex.props(styles.root)}>{children}</section>;
 }
 
-/** Goes up one level in the route tree, so it also works when the page was opened from a link. */
+/** Goes up one level in the route tree, so it also works when a link opened the page. */
 export function AppPageBackLink({ children }: AppPageProps) {
   return (
     <Button

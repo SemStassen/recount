@@ -19,7 +19,7 @@ interface WorkSuggestionsLaneProps {
   readonly editor: TimeEntryEditor;
 }
 
-/** Only pending suggestions. Accepted ones are Time Entries now. Dismissed ones are done. */
+/** Shows only pending suggestions. An accepted suggestion is a Time Entry now, and a dismissed suggestion is done. */
 export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
   const review = useWorkSuggestionReview(editor);
   const { host, dayRange, focusedDay, dayResult } = useWorkSuggestionDay();

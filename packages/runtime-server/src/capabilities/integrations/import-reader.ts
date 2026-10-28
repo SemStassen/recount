@@ -100,7 +100,7 @@ export class ImportReader extends Context.Service<
               { concurrency: "unbounded" }
             );
 
-            // An archived Client can't take new Projects, so an Import links its external client again.
+            // An archived Client cannot get new Projects. An Import thus links its external client again.
             const clientIds = new Map(
               linkedClients
                 .filter(([, client]) => client.archivedAt === null)
