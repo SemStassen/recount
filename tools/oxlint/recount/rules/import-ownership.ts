@@ -129,16 +129,6 @@ function dependsOnDeployment(
   );
 }
 
-function dependsOnProtocol(source: Owner, target: Owner | undefined): boolean {
-  return (
-    source.kind === "packages" &&
-    source.name !== "protocol" &&
-    source.name !== "app-ui" &&
-    target?.kind === "packages" &&
-    target.name === "protocol"
-  );
-}
-
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 export function importOwnershipViolation(
   filename: string,
@@ -159,10 +149,6 @@ export function importOwnershipViolation(
 
   if (dependsOnDeployment(source, target)) {
     return "Deployment composes packages, so packages never depend on deployment.";
-  }
-
-  if (dependsOnProtocol(source, target)) {
-    return "Only apps and app-ui adapt the RPC contract, so other packages never depend on protocol.";
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
