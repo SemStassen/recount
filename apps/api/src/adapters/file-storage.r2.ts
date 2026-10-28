@@ -27,11 +27,15 @@ export const fileStorageR2Layer = Effect.fn(function* (
             return Option.none();
           }
 
-          return Option.some({
-            bytes: yield* object.bytes(),
-            contentType:
-              object.httpMetadata?.contentType ?? "application/octet-stream",
-          });
+          const contentType = object.httpMetadata?.contentType;
+
+          if (contentType === undefined) {
+            return yield* Effect.die(
+              new Error(`Stored file ${key} has no content type.`)
+            );
+          }
+
+          return Option.some({ bytes: yield* object.bytes(), contentType });
         },
         Effect.orDie,
         Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
