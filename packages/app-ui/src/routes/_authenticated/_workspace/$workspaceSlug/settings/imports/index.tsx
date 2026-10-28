@@ -1,11 +1,9 @@
+import { ImportSource } from "@recount/domain/integrations";
 import { Button } from "@recount/ui/button";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import {
-  ImportSource,
-  importSources,
-} from "#features/integration/import-assistant/import-sources.ts";
+import { importSources } from "#features/integration/import-assistant/import-sources.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {

@@ -1,5 +1,5 @@
 import { Database, integrationsTable } from "@recount/db";
-import type { IntegrationProvider } from "@recount/domain/integrations";
+import type { ImportSource } from "@recount/domain/integrations";
 import type {
   ClientId,
   ExternalClientId,
@@ -34,7 +34,7 @@ interface ImportPreview {
 interface IntegrationQueriesShape {
   readonly list: Effect.Effect<Array<Integration>>;
   readonly previewImport: (
-    provider: IntegrationProvider,
+    provider: ImportSource,
     credentials: ApiKeyCredentials
   ) => Effect.Effect<ImportPreview, ProviderError>;
 }

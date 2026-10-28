@@ -1,3 +1,4 @@
+import { ImportSource } from "@recount/domain/integrations";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 
@@ -7,10 +8,7 @@ import {
   AppPageContent,
 } from "#components/app-page.tsx";
 import { ImportAssistant } from "#features/integration/import-assistant/import-assistant.tsx";
-import {
-  ImportSource,
-  importSources,
-} from "#features/integration/import-assistant/import-sources.ts";
+import { importSources } from "#features/integration/import-assistant/import-sources.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 

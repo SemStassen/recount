@@ -11,7 +11,6 @@ import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import {
   ApplyImportCommand,
   ClientImport,
-  CreateIntegrationCommand,
 } from "../../src/capabilities/integrations/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integrations/integration-operations.ts";
 import { IntegrationQueries } from "../../src/capabilities/integrations/integration-queries.ts";
@@ -99,17 +98,18 @@ describe("Float project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const command = yield* CreateIntegrationCommand.makeEffect({
+      const command = yield* ApplyImportCommand.makeEffect({
         provider: "float",
         credentials: Redacted.make({ apiKey: "float-token" }),
+        externalProjectIds: ["101", "102", "103"].map((id) =>
+          ExternalProjectId.make(id)
+        ),
+        clients: {},
       });
 
-      const integration =
-        yield* integrationOperations.createIntegration(command);
-
-      expect(
-        yield* integrationOperations.importProjects({ id: integration.id })
-      ).toStrictEqual({ imported: 3, skipped: 0 });
+      expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
+        imported: 3,
+      });
 
       const projectsByName = new Map(
         (yield* projectQueries.list).map((project) => [project.name, project])
@@ -160,8 +160,16 @@ describe("Float project import", () => {
       );
 
       expect(
-        yield* laterIntegrationOperations.importProjects({ id: integration.id })
-      ).toStrictEqual({ imported: 1, skipped: 3 });
+        yield* laterIntegrationOperations.applyImport(
+          ApplyImportCommand.make({
+            ...command,
+            externalProjectIds: [
+              ...command.externalProjectIds,
+              ExternalProjectId.make("105"),
+            ],
+          })
+        )
+      ).toStrictEqual({ imported: 1 });
     }).pipe(
       Effect.provide(
         Layer.mergeAll(

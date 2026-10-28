@@ -1,3 +1,4 @@
+import type { ImportSource } from "@recount/domain/integrations";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
 import { ClientImport } from "@recount/protocol/rpc/v1";
@@ -11,7 +12,6 @@ import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
-import type { ImportSource } from "./import-sources.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
