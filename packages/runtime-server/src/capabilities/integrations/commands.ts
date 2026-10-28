@@ -34,27 +34,19 @@ export type ImportIntegrationProjectsCommand =
   typeof ImportIntegrationProjectsCommand.Type;
 
 /** How an external client becomes a Client: a new Client, or a link to an existing one. */
-export const ClientImportChoice = Schema.Union([
-  Schema.TaggedStruct("Create", {}),
-  Schema.TaggedStruct("Link", { clientId: ClientId }),
+export const ClientImport = Schema.Union([
+  Schema.TaggedStruct("Create", { externalClientId: ExternalClientId }),
+  Schema.TaggedStruct("Link", {
+    externalClientId: ExternalClientId,
+    clientId: ClientId,
+  }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
-
-export const ImportPlan = Schema.Struct({
-  externalProjectIds: Schema.Array(ExternalProjectId),
-  clients: Schema.Array(
-    Schema.Struct({
-      externalClientId: ExternalClientId,
-      choice: ClientImportChoice,
-    })
-  ),
-});
-
-export type ImportPlan = typeof ImportPlan.Type;
 
 export const ApplyImportCommand = Schema.Struct({
   provider: IntegrationProvider,
   credentials: ApiKeyCredentials,
-  plan: ImportPlan,
+  externalProjectIds: Schema.Array(ExternalProjectId),
+  clients: Schema.Array(ClientImport),
 });
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;

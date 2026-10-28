@@ -10,7 +10,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import {
   ApplyImportCommand,
-  ClientImportChoice,
+  ClientImport,
   CreateIntegrationCommand,
 } from "../../src/capabilities/integrations/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integrations/integration-operations.ts";
@@ -173,7 +173,7 @@ describe("Float project import", () => {
     )
   );
 
-  it.effect("imports planned Float projects with their clients once", () =>
+  it.effect("imports the chosen Float projects with their clients once", () =>
     Effect.gen(function* () {
       const { workspace, ownerMember } = yield* setup;
 
@@ -194,24 +194,19 @@ describe("Float project import", () => {
       const command = yield* ApplyImportCommand.makeEffect({
         provider: "float",
         credentials: Redacted.make({ apiKey: "float-token" }),
-        plan: {
-          externalProjectIds: [
-            ExternalProjectId.make("101"),
-            ExternalProjectId.make("102"),
-          ],
-          clients: [
-            {
-              externalClientId: ExternalClientId.make("1"),
-              choice: ClientImportChoice.cases.Create.make({}),
-            },
-            {
-              externalClientId: ExternalClientId.make("2"),
-              choice: ClientImportChoice.cases.Link.make({
-                clientId: globex.id,
-              }),
-            },
-          ],
-        },
+        externalProjectIds: [
+          ExternalProjectId.make("101"),
+          ExternalProjectId.make("102"),
+        ],
+        clients: [
+          ClientImport.cases.Create.make({
+            externalClientId: ExternalClientId.make("1"),
+          }),
+          ClientImport.cases.Link.make({
+            externalClientId: ExternalClientId.make("2"),
+            clientId: globex.id,
+          }),
+        ],
       });
 
       expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
@@ -275,13 +270,11 @@ describe("Float project import", () => {
       expect(
         yield* laterIntegrationOperations.applyImport({
           ...command,
-          plan: {
-            externalProjectIds: [
-              ...preview.projects.map((project) => project.externalId),
-              ExternalProjectId.make("105"),
-            ],
-            clients: [],
-          },
+          externalProjectIds: [
+            ...preview.projects.map((project) => project.externalId),
+            ExternalProjectId.make("105"),
+          ],
+          clients: [],
         })
       ).toStrictEqual({ imported: 2 });
 
@@ -325,26 +318,20 @@ describe("Float project import", () => {
         const command = yield* ApplyImportCommand.makeEffect({
           provider: "float",
           credentials: Redacted.make({ apiKey: "float-token" }),
-          plan: {
-            externalProjectIds: [
-              ExternalProjectId.make("101"),
-              ExternalProjectId.make("102"),
-            ],
-            clients: [
-              {
-                externalClientId: ExternalClientId.make("1"),
-                choice: ClientImportChoice.cases.Link.make({
-                  clientId: acmeGroup.id,
-                }),
-              },
-              {
-                externalClientId: ExternalClientId.make("2"),
-                choice: ClientImportChoice.cases.Link.make({
-                  clientId: acmeGroup.id,
-                }),
-              },
-            ],
-          },
+          externalProjectIds: [
+            ExternalProjectId.make("101"),
+            ExternalProjectId.make("102"),
+          ],
+          clients: [
+            ClientImport.cases.Link.make({
+              externalClientId: ExternalClientId.make("1"),
+              clientId: acmeGroup.id,
+            }),
+            ClientImport.cases.Link.make({
+              externalClientId: ExternalClientId.make("2"),
+              clientId: acmeGroup.id,
+            }),
+          ],
         });
 
         expect(yield* integrationOperations.applyImport(command)).toStrictEqual(
@@ -373,15 +360,12 @@ describe("Float project import", () => {
         expect(
           yield* laterIntegrationOperations.applyImport({
             ...command,
-            plan: {
-              externalProjectIds: [ExternalProjectId.make("105")],
-              clients: [
-                {
-                  externalClientId: ExternalClientId.make("1"),
-                  choice: ClientImportChoice.cases.Create.make({}),
-                },
-              ],
-            },
+            externalProjectIds: [ExternalProjectId.make("105")],
+            clients: [
+              ClientImport.cases.Create.make({
+                externalClientId: ExternalClientId.make("1"),
+              }),
+            ],
           })
         ).toStrictEqual({ imported: 1 });
 

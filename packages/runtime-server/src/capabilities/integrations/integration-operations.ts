@@ -17,13 +17,12 @@ import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
-import { ClientImportChoice } from "./commands.ts";
+import { ClientImport } from "./commands.ts";
 import type {
   ApplyImportCommand,
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
-  ImportPlan,
 } from "./commands.ts";
 import type {
   IntegrationCredentialsUnreadableError,
@@ -90,7 +89,10 @@ export class IntegrationOperations extends Context.Service<
       const importExternalRecords = Effect.fnUntraced(function* (
         provider: IntegrationProvider,
         externalRecords: ExternalRecords,
-        plan: ImportPlan
+        {
+          externalProjectIds,
+          clients,
+        }: Pick<ApplyImportCommand, "externalProjectIds" | "clients">
       ) {
         const { externalScopeId } = externalRecords;
 
@@ -114,7 +116,7 @@ export class IntegrationOperations extends Context.Service<
               )
             );
 
-            const plannedProjectIds = new Set(plan.externalProjectIds);
+            const plannedProjectIds = new Set(externalProjectIds);
 
             const projectsToImport = externalRecords.projects.filter(
               (externalProject) =>
@@ -143,7 +145,7 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            // An archived Client can't take new Projects, so the plan links its external client again.
+            // An archived Client can't take new Projects, so the import links its external client again.
             const clientIds = new Map(
               linkedClients
                 .filter(([, client]) => client.archivedAt === null)
@@ -153,10 +155,10 @@ export class IntegrationOperations extends Context.Service<
                 ])
             );
 
-            const choices = new Map(
-              plan.clients.map(({ externalClientId, choice }) => [
-                externalClientId,
-                choice,
+            const clientImports = new Map(
+              clients.map((clientImport) => [
+                clientImport.externalClientId,
+                clientImport,
               ])
             );
 
@@ -169,14 +171,14 @@ export class IntegrationOperations extends Context.Service<
             yield* Effect.forEach(
               clientsToLink,
               Effect.fnUntraced(function* (externalClient) {
-                const choice = choices.get(externalClient.id);
+                const clientImport = clientImports.get(externalClient.id);
 
-                // Without a choice, the client's Projects import without a Client.
-                if (choice === undefined) {
+                // Without a ClientImport, the client's Projects import without a Client.
+                if (clientImport === undefined) {
                   return;
                 }
 
-                const client = yield* ClientImportChoice.match(choice, {
+                const client = yield* ClientImport.match(clientImport, {
                   Create: () =>
                     CreateClientCommand.makeEffect({
                       name: externalClient.name,
@@ -293,24 +295,22 @@ export class IntegrationOperations extends Context.Service<
             };
           }
         ),
-        applyImport: Effect.fn("IntegrationOperations.applyImport")(function* ({
-          provider,
-          credentials,
-          plan,
-        }) {
-          const externalRecords = yield* readExternalRecords(
-            provider,
-            credentials
-          );
+        applyImport: Effect.fn("IntegrationOperations.applyImport")(
+          function* (command) {
+            const externalRecords = yield* readExternalRecords(
+              command.provider,
+              command.credentials
+            );
 
-          const imported = yield* importExternalRecords(
-            provider,
-            externalRecords,
-            plan
-          );
+            const imported = yield* importExternalRecords(
+              command.provider,
+              externalRecords,
+              command
+            );
 
-          return { imported };
-        }),
+            return { imported };
+          }
+        ),
       });
     })
   );

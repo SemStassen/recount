@@ -1,6 +1,6 @@
+import type { ExternalProjectId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
-import { ClientImportChoice } from "@recount/protocol/rpc/v1";
-import type { ImportPlan } from "@recount/protocol/rpc/v1";
+import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
@@ -20,14 +20,16 @@ const workspaceRoute = getRouteApi(
 interface ConfirmStepProps {
   source: ImportSource;
   apiKey: string;
-  plan: ImportPlan;
+  externalProjectIds: ReadonlyArray<ExternalProjectId>;
+  clients: ReadonlyArray<ClientImport>;
   onBack: () => void;
 }
 
 export function ConfirmStep({
   source,
   apiKey,
-  plan,
+  externalProjectIds,
+  clients,
   onBack,
 }: ConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
@@ -42,7 +44,8 @@ export function ConfirmStep({
     const exit = await applyImport({
       provider: source,
       credentials: { apiKey },
-      plan,
+      externalProjectIds,
+      clients,
     });
 
     Exit.match(exit, {
@@ -66,16 +69,14 @@ export function ConfirmStep({
     });
   };
 
-  const projectCount = plan.externalProjectIds.length;
+  const projectCount = externalProjectIds.length;
 
   const projects = plural(projectCount, {
     one: "1 project",
     other: `${projectCount} projects`,
   });
 
-  const newClientCount = plan.clients.filter((client) =>
-    ClientImportChoice.guards.Create(client.choice)
-  ).length;
+  const newClientCount = clients.filter(ClientImport.guards.Create).length;
 
   return (
     <AssistantStep
