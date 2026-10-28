@@ -5,10 +5,6 @@ import {
 } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
-import {
-  AvatarOperations,
-  SetAvatarCommand,
-} from "@recount/runtime-server/avatar";
 import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
 import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -46,24 +42,6 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       ),
       Effect.catchTags({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
-        "workspace-member/WorkspaceMemberNotFoundError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
-    )
-  ),
-  "v1/workspace-member/set-self-avatar": withWorkspaceExecution(
-    Effect.fn("Rpc.WorkspaceMember.setSelfAvatar")(
-      function* (payload) {
-        const avatarOperations = yield* AvatarOperations;
-
-        const command = yield* SetAvatarCommand.makeEffect(payload);
-
-        return yield* avatarOperations.setSelfAvatar(command);
-      },
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
         "workspace-member/WorkspaceMemberNotFoundError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
       })

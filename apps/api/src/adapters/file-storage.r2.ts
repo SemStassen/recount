@@ -4,23 +4,21 @@ import type * as Cloudflare from "alchemy/Cloudflare";
 import { Effect, Layer, Option } from "effect";
 
 export const fileStorageR2Layer = Effect.fn(function* (
-  bucket: Cloudflare.R2.ReadWriteBucketClient
+  bucket: Cloudflare.R2.ReadBucketClient,
+  presignPut: (
+    request: Cloudflare.R2.PresignPutObjectRequest
+  ) => Effect.Effect<string, Cloudflare.R2.PresignError, Alchemy.RuntimeContext>
 ) {
   const runtimeContext = yield* Alchemy.RuntimeContext;
 
   return Layer.succeed(
     FileStorage,
     FileStorage.of({
-      put: (key, file) =>
-        bucket
-          .put(key, file.bytes, {
-            httpMetadata: { contentType: file.contentType },
-          })
-          .pipe(
-            Effect.asVoid,
-            Effect.orDie,
-            Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
-          ),
+      createUploadUrl: (params) =>
+        presignPut({ ...params, expiresIn: 300 }).pipe(
+          Effect.orDie,
+          Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
+        ),
       get: Effect.fn("FileStorage.get")(
         function* (key) {
           const object = yield* bucket.get(key);
@@ -38,13 +36,6 @@ export const fileStorageR2Layer = Effect.fn(function* (
         Effect.orDie,
         Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
       ),
-      delete: (key) =>
-        bucket
-          .delete(key)
-          .pipe(
-            Effect.orDie,
-            Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
-          ),
     })
   );
 });

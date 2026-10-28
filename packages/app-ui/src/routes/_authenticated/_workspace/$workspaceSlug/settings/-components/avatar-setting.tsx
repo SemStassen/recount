@@ -1,4 +1,3 @@
-import type { AvatarImage } from "@recount/protocol/rpc/v1";
 import type { AvatarProps } from "@recount/ui/avatar";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
@@ -7,6 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useRef } from "react";
 
 import { AppAvatar } from "#components/app-avatar.tsx";
+import { useUploadFile } from "#hooks/use-upload-file.ts";
 import { makeAvatarImage } from "#lib/avatar-image.ts";
 
 import { SettingsGroupRow } from "./settings-group.tsx";
@@ -17,7 +17,7 @@ interface AvatarSettingProps {
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
   isSaving: boolean;
-  onChange: (image: AvatarImage | null) => void;
+  onChange: (avatarKey: string | null) => void;
 }
 
 export function AvatarSetting({
@@ -30,15 +30,16 @@ export function AvatarSetting({
 }: AvatarSettingProps) {
   const toastManager = useToastManager();
   const inputRef = useRef<HTMLInputElement>(null);
+  const uploadFile = useUploadFile();
 
   const handleFile = async (file: File) => {
     try {
-      onChange(await makeAvatarImage(file));
+      onChange(await uploadFile(await makeAvatarImage(file)));
     } catch {
       toastManager.add({
         type: "error",
-        title: "Couldn't read this image",
-        description: "Choose a PNG, JPEG or WebP file.",
+        title: "Couldn't upload this image",
+        description: "Choose a PNG, JPEG or WebP file and try again.",
       });
     }
   };
