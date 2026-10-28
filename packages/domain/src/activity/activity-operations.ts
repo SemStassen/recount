@@ -3,7 +3,10 @@ import type { ActivityId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import type { DateTime } from "effect";
 
-import type { ActivityNotFoundError } from "./activity-errors.ts";
+import type {
+  ActivityInUseError,
+  ActivityNotFoundError,
+} from "./activity-errors.ts";
 import { ActivityLookupRepository } from "./activity-lookup-repository.ts";
 import { ActivityRepository } from "./activity-repository.ts";
 import { Activity, archiveActivity, unarchiveActivity } from "./activity.ts";
@@ -24,7 +27,7 @@ interface ActivityOperationsShape {
   ) => Effect.Effect<Activity, ActivityNotFoundError>;
   readonly delete: (
     activityId: ActivityId
-  ) => Effect.Effect<void, ActivityNotFoundError>;
+  ) => Effect.Effect<void, ActivityInUseError | ActivityNotFoundError>;
 }
 
 export class ActivityOperations extends Context.Service<

@@ -1,9 +1,9 @@
 import { Database, projectsTable } from "@recount/db";
 import {
   ProjectLookupRepository,
-  Project,
   ProjectNotFoundError,
 } from "@recount/domain/project";
+import { ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -17,7 +17,7 @@ export const projectLookupRepositoryPgLayer = Layer.effect(
 
     const getProjectById = SqlSchema.findOneOption({
       Request: ProjectId,
-      Result: Project,
+      Result: ProjectRow,
       execute: (projectId) =>
         database.drizzle
           .select()

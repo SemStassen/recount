@@ -3,7 +3,7 @@ import type { ClientId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import type { DateTime } from "effect";
 
-import type { ClientNotFoundError } from "./client-errors.ts";
+import type { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
 import { ClientLookupRepository } from "./client-lookup-repository.ts";
 import { ClientRepository } from "./client-repository.ts";
 import { archiveClient, Client, unarchiveClient } from "./client.ts";
@@ -24,7 +24,7 @@ interface ClientOperationsShape {
   ) => Effect.Effect<Client, ClientNotFoundError>;
   readonly delete: (
     clientId: ClientId
-  ) => Effect.Effect<void, ClientNotFoundError>;
+  ) => Effect.Effect<void, ClientInUseError | ClientNotFoundError>;
 }
 
 export class ClientOperations extends Context.Service<

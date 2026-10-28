@@ -1,4 +1,6 @@
 import {
+  ArchiveProjectCommand,
+  UnarchiveProjectCommand,
   CreateProjectCommand,
   DeleteProjectCommand,
   UpdateProjectCommand,
@@ -11,6 +13,7 @@ import { ProjectRpcs } from "@recount/protocol/rpc/v1";
 import {
   ClientNotAssignableError,
   ClientNotFoundError,
+  ProjectInUseError,
   ProjectNotFoundError,
 } from "@recount/protocol/rpc/v1/errors";
 import { ProjectQueries } from "@recount/runtime-server/project";
@@ -70,6 +73,40 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
       })
     )
   ),
+  "v1/project/archive": withWorkspaceExecution(
+    Effect.fn("Rpc.Project.archive")(
+      function* (payload) {
+        const projectOperations = yield* ProjectOperations;
+        const command = yield* ArchiveProjectCommand.makeEffect(payload);
+
+        return yield* projectOperations.archive(command.id, command.archivedAt);
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "project/ProjectNotFoundError": () =>
+          Effect.fail(new ProjectNotFoundError()),
+      })
+    )
+  ),
+  "v1/project/unarchive": withWorkspaceExecution(
+    Effect.fn("Rpc.Project.unarchive")(
+      function* (payload) {
+        const projectOperations = yield* ProjectOperations;
+        const command = yield* UnarchiveProjectCommand.makeEffect(payload);
+
+        return yield* projectOperations.unarchive(command.id);
+      },
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "project/ProjectNotFoundError": () =>
+          Effect.fail(new ProjectNotFoundError()),
+      })
+    )
+  ),
   "v1/project/delete": withWorkspaceExecution(
     Effect.fn("Rpc.Project.delete")(
       function* (payload) {
@@ -82,6 +119,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
+        "project/ProjectInUseError": () => Effect.fail(new ProjectInUseError()),
         "project/ProjectNotFoundError": () =>
           Effect.fail(new ProjectNotFoundError()),
       })

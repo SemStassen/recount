@@ -23,7 +23,7 @@ import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 /**
  * Review steps on a stored day. Accept creates Time Entries only for the time that no Time Entry
  * covers. Then it records the decision. If a write fails, the suggestion stays pending, and a
- * second accept fills only the remaining parts. If the user deleted the Project or archived the
+ * second accept fills only the remaining parts. If the user deleted or archived the Project or
  * Activity after generation, it counts as unknown. Then accept asks for a different one and does
  * not fail on the server.
  */
@@ -35,7 +35,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
   const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
-  const projectIds = new Set(projects.map(({ id }) => id));
+
+  const projectIds = new Set(
+    projects.filter(({ archivedAt }) => archivedAt === null).map(({ id }) => id)
+  );
 
   const activityIds = new Set(
     activities

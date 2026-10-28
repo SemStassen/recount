@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, activitiesTable } from "@recount/db";
 import {
   Activity,
+  ActivityInUseError,
   ActivityName,
   ActivityNotFoundError,
   ActivityOperations,
@@ -10,6 +11,7 @@ import { ActivityId, generateUuid } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { seedActivity } from "../../seed/activity.ts";
+import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
@@ -20,6 +22,7 @@ const setup = Effect.gen(function* () {
   const otherWorkspace = yield* seedWorkspace();
 
   return {
+    workspace,
     ownerMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "owner",
@@ -190,5 +193,40 @@ describe("activity lifecycle and workspace isolation", () => {
           archivedAt: null,
         });
       }).pipe(Effect.provide(runtimeTestLayer))
+  );
+
+  it.effect("deletes only activities without time entries", () =>
+    Effect.gen(function* () {
+      const { workspace, ownerMember, workspaceActivity } = yield* setup;
+
+      const activityOperations = yield* ActivityOperations.pipe(
+        asMember(ownerMember)
+      );
+
+      const activityQueries = yield* ActivityQueries.pipe(
+        asMember(ownerMember)
+      );
+
+      const unusedActivity = yield* seedActivity({ workspace, name: "Unused" });
+
+      yield* seedCompletedTimeEntry({
+        member: ownerMember,
+        activity: workspaceActivity,
+        startedAt: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
+        stoppedAt: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
+      });
+
+      expect(
+        yield* activityOperations.delete(workspaceActivity.id).pipe(Effect.flip)
+      ).toStrictEqual(
+        new ActivityInUseError({ activityId: workspaceActivity.id })
+      );
+
+      yield* activityOperations.delete(unusedActivity.id);
+
+      expect(
+        (yield* activityQueries.list).map((activity) => activity.id)
+      ).toStrictEqual([workspaceActivity.id]);
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

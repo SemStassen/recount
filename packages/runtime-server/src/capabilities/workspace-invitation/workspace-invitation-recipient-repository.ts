@@ -34,6 +34,7 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
           .from(workspaceInvitationsTable)
           .where(eq(workspaceInvitationsTable.id, id))
           .limit(1)
+          .for("update")
           .execute(),
     });
 

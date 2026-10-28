@@ -1,5 +1,5 @@
-import { Database, activitiesTable } from "@recount/db";
-import { ActivityNotFoundError } from "@recount/domain/activity";
+import { Database, activitiesTable, isConstraintError } from "@recount/db";
+import { ActivityInUseError } from "@recount/domain/activity";
 import {
   ActivityRepository,
   ActivityRow,
@@ -30,7 +30,7 @@ export const activityRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateActivity = SqlSchema.findOneOption({
+    const updateActivity = SqlSchema.findOne({
       Request: Schema.Struct({
         activityId: ActivityRow.fields.id,
         values: Schema.Struct({
@@ -64,7 +64,6 @@ export const activityRepositoryPgLayer = Layer.effect(
               eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
-          .returning()
           .execute(),
     });
 
@@ -76,17 +75,17 @@ export const activityRepositoryPgLayer = Layer.effect(
         return yield* updateActivity({
           activityId: activity.id,
           values: activity,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ActivityNotFoundError({ activityId: activity.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
-        yield* deleteActivity(activity.id).pipe(Effect.orDie);
+        return yield* deleteActivity(activity.id).pipe(
+          Effect.catchIf(
+            isConstraintError,
+            () =>
+              Effect.fail(new ActivityInUseError({ activityId: activity.id })),
+            Effect.die
+          )
+        );
       }),
     });
   })
