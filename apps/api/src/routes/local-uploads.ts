@@ -2,15 +2,15 @@ import { FileStorage } from "@recount/runtime-server/file-storage";
 import { Effect, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
-// Deployed stages serve uploads on the bucket's own domain. A local bucket has
-// no domain, so local development serves it here.
+import { localUploadsPath } from "../../deployment.ts";
+
 export const localUploadsRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const fileStorage = yield* FileStorage;
 
     yield* router.add(
       "GET",
-      "/uploads/:workspaceId/:fileId",
+      `${localUploadsPath}/:workspaceId/:fileId`,
       Effect.gen(function* () {
         const { workspaceId, fileId } = yield* HttpRouter.schemaPathParams(
           Schema.Struct({ workspaceId: Schema.String, fileId: Schema.String })
