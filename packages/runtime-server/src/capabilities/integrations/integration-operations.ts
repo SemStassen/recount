@@ -189,13 +189,11 @@ export class IntegrationOperations extends Context.Service<
                   return;
                 }
 
-                const client = yield* ClientImport.match(clientImport, {
-                  Create: () =>
-                    CreateClientCommand.makeEffect({
+                const client = ClientImport.guards.Link(clientImport)
+                  ? yield* clientLookup.getById(clientImport.clientId)
+                  : yield* CreateClientCommand.makeEffect({
                       name: externalClient.name,
-                    }).pipe(Effect.flatMap(clientOperations.create)),
-                  Link: ({ clientId }) => clientLookup.getById(clientId),
-                });
+                    }).pipe(Effect.flatMap(clientOperations.create));
 
                 yield* clientIntegrationRepository.upsert(
                   ClientIntegration.make({

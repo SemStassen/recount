@@ -47,13 +47,10 @@ export const ImportPreview = Schema.Struct({
 
 export type ImportPreview = typeof ImportPreview.Type;
 
-export const ClientImport = Schema.Union([
-  Schema.TaggedStruct("Create", { externalClientId: ExternalClientId }),
-  Schema.TaggedStruct("Link", {
-    externalClientId: ExternalClientId,
-    clientId: ClientId,
-  }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+export const ClientImport = Schema.TaggedUnion({
+  Create: { externalClientId: ExternalClientId },
+  Link: { externalClientId: ExternalClientId, clientId: ClientId },
+});
 
 export type ClientImport = typeof ClientImport.Type;
 
