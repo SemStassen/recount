@@ -67,6 +67,7 @@ export class WorkspaceInvitationRepository extends Context.Service<
               eq(workspaceInvitationsTable.status, "pending")
             )
           )
+          .for("update")
           .execute(),
     });
 
