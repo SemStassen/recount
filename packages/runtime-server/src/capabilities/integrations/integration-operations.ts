@@ -25,10 +25,7 @@ import type {
 } from "./commands.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
-import type {
-  IntegrationCredentialsUnreadableError,
-  IntegrationNotFoundError,
-} from "./integration-errors.ts";
+import type { IntegrationNotFoundError } from "./integration-errors.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
@@ -46,7 +43,7 @@ interface IntegrationOperationsShape {
     command: ImportIntegrationProjectsCommand
   ) => Effect.Effect<
     { imported: number; skipped: number },
-    IntegrationNotFoundError | IntegrationCredentialsUnreadableError
+    IntegrationNotFoundError
   >;
   applyImport: (
     command: ApplyImportCommand
@@ -211,8 +208,6 @@ export class IntegrationOperations extends Context.Service<
                 const integration = yield* integrationRepository.getById(id);
 
                 yield* integrationRepository.delete(integration);
-
-                return yield* Effect.void;
               })
             );
           }
