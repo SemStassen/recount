@@ -14,7 +14,7 @@ export const fileStorageR2Layer = Effect.fn(function* (
   return Layer.succeed(
     FileStorage,
     FileStorage.of({
-      createUploadUrl: (params) =>
+      createSignedUploadUrl: (params) =>
         presignPut({ ...params, expiresIn: 300 }).pipe(
           Effect.orDie,
           Effect.provideService(Alchemy.RuntimeContext, runtimeContext)

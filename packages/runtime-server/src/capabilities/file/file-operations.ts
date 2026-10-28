@@ -10,7 +10,7 @@ interface FileOperationsShape {
   /** Records the file and returns a URL that accepts its upload. */
   readonly create: (
     command: CreateFileCommand
-  ) => Effect.Effect<{ id: FileId; uploadUrl: string }>;
+  ) => Effect.Effect<{ id: FileId; signedUploadUrl: string }>;
 }
 
 export class FileOperations extends Context.Service<
@@ -28,12 +28,12 @@ export class FileOperations extends Context.Service<
         create: Effect.fn("FileOperations.create")(function* (command) {
           yield* fileRepository.insert(command);
 
-          const uploadUrl = yield* fileStorage.createUploadUrl({
+          const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
             key: `${actor.workspaceId}/${command.id}`,
             contentType: command.contentType,
           });
 
-          return { id: command.id, uploadUrl };
+          return { id: command.id, signedUploadUrl };
         }),
       });
     })

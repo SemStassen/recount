@@ -14,9 +14,9 @@ export function useUploadFile() {
   });
 
   return async ({ blob, contentType }: UploadableFile) => {
-    const { id, uploadUrl } = await createFile({ contentType });
+    const { id, signedUploadUrl } = await createFile({ contentType });
 
-    const response = await fetch(uploadUrl, {
+    const response = await fetch(signedUploadUrl, {
       method: "PUT",
       body: blob,
       headers: { "content-type": contentType },

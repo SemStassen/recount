@@ -8,7 +8,7 @@ import { workspaceMutation } from "./workspace-rpc.ts";
 export const createFileMutation = workspaceMutation(
   AppRpcClient.mutation("v1/file/create"),
   {
-    schema: Schema.Struct({ id: FileId, uploadUrl: Schema.String }),
+    schema: Schema.Struct({ id: FileId, signedUploadUrl: Schema.String }),
     reactivityKeys: () => [],
   }
 );

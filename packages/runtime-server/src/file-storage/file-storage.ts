@@ -9,7 +9,7 @@ export interface StoredFile {
 /** Storage failures are defects. */
 interface FileStorageShape {
   /** Returns a URL that accepts one `PUT` of a file with this content type. */
-  readonly createUploadUrl: (params: {
+  readonly createSignedUploadUrl: (params: {
     key: string;
     contentType: string;
   }) => Effect.Effect<string>;
