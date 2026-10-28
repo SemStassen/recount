@@ -72,6 +72,7 @@ export const lintConfig = {
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "warn",
     "recount/component-props-interface": "error",
+    "recount/operation-takes-command": "error",
     "recount/import-ownership": "error",
     "recount/layer-naming": "error",
     "recount/no-direct-env": "error",

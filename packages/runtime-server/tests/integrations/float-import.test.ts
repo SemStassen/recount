@@ -355,7 +355,10 @@ describe("Float project import", () => {
           (yield* projectQueries.list).map((project) => project.clientId)
         ).toStrictEqual([acmeGroup.id, acmeGroup.id]);
 
-        yield* clientOperations.archive(acmeGroup.id, yield* DateTime.now);
+        yield* clientOperations.archive({
+          id: acmeGroup.id,
+          archivedAt: yield* DateTime.now,
+        });
 
         const laterIntegrationOperations = yield* IntegrationOperations.pipe(
           asMember(ownerMember),

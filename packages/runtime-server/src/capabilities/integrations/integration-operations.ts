@@ -1,7 +1,7 @@
 import {
-  Client,
   ClientLookupRepository,
   ClientOperations,
+  CreateClientCommand,
 } from "@recount/domain/client";
 import {
   ClientIntegration,
@@ -9,16 +9,11 @@ import {
 } from "@recount/domain/integrations";
 import type { IntegrationProvider } from "@recount/domain/integrations";
 import {
-  Project,
+  CreateProjectCommand,
   ProjectOperations,
   projectDefaults,
 } from "@recount/domain/project";
-import {
-  ClientId,
-  generateUUID,
-  ProjectId,
-  Transaction,
-} from "@recount/kernel";
+import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
@@ -165,12 +160,9 @@ export class IntegrationOperations extends Context.Service<
 
                 const client = yield* ClientImportChoice.match(choice, {
                   Create: () =>
-                    clientOperations.create(
-                      Client.make({
-                        id: ClientId.make(generateUUID()),
-                        name: externalClient.name,
-                      })
-                    ),
+                    CreateClientCommand.makeEffect({
+                      name: externalClient.name,
+                    }).pipe(Effect.flatMap(clientOperations.create)),
                   Link: ({ clientId }) => clientLookup.getById(clientId),
                 });
 
@@ -191,19 +183,17 @@ export class IntegrationOperations extends Context.Service<
             yield* Effect.forEach(
               projectsToImport,
               Effect.fnUntraced(function* (externalProject) {
-                const project = yield* projectOperations.create(
-                  Project.make({
-                    ...projectDefaults,
-                    id: ProjectId.make(generateUUID()),
-                    clientId:
-                      externalProject.clientId === null
-                        ? null
-                        : (clientIds.get(externalProject.clientId) ?? null),
-                    name: externalProject.name,
-                    color: externalProject.color ?? projectDefaults.color,
-                    summary: externalProject.summary ?? projectDefaults.summary,
-                  })
-                );
+                const command = yield* CreateProjectCommand.makeEffect({
+                  clientId:
+                    externalProject.clientId === null
+                      ? null
+                      : (clientIds.get(externalProject.clientId) ?? null),
+                  name: externalProject.name,
+                  color: externalProject.color ?? projectDefaults.color,
+                  summary: externalProject.summary ?? projectDefaults.summary,
+                });
+
+                const project = yield* projectOperations.create(command);
 
                 yield* projectIntegrationRepository.insert(
                   ProjectIntegration.make({

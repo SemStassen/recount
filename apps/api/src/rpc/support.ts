@@ -18,7 +18,7 @@ export const SupportRpcHandlersLayer = SupportRpcs.toLayer({
         return yield* new TooManyRequestsError();
       }
 
-      return yield* supportOperations.sendMessage(payload.message);
+      return yield* supportOperations.sendMessage(payload);
     })
   ),
 });

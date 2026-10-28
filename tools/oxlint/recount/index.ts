@@ -14,6 +14,7 @@ import { noHandPluralRule } from "./rules/no-hand-plural.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
@@ -39,6 +40,7 @@ export default eslintCompatPlugin({
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
     "no-service-params": noServiceParamsRule,
+    "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,

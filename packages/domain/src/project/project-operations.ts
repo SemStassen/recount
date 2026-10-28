@@ -1,30 +1,33 @@
 import { Transaction } from "@recount/kernel";
-import type { ClientId, ProjectId } from "@recount/kernel";
+import type { ClientId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { ClientNotFoundError } from "#client";
 import { ClientLookupRepository } from "#client";
 
+import type {
+  CreateProjectCommand,
+  DeleteProjectCommand,
+  UpdateProjectCommand,
+} from "./commands.ts";
 import type { ProjectNotFoundError } from "./project-errors.ts";
 import { ClientNotAssignableError } from "./project-errors.ts";
 import { ProjectLookupRepository } from "./project-lookup-repository.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import { Project } from "./project.ts";
-import type { ProjectPatch } from "./project.ts";
 
 interface ProjectOperationsShape {
   readonly create: (
-    project: Project
+    command: CreateProjectCommand
   ) => Effect.Effect<Project, ClientNotFoundError | ClientNotAssignableError>;
   readonly update: (
-    projectId: ProjectId,
-    patch: ProjectPatch
+    command: UpdateProjectCommand
   ) => Effect.Effect<
     Project,
     ClientNotFoundError | ClientNotAssignableError | ProjectNotFoundError
   >;
   readonly delete: (
-    projectId: ProjectId
+    command: DeleteProjectCommand
   ) => Effect.Effect<void, ProjectNotFoundError>;
 }
 
@@ -54,7 +57,9 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        create: Effect.fn("ProjectOperations.create")(function* (project) {
+        create: Effect.fn("ProjectOperations.create")(function* (command) {
+          const project = Project.make(command);
+
           return yield* transaction.run(
             Effect.gen(function* () {
               if (project.clientId !== null) {
@@ -65,28 +70,31 @@ export class ProjectOperations extends Context.Service<
             })
           );
         }),
-        update: Effect.fn("ProjectOperations.update")(
-          function* (projectId, patch) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const project = yield* projectLookup.getById(projectId);
+        update: Effect.fn("ProjectOperations.update")(function* ({
+          id: projectId,
+          patch,
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const project = yield* projectLookup.getById(projectId);
 
-                const updated = Project.make({ ...project, ...patch });
+              const updated = Project.make({ ...project, ...patch });
 
-                // Existing links remain valid after a client is archived.
-                if (
-                  updated.clientId !== null &&
-                  updated.clientId !== project.clientId
-                ) {
-                  yield* checkClientAssignment(updated.clientId);
-                }
+              // Existing links remain valid after a client is archived.
+              if (
+                updated.clientId !== null &&
+                updated.clientId !== project.clientId
+              ) {
+                yield* checkClientAssignment(updated.clientId);
+              }
 
-                return yield* projectRepository.update(updated);
-              })
-            );
-          }
-        ),
-        delete: Effect.fn("ProjectOperations.delete")(function* (projectId) {
+              return yield* projectRepository.update(updated);
+            })
+          );
+        }),
+        delete: Effect.fn("ProjectOperations.delete")(function* ({
+          id: projectId,
+        }) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const project = yield* projectLookup.getById(projectId);
