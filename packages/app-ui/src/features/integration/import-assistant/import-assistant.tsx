@@ -19,7 +19,7 @@ import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { ConnectStep } from "./connect-step.tsx";
-import { importSources } from "./import-sources.ts";
+import { importSourceDisplay } from "./import-source-display.ts";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
@@ -38,7 +38,7 @@ interface ImportAssistantProps {
 }
 
 export function ImportAssistant({ source }: ImportAssistantProps) {
-  const sourceLabel = importSources[source].label;
+  const sourceLabel = importSourceDisplay[source].label;
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
