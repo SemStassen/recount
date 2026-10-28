@@ -5,7 +5,7 @@ import * as Alchemy from "alchemy";
 import type * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect } from "effect";
 
-import { ApiWorker, uploadsUrl } from "../api/deployment.ts";
+import { ApiWorker } from "../api/deployment.ts";
 import { WebWorker } from "./deployment.ts";
 
 // Website.Vite wraps these Worker props but does not expose a .make Layer.
@@ -46,7 +46,6 @@ export default WebWorker.make(
       assets: { notFoundHandling: "single-page-application" },
       env: {
         VITE_BACKEND_URL: apiWorker.url.as<string>(),
-        VITE_UPLOADS_URL: yield* uploadsUrl,
         VITE_POSTHOG_KEY: posthog.key,
         VITE_POSTHOG_HOST: posthog.host,
       },

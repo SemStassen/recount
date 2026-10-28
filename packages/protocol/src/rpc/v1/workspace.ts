@@ -11,6 +11,7 @@ const Workspace = Schema.Struct({
   name: Schema.String,
   slug: Slug,
   logoFileId: Schema.NullOr(FileId),
+  logoUrl: Schema.NullOr(Schema.String),
 }).annotate({ identifier: "RpcV1Workspace" });
 
 export class WorkspaceRpcs extends RpcGroup.make(

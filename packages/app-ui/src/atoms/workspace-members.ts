@@ -10,6 +10,7 @@ const membersReactivityKeys = workspaceReactivityKeys("members");
 
 const WorkspaceMemberView = Schema.Struct({
   ...WorkspaceMember.fields,
+  avatarUrl: Schema.NullOr(Schema.String),
   createdAt: Schema.DateTimeUtc,
 });
 

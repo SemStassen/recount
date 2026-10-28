@@ -130,8 +130,7 @@ function RouteComponent() {
               >
                 <AvatarSetting
                   label="Logo"
-                  workspaceId={workspace.id}
-                  fileId={workspace.logoFileId}
+                  imageUrl={workspace.logoUrl}
                   name={workspace.name}
                   shape="square"
                   isSaving={updateResult.waiting}

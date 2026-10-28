@@ -30,7 +30,6 @@ type FlatCall = (
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
     VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_UPLOADS_URL: "http://localhost:3001/uploads",
     VITE_POSTHOG_KEY: "test-key",
     VITE_POSTHOG_HOST: "https://us.i.posthog.com",
   },

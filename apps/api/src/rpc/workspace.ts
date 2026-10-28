@@ -10,6 +10,7 @@ import {
   WorkspaceNotFoundError,
   WorkspaceSlugTakenError,
 } from "@recount/protocol/rpc/v1/errors";
+import { FileUrls } from "@recount/runtime-server/file";
 import {
   CreateWorkspaceCommand,
   WorkspaceCreationOperations,
@@ -21,6 +22,21 @@ import { HttpApiError } from "effect/http-api";
 import { withUserExecution } from "./with-user-execution.ts";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
+const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
+  const fileUrls = yield* FileUrls;
+
+  return {
+    ...workspace,
+    logoUrl:
+      workspace.logoFileId === null
+        ? null
+        : fileUrls.make({
+            workspaceId: workspace.id,
+            fileId: workspace.logoFileId,
+          }),
+  };
+});
+
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
   "v1/workspace/create": withUserExecution(
     Effect.fn("Rpc.Workspace.create")(
@@ -31,8 +47,10 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
 
           const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-          return yield* workspaceCreationOperations.create(
-            Workspace.make({ ...command, logoFileId: null })
+          return yield* toWorkspaceResponse(
+            yield* workspaceCreationOperations.create(
+              Workspace.make({ ...command, logoFileId: null })
+            )
           );
         }),
       Effect.catchIf(SchemaIssue.isIssue, () =>
@@ -53,7 +71,9 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspacePatch)(payload),
         });
 
-        return yield* workspaceOperations.update(command.patch);
+        return yield* toWorkspaceResponse(
+          yield* workspaceOperations.update(command.patch)
+        );
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -71,7 +91,10 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
         const user = yield* UserActor;
         const workspaceQueries = yield* WorkspaceQueries;
 
-        return yield* workspaceQueries.listForUser(user.userId);
+        const workspaces = yield* workspaceQueries.listForUser(user.userId);
+
+        // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach is not Array.forEach.
+        return yield* Effect.forEach(workspaces, toWorkspaceResponse);
       })
     )
   ),

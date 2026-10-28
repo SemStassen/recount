@@ -1,4 +1,4 @@
-import type { FileId, WorkspaceId } from "@recount/kernel";
+import type { FileId } from "@recount/kernel";
 import type { AvatarProps } from "@recount/ui/avatar";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
@@ -14,8 +14,7 @@ import { SettingsGroupRow } from "./settings-group.tsx";
 
 interface AvatarSettingProps {
   label: string;
-  workspaceId: WorkspaceId;
-  fileId: FileId | null;
+  imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
   isSaving: boolean;
@@ -24,8 +23,7 @@ interface AvatarSettingProps {
 
 export function AvatarSetting({
   label,
-  workspaceId,
-  fileId,
+  imageUrl,
   name,
   shape,
   isSaving,
@@ -50,13 +48,7 @@ export function AvatarSetting({
   return (
     <SettingsGroupRow label={label}>
       <div {...stylex.props(styles.controls)}>
-        <AppAvatar
-          workspaceId={workspaceId}
-          fileId={fileId}
-          name={name}
-          shape={shape}
-          size="lg"
-        />
+        <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
         <input
           ref={inputRef}
           type="file"
@@ -82,7 +74,7 @@ export function AvatarSetting({
         >
           Upload
         </Button>
-        {fileId != null && (
+        {imageUrl != null && (
           <Button
             type="button"
             variant="ghost"

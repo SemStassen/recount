@@ -5,6 +5,7 @@ import { Context, Effect, Layer } from "effect";
 import { FileStorage } from "../../file-storage/file-storage.ts";
 import type { CreateFileCommand } from "./commands.ts";
 import { FileRepository } from "./file-repository.ts";
+import { fileKey } from "./file.ts";
 
 interface FileOperationsShape {
   /** Records the file and returns a URL that accepts its upload. */
@@ -29,7 +30,10 @@ export class FileOperations extends Context.Service<
           yield* fileRepository.insert(command);
 
           const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
-            key: `${actor.workspaceId}/${command.id}`,
+            key: fileKey({
+              workspaceId: actor.workspaceId,
+              fileId: command.id,
+            }),
             contentType: command.contentType,
           });
 

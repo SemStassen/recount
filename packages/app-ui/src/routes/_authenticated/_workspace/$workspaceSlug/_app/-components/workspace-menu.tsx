@@ -31,8 +31,7 @@ export function WorkspaceMenu() {
         render={({ children, ...props }) => (
           <Button variant="ghost" xstyle={styles.trigger} {...props}>
             <AppAvatar
-              workspaceId={workspace.id}
-              fileId={workspace.logoFileId}
+              imageUrl={workspace.logoUrl}
               name={workspace.name}
               shape="square"
             />
@@ -56,8 +55,7 @@ export function WorkspaceMenu() {
                     }}
                   >
                     <AppAvatar
-                      workspaceId={w.id}
-                      fileId={w.logoFileId}
+                      imageUrl={w.logoUrl}
                       name={w.name}
                       shape="square"
                     />
