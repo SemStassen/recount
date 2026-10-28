@@ -134,7 +134,6 @@ const program = Effect.gen(function* () {
     "work-classifier/recount-work-classifier",
   ];
 
-  // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach is not Array.forEach.
   const nativeArtifacts = yield* Effect.forEach(binaries, (relativePath) =>
     Effect.gen(function* () {
       const binary = path.join(stage, "native", relativePath);
