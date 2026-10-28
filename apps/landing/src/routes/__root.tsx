@@ -33,7 +33,9 @@ export const Route = createRootRoute({
     links: [
       { rel: "stylesheet", href: stylesUrl },
       ...(isDev ? [{ rel: "stylesheet", href: "/virtual:stylex.css" }] : []),
-      { rel: "icon", href: "/favicon.ico" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
     scripts: isDev
       ? [{ type: "module", src: "/@id/virtual:stylex:runtime" }]

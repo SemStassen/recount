@@ -6,21 +6,73 @@ import { isStartAtLoginEnabled, setStartAtLogin } from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
 import { Recorder } from "./recorder/recorder.ts";
 
-const createTrayIcon = () => {
-  // A template icon with a transparent margin, without a renderer or asset dependency.
-  const pixels = Buffer.alloc(16 * 16 * 4);
+// The Logo mark without its tile, in Logo's 32-unit grid. The bowl's right side is a half circle.
+const markBlocks = [
+  { x: 6, y: 6, width: 6, height: 20, leftRadius: 2, rightRadius: 2 },
+  { x: 14, y: 6, width: 10, height: 10, leftRadius: 2, rightRadius: 5 },
+  { x: 18, y: 18, width: 8, height: 8, leftRadius: 2, rightRadius: 2 },
+];
 
-  for (let y = 3; y < 13; y += 1) {
-    for (let x = 3; x < 13; x += 1) {
-      if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 25) {
-        pixels[(y * 16 + x) * 4 + 3] = 255;
+const isInMark = (x: number, y: number) =>
+  markBlocks.some((block) => {
+    if (
+      x < block.x ||
+      x > block.x + block.width ||
+      y < block.y ||
+      y > block.y + block.height
+    ) {
+      return false;
+    }
+
+    const radius =
+      x < block.x + block.width / 2 ? block.leftRadius : block.rightRadius;
+
+    const nearestX = Math.min(
+      Math.max(x, block.x + radius),
+      block.x + block.width - radius
+    );
+
+    const nearestY = Math.min(
+      Math.max(y, block.y + radius),
+      block.y + block.height - radius
+    );
+
+    return (x - nearestX) ** 2 + (y - nearestY) ** 2 <= radius ** 2;
+  });
+
+const createTrayIcon = () => {
+  // A template icon drawn at 2x for Retina menu bars, without a renderer or asset dependency.
+  const size = 32;
+  const samplesPerAxis = 4;
+  const pixels = Buffer.alloc(size * size * 4);
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      let coveredSamples = 0;
+
+      for (let sampleY = 0; sampleY < samplesPerAxis; sampleY += 1) {
+        for (let sampleX = 0; sampleX < samplesPerAxis; sampleX += 1) {
+          if (
+            isInMark(
+              x + (sampleX + 0.5) / samplesPerAxis,
+              y + (sampleY + 0.5) / samplesPerAxis
+            )
+          ) {
+            coveredSamples += 1;
+          }
+        }
       }
+
+      pixels[(y * size + x) * 4 + 3] = Math.round(
+        (coveredSamples / samplesPerAxis ** 2) * 255
+      );
     }
   }
 
   const icon = nativeImage.createFromBitmap(pixels, {
-    width: 16,
-    height: 16,
+    width: size,
+    height: size,
+    scaleFactor: 2,
   });
 
   icon.setTemplateImage(true);
