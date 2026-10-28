@@ -24,14 +24,14 @@ import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
 const steps = [
+  { id: "intro", label: "Start" },
   { id: "connect", label: "Connect" },
   { id: "projects", label: "Projects" },
   { id: "clients", label: "Clients" },
   { id: "confirm", label: "Confirm" },
 ] as const;
 
-/** The intro comes before the numbered steps, so the stepper leaves it out. */
-type Step = "intro" | (typeof steps)[number]["id"];
+type Step = (typeof steps)[number]["id"];
 
 interface ImportAssistantProps {
   source: ImportSource;
@@ -93,11 +93,11 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
   const stepIndex = steps.findIndex((candidate) => candidate.id === step);
 
   const goBack = () => {
-    setStep(steps[stepIndex - 1]?.id ?? "intro");
+    setStep(steps[stepIndex - 1]?.id ?? step);
   };
 
   const goForward = () => {
-    setStep(steps[stepIndex + 1]?.id ?? "confirm");
+    setStep(steps[stepIndex + 1]?.id ?? step);
   };
 
   return (
@@ -138,7 +138,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
               )
             );
             setClientChoices(new Map());
-            setStep("projects");
+            goForward();
           }}
         />
       )}
