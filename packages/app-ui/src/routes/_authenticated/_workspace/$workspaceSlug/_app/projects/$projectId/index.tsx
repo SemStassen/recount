@@ -1,3 +1,4 @@
+import { effectiveHourlyRate } from "@recount/domain/billing";
 import { Project } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
@@ -24,6 +25,7 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import {
   useWorkspaceAtomSet,
@@ -37,6 +39,7 @@ const updateProjectSchema = Schema.Struct({
   clientId: Project.fields.clientId,
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
+  hourlyRate: HourlyRateInput,
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -74,6 +77,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { projectId } = Route.useParams();
+  const { workspace } = Route.useRouteContext();
   const toastManager = useToastManager();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
@@ -90,6 +94,7 @@ function RouteComponent() {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(project.hourlyRate),
     color: project.color,
     summary: project.summary,
   };
@@ -236,6 +241,33 @@ function RouteComponent() {
               name="isBillable"
               children={(field) => (
                 <field.Switch label={{ children: "Billable" }} />
+              )}
+            />
+            <form.Subscribe
+              selector={(state) => state.values.clientId}
+              children={(clientId) => (
+                <form.AppField
+                  name="hourlyRate"
+                  children={(field) => (
+                    <field.HourlyRate
+                      label={{ children: "Rate" }}
+                      description={{
+                        children:
+                          "Leave empty to use the client or workspace rate.",
+                      }}
+                      currency={workspace.currency}
+                      placeholder={Schema.encodeSync(HourlyRateInput)(
+                        effectiveHourlyRate({
+                          workspace,
+                          client: clients.find(
+                            (client) => client.id === clientId
+                          ),
+                          project: undefined,
+                        })
+                      )}
+                    />
+                  )}
+                />
               )}
             />
           </div>

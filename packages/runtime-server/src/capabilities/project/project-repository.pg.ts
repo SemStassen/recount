@@ -1,6 +1,6 @@
 import { Database, projectsTable } from "@recount/db";
-import { Project, ProjectNotFoundError } from "@recount/domain/project";
-import { ProjectRepository } from "@recount/domain/project/ports";
+import { ProjectNotFoundError } from "@recount/domain/project";
+import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -13,8 +13,8 @@ export const ProjectRepositoryPgLayer = Layer.effect(
     const workspaceActor = yield* WorkspaceActor;
 
     const insertProject = SqlSchema.findOne({
-      Request: Project,
-      Result: Project,
+      Request: ProjectRow,
+      Result: ProjectRow,
       execute: (project) =>
         database.drizzle
           .insert(projectsTable)
@@ -31,14 +31,15 @@ export const ProjectRepositoryPgLayer = Layer.effect(
       Request: Schema.Struct({
         projectId: ProjectId,
         values: Schema.Struct({
-          clientId: Project.fields.clientId,
-          name: Project.fields.name,
-          isBillable: Project.fields.isBillable,
-          color: Project.fields.color,
-          summary: Project.fields.summary,
+          clientId: ProjectRow.fields.clientId,
+          name: ProjectRow.fields.name,
+          isBillable: ProjectRow.fields.isBillable,
+          hourlyRate: ProjectRow.fields.hourlyRate,
+          color: ProjectRow.fields.color,
+          summary: ProjectRow.fields.summary,
         }),
       }),
-      Result: Project,
+      Result: ProjectRow,
       execute: ({ projectId, values }) =>
         database.drizzle
           .update(projectsTable)

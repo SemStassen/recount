@@ -1,17 +1,21 @@
 import { Activity } from "@recount/domain/activity";
+import { CurrencyCode, HourlyRate } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { Workspace } from "@recount/domain/workspace";
 import {
   ActivityId,
   ClientId,
   generateUUID,
   HexColor,
   ProjectId,
+  Slug,
   TimeEntryId,
+  WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { DateTime } from "effect";
+import { BigDecimal, DateTime, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
@@ -20,6 +24,7 @@ import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
 const client = Client.make({
   id: ClientId.make(generateUUID()),
   name: Client.fields.name.make('Acme, "West"'),
+  hourlyRate: null,
 });
 
 const project = {
@@ -28,6 +33,9 @@ const project = {
     clientId: client.id,
     name: Project.fields.name.make("=HYPERLINK(1)"),
     isBillable: true,
+    hourlyRate: Schema.decodeSync(HourlyRate)(
+      BigDecimal.fromStringUnsafe("85.50")
+    ),
     color: HexColor.make("#ff8800"),
     summary: "",
   }),
@@ -40,6 +48,13 @@ const activity = Activity.make({
 });
 
 const catalog = makeReportCatalog({
+  workspace: Workspace.make({
+    id: WorkspaceId.make(generateUUID()),
+    name: "Studio",
+    slug: Slug.make("studio"),
+    currency: CurrencyCode.make("EUR"),
+    hourlyRate: null,
+  }),
   projects: [project],
   clients: [client],
   activities: [activity],
@@ -59,7 +74,7 @@ const entry = (
   });
 
 describe("time entries CSV", () => {
-  it("writes local times, decimal hours, and escaped, formula-safe names in start order", () => {
+  it("writes local times, decimal hours, amounts, and escaped, formula-safe names in start order", () => {
     const csv = formatTimeEntriesCsv(
       [
         entry("2026-10-13T08:00:00Z", "2026-10-13T08:20:00Z", {
@@ -76,9 +91,9 @@ describe("time entries CSV", () => {
     );
 
     expect(csv.split("\r\n")).toStrictEqual([
-      "Start,Stop,Hours,Project,Client,Activity,Billable",
-      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes`,
-      "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No",
+      "Start,Stop,Hours,Project,Client,Activity,Billable,Rate (EUR),Amount (EUR)",
+      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.50,128.25`,
+      "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No,,",
     ]);
   });
 });

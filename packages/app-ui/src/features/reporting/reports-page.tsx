@@ -13,6 +13,7 @@ import {
 import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { getRouteApi } from "@tanstack/react-router";
 import { DateTime, Effect, Option, Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 
@@ -47,6 +48,10 @@ import { makeReportCatalog } from "./report-catalog.ts";
 import { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
 import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
+
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
 const ReportPeriod = Schema.Literals(["week", "month"]);
 
@@ -92,12 +97,18 @@ export function ReportsPage() {
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const toastManager = useToastManager();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
+  const { workspace } = workspaceRoute.useRouteContext();
 
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
-  const catalog = makeReportCatalog({ projects, clients, activities });
+  const catalog = makeReportCatalog({
+    workspace,
+    projects,
+    clients,
+    activities,
+  });
 
   const zone = DateTime.zoneMakeLocal();
   const today = startOfDayInZone(nowUtc, zone);

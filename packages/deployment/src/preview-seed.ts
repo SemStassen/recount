@@ -1,5 +1,6 @@
 import { Database } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
+import { HourlyRate } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
 import { Weekday } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
@@ -12,7 +13,7 @@ import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
 import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
-import { DateTime, Duration, Effect, Random } from "effect";
+import { BigDecimal, DateTime, Duration, Effect, Random } from "effect";
 
 import { previewViewers } from "./preview-access.ts";
 
@@ -109,6 +110,9 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
   }
 });
 
+const rate = (amount: string) =>
+  HourlyRate.make(BigDecimal.fromStringUnsafe(amount));
+
 /**
  * Fills a new preview database with a demo Workspace. The Workspace has:
  * - the preview viewers as owners, and three other members
@@ -123,9 +127,15 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     const workspace = yield* seedWorkspace({
       name: "Northwind Studio",
       slug: "northwind-studio",
+      hourlyRate: rate("95"),
     });
 
-    const acme = yield* seedClient({ workspace, name: "Acme Corp" });
+    const acme = yield* seedClient({
+      workspace,
+      name: "Acme Corp",
+      hourlyRate: rate("110"),
+    });
+
     const globex = yield* seedClient({ workspace, name: "Globex" });
     const initech = yield* seedClient({ workspace, name: "Initech" });
     yield* seedClient({ workspace, name: "Hooli", archivedAt });
@@ -141,6 +151,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       workspace,
       client: acme,
       name: "Mobile app",
+      hourlyRate: rate("125"),
       color: "#7c3aed",
     });
 

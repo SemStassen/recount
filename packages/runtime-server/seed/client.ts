@@ -1,4 +1,5 @@
 import { clientsTable, Database } from "@recount/db";
+import type { HourlyRate } from "@recount/domain/billing";
 import { Client, ClientName } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
 import type { Workspace } from "@recount/domain/workspace";
@@ -15,6 +16,7 @@ export const seedClient = Effect.fnUntraced(function* ({
 }: {
   readonly workspace: Workspace;
   readonly name?: string;
+  readonly hourlyRate?: HourlyRate | null;
   readonly archivedAt?: DateTime.Utc | null;
 }) {
   const database = yield* Database;
@@ -22,6 +24,7 @@ export const seedClient = Effect.fnUntraced(function* ({
   const client = Client.make({
     id: ClientId.make(generateUUID()),
     name: ClientName.make(name),
+    hourlyRate: null,
     ...overrides,
   });
 
@@ -33,6 +36,7 @@ export const seedClient = Effect.fnUntraced(function* ({
       id: row.id,
       workspaceId: workspace.id,
       name: row.name,
+      hourlyRate: row.hourlyRate,
       archivedAt: row.archivedAt,
     } satisfies typeof ClientRow.Encoded & {
       readonly workspaceId: WorkspaceId;

@@ -32,6 +32,7 @@ export const ClientRepositoryPgLayer = Layer.effect(
         clientId: ClientRow.fields.id,
         values: Schema.Struct({
           name: ClientRow.fields.name,
+          hourlyRate: ClientRow.fields.hourlyRate,
           archivedAt: ClientRow.fields.archivedAt,
         }),
       }),
