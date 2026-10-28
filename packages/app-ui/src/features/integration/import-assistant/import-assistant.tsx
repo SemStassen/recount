@@ -24,7 +24,7 @@ import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
 const steps = [
-  { id: "intro", label: "Start" },
+  { id: "intro", label: null },
   { id: "connect", label: "Connect" },
   { id: "projects", label: "Projects" },
   { id: "clients", label: "Clients" },
@@ -103,18 +103,21 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
   return (
     <div {...stylex.props(styles.card)}>
       <ol {...stylex.props(styles.steps)}>
-        {steps.map((candidate, index) => (
-          <li
-            key={candidate.id}
-            aria-current={candidate.id === step ? "step" : undefined}
-            {...stylex.props(
-              styles.step,
-              index <= stepIndex && styles.reachedStep
-            )}
-          >
-            {candidate.label}
-          </li>
-        ))}
+        {steps.map(
+          (candidate, index) =>
+            candidate.label != null && (
+              <li
+                key={candidate.id}
+                aria-current={candidate.id === step ? "step" : undefined}
+                {...stylex.props(
+                  styles.step,
+                  index <= stepIndex && styles.reachedStep
+                )}
+              >
+                {candidate.label}
+              </li>
+            )
+        )}
       </ol>
 
       {step === "intro" && (
