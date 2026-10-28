@@ -35,7 +35,8 @@ export const runtimeTestLayer = Layer.mergeAll(
   Layer.succeed(
     FileStorage,
     FileStorage.of({
-      createUploadUrl: () => Effect.die(new Error("Unexpected file upload")),
+      createSignedUploadUrl: () =>
+        Effect.die(new Error("Unexpected file upload")),
       get: () => Effect.die(new Error("Unexpected file read")),
     })
   ),

@@ -13,7 +13,8 @@ import { FileStorage } from "../../src/file-storage/file-storage.ts";
 import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
 
 const fileStorage = FileStorage.of({
-  createUploadUrl: ({ key }) => Effect.succeed(`https://uploads.test/${key}`),
+  createSignedUploadUrl: ({ key }) =>
+    Effect.succeed(`https://uploads.test/${key}`),
   get: () => Effect.die(new Error("Unexpected file read")),
 });
 
@@ -37,7 +38,7 @@ describe("creating a File", () => {
         asMember(member)
       );
 
-      expect(file.uploadUrl).toBe(
+      expect(file.signedUploadUrl).toBe(
         `https://uploads.test/${workspace.id}/${file.id}`
       );
       expect(
