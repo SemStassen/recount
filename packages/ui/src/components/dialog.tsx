@@ -20,7 +20,6 @@ const styles = stylex.create({
     inset: "0px",
     backdropFilter: "blur(1px)",
     backgroundColor: "rgb(7 11 18 / 0.4)",
-    isolation: "isolate",
     position: "fixed",
     zIndex: $zIndex.overlay,
   },

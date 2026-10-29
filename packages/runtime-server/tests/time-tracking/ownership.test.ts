@@ -20,7 +20,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -111,7 +111,7 @@ describe("time-tracking ownership in one Workspace", () => {
         );
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       );
     }
   );
@@ -240,7 +240,7 @@ describe("time-tracking ownership in one Workspace", () => {
           );
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asTimerOwner);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("refuses to delete a member who has time entries", () =>
@@ -262,6 +262,6 @@ describe("time-tracking ownership in one Workspace", () => {
         .pipe(Effect.exit);
 
       expect(exit._tag).toBe("Failure");
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

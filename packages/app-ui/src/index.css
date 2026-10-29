@@ -193,6 +193,11 @@
   body {
     cursor: default;
   }
+
+  /* The app is one layer, so popups portalled into body always paint above it. */
+  #root {
+    isolation: isolate;
+  }
 }
 
 /* @stylexjs/unplugin appends aggregated StyleX output to this file during builds. */

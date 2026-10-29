@@ -33,7 +33,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -118,7 +118,7 @@ describe("client archival and project assignment", () => {
       ).toStrictEqual(
         [projectWithClient.id, projectWithoutClient.id].toSorted()
       );
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("enforces the project's client workspace in the database", () =>
@@ -149,7 +149,7 @@ describe("client archival and project assignment", () => {
         .execute();
 
       expect(project?.clientId).toBe(workspaceClient.id);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -205,7 +205,7 @@ describe("client archival and project assignment", () => {
             UnarchiveClientCommand.make({ id: workspaceClient.id })
           )).archivedAt
         ).toBeNull();
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -339,7 +339,7 @@ describe("client archival and project assignment", () => {
         expect(
           (yield* projectQueries.getById(projectWithoutClient.id)).clientId
         ).toBe(workspaceClient.id);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -397,7 +397,7 @@ describe("client archival and project assignment", () => {
           .execute();
 
         expect(stored?.archivedAt).not.toBeNull();
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("deletes only clients without projects", () =>
@@ -424,6 +424,6 @@ describe("client archival and project assignment", () => {
       expect(
         (yield* clientQueries.list).map((client) => client.id)
       ).toStrictEqual([workspaceClient.id]);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

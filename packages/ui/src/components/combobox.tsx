@@ -19,7 +19,6 @@ import { Input } from "./input.tsx";
 
 const styles = stylex.create({
   positioner: {
-    isolation: "isolate",
     zIndex: $zIndex.overlay,
   },
   popup: {

@@ -23,7 +23,7 @@ import { CommandDispatcher } from "#sync";
 import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const loggedCommands = Effect.fnUntraced(function* () {
   const database = yield* Database;
@@ -68,7 +68,7 @@ describe(CommandDispatcher, () => {
         tag: "client/CreateClient",
         command: { commandId: command.commandId, name: "Acme" },
       });
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("logs nothing for a rejected Command", () =>
@@ -92,7 +92,7 @@ describe(CommandDispatcher, () => {
 
       expect(error).toBeInstanceOf(ProjectNotFoundError);
       expect(yield* loggedCommands()).toStrictEqual([]);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -146,6 +146,6 @@ describe(CommandDispatcher, () => {
 
         expect(stored?.name).toBe("Before");
         expect(yield* loggedCommands()).toStrictEqual([]);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
