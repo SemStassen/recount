@@ -71,8 +71,8 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        create: Effect.fn("ProjectOperations.create")(function* (command) {
-          const project = Project.make(command);
+        create: Effect.fn("ProjectOperations.create")(function* ({ input }) {
+          const project = Project.make(input);
 
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -85,8 +85,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         update: Effect.fn("ProjectOperations.update")(function* ({
-          id: projectId,
-          patch,
+          input: { id: projectId, patch },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -107,8 +106,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         archive: Effect.fn("ProjectOperations.archive")(function* ({
-          id: projectId,
-          archivedAt,
+          input: { id: projectId, archivedAt },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -121,7 +119,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         unarchive: Effect.fn("ProjectOperations.unarchive")(function* ({
-          id: projectId,
+          input: { id: projectId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -134,7 +132,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         delete: Effect.fn("ProjectOperations.delete")(function* ({
-          id: projectId,
+          input: { id: projectId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {

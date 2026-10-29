@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "73e688c6-c90d-436d-a32f-29e1a44a9004",
+  "id": "9063764b-67b8-4ac4-892d-6b9f3564cc85",
   "prevIds": ["dda814e1-8fd8-4dae-b5bf-c8e05156167d"],
   "ddl": [
     {
@@ -643,7 +643,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "command",
+      "name": "input",
       "entityType": "columns",
       "schema": "public",
       "table": "command_log"

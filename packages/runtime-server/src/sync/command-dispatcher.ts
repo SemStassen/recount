@@ -7,6 +7,7 @@ import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import { WorkspaceOperations } from "@recount/domain/workspace";
 import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
 import { Transaction } from "@recount/kernel";
+import type { AuthorizationError, CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { CommandLogRepository } from "./command-log-repository.ts";
@@ -15,6 +16,19 @@ interface CommandReceipt {
   readonly seq: number;
   readonly isDuplicate: boolean;
 }
+
+/**
+ * One handler for each Workspace Command. A handler may fail only with the rejections its Command
+ * declares, so a Command that under-declares does not compile.
+ */
+type CommandHandlers = {
+  readonly [Tag in WorkspaceCommand["_tag"]]: (
+    command: Extract<WorkspaceCommand, { readonly _tag: Tag }>
+  ) => Effect.Effect<
+    unknown,
+    CommandRejection<(typeof WorkspaceCommand.cases)[Tag]> | AuthorizationError
+  >;
+};
 
 interface CommandDispatcherShape {
   /**
@@ -43,37 +57,38 @@ export class CommandDispatcher extends Context.Service<
       const workspaceOperations = yield* WorkspaceOperations;
       const workspaceMemberOperations = yield* WorkspaceMemberOperations;
 
+      const handlers: CommandHandlers = {
+        "activity/CreateActivity": activityOperations.create,
+        "activity/UpdateActivity": activityOperations.update,
+        "activity/ArchiveActivity": activityOperations.archive,
+        "activity/UnarchiveActivity": activityOperations.unarchive,
+        "activity/DeleteActivity": activityOperations.delete,
+        "client/CreateClient": clientOperations.create,
+        "client/UpdateClient": clientOperations.update,
+        "client/ArchiveClient": clientOperations.archive,
+        "client/UnarchiveClient": clientOperations.unarchive,
+        "client/DeleteClient": clientOperations.delete,
+        "project/CreateProject": projectOperations.create,
+        "project/UpdateProject": projectOperations.update,
+        "project/ArchiveProject": projectOperations.archive,
+        "project/UnarchiveProject": projectOperations.unarchive,
+        "project/DeleteProject": projectOperations.delete,
+        "time-tracking/StartTimer": timeTrackingOperations.startTimer,
+        "time-tracking/StopTimer": timeTrackingOperations.stopTimer,
+        "time-tracking/CreateCompletedTimeEntry":
+          timeTrackingOperations.createCompletedTimeEntry,
+        "time-tracking/UpdateCompletedTimeEntry":
+          timeTrackingOperations.updateCompletedTimeEntry,
+        "time-tracking/DeleteTimeEntry": timeTrackingOperations.deleteTimeEntry,
+        "workspace/UpdateWorkspace": workspaceOperations.update,
+        "workspace-member/UpdateSelfWorkspaceMember":
+          workspaceMemberOperations.updateSelf,
+      };
+
       const execute = (
         command: WorkspaceCommand
       ): Effect.Effect<unknown, WorkspaceCommandError> =>
-        WorkspaceCommand.match(command, {
-          "activity/CreateActivity": activityOperations.create,
-          "activity/UpdateActivity": activityOperations.update,
-          "activity/ArchiveActivity": activityOperations.archive,
-          "activity/UnarchiveActivity": activityOperations.unarchive,
-          "activity/DeleteActivity": activityOperations.delete,
-          "client/CreateClient": clientOperations.create,
-          "client/UpdateClient": clientOperations.update,
-          "client/ArchiveClient": clientOperations.archive,
-          "client/UnarchiveClient": clientOperations.unarchive,
-          "client/DeleteClient": clientOperations.delete,
-          "project/CreateProject": projectOperations.create,
-          "project/UpdateProject": projectOperations.update,
-          "project/ArchiveProject": projectOperations.archive,
-          "project/UnarchiveProject": projectOperations.unarchive,
-          "project/DeleteProject": projectOperations.delete,
-          "time-tracking/StartTimer": timeTrackingOperations.startTimer,
-          "time-tracking/StopTimer": timeTrackingOperations.stopTimer,
-          "time-tracking/CreateCompletedTimeEntry":
-            timeTrackingOperations.createCompletedTimeEntry,
-          "time-tracking/UpdateCompletedTimeEntry":
-            timeTrackingOperations.updateCompletedTimeEntry,
-          "time-tracking/DeleteTimeEntry":
-            timeTrackingOperations.deleteTimeEntry,
-          "workspace/UpdateWorkspace": workspaceOperations.update,
-          "workspace-member/UpdateSelfWorkspaceMember":
-            workspaceMemberOperations.updateSelf,
-        });
+        WorkspaceCommand.match(command, handlers);
 
       return CommandDispatcher.of({
         dispatch: Effect.fn("CommandDispatcher.dispatch")(function* (command) {

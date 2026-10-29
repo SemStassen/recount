@@ -2,8 +2,6 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 
 import {
-  ActivityInUseError,
-  ActivityNotFoundError,
   ArchiveActivityCommand,
   CreateActivityCommand,
   DeleteActivityCommand,
@@ -12,8 +10,6 @@ import {
 } from "#activity";
 import {
   ArchiveClientCommand,
-  ClientInUseError,
-  ClientNotFoundError,
   CreateClientCommand,
   DeleteClientCommand,
   UnarchiveClientCommand,
@@ -21,34 +17,20 @@ import {
 } from "#client";
 import {
   ArchiveProjectCommand,
-  ClientNotAssignableError,
   CreateProjectCommand,
   DeleteProjectCommand,
-  ProjectInUseError,
-  ProjectNotFoundError,
   UnarchiveProjectCommand,
   UpdateProjectCommand,
 } from "#project";
 import {
-  ActivityNotAssignableError,
-  CompletedTimeEntryExpectedError,
   CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
-  InvalidTimeEntryIntervalError,
-  NoActiveTimerError,
-  ProjectNotAssignableError,
   StartTimerCommand,
   StopTimerCommand,
-  TimeEntryNotFoundError,
-  TimerAlreadyRunningError,
-  TimerExpectedError,
   UpdateCompletedTimeEntryCommand,
 } from "#time-tracking";
-import { UpdateWorkspaceCommand, WorkspaceNotFoundError } from "#workspace";
-import {
-  UpdateSelfWorkspaceMemberCommand,
-  WorkspaceMemberNotFoundError,
-} from "#workspace-member";
+import { UpdateWorkspaceCommand } from "#workspace";
+import { UpdateSelfWorkspaceMemberCommand } from "#workspace-member";
 
 /**
  * The Commands that a client pushes. Server-only Commands, such as invitations, imports and
@@ -81,26 +63,19 @@ export const WorkspaceCommand = Schema.Union([
 
 export type WorkspaceCommand = typeof WorkspaceCommand.Type;
 
-/** The failures of a pushed Command that the client can show or recover from. */
+/**
+ * The failures of a pushed Command that the client can show or recover from: the declared
+ * rejections of every Workspace Command, plus authorization.
+ */
+type Rejection = (typeof WorkspaceCommand.members)[number]["rejects"][number];
+
+const rejections = WorkspaceCommand.members.flatMap(
+  (command): ReadonlyArray<Rejection> => command.rejects
+);
+
 export const WorkspaceCommandError = Schema.Union([
   AuthorizationError,
-  ActivityInUseError,
-  ActivityNotFoundError,
-  ClientInUseError,
-  ClientNotFoundError,
-  ClientNotAssignableError,
-  ProjectInUseError,
-  ProjectNotFoundError,
-  ActivityNotAssignableError,
-  CompletedTimeEntryExpectedError,
-  InvalidTimeEntryIntervalError,
-  NoActiveTimerError,
-  ProjectNotAssignableError,
-  TimeEntryNotFoundError,
-  TimerAlreadyRunningError,
-  TimerExpectedError,
-  WorkspaceNotFoundError,
-  WorkspaceMemberNotFoundError,
+  ...new Set(rejections),
 ]);
 
 export type WorkspaceCommandError = typeof WorkspaceCommandError.Type;

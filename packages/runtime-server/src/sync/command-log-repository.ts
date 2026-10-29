@@ -36,7 +36,7 @@ export class CommandLogRepository extends Context.Service<
               workspaceMemberId: actor.workspaceMemberId,
               commandId: command.commandId,
               tag: command._tag,
-              command,
+              input: command.input,
             })
             .onConflictDoNothing({ target: commandLogTable.commandId })
             .returning({ seq: commandLogTable.seq })

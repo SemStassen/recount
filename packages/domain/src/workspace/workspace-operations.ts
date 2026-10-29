@@ -23,7 +23,9 @@ export class WorkspaceOperations extends Context.Service<
       const transaction = yield* Transaction;
 
       return WorkspaceOperations.of({
-        update: Effect.fn("WorkspaceOperations.update")(function* ({ patch }) {
+        update: Effect.fn("WorkspaceOperations.update")(function* ({
+          input: { patch },
+        }) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const workspace = yield* workspaceRepository.getByWorkspaceId;
