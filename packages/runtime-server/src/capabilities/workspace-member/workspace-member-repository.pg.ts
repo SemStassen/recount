@@ -29,7 +29,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
+          .for("no key update")
           .execute(),
     });
 

@@ -1,6 +1,7 @@
 /* oxlint-disable oxc/no-barrel-file */
 
 export {
+  canAssignClient,
   Project,
   projectDefaults,
   ProjectName,

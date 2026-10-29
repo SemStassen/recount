@@ -1,9 +1,9 @@
 import {
   UpdateWorkspaceCommand,
-  Workspace,
   WorkspaceOperations,
   WorkspacePatch,
 } from "@recount/domain/workspace";
+import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
 import {
@@ -47,9 +47,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
 
           const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-          const workspace = yield* workspaceCreationOperations.create(
-            Workspace.make({ ...command, logoFileId: null })
-          );
+          const workspace = yield* workspaceCreationOperations.create(command);
 
           return yield* toWorkspaceResponse(workspace);
         }),
@@ -71,7 +69,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspacePatch)(payload),
         });
 
-        const workspace = yield* workspaceOperations.update(command.patch);
+        const workspace = yield* workspaceOperations.update(command);
 
         return yield* toWorkspaceResponse(workspace);
       },
@@ -93,7 +91,9 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
 
         const workspaces = yield* workspaceQueries.listForUser(user.userId);
 
-        return yield* Effect.forEach(workspaces, toWorkspaceResponse);
+        return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
+          concurrency: "unbounded",
+        });
       })
     )
   ),

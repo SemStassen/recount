@@ -7,12 +7,14 @@ import { formatUtcOffset } from "#lib/utils/date-time-format.ts";
 
 import { calendarScaleAtom } from "./calendar-state.ts";
 
+interface CalendarClockChangeOverlayProps {
+  readonly day: DateTime.Zoned;
+}
+
 /** Only the affected day's clock rows change; neighboring columns keep their alignment. */
 export function CalendarClockChangeOverlay({
   day,
-}: {
-  readonly day: DateTime.Zoned;
-}) {
+}: CalendarClockChangeOverlayProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
 
   return scale.clockChangeBands.map((change) => (

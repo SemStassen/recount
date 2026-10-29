@@ -59,9 +59,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspaceMemberPatch)(payload),
         });
 
-        const member = yield* workspaceMemberOperations.updateSelf(
-          command.patch
-        );
+        const member = yield* workspaceMemberOperations.updateSelf(command);
 
         return yield* toWorkspaceMemberResponse(member);
       },
@@ -81,7 +79,9 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
 
       const members = yield* workspaceMemberQueries.list;
 
-      return yield* Effect.forEach(members, toWorkspaceMemberResponse);
+      return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
+        concurrency: "unbounded",
+      });
     })
   ),
 });

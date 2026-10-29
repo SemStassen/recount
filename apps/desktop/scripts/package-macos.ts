@@ -134,47 +134,50 @@ const program = Effect.gen(function* () {
     "work-classifier/recount-work-classifier",
   ];
 
-  const nativeArtifacts = yield* Effect.forEach(binaries, (relativePath) =>
-    Effect.gen(function* () {
-      const binary = path.join(stage, "native", relativePath);
+  const nativeArtifacts = yield* Effect.forEach(
+    binaries,
+    (relativePath) =>
+      Effect.gen(function* () {
+        const binary = path.join(stage, "native", relativePath);
 
-      const architecture = (yield* run(
-        "lipo",
-        ["-archs", binary],
-        true
-      )).trim();
+        const architecture = (yield* run(
+          "lipo",
+          ["-archs", binary],
+          true
+        )).trim();
 
-      if (architecture !== "arm64") {
-        return yield* Effect.die(
-          new Error(`${relativePath} must be arm64, got ${architecture}.`)
-        );
-      }
-
-      const libraries = yield* run("otool", ["-L", binary], true);
-
-      for (const line of libraries.split("\n").slice(1)) {
-        const [library] = line.trim().split(" ");
-
-        if (
-          library !== undefined &&
-          library !== "" &&
-          !library.startsWith("/usr/lib/") &&
-          !library.startsWith("/System/Library/")
-        ) {
+        if (architecture !== "arm64") {
           return yield* Effect.die(
-            new Error(`${relativePath} has an unbundled library: ${library}`)
+            new Error(`${relativePath} must be arm64, got ${architecture}.`)
           );
         }
-      }
 
-      return {
-        path: relativePath,
-        architecture,
-        buildInputSha256: createHash("sha256")
-          .update(yield* fileSystem.readFile(binary))
-          .digest("hex"),
-      };
-    })
+        const libraries = yield* run("otool", ["-L", binary], true);
+
+        for (const line of libraries.split("\n").slice(1)) {
+          const [library] = line.trim().split(" ");
+
+          if (
+            library !== undefined &&
+            library !== "" &&
+            !library.startsWith("/usr/lib/") &&
+            !library.startsWith("/System/Library/")
+          ) {
+            return yield* Effect.die(
+              new Error(`${relativePath} has an unbundled library: ${library}`)
+            );
+          }
+        }
+
+        return {
+          path: relativePath,
+          architecture,
+          buildInputSha256: createHash("sha256")
+            .update(yield* fileSystem.readFile(binary))
+            .digest("hex"),
+        };
+      }),
+    { concurrency: 1 }
   );
 
   yield* fileSystem.writeFileString(
