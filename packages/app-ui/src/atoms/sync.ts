@@ -1,7 +1,7 @@
 import type { WorkspaceCommand } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
-import { Effect, Semaphore } from "effect";
+import { Duration, Effect, Semaphore } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -26,6 +26,10 @@ const laneFor = (workspaceId: WorkspaceId) => {
 
   return lane;
 };
+
+// A push that hangs would hold its Workspace's lane. A timeout is a temporary failure: the
+// Command may still apply on the server, and a retry with the same Command id is safe.
+const pushTimeout = Duration.seconds(30);
 
 /**
  * Pushes one Command after the earlier Commands of its Workspace and fails with the error of a
@@ -59,4 +63,7 @@ export const pushCommand = (
         );
       })
     )
-  ).pipe(Semaphore.withPermit(laneFor(workspaceId)));
+  ).pipe(
+    Effect.timeout(pushTimeout),
+    Semaphore.withPermit(laneFor(workspaceId))
+  );
