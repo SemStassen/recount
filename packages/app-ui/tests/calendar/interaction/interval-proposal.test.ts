@@ -9,7 +9,7 @@ import type {
   CalendarHit,
   CalendarProposalIntent,
 } from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
-import { createCalendarScale } from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
+import { makeCalendarScale } from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
 import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
 
 const utc = DateTime.makeUnsafe;
@@ -148,8 +148,8 @@ describe("real resize endpoints", () => {
       ...interval("2026-10-19T21:00:00Z", "2026-10-20T01:00:00Z"),
     };
 
-    const monday = createCalendarScale(day("2026-10-19T12:00:00Z"), "week");
-    const tuesday = createCalendarScale(day("2026-10-20T12:00:00Z"), "week");
+    const monday = makeCalendarScale(day("2026-10-19T12:00:00Z"), 7);
+    const tuesday = makeCalendarScale(day("2026-10-20T12:00:00Z"), 7);
 
     const first = getCalendarResizePieces(
       entry,
@@ -173,7 +173,7 @@ describe("real resize endpoints", () => {
       ...interval("2026-10-19T21:00:00Z", "2026-10-19T22:00:00Z"),
     };
 
-    const scale = createCalendarScale(day("2026-10-19T12:00:00Z"), "week");
+    const scale = makeCalendarScale(day("2026-10-19T12:00:00Z"), 7);
 
     const handles = getCalendarResizePieces(
       entry,
@@ -189,7 +189,7 @@ describe("real resize endpoints", () => {
       ...interval("2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z"),
     };
 
-    const scale = createCalendarScale(day("2026-10-25T12:00:00Z"), "week");
+    const scale = makeCalendarScale(day("2026-10-25T12:00:00Z"), 7);
 
     const handles = getCalendarResizePieces(
       entry,

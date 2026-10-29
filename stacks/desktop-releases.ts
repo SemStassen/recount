@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
 
+import { productionReleasesDomain } from "@recount/deployment/domains";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect, FileSystem, Path, Schema } from "effect";
-
-import { productionReleasesDomain } from "../deployment/domains.ts";
 
 // Publishes the macOS build that `vp run @recount/desktop#package:macos` left
 // in apps/desktop/dist/package. Deploying is releasing: the upload reruns only

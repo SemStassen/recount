@@ -2,16 +2,23 @@
 status: accepted
 ---
 
-# Commands only at intent seams; decode at edges, make inside
+# Commands at every operation; decode at edges, make inside
 
-Create a Command only for caller intent crossing a transport boundary, or intent another runtime will execute. System-derived work constructs canonical domain values directly. Both call the owning capability's operations ([ADR-0008](0008-authoritative-capability-operations.md)); internal callers never build synthetic Commands.
+Each operation takes one Command ([ADR-0008](0008-authoritative-capability-operations.md)). Caller intent and system-derived work both materialize the Command of the operation that they call. Thus a future runtime can execute the same Commands. Server-only operations (invitations, imports) never run on a client. They take a Command too, so that each operation has one shape and one lint rule checks it.
 
-- `decodeUnknown` at untrusted edges, including payloads and persisted rows.
-- `.make` for trusted canonical values; a failure is a defect.
-- `.makeEffect` to materialize a Command and apply its defaults, once. Decoding a materialized Command requires every field and never resamples defaults.
+- Use `decodeUnknown` at untrusted edges, which include payloads and persisted rows.
+- Use `.make` for trusted canonical values. A failure is a defect.
+- Use `.makeEffect` one time to materialize a Command and apply its defaults. To decode a materialized Command, each field is necessary. Decoding does not sample the defaults again.
 
-Protocol handlers decode the payload, validate any domain field stronger than its wire schema, materialize the Command, and adapt it into operation arguments. A server-only action whose decoded input is already canonical and has no defaults may call its operation directly. Commands never carry caller-supplied identity, role or Workspace scope.
+A client materializes a Workspace Command with `.make` or `.makeEffect` and pushes it. The server decodes it with the domain schema, which validates every domain field, and calls the operation ([ADR-0012](0012-one-write-path-through-the-command-log.md)). Server-only RPC handlers do these steps:
 
-V1 create payloads may omit generated IDs while there is no optimistic client; a future client must supply stable IDs first. Sharing a Command schema does not make it the wire contract.
+1. Decode the payload.
+2. Validate each domain field that is stronger than its wire schema.
+3. Materialize the Command.
+4. Call the operation with the Command.
 
-Brands do not exist at runtime: pass derived strings through the branded schema's constructor before using them as entity input.
+Commands do not carry caller-supplied identity, role or Workspace scope.
+
+The client makes the generated values of a Workspace Command: IDs, `commandId` and times. Thus the Command is complete before it leaves the client.
+
+Brands do not exist at runtime. Before you use a derived string as entity input, pass it through the constructor of the branded schema.

@@ -1,4 +1,4 @@
 import { Layer } from "effect";
 
-/* Not hooked up for now */
-export const TracerLayer = Layer.empty;
+/* Not connected yet. */
+export const tracerLayer = Layer.empty;

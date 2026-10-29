@@ -5,13 +5,13 @@ import {
   usersTable,
   workspaceMembersTable,
 } from "@recount/db";
-import { WorkspaceActor } from "@recount/kernel";
-import { Effect } from "effect";
+import { Transaction, WorkspaceActor } from "@recount/kernel";
+import { Cause, Effect, Exit } from "effect";
 
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
-import { seedWorkspaceMember } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
+import { seedUser } from "../../seed/user.ts";
+import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("runtime test harness", () => {
   it.effect(
@@ -78,12 +78,39 @@ describe("runtime test harness", () => {
           .insert(clientsTable)
           .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
           .execute();
-      }).pipe(Effect.provide(RuntimeTestLayer));
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer));
 
       return Effect.gen(function* () {
         yield* probe;
         yield* probe;
       });
     }
+  );
+
+  it.effect(
+    "joins nested transactions and fails concurrent ones on PGlite",
+    () =>
+      Effect.gen(function* () {
+        const transaction = yield* Transaction;
+
+        const nested = yield* Effect.exit(
+          transaction.run(transaction.run(Effect.void))
+        );
+
+        const concurrent = yield* Effect.exit(
+          Effect.all(
+            [
+              transaction.run(Effect.yieldNow),
+              transaction.run(Effect.yieldNow),
+            ],
+            { concurrency: "unbounded" }
+          )
+        );
+
+        expect(Exit.isSuccess(nested)).toBe(true);
+        expect(
+          Exit.isFailure(concurrent) && Cause.hasDies(concurrent.cause)
+        ).toBe(true);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

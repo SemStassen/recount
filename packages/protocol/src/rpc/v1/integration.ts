@@ -1,4 +1,10 @@
-import { IntegrationId } from "@recount/kernel";
+import {
+  ClientId,
+  ExternalClientId,
+  ExternalProjectId,
+  IntegrationId,
+  ProjectId,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -6,28 +12,69 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
+export const IntegrationProvider = Schema.Literals(["linear", "float"]);
+
+export type IntegrationProvider = typeof IntegrationProvider.Type;
+
+const ImportSource = IntegrationProvider.pick(["float"]);
+
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
-  provider: Schema.Literal("linear"),
+  provider: IntegrationProvider.pick(["linear"]),
 }).annotate({ identifier: "RpcV1IntegrationSummary" });
 
-const CreateIntegrationInput = Schema.Union([
-  Schema.Struct({
-    provider: Schema.Literal("linear"),
-    credentials: Schema.Struct({
-      apiKey: Schema.NonEmptyString,
-    }),
-  }),
-]);
+export type IntegrationSummary = typeof IntegrationSummary.Type;
+
+const ApiKeyCredentials = Schema.RedactedFromValue(
+  Schema.Struct({ apiKey: Schema.NonEmptyString })
+);
+
+export const ImportPreview = Schema.Struct({
+  clients: Schema.Array(
+    Schema.Struct({
+      externalId: ExternalClientId,
+      name: Schema.String,
+      clientId: Schema.NullOr(ClientId),
+    })
+  ),
+  projects: Schema.Array(
+    Schema.Struct({
+      externalId: ExternalProjectId,
+      name: Schema.String,
+      externalClientId: Schema.NullOr(ExternalClientId),
+      projectId: Schema.NullOr(ProjectId),
+    })
+  ),
+}).annotate({ identifier: "RpcV1ImportPreview" });
+
+export type ImportPreview = typeof ImportPreview.Type;
+
+export const ClientImport = Schema.Union([
+  Schema.TaggedStruct("Create", {}),
+  Schema.TaggedStruct("Link", { clientId: ClientId }),
+]).pipe(Schema.toTaggedUnion("_tag"));
+
+export type ClientImport = typeof ClientImport.Type;
+
+export const ImportResult = Schema.Struct({
+  imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+
+export type ImportResult = typeof ImportResult.Type;
 
 export const ImportProjectsResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   skipped: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
+export type ImportProjectsResult = typeof ImportProjectsResult.Type;
+
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {
-    payload: CreateIntegrationInput,
+    payload: Schema.Struct({
+      provider: IntegrationSummary.fields.provider,
+      credentials: ApiKeyCredentials,
+    }),
     success: IntegrationSummary,
     error: Schema.Union([
       HttpApiError.BadRequest,
@@ -48,6 +95,30 @@ export class IntegrationRpcs extends RpcGroup.make(
     success: ImportProjectsResult,
     error: Schema.Union([
       IntegrationNotFoundError,
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/integration/previewImport", {
+    payload: Schema.Struct({
+      provider: ImportSource,
+      credentials: ApiKeyCredentials,
+    }),
+    success: ImportPreview,
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/integration/applyImport", {
+    payload: Schema.Struct({
+      provider: ImportSource,
+      credentials: ApiKeyCredentials,
+      externalProjectIds: Schema.Array(ExternalProjectId),
+      clients: Schema.Record(ExternalClientId, ClientImport),
+    }),
+    success: ImportResult,
+    error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),

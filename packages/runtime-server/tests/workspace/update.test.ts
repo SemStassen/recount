@@ -1,11 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
-import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
+import {
+  WorkspaceOperations,
+  WorkspacePatch,
+  UpdateWorkspaceCommand,
+} from "@recount/domain/workspace";
 import { Effect } from "effect";
 
-import { asMember, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("renaming a Workspace", () => {
   it.effect.each(["owner", "admin", "member"] as const)(
@@ -26,7 +30,7 @@ describe("renaming a Workspace", () => {
         const update = (patch: WorkspacePatch) =>
           WorkspaceOperations.pipe(
             Effect.flatMap((workspaceOperations) =>
-              workspaceOperations.update(patch)
+              workspaceOperations.update(UpdateWorkspaceCommand.make({ patch }))
             ),
             asMember(actingMember)
           );
@@ -35,7 +39,6 @@ describe("renaming a Workspace", () => {
           yield* update(WorkspacePatch.make({ name: "Renamed" }))
         ).toStrictEqual(renamed);
 
-        // An omitted name preserves the existing value.
         expect(yield* update(WorkspacePatch.make({}))).toStrictEqual(renamed);
 
         const stored = yield* database.drizzle
@@ -49,6 +52,6 @@ describe("renaming a Workspace", () => {
         expect(
           stored.find((row) => row.id === otherWorkspace.id)
         ).toMatchObject(otherWorkspace);
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

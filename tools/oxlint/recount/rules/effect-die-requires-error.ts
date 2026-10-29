@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { isEffectCall } from "./effect-call.ts";
+import { isEffectCall } from "../ast-utils.ts";
 
 /** Values that can never be an Error; variables and call results stay allowed. */
 function isNeverError(node: ESTree.Node): boolean {

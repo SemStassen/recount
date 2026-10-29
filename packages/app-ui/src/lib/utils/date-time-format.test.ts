@@ -48,9 +48,6 @@ describe("elapsed duration labels", () => {
     [26 * 60 + 15, "26h 15min"],
     [8 * 24 * 60 + 15, "192h 15min"],
   ])("formats %i elapsed minutes as %s", (minutes, expected) => {
-    const start = DateTime.makeUnsafe("2026-10-24T22:00:00Z");
-    const end = DateTime.addDuration(start, Duration.minutes(minutes));
-
-    expect(formatDuration(start, end)).toBe(expected);
+    expect(formatDuration(Duration.minutes(minutes))).toBe(expected);
   });
 });

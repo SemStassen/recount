@@ -1,4 +1,8 @@
-import { Project, projectDefaults } from "@recount/domain/project";
+import {
+  Project,
+  projectDefaults,
+  CreateProjectCommand,
+} from "@recount/domain/project";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -6,7 +10,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -16,9 +20,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { createProjectMutation } from "#atoms/projects.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -26,23 +29,21 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-const createProjectSchema = Schema.Struct({
+const CreateProjectForm = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
 });
 
-export const createProjectDialogHandle = DialogCreateHandle();
+export const createProjectDialogHandle = createDialogHandle();
 
 export function CreateProjectDialog() {
   const navigate = workspaceRoute.useNavigate();
 
   const toastManager = useToastManager();
 
-  const createProject = useWorkspaceAtomSet(createProjectMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
-  const defaultValues: typeof createProjectSchema.Encoded = {
+  const defaultValues: typeof CreateProjectForm.Encoded = {
     name: "",
     isBillable: projectDefaults.isBillable,
   };
@@ -52,22 +53,23 @@ export function CreateProjectDialog() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(createProjectSchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateProjectForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(createProjectSchema)(value)
+        Schema.decodeEffect(CreateProjectForm)(value)
       );
 
-      const exit = await createProject(input);
+      const command = CreateProjectCommand.make(input);
+      const exit = await pushCommand(command);
 
       Exit.match(exit, {
-        onSuccess: (project) => {
+        onSuccess: () => {
           createProjectDialogHandle.close();
           void navigate({
             to: "/$workspaceSlug/projects/$projectId",
             params: {
-              projectId: project.id,
+              projectId: command.id,
             },
           });
         },
@@ -76,9 +78,9 @@ export function CreateProjectDialog() {
             type: "error",
             title: "Couldn't create project",
             description: failureMessage(cause, {
-              "rpc/v1/ClientNotFoundError":
+              "client/ClientNotFoundError":
                 "The selected client no longer exists.",
-              "rpc/v1/ClientNotAssignableError":
+              "project/ClientNotAssignableError":
                 "Archived clients can't be assigned to projects.",
             }),
           });

@@ -5,25 +5,14 @@ import { app, Menu, nativeImage, Tray } from "electron";
 import { isStartAtLoginEnabled, setStartAtLogin } from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
 import { Recorder } from "./recorder/recorder.ts";
+import trayIconDataUrl from "./tray-icon.png?inline";
 import { Updater } from "./updater.ts";
 
 const createTrayIcon = () => {
-  // A template icon with a transparent margin, without a renderer or asset dependency.
-  const pixels = Buffer.alloc(16 * 16 * 4);
+  // The Logo mark without its tile, drawn at 32 px for 16 pt Retina menu bars.
+  const icon = nativeImage.createEmpty();
 
-  for (let y = 3; y < 13; y += 1) {
-    for (let x = 3; x < 13; x += 1) {
-      if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 25) {
-        pixels[(y * 16 + x) * 4 + 3] = 255;
-      }
-    }
-  }
-
-  const icon = nativeImage.createFromBitmap(pixels, {
-    width: 16,
-    height: 16,
-  });
-
+  icon.addRepresentation({ scaleFactor: 2, dataURL: trayIconDataUrl });
   icon.setTemplateImage(true);
 
   return icon;
@@ -47,7 +36,7 @@ const captureStatusLabel = ({
 };
 
 /** Menu-bar controls that stay available while the dashboard is closed. */
-export const TrayLayer = Layer.effectDiscard(
+export const trayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const recorder = yield* Recorder;
     const window = yield* MainWindow;

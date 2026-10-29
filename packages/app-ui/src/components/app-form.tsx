@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@recount/domain/billing";
 import { HexColor } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
@@ -25,6 +26,12 @@ import {
 } from "@recount/ui/field";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@recount/ui/input-group";
 import type {
   SelectItemProps,
   SelectProps,
@@ -46,11 +53,15 @@ import { Textarea } from "@recount/ui/textarea";
 import type { TextareaProps } from "@recount/ui/textarea";
 import * as stylex from "@stylexjs/stylex";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import { Option, Schema } from "effect";
-import { useMemo } from "react";
+import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
+import { zonedFromMillis } from "#lib/utils/date-time.ts";
+import { currencySymbol } from "#lib/utils/money-format.ts";
+
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
+import { TimeCombobox } from "./time-combobox.tsx";
+import type { TimeComboboxProps } from "./time-combobox.tsx";
 
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
@@ -96,7 +107,8 @@ export function FormField({
   const controlContent = (
     <>
       {children}
-      <FieldError {...error}>
+      {/* Base UI shows a Field error only for its own validity, so match the form's errors. */}
+      <FieldError {...error} match={errors.length > 0}>
         {errors.length === 0 ? null : validationMessage}
       </FieldError>
     </>
@@ -158,7 +170,7 @@ interface FormTextareaProps extends FormFieldProps {
   textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
 }
 
-function FormTextArea({ textarea, ...props }: FormTextareaProps) {
+function FormTextarea({ textarea, ...props }: FormTextareaProps) {
   const field = useFieldContext<string>();
 
   return (
@@ -260,15 +272,9 @@ function FormCombobox<Value extends FormComboboxValue>({
 }: FormComboboxProps<Value>) {
   const field = useFieldContext<Value | null>();
 
-  const itemsByValue = useMemo(() => {
-    const index = new Map<Value | null, FormComboboxItem<Value>>();
-
-    for (const item of items) {
-      index.set(item.value, item);
-    }
-
-    return index;
-  }, [items]);
+  const itemsByValue = new Map<Value | null, FormComboboxItem<Value>>(
+    items.map((item) => [item.value, item])
+  );
 
   return (
     <FormField {...props}>
@@ -280,12 +286,19 @@ function FormCombobox<Value extends FormComboboxValue>({
           // Selecting the item object lets a null-valued row behave like every other option.
           field.handleChange(item?.value ?? null);
         }}
+        onOpenChange={(open, eventDetails) => {
+          if (!open) {
+            field.handleBlur();
+          }
+
+          combobox.onOpenChange?.(open, eventDetails);
+        }}
       >
         <ComboboxTrigger {...trigger}>
           <ComboboxValue />
         </ComboboxTrigger>
         <ComboboxContent>
-          <ComboboxInput onBlur={field.handleBlur} />
+          <ComboboxInput />
           <ComboboxEmpty>No results found</ComboboxEmpty>
           <ComboboxList>
             {(item: FormComboboxItem<Value>) => (
@@ -296,6 +309,75 @@ function FormCombobox<Value extends FormComboboxValue>({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
+    </FormField>
+  );
+}
+
+interface FormTimeComboboxProps extends FormFieldProps {
+  /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
+  zone: DateTime.TimeZone;
+  timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
+}
+
+function FormTimeCombobox({
+  zone,
+  timeCombobox,
+  ...props
+}: FormTimeComboboxProps) {
+  const field = useFieldContext<number>();
+
+  return (
+    <FormField {...props}>
+      <TimeCombobox
+        {...timeCombobox}
+        value={zonedFromMillis(field.state.value, zone)}
+        onValueChange={(time) => {
+          field.handleChange(DateTime.toEpochMillis(time));
+        }}
+        onOpenChange={(open, eventDetails) => {
+          if (!open) {
+            field.handleBlur();
+          }
+
+          timeCombobox.onOpenChange?.(open, eventDetails);
+        }}
+      />
+    </FormField>
+  );
+}
+
+interface FormHourlyRateProps extends FormFieldProps {
+  currency: CurrencyCode;
+  /** The rate that applies while the field is empty. */
+  placeholder?: string;
+}
+
+function FormHourlyRate({
+  currency,
+  placeholder,
+  ...props
+}: FormHourlyRateProps) {
+  const field = useFieldContext<string>();
+
+  return (
+    <FormField {...props}>
+      <InputGroup>
+        <InputGroupAddon>
+          <InputGroupText>{currencySymbol(currency)}</InputGroupText>
+        </InputGroupAddon>
+        <InputGroupInput
+          name={field.name}
+          placeholder={placeholder}
+          value={field.state.value}
+          onChange={(event) => {
+            field.handleChange(event.target.value);
+          }}
+          onBlur={field.handleBlur}
+        />
+        <InputGroupAddon align="inlineEnd">
+          <InputGroupText>per hour</InputGroupText>
+        </InputGroupAddon>
+      </InputGroup>
     </FormField>
   );
 }
@@ -318,7 +400,9 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   );
 }
 
-function FormColorPicker(props: FormFieldProps) {
+type FormColorPickerProps = FormFieldProps;
+
+function FormColorPicker(props: FormColorPickerProps) {
   const field = useFieldContext<string>();
 
   return (
@@ -371,9 +455,11 @@ function FormSubmitButton({
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
-    Textarea: FormTextArea,
+    Textarea: FormTextarea,
     Select: FormSelect,
     Combobox: FormCombobox,
+    TimeCombobox: FormTimeCombobox,
+    HourlyRate: FormHourlyRate,
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
   },

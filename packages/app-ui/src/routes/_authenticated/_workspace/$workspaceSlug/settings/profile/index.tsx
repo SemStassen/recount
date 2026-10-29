@@ -1,4 +1,7 @@
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import {
+  WorkspaceMember,
+  UpdateSelfWorkspaceMemberCommand,
+} from "@recount/domain/workspace-member";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
@@ -7,17 +10,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Cause, Exit, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import {
-  getSelfWorkspaceMemberQuery,
-  updateSelfWorkspaceMemberMutation,
-} from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -83,12 +81,14 @@ function SignOutButton() {
   );
 }
 
-function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
+interface UpdateWorkspaceMemberFormProps {
+  member: WorkspaceMember;
+}
+
+function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const toastManager = useToastManager();
 
-  const updateMember = useWorkspaceAtomSet(updateSelfWorkspaceMemberMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
     username: member.username,
@@ -106,7 +106,11 @@ function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
         Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
       );
 
-      const exit = await updateMember(changedValues(member, input));
+      const exit = await pushCommand(
+        UpdateSelfWorkspaceMemberCommand.make({
+          patch: changedValues(member, input),
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {

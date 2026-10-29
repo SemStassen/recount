@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   $color,
-  $fontFamily,
   $fontSize,
   $radius,
   $spacing,
@@ -10,11 +9,13 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
+import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { formatTimeWithMinutesParts } from "#lib/utils/date-time-format.ts";
 import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
+import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
@@ -28,14 +29,15 @@ export function CalendarNowIndicator({
   day,
   placement = "lane",
 }: CalendarNowIndicatorProps) {
-  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
+  const { focusedDay } = useAtomValue(calendarSelectionAtom);
+  const dayCount = useAtomValue(calendarDayCountAtom);
   const scale = useAtomValue(calendarScaleAtom(day));
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
 
-  const hasToday = getCalendarDays(focusedDay, view, weekStartsOn).some(
+  const hasToday = getCalendarDays(focusedDay, dayCount, weekStartsOn).some(
     (visibleDay) => isSameDayInZone(nowUtc, visibleDay, day.zone)
   );
 
@@ -87,7 +89,7 @@ const styles = stylex.create({
     insetInline: 0,
     pointerEvents: "none",
     position: "absolute",
-    zIndex: 3,
+    zIndex: $calendarLayer.nowIndicator,
   },
   lineHeight: {
     height: 1,
@@ -124,8 +126,8 @@ const styles = stylex.create({
   },
   label: {
     color: $color.primary,
-    fontFamily: $fontFamily.monospace,
     fontSize: $fontSize.xs,
+    fontVariantNumeric: "tabular-nums",
     position: "absolute",
     transform: "translateY(-50%)",
     whiteSpace: "nowrap",

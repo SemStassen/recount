@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
+import { WorkspaceCommand } from "@recount/domain/sync";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
@@ -34,12 +35,6 @@ vi.mock("#components/app-form.tsx", async () => {
   return { useAppForm: useForm };
 });
 
-vi.mock("#atoms/time-tracking.ts", () => ({
-  createTimeEntryMutation: "create",
-  updateTimeEntryMutation: "update",
-  deleteTimeEntryMutation: "delete",
-}));
-
 type EditableFields = Pick<
   CompletedTimeEntry,
   "startedAt" | "stoppedAt" | "projectId" | "activityId"
@@ -67,9 +62,33 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-vi.mock("#hooks/workspace-atoms.ts", () => ({
-  useWorkspaceAtomSet: (name: "create" | "update" | "delete") =>
-    mutations[name],
+vi.mock("#hooks/use-push-command.ts", () => ({
+  usePushCommand: () => async (command: WorkspaceCommand) => {
+    if (
+      WorkspaceCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
+    ) {
+      const { startedAt, stoppedAt, projectId, activityId } = command;
+
+      return await mutations.create({
+        startedAt,
+        stoppedAt,
+        projectId,
+        activityId,
+      });
+    }
+
+    if (
+      WorkspaceCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)
+    ) {
+      return await mutations.update({ id: command.id, patch: command.patch });
+    }
+
+    if (WorkspaceCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+      return await mutations.delete({ id: command.id });
+    }
+
+    throw new Error(`The editor does not push ${command._tag}`);
+  },
 }));
 
 vi.mock("@recount/ui/toast", () => ({
@@ -79,7 +98,10 @@ vi.mock("@recount/ui/toast", () => ({
 vi.mock("#runtime/runtime.ts", async () => {
   const effect = await import("effect");
 
-  return { appRuntime: { runPromise: effect.Effect.runPromise } };
+  return {
+    appRuntime: { runPromise: effect.Effect.runPromise },
+    track: vi.fn<() => void>(),
+  };
 });
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
@@ -158,7 +180,7 @@ const disposals: Array<() => void> = [];
 
 function setup() {
   const registry = AtomRegistry.make();
-  registry.set(calendarSelectionAtom, { focusedDay: day, view: "day" });
+  registry.set(calendarSelectionAtom, { focusedDay: day });
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -340,7 +362,6 @@ describe("form-owned calendar editing", () => {
         act(() => {
           c.registry.set(calendarSelectionAtom, {
             focusedDay: DateTime.add(day, { days: 1 }),
-            view: "week",
           });
         });
       }

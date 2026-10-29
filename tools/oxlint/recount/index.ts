@@ -1,32 +1,56 @@
 import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
-import { effectAllRequiresConcurrencyRule } from "./rules/effect-all-requires-concurrency.ts";
+import { capabilityRolesRule } from "./rules/capability-roles.ts";
+import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
+import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
+import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
+import { noDoWhileRule } from "./rules/no-do-while.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
-import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
+import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
+import { noHandPluralRule } from "./rules/no-hand-plural.ts";
+import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
+import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
+import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
+import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
+import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
+import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
 
 export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
     "boolean-naming": booleanNamingRule,
-    "effect-all-requires-concurrency": effectAllRequiresConcurrencyRule,
+    "capability-roles": capabilityRolesRule,
+    "component-props-interface": componentPropsInterfaceRule,
+    "effect-requires-concurrency": effectRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
+    "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
     "no-direct-env": noDirectEnvRule,
+    "no-do-while": noDoWhileRule,
     "no-dynamic-import": noDynamicImportRule,
-    "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
+    "no-error-as-success": noErrorAsSuccessRule,
+    "no-hand-plural": noHandPluralRule,
+    "no-inline-service-yield": noInlineServiceYieldRule,
+    "no-map-error-passthrough": noMapErrorPassthroughRule,
     "no-service-params": noServiceParamsRule,
+    "operation-takes-command": operationTakesCommandRule,
+    "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
+    "service-layer-of": serviceLayerOfRule,
+    "service-shape-interface": serviceShapeInterfaceRule,
+    "service-static-layer": serviceStaticLayerRule,
   },
 });

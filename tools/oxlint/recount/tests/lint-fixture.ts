@@ -1,3 +1,4 @@
+// oxlint-disable eslint/no-restricted-imports -- Rule tests stay synchronous, like the plugin rules they run.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,10 +13,10 @@ interface Cases {
 }
 
 /**
- * Lints each source as its own file through the real Oxlint plugin, with only
- * `recount/<rule>` enabled, and returns how often the rule fired per source so
- * one case firing twice cannot hide another that never fires. Both groups go
- * through one lint run, since starting the linter is most of a test's time.
+ * Lints each source as a separate file through the real Oxlint plugin, with
+ * only `recount/<rule>` enabled. Returns the number of reports for each source,
+ * so a case that fires twice cannot hide a case that never fires. Both groups
+ * use one lint run, because the linter start takes most of a test's time.
  */
 export function reportsPerCase(
   rule: string,

@@ -1,16 +1,17 @@
+// oxlint-disable eslint/no-restricted-imports -- Oxlint runs plugin rules synchronously, outside an Effect runtime.
 import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-interface Owner {
+export interface Owner {
   readonly kind: string;
   readonly name: string;
   readonly file: string;
 }
 
-function owner(filename: string): Owner | undefined {
+export function owner(filename: string): Owner | undefined {
   const parts = filename.replaceAll("\\", "/").split("/");
 
   const index = parts.findIndex(
@@ -27,11 +28,26 @@ function owner(filename: string): Owner | undefined {
   return { kind, name, file: parts.slice(index + 2).join("/") };
 }
 
+// A capability has the same name in domain and in runtime-server, for example `client`.
+export function capability(source: Owner | undefined): string | undefined {
+  if (source?.name === "domain") {
+    return /^src\/(?<capability>[^/]+)\//u.exec(source.file)?.groups
+      ?.capability;
+  }
+
+  if (source?.name === "runtime-server") {
+    return /^src\/capabilities\/(?<capability>[^/]+)\//u.exec(source.file)
+      ?.groups?.capability;
+  }
+
+  return undefined;
+}
+
 const applications = new Set(
   readdirSync(new URL("../../../../apps", import.meta.url))
 );
 
-function importedFile(filename: string, specifier: string): string {
+export function importedFile(filename: string, specifier: string): string {
   if (specifier.startsWith(".")) {
     return path.resolve(path.dirname(filename), specifier);
   }
@@ -53,10 +69,10 @@ function importedFile(filename: string, specifier: string): string {
     const [name, ...parts] = specifier.slice("@recount/".length).split("/");
     const relative = parts.join("/");
 
-    const capability =
+    const file =
       name === "runtime-server" ? `capabilities/${relative}` : relative;
 
-    return `/${name !== undefined && applications.has(name) ? "apps" : "packages"}/${name}/src/${capability}`;
+    return `/${name !== undefined && applications.has(name) ? "apps" : "packages"}/${name}/src/${file}`;
   }
 
   return specifier;
@@ -75,15 +91,8 @@ function crossesPrivateCapability(
     return false;
   }
 
-  const prefix = source.name === "domain" ? "src/" : "src/capabilities/";
-
-  const sourceCapability = source.file.startsWith(prefix)
-    ? source.file.slice(prefix.length).split("/")[0]
-    : undefined;
-
-  const targetCapability = target.file.startsWith(prefix)
-    ? target.file.slice(prefix.length).split("/")[0]
-    : undefined;
+  const sourceCapability = capability(source);
+  const targetCapability = capability(target);
 
   const publicImport = specifier.startsWith("@recount/")
     ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:ports|adapters))?$/u.test(
@@ -116,6 +125,46 @@ function importsServerImplementation(
   );
 }
 
+// Compositions and the Workspace Command union sit above the capabilities that they combine.
+const commandTiers = ["compositions", "sync"];
+
+function importsHigherCommandTier(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  if (source.name !== "domain" || target?.name !== "domain") {
+    return false;
+  }
+
+  const sourceTier = commandTiers.indexOf(capability(source) ?? "");
+  const targetTier = commandTiers.indexOf(capability(target) ?? "");
+
+  return targetTier > sourceTier;
+}
+
+function importsDomainOutsideSync(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  return (
+    source.name === "protocol" &&
+    target?.name === "domain" &&
+    source.file !== "src/rpc/v1/sync.ts"
+  );
+}
+
+function dependsOnDeployment(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  return (
+    source.kind === "packages" &&
+    source.name !== "deployment" &&
+    target?.kind === "packages" &&
+    target.name === "deployment"
+  );
+}
+
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 export function importOwnershipViolation(
   filename: string,
@@ -132,6 +181,10 @@ export function importOwnershipViolation(
 
   if (source.kind === "packages" && target?.kind === "apps") {
     return "Packages depend on shared contracts, not application implementations.";
+  }
+
+  if (dependsOnDeployment(source, target)) {
+    return "Deployment composes packages, so packages never depend on deployment.";
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
@@ -156,6 +209,14 @@ export function importOwnershipViolation(
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";
     }
+  }
+
+  if (importsHigherCommandTier(source, target)) {
+    return "Capabilities do not import compositions, and compositions do not import the Workspace Command union.";
+  }
+
+  if (importsDomainOutsideSync(source, target)) {
+    return "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.";
   }
 
   if (importsServerImplementation(source, target, specifier)) {

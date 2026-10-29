@@ -1,16 +1,18 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
+import { HttpClient } from "effect/http";
 
+import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { UserExecutionLayer } from "../../src/execution/user-execution-layer.ts";
-import { WorkspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
+import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
+import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
-import type { WorkspaceMemberSeed } from "../seed/workspace-member.ts";
 
-/** Mail that no test expects; a test that sends mail spreads this and replaces the method it expects. */
+/** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
 export const unexpectedMailer = Mailer.of({
   sendSignInOtp: () => Effect.die(new Error("Unexpected sign-in OTP")),
   sendEmailVerificationOtp: () =>
@@ -19,15 +21,15 @@ export const unexpectedMailer = Mailer.of({
     Effect.die(new Error("Unexpected password reset OTP")),
   sendWorkspaceInvitation: () =>
     Effect.die(new Error("Unexpected workspace invitation")),
+  sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
 /**
- * Fresh storage per provide, for seeds and the actions under test. Mail and
- * encryption fail fast: a test that expects them provides its own `Mailer` or
- * `Encryption` before providing this layer.
+ * Mail, encryption and outgoing HTTP, which die when a test calls them. A test
+ * that expects one provides its own `Mailer`, `Encryption` or `HttpClient`
+ * before the runtime layer.
  */
-export const RuntimeTestLayer = Layer.mergeAll(
-  pgliteDatabaseLayer,
+const unexpectedExternalServicesLayer = Layer.mergeAll(
   Layer.succeed(Mailer, unexpectedMailer),
   Layer.succeed(
     Encryption,
@@ -35,16 +37,38 @@ export const RuntimeTestLayer = Layer.mergeAll(
       encrypt: () => Effect.die(new Error("Unexpected encryption")),
       decrypt: () => Effect.die(new Error("Unexpected decryption")),
     })
+  ),
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) =>
+      Effect.die(new Error(`Unexpected HTTP request to ${request.url}`))
+    )
   )
 );
 
+/** Gives fresh PGlite storage on each provide, for seeds and for the actions under test. */
+export const pgliteRuntimeTestLayer = Layer.mergeAll(
+  pgliteDatabaseLayer,
+  unexpectedExternalServicesLayer
+);
+
 /**
- * Run through the production capability graph as a seeded member. Each call
- * builds the graph afresh into the test's scope, so services bound with
+ * `pgliteRuntimeTestLayer` on native PostgreSQL. PGlite has one connection, so use
+ * this layer for a test that needs transactions at the same time, such as a
+ * lock or a race.
+ */
+export const postgresRuntimeTestLayer = Layer.mergeAll(
+  postgresDatabaseLayer,
+  unexpectedExternalServicesLayer
+);
+
+/**
+ * Runs through the production capability graph as a seeded member. Each call
+ * builds a new graph in the test's scope. Services bound with
  * `yield* ClientOperations.pipe(asMember(member))` live until the test ends.
  */
 export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
-  const actorLayer = Layer.fresh(WorkspaceExecutionLayer).pipe(
+  const actorLayer = Layer.fresh(workspaceExecutionLayer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(WorkspaceActor, actor),
@@ -59,9 +83,9 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
     );
 };
 
-/** Run as a signed-in User with no Workspace authority, built into the test's scope like `asMember`. */
+/** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asMember` does. */
 export const asUser = (user: User) => {
-  const actorLayer = Layer.fresh(UserExecutionLayer).pipe(
+  const actorLayer = Layer.fresh(userExecutionLayer).pipe(
     Layer.provideMerge(Layer.succeed(UserActor, makeUserActor(user)))
   );
 

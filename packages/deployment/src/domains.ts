@@ -1,0 +1,43 @@
+import { isPreviewStage, productionStage } from "./stage.ts";
+
+const zone = "recount.dev";
+
+const productionLandingDomain = zone;
+
+export const productionWebDomain = `app.${zone}`;
+
+export const productionApiDomain = `client-api.${zone}`;
+
+export const productionEmailDomain = zone;
+
+// Desktop releases and their update feed. Only production publishes them.
+export const productionReleasesDomain = `releases.${zone}`;
+
+// Previews stay one level under recount.dev so the web app and API share a
+// site for auth cookies and fit the zone's wildcard certificate.
+const previewDomain = (stage: string, service: string) =>
+  `${stage}-${service}.${zone}`;
+
+export const webDomainForStage = (stage: string) => {
+  if (stage === productionStage) {
+    return productionWebDomain;
+  }
+
+  return isPreviewStage(stage) ? previewDomain(stage, "app") : undefined;
+};
+
+export const apiDomainForStage = (stage: string) => {
+  if (stage === productionStage) {
+    return productionApiDomain;
+  }
+
+  return isPreviewStage(stage) ? previewDomain(stage, "api") : undefined;
+};
+
+export const landingDomainForStage = (stage: string) => {
+  if (stage === productionStage) {
+    return productionLandingDomain;
+  }
+
+  return isPreviewStage(stage) ? previewDomain(stage, "landing") : undefined;
+};

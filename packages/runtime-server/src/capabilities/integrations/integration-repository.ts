@@ -4,22 +4,19 @@ import {
   integrationsTable,
 } from "@recount/db";
 import {
-  generateUUID,
+  generateUuid,
   IntegrationCredentialsId,
   IntegrationId,
   WorkspaceActor,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import type { Option } from "effect";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
-import {
-  IntegrationCredentialsUnreadableError,
-  IntegrationNotFoundError,
-} from "./integration-errors.ts";
-import { Integration, ProviderCredentials } from "./integration.ts";
+import { IntegrationNotFoundError } from "./integration-errors.ts";
+import { Integration } from "./integration.ts";
+import { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 
 const IntegrationCredentialsRow = Schema.Struct({
   id: IntegrationCredentialsId,
@@ -29,7 +26,7 @@ const IntegrationCredentialsRow = Schema.Struct({
 
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
-const ProviderCredentialsJson = Schema.fromJsonString(ProviderCredentials);
+const ApiKeyCredentialsJson = Schema.fromJsonString(ApiKeyCredentials);
 
 interface IntegrationRepositoryShape {
   readonly insertIntegration: (
@@ -37,21 +34,16 @@ interface IntegrationRepositoryShape {
   ) => Effect.Effect<Integration>;
   readonly insertCredentials: (params: {
     integrationId: IntegrationId;
-    credentials: ProviderCredentials;
+    credentials: ApiKeyCredentials;
   }) => Effect.Effect<void>;
   /** Reads a serialized credential payload only for server-side provider execution. */
   readonly getCredentials: (
     integrationId: IntegrationId
-  ) => Effect.Effect<
-    ProviderCredentials,
-    IntegrationCredentialsUnreadableError | IntegrationNotFoundError
-  >;
-  readonly delete: (
-    integration: Integration
-  ) => Effect.Effect<void, IntegrationNotFoundError>;
-  readonly findById: (
+  ) => Effect.Effect<ApiKeyCredentials, IntegrationNotFoundError>;
+  readonly delete: (integration: Integration) => Effect.Effect<void>;
+  readonly getById: (
     integrationId: IntegrationId
-  ) => Effect.Effect<Option.Option<Integration>>;
+  ) => Effect.Effect<Integration, IntegrationNotFoundError>;
 }
 
 export class IntegrationRepository extends Context.Service<
@@ -142,6 +134,7 @@ export class IntegrationRepository extends Context.Service<
               )
             )
             .limit(1)
+            .for("no key update")
             .execute(),
       });
 
@@ -154,7 +147,7 @@ export class IntegrationRepository extends Context.Service<
         insertCredentials: Effect.fn("IntegrationRepository.insertCredentials")(
           function* ({ integrationId, credentials }) {
             const serializedCredentials = yield* Schema.encodeEffect(
-              ProviderCredentialsJson
+              ApiKeyCredentialsJson
             )(credentials).pipe(Effect.orDie);
 
             const encryptedCredentials = Redacted.make(
@@ -163,7 +156,7 @@ export class IntegrationRepository extends Context.Service<
 
             yield* insertIntegrationCredentials(
               IntegrationCredentialsRow.make({
-                id: IntegrationCredentialsId.make(generateUUID()),
+                id: IntegrationCredentialsId.make(generateUuid()),
                 integrationId,
                 credentials: encryptedCredentials,
               })
@@ -183,34 +176,30 @@ export class IntegrationRepository extends Context.Service<
               )
             );
 
-            const plaintext = yield* encryption.decrypt(
-              Redacted.value(storedCredentials.credentials)
-            );
+            const plaintext = yield* encryption
+              .decrypt(Redacted.value(storedCredentials.credentials))
+              .pipe(Effect.orDie);
 
-            return yield* Schema.decodeEffect(ProviderCredentialsJson)(
+            return yield* Schema.decodeEffect(ApiKeyCredentialsJson)(
               plaintext
-            );
-          },
-          (effect, integrationId) =>
-            Effect.catchTags(effect, {
-              DecryptionError: () =>
-                Effect.fail(
-                  new IntegrationCredentialsUnreadableError({ integrationId })
-                ),
-              SchemaError: () =>
-                Effect.fail(
-                  new IntegrationCredentialsUnreadableError({ integrationId })
-                ),
-            })
+            ).pipe(Effect.orDie);
+          }
         ),
         delete: Effect.fn("IntegrationRepository.delete")(
           function* (integration) {
             return yield* deleteIntegration(integration.id).pipe(Effect.orDie);
           }
         ),
-        findById: Effect.fn("IntegrationRepository.findById")(
+        getById: Effect.fn("IntegrationRepository.getById")(
           function* (integrationId) {
-            return yield* findIntegrationById(integrationId).pipe(Effect.orDie);
+            return yield* findIntegrationById(integrationId).pipe(
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () => new IntegrationNotFoundError({ integrationId })
+                )
+              )
+            );
           }
         ),
       });

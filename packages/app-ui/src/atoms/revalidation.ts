@@ -2,13 +2,13 @@ import { Atom } from "effect/reactivity";
 import type { AsyncResult } from "effect/reactivity";
 
 /**
- * Counts returns to Recount. A browser tab reports visibility; a desktop window that loses focus
- * to another app stays visible, so window focus counts too.
+ * Signals each return to Recount. A browser tab reports visibility. A desktop window that loses
+ * focus to another app stays visible, so window focus also counts.
  */
 const appFocusSignal = Atom.readable((get) => {
   let count = 0;
 
-  // Tests read queries without a window; nothing can regain focus there.
+  // Tests read queries without a window, so nothing can get focus again.
   if (typeof window === "undefined") {
     return count;
   }
@@ -36,7 +36,7 @@ const appFocusSignal = Atom.readable((get) => {
  */
 const staleTime = "10 seconds";
 
-export const revalidated = <
+export const withRevalidation = <
   A extends Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>,
 >(
   query: A

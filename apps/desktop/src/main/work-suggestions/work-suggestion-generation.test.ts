@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ActivityId, ProjectId } from "@recount/kernel";
-import { Effect } from "effect";
+import { WorkSuggestionError } from "@recount/app-ui/host";
+import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
+import { Effect, Exit } from "effect";
 
 import { generateWorkSuggestions } from "./work-suggestion-generation.ts";
 
@@ -14,6 +15,8 @@ const minute = 60_000;
 
 const request = {
   runId: "run",
+  scope: "day" as const,
+  workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
   start,
   end: start + 86_400_000,
   projects: [{ id: recount, name: "Recount" }],
@@ -40,7 +43,9 @@ type Observation = ReturnType<typeof observation>;
 const minutes = (from: number, count: number, app = "Editor") =>
   Array.from({ length: count }, (_, index) => observation(from + index, app));
 
-type Classify = Parameters<typeof generateWorkSuggestions>[1]["classify"];
+type Classify = Effect.Success<
+  Parameters<typeof generateWorkSuggestions>[1]["acquireClassifier"]
+>["classify"];
 
 const assign =
   (projectId: string | null, activityId: string | null = null): Classify =>
@@ -56,10 +61,10 @@ const generate = (
     { ...request, end },
     {
       readEvidence: () => Effect.succeed({ start, end, observations }),
-      classify,
+      acquireClassifier: Effect.succeed({ classify }),
       reportProgress: () => {},
     }
-  );
+  ).pipe(Effect.scoped);
 
 /** Each rule: the observed work, how the classifier labels it, and the suggestions expected, in minutes. */
 const mergeRules: ReadonlyArray<{
@@ -110,11 +115,6 @@ const mergeRules: ReadonlyArray<{
     observations: minutes(0, 150),
     classify: assign(null),
     suggestions: [[0, 149]],
-  },
-  {
-    rule: "work shorter than ten minutes is left as a gap",
-    observations: [...minutes(0, 10), observation(9.99)],
-    suggestions: [],
   },
   {
     rule: "competing focused contexts at one instant are never classified",
@@ -244,11 +244,56 @@ describe("work suggestion generation", () => {
     ["missing fields", { candidateId: "0" }],
   ] as const)("a classification naming %s is rejected", ([, output]) =>
     Effect.gen(function* () {
-      const error = yield* generate(minutes(0, 2), () =>
+      const failure = yield* generate(minutes(0, 2), () =>
         Effect.succeed(output)
       ).pipe(Effect.flip);
 
-      expect(error.reason).toBe("invalidResult");
+      expect(failure.reason).toBe("invalidResult");
+    })
+  );
+
+  it.effect(
+    "a block the classifier fails on stays as work naming nothing",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* generate(
+          [...minutes(0, 30), ...minutes(30, 30, "Browser")],
+          (candidate, scope) =>
+            candidate.evidence[0]?.app === "Browser"
+              ? Effect.fail(new WorkSuggestionError({ reason: "failed" }))
+              : assign(recount)(candidate, scope)
+        );
+
+        expect(
+          result.suggestions.map(({ projectId }) => projectId)
+        ).toStrictEqual([recount, null]);
+      })
+  );
+
+  it.effect("dies when the classifier fails every block without a reason", () =>
+    Effect.gen(function* () {
+      const exit = yield* Effect.exit(
+        generate(minutes(0, 30), () =>
+          Effect.fail(new WorkSuggestionError({ reason: "failed" }))
+        )
+      );
+
+      expect(Exit.hasDies(exit)).toBe(true);
+    })
+  );
+
+  it.effect("starts no classifier when nothing was recorded", () =>
+    Effect.gen(function* () {
+      const result = yield* generateWorkSuggestions(request, {
+        readEvidence: () =>
+          Effect.succeed({ start, end: request.end, observations: [] }),
+        acquireClassifier: Effect.die(
+          new Error("No classifier is needed without recorded work")
+        ),
+        reportProgress: () => {},
+      }).pipe(Effect.scoped);
+
+      expect(result.suggestions).toStrictEqual([]);
     })
   );
 });

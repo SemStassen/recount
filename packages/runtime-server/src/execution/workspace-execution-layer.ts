@@ -1,4 +1,5 @@
 import { ActivityOperations } from "@recount/domain/activity";
+import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
@@ -7,12 +8,19 @@ import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
+import { BillingQueries } from "#capabilities/billing";
+import {
+  billingSettingsRepositoryPgLayer,
+  hourlyRateRepositoryPgLayer,
+} from "#capabilities/billing/adapters";
 import { ClientQueries } from "#capabilities/client";
 import {
+  ImportReader,
   IntegrationOperations,
   IntegrationQueries,
 } from "#capabilities/integrations";
 import { ProjectQueries } from "#capabilities/project";
+import { SupportOperations } from "#capabilities/support";
 import { TimeTrackingQueries } from "#capabilities/time-tracking";
 import {
   WorkspaceInvitationManagementOperations,
@@ -20,75 +28,108 @@ import {
 } from "#capabilities/workspace-invitation";
 import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import {
-  WorkspaceMemberLookupRepositoryPgLayer,
-  WorkspaceMemberRepositoryPgLayer,
+  workspaceMemberLookupRepositoryPgLayer,
+  workspaceMemberRepositoryPgLayer,
 } from "#capabilities/workspace-member/adapters";
 import {
-  WorkspaceLookupRepositoryPgLayer,
-  WorkspaceRepositoryPgLayer,
+  workspaceLookupRepositoryPgLayer,
+  workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
+import { CommandDispatcher, CommandLogRepository } from "#sync";
 
 import {
-  ActivityLookupRepositoryPgLayer,
-  ActivityRepositoryPgLayer,
+  activityLookupRepositoryPgLayer,
+  activityRepositoryPgLayer,
 } from "../capabilities/activity/adapters.ts";
 import {
-  ClientLookupRepositoryPgLayer,
-  ClientRepositoryPgLayer,
+  clientLookupRepositoryPgLayer,
+  clientRepositoryPgLayer,
 } from "../capabilities/client/adapters.ts";
 import {
+  ClientIntegrationRepository,
+  FloatApiClient,
+  ImportLock,
+  FloatProvider,
+  IntegrationProviders,
   IntegrationRepository,
   ProjectIntegrationRepository,
   LinearApiClient,
   LinearProvider,
 } from "../capabilities/integrations/adapters.ts";
 import {
-  ProjectLookupRepositoryPgLayer,
-  ProjectRepositoryPgLayer,
+  projectLookupRepositoryPgLayer,
+  projectRepositoryPgLayer,
 } from "../capabilities/project/adapters.ts";
-import { TimeEntryRepositoryPgLayer } from "../capabilities/time-tracking/adapters.ts";
+import { timeEntryRepositoryPgLayer } from "../capabilities/time-tracking/adapters.ts";
 import { WorkspaceInvitationRepository } from "../capabilities/workspace-invitation/adapters.ts";
-import { UserExecutionLayer } from "./user-execution-layer.ts";
+import { userExecutionLayer } from "./user-execution-layer.ts";
 
 const repositoriesLayer = Layer.mergeAll(
-  ActivityRepositoryPgLayer,
-  ActivityLookupRepositoryPgLayer,
-  ClientRepositoryPgLayer,
-  ClientLookupRepositoryPgLayer,
-  ProjectRepositoryPgLayer,
-  ProjectLookupRepositoryPgLayer,
-  TimeEntryRepositoryPgLayer,
-  WorkspaceRepositoryPgLayer,
-  WorkspaceMemberRepositoryPgLayer,
+  activityRepositoryPgLayer,
+  activityLookupRepositoryPgLayer,
+  billingSettingsRepositoryPgLayer,
+  hourlyRateRepositoryPgLayer,
+  clientRepositoryPgLayer,
+  clientLookupRepositoryPgLayer,
+  projectRepositoryPgLayer,
+  projectLookupRepositoryPgLayer,
+  timeEntryRepositoryPgLayer,
+  workspaceRepositoryPgLayer,
+  workspaceMemberRepositoryPgLayer,
   WorkspaceInvitationRepository.layer,
-  WorkspaceLookupRepositoryPgLayer,
-  WorkspaceMemberLookupRepositoryPgLayer
+  workspaceLookupRepositoryPgLayer,
+  workspaceMemberLookupRepositoryPgLayer
 );
 
 const operationsLayer = Layer.mergeAll(
   ActivityOperations.layer,
+  BillingOperations.layer,
   ClientOperations.layer,
   ProjectOperations.layer,
   TimeTrackingOperations.layer,
   WorkspaceOperations.layer,
   WorkspaceMemberOperations.layer,
-  WorkspaceInvitationManagementOperations.layer
+  WorkspaceInvitationManagementOperations.layer,
+  SupportOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const integrationOperationsLayer = IntegrationOperations.layer.pipe(
-  Layer.provide(IntegrationRepository.layer),
-  Layer.provide(ProjectIntegrationRepository.layer),
-  Layer.provide(LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer)))
+const syncLayer = CommandDispatcher.layer.pipe(
+  Layer.provide(operationsLayer),
+  Layer.provideMerge(CommandLogRepository.layer)
+);
+
+const integrationSourcesLayer = Layer.mergeAll(
+  ClientIntegrationRepository.layer,
+  ProjectIntegrationRepository.layer,
+  IntegrationProviders.layer.pipe(
+    Layer.provide(
+      LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
+    ),
+    Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
+  )
+);
+
+const integrationsLayer = Layer.mergeAll(
+  IntegrationOperations.layer.pipe(
+    Layer.provide(Layer.mergeAll(IntegrationRepository.layer, ImportLock.layer))
+  ),
+  IntegrationQueries.layer
+).pipe(
+  Layer.provide(ImportReader.layer),
+  Layer.provide(syncLayer),
+  Layer.provide(clientLookupRepositoryPgLayer),
+  Layer.provide(integrationSourcesLayer)
 );
 
 /**
  * Request-scoped capability graph. Repositories capture the trusted
- * WorkspaceActor from the environment; global infrastructure stays outside it.
+ * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
-export const WorkspaceExecutionLayer = Layer.mergeAll(
-  integrationOperationsLayer,
-  IntegrationQueries.layer,
+export const workspaceExecutionLayer = Layer.mergeAll(
+  integrationsLayer,
+  syncLayer,
   ActivityQueries.layer,
+  BillingQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
   TimeTrackingQueries.layer,
@@ -96,5 +137,5 @@ export const WorkspaceExecutionLayer = Layer.mergeAll(
   WorkspaceInvitationManagementQueries.layer
 ).pipe(
   Layer.provideMerge(operationsLayer),
-  Layer.provideMerge(UserExecutionLayer)
+  Layer.provideMerge(userExecutionLayer)
 );

@@ -46,6 +46,12 @@ describe("import ownership", () => {
     ],
     ["packages/domain/src/project/project.test.ts", "@effect/vitest"],
     ["apps/api/src/worker.ts", "../../notifications/deployment.ts"],
+    ["apps/api/src/worker.ts", "@recount/deployment/database"],
+    ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
+    ["packages/deployment/src/database.ts", "./local-database.ts"],
+    ["packages/domain/src/compositions/save-project-settings.ts", "#project"],
+    ["packages/domain/src/sync/workspace-command.ts", "#compositions"],
+    ["packages/protocol/src/rpc/v1/sync.ts", "@recount/domain/sync"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -89,6 +95,18 @@ describe("import ownership", () => {
       "packages/runtime-server/src/auth/better-auth.ts",
       "../../tests/fixtures/workspace.ts",
     ],
+    ["packages/db/drizzle-dev.config.ts", "@recount/deployment/local-database"],
+    [
+      "packages/runtime-server/seed/workspace.ts",
+      "../../deployment/src/stage.ts",
+    ],
+    ["packages/domain/src/project/project-operations.ts", "#compositions"],
+    ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
+    [
+      "packages/domain/src/compositions/save-project-settings.ts",
+      "../sync/index.ts",
+    ],
+    ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)

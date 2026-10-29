@@ -7,7 +7,7 @@ import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
-import { revalidated } from "./revalidation.ts";
+import { withRevalidation } from "./revalidation.ts";
 
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
 
@@ -33,11 +33,10 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
 
   const mapped = Atom.family((source: Source) => {
-    const query = revalidated(
-      source.pipe(
-        Atom.mapResult(Schema.decodeUnknownExit(schema)),
-        Atom.map(flattenDecoded)
-      )
+    const query = source.pipe(
+      Atom.mapResult(Schema.decodeUnknownExit(schema)),
+      Atom.map(flattenDecoded),
+      withRevalidation
     );
 
     return idleTTL === undefined ? query : Atom.setIdleTTL(query, idleTTL);
@@ -53,7 +52,6 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     );
 };
 
-/** What one `AppRpcClient.mutation` call takes. */
 interface MutationInput<Payload> {
   readonly payload: Payload;
   readonly reactivityKeys?: ReadonlyArray<string> | undefined;
@@ -61,7 +59,7 @@ interface MutationInput<Payload> {
 }
 
 /**
- * Decodes a mutation's wire response into a domain value and binds its invalidation keys and
+ * Decodes a mutation's wire response into a domain value. Binds its invalidation keys and
  * headers, so callers pass only the payload.
  */
 export const rpcMutation = <Payload, Success, Failure, Decoded>(

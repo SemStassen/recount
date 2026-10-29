@@ -8,31 +8,34 @@ import type { LinkProps } from "@tanstack/react-router";
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
-interface SidebarSlotProps {
+interface SidebarProps {
   readonly children: React.ReactNode;
 }
 
-export function Sidebar({ children }: SidebarSlotProps) {
+export function Sidebar({ children }: SidebarProps) {
   return <aside {...stylex.props(styles.root)}>{children}</aside>;
 }
 
-interface SidebarHeaderProps extends SidebarSlotProps, StyleXProps {}
+interface SidebarHeaderProps extends StyleXProps {
+  readonly children: React.ReactNode;
+}
 
 /** Matches the page header's height. */
 export function SidebarHeader({ xstyle, children }: SidebarHeaderProps) {
   return <div {...stylex.props(styles.header, xstyle)}>{children}</div>;
 }
 
-export function SidebarContent({ children }: SidebarSlotProps) {
+interface SidebarContentProps {
+  readonly children: React.ReactNode;
+}
+
+export function SidebarContent({ children }: SidebarContentProps) {
   return <nav {...stylex.props(styles.content)}>{children}</nav>;
 }
 
-export function SidebarFooter({ children }: SidebarSlotProps) {
-  return <div {...stylex.props(styles.footer)}>{children}</div>;
-}
-
-interface SidebarGroupProps extends SidebarSlotProps {
+interface SidebarGroupProps {
   readonly label: string;
+  readonly children: React.ReactNode;
 }
 
 export function SidebarGroup({ label, children }: SidebarGroupProps) {
@@ -45,17 +48,17 @@ export function SidebarGroup({ label, children }: SidebarGroupProps) {
 }
 
 type SidebarLinkProps = LinkProps & {
-  readonly label: string;
+  readonly children: React.ReactNode;
 };
 
-export function SidebarLink({ label, ...linkProps }: SidebarLinkProps) {
+export function SidebarLink({ children, ...linkProps }: SidebarLinkProps) {
   return (
     <li>
       <Button
         nativeButton={false}
         variant="ghost"
         xstyle={styles.link}
-        render={<Link {...linkProps}>{label}</Link>}
+        render={<Link {...linkProps}>{children}</Link>}
       />
     </li>
   );
@@ -85,14 +88,22 @@ const styles = stylex.create({
     flexDirection: "column",
     flexGrow: 1,
   },
-  footer: {
-    display: "flex",
-  },
   groupLabel: {
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },
+  // The router marks the link to the current page with aria-current.
   link: {
+    backgroundColor: {
+      "[aria-current='page']": $color.muted,
+      default: "transparent",
+      ":hover": $color.muted,
+    },
+    color: {
+      "[aria-current='page']": $color.foreground,
+      default: $color.mutedForeground,
+      ":hover": $color.foreground,
+    },
     justifyContent: "start",
     width: "100%",
   },

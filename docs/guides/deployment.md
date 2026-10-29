@@ -1,10 +1,16 @@
 # Deployment
 
-The [Alchemy stack](../../alchemy.run.ts) deploys the API, web and notifications Workers on Cloudflare, backed by PlanetScale Postgres through Hyperdrive. Production is the `prod` stage at `app.recount.dev` and `client-api.recount.dev`, deployed manually with `vp run deploy:prod` (runs `vp run ready`, then asks for plan approval). Each pull request gets a preview stage `pr-<n>`. The stack rejects any other remote stage. There is no deployment lock, so coordinate releases.
+The [Alchemy stack](../../alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive.
+
+- Production is the `prod` stage at `recount.dev`, `app.recount.dev` and `client-api.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
+- Each pull request gets a preview stage `pr-<n>`.
+- The stack rejects all other remote stages.
+
+There is no deployment lock, so coordinate releases.
 
 ## Credentials
 
-Local development needs none. Remote deployment uses three Alchemy profiles, set up with `vpx alchemy profile create <name>` and `vpx alchemy profile edit --profile <name>`:
+Local development needs no credentials. Remote deployment uses three Alchemy profiles. Set them up with `vpx alchemy profile create <name>` and `vpx alchemy profile edit --profile <name>`:
 
 | Profile | Used by | Providers |
 | --- | --- | --- |
@@ -12,12 +18,12 @@ Local development needs none. Remote deployment uses three Alchemy profiles, set
 | `default` | `deploy:preview`, `destroy:preview` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
 | `admin` | `deploy:github` | Cloudflare (API token), GitHub (GitHub CLI) |
 
-- Cloudflare OAuth needs **All Scopes**; the basic scopes omit Email Sending and Access. The account needs an active `recount.dev` zone and a Workers subdomain.
-- `default` needs GitHub because a local run on a workflow-created preview deletes its pull request comment.
-- `admin` mints the CI token, which OAuth cannot do: use an account API token with all permissions on the Recount account and zones (or the Global API Key). Treat it as a root credential.
-- Exported provider credentials override profiles; leave them unset.
+- Cloudflare OAuth needs **All Scopes**. The basic scopes do not include Email Sending and Access. The account needs an active `recount.dev` zone and a Workers subdomain.
+- `default` needs GitHub, because a local run on a preview that the workflow created deletes its pull request comment.
+- `admin` creates the CI token. OAuth cannot do this. Use an account API token with all permissions on the Recount account and zones, or the Global API Key. Treat it as a root credential.
+- Exported provider credentials override profiles. Do not set them.
 
-Copy `.env.production.example` to `.env.production` for analytics settings and the `CI_PLANETSCALE_*` values. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from [domain declarations](../../deployment/domains.ts).
+Copy `.env.production.example` to `.env.production` for the analytics settings and the `CI_PLANETSCALE_*` values. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
 
 ## Production secrets
 
@@ -28,27 +34,49 @@ Add these to the Cloudflare account's **Secrets Store** with **Workers** scope:
 | `BETTER_AUTH_SECRET` | At least 32 random bytes                    |
 | `ENCRYPTION_KEY`     | Canonical base64 of exactly 32 random bytes |
 
-Keep a recovery copy: Cloudflare never reveals stored values, changing the auth secret invalidates sessions, and replacing the encryption key makes stored integration credentials unreadable. The [API bindings](../../apps/api/src/application-secrets.ts) read them by name per invocation. Never touch the secrets Alchemy creates for its own state store.
+Keep a recovery copy of each secret:
+
+- Cloudflare does not show stored values again.
+- A new auth secret makes all sessions invalid.
+- A new encryption key makes stored integration credentials unreadable.
+
+The [API bindings](../../apps/api/src/application-secrets.ts) read the secrets by name on each invocation. Do not change the secrets that Alchemy creates for its own state store.
 
 ## Migrations
 
-Generate with `vp run @recount/db#db:generate`, review and commit the SQL; Alchemy applies migrations before starting Hyperdrive and the API. The previous API serves while they apply and rolling back code does not roll back SQL, so migrations must be forward-compatible. The database ([declaration](../../deployment/planetscale-database.ts): `PS_5`, `eu-central`, deletion protection) survives stack removal. Before retrying a failed deployment, inspect state and the next plan; applied steps stay applied. `vp run deploy:plan` plans without deploying, but may still initialize Alchemy's state infrastructure.
+1. Generate a migration with `vp run @recount/db#db:generate`.
+2. Review the SQL and commit it.
 
-After deploying, test browser sign-in and reload; health checks do not prove authentication or email.
+Alchemy applies migrations before it starts Hyperdrive and the API. The previous API serves requests while the migrations apply. A code rollback does not roll back SQL. Thus migrations must be forward-compatible.
+
+The database ([declaration](../../packages/deployment/src/planetscale-database.ts): `PS_5`, `eu-central`, deletion protection) stays when the stack is removed. Before you retry a failed deployment, examine the state and the next plan. Applied steps stay applied. `vp run deploy:plan` makes a plan without a deployment, but it can initialize the Alchemy state infrastructure.
+
+After a deployment, test browser sign-in and reload. Health checks do not prove authentication or email.
 
 ## Pull request previews
 
-The [preview workflow](../../.github/workflows/preview.yml) deploys `pr-<n>` on open and update, destroys it on close, and comments `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev` (same-site, so auth cookies work). Each preview gets an empty logical database `pr_<n>` on the production node ([declaration](../../deployment/preview-database.ts)). Its role inherits `postgres`, so a preview can reach production data; this is accepted for now. Cloudflare Access gates preview web apps to the emails in [preview access](../../deployment/preview-access.ts); preview APIs stay public behind Recount's login.
+The [preview workflow](../../.github/workflows/preview.yml) does these steps:
 
-Run a preview locally from the pull request's branch with `vp run deploy:preview pr-24` or `vp run destroy:preview pr-24`. Local and workflow runs share state.
+- It deploys `pr-<n>` when the pull request opens or changes.
+- It destroys `pr-<n>` when the pull request closes.
+- It comments `pr-<n>-landing.recount.dev`, `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`. The app and API are same-site, so auth cookies work.
+
+Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../packages/deployment/src/preview-seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview APIs stay public behind the Recount login.
+
+To run a preview locally, use `vp run deploy:preview pr-24` or `vp run destroy:preview pr-24` from the branch of the pull request. Local runs and workflow runs share state.
 
 Before the first preview, deploy production and run `vp run deploy:github` once. It needs:
 
-1. Zero Trust enabled in the Cloudflare dashboard with team name `recount` (Free plan); its API refuses Access calls until then.
-2. A PlanetScale service token `recount-github-previews` with `read_database`, `read_branch`, `connect_production_branch` and `delete_production_branch_password` on the `recount` database; Alchemy cannot create it.
+1. Zero Trust enabled in the Cloudflare dashboard, with the team name `recount` (Free plan). Until then, its API refuses Access calls.
+2. A PlanetScale service token `recount-github-previews` with `read_database`, `read_branch`, `connect_production_branch` and `delete_production_branch_password` on the `recount` database. Alchemy cannot create this token.
 
-[CI declarations](../../stacks/github.ts) then mint a scoped Cloudflare token and write the five repository secrets the workflow uses.
+The [CI declarations](../../stacks/github.ts) then create a scoped Cloudflare token. They write the five repository secrets that the workflow uses.
 
 ## Email
 
-[Email declarations](../../deployment/email.ts) set up Cloudflare Email Sending for `recount.dev` (Workers Paid plan) and restrict the [notifications Worker](../../apps/notifications/src/worker.ts) to `notifications@recount.dev`. The API reaches it through a service binding implementing `Mailer`. Review existing SPF, DKIM and DMARC records before approving the plan, and adopt existing sending domains explicitly. Sign-in OTP emails are awaited during authentication; invitation email is best-effort after the mutation commits. There are no retries, durable queue or delivery tracking.
+The [email declarations](../../packages/deployment/src/email.ts) set up Cloudflare Email Sending for `recount.dev` (Workers Paid plan). They limit the [notifications Worker](../../apps/notifications/src/worker.ts) to `notifications@recount.dev`. The API calls the Worker through a service binding that implements `Mailer`.
+
+- Before you approve the plan, review the existing SPF, DKIM and DMARC records.
+- Adopt existing sending domains explicitly.
+
+Authentication waits for sign-in OTP emails. Invitation email is best-effort after the mutation commits. There are no retries, no durable queue and no delivery tracking.

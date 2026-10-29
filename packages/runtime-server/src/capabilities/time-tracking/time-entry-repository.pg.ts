@@ -1,5 +1,4 @@
 import { Database, timeEntriesTable } from "@recount/db";
-import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
 import {
   TimeEntryRepository,
   TimeEntryRow,
@@ -13,7 +12,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const TimeEntryRepositoryPgLayer = Layer.effect(
+export const timeEntryRepositoryPgLayer = Layer.effect(
   TimeEntryRepository,
   Effect.gen(function* () {
     const database = yield* Database;
@@ -34,7 +33,7 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
+          .for("no key update")
           .execute(),
     });
 
@@ -53,6 +52,7 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
+          .for("no key update")
           .execute(),
     });
 
@@ -70,7 +70,7 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateTimeEntry = SqlSchema.findOneOption({
+    const updateTimeEntry = SqlSchema.findOne({
       Request: Schema.Struct({
         id: TimeEntryRow.fields.id,
         workspaceMemberId: TimeEntryRow.fields.workspaceMemberId,
@@ -97,9 +97,8 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const deleteTimeEntry = SqlSchema.findOneOption({
+    const deleteTimeEntry = SqlSchema.void({
       Request: TimeEntryRow,
-      Result: TimeEntryRow,
       execute: (timeEntry) =>
         database.drizzle
           .delete(timeEntriesTable)
@@ -113,7 +112,6 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
               )
             )
           )
-          .returning()
           .execute(),
     });
 
@@ -126,31 +124,17 @@ export const TimeEntryRepositoryPgLayer = Layer.effect(
           id: timeEntry.id,
           workspaceMemberId: timeEntry.workspaceMemberId,
           values: timeEntry,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new TimeEntryNotFoundError({ timeEntryId: timeEntry.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
-        return yield* deleteTimeEntry(timeEntry).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new TimeEntryNotFoundError({ timeEntryId: timeEntry.id })
-            )
-          )
-        );
+        return yield* deleteTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
       findActiveTimer: Effect.fn("TimeEntryRepository.findActiveTimer")(
         function* (workspaceMemberId) {
           return yield* findActiveTimer(workspaceMemberId).pipe(Effect.orDie);
         }
       ),
-      findByIdForUpdate: Effect.fn("TimeEntryRepository.findByIdForUpdate")(
+      findById: Effect.fn("TimeEntryRepository.findById")(
         function* (timeEntryId) {
           return yield* findTimeEntryById(timeEntryId).pipe(Effect.orDie);
         }

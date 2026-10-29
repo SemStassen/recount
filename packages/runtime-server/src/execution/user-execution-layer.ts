@@ -1,10 +1,15 @@
 import { UserPreferencesOperations } from "@recount/domain/identity";
 import { Layer } from "effect";
 
-import { UserPreferencesQueries } from "#capabilities/identity";
+import { BillingSettingsCreationOperations } from "#capabilities/billing";
+import { BillingSettingsCreationRepository } from "#capabilities/billing/adapters";
+import {
+  SessionOperations,
+  UserPreferencesQueries,
+} from "#capabilities/identity";
 import {
   SessionRepository,
-  UserPreferencesRepositoryPgLayer,
+  userPreferencesRepositoryPgLayer,
 } from "#capabilities/identity/adapters";
 import {
   WorkspaceCreationOperations,
@@ -13,28 +18,35 @@ import {
 import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 import {
-  WorkspaceMemberLookupRepositoryPgLayer,
+  workspaceMemberLookupRepositoryPgLayer,
   WorkspaceMemberCreationRepository,
 } from "#capabilities/workspace-member/adapters";
 import {
   WorkspaceCreationRepository,
-  WorkspaceLookupRepositoryPgLayer,
+  workspaceLookupRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
 
 import { WorkspaceInvitationRecipientRepository } from "../capabilities/workspace-invitation/adapters.ts";
 
 const operationsLayer = Layer.mergeAll(
   UserPreferencesOperations.layer.pipe(
-    Layer.provide(UserPreferencesRepositoryPgLayer)
+    Layer.provide(userPreferencesRepositoryPgLayer)
   ),
   WorkspaceCreationOperations.layer.pipe(
-    Layer.provide(SessionRepository.layer),
-    Layer.provide(WorkspaceCreationRepository.layer)
+    Layer.provide(
+      SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
+    ),
+    Layer.provide(WorkspaceCreationRepository.layer),
+    Layer.provide(
+      BillingSettingsCreationOperations.layer.pipe(
+        Layer.provide(BillingSettingsCreationRepository.layer)
+      )
+    )
   ),
   WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),
-    Layer.provide(WorkspaceMemberLookupRepositoryPgLayer),
-    Layer.provide(WorkspaceLookupRepositoryPgLayer)
+    Layer.provide(workspaceMemberLookupRepositoryPgLayer),
+    Layer.provide(workspaceLookupRepositoryPgLayer)
   )
 ).pipe(
   Layer.provide(
@@ -44,8 +56,8 @@ const operationsLayer = Layer.mergeAll(
   )
 );
 
-/** Request-scoped user services; no Workspace membership is required. */
-export const UserExecutionLayer = Layer.mergeAll(
+/** Request-scoped user services. They do not require Workspace membership. */
+export const userExecutionLayer = Layer.mergeAll(
   UserPreferencesQueries.layer,
   WorkspaceQueries.layer,
   operationsLayer

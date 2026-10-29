@@ -2,13 +2,11 @@ import { DateTime } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  calendarScaleAtom,
-  calendarSelectionAtom,
-} from "../../../src/features/time-tracking/calendar/calendar-state.ts";
+import { calendarDayCountAtom } from "../../../src/atoms/settings.ts";
+import { calendarScaleAtom } from "../../../src/features/time-tracking/calendar/calendar-state.ts";
 import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-tracking/calendar/layout/calendar-interval-layout.ts";
 import {
-  createCalendarScale,
+  makeCalendarScale,
   getCalendarDays,
 } from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
 import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
@@ -34,15 +32,15 @@ const elapsedMinutes = (pieces: ReadonlyArray<CalendarIntervalLayoutPiece>) =>
   );
 
 describe("clock-change calendar layout", () => {
-  it.each(["day", "week"] as const)(
-    "retains Cairo's final repeated hour in %s view",
-    (view) => {
+  it.each([1, 7] as const)(
+    "retains Cairo's final repeated hour in a %i-day view",
+    (dayCount) => {
       const calendarDay = day(
         "2026-10-29T12:00:00Z",
         DateTime.zoneMakeNamedUnsafe("Africa/Cairo")
       );
 
-      const scale = createCalendarScale(calendarDay, view);
+      const scale = makeCalendarScale(calendarDay, dayCount);
 
       const pieces =
         scale
@@ -51,25 +49,25 @@ describe("clock-change calendar layout", () => {
           ])
           .get("late") ?? [];
 
-      expect(scale.totalScaleMinutes).toBe(view === "day" ? 1500 : 1440);
+      expect(scale.totalScaleMinutes).toBe(dayCount === 1 ? 1500 : 1440);
       expect(elapsedMinutes(pieces)).toBe(30);
       expect(
         scale.clockChangeBands.flatMap((band) => band.offsets)
       ).toStrictEqual(["+03:00", "+02:00"]);
       expect(pieces[0]).toMatchObject({
-        leftPercent: view === "week" ? 50 : 0,
-        widthPercent: view === "week" ? 50 : 100,
+        leftPercent: dayCount === 7 ? 50 : 0,
+        widthPercent: dayCount === 7 ? 50 : 100,
       });
     }
   );
 
-  it.each(["day", "week"] as const)(
-    "uses a minimum visual duration for short entries in %s view without changing their timestamps",
-    (view) => {
+  it.each([1, 7] as const)(
+    "uses a minimum visual duration for short entries in a %i-day view without changing their timestamps",
+    (dayCount) => {
       const short = entry("a", "2026-10-26T09:00:00Z", "2026-10-26T09:05:00Z");
 
       const pieces =
-        createCalendarScale(day("2026-10-26T12:00:00Z"), view)
+        makeCalendarScale(day("2026-10-26T12:00:00Z"), dayCount)
           .layout([short])
           .get("a") ?? [];
 
@@ -83,7 +81,7 @@ describe("clock-change calendar layout", () => {
 
   it("splits the visual minimum around a skipped range rather than painting through it", () => {
     const pieces =
-      createCalendarScale(day("2026-03-29T12:00:00Z"), "week")
+      makeCalendarScale(day("2026-03-29T12:00:00Z"), 7)
         .layout([entry("a", "2026-03-29T00:59:00Z", "2026-03-29T01:01:00Z")])
         .get("a") ?? [];
 
@@ -96,10 +94,7 @@ describe("clock-change calendar layout", () => {
   });
 
   it("accounts for visual minimums when separating overlapping cards", () => {
-    const layouts = createCalendarScale(
-      day("2026-10-26T12:00:00Z"),
-      "day"
-    ).layout([
+    const layouts = makeCalendarScale(day("2026-10-26T12:00:00Z"), 1).layout([
       entry("a", "2026-10-26T09:00:00Z", "2026-10-26T09:05:00Z"),
       entry("b", "2026-10-26T09:10:00Z", "2026-10-26T09:15:00Z"),
     ]);
@@ -116,7 +111,7 @@ describe("clock-change calendar layout", () => {
 
   it("clips the visual minimum at the end of the day", () => {
     const pieces =
-      createCalendarScale(day("2026-10-26T12:00:00Z"), "day")
+      makeCalendarScale(day("2026-10-26T12:00:00Z"), 1)
         .layout([entry("a", "2026-10-26T22:59:00Z", "2026-10-26T22:59:00Z")])
         .get("a") ?? [];
 
@@ -128,7 +123,7 @@ describe("clock-change calendar layout", () => {
 
   it("renders the backwards-looking 30-minute interval as two chronological pieces", () => {
     const pieces =
-      createCalendarScale(day("2026-10-25T12:00:00Z"), "week")
+      makeCalendarScale(day("2026-10-25T12:00:00Z"), 7)
         .layout([entry("a", "2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z")])
         .get("a") ?? [];
 
@@ -160,7 +155,7 @@ describe("clock-change calendar layout", () => {
 
     const second = entry("c", "2026-10-25T01:00:00Z", "2026-10-25T01:30:00Z");
 
-    const scale = createCalendarScale(calendarDay, "week");
+    const scale = makeCalendarScale(calendarDay, 7);
     const layouts = scale.layout([first, overlapping, second]);
 
     expect(layouts.get("a")?.[0]).toMatchObject({
@@ -185,7 +180,7 @@ describe("clock-change calendar layout", () => {
 
   it("splits spring-forward entries around the unavailable hour", () => {
     const calendarDay = day("2026-03-29T12:00:00Z");
-    const scale = createCalendarScale(calendarDay, "week");
+    const scale = makeCalendarScale(calendarDay, 7);
     expect(
       scale.clockChangeBands.find((change) => change.isSkipped)
     ).toMatchObject({
@@ -213,7 +208,7 @@ describe("clock-change calendar layout", () => {
     "clips a spanning entry to the complete %s day without losing elapsed time",
     (iso, hours) => {
       const pieces =
-        createCalendarScale(day(iso), "week")
+        makeCalendarScale(day(iso), 7)
           .layout([entry("a", "2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z")])
           .get("a") ?? [];
 
@@ -223,11 +218,11 @@ describe("clock-change calendar layout", () => {
   );
 
   it("keeps ordinary clock rows aligned with transition-day columns", () => {
-    const ordinary = createCalendarScale(day("2026-10-24T12:00:00Z"), "week")
+    const ordinary = makeCalendarScale(day("2026-10-24T12:00:00Z"), 7)
       .layout([entry("a", "2026-10-24T07:00:00Z", "2026-10-24T08:00:00Z")])
       .get("a");
 
-    const transition = createCalendarScale(day("2026-10-25T12:00:00Z"), "week")
+    const transition = makeCalendarScale(day("2026-10-25T12:00:00Z"), 7)
       .layout([entry("a", "2026-10-25T08:00:00Z", "2026-10-25T09:00:00Z")])
       .get("a");
 
@@ -243,7 +238,7 @@ describe("clock-change calendar layout", () => {
   it("handles Lord Howe's 30-minute repeated range", () => {
     const lordHowe = DateTime.zoneMakeNamedUnsafe("Australia/Lord_Howe");
     const calendarDay = day("2026-04-05T02:00:00Z", lordHowe);
-    const scale = createCalendarScale(calendarDay, "week");
+    const scale = makeCalendarScale(calendarDay, 7);
     expect(scale.clockChangeBands).toMatchObject([
       {
         topPercent: (90 / 1440) * 100,
@@ -266,10 +261,7 @@ describe("clock-change calendar layout", () => {
   });
 
   it("keeps zero-duration entries and excludes entries outside the day", () => {
-    const layouts = createCalendarScale(
-      day("2026-10-25T12:00:00Z"),
-      "week"
-    ).layout([
+    const layouts = makeCalendarScale(day("2026-10-25T12:00:00Z"), 7).layout([
       entry("zero", "2026-10-25T01:00:00Z", "2026-10-25T01:00:00Z"),
       entry("midnight", "2026-10-24T22:00:00Z", "2026-10-24T22:00:00Z"),
       entry("next-midnight", "2026-10-25T23:00:00Z", "2026-10-25T23:00:00Z"),
@@ -293,7 +285,7 @@ describe("chronological day view", () => {
   it("draws a backward-crossing entry as one full-width 30-minute block", () => {
     const calendarDay = day("2026-10-25T12:00:00Z");
 
-    const scale = createCalendarScale(calendarDay, "day");
+    const scale = makeCalendarScale(calendarDay, 1);
 
     const pieces =
       scale
@@ -333,7 +325,7 @@ describe("chronological day view", () => {
   it("removes the skipped hour without splitting a spring-crossing entry", () => {
     const calendarDay = day("2026-03-29T12:00:00Z");
 
-    const scale = createCalendarScale(calendarDay, "day");
+    const scale = makeCalendarScale(calendarDay, 1);
 
     const pieces =
       scale
@@ -353,11 +345,9 @@ describe("chronological day view", () => {
     ["2026-10-26T12:00:00Z", 24],
   ])("fills the entire %s day with a spanning entry", (iso, hours) => {
     const calendarDay = day(iso);
-    const scale = createCalendarScale(calendarDay, "day");
+    const scale = makeCalendarScale(calendarDay, 1);
     expect(scale.totalScaleMinutes).toBe(hours * 60);
-    expect(createCalendarScale(calendarDay, "week").totalScaleMinutes).toBe(
-      1440
-    );
+    expect(makeCalendarScale(calendarDay, 7).totalScaleMinutes).toBe(1440);
 
     const pieces = scale
       .layout([entry("a", "2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z")])
@@ -373,7 +363,7 @@ describe("chronological day view", () => {
       DateTime.zoneMakeNamedUnsafe("Australia/Lord_Howe")
     );
 
-    const scale = createCalendarScale(calendarDay, "day");
+    const scale = makeCalendarScale(calendarDay, 1);
     expect(scale.totalScaleMinutes).toBe(1470);
     expect(scale.ticks.filter((tick) => tick.offset !== null)).toMatchObject([
       { minute: 90, hour: 1, clockMinute: 30, offset: "+11:00" },
@@ -383,25 +373,32 @@ describe("chronological day view", () => {
 
   it("uses a Monday-to-Sunday calendar week across the transition", () => {
     const calendarDay = day("2026-10-25T12:00:00Z");
-    const days = getCalendarDays(calendarDay, "week", "monday");
+    const days = getCalendarDays(calendarDay, 7, "monday");
     expect(days.map((date) => DateTime.toParts(date).day)).toStrictEqual([
       19, 20, 21, 22, 23, 24, 25,
     ]);
     expect(days.every((date) => DateTime.toParts(date).hour === 0)).toBe(true);
-    expect(getCalendarDays(calendarDay, "day", "monday")).toHaveLength(1);
+    expect(getCalendarDays(calendarDay, 1, "monday")).toHaveLength(1);
   });
 
   it("starts the week on the Workspace's chosen weekday", () => {
     const calendarDay = day("2026-10-25T12:00:00Z");
-    const days = getCalendarDays(calendarDay, "week", "sunday");
+    const days = getCalendarDays(calendarDay, 7, "sunday");
     expect(days.map((date) => DateTime.toParts(date).day)).toStrictEqual([
       25, 26, 27, 28, 29, 30, 31,
+    ]);
+  });
+
+  it("starts fewer than seven days at the focused day", () => {
+    const days = getCalendarDays(day("2026-10-28T12:00:00Z"), 3, "monday");
+    expect(days.map((date) => DateTime.toParts(date).day)).toStrictEqual([
+      28, 29, 30,
     ]);
   });
 });
 
 describe("shared calendar scale", () => {
-  it("shares equivalent days and rebuilds the projection when the view changes", () => {
+  it("shares equivalent days and rebuilds the projection when the day count changes", () => {
     const calendarDay = day("2026-10-25T12:00:00Z");
     const scaleAtom = calendarScaleAtom(calendarDay);
     expect(calendarScaleAtom(day("2026-10-25T12:00:00Z"))).toBe(scaleAtom);
@@ -409,19 +406,13 @@ describe("shared calendar scale", () => {
     const registry = AtomRegistry.make();
 
     try {
-      registry.set(calendarSelectionAtom, {
-        focusedDay: calendarDay,
-        view: "day",
-      });
+      registry.set(calendarDayCountAtom, 1);
       registry.mount(scaleAtom);
       const dayScale = registry.get(scaleAtom);
       expect(registry.get(scaleAtom)).toBe(dayScale);
       expect(dayScale.totalScaleMinutes).toBe(1500);
 
-      registry.set(calendarSelectionAtom, {
-        focusedDay: calendarDay,
-        view: "week",
-      });
+      registry.set(calendarDayCountAtom, 7);
       const weekScale = registry.get(scaleAtom);
       expect(weekScale).not.toBe(dayScale);
       expect(weekScale.totalScaleMinutes).toBe(1440);
@@ -433,15 +424,15 @@ describe("shared calendar scale", () => {
 });
 
 describe("calendar inverse projection", () => {
-  it.each(["day", "week"] as const)(
-    "round-trips instants through %s layout on ordinary and transition days",
-    (view) => {
+  it.each([1, 7] as const)(
+    "round-trips instants through a %i-day layout on ordinary and transition days",
+    (dayCount) => {
       for (const iso of [
         "2026-03-29T12:00:00Z",
         "2026-10-25T12:00:00Z",
         "2026-10-26T12:00:00Z",
       ]) {
-        const scale = createCalendarScale(day(iso), view);
+        const scale = makeCalendarScale(day(iso), dayCount);
 
         for (
           let millis = scale.startUtc.epochMilliseconds;
@@ -467,7 +458,7 @@ describe("calendar inverse projection", () => {
   );
 
   it("uses horizontal occurrence lanes to disambiguate the repeated hour", () => {
-    const scale = createCalendarScale(day("2026-10-25T12:00:00Z"), "week");
+    const scale = makeCalendarScale(day("2026-10-25T12:00:00Z"), 7);
     expect(scale.getInstantAtPosition((135 / 1440) * 100, 25)).toStrictEqual(
       DateTime.makeUnsafe("2026-10-25T00:15:00Z")
     );
@@ -477,7 +468,7 @@ describe("calendar inverse projection", () => {
   });
 
   it("rejects a skipped clock time even when snapping could reach an available time", () => {
-    const scale = createCalendarScale(day("2026-03-29T12:00:00Z"), "week");
+    const scale = makeCalendarScale(day("2026-03-29T12:00:00Z"), 7);
     expect(scale.getInstantAtPosition((179 / 1440) * 100, 50, 15)).toBeNull();
     expect(scale.getInstantAtPosition((180 / 1440) * 100, 50)).toStrictEqual(
       DateTime.makeUnsafe("2026-03-29T01:00:00Z")
@@ -485,7 +476,7 @@ describe("calendar inverse projection", () => {
   });
 
   it("keeps rounding at the end of the first repeated occurrence on its boundary", () => {
-    const scale = createCalendarScale(day("2026-10-25T12:00:00Z"), "week");
+    const scale = makeCalendarScale(day("2026-10-25T12:00:00Z"), 7);
     expect(
       scale.getInstantAtPosition((179 / 1440) * 100, 25, 15)
     ).toStrictEqual(DateTime.makeUnsafe("2026-10-25T01:00:00Z"));
@@ -500,7 +491,7 @@ describe("calendar inverse projection", () => {
       DateTime.zoneMakeNamedUnsafe("Australia/Lord_Howe")
     );
 
-    const scale = createCalendarScale(lordHowe, "week");
+    const scale = makeCalendarScale(lordHowe, 7);
     const first = scale.getInstantAtPosition((105 / 1440) * 100, 25);
     const second = scale.getInstantAtPosition((105 / 1440) * 100, 75);
     expect(
@@ -517,7 +508,7 @@ describe("calendar inverse projection", () => {
       DateTime.zoneMakeNamedUnsafe("Africa/Cairo")
     );
 
-    const scale = createCalendarScale(cairo, "week");
+    const scale = makeCalendarScale(cairo, 7);
     const first = scale.getInstantAtPosition((1410 / 1440) * 100, 25);
     const second = scale.getInstantAtPosition((1410 / 1440) * 100, 75);
     expect(

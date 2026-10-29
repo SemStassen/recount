@@ -1,6 +1,6 @@
 import type { DateTime } from "effect";
 
-import type { createCalendarScale } from "../layout/calendar-time-scale.ts";
+import type { makeCalendarScale } from "../layout/calendar-time-scale.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import {
   closestCalendarDay,
@@ -8,11 +8,11 @@ import {
   findCalendarDays,
   findCalendarScroller,
 } from "./calendar-dom.ts";
-import { CALENDAR_TIME_STEP_MINUTES } from "./calendar-interval-proposal.ts";
+import { calendarTimeStepMinutes } from "./calendar-interval-proposal.ts";
 import type { CalendarHit } from "./calendar-interval-proposal.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
-const INTERACTIVE_SELECTOR = "button, a, input, select, textarea";
+const interactiveSelector = "button, a, input, select, textarea";
 
 /** What a press landed on inside a recorded lane. */
 export type CalendarPointerTarget =
@@ -44,7 +44,7 @@ export function getCalendarPointerTarget(
   }
 
   // Other controls inside a lane keep their own behavior.
-  if (target.closest(INTERACTIVE_SELECTOR)) {
+  if (target.closest(interactiveSelector)) {
     return null;
   }
 
@@ -56,7 +56,7 @@ export function isCalendarBackground(
   target: EventTarget | null,
   root: HTMLElement
 ) {
-  if (!(target instanceof Element) || target.closest(INTERACTIVE_SELECTOR)) {
+  if (!(target instanceof Element) || target.closest(interactiveSelector)) {
     return false;
   }
 
@@ -69,7 +69,7 @@ export function readCalendarHit(
   root: HTMLElement | null,
   projections: ReadonlyArray<{
     readonly day: DateTime.Zoned;
-    readonly scale: ReturnType<typeof createCalendarScale>;
+    readonly scale: ReturnType<typeof makeCalendarScale>;
   }>,
   point: DragPoint
 ): CalendarHit | null {
@@ -80,8 +80,8 @@ export function readCalendarHit(
     return null;
   }
 
-  // Past the scroller's top or bottom edge, hit its visible boundary so autoscroll keeps
-  // running; only leaving the lanes horizontally makes a position invalid.
+  // Past the scroller's top or bottom edge, hit its visible boundary, so autoscroll continues.
+  // Only a position outside the lanes horizontally is invalid.
   const viewport = scroller.getBoundingClientRect();
 
   const clientY = Math.max(
@@ -120,14 +120,14 @@ export function readCalendarHit(
     const floor = projection.scale.getInstantAtPosition(
       top,
       left,
-      CALENDAR_TIME_STEP_MINUTES,
+      calendarTimeStepMinutes,
       "floor"
     );
 
     const nearest = projection.scale.getInstantAtPosition(
       top,
       left,
-      CALENDAR_TIME_STEP_MINUTES
+      calendarTimeStepMinutes
     );
 
     if (!instant || !floor || !nearest) {

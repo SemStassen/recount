@@ -13,7 +13,7 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { useId, useState } from "react";
 import type { HTMLAttributes } from "react";
 
-export const COLORS = [
+const colorPresets = [
   { color: HexColor.make("#A2A6AC"), label: "Grey" },
   { color: HexColor.make("#95A2B3"), label: "Dark Grey" },
   { color: HexColor.make("#5E6AD2"), label: "Purple" },
@@ -57,7 +57,7 @@ export function ColorPickerPopover({
   const picker = colorPicker.connect(service, normalizeProps);
   const color = picker.value.toString("hex");
 
-  const selectedPreset = COLORS.find(
+  const selectedPreset = colorPresets.find(
     (preset) => preset.color.toLowerCase() === value.toLowerCase()
   );
 
@@ -88,7 +88,7 @@ export function ColorPickerPopover({
           }}
           {...stylex.props(styles.swatchGroup)}
         >
-          {COLORS.map((preset) => (
+          {colorPresets.map((preset) => (
             <Tooltip key={preset.color}>
               <TooltipTrigger
                 render={

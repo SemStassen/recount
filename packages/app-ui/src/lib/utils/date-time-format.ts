@@ -1,25 +1,9 @@
-import { DateTime, Duration, Option } from "effect";
+import { DateTime, Duration } from "effect";
 
 import { isAmbiguousLocalTime } from "./date-time.ts";
 
 export function formatLocalDate(date: DateTime.DateTime) {
   return DateTime.formatLocal(date, { dateStyle: "medium" });
-}
-
-export function formatLocalDateTime(timestamp: string) {
-  return DateTime.make(timestamp).pipe(
-    Option.map((date) =>
-      DateTime.formatLocal(date, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).replaceAll(/\b(?:AM|PM)\b/gu, (period) => period.toLowerCase())
-    ),
-    Option.getOrElse(() => timestamp)
-  );
-}
-
-export function formatMinutes(minutes: number) {
-  return `${minutes.toLocaleString(undefined, { maximumFractionDigits: 1 })} min`;
 }
 
 /** Formats a 24-hour clock hour without needing a date or time zone. */
@@ -55,14 +39,7 @@ export function formatTimeWithMinutes(time: DateTime.Zoned) {
   return offset === null ? clock : `${clock} ${offset}`;
 }
 
-export function formatDuration(
-  start: DateTime.DateTime,
-  end: DateTime.DateTime
-) {
-  const duration = Duration.millis(
-    end.epochMilliseconds - start.epochMilliseconds
-  );
-
+export function formatDuration(duration: Duration.Duration) {
   const hours = Math.floor(Duration.toHours(duration));
   const { minutes } = Duration.parts(duration);
 

@@ -1,3 +1,4 @@
+import { DeleteActivityCommand } from "@recount/domain/activity";
 import type { ActivityId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -6,7 +7,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -14,29 +15,28 @@ import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
-import { deleteActivityMutation } from "#atoms/activities.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-export const deleteActivityDialogHandle = DialogCreateHandle<ActivityId>();
+export const deleteActivityDialogHandle = createDialogHandle<ActivityId>();
 
 export function DeleteActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
 
   const toastManager = useToastManager();
 
-  const deleteActivity = useWorkspaceAtomSet(deleteActivityMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleDeleteActivity = async (id: ActivityId) => {
-    const exit = await deleteActivity({
-      id,
-    });
+    const exit = await pushCommand(
+      DeleteActivityCommand.make({
+        id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -48,7 +48,9 @@ export function DeleteActivityDialog() {
           type: "error",
           title: "Couldn't delete activity",
           description: failureMessage(cause, {
-            "rpc/v1/ActivityNotFoundError": "This activity no longer exists.",
+            "activity/ActivityInUseError":
+              "This activity has time entries. Archive it instead.",
+            "activity/ActivityNotFoundError": "This activity no longer exists.",
           }),
         });
       },

@@ -1,5 +1,5 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { DateTime } from "effect";
 
 import type {
@@ -66,11 +66,11 @@ export interface CalendarGestureOptions {
 }
 
 /**
- * Owns one calendar gesture: its proposals, preview, and release or cancellation policy.
+ * Runs one calendar gesture: its proposals, its preview, and what happens on release or cancel.
  *
- * Dragging the open draft edits it live and restores its pre-drag times on cancellation.
- * Every other gesture only previews, so a cancelled gesture changes nothing; its release
- * opens the editor with the proposed interval.
+ * A drag of the open draft edits the draft live. A cancel restores its times from before the drag.
+ * All other gestures only show a preview, so a cancel changes nothing. A release opens the
+ * editor with the proposed interval.
  */
 export function startCalendarGesture(options: CalendarGestureOptions) {
   const { subject, firstHit } = options;
@@ -90,7 +90,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     rangeEnd: options.range.end,
   };
 
-  const previewId = source?.id ?? TimeEntryId.make(generateUUID());
+  const previewId = source?.id ?? TimeEntryId.make(generateUuid());
 
   let point: DragPoint = options.press;
   let lastProposal: TimeEntryInterval | null = null;

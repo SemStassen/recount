@@ -1,23 +1,23 @@
+import { productionReleasesDomain } from "@recount/deployment/domains";
 import { Context, Effect, FiberSet, Layer, SubscriptionRef } from "effect";
 import type { Stream } from "effect";
 import { app, autoUpdater } from "electron";
 
-import { productionReleasesDomain } from "../../../../deployment/domains.ts";
+interface UpdaterShape {
+  /** The downloaded release waiting for a restart, then each change. */
+  readonly pendingReleaseChanges: Stream.Stream<string | null>;
+  /** Quits Recount and lets Squirrel.Mac install and relaunch it. */
+  readonly install: Effect.Effect<void>;
+}
 
 /**
  * Keeps the installed app current from the release feed. Squirrel.Mac replaces
  * the bundle only after this process exits, so installing quits Recount, which
  * stops capture and Screenpipe first.
  */
-export class Updater extends Context.Service<
-  Updater,
-  {
-    /** The downloaded release waiting for a restart, then each change. */
-    readonly pendingReleaseChanges: Stream.Stream<string | null>;
-    /** Quits Recount and lets Squirrel.Mac install and relaunch it. */
-    readonly install: Effect.Effect<void>;
-  }
->()("@recount/desktop/Updater") {
+export class Updater extends Context.Service<Updater, UpdaterShape>()(
+  "@recount/desktop/Updater"
+) {
   static readonly layer = Layer.effect(
     Updater,
     Effect.gen(function* () {

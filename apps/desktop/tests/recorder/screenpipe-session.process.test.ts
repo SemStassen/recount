@@ -5,7 +5,8 @@ import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import { RecordingEngineDiagnostics } from "../../src/main/recorder/recording-engine-diagnostics.ts";
-import { acquireScreenpipeSession } from "../../src/main/recorder/screenpipe/session.ts";
+import { RecordingEngine } from "../../src/main/recorder/recording-engine.ts";
+import { recordingEngineScreenpipeLayer } from "../../src/main/recorder/screenpipe/session.ts";
 import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { makeFakeScreenpipe } from "../harness/screenpipe/fake-screenpipe.ts";
 import type { FakeScreenpipeMode } from "../harness/screenpipe/fake-screenpipe.ts";
@@ -17,24 +18,32 @@ const dependenciesLayer = Layer.mergeAll(
 );
 
 /** The production session launching a fake Screenpipe in the given mode. */
-const startSession = (mode: FakeScreenpipeMode) =>
-  Effect.gen(function* () {
-    const fake = yield* makeFakeScreenpipe({ mode });
+const startSession = Effect.fnUntraced(function* (mode: FakeScreenpipeMode) {
+  const fake = yield* makeFakeScreenpipe({ mode });
 
-    return {
-      fake,
-      acquire: acquireScreenpipeSession({
-        executablePath: fake.executablePath,
-        dataDirectory: fake.dataDirectory,
-      }).pipe(
-        Effect.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer)))
-      ),
-      /** Whether the fake this session started is still running. */
-      isChildRunning: fake.child.pipe(
-        Effect.flatMap((child) => child.isRunning)
-      ),
-    };
-  });
+  return {
+    fake,
+    acquire: Effect.gen(function* () {
+      const recordingEngine = yield* RecordingEngine;
+
+      return yield* recordingEngine.open;
+    }).pipe(
+      Effect.provide(
+        recordingEngineScreenpipeLayer(
+          {
+            executablePath: fake.executablePath,
+            dataDirectory: fake.dataDirectory,
+          },
+          () => Effect.void
+        ).pipe(
+          Layer.provide(fake.spawner.pipe(Layer.provide(NodeServices.layer)))
+        )
+      )
+    ),
+    /** Whether the fake this session started is still running. */
+    isChildRunning: fake.child.pipe(Effect.flatMap((child) => child.isRunning)),
+  };
+});
 
 describe("Screenpipe session", () => {
   it.live(

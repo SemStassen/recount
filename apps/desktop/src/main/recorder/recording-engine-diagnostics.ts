@@ -33,15 +33,17 @@ export const failureDiagnostic = (failure: RecordingEngineFailure) => ({
   exitCode: failure.exitCode,
 });
 
+interface RecordingEngineDiagnosticsShape {
+  readonly record: (
+    event: RecordingEngineDiagnostic & { readonly sessionId: string }
+  ) => Effect.Effect<void>;
+}
+
 // Lifecycle metadata only. Raw recording engine output can contain captured text and credentials.
 // Keep at most two 128 KiB files, including across recorder launches.
 export class RecordingEngineDiagnostics extends Context.Service<
   RecordingEngineDiagnostics,
-  {
-    readonly record: (
-      event: RecordingEngineDiagnostic & { readonly sessionId: string }
-    ) => Effect.Effect<void>;
-  }
+  RecordingEngineDiagnosticsShape
 >()("@recount/desktop/RecordingEngineDiagnostics") {
   static readonly layer = (directory: string) =>
     Layer.effect(
@@ -59,10 +61,8 @@ export class RecordingEngineDiagnostics extends Context.Service<
         const previous = `${filename}.previous`;
         let hasWarned = false;
 
-        return {
-          record: (
-            event: RecordingEngineDiagnostic & { readonly sessionId: string }
-          ) =>
+        return RecordingEngineDiagnostics.of({
+          record: (event) =>
             lock.withPermit(
               Effect.gen(function* () {
                 const timestamp = yield* Clock.currentTimeMillis;
@@ -105,22 +105,20 @@ export class RecordingEngineDiagnostics extends Context.Service<
                 Effect.timeout("1 second"),
                 Effect.matchEffect({
                   onSuccess: () => Effect.void,
-                  onFailure: () =>
-                    Effect.suspend(() => {
-                      if (hasWarned) {
-                        return Effect.void;
-                      }
+                  onFailure: Effect.fnUntraced(function* () {
+                    if (hasWarned) {
+                      return;
+                    }
 
-                      hasWarned = true;
-
-                      return Effect.logWarning(
-                        "[recorder] recording engine diagnostics could not be written."
-                      );
-                    }),
+                    hasWarned = true;
+                    yield* Effect.logWarning(
+                      "[recorder] recording engine diagnostics could not be written."
+                    );
+                  }),
                 })
               )
             ),
-        };
+        });
       })
     );
 }

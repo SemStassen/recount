@@ -6,10 +6,10 @@ type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   : never;
 
 /**
- * Messages for the operation's failures, keyed by error tag. Any failure without one gets the
- * shared copy. A key that names no failure of the operation, such as a misspelled tag or an
- * error the RPC no longer declares, fails to compile, even when the messages are declared
- * apart from the call.
+ * Messages for the operation's failures, keyed by error tag. A failure without a message gets
+ * the shared text. Each key must name a failure of the operation. A misspelled tag, or an
+ * error that the RPC no longer declares, does not compile. This is also true when the
+ * messages are declared apart from the call.
  */
 export type FailureMessages<E, M> = M &
   Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
@@ -23,10 +23,11 @@ const sharedMessages = {
   signedOut: "Your session has ended. Sign in again to continue.",
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
+  tooManyRequests: "Too many requests. Wait a minute and try again.",
   unexpected: "Something went wrong. Try again.",
 };
 
-/** Explains a failed operation: the feature's words for its own errors, shared words for the rest. */
+/** Explains a failed operation. It uses the feature's messages for its own errors and the shared messages for all others. */
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,
   messages: FailureMessages<E, M>
@@ -62,7 +63,9 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["Unauthorized", sharedMessages.signedOut],
   ["Forbidden", sharedMessages.forbidden],
+  ["authorization/AuthorizationError", sharedMessages.forbidden],
   ["InternalServerError", sharedMessages.unavailable],
+  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
 const failureTag = (cause: Cause.Cause<unknown>) => {

@@ -1,18 +1,6 @@
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
-export class RecordedActivityFailedError extends Schema.TaggedError<RecordedActivityFailedError>()(
-  "host/RecordedActivityFailedError",
-  {}
-) {}
-
-export class RecordedActivityHistoryUnavailableError extends Schema.TaggedError<RecordedActivityHistoryUnavailableError>()(
-  "host/RecordedActivityHistoryUnavailableError",
-  {
-    reason: Schema.Literals(["recordingEngineUnavailable"]),
-  }
-) {}
-
 /**
  * Readiness of local capture, not proof that new observations are arriving. A failure
  * names only what the user can act on: `permissionRequired` means the OS denied screen
@@ -76,22 +64,13 @@ export const RecordedActivitySummary = Schema.Struct({
 export type RecordedActivitySummary = typeof RecordedActivitySummary.Type;
 
 export interface RecordedActivity {
-  readonly getCaptureStatus: Effect.Effect<
-    RecordedActivityStatus,
-    RecordedActivityFailedError
-  >;
+  readonly getCaptureStatus: Effect.Effect<RecordedActivityStatus>;
   readonly setCaptureEnabled: (
     isEnabled: boolean
-  ) => Effect.Effect<RecordedActivityStatus, RecordedActivityFailedError>;
+  ) => Effect.Effect<RecordedActivityStatus>;
   /** Retries eligible capture without changing the saved capture-enabled setting. */
-  readonly retryCapture: Effect.Effect<
-    RecordedActivityStatus,
-    RecordedActivityFailedError
-  >;
+  readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getRecordedActivitySummary: (
     query: RecordedActivitySummaryQuery
-  ) => Effect.Effect<
-    RecordedActivitySummary,
-    RecordedActivityFailedError | RecordedActivityHistoryUnavailableError
-  >;
+  ) => Effect.Effect<RecordedActivitySummary>;
 }

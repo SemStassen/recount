@@ -12,10 +12,9 @@ import {
 } from "effect";
 import { app, BrowserWindow, shell } from "electron";
 
-import {
-  bundledRendererOrigin,
-  mountBundledRenderer,
-} from "./bundled-renderer.ts";
+import type { DesktopSignal } from "../ipc/contracts.ts";
+import { bundledRendererOrigin } from "./bundled-renderer-requests.ts";
+import { mountBundledRenderer } from "./bundled-renderer.ts";
 import { isOpenedAtLogin } from "./login-item.ts";
 import { acquireRendererRequestOwner } from "./renderer-request-owner.ts";
 import { safeExternalUrl } from "./window-security.ts";
@@ -36,6 +35,7 @@ interface MainWindowShape {
     operation: Effect.Effect<A, E>
   ) => Effect.Effect<A, E>;
   readonly isTrustedSender: (id: number) => boolean;
+  readonly signal: (channel: DesktopSignal) => void;
 }
 
 /** Owns the dashboard window, its Dock presence, navigation policy, and window-scoped state. */
@@ -84,7 +84,7 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
         })
       );
 
-      return {
+      return MainWindow.of({
         withRenderer: requests.run,
         openOrFocus: windowLock.withPermit(
           Effect.gen(function* () {
@@ -206,7 +206,12 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
           mainWindow !== undefined &&
           !mainWindow.isDestroyed() &&
           mainWindow.webContents.id === id,
-      };
+        signal: (channel) => {
+          if (mainWindow !== undefined && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send(channel);
+          }
+        },
+      });
     })
   );
 }

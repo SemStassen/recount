@@ -1,15 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
-import { generateUUID, Slug, WorkspaceId } from "@recount/kernel";
+import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
-import { asUser, RuntimeTestLayer } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
+import { seedUser } from "../../seed/user.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
+import { asUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("creating a Workspace", () => {
   it.effect.each([
@@ -35,7 +35,7 @@ describe("creating a Workspace", () => {
           Effect.flatMap((workspaceCreationOperations) =>
             workspaceCreationOperations.create(
               Workspace.make({
-                id: WorkspaceId.make(generateUUID()),
+                id: WorkspaceId.make(generateUuid()),
                 name: "New workspace",
                 slug,
               })
@@ -57,6 +57,6 @@ describe("creating a Workspace", () => {
             .where(eq(workspaceMembersTable.userId, creator.id))
             .execute()
         ).toStrictEqual([]);
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

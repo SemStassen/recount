@@ -1,5 +1,11 @@
-import { IntegrationId, TimeEntryId } from "@recount/kernel";
+import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
+
+export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
+  "rpc/v1/TooManyRequestsError",
+  {},
+  { httpApiStatus: 429 }
+) {}
 
 export class WorkspaceNotFoundError extends Schema.TaggedError<WorkspaceNotFoundError>()(
   "rpc/v1/WorkspaceNotFoundError",
@@ -65,48 +71,4 @@ export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFound
   "rpc/v1/TimeEntryNotFoundError",
   {},
   { httpApiStatus: 404 }
-) {}
-
-export class NoActiveTimerError extends Schema.TaggedError<NoActiveTimerError>()(
-  "rpc/v1/NoActiveTimerError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRunningError>()(
-  "rpc/v1/TimerAlreadyRunningError",
-  {
-    runningTimerId: Schema.optionalKey(TimeEntryId),
-  },
-  { httpApiStatus: 409 }
-) {}
-
-export class TimerExpectedError extends Schema.TaggedError<TimerExpectedError>()(
-  "rpc/v1/TimerExpectedError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class CompletedTimeEntryExpectedError extends Schema.TaggedError<CompletedTimeEntryExpectedError>()(
-  "rpc/v1/CompletedTimeEntryExpectedError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class InvalidTimeEntryIntervalError extends Schema.TaggedError<InvalidTimeEntryIntervalError>()(
-  "rpc/v1/InvalidTimeEntryIntervalError",
-  {},
-  { httpApiStatus: 422 }
-) {}
-
-export class ClientNotAssignableError extends Schema.TaggedError<ClientNotAssignableError>()(
-  "rpc/v1/ClientNotAssignableError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class ActivityNotAssignableError extends Schema.TaggedError<ActivityNotAssignableError>()(
-  "rpc/v1/ActivityNotAssignableError",
-  {},
-  { httpApiStatus: 409 }
 ) {}

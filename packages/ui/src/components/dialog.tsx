@@ -20,7 +20,6 @@ const styles = stylex.create({
     inset: "0px",
     backdropFilter: "blur(1px)",
     backgroundColor: "rgb(7 11 18 / 0.4)",
-    isolation: "isolate",
     position: "fixed",
     zIndex: $zIndex.overlay,
   },
@@ -39,9 +38,8 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
     left: "50%",
     maxHeight: "calc(100vh - 32px)",
-    maxWidth: "min(480px, calc(100vw - 32px))",
-    minWidth: 320,
     top: "50%",
+    width: "min(512px, calc(100vw - 32px))",
   },
   title: {
     fontSize: $fontSize.md,
@@ -82,7 +80,7 @@ const styles = stylex.create({
   },
 });
 
-export const DialogCreateHandle = DialogPrimitive.createHandle;
+export const createDialogHandle = DialogPrimitive.createHandle;
 
 type DialogProps<Payload> = BaseProps<DialogPrimitive.Root.Props<Payload>>;
 

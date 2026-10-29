@@ -1,37 +1,40 @@
+import {
+  CreateCompletedTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  UpdateCompletedTimeEntryCommand,
+} from "@recount/domain/time-tracking";
 import type { TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 import { useState } from "react";
 
-import {
-  createTimeEntryMutation,
-  deleteTimeEntryMutation,
-  updateTimeEntryMutation,
-} from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import type {
   FailureMessages,
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
+import { track } from "#runtime/runtime.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
 /** Failures of the fields a create or update writes. */
 const fieldFailureMessages = {
-  "rpc/v1/InvalidTimeEntryIntervalError":
+  "time-tracking/InvalidTimeEntryIntervalError":
     "The end time must be after the start.",
-  "rpc/v1/ProjectNotFoundError": "The selected project no longer exists.",
-  "rpc/v1/ActivityNotFoundError": "The selected activity no longer exists.",
-  "rpc/v1/ActivityNotAssignableError":
+  "project/ProjectNotFoundError": "The selected project no longer exists.",
+  "activity/ActivityNotFoundError": "The selected activity no longer exists.",
+  "time-tracking/ActivityNotAssignableError":
     "Archived activities can't be assigned to time entries.",
+  "time-tracking/ProjectNotAssignableError":
+    "Archived projects can't be assigned to time entries.",
 } as const;
 
 const notFoundMessage = "This time entry no longer exists.";
 
 /**
- * Time Entry writes for the editor. Each resolves to whether it succeeded and reports
- * failure with a toast, so callers decide only what success means for the draft.
+ * Time Entry writes for the editor and the review. Each write resolves to whether it succeeded. A
+ * toast reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
   // One write at a time keeps a draft's saves in the order they were made.
@@ -39,17 +42,7 @@ export function useTimeEntryWrites() {
 
   const toast = useToastManager();
 
-  const createEntry = useWorkspaceAtomSet(createTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  const updateEntry = useWorkspaceAtomSet(updateTimeEntryMutation, {
-    mode: "promiseExit",
-  });
-
-  const deleteEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   async function write<A, E, const M extends PartialFailureMessages<E>>(
     run: () => Promise<Exit.Exit<A, E>>,
@@ -74,21 +67,29 @@ export function useTimeEntryWrites() {
   }
 
   async function create(input: TimeEntryFields) {
-    return await write(
-      async () => await createEntry(input),
+    const isCreated = await write(
+      async () =>
+        await pushCommand(CreateCompletedTimeEntryCommand.make(input)),
       "Couldn't save time entry",
       fieldFailureMessages
     );
+
+    if (isCreated) {
+      track({ name: "time_entry_created" });
+    }
+
+    return isCreated;
   }
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
     return await write(
-      async () => await updateEntry({ id, patch }),
+      async () =>
+        await pushCommand(UpdateCompletedTimeEntryCommand.make({ id, patch })),
       "Couldn't save time entry",
       {
         ...fieldFailureMessages,
-        "rpc/v1/TimeEntryNotFoundError": notFoundMessage,
-        "rpc/v1/CompletedTimeEntryExpectedError":
+        "time-tracking/TimeEntryNotFoundError": notFoundMessage,
+        "time-tracking/CompletedTimeEntryExpectedError":
           "This time entry is a running timer. Stop the timer to edit it.",
       }
     );
@@ -96,9 +97,9 @@ export function useTimeEntryWrites() {
 
   async function remove(id: TimeEntryId) {
     return await write(
-      async () => await deleteEntry({ id }),
+      async () => await pushCommand(DeleteTimeEntryCommand.make({ id })),
       "Couldn't delete time entry",
-      { "rpc/v1/TimeEntryNotFoundError": notFoundMessage }
+      { "time-tracking/TimeEntryNotFoundError": notFoundMessage }
     );
   }
 

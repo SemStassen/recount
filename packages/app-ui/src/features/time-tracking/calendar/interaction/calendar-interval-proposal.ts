@@ -3,9 +3,9 @@ import { DateTime } from "effect";
 import type { TimeEntryInterval } from "../../time-entry-interval.ts";
 import type { CalendarIntervalLayoutPiece } from "../layout/calendar-interval-layout.ts";
 
-export const CALENDAR_TIME_STEP_MINUTES = 15;
+export const calendarTimeStepMinutes = 15;
 
-const stepMillis = CALENDAR_TIME_STEP_MINUTES * 60_000;
+const stepMillis = calendarTimeStepMinutes * 60_000;
 
 export type CalendarProposalMode = "create" | "move" | "start" | "stop";
 
@@ -23,7 +23,7 @@ export interface CalendarProposalIntent {
   readonly rangeEnd: DateTime.Utc;
 }
 
-/** UI interval arithmetic only; persistence and authorization remain server-owned. */
+/** Interval arithmetic for the UI only. The server owns persistence and authorization. */
 export function proposeCalendarInterval(
   intent: CalendarProposalIntent,
   hit: CalendarHit
@@ -60,7 +60,7 @@ export function proposeCalendarInterval(
   const start = Math.min(fixed, moving);
   let stop = Math.max(fixed, moving);
 
-  // Creating and resizing never produce an empty interval; keep at least one step.
+  // Create and resize never make an empty interval. Keep at least one step.
   if (start === stop) {
     stop = Math.min(intent.rangeEnd.epochMilliseconds, start + stepMillis);
 

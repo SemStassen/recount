@@ -1,5 +1,4 @@
 import { recommended as effectLint } from "@effect/tsgo/oxlint-presets";
-import ultraciteOxlintAstro from "ultracite/oxlint/astro";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
@@ -17,8 +16,10 @@ const scopeOverrides = (
 
 // Effect's barrels tree-shake under Rolldown and load only installed code. The
 // platform barrels re-export every adapter, including ones whose optional peers
-// (such as redis) are not installed, so those import per module.
-const effectImportPatterns = [
+// (such as redis) are not installed, so those import per module. Effect's
+// FileSystem, Path and ChildProcess replace the Node modules: they put failures
+// in the error channel and tie processes and temporary files to a Scope.
+const restrictedImportPatterns = [
   {
     regex: "^effect/([A-Z]|[a-z-]+/)",
     message:
@@ -28,6 +29,11 @@ const effectImportPatterns = [
     regex: "^@effect/platform-[a-z]+$",
     message:
       'Import platform modules per module, e.g. "@effect/platform-node/NodeRuntime".',
+  },
+  {
+    regex: "^(node:)?(fs|fs/promises|child_process|path)$",
+    message:
+      'Use FileSystem and Path from "effect", and ChildProcess from "effect/process".',
   },
 ];
 
@@ -64,16 +70,28 @@ export const lintConfig = {
     "effecttsgo/unstable-api-usage": "off",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
-    "recount/boolean-naming": "warn",
+    "recount/boolean-naming": "error",
+    "recount/capability-roles": "error",
+    "recount/component-props-interface": "error",
+    "recount/operation-takes-command": "error",
+    "recount/identifier-case": "error",
     "recount/import-ownership": "error",
     "recount/layer-naming": "error",
     "recount/no-direct-env": "error",
+    "recount/no-do-while": "error",
     "recount/no-dynamic-import": "error",
-    "recount/no-instanceof-passthrough-remap": "error",
+    "recount/no-error-as-success": "error",
+    "recount/no-hand-plural": "error",
+    "recount/no-inline-service-yield": "error",
+    "recount/no-map-error-passthrough": "error",
     "recount/no-service-params": "error",
+    "recount/prefer-effect-fn": "error",
     "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
     "recount/repository-verbs": "error",
+    "recount/service-layer-of": "error",
+    "recount/service-shape-interface": "error",
+    "recount/service-static-layer": "error",
     // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
     "eslint/no-restricted-imports": [
       "error",
@@ -88,14 +106,13 @@ export const lintConfig = {
             message: "Import test APIs from @effect/vitest.",
           },
         ],
-        patterns: effectImportPatterns,
+        patterns: restrictedImportPatterns,
       },
     ],
     "@stylexjs/sort-keys": "error",
     "anti-slop-effect/no-manual-effect-error-tag": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
-    "anti-slop-effect/no-service-constructor-imports": "error",
     "anti-slop-effect/prefer-effect-match": "error",
     "anti-slop/no-array-filter-map": "error",
     "anti-slop/no-chained-type-assertions": "error",
@@ -144,7 +161,7 @@ export const lintConfig = {
       rules: {
         // Effect logging is configurable and testable; UI packages and tests are exempt below.
         "eslint/no-console": "error",
-        "recount/effect-all-requires-concurrency": "error",
+        "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
       },
     },
@@ -166,7 +183,7 @@ export const lintConfig = {
                 message: "Frontend tests import test APIs from vite-plus/test.",
               },
             ],
-            patterns: effectImportPatterns,
+            patterns: restrictedImportPatterns,
           },
         ],
       },
@@ -175,7 +192,7 @@ export const lintConfig = {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
         "eslint/no-console": "off",
-        "recount/effect-all-requires-concurrency": "off",
+        "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
       },
     },
@@ -196,6 +213,6 @@ export const lintConfig = {
       files: ["apps/landing/**"],
       ...reactLint,
     },
-    ...scopeOverrides("apps/landing", ultraciteOxlintAstro.overrides ?? []),
+    ...scopeOverrides("apps/landing", ultraciteOxlintTanstack.overrides ?? []),
   ],
 } satisfies OxlintConfig;

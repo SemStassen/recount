@@ -1,15 +1,15 @@
 import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import {
-  HeadContent,
-  Outlet,
-  createRootRouteWithContext,
-} from "@tanstack/react-router";
-import { Option, Schema } from "effect";
-import { Suspense, lazy } from "react";
+import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
+import { Effect, Option, Schema } from "effect";
+import { AtomRegistry } from "effect/reactivity";
+import { Suspense, lazy, useEffect } from "react";
 
-import { PostHogProvider } from "#lib/integrations/posthog.tsx";
-import type { authClient } from "#runtime/auth-client.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
+import { sessionAtom } from "#atoms/session.ts";
+import { useAppHost } from "#host/app-host.tsx";
+import { Analytics } from "#runtime/analytics.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 // React Scan hooks into React on import, so it loads before the app renders.
 // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate React Scan.
@@ -28,12 +28,7 @@ const DeveloperTools = import.meta.env.DEV
     })
   : null;
 
-export const Route = createRootRouteWithContext<{
-  auth: {
-    data: ReturnType<typeof authClient.useSession>["data"];
-    error: ReturnType<typeof authClient.useSession>["error"];
-  } | null;
-}>()({
+export const Route = createRootRoute({
   validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
     Schema.decodeUnknownOption(
       Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
@@ -43,36 +38,41 @@ export const Route = createRootRouteWithContext<{
         onSome: (redirect) => ({ redirect }),
       })
     ),
-  beforeLoad: ({ context: { auth } }) => {
-    if (!auth) {
-      throw new Error("Auth context cannot be null");
-    }
-
-    if (auth.error) {
-      throw auth.error;
-    }
-
-    return {
-      auth: auth.data,
-    };
-  },
+  beforeLoad: async () => ({
+    auth: await appRuntime.runPromise(
+      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
+    ),
+  }),
   component: RootLayout,
 });
 
 function RootLayout() {
+  const userId = Route.useRouteContext({ select: ({ auth }) => auth?.user.id });
+  const host = useAppHost();
+
+  useEffect(() => {
+    if (userId !== undefined) {
+      appRuntime.runFork(
+        Analytics.pipe(
+          Effect.flatMap((analytics) =>
+            analytics.identify({ id: userId, platform: host.platform })
+          )
+        )
+      );
+    }
+  }, [userId, host]);
+
   return (
     <>
       <HeadContent />
-      <PostHogProvider>
-        <div {...stylex.props(styles.content)}>
-          <Outlet />
-          {DeveloperTools && (
-            <Suspense fallback={null}>
-              <DeveloperTools />
-            </Suspense>
-          )}
-        </div>
-      </PostHogProvider>
+      <div {...stylex.props(styles.content)}>
+        <Outlet />
+        {DeveloperTools && (
+          <Suspense fallback={null}>
+            <DeveloperTools />
+          </Suspense>
+        )}
+      </div>
     </>
   );
 }

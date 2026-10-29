@@ -8,6 +8,7 @@ import { desktopDownloadUrl } from "#lib/desktop-download.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import { CaptureControls } from "./-components/capture-controls.tsx";
+import { DailyReviewSettings } from "./-components/daily-review-settings.tsx";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/recorder/"
@@ -16,14 +17,19 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { recordedActivity } = useAppHost();
+  const { recordedActivity, workSuggestions } = useAppHost();
 
   return (
     <AppPage>
       <AppPageContent width="narrow">
         <SettingsContent title="Recorded Activity">
           {recordedActivity.kind === "supported" ? (
-            <CaptureControls />
+            <>
+              <CaptureControls />
+              {workSuggestions.kind === "supported" && (
+                <DailyReviewSettings operations={workSuggestions.operations} />
+              )}
+            </>
           ) : (
             <AppEmptyState
               title="Recorded Activity not available"

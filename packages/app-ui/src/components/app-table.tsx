@@ -9,34 +9,41 @@ import {
   ListHeader,
   ListRow,
 } from "@recount/ui/list";
+import { Menu, MenuContent, MenuTrigger } from "@recount/ui/menu";
+import { $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import {
   columnFilteringFeature,
+  createExpandedRowModel,
   createFilteredRowModel,
   createSortedRowModel,
   createTableHook,
   createTableHookContexts,
-  FlexRender,
   filterFn_includesString,
   globalFilteringFeature,
+  rowExpandingFeature,
   rowSortingFeature,
   sortFn_text,
   sortFn_basic,
   tableFeatures,
 } from "@tanstack/react-table";
 import type { Row, RowData } from "@tanstack/react-table";
+import { useId } from "react";
 
 // Keep the feature graph stable and limited to the app's current table needs.
-export const appTableFeatures = tableFeatures({
+const appTableFeatures = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
   filterFns: { includesString: filterFn_includesString },
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns: { text: sortFn_text, boolean: sortFn_basic },
+  sortFns: { text: sortFn_text, boolean: sortFn_basic, number: sortFn_basic },
 });
 
-const { tableContext, useTableContext } =
+const { tableContext, cellContext, useTableContext, useCellContext } =
   createTableHookContexts<typeof appTableFeatures>();
 
 type TableContentProps = React.ComponentProps<typeof List> & {
@@ -126,7 +133,7 @@ type TableBodyProps = Omit<
   React.ComponentProps<typeof ListBody>,
   "children"
 > & {
-  /** Called again when sorting or filtering changes; read the current row model here. */
+  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
   children: () => React.ReactNode;
 };
 
@@ -142,6 +149,7 @@ function TableBody({ children, ...props }: TableBodyProps) {
           sorting: state.sorting,
           columnFilters: state.columnFilters,
           globalFilter,
+          expanded: state.expanded,
         };
       }}
     >
@@ -154,7 +162,7 @@ type TableGroupProps = Omit<
   React.ComponentProps<typeof ListGroup>,
   "children" | "colSpan"
 > & {
-  /** Called again when sorting or filtering changes; read the current row model here. */
+  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
   children: () => ReadonlyArray<React.ReactElement>;
 };
 
@@ -170,6 +178,7 @@ function TableGroup({ children, ...props }: TableGroupProps) {
           sorting: state.sorting,
           columnFilters: state.columnFilters,
           globalFilter,
+          expanded: state.expanded,
         };
       }}
     >
@@ -201,22 +210,103 @@ function TableRow<TData extends RowData>({
   row,
   ...props
 }: TableRowProps<TData>) {
+  const table = appTableHook.useTableContext<TData>();
+
   return (
     <ListRow {...props}>
       {row.getAllCells().map((cell) => (
-        <ListCell key={cell.id}>
-          <FlexRender cell={cell} />
-        </ListCell>
+        <table.AppCell key={cell.id} cell={cell}>
+          {(appCell) => (
+            <ListCell>
+              <appCell.FlexRender />
+            </ListCell>
+          )}
+        </table.AppCell>
       ))}
     </ListRow>
   );
 }
 
+interface ExpandableCellProps {
+  children: React.ReactNode;
+}
+
+/** Indents a cell by its row's depth and toggles the row's sub-rows; the content names the toggle. */
+function ExpandableCell({ children }: ExpandableCellProps) {
+  const table = useTableContext();
+  const { row } = useCellContext();
+  const contentId = useId();
+
+  return (
+    <span {...stylex.props(styles.expandable(row.depth))}>
+      {row.getCanExpand() ? (
+        // Rows keep their identity across expansion, so memoized cells don't re-render; subscribe here.
+        <table.Subscribe source={table.atoms.expanded}>
+          {() => (
+            <Button
+              aria-labelledby={contentId}
+              aria-expanded={row.getIsExpanded()}
+              size="icon-sm"
+              variant="ghost"
+              onClick={row.getToggleExpandedHandler()}
+            >
+              {row.getIsExpanded() ? (
+                <Icons.ChevronDown />
+              ) : (
+                <Icons.ChevronRight />
+              )}
+            </Button>
+          )}
+        </table.Subscribe>
+      ) : (
+        <span {...stylex.props(styles.expanderSpace)} />
+      )}
+      <span id={contentId} {...stylex.props(styles.expandableContent)}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+const stopRowClick = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
+interface MenuCellProps {
+  label: string;
+  children: React.ReactNode;
+}
+
+function MenuCell({ label, children }: MenuCellProps) {
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            onClick={stopRowClick}
+          >
+            <Icons.DotsVertical aria-hidden="true" />
+          </Button>
+        }
+      />
+      <MenuContent align="end" onClick={stopRowClick}>
+        {children}
+      </MenuContent>
+    </Menu>
+  );
+}
+
 // Headers assemble from column definitions; rows render their cells.
 // Table state stays in TanStack Store; remote data remains owned by query atoms.
-export const { useAppTable, createAppColumnHelper } = createTableHook({
+const appTableHook = createTableHook({
   features: appTableFeatures,
   tableContext,
+  cellContext,
   enableMultiSort: false,
   tableComponents: {
     Content: TableContent,
@@ -224,5 +314,26 @@ export const { useAppTable, createAppColumnHelper } = createTableHook({
     Body: TableBody,
     Group: TableGroup,
     Row: TableRow,
+  },
+  cellComponents: { MenuCell, ExpandableCell },
+});
+
+export const { useAppTable, createAppColumnHelper } = appTableHook;
+
+const styles = stylex.create({
+  expandable: (depth: number) => ({
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
+  }),
+  expandableContent: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  expanderSpace: {
+    flexShrink: 0,
+    width: $controlHeight.sm,
   },
 });

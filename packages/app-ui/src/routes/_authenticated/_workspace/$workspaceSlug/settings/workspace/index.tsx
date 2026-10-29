@@ -1,4 +1,4 @@
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
 import {
@@ -12,10 +12,9 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { updateWorkspaceMutation } from "#atoms/workspaces.ts";
 import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -43,9 +42,7 @@ function RouteComponent() {
   const router = useRouter();
   const toastManager = useToastManager();
 
-  const updateWorkspace = useWorkspaceAtomSet(updateWorkspaceMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
     name: workspace.name,
@@ -60,12 +57,16 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceSchema),
     },
     onSubmit: async ({ value }) => {
-      // You cannot update slug yet
+      // The slug cannot change yet.
       const { slug: _slug, ...input } = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
-      const exit = await updateWorkspace(changedValues(workspace, input));
+      const exit = await pushCommand(
+        UpdateWorkspaceCommand.make({
+          patch: changedValues(workspace, input),
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -81,7 +82,7 @@ function RouteComponent() {
             type: "error",
             title: "Couldn't update workspace",
             description: failureMessage(cause, {
-              "rpc/v1/WorkspaceNotFoundError":
+              "workspace/WorkspaceNotFoundError":
                 "This workspace no longer exists.",
             }),
           });

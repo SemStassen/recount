@@ -6,6 +6,8 @@ export { UserActor, WorkspaceActor } from "./actors.ts";
 
 export { Transaction } from "./transaction.ts";
 
+export { TaggedCommand } from "./command.ts";
+
 export { AuthorizationError } from "./policy.ts";
 
 export * from "./ids.ts";
@@ -20,4 +22,4 @@ export {
   HttpUrlFromString,
 } from "./primitives.ts";
 
-export { generateUUID } from "./utils.ts";
+export { generateUuid, plural } from "./utils.ts";

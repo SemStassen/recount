@@ -1,16 +1,19 @@
-import { HttpUrlString } from "@recount/kernel";
-import type { EmailAddress } from "@recount/kernel";
+import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import type { MailerShape } from "@recount/notifications-shared";
 import { Effect, Layer, Schema } from "effect";
 import type { ReactElement } from "react";
 import { render, toPlainText } from "react-email";
 
 import { EmailDelivery } from "./email-delivery.ts";
+import type { EmailMessage } from "./email-delivery.ts";
 import { OtpEmail } from "./emails/otp-email.tsx";
+import { SupportMessageEmail } from "./emails/support-message-email.tsx";
 import { WorkspaceInvitationEmail } from "./emails/workspace-invitation-email.tsx";
 
-const MailerOptions = Schema.Struct({ webAppOrigin: HttpUrlString });
+const MailerOptions = Schema.Struct({
+  webAppOrigin: HttpUrlString,
+  supportRecipient: EmailAddress,
+});
 
 export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
   Layer.effect(
@@ -22,24 +25,25 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
 
       const delivery = yield* EmailDelivery;
 
-      const sendEmail = (
-        notificationKind: string,
-        to: EmailAddress,
-        subject: string,
-        content: ReactElement
-      ) =>
-        Effect.gen(function* () {
+      const sendEmail = Effect.fn("Mailer.sendEmail")(
+        function* (
+          notificationKind: string,
+          envelope: Pick<EmailMessage, "to" | "subject" | "replyTo">,
+          content: ReactElement
+        ) {
           const html = yield* Effect.promise(async () => await render(content));
 
-          yield* delivery.send({ to, subject, html, text: toPlainText(html) });
-        }).pipe(Effect.annotateLogs({ notificationKind }));
+          yield* delivery.send({ ...envelope, html, text: toPlainText(html) });
+        },
+        (effect, notificationKind) =>
+          Effect.annotateLogs(effect, { notificationKind })
+      );
 
-      return {
+      return Mailer.of({
         sendSignInOtp: (params) =>
           sendEmail(
             "sign-in-otp",
-            params.email,
-            "Your Recount sign-in code",
+            { to: params.email, subject: "Your Recount sign-in code" },
             <OtpEmail
               title="Your Recount sign-in code"
               instruction="Use this code to sign in to Recount:"
@@ -49,8 +53,7 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
         sendEmailVerificationOtp: (params) =>
           sendEmail(
             "email-verification-otp",
-            params.email,
-            "Verify your Recount email address",
+            { to: params.email, subject: "Verify your Recount email address" },
             <OtpEmail
               title="Verify your Recount email address"
               instruction="Use this code to verify your email address for Recount:"
@@ -60,8 +63,7 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
         sendPasswordResetOtp: (params) =>
           sendEmail(
             "password-reset-otp",
-            params.email,
-            "Reset your Recount password",
+            { to: params.email, subject: "Reset your Recount password" },
             <OtpEmail
               title="Reset your Recount password"
               instruction="Use this code to reset your Recount password:"
@@ -72,8 +74,10 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
         sendWorkspaceInvitation: (params) =>
           sendEmail(
             "workspace-invitation",
-            params.email,
-            "You're invited to a Recount workspace",
+            {
+              to: params.email,
+              subject: "You're invited to a Recount workspace",
+            },
             <WorkspaceInvitationEmail
               acceptUrl={
                 new URL(
@@ -85,6 +89,21 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
               workspaceName={params.workspace.name}
             />
           ).pipe(Effect.annotateLogs({ invitationId: params.invitationId })),
-      } satisfies MailerShape;
+
+        sendSupportMessage: (params) =>
+          sendEmail(
+            "support-message",
+            {
+              to: config.supportRecipient,
+              replyTo: params.sender.email,
+              subject: `Support message from ${params.sender.fullName}`,
+            },
+            <SupportMessageEmail
+              message={params.message}
+              sender={params.sender}
+              workspaceId={params.workspaceId}
+            />
+          ),
+      });
     })
   );

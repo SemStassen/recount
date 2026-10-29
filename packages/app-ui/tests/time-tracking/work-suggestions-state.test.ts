@@ -1,34 +1,66 @@
-import { Deferred, Effect } from "effect";
-import { AtomRegistry } from "effect/reactivity";
-import { describe, expect, it } from "vite-plus/test";
+import { WorkspaceId } from "@recount/kernel";
+import { Effect, Latch } from "effect";
+import { AsyncResult, AtomRegistry } from "effect/reactivity";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
 import { WorkSuggestionError } from "#host/work-suggestions.ts";
 import type {
+  WorkSuggestionDay,
   WorkSuggestionRequest,
-  WorkSuggestionResult,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
 
 import {
   cancelWorkSuggestions,
-  clearWorkSuggestions,
   generateWorkSuggestions,
-  workSuggestionsAtom,
+  workSuggestionDayAtom,
+  workSuggestionGenerationAtom,
 } from "../../src/features/time-tracking/work-suggestions/work-suggestions-state.ts";
 
-const request = { start: 1000, end: 2000, projects: [], activities: [] };
+const dayRange = {
+  workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
+  start: 1000,
+  end: 2000,
+};
 
-function createHost() {
+const request = {
+  ...dayRange,
+  scope: "day" as const,
+  projects: [],
+  activities: [],
+};
+
+function makeFakeHost() {
   const requests: Array<WorkSuggestionRequest> = [];
   const cancelled: Array<string> = [];
-  const completions = new Map<string, (result: WorkSuggestionResult) => void>();
+  const completions = new Map<string, () => void>();
+
+  let stored: WorkSuggestionDay = {
+    ...dayRange,
+    through: null,
+    suggestions: [],
+  };
 
   const host: WorkSuggestions = {
     generate: (input) =>
-      Effect.callback<WorkSuggestionResult, WorkSuggestionError>((resume) => {
+      Effect.callback<WorkSuggestionDay, WorkSuggestionError>((resume) => {
         requests.push(input);
-        completions.set(input.runId, (result) => {
-          resume(Effect.succeed(result));
+        completions.set(input.runId, () => {
+          stored = {
+            ...stored,
+            through: dayRange.end,
+            suggestions: [
+              {
+                id: input.runId,
+                start: dayRange.start,
+                end: dayRange.end,
+                projectId: null,
+                activityId: null,
+                status: { kind: "pending" },
+              },
+            ],
+          };
+          resume(Effect.succeed(stored));
         });
       }),
     cancel: (runId) =>
@@ -37,6 +69,14 @@ function createHost() {
       }),
     progress: () =>
       Effect.fail(new WorkSuggestionError({ reason: "unavailable" })),
+    listForDay: () => Effect.sync(() => stored),
+    recordDecision: () => Effect.sync(() => stored),
+    onDayChanged: () => () => {},
+    getSettings: Effect.die(new Error("Not used by these tests")),
+    setSettings: () => Effect.die(new Error("Not used by these tests")),
+    setActiveWorkspace: () => Effect.die(new Error("Not used by these tests")),
+    takeDayToOpen: Effect.succeed(null),
+    onDayToOpen: () => () => {},
   };
 
   const complete = (runId: string) => {
@@ -46,24 +86,7 @@ function createHost() {
       throw new Error("No pending generation for the run.");
     }
 
-    completion({
-      runId,
-      start: request.start,
-      end: request.end,
-      suggestions: [
-        {
-          id: runId,
-          start: request.start,
-          end: request.end,
-          projectId: null,
-          activityId: null,
-          evidence: [],
-          uncertainBoundaries: false,
-        },
-      ],
-      gaps: [],
-      observationCount: 0,
-    });
+    completion();
   };
 
   const latestRunId = () => {
@@ -79,213 +102,152 @@ function createHost() {
   return { host, requests, cancelled, complete, latestRunId };
 }
 
-describe("in-memory Work Suggestions", () => {
-  it.each(["historyUnavailable", "unavailable", "invalidResult"] as const)(
-    "retains the last suggestions and exposes %s failures",
-    async (reason) => {
-      const registry = AtomRegistry.make();
-      const host = createHost();
+function makeRegistry() {
+  const registry = AtomRegistry.make();
 
-      try {
-        const pending = generateWorkSuggestions(registry, host.host, request);
-        host.complete(host.latestRunId());
-        await pending;
-        const { suggestions } = registry.get(workSuggestionsAtom);
+  onTestFinished(() => {
+    registry.dispose();
+  });
 
-        await generateWorkSuggestions(
-          registry,
-          {
-            ...host.host,
-            generate: () => Effect.fail(new WorkSuggestionError({ reason })),
-          },
-          request
-        );
+  return registry;
+}
 
-        expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-          generation: { kind: "failed", reason },
-          suggestions,
-        });
-        clearWorkSuggestions(registry, host.host);
-        expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-          generation: { kind: "idle" },
-          suggestions: [],
-        });
-      } finally {
-        registry.dispose();
-      }
-    }
-  );
+const storedIds = (
+  registry: AtomRegistry.AtomRegistry,
+  host: WorkSuggestions
+) =>
+  AsyncResult.getOrElse(
+    registry.get(workSuggestionDayAtom(host, dayRange)),
+    () => null
+  )?.suggestions.map(({ id }) => id);
 
-  it("keeps cancellation pending across view changes and ignores late results", async () => {
-    const registry = AtomRegistry.make();
-    const host = createHost();
-    const cleanup = Deferred.makeUnsafe<boolean>();
+describe("Work Suggestion generation", () => {
+  it("keeps the stored day and exposes a failure for its day", async () => {
+    const registry = makeRegistry();
+    const host = makeFakeHost();
+
+    const pending = generateWorkSuggestions(registry, host.host, request);
+    host.complete(host.latestRunId());
+    await pending;
+    const runId = host.latestRunId();
+
+    await generateWorkSuggestions(
+      registry,
+      {
+        ...host.host,
+        generate: () =>
+          Effect.fail(
+            new WorkSuggestionError({ reason: "historyUnavailable" })
+          ),
+      },
+      request
+    );
+
+    expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
+      kind: "failed",
+      dayRange,
+      reason: "historyUnavailable",
+    });
+    expect(storedIds(registry, host.host)).toStrictEqual([runId]);
+  });
+
+  it("refreshes the stored day when a run completes", async () => {
+    const registry = makeRegistry();
+    const host = makeFakeHost();
+
+    expect(storedIds(registry, host.host)).toStrictEqual([]);
+    const pending = generateWorkSuggestions(registry, host.host, request);
+    const runId = host.latestRunId();
+    host.complete(runId);
+    await pending;
+
+    expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
+      kind: "idle",
+    });
+    expect(storedIds(registry, host.host)).toStrictEqual([runId]);
+  });
+
+  it("waits for cancellation before admitting another run", async () => {
+    const registry = makeRegistry();
+    const host = makeFakeHost();
+    const cleanup = Latch.makeUnsafe();
 
     const delayedHost: WorkSuggestions = {
       ...host.host,
       cancel: (runId) =>
-        host.host.cancel(runId).pipe(Effect.andThen(Deferred.await(cleanup))),
+        host.host.cancel(runId).pipe(Effect.andThen(cleanup.await)),
     };
 
-    try {
-      const pending = generateWorkSuggestions(registry, delayedHost, request);
-      const runId = host.latestRunId();
-      const cancelling = cancelWorkSuggestions(registry, delayedHost);
-      clearWorkSuggestions(registry, delayedHost);
-      await generateWorkSuggestions(registry, delayedHost, request);
+    const pending = generateWorkSuggestions(registry, delayedHost, request);
+    const runId = host.latestRunId();
+    const cancelling = cancelWorkSuggestions(registry, delayedHost);
+    await generateWorkSuggestions(registry, delayedHost, request);
 
-      expect(host.requests).toHaveLength(1);
-      expect(host.cancelled).toStrictEqual([runId]);
-      expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-        generation: { kind: "cancelling", runId, error: null },
-        suggestions: [],
-      });
+    expect(host.requests).toHaveLength(1);
+    expect(host.cancelled).toStrictEqual([runId]);
+    expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
+      kind: "cancelling",
+      runId,
+      dayRange,
+    });
 
-      await Effect.runPromise(Deferred.succeed(cleanup, true));
-      await cancelling;
+    await Effect.runPromise(cleanup.open);
+    await cancelling;
 
-      const replacement = generateWorkSuggestions(
-        registry,
-        delayedHost,
-        request
-      );
+    const replacement = generateWorkSuggestions(registry, delayedHost, request);
 
-      const nextRunId = host.latestRunId();
-      host.complete(runId);
-      await pending;
-      expect(registry.get(workSuggestionsAtom).generation).toStrictEqual({
-        kind: "generating",
-        runId: nextRunId,
-        progress: null,
-      });
-      host.complete(nextRunId);
-      await replacement;
-      expect(
-        registry.get(workSuggestionsAtom).suggestions.map((s) => s.id)
-      ).toStrictEqual([nextRunId]);
-    } finally {
-      registry.dispose();
-    }
+    const nextRunId = host.latestRunId();
+    host.complete(runId);
+    await pending;
+    expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
+      kind: "generating",
+      runId: nextRunId,
+      dayRange,
+      progress: null,
+    });
+    host.complete(nextRunId);
+    await replacement;
+    expect(storedIds(registry, host.host)).toStrictEqual([nextRunId]);
   });
 
-  it("keeps a failed cancellation retryable without admitting another run", async () => {
-    const registry = AtomRegistry.make();
-    const host = createHost();
+  it("keeps a run cancellable after a lost cancel request, without admitting another run", async () => {
+    const registry = makeRegistry();
+    const host = makeFakeHost();
 
-    try {
-      const pending = generateWorkSuggestions(registry, host.host, request);
-      const runId = host.latestRunId();
-      await cancelWorkSuggestions(registry, {
-        ...host.host,
-        cancel: () =>
-          Effect.fail(new WorkSuggestionError({ reason: "failed" })),
-      });
-      await generateWorkSuggestions(registry, host.host, request);
-      expect(host.requests).toHaveLength(1);
-      expect(registry.get(workSuggestionsAtom).generation).toStrictEqual({
-        kind: "cancelling",
-        runId,
-        error: "failed",
-      });
-      await cancelWorkSuggestions(registry, host.host);
-      expect(registry.get(workSuggestionsAtom).generation).toStrictEqual({
-        kind: "idle",
-      });
-      host.complete(runId);
-      await pending;
-      expect(registry.get(workSuggestionsAtom).suggestions).toStrictEqual([]);
-    } finally {
-      registry.dispose();
-    }
+    const pending = generateWorkSuggestions(registry, host.host, request);
+    const runId = host.latestRunId();
+    await cancelWorkSuggestions(registry, {
+      ...host.host,
+      cancel: () => Effect.die(new Error("The cancel request was lost.")),
+    });
+    await generateWorkSuggestions(registry, host.host, request);
+    expect(host.requests).toHaveLength(1);
+    expect(registry.get(workSuggestionGenerationAtom)).toMatchObject({
+      kind: "generating",
+      runId,
+    });
+    await cancelWorkSuggestions(registry, host.host);
+    expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
+      kind: "idle",
+    });
+    host.complete(runId);
+    await pending;
+    expect(registry.get(workSuggestionGenerationAtom)).toStrictEqual({
+      kind: "idle",
+    });
   });
 
-  it("cancels and clears, ignoring a delayed successful response", async () => {
-    const registry = AtomRegistry.make();
-    const host = createHost();
+  it("prevents duplicate generation while a run is in flight", async () => {
+    const registry = makeRegistry();
+    const host = makeFakeHost();
 
-    try {
-      const pending = generateWorkSuggestions(registry, host.host, request);
-      const runId = host.latestRunId();
-      clearWorkSuggestions(registry, host.host);
-      expect(host.cancelled).toStrictEqual([runId]);
-      expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-        generation: { kind: "cancelling", runId, error: null },
-        suggestions: [],
-      });
+    const firstPending = generateWorkSuggestions(registry, host.host, request);
 
-      host.complete(runId);
-      await pending;
-      expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-        generation: { kind: "idle" },
-        suggestions: [],
-      });
-    } finally {
-      registry.dispose();
-    }
-  });
-
-  it("stores only the generated list and clears it when leaving the view", async () => {
-    const registry = AtomRegistry.make();
-    const host = createHost();
-
-    try {
-      const pending = generateWorkSuggestions(registry, host.host, request);
-      const runId = host.latestRunId();
-      host.complete(runId);
-      await pending;
-
-      const state = registry.get(workSuggestionsAtom);
-
-      expect(state.generation).toStrictEqual({ kind: "idle" });
-      expect(
-        state.suggestions.map((suggestion) => suggestion.id)
-      ).toStrictEqual([runId]);
-      clearWorkSuggestions(registry, host.host);
-      expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-        generation: { kind: "idle" },
-        suggestions: [],
-      });
-    } finally {
-      registry.dispose();
-    }
-  });
-
-  it("prevents duplicate generation and rejects cancelled responses over a newer run", async () => {
-    const registry = AtomRegistry.make();
-    const host = createHost();
-
-    try {
-      const firstPending = generateWorkSuggestions(
-        registry,
-        host.host,
-        request
-      );
-
-      const firstRunId = host.latestRunId();
-      await generateWorkSuggestions(registry, host.host, request);
-      expect(host.requests).toHaveLength(1);
-
-      await cancelWorkSuggestions(registry, host.host);
-      const nextPending = generateWorkSuggestions(registry, host.host, request);
-      const nextRunId = host.latestRunId();
-      host.complete(firstRunId);
-      await firstPending;
-      expect(registry.get(workSuggestionsAtom)).toStrictEqual({
-        generation: { kind: "generating", runId: nextRunId, progress: null },
-        suggestions: [],
-      });
-
-      host.complete(nextRunId);
-      await nextPending;
-      expect(
-        registry
-          .get(workSuggestionsAtom)
-          .suggestions.map((suggestion) => suggestion.id)
-      ).toStrictEqual([nextRunId]);
-      expect(host.cancelled).toStrictEqual([firstRunId]);
-      expect(host.requests[0]).toStrictEqual({ ...request, runId: firstRunId });
-    } finally {
-      registry.dispose();
-    }
+    const firstRunId = host.latestRunId();
+    await generateWorkSuggestions(registry, host.host, request);
+    expect(host.requests).toHaveLength(1);
+    host.complete(firstRunId);
+    await firstPending;
+    expect(host.requests[0]).toStrictEqual({ ...request, runId: firstRunId });
   });
 });

@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
-// Stands in for the Screenpipe executable: the same command line, port, API key and
-// capture routes, without capturing anything. Every start and request is appended
-// to FAKE_SCREENPIPE_LOG as a JSON line so the test can see what crossed the boundary.
+// Replaces the Screenpipe executable, with the same command line, port, API key and
+// capture routes, but it captures nothing. It appends each start and request to
+// FAKE_SCREENPIPE_LOG as a JSON line, so the test can see what crossed the boundary.
 
 import { createServer } from "node:http";
 
@@ -20,8 +20,8 @@ const args = process.argv.slice(2);
 
 const watchedPid = Number(args[args.indexOf("--auto-destruct-pid") + 1]);
 
-// Recount must always pass its own PID; without it a crashed Recount leaves
-// Screenpipe capturing. Refusing to start makes a missing flag fail every test.
+// Recount must always send its own PID. Without it, a crashed Recount leaves
+// Screenpipe capturing. The fake refuses to start, so a missing flag fails each test.
 if (!Number.isInteger(watchedPid) || watchedPid <= 0) {
   throw new Error("Expected --auto-destruct-pid for the recorder owner.");
 }
@@ -64,8 +64,8 @@ const program = Effect.gen(function* () {
     return yield* Effect.sync(() => process.exit(1));
   }
 
-  // Screenpipe exits on SIGTERM, even with a request in flight; the stubborn
-  // fake ignores it so only a forced kill ends it.
+  // Screenpipe exits on SIGTERM, even with a request in progress. The stubborn
+  // fake ignores it, so only a forced kill stops it.
   process.on("SIGTERM", () => {
     if (mode !== "stubborn") {
       process.exit(0);

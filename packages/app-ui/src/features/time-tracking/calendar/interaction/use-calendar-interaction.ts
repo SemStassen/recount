@@ -4,6 +4,8 @@ import type { Weekday } from "@recount/kernel";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 
+import { calendarDayCountAtom } from "#atoms/settings.ts";
+
 import type { TimeEntryEditor } from "../../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
 import type { TimeEntryPreview } from "../../time-entry-interval.ts";
@@ -24,7 +26,7 @@ import type { CalendarPointerTarget } from "./calendar-hit-test.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
 /** The editor members the calendar uses: it reads the draft and opens, moves, or closes it, never saves. */
-export type CalendarEditor = Pick<
+type CalendarEditor = Pick<
   TimeEntryEditor,
   | "draftState"
   | "selection"
@@ -49,8 +51,9 @@ export function useCalendarInteraction({
 }: CalendarInteractionProps) {
   const registry = use(RegistryContext);
   const draft = useTimeEntryPreview(editor);
-  const { focusedDay, view } = useAtomValue(calendarSelectionAtom);
-  const days = getCalendarDays(focusedDay, view, weekStartsOn);
+  const { focusedDay } = useAtomValue(calendarSelectionAtom);
+  const dayCount = useAtomValue(calendarDayCountAtom);
+  const days = getCalendarDays(focusedDay, dayCount, weekStartsOn);
   const root = useRef<HTMLElement>(null);
   const gesture = useRef<CalendarGesture | null>(null);
   const suppressClick = useRef(false);
@@ -59,14 +62,16 @@ export function useCalendarInteraction({
     null
   );
 
-  // Rendering and hit testing use the same per-day scale atoms.
-  const scales = days.map((day) => ({
-    day,
-    scale: registry.get(calendarScaleAtom(day)),
-  }));
+  // Hit testing reads the per-day scale atoms that rendering subscribes to, at event time.
+  function readScales() {
+    return days.map((day) => ({
+      day,
+      scale: registry.get(calendarScaleAtom(day)),
+    }));
+  }
 
   function hit(point: DragPoint) {
-    return readCalendarHit(root.current, scales, point);
+    return readCalendarHit(root.current, readScales(), point);
   }
 
   useLayoutEffect(
@@ -74,7 +79,7 @@ export function useCalendarInteraction({
       gesture.current?.cancel();
     },
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Navigation cancels the gesture while keeping the form draft.
-    [focusedDay, view]
+    [focusedDay, dayCount]
   );
 
   function commit(next: CalendarGestureCommit) {
@@ -121,6 +126,7 @@ export function useCalendarInteraction({
     suppressClick.current = false;
     const target = getCalendarPointerTarget(event.target, event.currentTarget);
     const firstHit = hit(event);
+    const scales = readScales();
     const first = scales.at(0);
     const last = scales.at(-1);
 

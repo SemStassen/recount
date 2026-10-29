@@ -13,58 +13,6 @@ const Client = Schema.Struct({
 }).annotate({ identifier: "RpcV1Client" });
 
 export class ClientRpcs extends RpcGroup.make(
-  Rpc.make("v1/client/create", {
-    payload: Schema.Struct({
-      id: Schema.optionalKey(ClientId),
-      name: Schema.String,
-    }),
-    success: Client,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/client/update", {
-    payload: Schema.Struct({
-      id: ClientId,
-      patch: Schema.Struct({
-        name: Schema.optionalKey(Schema.String),
-      }),
-    }),
-    success: Client,
-    error: Schema.Union([
-      ClientNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/client/archive", {
-    payload: Schema.Struct({ id: ClientId }),
-    success: Client,
-    error: Schema.Union([
-      ClientNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/client/unarchive", {
-    payload: Schema.Struct({ id: ClientId }),
-    success: Client,
-    error: Schema.Union([
-      ClientNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/client/delete", {
-    payload: Schema.Struct({ id: ClientId }),
-    success: Schema.Void,
-    error: Schema.Union([
-      ClientNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
   Rpc.make("v1/client/get", {
     payload: Schema.Struct({ id: ClientId }),
     success: Client,

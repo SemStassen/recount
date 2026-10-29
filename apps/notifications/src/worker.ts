@@ -1,17 +1,16 @@
+import {
+  notificationEmail,
+  notificationSenderAddress,
+} from "@recount/deployment/email";
 import { Mailer } from "@recount/notifications-shared";
-import type { MailerShape } from "@recount/notifications-shared";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer } from "effect";
 
-import {
-  NotificationEmail,
-  notificationSenderAddress,
-} from "../../../deployment/email.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { NotificationsWorker } from "../deployment.ts";
 import { emailDeliveryCloudflareLayer } from "./email-delivery.cloudflare.ts";
-import { EmailDeliveryConsoleLayer } from "./email-delivery.console.ts";
+import { emailDeliveryConsoleLayer } from "./email-delivery.console.ts";
 import { mailerLayer } from "./mailer.tsx";
 
 export default NotificationsWorker.make(
@@ -44,7 +43,7 @@ export default NotificationsWorker.make(
 
     const emailClient = isLocalDev
       ? undefined
-      : yield* Cloudflare.Email.Send(yield* NotificationEmail);
+      : yield* Cloudflare.Email.Send(yield* notificationEmail);
 
     const configuredMailerLayer = Layer.unwrap(
       Effect.gen(function* () {
@@ -52,35 +51,63 @@ export default NotificationsWorker.make(
 
         const emailDeliveryLayer =
           emailClient === undefined
-            ? EmailDeliveryConsoleLayer
+            ? emailDeliveryConsoleLayer
             : emailDeliveryCloudflareLayer(
                 yield* emailClient.raw,
                 yield* Config.String("NOTIFICATION_EMAIL_SENDER")
               );
 
-        return mailerLayer({ webAppOrigin }).pipe(
-          Layer.provide(emailDeliveryLayer)
-        );
+        return mailerLayer({
+          webAppOrigin,
+          // The maintainer's own inbox until Recount has a support address.
+          supportRecipient: "semstassen@gmail.com",
+        }).pipe(Layer.provide(emailDeliveryLayer));
       }).pipe(Effect.orDie)
     );
 
-    const useMailer = <A>(use: (mailer: MailerShape) => Effect.Effect<A>) =>
-      Effect.gen(function* () {
-        return yield* use(yield* Mailer);
-      }).pipe(
+    const provideMailer = <A>(effect: Effect.Effect<A, never, Mailer>) =>
+      effect.pipe(
         Effect.provide(configuredMailerLayer),
         Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
       );
 
     return NotificationsWorker.of({
-      sendSignInOtp: (params) =>
-        useMailer((mailer) => mailer.sendSignInOtp(params)),
-      sendEmailVerificationOtp: (params) =>
-        useMailer((mailer) => mailer.sendEmailVerificationOtp(params)),
-      sendPasswordResetOtp: (params) =>
-        useMailer((mailer) => mailer.sendPasswordResetOtp(params)),
-      sendWorkspaceInvitation: (params) =>
-        useMailer((mailer) => mailer.sendWorkspaceInvitation(params)),
+      sendSignInOtp: Effect.fn("NotificationsWorker.sendSignInOtp")(function* (
+        params
+      ) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendSignInOtp(params);
+      }, provideMailer),
+      sendEmailVerificationOtp: Effect.fn(
+        "NotificationsWorker.sendEmailVerificationOtp"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendEmailVerificationOtp(params);
+      }, provideMailer),
+      sendPasswordResetOtp: Effect.fn(
+        "NotificationsWorker.sendPasswordResetOtp"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendPasswordResetOtp(params);
+      }, provideMailer),
+      sendWorkspaceInvitation: Effect.fn(
+        "NotificationsWorker.sendWorkspaceInvitation"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendWorkspaceInvitation(params);
+      }, provideMailer),
+      sendSupportMessage: Effect.fn("NotificationsWorker.sendSupportMessage")(
+        function* (params) {
+          const mailer = yield* Mailer;
+
+          return yield* mailer.sendSupportMessage(params);
+        },
+        provideMailer
+      ),
     });
   }).pipe(Effect.provide(Cloudflare.Email.SendBinding))
 );

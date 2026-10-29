@@ -1,9 +1,11 @@
-import { UserId, WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
+import { UserId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+
+const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 const WorkspaceMember = Schema.Struct({
   id: WorkspaceMemberId,
@@ -26,20 +28,6 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMember),
     error: HttpApiError.InternalServerError,
-  }),
-  Rpc.make("v1/workspace-member/update-self", {
-    payload: Schema.Struct({ username: Schema.optionalKey(Schema.String) }),
-    success: Schema.Struct({
-      id: WorkspaceMemberId,
-      userId: UserId,
-      role: WorkspaceRole,
-      username: Schema.String,
-    }),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

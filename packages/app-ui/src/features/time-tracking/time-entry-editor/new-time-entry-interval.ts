@@ -4,17 +4,20 @@ import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
 
-const STEP_MILLIS = Duration.toMillis(Duration.minutes(15));
+const stepMillis = Duration.toMillis(Duration.minutes(15));
 
-const DEFAULT_LENGTH_MILLIS = Duration.toMillis(Duration.hours(1));
+const defaultLengthMillis = Duration.toMillis(Duration.hours(1));
 
 /** Where a day with no earlier entries starts its first suggested entry. */
-const WORKDAY_START_HOURS = 9;
+const workdayStartHour = 9;
 
 /**
- * The interval New time entry opens with, in 15-minute steps. It fills the gap after the
- * day's last entry: on today it ends at the current time, and on other days it lasts one
- * hour. A day without entries starts an hour before now on today, or at 09:00 otherwise.
+ * The interval that New time entry opens with, in 15-minute steps. It fills the gap after
+ * the day's last entry:
+ * - Today, it ends at the current time.
+ * - On other days, it lasts one hour.
+ *
+ * On a day without entries, it starts one hour before now (today) or at 09:00 (other days).
  */
 export function getNewTimeEntryInterval(
   day: DateTime.Zoned,
@@ -46,26 +49,25 @@ export function getNewTimeEntryInterval(
   let stopMillis: number;
 
   if (isToday) {
-    stopMillis = clamp(Math.ceil(nowMillis / STEP_MILLIS) * STEP_MILLIS);
+    stopMillis = clamp(Math.ceil(nowMillis / stepMillis) * stepMillis);
     startMillis =
       hasEntry && lastStop < stopMillis
         ? lastStop
-        : stopMillis - DEFAULT_LENGTH_MILLIS;
+        : stopMillis - defaultLengthMillis;
   } else {
     startMillis = hasEntry
       ? lastStop
-      : DateTime.setParts(start, { hour: WORKDAY_START_HOURS })
-          .epochMilliseconds;
-    stopMillis = startMillis + DEFAULT_LENGTH_MILLIS;
+      : DateTime.setParts(start, { hour: workdayStartHour }).epochMilliseconds;
+    stopMillis = startMillis + defaultLengthMillis;
   }
 
   startMillis = clamp(startMillis);
   stopMillis = clamp(stopMillis);
 
-  // Keep at least one step; at the end of the day, borrow it from before the stop.
-  if (stopMillis - startMillis < STEP_MILLIS) {
-    startMillis = Math.max(dayStart, stopMillis - STEP_MILLIS);
-    stopMillis = startMillis + STEP_MILLIS;
+  // Keep at least one step. At the end of the day, take the step from before the stop.
+  if (stopMillis - startMillis < stepMillis) {
+    startMillis = Math.max(dayStart, stopMillis - stepMillis);
+    stopMillis = startMillis + stepMillis;
   }
 
   return {

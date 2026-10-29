@@ -33,8 +33,8 @@ import { appRuntime } from "#runtime/runtime.ts";
 const authRoute = getRouteApi("/_auth");
 
 /**
- * Logging in and signing up are one flow: Better Auth's email code sign-in creates the
- * account when none exists. The intent only changes the copy and the link to the other.
+ * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
+ * if it does not exist. The intent changes only the text and the link to the other flow.
  */
 type EmailCodeIntent = "login" | "signup";
 
@@ -43,11 +43,11 @@ type EmailCodeStep =
   | { step: "enter-email" }
   | { email: EmailAddress; step: "confirm-email" };
 
-export function EmailCodeFlow({
-  intent,
-}: {
+interface EmailCodeFlowProps {
   readonly intent: EmailCodeIntent;
-}) {
+}
+
+export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   const [state, setState] = useState<EmailCodeStep>({
     step: "choose-method",
   });
@@ -161,7 +161,7 @@ function ChooseMethodStep({ intent, onChooseEmail }: ChooseMethodStepProps) {
   );
 }
 
-const sendVerificationOtpSchema = Schema.Struct({
+const SendVerificationOtpForm = Schema.Struct({
   email: User.fields.email,
 });
 
@@ -179,7 +179,7 @@ function EnterEmailStep({
   const { email } = authRoute.useSearch();
   const toastManager = useToastManager();
 
-  const defaultValues: typeof sendVerificationOtpSchema.Encoded = {
+  const defaultValues: typeof SendVerificationOtpForm.Encoded = {
     email: email ?? "",
   };
 
@@ -187,12 +187,12 @@ function EnterEmailStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(sendVerificationOtpSchema),
+      onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
     },
     onSubmit: async ({ value }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(sendVerificationOtpSchema)(
+          const input = yield* Schema.decodeEffect(SendVerificationOtpForm)(
             value
           );
 
@@ -261,7 +261,7 @@ function EnterEmailStep({
   );
 }
 
-const checkVerificationOtpSchema = Schema.Struct({
+const CheckVerificationOtpForm = Schema.Struct({
   otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
 });
 
@@ -283,7 +283,7 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
   const toastManager = useToastManager();
 
-  const defaultValues: typeof checkVerificationOtpSchema.Encoded = {
+  const defaultValues: typeof CheckVerificationOtpForm.Encoded = {
     otp: "",
   };
 
@@ -291,12 +291,12 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(checkVerificationOtpSchema),
+      onDynamic: Schema.toStandardSchemaV1(CheckVerificationOtpForm),
     },
     onSubmit: async ({ value }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(checkVerificationOtpSchema)(
+          const input = yield* Schema.decodeEffect(CheckVerificationOtpForm)(
             value
           );
 

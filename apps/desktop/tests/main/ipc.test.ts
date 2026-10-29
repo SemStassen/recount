@@ -8,6 +8,7 @@ import { desktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
 import { encodedRecordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
+import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 import { fakeElectron } from "../harness/electron.ts";
 import type { FakeBrowserWindow } from "../harness/electron.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
@@ -15,6 +16,8 @@ import type { RecorderHarnessOptions } from "../harness/recorder.ts";
 
 const generationRequest = {
   runId: "run",
+  scope: "day",
+  workspaceId: "01890a5d-ac96-774b-bcce-b302099a8057",
   start: 0,
   end: 60_000,
   projects: [],
@@ -22,62 +25,60 @@ const generationRequest = {
 };
 
 /** Real IPC registration, dashboard window and Recorder, with generation held until cancelled. */
-const startIpc = (options: RecorderHarnessOptions = {}) =>
-  Effect.gen(function* () {
-    const generating = yield* Deferred.make<boolean>();
-    let isGenerationCleanedUp = false;
+const startIpc = Effect.fnUntraced(function* (
+  options: RecorderHarnessOptions = {}
+) {
+  const generating = yield* Deferred.make<boolean>();
+  let isGenerationCleanedUp = false;
 
-    const harness = yield* makeRecorderHarness(options);
+  const harness = yield* makeRecorderHarness(options);
 
-    const workSuggestionGenerationLayer = Layer.succeed(
-      WorkSuggestionGeneration,
-      {
-        generate: () =>
-          Deferred.succeed(generating, true).pipe(
-            Effect.andThen(Effect.never),
-            Effect.ensuring(
-              Effect.sync(() => {
-                isGenerationCleanedUp = true;
-              })
-            )
-          ),
-      }
-    );
+  const workSuggestionGenerationLayer = Layer.succeed(
+    WorkSuggestionGeneration,
+    {
+      generate: () =>
+        Deferred.succeed(generating, true).pipe(
+          Effect.andThen(Effect.never),
+          Effect.ensuring(
+            Effect.sync(() => {
+              isGenerationCleanedUp = true;
+            })
+          )
+        ),
+    }
+  );
 
-    const context = yield* Layer.build(
-      desktopIpcLayer(fakeElectron.ipcMain).pipe(
-        Layer.provideMerge(
-          Layer.mergeAll(
-            harness.layer,
-            MainWindow.layer.pipe(Layer.provide(NodePath.layer)),
-            WorkSuggestionHost.layer.pipe(
-              Layer.provide(workSuggestionGenerationLayer)
-            )
+  const context = yield* Layer.build(
+    desktopIpcLayer(fakeElectron.ipcMain).pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          harness.layer,
+          MainWindow.layer.pipe(Layer.provide(NodePath.layer)),
+          WorkSuggestionHost.layer.pipe(
+            Layer.provide(workSuggestionGenerationLayer),
+            Layer.provideMerge(dailyReviewStorageTempLayer)
           )
         )
       )
-    );
+    )
+  );
 
-    yield* Context.get(context, MainWindow).openOrFocus;
-    const dashboard = fakeElectron.window;
-    assert.ok(dashboard);
+  yield* Context.get(context, MainWindow).openOrFocus;
+  const dashboard = fakeElectron.window;
+  assert.ok(dashboard);
 
-    return {
-      harness,
-      dashboard,
-      generating: Deferred.await(generating),
-      isGenerationCleanedUp: () => isGenerationCleanedUp,
-      invoke: (channel: string, ...args: ReadonlyArray<Schema.Json>) =>
-        Effect.tryPromise(
-          async () =>
-            await fakeElectron.invoke(
-              channel,
-              dashboard.webContents.id,
-              ...args
-            )
-        ).pipe(Effect.result),
-    };
-  });
+  return {
+    harness,
+    dashboard,
+    generating: Deferred.await(generating),
+    isGenerationCleanedUp: () => isGenerationCleanedUp,
+    invoke: (channel: string, ...args: ReadonlyArray<Schema.Json>) =>
+      Effect.tryPromise(
+        async () =>
+          await fakeElectron.invoke(channel, dashboard.webContents.id, ...args)
+      ).pipe(Effect.result),
+  };
+});
 
 describe("IPC security", () => {
   it.effect("only the dashboard window reaches a handler", () =>

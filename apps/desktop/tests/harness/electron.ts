@@ -6,7 +6,7 @@
 // oxlint-disable unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 import { EventEmitter } from "node:events";
 
-import { Deferred, Effect, Path } from "effect";
+import { Effect, Latch, Path } from "effect";
 import type { Schema } from "effect";
 
 import type { DesktopBridge } from "../../src/ipc/contracts.ts";
@@ -443,7 +443,10 @@ export const Tray = FakeTray;
 export const BrowserWindow = FakeBrowserWindow;
 
 export const nativeImage = {
-  createFromBitmap: () => ({
+  createEmpty: () => ({
+    addRepresentation: () => {
+      // Tray icons are not rendered.
+    },
     setTemplateImage: () => {
       // Tray icons are not rendered.
     },
@@ -548,28 +551,27 @@ export const fakeElectron = {
     windows: state.windows.filter((window) => !window.isDestroyed()).length,
   }),
   /** Waits until the fake reaches a state, re-checking after every change. */
-  waitFor: (isReached: () => boolean) =>
-    Effect.gen(function* () {
-      const reached = yield* Deferred.make<boolean>();
+  waitFor: Effect.fnUntraced(function* (isReached: () => boolean) {
+    const reached = yield* Latch.make();
 
-      const check = () => {
-        if (isReached()) {
-          Deferred.doneUnsafe(reached, Effect.succeed(true));
-        }
-      };
+    const check = () => {
+      if (isReached()) {
+        reached.openUnsafe();
+      }
+    };
 
-      yield* Effect.acquireRelease(
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        changes.on("change", check);
+      }),
+      () =>
         Effect.sync(() => {
-          changes.on("change", check);
-        }),
-        () =>
-          Effect.sync(() => {
-            changes.removeListener("change", check);
-          })
-      );
-      check();
-      yield* Deferred.await(reached);
-    }).pipe(Effect.scoped),
+          changes.removeListener("change", check);
+        })
+    );
+    check();
+    yield* reached.await;
+  }, Effect.scoped),
   reset: () => {
     app.removeAllListeners();
     powerMonitor.removeAllListeners();

@@ -1,0 +1,28 @@
+{
+  "name": "@recount/deployment",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./database": "./src/database.ts",
+    "./domains": "./src/domains.ts",
+    "./email": "./src/email.ts",
+    "./local-database": "./src/local-database.ts",
+    "./preview-access": "./src/preview-access.ts",
+    "./preview-comment": "./src/preview-comment.ts",
+    "./preview-database-provider": "./src/preview-database-provider.ts",
+    "./stage": "./src/stage.ts"
+  },
+  "dependencies": {
+    "@recount/db": "workspace:*",
+    "@recount/domain": "workspace:*",
+    "@recount/kernel": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "alchemy": "catalog:",
+    "effect": "catalog:effect",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/pg": "catalog:"
+  }
+}

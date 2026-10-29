@@ -6,7 +6,7 @@ export interface DragPointerEvent extends Event, DragPoint {
 }
 
 /** Movement before a press becomes a drag, so a click stays a click. */
-const DRAG_THRESHOLD_PIXELS = 5;
+const dragThresholdPixels = 5;
 
 interface PointerDragOptions {
   readonly target: EventTarget;
@@ -21,7 +21,7 @@ interface PointerDragOptions {
   readonly onCancel: () => void;
 }
 
-/** Own one pointer's window-level lifetime, threshold, capture, and cancellation. */
+/** Runs one pointer's window-level lifetime: threshold, capture and cancellation. */
 export function startPointerDrag(options: PointerDragOptions) {
   const { target, capture, press } = options;
   const listenerOptions = { capture: true, passive: false };
@@ -57,7 +57,7 @@ export function startPointerDrag(options: PointerDragOptions) {
     if (
       isActive ||
       Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <
-        DRAG_THRESHOLD_PIXELS
+        dragThresholdPixels
     ) {
       return;
     }
@@ -87,7 +87,7 @@ export function startPointerDrag(options: PointerDragOptions) {
       return;
     }
 
-    // `buttons` is a bitmask; a missing primary button recovers a missed release.
+    // `buttons` is a bitmask. If the primary button is not down, a release was missed.
     if (event.buttons % 2 === 0) {
       onRelease(event);
 
@@ -102,7 +102,7 @@ export function startPointerDrag(options: PointerDragOptions) {
     }
 
     if (!wasActive) {
-      // Capture is a routing optimization; window tracking remains the owner.
+      // Capture only optimizes event routing. Window tracking stays the owner.
       try {
         capture.setPointerCapture(event.pointerId);
       } catch {

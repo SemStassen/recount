@@ -1,10 +1,22 @@
 import type {
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
-  WorkEvidence,
 } from "@recount/app-ui/host";
 import type { Scope, Effect } from "effect";
 import { Context, Schema } from "effect";
+
+export const WorkEvidence = Schema.Struct({
+  id: Schema.String,
+  timestamp: Schema.Finite,
+  app: Schema.String,
+  window: Schema.String,
+  url: Schema.NullOr(Schema.String),
+  text: Schema.String,
+  focused: Schema.NullOr(Schema.Boolean),
+  display: Schema.String,
+});
+
+export type WorkEvidence = typeof WorkEvidence.Type;
 
 /** Chronological observations for local Work Suggestions, not a renderer capability. */
 export interface RecordedActivityEvidenceQuery {
@@ -90,14 +102,16 @@ export interface RecordingEngineSession {
   readonly waitForFailure: Effect.Effect<never, RecordingEngineFailure>;
 }
 
+interface RecordingEngineShape {
+  readonly open: Effect.Effect<
+    RecordingEngineSession,
+    RecordingEngineFailure,
+    Scope.Scope
+  >;
+}
+
 /** Recorder-owned port for acquiring the capture and local-history engine. */
 export class RecordingEngine extends Context.Service<
   RecordingEngine,
-  {
-    readonly open: Effect.Effect<
-      RecordingEngineSession,
-      RecordingEngineFailure,
-      Scope.Scope
-    >;
-  }
+  RecordingEngineShape
 >()("@recount/desktop/RecordingEngine") {}

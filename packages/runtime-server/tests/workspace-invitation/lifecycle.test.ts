@@ -11,7 +11,7 @@ import {
 import type { UserId } from "@recount/kernel";
 import {
   EmailAddress,
-  generateUUID,
+  generateUuid,
   UserActor,
   WorkspaceInvitationId,
 } from "@recount/kernel";
@@ -19,6 +19,9 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Layer, Ref, Schema } from "effect";
 
+import { seedUser } from "../../seed/user.ts";
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
   WorkspaceInvitationManagementOperations,
@@ -26,23 +29,20 @@ import {
   WorkspaceInvitationManagementQueries,
   WorkspaceInvitationRecipientQueries,
 } from "../../src/capabilities/workspace-invitation/index.ts";
-import { WorkspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
+import { workspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
 import {
   WorkspaceMemberCreationOperations,
   WorkspaceMemberQueries,
 } from "../../src/capabilities/workspace-member/index.ts";
 import { WorkspaceMemberCreationRepository } from "../../src/capabilities/workspace-member/workspace-member-creation-repository.ts";
-import { WorkspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
+import { workspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 import {
   asMember,
   asUser,
-  RuntimeTestLayer,
+  pgliteRuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
-import { seedUser } from "../seed/user.ts";
-import { seedUserWithWorkspaceMembership } from "../seed/workspace-member.ts";
-import { seedWorkspace } from "../seed/workspace.ts";
 
 // Invitations are delivered; any other mail is unexpected here.
 const invitationMailer = Mailer.of({
@@ -76,7 +76,7 @@ const setup = Effect.fn("setup")(function* ({
   };
 });
 
-const newId = () => WorkspaceInvitationId.make(generateUUID());
+const newId = () => WorkspaceInvitationId.make(generateUuid());
 
 const invite = (email: EmailAddress) =>
   WorkspaceInvitationManagementOperations.pipe(
@@ -88,14 +88,14 @@ const invite = (email: EmailAddress) =>
 const revoke = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.revoke(id)
+      workspaceInvitationManagementOperations.revoke({ id })
     )
   );
 
 const accept = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationRecipientOperations.pipe(
     Effect.flatMap((workspaceInvitationRecipientOperations) =>
-      workspaceInvitationRecipientOperations.accept(id)
+      workspaceInvitationRecipientOperations.accept({ id })
     )
   );
 
@@ -151,7 +151,7 @@ describe("workspace invitation lifecycle", () => {
         expect(yield* membershipsFor(seeded.invitedUser.id)).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -192,7 +192,7 @@ describe("workspace invitation lifecycle", () => {
         expect(memberships).toHaveLength(1);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -232,7 +232,7 @@ describe("workspace invitation lifecycle", () => {
         expect(stored[0]?.status).toBe("pending");
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -331,7 +331,7 @@ describe("workspace invitation lifecycle", () => {
         );
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -347,7 +347,9 @@ describe("workspace invitation lifecycle", () => {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        yield* workspaceInvitationManagementOperations.revoke(invitation.id);
+        yield* workspaceInvitationManagementOperations.revoke({
+          id: invitation.id,
+        });
         yield* workspaceInvitationManagementOperations.invite({
           id: newId(),
           email: seeded.invitedUser.email,
@@ -378,7 +380,7 @@ describe("workspace invitation lifecycle", () => {
       );
     }).pipe(
       Effect.provideService(Mailer, invitationMailer),
-      Effect.provide(RuntimeTestLayer)
+      Effect.provide(pgliteRuntimeTestLayer)
     )
   );
 
@@ -400,7 +402,7 @@ describe("workspace invitation lifecycle", () => {
       );
     }).pipe(
       Effect.provideService(Mailer, invitationMailer),
-      Effect.provide(RuntimeTestLayer)
+      Effect.provide(pgliteRuntimeTestLayer)
     )
   );
 
@@ -432,7 +434,7 @@ describe("workspace invitation lifecycle", () => {
         expect(members).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -485,7 +487,7 @@ describe("workspace invitation lifecycle", () => {
         expect(members).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -514,7 +516,7 @@ describe("workspace invitation lifecycle", () => {
         }
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       );
     }
   );
@@ -539,10 +541,10 @@ describe("workspace invitation lifecycle", () => {
             const workspaceInvitationRecipientRepository =
               yield* WorkspaceInvitationRecipientRepository.make;
 
-            return {
+            return WorkspaceInvitationRecipientRepository.of({
               ...workspaceInvitationRecipientRepository,
               update: () => Effect.die(defect),
-            };
+            });
           })
         );
 
@@ -555,8 +557,8 @@ describe("workspace invitation lifecycle", () => {
                 Layer.provide(WorkspaceMemberCreationRepository.layer)
               )
             ),
-            Layer.provide(WorkspaceMemberLookupRepositoryPgLayer),
-            Layer.provide(WorkspaceLookupRepositoryPgLayer)
+            Layer.provide(workspaceMemberLookupRepositoryPgLayer),
+            Layer.provide(workspaceLookupRepositoryPgLayer)
           );
 
         const exit = yield* accept(invitation.id).pipe(
@@ -585,7 +587,7 @@ describe("workspace invitation lifecycle", () => {
         expect(stored[0]?.status).toBe("pending");
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(RuntimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 });

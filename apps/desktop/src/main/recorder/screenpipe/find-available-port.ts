@@ -6,7 +6,7 @@ class FindAvailablePortError extends Schema.TaggedError<FindAvailablePortError>(
   { cause: Schema.Unknown }
 ) {}
 
-/** Finds a free TCP port on the host; the port is released before returning. */
+/** Finds a free TCP port on the host. It releases the port before it returns. */
 export const findAvailablePort = (
   host: string
 ): Effect.Effect<number, FindAvailablePortError> =>

@@ -1,10 +1,20 @@
-import type { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
+import type {
+  EmailAddress,
+  UserId,
+  WorkspaceId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
+import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 import type { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberLookupRepositoryShape {
+  readonly getById: (params: {
+    workspaceId: WorkspaceId;
+    workspaceMemberId: WorkspaceMemberId;
+  }) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
   readonly findByEmail: (params: {
     workspaceId: WorkspaceId;
     email: EmailAddress;
@@ -15,7 +25,7 @@ interface WorkspaceMemberLookupRepositoryShape {
   }) => Effect.Effect<Option.Option<WorkspaceMember>>;
 }
 
-/** Command-side lookups; callers authorize the explicit Workspace scope. */
+/** Command-side lookups. Callers authorize the explicit Workspace scope. */
 export class WorkspaceMemberLookupRepository extends Context.Service<
   WorkspaceMemberLookupRepository,
   WorkspaceMemberLookupRepositoryShape

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
+
+import type { PlatformError } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 
 const generatedDirectories = new Set([
   ".git",
@@ -11,38 +12,51 @@ const generatedDirectories = new Set([
   "coverage",
 ]);
 
-/** Hash source bytes, including dirty/new files, independently of Git history. */
-export async function sourceIdentity(directory: string): Promise<string> {
+/** Hashes source bytes, also of changed and new files, independently of Git history. */
+export const sourceIdentity = Effect.fn("sourceIdentity")(function* (
+  directory: string
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const hash = createHash("sha256");
 
-  async function visit(relativeDirectory: string): Promise<void> {
-    const entries = await readdir(path.join(directory, relativeDirectory), {
-      withFileTypes: true,
-    });
+  // Sequential traversal bounds memory and open descriptors, and keeps the hash order stable.
+  const visit = Effect.fn("visit")(function* (
+    relativeDirectory: string
+  ): Effect.fn.Return<void, PlatformError.PlatformError> {
+    const names = yield* fileSystem.readDirectory(
+      path.join(directory, relativeDirectory)
+    );
 
-    entries.sort((left, right) => left.name.localeCompare(right.name, "en"));
+    for (const name of names.toSorted((left, right) =>
+      left.localeCompare(right, "en")
+    )) {
+      // Forward slashes on every platform, so the identity does not depend on the OS.
+      const relativePath =
+        relativeDirectory === "" ? name : `${relativeDirectory}/${name}`;
 
-    for (const entry of entries) {
-      const { name } = entry;
-      const relativePath = path.posix.join(relativeDirectory, name);
+      const absolutePath = path.join(directory, relativePath);
+      const { type } = yield* fileSystem.stat(absolutePath);
 
-      if (entry.isDirectory()) {
+      if (type === "Directory") {
         if (!generatedDirectories.has(name)) {
-          // oxlint-disable-next-line eslint/no-await-in-loop -- Sequential traversal bounds memory and preserves hash order.
-          await visit(relativePath);
+          yield* visit(relativePath);
         }
-      } else if (entry.isFile()) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Read one file at a time to bound open descriptors and memory.
-        const bytes = await readFile(path.join(directory, relativePath));
+      } else if (type === "File") {
+        const bytes = yield* fileSystem.readFile(absolutePath);
         hash.update(JSON.stringify([relativePath, bytes.length]));
         hash.update(bytes);
       } else {
-        throw new Error(`Unsupported native source entry: ${relativePath}`);
+        return yield* Effect.die(
+          new Error(`Unsupported native source entry: ${relativePath}`)
+        );
       }
     }
-  }
 
-  await visit("");
+    return yield* Effect.void;
+  });
+
+  yield* visit("");
 
   return hash.digest("hex");
-}
+});

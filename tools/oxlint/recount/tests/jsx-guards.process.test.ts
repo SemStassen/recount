@@ -15,6 +15,9 @@ describe("prefer-nullish-jsx-guard", () => {
           `const configured = key !== undefined && key.length > 0;`,
           `const panel = <Panel disabled={value !== undefined} />;`,
           `const panel = <Panel onClick={() => value !== undefined && save(value)} />;`,
+          `const page = <p>{icon != null ? <Icon /> : null}</p>;`,
+          `const page = <p>{icon == null ? null : <Icon />}</p>;`,
+          `const label = value === undefined ? "None" : String(value);`,
         ],
         rejected: [
           `const page = <p>{description !== undefined && (<p>{description}</p>)}</p>;`,
@@ -24,12 +27,15 @@ describe("prefer-nullish-jsx-guard", () => {
           `const page = <p>{icon != undefined && <Icon />}</p>;`,
           `const page = <p>{icon !== undefined && icon !== null && <Icon />}</p>;`,
           `const page = <p>{description !== undefined && <>{description}</>}</p>;`,
+          `const page = <p>{icon !== undefined ? <Icon /> : null}</p>;`,
+          `const page = <p>{icon === null ? null : <Icon />}</p>;`,
+          `const page = <p>{icon == undefined ? <Empty /> : <Icon />}</p>;`,
         ],
       },
       "case.tsx"
     );
 
-    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0]);
-    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 2, 1]);
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 2, 1, 1, 1, 1]);
   });
 });

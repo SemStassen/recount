@@ -1,6 +1,6 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { ActivityId, ProjectId } from "@recount/kernel";
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { getNewTimeEntryInterval } from "./new-time-entry-interval.ts";
 import {
   emptyTimeEntryFormValues,
-  timeEntryFieldsSchema,
+  TimeEntryFields,
 } from "./time-entry-form-schema.ts";
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
@@ -23,6 +23,15 @@ export interface TimeEntryEditorSelection {
   readonly entry: CompletedTimeEntry | null;
   readonly zone: DateTime.TimeZone;
   readonly initialValues: TimeEntryFormValues;
+  readonly suggestion?: SuggestionDraftSteps | undefined;
+}
+
+/**
+ * A draft opened from a Work Suggestion. Save accepts the suggestion. The user can also dismiss it.
+ */
+interface SuggestionDraftSteps {
+  readonly onAccepted: () => void;
+  readonly dismiss: () => Promise<void>;
 }
 
 /** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
@@ -32,7 +41,7 @@ export interface NewTimeEntryDraft extends TimeEntryInterval {
 }
 
 /** Reads the form's state without `setState`; `useStore` accepts it as a source. */
-export interface TimeEntryDraftState {
+interface TimeEntryDraftState {
   readonly get: () => { readonly values: TimeEntryFormValues };
   readonly subscribe: (
     listener: (state: { readonly values: TimeEntryFormValues }) => void
@@ -67,7 +76,7 @@ export function useTimeEntryEditor() {
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(timeEntryFieldsSchema),
+      onDynamic: Schema.toStandardSchemaV1(TimeEntryFields),
     },
     onSubmit: async ({ value }) => {
       if (!selection) {
@@ -75,11 +84,12 @@ export function useTimeEntryEditor() {
       }
 
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(timeEntryFieldsSchema)(value)
+        Schema.decodeEffect(TimeEntryFields)(value)
       );
 
       if (!selection.entry) {
         if (await writes.create(input)) {
+          selection.suggestion?.onAccepted();
           closeIfStillOpen(selection);
         }
 
@@ -122,12 +132,17 @@ export function useTimeEntryEditor() {
   }
 
   /** Opens a new entry from a gesture's interval or a Work Suggestion. */
-  function handleCreateFrom(zone: DateTime.TimeZone, draft: NewTimeEntryDraft) {
+  function handleCreateFrom(
+    zone: DateTime.TimeZone,
+    draft: NewTimeEntryDraft,
+    suggestion?: SuggestionDraftSteps
+  ) {
     open({
-      id: TimeEntryId.make(generateUUID()),
+      id: TimeEntryId.make(generateUuid()),
       entry: null,
       zone,
-      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
+      suggestion,
+      initialValues: Schema.encodeSync(TimeEntryFields)({
         startedAt: draft.startedAt,
         stoppedAt: draft.stoppedAt,
         projectId: draft.projectId,
@@ -150,7 +165,7 @@ export function useTimeEntryEditor() {
       id: entry.id,
       entry,
       zone,
-      initialValues: Schema.encodeSync(timeEntryFieldsSchema)({
+      initialValues: Schema.encodeSync(TimeEntryFields)({
         startedAt: interval.startedAt,
         stoppedAt: interval.stoppedAt,
         projectId: entry.projectId,
@@ -163,16 +178,12 @@ export function useTimeEntryEditor() {
   function handleIntervalChange(interval: TimeEntryInterval) {
     form.setFieldValue(
       "startedAt",
-      Schema.encodeSync(timeEntryFieldsSchema.fields.startedAt)(
-        interval.startedAt
-      ),
+      Schema.encodeSync(TimeEntryFields.fields.startedAt)(interval.startedAt),
       { dontRunListeners: true }
     );
     form.setFieldValue(
       "stoppedAt",
-      Schema.encodeSync(timeEntryFieldsSchema.fields.stoppedAt)(
-        interval.stoppedAt
-      ),
+      Schema.encodeSync(TimeEntryFields.fields.stoppedAt)(interval.stoppedAt),
       { dontRunListeners: true }
     );
   }
@@ -192,6 +203,15 @@ export function useTimeEntryEditor() {
     }
   }
 
+  async function handleDismissSuggestion() {
+    if (!selection?.suggestion) {
+      return;
+    }
+
+    await selection.suggestion.dismiss();
+    closeIfStillOpen(selection);
+  }
+
   /** Read-only form state, for draft subscribers that must not edit or submit. */
   const draftState: TimeEntryDraftState = form.store;
 
@@ -207,6 +227,7 @@ export function useTimeEntryEditor() {
     handleSave,
     handleClose,
     handleDelete,
+    handleDismissSuggestion,
   };
 }
 

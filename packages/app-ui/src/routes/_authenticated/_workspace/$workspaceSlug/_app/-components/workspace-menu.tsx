@@ -10,8 +10,10 @@ import {
   MenuSubmenuTrigger,
   MenuTrigger,
 } from "@recount/ui/menu";
+import * as stylex from "@stylexjs/stylex";
 import { getRouteApi, Link } from "@tanstack/react-router";
 
+import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 
 const routeApi = getRouteApi(
@@ -26,7 +28,7 @@ export function WorkspaceMenu() {
     <Menu>
       <MenuTrigger
         render={({ children, ...props }) => (
-          <Button variant="ghost" {...props}>
+          <Button variant="ghost" xstyle={styles.trigger} {...props}>
             {workspace.name}
             {children}
           </Button>
@@ -64,6 +66,13 @@ export function WorkspaceMenu() {
             </Link>
           }
         />
+        <MenuItem
+          onClick={() => {
+            supportDialogHandle.open(null);
+          }}
+        >
+          Contact us
+        </MenuItem>
         <MenuSeparator />
         <MenuItem
           onClick={() => {
@@ -76,3 +85,9 @@ export function WorkspaceMenu() {
     </Menu>
   );
 }
+
+const styles = stylex.create({
+  trigger: {
+    alignSelf: "start",
+  },
+});

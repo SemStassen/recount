@@ -1,17 +1,22 @@
+import type { ActivityId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { ActivityNotFoundError } from "./activity-errors.ts";
+import type {
+  ActivityInUseError,
+  ActivityNotFoundError,
+} from "./activity-errors.ts";
 import type { Activity } from "./activity.ts";
 
 interface ActivityRepositoryShape {
-  readonly insert: (activity: Activity) => Effect.Effect<Activity>;
-  readonly update: (
-    activity: Activity
+  readonly getById: (
+    id: ActivityId
   ) => Effect.Effect<Activity, ActivityNotFoundError>;
+  readonly insert: (activity: Activity) => Effect.Effect<Activity>;
+  readonly update: (activity: Activity) => Effect.Effect<Activity>;
   readonly delete: (
     activity: Activity
-  ) => Effect.Effect<void, ActivityNotFoundError>;
+  ) => Effect.Effect<void, ActivityInUseError>;
 }
 
 export class ActivityRepository extends Context.Service<

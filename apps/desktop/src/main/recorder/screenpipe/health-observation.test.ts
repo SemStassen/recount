@@ -7,7 +7,7 @@ import type { ScreenpipeHealth } from "./client.ts";
 import type { ScreenpipeError } from "./errors.ts";
 import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
 
-// The sampler reads only health; any other request is a test bug.
+// The sampler reads only health. Any other request is a test bug.
 const unused = Effect.die(
   new Error("The health sampler made another request.")
 );
@@ -24,20 +24,23 @@ const healthOnlyClient = (
     getRecordedActivitySummary: () => unused,
   });
 
-const observeCaptureHealth = (
-  getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>,
-  ...args: Parameters<typeof acquireScreenpipeHealthObservation>
-) =>
-  Effect.gen(function* () {
+const observeCaptureHealth = Effect.fnUntraced(
+  function* (
+    getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>,
+    ...args: Parameters<typeof acquireScreenpipeHealthObservation>
+  ) {
     const health = yield* acquireScreenpipeHealthObservation(...args);
     yield* health.waitForFailure.pipe(Effect.forkScoped);
     const capture = yield* health.observeCapture;
 
     return yield* capture.waitForFailure;
-  }).pipe(
-    Effect.scoped,
-    Effect.provideService(ScreenpipeClient, healthOnlyClient(getHealth))
-  );
+  },
+  (effect, getHealth) =>
+    effect.pipe(
+      Effect.scoped,
+      Effect.provideService(ScreenpipeClient, healthOnlyClient(getHealth))
+    )
+);
 
 describe("Screenpipe health observation", () => {
   it.effect(

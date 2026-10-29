@@ -10,6 +10,11 @@ import { listProjectsQuery } from "#atoms/projects.ts";
 import { withForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import {
+  clockTimesAfter,
+  clockTimesOnDay,
+  timesAfterDuration,
+} from "#lib/time-text.ts";
+import {
   formatDuration,
   formatTimeWithMinutes,
 } from "#lib/utils/date-time-format.ts";
@@ -21,62 +26,11 @@ import {
 
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
 
-const TIME_STEP = Duration.minutes(15);
+const timeStep = Duration.minutes(15);
 
-const STOP_CHOICES_WINDOW = Duration.hours(24);
+const stopChoicesWindow = Duration.hours(24);
 
-function getStartedAtChoices(value: number, day: DateTime.Zoned) {
-  const { start, end } = zonedDayBounds(day);
-
-  return [
-    {
-      label: formatTimeWithMinutes(zonedFromMillis(value, day.zone)),
-      value,
-    },
-    ...instantsEvery(start, end, TIME_STEP)
-      .filter((time) => DateTime.toEpochMillis(time) !== value)
-      .map((time) => ({
-        label: formatTimeWithMinutes(time),
-        value: DateTime.toEpochMillis(time),
-      })),
-  ];
-}
-
-function getStoppedAtChoices(
-  value: number,
-  startedAt: number,
-  zone: DateTime.TimeZone
-) {
-  const start = zonedFromMillis(startedAt, zone);
-
-  return [
-    {
-      label: formatTimeWithMinutes(zonedFromMillis(value, zone)),
-      value,
-    },
-    ...instantsEvery(
-      DateTime.addDuration(start, TIME_STEP),
-      DateTime.addDuration(start, STOP_CHOICES_WINDOW),
-      TIME_STEP
-    )
-      .filter((time) => DateTime.toEpochMillis(time) !== value)
-      .map((time) => ({
-        label: (
-          <div {...stylex.props(styles.stoppedAtLabel)}>
-            <span {...stylex.props(styles.stoppedAtLabelTime)}>
-              {formatTimeWithMinutes(time)}
-            </span>
-            <span {...stylex.props(styles.stoppedAtLabelDuration)}>
-              {formatDuration(start, time)}
-            </span>
-          </div>
-        ),
-        value: DateTime.toEpochMillis(time),
-      })),
-  ];
-}
-
-/** Types the `zone` prop as any zone; a literal would infer only `Named`, and the lint strips widening casts. */
+/** Types the `zone` prop as any zone. A literal infers only `Named`, and the lint removes widening casts. */
 function anyZone(): DateTime.TimeZone {
   return DateTime.zoneMakeLocal();
 }
@@ -91,6 +45,10 @@ export const TimeEntryFormFields = withForm({
     const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
     const startedAt = useStore(form.store, (state) => state.values.startedAt);
+
+    // Both fields hold epoch milliseconds. Only the start needs a zone, because both pickers build
+    // their options from its day and time. The duration is elapsed time, so it needs none.
+    const start = zonedFromMillis(startedAt, zone);
 
     const durationMillis = useStore(
       form.store,
@@ -108,26 +66,29 @@ export const TimeEntryFormFields = withForm({
               },
             }}
             children={(field) => (
-              <field.Combobox
+              <field.TimeCombobox
                 field={{ xstyle: styles.timePropertiesField }}
                 label={{
                   children: "Started at",
                   xstyle: a11yStyles.visuallyHidden,
                 }}
-                combobox={{
-                  items: getStartedAtChoices(
-                    field.state.value,
-                    zonedFromMillis(startedAt, zone)
+                zone={zone}
+                timeCombobox={{
+                  items: instantsEvery(
+                    zonedDayBounds(start).start,
+                    zonedDayBounds(start).end,
+                    timeStep
                   ),
-                }}
-                trigger={{
-                  xstyle: styles.timePropertiesTrigger,
-                  render: ({ children, ...props }) => (
-                    <button type="button" {...props}>
-                      <Icons.Clock />
-                      {children}
-                    </button>
-                  ),
+                  itemsForQuery: (query) => clockTimesOnDay(query, start),
+                  trigger: {
+                    xstyle: styles.timePropertiesTrigger,
+                    render: ({ children, ...props }) => (
+                      <button type="button" {...props}>
+                        <Icons.Clock />
+                        {children}
+                      </button>
+                    ),
+                  },
                 }}
               />
             )}
@@ -135,29 +96,42 @@ export const TimeEntryFormFields = withForm({
           <form.AppField
             name="stoppedAt"
             children={(field) => (
-              <field.Combobox
+              <field.TimeCombobox
                 field={{ xstyle: styles.timePropertiesField }}
                 label={{
                   children: "Stopped at",
                   xstyle: a11yStyles.visuallyHidden,
                 }}
-                combobox={{
-                  items: getStoppedAtChoices(
-                    field.state.value,
-                    startedAt,
-                    zone
+                zone={zone}
+                timeCombobox={{
+                  items: instantsEvery(
+                    DateTime.startOf(start, "day"),
+                    DateTime.addDuration(start, stopChoicesWindow),
+                    timeStep
+                  ).filter((time) => DateTime.isGreaterThan(time, start)),
+                  itemsForQuery: (query) => [
+                    ...timesAfterDuration(query, start),
+                    ...clockTimesAfter(query, start),
+                  ],
+                  itemLabel: (time) => (
+                    <div {...stylex.props(styles.stoppedAtLabel)}>
+                      <span {...stylex.props(styles.stoppedAtLabelTime)}>
+                        {formatTimeWithMinutes(time)}
+                      </span>
+                      <span {...stylex.props(styles.stoppedAtLabelDuration)}>
+                        {formatDuration(DateTime.distance(start, time))}
+                      </span>
+                    </div>
                   ),
-                  itemToStringLabel: (item) =>
-                    formatTimeWithMinutes(zonedFromMillis(item.value, zone)),
-                }}
-                trigger={{
-                  xstyle: styles.timePropertiesTrigger,
-                  render: ({ children, ...props }) => (
-                    <button type="button" {...props}>
-                      <Icons.ArrowRight />
-                      {children}
-                    </button>
-                  ),
+                  trigger: {
+                    xstyle: styles.timePropertiesTrigger,
+                    render: ({ children, ...props }) => (
+                      <button type="button" {...props}>
+                        <Icons.ArrowRight />
+                        {children}
+                      </button>
+                    ),
+                  },
                 }}
               />
             )}
@@ -174,10 +148,16 @@ export const TimeEntryFormFields = withForm({
               combobox={{
                 items: [
                   { label: "No project", value: null },
-                  ...projects.map((project) => ({
-                    label: project.name,
-                    value: project.id,
-                  })),
+                  ...projects
+                    .filter(
+                      (project) =>
+                        project.archivedAt === null ||
+                        project.id === field.state.value
+                    )
+                    .map((project) => ({
+                      label: project.name,
+                      value: project.id,
+                    })),
                 ],
               }}
             />
@@ -194,10 +174,16 @@ export const TimeEntryFormFields = withForm({
               combobox={{
                 items: [
                   { label: "No activity", value: null },
-                  ...activities.map((activity) => ({
-                    label: activity.name,
-                    value: activity.id,
-                  })),
+                  ...activities
+                    .filter(
+                      (activity) =>
+                        activity.archivedAt === null ||
+                        activity.id === field.state.value
+                    )
+                    .map((activity) => ({
+                      label: activity.name,
+                      value: activity.id,
+                    })),
                 ],
               }}
             />

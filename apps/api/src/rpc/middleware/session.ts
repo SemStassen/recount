@@ -4,7 +4,7 @@ import { BetterAuth } from "@recount/runtime-server/auth";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
 
-export const SessionRpcMiddlewareLayer = Layer.effect(
+export const sessionRpcMiddlewareLayer = Layer.effect(
   SessionRpcMiddleware,
   Effect.gen(function* () {
     const betterAuth = yield* BetterAuth;

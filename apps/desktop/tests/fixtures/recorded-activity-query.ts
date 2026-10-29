@@ -1,7 +1,7 @@
 import { RecordedActivitySummaryQuery } from "@recount/app-ui/host";
 import { DateTime, Duration, Schema } from "effect";
 
-/** Fixed anchor keeps non-live tests deterministic; callers choose the duration. */
+/** A fixed anchor keeps non-live tests deterministic. Callers choose the duration. */
 const makeRecordedActivityQuery = (
   start = DateTime.makeUnsafe("2026-06-09T12:00:00Z"),
   duration = Duration.hours(1)

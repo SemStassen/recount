@@ -1,4 +1,4 @@
-import { generateUUID } from "@recount/kernel";
+import { generateUuid } from "@recount/kernel";
 import { ConfigProvider, Context, Effect, FileSystem, Layer } from "effect";
 import { HttpClient } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
@@ -33,13 +33,13 @@ type RequireCaptureAccess = (
 ) => Effect.Effect<void, RecordingEngineFailure>;
 
 /** Acquires one ready engine serving history. Closing the caller's scope terminates the child. */
-export const acquireScreenpipeSession = (
-  options: ScreenpipeSessionOptions,
-  requireAccess: RequireCaptureAccess = () => Effect.void
-) =>
-  Effect.gen(function* () {
+const acquireScreenpipeSession = Effect.fn("acquireScreenpipeSession")(
+  function* (
+    options: ScreenpipeSessionOptions,
+    requireAccess: RequireCaptureAccess
+  ) {
     const diagnostics = yield* RecordingEngineDiagnostics;
-    const sessionId = generateUUID();
+    const sessionId = generateUuid();
 
     const record = (event: RecordingEngineDiagnostic) =>
       diagnostics.record({ ...event, sessionId });
@@ -114,7 +114,8 @@ export const acquireScreenpipeSession = (
         record({ event: "failed", ...failureDiagnostic(failure) })
       )
     );
-  });
+  }
+);
 
 /** Captures native dependencies once; each open still owns its token, client and child scope. */
 export const recordingEngineScreenpipeLayer = (

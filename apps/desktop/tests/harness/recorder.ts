@@ -11,7 +11,6 @@ import {
   Stream,
 } from "effect";
 
-import type { RecorderPreferenceStoreError } from "../../src/main/recorder/errors.ts";
 import { RecorderPreferenceStore } from "../../src/main/recorder/preference-store.ts";
 import { Recorder } from "../../src/main/recorder/recorder.ts";
 import {
@@ -69,7 +68,7 @@ export interface RecorderHarnessOptions {
   /** Runs before a preference save is stored; failing it leaves the old value. */
   readonly savePreferences?: (
     preferences: RecorderPreferences
-  ) => Effect.Effect<void, RecorderPreferenceStoreError>;
+  ) => Effect.Effect<void>;
 }
 
 const matches = (status: RecordedActivityStatus, expected: StatusMatch) =>
@@ -115,29 +114,28 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
 
   // The closing event is registered first so it runs after every other
   // finalizer of the lifetime, including the ones a script adds.
-  const recordLifetime = <A, E>(
+  const recordLifetime = Effect.fnUntraced(function* <A, E>(
     acquire: Effect.Effect<A, E, Scope.Scope>,
     events: {
       readonly opened: RecorderEvent;
       readonly failed: RecorderEvent;
       readonly closed: RecorderEvent;
     }
-  ) =>
-    Effect.gen(function* () {
-      let isOpen = false;
-      yield* Effect.addFinalizer(() =>
-        isOpen ? record(events.closed) : Effect.void
-      );
+  ) {
+    let isOpen = false;
+    yield* Effect.addFinalizer(() =>
+      isOpen ? record(events.closed) : Effect.void
+    );
 
-      const value = yield* acquire.pipe(
-        Effect.tapError(() => record(events.failed))
-      );
+    const value = yield* acquire.pipe(
+      Effect.tapError(() => record(events.failed))
+    );
 
-      isOpen = true;
-      yield* record(events.opened);
+    isOpen = true;
+    yield* record(events.opened);
 
-      return value;
-    });
+    return value;
+  });
 
   const acquireCapture: RecordingEngineSession["acquireCapture"] = (access) =>
     recordLifetime(
@@ -198,7 +196,7 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
   });
 
   const preferences = RecorderPreferenceStore.of({
-    load: Effect.sync(() => stored),
+    load: Effect.sync(() => stored ?? { captureEnabled: false }),
     save: (next) =>
       (options.savePreferences?.(next) ?? Effect.void).pipe(
         Effect.andThen(

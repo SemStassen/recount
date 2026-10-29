@@ -1,4 +1,4 @@
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId, TaggedCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import {
@@ -9,11 +9,11 @@ import { Timer } from "./time-entry/timer.ts";
 
 const GeneratedTimeEntryId = TimeEntryId.pipe(
   Schema.withConstructorDefault(
-    Effect.sync(() => TimeEntryId.make(generateUUID()))
+    Effect.sync(() => TimeEntryId.make(generateUuid()))
   )
 );
 
-export const StartTimerCommand = Schema.Struct({
+export const StartTimerCommand = TaggedCommand("time-tracking/StartTimer", {
   id: GeneratedTimeEntryId,
   projectId: Timer.fields.projectId.pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
@@ -28,7 +28,7 @@ export const StartTimerCommand = Schema.Struct({
 
 export type StartTimerCommand = typeof StartTimerCommand.Type;
 
-export const StopTimerCommand = Schema.Struct({
+export const StopTimerCommand = TaggedCommand("time-tracking/StopTimer", {
   id: Schema.optionalKey(TimeEntryId),
   stoppedAt: CompletedTimeEntry.fields.stoppedAt.pipe(
     Schema.withConstructorDefault(DateTime.now)
@@ -37,31 +37,40 @@ export const StopTimerCommand = Schema.Struct({
 
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
-export const CreateCompletedTimeEntryCommand = Schema.Struct({
-  id: GeneratedTimeEntryId,
-  projectId: CompletedTimeEntry.fields.projectId.pipe(
-    Schema.withConstructorDefault(Effect.succeed(null))
-  ),
-  activityId: CompletedTimeEntry.fields.activityId.pipe(
-    Schema.withConstructorDefault(Effect.succeed(null))
-  ),
-  startedAt: CompletedTimeEntry.fields.startedAt,
-  stoppedAt: CompletedTimeEntry.fields.stoppedAt,
-});
+export const CreateCompletedTimeEntryCommand = TaggedCommand(
+  "time-tracking/CreateCompletedTimeEntry",
+  {
+    id: GeneratedTimeEntryId,
+    projectId: CompletedTimeEntry.fields.projectId.pipe(
+      Schema.withConstructorDefault(Effect.succeed(null))
+    ),
+    activityId: CompletedTimeEntry.fields.activityId.pipe(
+      Schema.withConstructorDefault(Effect.succeed(null))
+    ),
+    startedAt: CompletedTimeEntry.fields.startedAt,
+    stoppedAt: CompletedTimeEntry.fields.stoppedAt,
+  }
+);
 
 export type CreateCompletedTimeEntryCommand =
   typeof CreateCompletedTimeEntryCommand.Type;
 
-export const UpdateCompletedTimeEntryCommand = Schema.Struct({
-  id: TimeEntryId,
-  patch: CompletedTimeEntryPatch,
-});
+export const UpdateCompletedTimeEntryCommand = TaggedCommand(
+  "time-tracking/UpdateCompletedTimeEntry",
+  {
+    id: TimeEntryId,
+    patch: CompletedTimeEntryPatch,
+  }
+);
 
 export type UpdateCompletedTimeEntryCommand =
   typeof UpdateCompletedTimeEntryCommand.Type;
 
-export const DeleteTimeEntryCommand = Schema.Struct({
-  id: TimeEntryId,
-});
+export const DeleteTimeEntryCommand = TaggedCommand(
+  "time-tracking/DeleteTimeEntry",
+  {
+    id: TimeEntryId,
+  }
+);
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

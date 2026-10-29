@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "tags": ["-lintignore"],
   "ignore": ["apps/desktop/native/screenpipe/**"],
-  "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["vpx"],
   "ignoreDependencies": [
     "@ast-grep/cli",
@@ -15,25 +14,54 @@
   },
   "workspaces": {
     ".": {
-      "entry": ["alchemy.run.ts", "stacks/*.ts"]
+      "entry": [
+        "alchemy.run.ts!",
+        "stacks/github.ts!",
+        "stacks/desktop-releases.ts!"
+      ],
+      "project": ["*.ts!", "stacks/**/*.ts!"]
     },
     "apps/api": {
-      "entry": ["src/worker.ts"]
+      "entry": ["src/worker.ts!"],
+      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
     },
     "apps/desktop": {
-      "entry": ["src/main/index.ts"]
+      "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
+      "project": [
+        "src/**/*.{ts,tsx}!",
+        "*.ts",
+        "scripts/**/*.ts",
+        "tests/**/*.ts"
+      ]
+    },
+    "apps/landing": {
+      "entry": ["worker.ts!", "src/routes/**/*.tsx!"],
+      "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "apps/notifications": {
-      "entry": ["src/worker.ts"]
+      "entry": ["src/worker.ts!"],
+      "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "apps/web": {
-      "entry": ["worker.ts"]
+      "entry": ["worker.ts!"],
+      "project": ["src/**/*.{ts,tsx}!", "*.ts"]
+    },
+    "packages/app-ui": {
+      "entry": [
+        "src/routes/_authenticated/_workspace/$workspaceSlug/_app/-components/timer-controls.tsx!"
+      ],
+      "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "packages/db": {
-      "entry": ["drizzle-dev.config.ts"]
+      "entry": ["drizzle-dev.config.ts"],
+      "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "tools/oxlint": {
-      "entry": ["anti-slop/index.ts", "anti-slop/effect/index.ts"]
+      "entry": ["anti-slop/index.ts", "anti-slop/effect/index.ts"],
+      "project": ["**/*.ts"]
+    },
+    "tools/scripts": {
+      "project": ["**/*.ts"]
     }
   }
 }

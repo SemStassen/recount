@@ -37,20 +37,19 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         baseURL: config.baseUrl,
         database: pool,
         trustedOrigins: [...config.trustedOrigins],
+        // The HTTP host limits requests. This per-request instance can't keep counts.
+        rateLimit: { enabled: false },
         advanced: {
           database: {
             generateId: false,
-            // Migrations own the schema; request-scoped instances must not
-            // start a background schema check against a short-lived pool.
+            // Migrations own the schema. Request-scoped instances must not
+            // start a background schema check on a short-lived pool.
             validateSchema: false,
           },
-          // crossSubDomainCookies: {
-          //   enabled: true,
-          // },
           cookiePrefix: "recount",
         },
         emailAndPassword: {
-          enabled: true,
+          enabled: false,
         },
         user: {
           modelName: "users",
@@ -124,6 +123,10 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           emailOTP({
             disableSignUp: false,
             sendVerificationOnSignUp: true,
+            // Sending a code again resends the valid one, so an earlier email still works.
+            // Reuse needs a recoverable code; encryption keeps it unreadable in the database.
+            resendStrategy: "reuse",
+            storeOTP: "encrypted",
             sendVerificationOTP: async ({ email: plainEmail, otp, type }) => {
               await runPromise(
                 Effect.gen(function* () {

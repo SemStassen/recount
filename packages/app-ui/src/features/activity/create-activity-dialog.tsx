@@ -1,4 +1,4 @@
-import { Activity } from "@recount/domain/activity";
+import { Activity, CreateActivityCommand } from "@recount/domain/activity";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -16,9 +16,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { createActivityMutation } from "#atoms/activities.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -26,22 +25,20 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-const createActivitySchema = Schema.Struct({
+const CreateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
 
-export const createActivityDialogHandle = DialogCreateHandle();
+export const createActivityDialogHandle = createDialogHandle();
 
 export function CreateActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
 
   const toastManager = useToastManager();
 
-  const createActivity = useWorkspaceAtomSet(createActivityMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
-  const defaultValues: typeof createActivitySchema.Encoded = {
+  const defaultValues: typeof CreateActivityForm.Encoded = {
     name: "",
   };
 
@@ -50,22 +47,23 @@ export function CreateActivityDialog() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(createActivitySchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateActivityForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(createActivitySchema)(value)
+        Schema.decodeEffect(CreateActivityForm)(value)
       );
 
-      const exit = await createActivity(input);
+      const command = CreateActivityCommand.make(input);
+      const exit = await pushCommand(command);
 
       Exit.match(exit, {
-        onSuccess: (activity) => {
+        onSuccess: () => {
           createActivityDialogHandle.close();
           void navigate({
             to: "/$workspaceSlug/activities/$activityId",
             params: {
-              activityId: activity.id,
+              activityId: command.id,
             },
           });
         },

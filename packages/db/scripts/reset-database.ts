@@ -4,7 +4,7 @@ import { Console, Effect, Redacted, Stdio } from "effect";
 import { Command, Prompt } from "effect/cli";
 import { Pool } from "pg";
 
-import { localApplicationHyperdriveUrl } from "../../../deployment/local-database.ts";
+import { localDatabaseUrl } from "../src/local-database.ts";
 
 const resetDatabase = Effect.fn("resetDatabase")(function* () {
   const stdio = yield* Stdio.Stdio;
@@ -19,7 +19,7 @@ const resetDatabase = Effect.fn("resetDatabase")(function* () {
     );
   }
 
-  const connectionString = Redacted.value(localApplicationHyperdriveUrl);
+  const connectionString = Redacted.value(localDatabaseUrl);
 
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new Pool({ connectionString })),

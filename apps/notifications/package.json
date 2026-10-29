@@ -7,6 +7,7 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@recount/deployment": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/notifications-shared": "workspace:*",
     "effect": "catalog:effect",

@@ -4,13 +4,14 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as PgliteClient from "@effect/sql-pglite/PgliteClient";
 import { inject } from "@effect/vitest";
 import { MemoryFS } from "@electric-sql/pglite";
+import { Transaction } from "@recount/kernel";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
-import { Effect, FileSystem, Layer, Path } from "effect";
+import { Context, Effect, FileSystem, Layer, Path } from "effect";
 
 import { Database } from "../../src/database.ts";
-import { TransactionPgLayer } from "../../src/transaction.pg.ts";
+import { transactionPgLayer } from "../../src/transaction.pg.ts";
 
-// Read once per test file; every database copies these bytes into its own filesystem.
+// Read once for each test file. Each database copies these bytes into its own filesystem.
 const migratedData = await Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -59,7 +60,7 @@ class MigratedMemoryFS extends MemoryFS {
       fs.mkdirTree(directory);
     }
 
-    // Copies, never owns, the shared bytes: Postgres writes must not reach other tests.
+    // Copy the shared bytes. Postgres writes must not reach other tests.
     for (const file of migratedData.files) {
       fs.writeFile(file.path, file.bytes);
     }
@@ -68,14 +69,61 @@ class MigratedMemoryFS extends MemoryFS {
   }
 }
 
+const InPgliteTransaction = Context.Reference<boolean>(
+  "@recount/db/tests/InPgliteTransaction",
+  { defaultValue: () => false }
+);
+
+// PGlite has one connection, so it runs concurrent transactions one after the
+// other. A race test would pass without a race, so it fails here instead.
+const pgliteTransactionLayer = Layer.effect(
+  Transaction,
+  Effect.gen(function* () {
+    const transaction = yield* Transaction;
+
+    let hasOpenTransaction = false;
+
+    return Transaction.of({
+      run: Effect.fnUntraced(function* <A, E, R>(
+        effect: Effect.Effect<A, E, R>
+      ) {
+        if (yield* InPgliteTransaction) {
+          return yield* transaction.run(effect);
+        }
+
+        if (hasOpenTransaction) {
+          return yield* Effect.die(
+            new Error(
+              "This test runs transactions at the same time, which PGlite cannot do. Run it on postgresDatabaseLayer."
+            )
+          );
+        }
+
+        hasOpenTransaction = true;
+
+        return yield* transaction
+          .run(Effect.provideService(effect, InPgliteTransaction, true))
+          .pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                hasOpenTransaction = false;
+              })
+            )
+          );
+      }),
+    });
+  })
+).pipe(Layer.provide(transactionPgLayer));
+
 /**
- * Provides a fresh `Database` over its own PGlite, already migrated, and the
- * real SQL `Transaction` implementation. Each acquisition owns its database and
- * closes it with the surrounding scope; no state is shared between tests.
+ * Provides a fresh, migrated `Database` on its own PGlite, and the real SQL
+ * `Transaction`. Each acquisition owns its database and closes it with the
+ * surrounding scope. Tests share no state. A test that runs two transactions
+ * at the same time fails.
  *
  * The package's Vitest config lists `pglite-setup.ts` as global setup.
  */
-export const pgliteDatabaseLayer = TransactionPgLayer.pipe(
+export const pgliteDatabaseLayer = pgliteTransactionLayer.pipe(
   Layer.provideMerge(
     Database.layerFromDrizzle(PgliteDrizzle.makeWithDefaults())
   ),

@@ -1,8 +1,11 @@
 import { ActivityRpcs } from "./activity.ts";
+import { BillingRpcs } from "./billing.ts";
 import { ClientRpcs } from "./client.ts";
 import { IntegrationRpcs } from "./integration.ts";
 import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
+import { SupportRpcs } from "./support.ts";
+import { SyncRpcs } from "./sync.ts";
 import { TimeTrackingRpcs } from "./time-tracking.ts";
 import { UserPreferencesRpcs } from "./user-preferences.ts";
 import { WorkspaceInvitationManagementRpcs } from "./workspace-invitation-management.ts";
@@ -13,15 +16,25 @@ import { WorkspaceRpcs } from "./workspace.ts";
 
 export { ActivityRpcs } from "./activity.ts";
 
+export { BillingRpcs } from "./billing.ts";
+
 export { ClientRpcs } from "./client.ts";
 
 export {
+  ImportResult,
+  ClientImport,
+  ImportPreview,
+  ImportProjectsResult,
+  IntegrationProvider,
   IntegrationRpcs,
   IntegrationSummary,
-  ImportProjectsResult,
 } from "./integration.ts";
 
 export { ProjectRpcs } from "./project.ts";
+
+export { SupportRpcs } from "./support.ts";
+
+export { CommandOutcome, SyncRpcs } from "./sync.ts";
 
 export { TimeTrackingRpcs } from "./time-tracking.ts";
 
@@ -39,8 +52,11 @@ export { WorkspaceInvitationRecipientRpcs } from "./workspace-invitation-recipie
 
 export class AppRpcs extends ClientRpcs.merge(
   ActivityRpcs,
+  BillingRpcs,
   ProjectRpcs,
   IntegrationRpcs,
+  SupportRpcs,
+  SyncRpcs,
   TimeTrackingRpcs,
   UserPreferencesRpcs,
   WorkspaceRpcs,

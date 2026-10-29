@@ -1,4 +1,9 @@
-import { Client } from "@recount/domain/client";
+import {
+  Client,
+  ArchiveClientCommand,
+  UnarchiveClientCommand,
+  UpdateClientCommand,
+} from "@recount/domain/client";
 import { ClientId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -12,12 +17,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import {
-  archiveClientMutation,
-  getClientQuery,
-  unarchiveClientMutation,
-  updateClientMutation,
-} from "#atoms/clients.ts";
+import { getClientQuery } from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -29,15 +29,13 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const updateClientSchema = Schema.Struct({
+const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
 });
 
@@ -73,7 +71,7 @@ export const Route = createFileRoute(
 });
 
 const clientFailureMessages = {
-  "rpc/v1/ClientNotFoundError": "This client no longer exists.",
+  "client/ClientNotFoundError": "This client no longer exists.",
 };
 
 function RouteComponent() {
@@ -84,22 +82,14 @@ function RouteComponent() {
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const updateClient = useWorkspaceAtomSet(updateClientMutation, {
-    mode: "promiseExit",
-  });
-
-  const archiveClient = useWorkspaceAtomSet(archiveClientMutation, {
-    mode: "promiseExit",
-  });
-
-  const unarchiveClient = useWorkspaceAtomSet(unarchiveClientMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleArchiveClient = async () => {
-    const exit = await archiveClient({
-      id: client.id,
-    });
+    const exit = await pushCommand(
+      ArchiveClientCommand.make({
+        id: client.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -119,9 +109,11 @@ function RouteComponent() {
   };
 
   const handleUnarchiveClient = async () => {
-    const exit = await unarchiveClient({
-      id: client.id,
-    });
+    const exit = await pushCommand(
+      UnarchiveClientCommand.make({
+        id: client.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -140,7 +132,7 @@ function RouteComponent() {
     });
   };
 
-  const defaultValues: typeof updateClientSchema.Encoded = {
+  const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
   };
 
@@ -149,19 +141,21 @@ function RouteComponent() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateClientSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(updateClientSchema)(value)
+        Schema.decodeEffect(UpdateClientForm)(value)
       );
 
       const patch = changedValues(client, input);
 
-      const exit = await updateClient({
-        id: client.id,
-        patch,
-      });
+      const exit = await pushCommand(
+        UpdateClientCommand.make({
+          id: client.id,
+          patch,
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {

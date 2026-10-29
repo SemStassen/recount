@@ -1,19 +1,31 @@
 # Test support
 
-When to add tests: [testing scope](../../AGENTS.md#testing-scope). Where they go: [conventions](../../AGENTS.md#conventions). Why helpers are shaped this way: [ADR-0010](../adr/0010-package-owned-test-support-and-explicit-fidelity.md).
+- When to add tests: [testing scope](../../AGENTS.md#testing-scope).
+- Where tests go: [conventions](../../AGENTS.md#conventions).
+- Why helpers have this shape: [ADR-0010](../adr/0010-package-owned-test-support-and-explicit-fidelity.md).
 
-Test-support directories and subpaths are named `tests`. Helpers are ordinary `.ts` files, never exports of a `*.test.ts` file. Tests import from `@effect/vitest` (adds `it.effect`); frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`. Every file has a top-level `describe`, and table cases use `it.each` / `it.effect.each`, leaving tuple elements only the title uses unnamed (`([, reason]) =>`). Lint enforces the imports, `describe` and `each`.
+The name of test-support directories and subpaths is `tests`. Helpers are ordinary `.ts` files. Do not export helpers from a `*.test.ts` file.
 
-Share a helper when repeated setup means the same thing. Keep unusual relationships, malformed payloads, the action under test and assertions visible in the test.
+- Tests import from `@effect/vitest`, which adds `it.effect`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`.
+- Each file has a top-level `describe`.
+- Table cases use `it.each` or `it.effect.each`. Do not name tuple elements that only the title uses (`([, reason]) =>`).
+
+Lint enforces the imports, `describe` and `each`.
+
+Share a helper when repeated setup has the same meaning. Keep these visible in the test: unusual relationships, malformed payloads, the action under test, and the assertions.
 
 ## Server: real storage and explicit Workspace authority
 
-- [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` implementation on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)), listed in each using package's `vite.config.ts`, migrates once per run and hands workers the files of that migrated data directory. Each acquisition copies them into an in-memory filesystem of its own, so no test migrates, unpacks an archive, or shares a database with another, and the scope closes it.
-- [Seeds](../../packages/runtime-server/tests/seed) store the data a test starts from: Effects over `Database` that build a domain value through its constructor, write it, and return it. Seeds require parents and roles (a Workspace-scoped seed takes its Workspace; `seedUserWithWorkspaceMembership({ workspace, role })` returns `user`, `member` and `actor`) and default everything else to the domain's plain valid state. A test passes only the values it is about, so whatever it spells out is what matters. Types do not tie a parent to a Workspace: a Client from another Workspace type-checks and is rejected only by the Workspace-scoped foreign keys. Add a seed only when a test needs to start from that entity.
-- [`RuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called, so a test that sends mail or encrypts says so by providing its own before providing the layer. A test expecting one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asMember(member)` runs an effect through the production `WorkspaceExecutionLayer`, bound to a seeded member's `WorkspaceActor` and `UserActor`. `asUser(user)` does the same with `UserExecutionLayer` for someone acting without Workspace authority, such as an invitation recipient. Tests that provide an actor themselves build it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts).
+- [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)) migrates once for each run. Each package that uses it lists it in its `vite.config.ts`. The setup gives the workers the files of the migrated data directory. Each acquisition copies them into its own in-memory filesystem. Thus no test migrates, unpacks an archive, or shares a database. The scope closes the database.
+- [Seeds](../../packages/runtime-server/seed) store the data that a test starts from. They also store the demo data of [preview deployments](../../packages/deployment/src/preview-seed.ts). A seed is an Effect over `Database`. It builds a domain value through its constructor, writes it, and returns it.
+  - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMembership({ workspace, role })` returns `user`, `member` and `actor`.
+  - All other fields default to the plain valid state of the domain. A test passes only the values that it is about, so each value that it writes is important.
+  - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
+  - Add a seed only when a test must start from that entity.
+- [`pgliteRuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
+- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts).
 
-Seed the world, act as one person, and assert:
+Seed the world, act as one person, then assert:
 
 ```ts
 it.effect("a member cannot archive another Workspace's Activity", () =>
@@ -38,28 +50,49 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
     expect(error).toStrictEqual(
       new ActivityNotFoundError({ activityId: otherWorkspaceActivity.id })
     );
-  }).pipe(Effect.provide(RuntimeTestLayer))
+  }).pipe(Effect.provide(pgliteRuntimeTestLayer))
 );
 ```
 
-Several tests sharing a world share a `setup` Effect that seeds it and returns what they refer to; each test runs it inside its own fresh storage. Name seeded values for their role in the test, not with sample names: `workspaceClient` and `otherWorkspaceArchivedClient`, `projectWithClient`, `timerOwner` and `adminMember`, so a reader knows what each is without scrolling to the setup.
+When several tests share a world, they share a `setup` Effect. It seeds the world and returns the values that the tests use. Each test runs it in its own fresh storage. Name seeded values by their role in the test, not with sample names. Examples are `workspaceClient`, `otherWorkspaceArchivedClient`, `projectWithClient`, `timerOwner` and `adminMember`. Thus a reader knows what each value is without a look at the setup.
 
-Seeds write rows directly, with no actor, instead of calling operations: a test of `archive` should not depend on `create`, and some starting states (another Workspace's rows) are unreachable through one actor. A test acting as one person binds its services once (`yield* ClientOperations.pipe(asMember(ownerMember))`) because operations capture their actor when built; a test switching people wraps each effect (`read.pipe(asMember(memberWithEntry))`). `asMember` reuses the caller's database, so several people act against one database. Replacing `WorkspaceActor` on an already-built operation does not rebind its repositories. See [the ownership tests](../../packages/runtime-server/tests/time-tracking/ownership.test.ts).
+Seeds write rows directly, with no actor. They do not call operations, for these reasons:
 
-A test about a substituted dependency assembles that graph itself, as the invitation rollback test does with a failing repository. Provide a `Mailer` or `Encryption` before `Effect.provide(RuntimeTestLayer)` to expect or fail them. `asMember` selects authority, it does not authenticate: request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
+- A test of `archive` must not depend on `create`.
+- One actor cannot get to some starting states, such as the rows of a different Workspace.
 
-A Map repository or an identity `Transaction.run` stub proves nothing about Workspace predicates, constraints or rollback; use the real adapters. Pool, locking and deployment behavior need a targeted native PostgreSQL test.
+Operations capture their actor when they are built. Thus a test that acts as one person binds its services once (`yield* ClientOperations.pipe(asMember(ownerMember))`). A test that changes between people wraps each effect (`read.pipe(asMember(memberWithEntry))`). `asMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-tracking/ownership.test.ts).
+
+A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
+
+A Map repository or an identity `Transaction.run` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
+
+### Native PostgreSQL: concurrent transactions
+
+PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. For a test that needs several connections, such as a lock or a race between two operations, provide `postgresRuntimeTestLayer` in place of `pgliteRuntimeTestLayer`. Seeds, `asMember` and the production graph stay the same. On `pgliteRuntimeTestLayer`, a test that starts a transaction while another one is open fails, so a race test cannot pass on PGlite by mistake.
+
+A race test must not depend on timing. Two forked operations can still run one after the other. Hold the lock in the test, start the operations, and check in `pg_locks` that all of them wait before you release it.
+
+- [`postgres-setup.ts`](../../packages/db/tests/harness/postgres-setup.ts) starts a temporary PostgreSQL 18 container in Docker for each run, and migrates a template database once. Each test copies the template into a new database.
+- The `runtime-server` tests need a running Docker daemon. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/integrations/concurrent-import.test.ts).
 
 ## Desktop: a harness for failure conditions
 
-Desktop tests cover the failures a user would notice: capture running without consent, a crash that leaves Screenpipe capturing, a renderer reaching the main process, history that hangs. A test that only restates the implementation does not earn a place.
+Desktop tests cover the failures that a user sees:
 
-Tests that spawn processes run in their own Vitest project, so `vp test run --project unit` stays fast. The harness has four pieces:
+- capture that runs without consent
+- a crash that leaves Screenpipe capturing
+- a renderer that gets access to the main process
+- history that hangs
 
-- **Fake Electron.** Vitest aliases `electron` to [`tests/harness/electron.ts`](../../apps/desktop/tests/harness/electron.ts) and a setup file resets it after each test, so no test mocks Electron itself. `fakeElectron` drives it like a user (`press`, `invoke`, web contents `navigate`/`crash`, window `close`, menu `click`) and exposes what the app registered (`registrations()`), so a test can assert that quitting removed everything. `waitFor` resolves on the next matching change instead of polling.
-- **Scripted Recorder.** [`makeRecorderHarness`](../../apps/desktop/tests/harness/recorder.ts) runs the real Recorder over a scripted engine and an in-memory preference store. Scripts decide per attempt whether the engine opens, capture starts, or either fails, hangs, or adds cleanup. The harness keeps an ordered log of what opened, started, stopped and failed, `awaitStatus` waits for a status, and `crashEngine`, `failCapture` and `shutdown` stand for the outside world.
-- **Fake Screenpipe.** [`makeFakeScreenpipe`](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe.ts) provides a spawner that runs [a fake engine](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe-process.ts) in place of Screenpipe, with the same arguments, port and API key. The fake writes every start, request and owner exit to a JSON log, and a mode selects its misbehaviour (ignores SIGTERM, never ready, drops the first request, and so on). It imitates the watcher Screenpipe runs on the PID Recount passes, so a test covers that Recount passes it, not the watcher itself.
-- **Recorder host.** [`recorder-host-process.ts`](../../apps/desktop/tests/harness/screenpipe/recorder-host-process.ts) runs the production Recorder over the fake in a process of its own and prints `ready`, so a test can kill it without finalizers, as a crash would.
+Do not add a test that only restates the implementation.
+
+Tests that spawn processes run in their own Vitest project, so `vp test run --project unit` stays fast. The harness has four parts:
+
+- **Fake Electron.** Vitest aliases `electron` to [`tests/harness/electron.ts`](../../apps/desktop/tests/harness/electron.ts) A setup file resets it after each test, so no test mocks Electron itself. `fakeElectron` operates it as a user does (`press`, `invoke`, web contents `navigate`/`crash`, window `close`, menu `click`). It shows what the app registered (`registrations()`), so a test can assert that a quit removed everything. `waitFor` resolves on the next matching change. It does not poll.
+- **Scripted Recorder.** [`makeRecorderHarness`](../../apps/desktop/tests/harness/recorder.ts) runs the real Recorder over a scripted engine and an in-memory preference store. For each attempt, a script decides if the engine opens and if capture starts. Each can also fail, hang, or add cleanup. The harness keeps an ordered log of what opened, started, stopped and failed. `awaitStatus` waits for a status. `crashEngine`, `failCapture` and `shutdown` represent the outside world.
+- **Fake Screenpipe.** [`makeFakeScreenpipe`](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe.ts) provides a spawner that runs [a fake engine](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe-process.ts) in place of Screenpipe, with the same arguments, port and API key. The fake writes each start, request and owner exit to a JSON log. A mode selects its incorrect behavior, for example: it ignores SIGTERM, it is never ready, or it drops the first request. The fake imitates the watcher that Screenpipe runs on the PID from Recount. Thus a test proves that Recount sends the PID, not that the watcher works.
+- **Recorder host.** [`recorder-host-process.ts`](../../apps/desktop/tests/harness/screenpipe/recorder-host-process.ts) runs the production Recorder over the fake in its own process and prints `ready`. Thus a test can kill it without finalizers, as a crash does.
 
 ```ts
 it.effect("capture starts only when the user enables it", () =>
@@ -78,13 +111,13 @@ it.effect("capture starts only when the user enables it", () =>
 );
 ```
 
-- Keep the real implementation of whatever the test is about. IPC tests keep real registration, sender checks, decoding and request scopes; Recorder tests keep the real Recorder and script only the engine.
-- Wait for events, not time. Use `awaitStatus`, `waitFor`, `Deferred` or `TestClock`. Polling is reserved for another process's exit, which nothing signals, and stays bounded.
-- Every acquired resource belongs to the test scope. A harness started in one test never leaks into the next.
+- Keep the real implementation of the subject of the test. IPC tests keep real registration, sender checks, decoding and request scopes. Recorder tests keep the real Recorder and script only the engine.
+- Wait for events, not time. Use `awaitStatus`, `waitFor`, `Deferred` or `TestClock`. Use polling only for the exit of a different process, because nothing signals it. Keep the polling bounded.
+- Each acquired resource belongs to the test scope. A harness that starts in one test must not leak into the next test.
 
 ## Lifetime and runner rules
 
-- Use `it.effect` for controlled Effect time and test services; use `it.live` deliberately when real scheduling is the subject. Native `Date`, Vitest timers, and Effect's clock are not interchangeable.
-- Effect 4's `it.effect` scopes each test. **`layer(...)` / `it.layer(...)` share acquired services across their block** despite the separate inner test scopes. Do not move stateful tests to those blocks without an explicit reset/isolation strategy.
-- Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers, or child processes before removing their files. Avoid arbitrary sleeps as readiness signals.
-- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers; test a domain rule beside its file (for example [`completed-time-entry.test.ts`](../../packages/domain/src/time-tracking/time-entry/completed-time-entry.test.ts)).
+- Use `it.effect` for controlled Effect time and test services. Use `it.live` only when real scheduling is the subject. Native `Date`, Vitest timers and the Effect clock are not interchangeable.
+- In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
+- Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
+- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`completed-time-entry.test.ts`](../../packages/domain/src/time-tracking/time-entry/completed-time-entry.test.ts)).

@@ -4,11 +4,11 @@ import { createRequire } from "node:module";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { notarize } from "@electron/notarize";
+import { productionApiDomain } from "@recount/deployment/domains";
 import { Config, Effect, FileSystem, Path, Schema, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
-import { productionApiDomain } from "../../../deployment/domains.ts";
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
@@ -62,8 +62,6 @@ const program = Effect.gen(function* () {
           extendEnv: true,
           env: {
             VITE_BACKEND_URL: backendUrl.origin,
-            VITE_POSTHOG_KEY: "",
-            VITE_POSTHOG_HOST: "https://eu.i.posthog.com",
           },
         });
 
@@ -150,48 +148,50 @@ const program = Effect.gen(function* () {
     "work-classifier/recount-work-classifier",
   ];
 
-  // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach is not Array.forEach.
-  const nativeArtifacts = yield* Effect.forEach(binaries, (relativePath) =>
-    Effect.gen(function* () {
-      const binary = path.join(stage, "native", relativePath);
+  const nativeArtifacts = yield* Effect.forEach(
+    binaries,
+    (relativePath) =>
+      Effect.gen(function* () {
+        const binary = path.join(stage, "native", relativePath);
 
-      const architecture = (yield* run(
-        "lipo",
-        ["-archs", binary],
-        true
-      )).trim();
+        const architecture = (yield* run(
+          "lipo",
+          ["-archs", binary],
+          true
+        )).trim();
 
-      if (architecture !== "arm64") {
-        return yield* Effect.die(
-          new Error(`${relativePath} must be arm64, got ${architecture}.`)
-        );
-      }
-
-      const libraries = yield* run("otool", ["-L", binary], true);
-
-      for (const line of libraries.split("\n").slice(1)) {
-        const [library] = line.trim().split(" ");
-
-        if (
-          library !== undefined &&
-          library !== "" &&
-          !library.startsWith("/usr/lib/") &&
-          !library.startsWith("/System/Library/")
-        ) {
+        if (architecture !== "arm64") {
           return yield* Effect.die(
-            new Error(`${relativePath} has an unbundled library: ${library}`)
+            new Error(`${relativePath} must be arm64, got ${architecture}.`)
           );
         }
-      }
 
-      return {
-        path: relativePath,
-        architecture,
-        buildInputSha256: createHash("sha256")
-          .update(yield* fileSystem.readFile(binary))
-          .digest("hex"),
-      };
-    })
+        const libraries = yield* run("otool", ["-L", binary], true);
+
+        for (const line of libraries.split("\n").slice(1)) {
+          const [library] = line.trim().split(" ");
+
+          if (
+            library !== undefined &&
+            library !== "" &&
+            !library.startsWith("/usr/lib/") &&
+            !library.startsWith("/System/Library/")
+          ) {
+            return yield* Effect.die(
+              new Error(`${relativePath} has an unbundled library: ${library}`)
+            );
+          }
+        }
+
+        return {
+          path: relativePath,
+          architecture,
+          buildInputSha256: createHash("sha256")
+            .update(yield* fileSystem.readFile(binary))
+            .digest("hex"),
+        };
+      }),
+    { concurrency: 1 }
   );
 
   yield* fileSystem.writeFileString(
@@ -221,7 +221,7 @@ const program = Effect.gen(function* () {
     );
   }
 
-  // Builder exposes a Promise API without cancellation; finish it before releasing staging.
+  // Builder has a Promise API without cancellation. Let it finish before staging is released.
   yield* Effect.tryPromise(
     async () =>
       await build({

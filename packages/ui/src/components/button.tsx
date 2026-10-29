@@ -24,7 +24,6 @@ const styles = stylex.create({
     borderWidth: 1,
     textDecoration: "none",
     alignItems: "center",
-    backgroundClip: "padding-box",
     cursor: {
       default: "pointer",
       ":disabled": "not-allowed",

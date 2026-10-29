@@ -1,11 +1,16 @@
 import { Mailer } from "@recount/notifications-shared";
-import type { MailerShape } from "@recount/notifications-shared";
+import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect, Layer } from "effect";
 
-// Alchemy's proxy can fail in the typed channel despite returning MailerShape.
-// Normalize those failures to match Mailer's defect-only contract.
-export const mailerViaWorkerLayer = (notificationsBinding: MailerShape) =>
-  Layer.succeed(
+import { NotificationsWorker } from "../../../notifications/deployment.ts";
+
+// Alchemy's proxy can fail in the typed channel, but the Mailer contract has no
+// typed errors. Turn those failures into defects.
+export const mailerViaWorkerLayer = Effect.gen(function* () {
+  const notificationsBinding =
+    yield* Cloudflare.Workers.bindWorker(NotificationsWorker);
+
+  return Layer.succeed(
     Mailer,
     Mailer.of({
       sendSignInOtp: (params) =>
@@ -18,5 +23,8 @@ export const mailerViaWorkerLayer = (notificationsBinding: MailerShape) =>
         notificationsBinding.sendPasswordResetOtp(params).pipe(Effect.orDie),
       sendWorkspaceInvitation: (params) =>
         notificationsBinding.sendWorkspaceInvitation(params).pipe(Effect.orDie),
+      sendSupportMessage: (params) =>
+        notificationsBinding.sendSupportMessage(params).pipe(Effect.orDie),
     })
   );
+});

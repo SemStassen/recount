@@ -1,17 +1,17 @@
+import { applicationHyperdrive } from "@recount/deployment/database";
+import { apiDomainForStage } from "@recount/deployment/domains";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
-import { ApplicationHyperdrive } from "../../../deployment/database.ts";
-import { apiDomainForStage } from "../../../deployment/domains.ts";
-import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { ApiWorker } from "../deployment.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 import { apiHttpLayer } from "./composition.ts";
+import { RateLimits } from "./rate-limits.ts";
 
 export default ApiWorker.make(
   Effect.gen(function* () {
@@ -51,13 +51,12 @@ export default ApiWorker.make(
     const workerUrl = yield* Cloudflare.Worker.URL;
 
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(
-      ApplicationHyperdrive
+      applicationHyperdrive
     );
 
-    const notificationsBinding =
-      yield* Cloudflare.Workers.bindWorker(NotificationsWorker);
+    const mailerLayer = yield* mailerViaWorkerLayer;
 
-    const mailerLayer = mailerViaWorkerLayer(notificationsBinding);
+    const rateLimitsLayer = yield* RateLimits.layer;
 
     return {
       // Build inside each invocation so pools share the request's lifetime.
@@ -85,7 +84,11 @@ export default ApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
-            }).pipe(Layer.provide(mailerLayer), Layer.provide(Http.Platform));
+            }).pipe(
+              Layer.provide(mailerLayer),
+              Layer.provide(rateLimitsLayer),
+              Layer.provide(Http.Platform)
+            );
           })
         )
       ).pipe(Effect.flatten),

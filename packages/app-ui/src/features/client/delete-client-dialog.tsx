@@ -1,3 +1,4 @@
+import { DeleteClientCommand } from "@recount/domain/client";
 import type { ClientId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -6,30 +7,29 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { deleteClientMutation } from "#atoms/clients.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-export const deleteClientDialogHandle = DialogCreateHandle<ClientId>();
+export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
 export function DeleteClientDialog() {
   const toastManager = useToastManager();
 
-  const deleteClient = useWorkspaceAtomSet(deleteClientMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleDeleteClient = async (id: ClientId) => {
-    const exit = await deleteClient({
-      id,
-    });
+    const exit = await pushCommand(
+      DeleteClientCommand.make({
+        id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -40,7 +40,9 @@ export function DeleteClientDialog() {
           type: "error",
           title: "Couldn't delete client",
           description: failureMessage(cause, {
-            "rpc/v1/ClientNotFoundError": "This client no longer exists.",
+            "client/ClientInUseError":
+              "This client has projects. Archive it instead.",
+            "client/ClientNotFoundError": "This client no longer exists.",
           }),
         });
       },

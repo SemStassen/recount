@@ -12,9 +12,8 @@ interface ClientLookupRepositoryShape {
 }
 
 /**
- * Workspace-scoped facts for command-side reference checks, without write access.
- * Call inside Transaction.run. A found entity must remain protected from
- * concurrent modification or deletion until the outer transaction completes.
+ * Workspace-scoped reads for reference checks in commands. It cannot write.
+ * Call it inside Transaction.run. It takes no lock: see docs/architecture.md.
  */
 export class ClientLookupRepository extends Context.Service<
   ClientLookupRepository,

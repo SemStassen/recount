@@ -7,8 +7,8 @@ interface Point {
 
 const squareCorner: Point = { x: 0, y: 0 };
 
-/** Union the projected pieces, without filling skipped hours or collision gaps. */
-export function createCalendarEntrySurface(
+/** Joins the projected pieces. It does not fill skipped hours or collision gaps. */
+export function makeCalendarEntrySurface(
   layoutPieces: ReadonlyArray<CalendarRectangle>,
   rightInsetPercent = 0,
   cornerRadius: Point = squareCorner
@@ -202,6 +202,21 @@ function createSurfaceOutline(
     }
   }
 
+  const takeEdge = (from: string) => {
+    const ends = edges.get(from);
+    const next = ends?.pop();
+
+    if (!ends || next === undefined) {
+      throw new Error("Calendar entry outline must form closed contours");
+    }
+
+    if (ends.length === 0) {
+      edges.delete(from);
+    }
+
+    return next;
+  };
+
   const contours: Array<string> = [];
 
   while (edges.size > 0) {
@@ -211,28 +226,15 @@ function createSurfaceOutline(
       break;
     }
 
-    let current = start;
     const points = [start];
+    let current = takeEdge(start);
 
-    do {
-      const ends = edges.get(current);
-      const next = ends?.pop();
-
-      if (!ends || next === undefined) {
-        throw new Error("Calendar entry outline must form closed contours");
-      }
-
-      if (ends.length === 0) {
-        edges.delete(current);
-      }
-
-      current = next;
+    while (current !== start) {
       points.push(current);
-    } while (current !== start);
+      current = takeEdge(current);
+    }
 
-    const vertices = points
-      .slice(0, -1)
-      .map((vertex) => vertex.split(",").map(Number));
+    const vertices = points.map((vertex) => vertex.split(",").map(Number));
 
     const insetPoints = vertices.map(([x = 0, y = 0], index) => {
       const previous = vertices.at(index - 1);

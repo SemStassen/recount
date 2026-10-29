@@ -1,7 +1,17 @@
 export { IntegrationRepository } from "./integration-repository.ts";
 
+export { ImportLock } from "./import-lock.ts";
+
+export { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
+
 export { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 
 export { LinearApiClient } from "./providers/linear/linear-api-client.ts";
 
 export { LinearProvider } from "./providers/linear/linear-provider.ts";
+
+export { FloatApiClient } from "./providers/float/float-api-client.ts";
+
+export { FloatProvider } from "./providers/float/float-provider.ts";
+
+export { IntegrationProviders } from "./providers/integration-providers.ts";

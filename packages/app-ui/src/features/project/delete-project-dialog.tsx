@@ -1,3 +1,4 @@
+import { DeleteProjectCommand } from "@recount/domain/project";
 import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -6,30 +7,29 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { deleteProjectMutation } from "#atoms/projects.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-export const deleteProjectDialogHandle = DialogCreateHandle<ProjectId>();
+export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 
 export function DeleteProjectDialog() {
   const toastManager = useToastManager();
 
-  const deleteProject = useWorkspaceAtomSet(deleteProjectMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleDeleteProject = async (id: ProjectId) => {
-    const exit = await deleteProject({
-      id,
-    });
+    const exit = await pushCommand(
+      DeleteProjectCommand.make({
+        id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -40,7 +40,9 @@ export function DeleteProjectDialog() {
           type: "error",
           title: "Couldn't delete project",
           description: failureMessage(cause, {
-            "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+            "project/ProjectInUseError":
+              "This project has time entries. Archive it instead.",
+            "project/ProjectNotFoundError": "This project no longer exists.",
           }),
         });
       },

@@ -1,6 +1,6 @@
 # Workspace access
 
-Workspace creation, membership self-updates and invitations. Request authority: [architecture](../architecture.md#server-execution).
+This guide covers Workspace creation, membership self-updates and invitations. For request authority, refer to [architecture](../architecture.md#server-execution).
 
 ## Authority and entry points
 
@@ -8,31 +8,50 @@ Workspace creation, membership self-updates and invitations. Request authority: 
 | --- | --- | --- |
 | Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
 | Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
-| Update own username | Workspace Member; target derived from actor | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
+| Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
 | Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts), member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
-| Accept invitation | User with verified matching email; no existing membership required | Recipient operations via `withUserExecution` |
+| Accept invitation | User with a verified matching email. No membership is necessary. | Recipient operations via `withUserExecution` |
 
-Operations capture `UserActor` or `WorkspaceActor` during request-bound construction; their methods have no actor requirements. Roles are stored, but role-based restrictions are deferred. Query services perform data access without action policy checks. Workspace-bound repositories and queries retain the verified partition.
+Operations capture `UserActor` or `WorkspaceActor` when they are built for the request. Their methods have no actor requirements. Roles are stored, but role-based restrictions are deferred. Query services access data without action policy checks. Workspace-bound repositories and queries keep the verified partition.
 
 ## Workspace and self-profile updates
 
-Creation uses user-scoped `WorkspaceCreationOperations` and its insert-only repository. It creates the initial Owner and updates the Session's active Workspace using the captured User actor. Renaming uses shared `WorkspaceOperations` and a private server SQL adapter; its Patch changes only the name, not ID or slug.
+Creation uses the user-scoped `WorkspaceCreationOperations` and its insert-only repository. It creates the initial Owner. It uses the captured User actor to update the active Workspace of the Session. Rename uses the shared `WorkspaceOperations` and a private server SQL adapter. Its Patch changes only the name, not the ID or the slug.
 
-`WorkspaceMemberOperations.updateSelf` accepts a username Patch and derives membership ID from the actor. It cannot change role, User identity, another membership, or the User's full name. Internal repository/query point reads accept explicit IDs but remain Workspace-scoped; public `get-self` derives the ID from the actor. If membership disappears after authorization, the internal not-found outcome maps to Forbidden. Infrastructure failures map to InternalServerError.
+`WorkspaceMemberOperations.updateSelf` accepts a username Patch. It gets the membership ID from the actor. It cannot change the role, the User identity, a different membership, or the full name of the User.
+
+- Internal repository and query point reads accept explicit IDs, but they stay Workspace-scoped. The public `get-self` gets the ID from the actor.
+- If the membership disappears after authorization, the internal not-found outcome maps to Forbidden.
+- Infrastructure failures map to InternalServerError.
 
 ## Invitation acceptance and replacement
 
-`/invite/<ID>/accept` is public. Its preview shows the Workspace name, invited email and status, never whether that email has an account. Anonymous visitors sign in with the email prefilled and the URL preserved; the email-code flow serves new and existing Users alike. The page requires a completed profile before accepting (`/user` sits outside the profile guard so setup is reachable), and returns to the invitation afterwards without accepting automatically. An invitee never needs to create a Workspace first. Acceptance requires a session with the matching verified email.
+`/invite/<ID>/accept` is public. Its preview shows the Workspace name, the invited email and the status. It does not show if that email has an account.
 
-Browser-safe entities and pure rules are shared; Commands and execution are server-owned. State is `pending`, `accepted`, or `revoked`; expiry is derived from `expiresAt`. Re-inviting revokes the pending offer and creates a fresh seven-day link.
+- An anonymous visitor signs in with the email filled in, and the URL stays. The email-code flow is the same for new and existing Users.
+- The page requires a completed profile before acceptance. `/user` is outside the profile guard, so the user can get to the setup. After setup, the page returns to the invitation. It does not accept automatically.
+- An invitee does not need to create a Workspace first.
+- Acceptance requires a session with the matching verified email.
 
-Management repositories capture Workspace authority. Recipient persistence has a separate narrow interface for lookup and acceptance before membership exists. Neither owns other capabilities' persistence. The workflow uses `WorkspaceLookupRepository` and `WorkspaceMemberLookupRepository` from modules, with separate runtime SQL adapters. Workspace lookup reports not-found; membership lookup returns optional facts because absence is expected during admission. These ports do not inherit Project/Client/Activity protected-read locking guarantees.
+Browser-safe entities and pure rules are shared. The server owns Commands and execution. The state is `pending`, `accepted` or `revoked`. Expiry comes from `expiresAt`. A new invitation to the same email revokes the pending offer and creates a new seven-day link.
 
-Acceptance uses verified email facts captured in `UserActor`, rather than reloading identity inside the operation. A subsequent request gets a new snapshot. It authorizes the invitation's explicit Workspace, then calls server-owned `WorkspaceMemberCreationOperations.create` with the recipient and Member role. Bootstrap calls the same construction/persistence operation with Owner role. That operation generates the ID and validates the default username; the caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository remains private.
+Management repositories capture Workspace authority. Recipient persistence has a separate narrow interface for lookup and acceptance before the membership exists. Neither owns the persistence of other capabilities. The workflow uses `WorkspaceLookupRepository` and `WorkspaceMemberLookupRepository` from the modules, with separate runtime SQL adapters.
 
-Membership creation and marking acceptance are atomic. Sequential reacceptance succeeds only when the invitation is accepted and the recipient still belongs to that Workspace; it preserves the existing role.
+- Workspace lookup reports not-found.
+- Membership lookup returns optional facts, because absence is expected during admission.
+
+Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
+
+1. Authorizes the explicit Workspace of the invitation.
+2. Calls the server-owned `WorkspaceMemberCreationOperations.create` with the recipient and the Member role.
+
+Bootstrap calls the same operation with the Owner role. That operation generates the ID and validates the default username. The caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository stays private.
+
+Membership creation and the acceptance mark are atomic. A second acceptance succeeds only if the invitation is accepted and the recipient is still in that Workspace. It keeps the existing role.
 
 ## Delivery and concurrency limits
 
-Uniqueness constraints remain enforced, but serialization of acceptance, revocation, and replacement is deferred. Concurrent requests can fail rather than reconcile automatically. Email uses best-effort `Mailer` after the current top-level mutation commits; durable delivery, delivery state, and automatic retries are deferred. This is not an outermost-commit guarantee for arbitrary nested callers.
+Uniqueness constraints are enforced. Serialization of acceptance, revocation and replacement is deferred. Concurrent requests can fail. They do not reconcile automatically.
+
+Email uses the best-effort `Mailer` after the current top-level mutation commits. Durable delivery, delivery state and automatic retries are deferred. This does not guarantee an outermost commit for all nested callers.

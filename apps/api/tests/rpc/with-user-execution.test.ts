@@ -2,15 +2,15 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import {
-  generateUUID,
+  generateUuid,
   SessionId,
   Slug,
   UserActor,
   WorkspaceId,
 } from "@recount/kernel";
+import { seedUser } from "@recount/runtime-server/seed/user";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
-import { RuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
-import { seedUser } from "@recount/runtime-server/tests/seed/user";
+import { pgliteRuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
 import { Effect } from "effect";
 
@@ -29,17 +29,17 @@ describe(withUserExecution, () => {
     "lets users without a membership create Workspaces they then own, binding reused handlers to each user and session",
     () =>
       Effect.gen(function* () {
-        const firstSessionId = SessionId.make(generateUUID());
-        const secondSessionId = SessionId.make(generateUUID());
+        const firstSessionId = SessionId.make(generateUuid());
+        const secondSessionId = SessionId.make(generateUuid());
 
         const firstWorkspace = Workspace.make({
-          id: WorkspaceId.make(generateUUID()),
+          id: WorkspaceId.make(generateUuid()),
           name: "First workspace",
           slug: Slug.make("first-workspace"),
         });
 
         const secondWorkspace = Workspace.make({
-          id: WorkspaceId.make(generateUUID()),
+          id: WorkspaceId.make(generateUuid()),
           name: "Second workspace",
           slug: Slug.make("second-workspace"),
         });
@@ -56,7 +56,7 @@ describe(withUserExecution, () => {
               { id: secondSessionId, userId: secondCreator.id },
             ].map((session) => ({
               ...session,
-              sessionToken: generateUUID(),
+              sessionToken: generateUuid(),
               expiresAt: new Date("2100-01-01"),
               ipAddress: "127.0.0.1",
               userAgent: "test",
@@ -113,6 +113,6 @@ describe(withUserExecution, () => {
             }),
           ])
         );
-      }).pipe(Effect.provide(RuntimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

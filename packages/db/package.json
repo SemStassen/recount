@@ -4,8 +4,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./local-database": "./src/local-database.ts",
     "./tests/harness/pglite": "./tests/harness/pglite.ts",
-    "./tests/harness/pglite-setup": "./tests/harness/pglite-setup.ts"
+    "./tests/harness/pglite-setup": "./tests/harness/pglite-setup.ts",
+    "./tests/harness/postgres": "./tests/harness/postgres.ts",
+    "./tests/harness/postgres-setup": "./tests/harness/postgres-setup.ts"
   },
   "scripts": {
     "db:generate": "bun --no-env-file run --bun drizzle-kit generate --config=drizzle-dev.config.ts",

@@ -1,38 +1,57 @@
-import { useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { HexColor } from "@recount/kernel";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { use, useEffect } from "react";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
-import {
-  calendarSelectionAtom,
-  calendarScaleAtom,
-} from "../calendar/calendar-state.ts";
+import { calendarScaleAtom } from "../calendar/calendar-state.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
-import { workSuggestionsAtom } from "./work-suggestions-state.ts";
+import { useWorkSuggestionReview } from "./use-work-suggestion-review.ts";
+import { useWorkSuggestionDay } from "./use-work-suggestions.ts";
+import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
-export function WorkSuggestionsLane({
-  onCreate,
-}: {
-  readonly onCreate: TimeEntryEditor["handleCreateFrom"];
-}) {
-  const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
-  const { generation, suggestions } = useAtomValue(workSuggestionsAtom);
+interface WorkSuggestionsLaneProps {
+  readonly editor: TimeEntryEditor;
+}
 
-  const isPending =
-    generation.kind === "generating" || generation.kind === "cancelling";
-
+/** Shows only pending suggestions. An accepted suggestion is a Time Entry now, and a dismissed suggestion is done. */
+export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
+  const review = useWorkSuggestionReview(editor);
+  const { host, dayRange, focusedDay, dayResult } = useWorkSuggestionDay();
+  const registry = use(RegistryContext);
+  const { zone } = focusedDay;
+  const day = AsyncResult.getOrElse(dayResult, () => null);
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const scale = useAtomValue(calendarScaleAtom(focusedDay));
+
+  const pending =
+    day?.suggestions.filter(({ status }) => status.kind === "pending") ?? [];
+
+  // Background runs store days on their own. The shown day reads again after each of them.
+  useEffect(
+    () =>
+      host.onDayChanged(() => {
+        registry.refresh(
+          workSuggestionDayAtom(host, {
+            workspaceId: dayRange.workspaceId,
+            start: dayRange.start,
+            end: dayRange.end,
+          })
+        );
+      }),
+    [host, registry, dayRange.workspaceId, dayRange.start, dayRange.end]
+  );
 
   const projectsById = new Map(
     projects.map((project) => [project.id, project])
   );
 
-  const scale = useAtomValue(calendarScaleAtom(day));
-
-  const entries = suggestions.map((suggestion) => ({
+  const entries = pending.map((suggestion) => ({
     id: suggestion.id,
     suggestion,
     startedAt: DateTime.makeUnsafe(suggestion.start),
@@ -40,7 +59,7 @@ export function WorkSuggestionsLane({
     project:
       suggestion.projectId === null
         ? null
-        : (projectsById.get(suggestion.projectId) ?? null),
+        : (projectsById.get(suggestion.projectId) ?? deletedProject),
   }));
 
   const layoutPiecesByEntryId = scale.layout(entries);
@@ -48,36 +67,37 @@ export function WorkSuggestionsLane({
   return (
     <div {...stylex.props(styles.root)}>
       <div className="ph-no-capture" aria-label="Suggested time entries">
-        {entries.map((entry) => {
-          const layoutPieces = layoutPiecesByEntryId.get(entry.id);
+        {day !== null &&
+          entries.map((entry) => {
+            const layoutPieces = layoutPiecesByEntryId.get(entry.id);
+            const { suggestion } = entry;
 
-          if (!layoutPieces) {
-            return null;
-          }
+            if (!layoutPieces) {
+              return null;
+            }
 
-          return (
-            <CalendarEntry
-              key={entry.id}
-              variant="suggested"
-              entry={entry}
-              layoutPieces={layoutPieces}
-              zone={day.zone}
-              disabled={isPending}
-              onClick={() => {
-                onCreate(day.zone, {
-                  startedAt: entry.startedAt,
-                  stoppedAt: entry.stoppedAt,
-                  projectId: entry.suggestion.projectId,
-                  activityId: entry.suggestion.activityId,
-                });
-              }}
-            />
-          );
-        })}
+            return (
+              <CalendarEntry
+                key={entry.id}
+                variant="suggested"
+                entry={entry}
+                layoutPieces={layoutPieces}
+                zone={zone}
+                onClick={() => {
+                  review.edit(day, suggestion, zone);
+                }}
+              />
+            );
+          })}
       </div>
     </div>
   );
 }
+
+const deletedProject = {
+  name: "Deleted project",
+  color: HexColor.make("#ff0000"),
+};
 
 const styles = stylex.create({
   root: {
