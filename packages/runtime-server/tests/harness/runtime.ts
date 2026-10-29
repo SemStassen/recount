@@ -24,6 +24,11 @@ export const unexpectedMailer = Mailer.of({
   sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
+/**
+ * Mail, encryption and outgoing HTTP, which die when a test calls them. A test
+ * that expects one provides its own `Mailer`, `Encryption` or `HttpClient`
+ * before the runtime layer.
+ */
 const unexpectedServicesLayer = Layer.mergeAll(
   Layer.succeed(Mailer, unexpectedMailer),
   Layer.succeed(
@@ -41,12 +46,7 @@ const unexpectedServicesLayer = Layer.mergeAll(
   )
 );
 
-/**
- * Gives fresh PGlite storage on each provide, for seeds and for the actions
- * under test. Mail, encryption and outgoing HTTP fail immediately. A test that
- * expects them provides its own `Mailer`, `Encryption` or `HttpClient` before
- * this layer.
- */
+/** Gives fresh PGlite storage on each provide, for seeds and for the actions under test. */
 export const pgliteRuntimeTestLayer = Layer.mergeAll(
   pgliteDatabaseLayer,
   unexpectedServicesLayer
