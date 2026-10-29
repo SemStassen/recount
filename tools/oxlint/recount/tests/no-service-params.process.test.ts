@@ -15,6 +15,7 @@ describe("no-service-params", () => {
         `class Mailer extends Context.Service<Mailer, MailerShape>()("Mailer") {}`,
         `const resolve: () => Effect.Effect<WorkspaceActorShape> = makeResolve();`,
         `interface ProvidersShape { readonly get: (provider: Provider) => ProviderShape; }`,
+        `class Providers { static readonly layer = make(() => ({ float }) satisfies Record<Provider, ProviderShape>); }`,
       ],
       rejected: [
         `const createMenu = (recorder: Context.Service.Shape<typeof Recorder>) => recorder;`,
@@ -25,10 +26,12 @@ describe("no-service-params", () => {
         `const useMailer = (use: (mailer: MailerShape) => Effect.Effect<void>) => use;`,
         `const mailerLayer = (binding: MailerShape) => Layer.succeed(Mailer, binding);`,
         `interface Harness { readonly recorder: RecorderShape; }`,
+        `class Handler { readonly mailer: MailerShape; }`,
+        `class Handler { constructor(private readonly mailer: MailerShape) {} }`,
       ],
     });
 
-    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   });
 });
