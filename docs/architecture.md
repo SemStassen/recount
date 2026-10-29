@@ -42,7 +42,7 @@ Clients write Workspace data only through `v1/sync/push` ([ADR-0012](adr/0012-on
 - A Command in the log is complete: the client sets the IDs and times. Do not read the clock or make an ID inside an Operation when the value belongs to the Command.
 - A save that changes two capabilities is a composition in `domain/compositions`. Its planner is a pure function from the composition to owner Commands. The dispatcher runs them in plan order in one transaction. Add a composition only when one form saves to two owners. Capabilities never import a composition.
 - A Workspace Command outcome is `Accepted`, `Duplicate` or `Rejected`. `Rejected` carries the domain error, so the UI maps domain error tags to messages.
-- The UI pushes one Command for each action with `usePushCommand`. Each push runs on its own, and an accepted push refreshes the mounted queries of the Workspace.
+- The UI pushes one Command for each action with `usePushCommand`. The Commands of a Workspace go to the server one at a time, in the order the UI made them. An accepted push refreshes the mounted queries of the Workspace.
 
 ## Error channels
 
