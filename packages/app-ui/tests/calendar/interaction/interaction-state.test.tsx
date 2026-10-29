@@ -563,36 +563,4 @@ describe("form-owned calendar editing", () => {
     expect(mutations.update).toHaveBeenCalledOnce();
     expect(c.editor.selection).toBeNull();
   });
-
-  it("starts a write only after the write before it finishes", async () => {
-    const c = setup();
-
-    const saveGate = Deferred.makeUnsafe<boolean>();
-    mutations.update.mockImplementation(async () => {
-      await Effect.runPromise(Deferred.await(saveGate));
-
-      return Exit.succeed(entry);
-    });
-    let writes: Promise<[boolean, boolean]> = Promise.resolve([false, false]);
-    await act(async () => {
-      writes = Promise.all([
-        c.editor.writes.update(entry.id, { projectId: chosenProjectId }),
-        c.editor.writes.create({
-          startedAt: entry.startedAt,
-          stoppedAt: entry.stoppedAt,
-          projectId: entry.projectId,
-          activityId: entry.activityId,
-        }),
-      ]);
-      await Promise.resolve();
-    });
-    expect(c.editor.isWriting).toBe(true);
-    expect(mutations.create).not.toHaveBeenCalled();
-    await act(async () => {
-      Effect.runSync(Deferred.succeed(saveGate, true));
-      await expect(writes).resolves.toStrictEqual([true, true]);
-    });
-    expect(mutations.create).toHaveBeenCalledOnce();
-    expect(c.editor.isWriting).toBe(false);
-  });
 });

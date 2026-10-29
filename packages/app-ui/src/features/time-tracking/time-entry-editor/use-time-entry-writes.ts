@@ -5,8 +5,8 @@ import {
 } from "@recount/domain/time-tracking";
 import type { TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
-import { Effect, Exit, Semaphore } from "effect";
-import { useRef, useState } from "react";
+import { Exit } from "effect";
+import { useState } from "react";
 
 import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
@@ -37,9 +37,8 @@ const notFoundMessage = "This time entry no longer exists.";
  * toast reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
-  // Two pushes in flight can reach the server out of order, so each write waits for the one before
-  // it. The editor and the Work Suggestion review share this writer, so the order covers both.
-  const writeTurn = useRef(Semaphore.makeUnsafe(1));
+  // Writes of the editor and the Work Suggestion review can overlap, so a count says whether one is
+  // in flight.
   const [writeCount, setWriteCount] = useState(0);
 
   const toast = useToastManager();
@@ -53,16 +52,9 @@ export function useTimeEntryWrites() {
   ) {
     setWriteCount((count) => count + 1);
 
-    const exit = await Effect.runPromise(
-      Effect.promise(run).pipe(
-        Semaphore.withPermit(writeTurn.current),
-        Effect.ensuring(
-          Effect.sync(() => {
-            setWriteCount((count) => count - 1);
-          })
-        )
-      )
-    );
+    const exit = await run().finally(() => {
+      setWriteCount((count) => count - 1);
+    });
 
     if (Exit.isFailure(exit)) {
       toast.add({
