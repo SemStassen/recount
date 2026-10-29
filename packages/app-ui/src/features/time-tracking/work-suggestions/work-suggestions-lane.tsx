@@ -15,12 +15,12 @@ import { useWorkSuggestionReview } from "./use-work-suggestion-review.ts";
 import { useWorkSuggestionDay } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
-/** Only pending suggestions. Accepted ones are Time Entries now. Dismissed ones are done. */
-export function WorkSuggestionsLane({
-  editor,
-}: {
+interface WorkSuggestionsLaneProps {
   readonly editor: TimeEntryEditor;
-}) {
+}
+
+/** Shows only pending suggestions. An accepted suggestion is a Time Entry now, and a dismissed suggestion is done. */
+export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
   const review = useWorkSuggestionReview(editor);
   const { host, dayRange, focusedDay, dayResult } = useWorkSuggestionDay();
   const registry = use(RegistryContext);

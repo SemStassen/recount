@@ -16,11 +16,13 @@ import {
   useWorkSuggestionGeneration,
 } from "./use-work-suggestions.ts";
 
+interface WorkSuggestionsControlsProps {
+  readonly editor: TimeEntryEditor;
+}
+
 export function WorkSuggestionsControls({
   editor,
-}: {
-  readonly editor: TimeEntryEditor;
-}) {
+}: WorkSuggestionsControlsProps) {
   const review = useWorkSuggestionReview(editor);
   const { dayRange, dayResult } = useWorkSuggestionDay();
   const day = AsyncResult.getOrElse(dayResult, () => null);
@@ -57,13 +59,12 @@ export function WorkSuggestionsControls({
   );
 }
 
-function GenerationControls({
-  dayRange,
-  day,
-}: {
+interface GenerationControlsProps {
   readonly dayRange: WorkSuggestionDayRange;
   readonly day: WorkSuggestionDay | null;
-}) {
+}
+
+function GenerationControls({ dayRange, day }: GenerationControlsProps) {
   const {
     generation,
     isBusyElsewhere,

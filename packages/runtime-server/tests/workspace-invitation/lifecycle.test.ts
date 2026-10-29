@@ -88,14 +88,14 @@ const invite = (email: EmailAddress) =>
 const revoke = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.revoke(id)
+      workspaceInvitationManagementOperations.revoke({ id })
     )
   );
 
 const accept = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationRecipientOperations.pipe(
     Effect.flatMap((workspaceInvitationRecipientOperations) =>
-      workspaceInvitationRecipientOperations.accept(id)
+      workspaceInvitationRecipientOperations.accept({ id })
     )
   );
 
@@ -347,7 +347,9 @@ describe("workspace invitation lifecycle", () => {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        yield* workspaceInvitationManagementOperations.revoke(invitation.id);
+        yield* workspaceInvitationManagementOperations.revoke({
+          id: invitation.id,
+        });
         yield* workspaceInvitationManagementOperations.invite({
           id: newId(),
           email: seeded.invitedUser.email,

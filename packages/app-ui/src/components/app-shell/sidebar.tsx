@@ -8,27 +8,34 @@ import type { LinkProps } from "@tanstack/react-router";
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
-interface SidebarSlotProps {
+interface SidebarProps {
   readonly children: React.ReactNode;
 }
 
-export function Sidebar({ children }: SidebarSlotProps) {
+export function Sidebar({ children }: SidebarProps) {
   return <aside {...stylex.props(styles.root)}>{children}</aside>;
 }
 
-interface SidebarHeaderProps extends SidebarSlotProps, StyleXProps {}
+interface SidebarHeaderProps extends StyleXProps {
+  readonly children: React.ReactNode;
+}
 
 /** Matches the page header's height. */
 export function SidebarHeader({ xstyle, children }: SidebarHeaderProps) {
   return <div {...stylex.props(styles.header, xstyle)}>{children}</div>;
 }
 
-export function SidebarContent({ children }: SidebarSlotProps) {
+interface SidebarContentProps {
+  readonly children: React.ReactNode;
+}
+
+export function SidebarContent({ children }: SidebarContentProps) {
   return <nav {...stylex.props(styles.content)}>{children}</nav>;
 }
 
-interface SidebarGroupProps extends SidebarSlotProps {
+interface SidebarGroupProps {
   readonly label: string;
+  readonly children: React.ReactNode;
 }
 
 export function SidebarGroup({ label, children }: SidebarGroupProps) {

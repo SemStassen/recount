@@ -6,23 +6,25 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
-import type { WorkspaceInvitationId, EmailAddress } from "@recount/kernel";
 import { UserActor, Transaction, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
+import type {
+  InviteWorkspaceMemberCommand,
+  RevokeWorkspaceInvitationCommand,
+} from "./commands.ts";
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
 interface WorkspaceInvitationManagementOperationsShape {
-  readonly invite: (params: {
-    id: WorkspaceInvitationId;
-    email: EmailAddress;
-  }) => Effect.Effect<
+  readonly invite: (
+    command: InviteWorkspaceMemberCommand
+  ) => Effect.Effect<
     WorkspaceInvitation,
     WorkspaceInvitationAlreadyMemberError
   >;
   readonly revoke: (
-    id: WorkspaceInvitationId
+    command: RevokeWorkspaceInvitationCommand
   ) => Effect.Effect<
     void,
     WorkspaceInvitationNotFoundError | WorkspaceInvitationNotPendingError
@@ -49,10 +51,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
       return WorkspaceInvitationManagementOperations.of({
         invite: Effect.fn("WorkspaceInvitationManagementOperations.invite")(
-          function* (params: {
-            id: WorkspaceInvitationId;
-            email: EmailAddress;
-          }) {
+          function* (command) {
             const { invitation, workspace } = yield* transaction.run(
               Effect.gen(function* () {
                 const targetWorkspace = yield* workspaceLookup
@@ -66,7 +65,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
                 const member = yield* workspaceMemberLookup.findByEmail({
                   workspaceId: actor.workspaceId,
-                  email: params.email,
+                  email: command.email,
                 });
 
                 if (Option.isSome(member)) {
@@ -75,7 +74,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
                 const pendingInvitations =
                   yield* workspaceInvitationRepository.listPending({
-                    email: params.email,
+                    email: command.email,
                   });
 
                 yield* Effect.forEach(
@@ -87,15 +86,15 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                         status: "revoked",
                       })
                     ),
-                  { discard: true }
+                  { concurrency: 1, discard: true }
                 );
 
                 const now = yield* DateTime.now;
 
                 const freshInvitation = WorkspaceInvitation.make({
-                  id: params.id,
+                  id: command.id,
                   workspaceId: actor.workspaceId,
-                  email: params.email,
+                  email: command.email,
                   status: "pending",
                   expiresAt: DateTime.add(now, { days: 7 }),
                 });
@@ -128,7 +127,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           }
         ),
         revoke: Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
-          function* (id: WorkspaceInvitationId) {
+          function* ({ id }) {
             yield* transaction.run(
               Effect.gen(function* () {
                 const invitation =

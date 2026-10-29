@@ -9,6 +9,7 @@ import { Layer } from "effect";
 import { ActivityQueries } from "#capabilities/activity";
 import { ClientQueries } from "#capabilities/client";
 import {
+  ImportReader,
   IntegrationOperations,
   IntegrationQueries,
 } from "#capabilities/integrations";
@@ -40,7 +41,9 @@ import {
 import {
   ClientIntegrationRepository,
   FloatApiClient,
+  ImportLock,
   FloatProvider,
+  IntegrationProviders,
   IntegrationRepository,
   ProjectIntegrationRepository,
   LinearApiClient,
@@ -80,14 +83,26 @@ const operationsLayer = Layer.mergeAll(
   SupportOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const integrationOperationsLayer = IntegrationOperations.layer.pipe(
-  Layer.provide(IntegrationRepository.layer),
-  Layer.provide(ClientIntegrationRepository.layer),
-  Layer.provide(ProjectIntegrationRepository.layer),
-  Layer.provide(
-    LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
+const integrationSourcesLayer = Layer.mergeAll(
+  ClientIntegrationRepository.layer,
+  ProjectIntegrationRepository.layer,
+  IntegrationProviders.layer.pipe(
+    Layer.provide(
+      LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
+    ),
+    Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
+  )
+);
+
+const integrationsLayer = Layer.mergeAll(
+  IntegrationOperations.layer.pipe(
+    Layer.provide(Layer.mergeAll(IntegrationRepository.layer, ImportLock.layer))
   ),
-  Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
+  IntegrationQueries.layer
+).pipe(
+  Layer.provide(ImportReader.layer),
+  Layer.provide(clientLookupRepositoryPgLayer),
+  Layer.provide(integrationSourcesLayer)
 );
 
 /**
@@ -95,8 +110,7 @@ const integrationOperationsLayer = IntegrationOperations.layer.pipe(
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
-  integrationOperationsLayer,
-  IntegrationQueries.layer,
+  integrationsLayer,
   ActivityQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,

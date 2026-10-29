@@ -1,5 +1,8 @@
 import { Database, projectsTable, isConstraintError } from "@recount/db";
-import { ProjectInUseError } from "@recount/domain/project";
+import {
+  ProjectInUseError,
+  ProjectNotFoundError,
+} from "@recount/domain/project";
 import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -11,6 +14,24 @@ export const projectRepositoryPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
+
+    const getProjectById = SqlSchema.findOneOption({
+      Request: ProjectId,
+      Result: ProjectRow,
+      execute: (projectId) =>
+        database.drizzle
+          .select()
+          .from(projectsTable)
+          .where(
+            and(
+              eq(projectsTable.id, projectId),
+              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .limit(1)
+          .for("no key update")
+          .execute(),
+    });
 
     const insertProject = SqlSchema.findOne({
       Request: ProjectRow,
@@ -69,6 +90,14 @@ export const projectRepositoryPgLayer = Layer.effect(
     });
 
     return ProjectRepository.of({
+      getById: Effect.fn("ProjectRepository.getById")(function* (id) {
+        return yield* getProjectById(id).pipe(
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(() => new ProjectNotFoundError({ projectId: id }))
+          )
+        );
+      }),
       insert: Effect.fn("ProjectRepository.insert")(function* (project) {
         return yield* insertProject(project).pipe(Effect.orDie);
       }),

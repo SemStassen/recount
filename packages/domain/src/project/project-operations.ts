@@ -1,41 +1,48 @@
 import { Transaction } from "@recount/kernel";
-import type { ClientId, ProjectId } from "@recount/kernel";
+import type { ClientId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
-import type { DateTime } from "effect";
 
 import type { ClientNotFoundError } from "#client";
 import { ClientLookupRepository } from "#client";
 
 import type {
+  ArchiveProjectCommand,
+  CreateProjectCommand,
+  DeleteProjectCommand,
+  UnarchiveProjectCommand,
+  UpdateProjectCommand,
+} from "./commands.ts";
+import type {
   ProjectInUseError,
   ProjectNotFoundError,
 } from "./project-errors.ts";
 import { ClientNotAssignableError } from "./project-errors.ts";
-import { ProjectLookupRepository } from "./project-lookup-repository.ts";
 import { ProjectRepository } from "./project-repository.ts";
-import { archiveProject, Project, unarchiveProject } from "./project.ts";
-import type { ProjectPatch } from "./project.ts";
+import {
+  archiveProject,
+  canAssignClient,
+  Project,
+  unarchiveProject,
+} from "./project.ts";
 
 interface ProjectOperationsShape {
   readonly create: (
-    project: Project
+    command: CreateProjectCommand
   ) => Effect.Effect<Project, ClientNotFoundError | ClientNotAssignableError>;
   readonly update: (
-    projectId: ProjectId,
-    patch: ProjectPatch
+    command: UpdateProjectCommand
   ) => Effect.Effect<
     Project,
     ClientNotFoundError | ClientNotAssignableError | ProjectNotFoundError
   >;
   readonly archive: (
-    projectId: ProjectId,
-    archivedAt: DateTime.Utc
+    command: ArchiveProjectCommand
   ) => Effect.Effect<Project, ProjectNotFoundError>;
   readonly unarchive: (
-    projectId: ProjectId
+    command: UnarchiveProjectCommand
   ) => Effect.Effect<Project, ProjectNotFoundError>;
   readonly delete: (
-    projectId: ProjectId
+    command: DeleteProjectCommand
   ) => Effect.Effect<void, ProjectInUseError | ProjectNotFoundError>;
 }
 
@@ -48,7 +55,6 @@ export class ProjectOperations extends Context.Service<
     ProjectOperations,
     Effect.gen(function* () {
       const projectRepository = yield* ProjectRepository;
-      const projectLookup = yield* ProjectLookupRepository;
       const clientLookup = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
@@ -57,7 +63,7 @@ export class ProjectOperations extends Context.Service<
       )(function* (clientId: ClientId) {
         const client = yield* clientLookup.getById(clientId);
 
-        if (client.archivedAt !== null) {
+        if (!canAssignClient(client)) {
           return yield* new ClientNotAssignableError({ clientId: client.id });
         }
 
@@ -65,7 +71,9 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        create: Effect.fn("ProjectOperations.create")(function* (project) {
+        create: Effect.fn("ProjectOperations.create")(function* (command) {
+          const project = Project.make(command);
+
           return yield* transaction.run(
             Effect.gen(function* () {
               if (project.clientId !== null) {
@@ -76,57 +84,61 @@ export class ProjectOperations extends Context.Service<
             })
           );
         }),
-        update: Effect.fn("ProjectOperations.update")(
-          function* (projectId, patch) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const project = yield* projectLookup.getById(projectId);
-
-                const updated = Project.make({ ...project, ...patch });
-
-                // Existing links remain valid after a client is archived.
-                if (
-                  updated.clientId !== null &&
-                  updated.clientId !== project.clientId
-                ) {
-                  yield* checkClientAssignment(updated.clientId);
-                }
-
-                return yield* projectRepository.update(updated);
-              })
-            );
-          }
-        ),
-        archive: Effect.fn("ProjectOperations.archive")(
-          function* (projectId, archivedAt) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const project = yield* projectLookup.getById(projectId);
-
-                const archived = archiveProject(project, archivedAt);
-
-                return yield* projectRepository.update(archived);
-              })
-            );
-          }
-        ),
-        unarchive: Effect.fn("ProjectOperations.unarchive")(
-          function* (projectId) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const project = yield* projectLookup.getById(projectId);
-
-                const unarchived = unarchiveProject(project);
-
-                return yield* projectRepository.update(unarchived);
-              })
-            );
-          }
-        ),
-        delete: Effect.fn("ProjectOperations.delete")(function* (projectId) {
+        update: Effect.fn("ProjectOperations.update")(function* ({
+          id: projectId,
+          patch,
+        }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const project = yield* projectLookup.getById(projectId);
+              const project = yield* projectRepository.getById(projectId);
+
+              const updated = Project.make({ ...project, ...patch });
+
+              // When a Client is archived, its existing links stay valid.
+              if (
+                updated.clientId !== null &&
+                updated.clientId !== project.clientId
+              ) {
+                yield* checkClientAssignment(updated.clientId);
+              }
+
+              return yield* projectRepository.update(updated);
+            })
+          );
+        }),
+        archive: Effect.fn("ProjectOperations.archive")(function* ({
+          id: projectId,
+          archivedAt,
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const project = yield* projectRepository.getById(projectId);
+
+              const archived = archiveProject(project, archivedAt);
+
+              return yield* projectRepository.update(archived);
+            })
+          );
+        }),
+        unarchive: Effect.fn("ProjectOperations.unarchive")(function* ({
+          id: projectId,
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const project = yield* projectRepository.getById(projectId);
+
+              const unarchived = unarchiveProject(project);
+
+              return yield* projectRepository.update(unarchived);
+            })
+          );
+        }),
+        delete: Effect.fn("ProjectOperations.delete")(function* ({
+          id: projectId,
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const project = yield* projectRepository.getById(projectId);
 
               yield* projectRepository.delete(project);
 

@@ -14,6 +14,7 @@ describe("no-service-params", () => {
         `interface MailerShape { readonly send: (params: SendParams) => Effect.Effect<void>; }`,
         `class Mailer extends Context.Service<Mailer, MailerShape>()("Mailer") {}`,
         `const resolve: () => Effect.Effect<WorkspaceActorShape> = makeResolve();`,
+        `interface ProvidersShape { readonly get: (provider: Provider) => ProviderShape; }`,
       ],
       rejected: [
         `const createMenu = (recorder: Context.Service.Shape<typeof Recorder>) => recorder;`,
@@ -27,7 +28,7 @@ describe("no-service-params", () => {
       ],
     });
 
-    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 1, 1, 1]);
   });
 });

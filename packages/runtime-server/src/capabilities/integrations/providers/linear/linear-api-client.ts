@@ -1,8 +1,9 @@
-import { LinearClient } from "@linear/sdk";
+import { AuthenticationLinearError, LinearClient } from "@linear/sdk";
 import { Context, Effect, Layer, Redacted } from "effect";
+import type { Cause } from "effect";
 
 import type { ApiKeyCredentials } from "../api-key-credentials.ts";
-import { ProviderError } from "../provider.ts";
+import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 export class LinearApiClient extends Context.Service<LinearApiClient>()(
   "@recount/integrations/LinearApiClient",
@@ -16,12 +17,18 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
         use: Effect.fn("LinearApi.use")(
           <A>(
             fn: (client: typeof linearClient) => Promise<A>
-          ): Effect.Effect<A, ProviderError> =>
-            Effect.tryPromise({
-              try: async () => await fn(linearClient),
-              catch: (cause) =>
-                new ProviderError({ provider: "linear", cause }),
-            })
+          ): Effect.Effect<A, ProviderCredentialsRejectedError> =>
+            Effect.tryPromise(async () => await fn(linearClient)).pipe(
+              Effect.catchIf(
+                (error: Cause.UnknownError) =>
+                  error.cause instanceof AuthenticationLinearError,
+                () =>
+                  Effect.fail(
+                    new ProviderCredentialsRejectedError({ provider: "linear" })
+                  ),
+                Effect.die
+              )
+            )
         ),
       };
     }),

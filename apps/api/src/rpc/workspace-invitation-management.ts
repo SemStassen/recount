@@ -6,6 +6,7 @@ import {
 } from "@recount/protocol/rpc/v1/errors";
 import {
   InviteWorkspaceMemberCommand,
+  RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
 } from "@recount/runtime-server/workspace-invitation";
@@ -50,10 +51,14 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           const workspaceInvitationManagementOperations =
             yield* WorkspaceInvitationManagementOperations;
 
-          return yield* workspaceInvitationManagementOperations.revoke(
-            payload.id
-          );
+          const command =
+            yield* RevokeWorkspaceInvitationCommand.makeEffect(payload);
+
+          return yield* workspaceInvitationManagementOperations.revoke(command);
         },
+        Effect.catchIf(SchemaIssue.isIssue, () =>
+          Effect.fail(new HttpApiError.BadRequest())
+        ),
         Effect.catchTags({
           "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
             Effect.fail(new WorkspaceInvitationNotFoundError()),

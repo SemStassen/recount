@@ -4,7 +4,6 @@ import {
   CreateClientCommand,
   DeleteClientCommand,
   UpdateClientCommand,
-  Client,
   ClientOperations,
   ClientName,
   ClientPatch,
@@ -31,7 +30,7 @@ export const clientRpcHandlersLayer = ClientRpcs.toLayer({
           name: yield* Schema.decodeEffect(ClientName)(payload.name),
         });
 
-        return yield* clientOperations.create(Client.make(command));
+        return yield* clientOperations.create(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -51,7 +50,7 @@ export const clientRpcHandlersLayer = ClientRpcs.toLayer({
           patch: yield* Schema.decodeEffect(ClientPatch)(payload.patch),
         });
 
-        return yield* clientOperations.update(command.id, command.patch);
+        return yield* clientOperations.update(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -69,7 +68,7 @@ export const clientRpcHandlersLayer = ClientRpcs.toLayer({
         const clientOperations = yield* ClientOperations;
         const command = yield* ArchiveClientCommand.makeEffect(payload);
 
-        return yield* clientOperations.archive(command.id, command.archivedAt);
+        return yield* clientOperations.archive(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -86,7 +85,7 @@ export const clientRpcHandlersLayer = ClientRpcs.toLayer({
         const clientOperations = yield* ClientOperations;
         const command = yield* UnarchiveClientCommand.makeEffect(payload);
 
-        return yield* clientOperations.unarchive(command.id);
+        return yield* clientOperations.unarchive(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -103,7 +102,7 @@ export const clientRpcHandlersLayer = ClientRpcs.toLayer({
         const clientOperations = yield* ClientOperations;
         const command = yield* DeleteClientCommand.makeEffect(payload);
 
-        return yield* clientOperations.delete(command.id);
+        return yield* clientOperations.delete(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

@@ -48,18 +48,19 @@ export function AppShellMain({ children }: AppShellMainProps) {
   return <main {...stylex.props(styles.main)}>{children}</main>;
 }
 
-interface SidebarSlotProps {
+interface FixedSidebarProps {
   readonly children: React.ReactNode;
 }
 
 /** On mobile the sidebar opens as a sheet over the page instead. */
-export function FixedSidebar({ children }: SidebarSlotProps): React.ReactNode {
+export function FixedSidebar({ children }: FixedSidebarProps): React.ReactNode {
   const isMobile = useIsMobile();
 
   return isMobile ? <SidebarSheet>{children}</SidebarSheet> : children;
 }
 
-interface CollapsibleSidebarProps extends SidebarSlotProps {
+interface CollapsibleSidebarProps {
+  readonly children: React.ReactNode;
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
 }
@@ -101,7 +102,11 @@ export function CollapsibleSidebar({
   );
 }
 
-function SidebarSheet({ children }: SidebarSlotProps) {
+interface SidebarSheetProps {
+  readonly children: React.ReactNode;
+}
+
+function SidebarSheet({ children }: SidebarSheetProps) {
   // The sheet covers the page, so it starts closed and is not remembered.
   const [isOpen, setIsOpen] = useState(false);
 
