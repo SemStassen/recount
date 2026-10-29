@@ -2,7 +2,7 @@ import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ProviderShape } from "../provider.ts";
-import { ExternalProject, ProviderError } from "../provider.ts";
+import { ExternalProject } from "../provider.ts";
 import { LinearApiClient } from "./linear-api-client.ts";
 
 export class LinearProvider extends Context.Service<
@@ -51,11 +51,7 @@ export class LinearProvider extends Context.Service<
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
               projects
-            ).pipe(
-              Effect.mapError(
-                (cause) => new ProviderError({ provider: "linear", cause })
-              )
-            );
+            ).pipe(Effect.orDie);
           }).pipe(Effect.withSpan("LinearProvider.listProjects")),
         };
       });

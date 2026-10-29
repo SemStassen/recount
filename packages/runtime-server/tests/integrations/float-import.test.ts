@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ClientOperations } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import { DateTime, Effect, Exit, Layer, Redacted } from "effect";
+import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { seedClient } from "../../seed/client.ts";
@@ -14,6 +14,7 @@ import {
 } from "../../src/capabilities/integrations/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integrations/integration-operations.ts";
 import { IntegrationQueries } from "../../src/capabilities/integrations/integration-queries.ts";
+import { ProviderCredentialsRejectedError } from "../../src/capabilities/integrations/providers/provider.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
@@ -69,6 +70,16 @@ const floatHttpClientLayer = (projectPages: typeof floatProjectPages) =>
         )
       );
     })
+  );
+
+const floatStatusHttpClientLayer = (status: number) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) =>
+      Effect.succeed(
+        HttpClientResponse.fromWeb(request, new Response(null, { status }))
+      )
+    )
   );
 
 const testEncryptionLayer = Encryption.layer({
@@ -147,28 +158,49 @@ describe("Float project import", () => {
           externalProject: { provider: "float" },
         },
       ]);
-
-      const laterIntegrationOperations = yield* IntegrationOperations.pipe(
-        asMember(ownerMember),
-        Effect.provide(
-          floatHttpClientLayer([
-            ...floatProjectPages,
-            [{ project_id: 105, name: "Acme app", client_id: 1, active: 1 }],
-          ])
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          runtimeTestLayer,
+          floatHttpClientLayer(floatProjectPages),
+          testEncryptionLayer
         )
+      )
+    )
+  );
+
+  it.effect("writes nothing when a client choice is missing", () =>
+    Effect.gen(function* () {
+      const { ownerMember } = yield* setup;
+
+      const integrationOperations = yield* IntegrationOperations.pipe(
+        asMember(ownerMember)
       );
 
-      expect(
-        yield* laterIntegrationOperations.applyImport(
+      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+
+      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+
+      // The Acme client is created before the missing Globex choice fails the import.
+      const exit = yield* integrationOperations
+        .applyImport(
           ApplyImportCommand.make({
-            ...command,
+            provider: "float",
+            credentials: Redacted.make({ apiKey: "float-token" }),
             externalProjectIds: [
-              ...command.externalProjectIds,
-              ExternalProjectId.make("105"),
+              ExternalProjectId.make("101"),
+              ExternalProjectId.make("102"),
             ],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+            },
           })
         )
-      ).toStrictEqual({ imported: 1 });
+        .pipe(Effect.exit);
+
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect(yield* clientQueries.list).toStrictEqual([]);
+      expect(yield* projectQueries.list).toStrictEqual([]);
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
@@ -181,7 +213,7 @@ describe("Float project import", () => {
   );
 
   it.effect(
-    "imports nothing when a project gets a client after the preview",
+    "imports a project without a client when Float does not list its client",
     () =>
       Effect.gen(function* () {
         const { ownerMember } = yield* setup;
@@ -194,30 +226,71 @@ describe("Float project import", () => {
           asMember(ownerMember)
         );
 
-        const exit = yield* integrationOperations
-          .applyImport(
+        expect(
+          yield* integrationOperations.applyImport(
             ApplyImportCommand.make({
               provider: "float",
               credentials: Redacted.make({ apiKey: "float-token" }),
-              externalProjectIds: [ExternalProjectId.make("103")],
+              externalProjectIds: [ExternalProjectId.make("106")],
               clients: {},
             })
           )
-          .pipe(Effect.exit);
+        ).toStrictEqual({ imported: 1 });
 
-        expect(Exit.isFailure(exit)).toBe(true);
-        expect(yield* projectQueries.list).toStrictEqual([]);
+        expect(
+          (yield* projectQueries.list).map(({ name, clientId }) => ({
+            name,
+            clientId,
+          }))
+        ).toStrictEqual([{ name: "Unlisted client work", clientId: null }]);
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
             runtimeTestLayer,
             floatHttpClientLayer([
-              [{ project_id: 103, name: "Internal", client_id: 2, active: 1 }],
+              [
+                {
+                  project_id: 106,
+                  name: "Unlisted client work",
+                  client_id: 9,
+                  active: 1,
+                },
+              ],
             ]),
             testEncryptionLayer
           )
         )
       )
+  );
+
+  it.effect("reports a rejected API key and fails on other errors", () =>
+    Effect.gen(function* () {
+      const { ownerMember } = yield* setup;
+
+      const preview = (status: number) =>
+        IntegrationQueries.pipe(
+          asMember(ownerMember),
+          Effect.flatMap((integrationQueries) =>
+            integrationQueries.previewImport(
+              "float",
+              Redacted.make({ apiKey: "float-token" })
+            )
+          ),
+          Effect.provide(floatStatusHttpClientLayer(status))
+        );
+
+      expect(yield* preview(401).pipe(Effect.flip)).toBeInstanceOf(
+        ProviderCredentialsRejectedError
+      );
+
+      const notFound = yield* preview(404).pipe(Effect.exit);
+
+      expect(Exit.isFailure(notFound) && Cause.hasDies(notFound.cause)).toBe(
+        true
+      );
+    }).pipe(
+      Effect.provide(Layer.mergeAll(runtimeTestLayer, testEncryptionLayer))
+    )
   );
 
   it.effect("imports the chosen Float projects with their clients once", () =>

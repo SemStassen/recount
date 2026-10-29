@@ -15,7 +15,10 @@ import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
-/** `"new"` creates a Client from the external client. */
+/**
+ * `"new"` creates a Client from the external client. Select compares values by
+ * identity, so the choice stays a plain value until it becomes a `ClientImport`.
+ */
 export type ClientChoice = ClientId | "new";
 
 interface ClientRow {

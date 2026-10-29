@@ -1,4 +1,5 @@
 import type { ImportSource } from "@recount/domain/integrations";
+import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { ClientImport } from "@recount/protocol/rpc/v1";
@@ -59,9 +60,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     ReadonlyMap<ExternalClientId, ClientChoice>
   >(new Map());
 
-  const assignableClients = clients.filter(
-    (client) => client.archivedAt === null
-  );
+  const assignableClients = clients.filter(canAssignClient);
 
   const projectsToImport = preview.projects.filter(
     (project) =>

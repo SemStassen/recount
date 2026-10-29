@@ -27,7 +27,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
-        "integrations/ProviderError": () =>
+        "integrations/ProviderCredentialsRejectedError": () =>
           Effect.fail(new HttpApiError.BadRequest()),
       })
     )
@@ -86,7 +86,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         );
       },
       Effect.catchTags({
-        "integrations/ProviderError": () =>
+        "integrations/ProviderCredentialsRejectedError": () =>
           Effect.fail(new HttpApiError.BadRequest()),
       })
     )

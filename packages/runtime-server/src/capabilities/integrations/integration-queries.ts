@@ -11,36 +11,33 @@ import {
   ProjectIntegration,
 } from "@recount/domain/integrations";
 import type { ImportSource } from "@recount/domain/integrations";
-import type {
-  ClientId,
-  ExternalClientId,
-  ExternalProjectId,
-  ProjectId,
-} from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { linkExternalRecords } from "./import-links.ts";
+import type {
+  LinkedExternalClient,
+  LinkedExternalProject,
+} from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import { Integration } from "./integration.ts";
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
-import type { ProviderError } from "./providers/provider.ts";
+import type { ProviderCredentialsRejectedError } from "./providers/provider.ts";
 
 /** The Integration Provider's records, each with the local record an Import links it to. */
 interface ImportPreview {
-  readonly clients: ReadonlyArray<{
-    readonly externalId: ExternalClientId;
-    readonly name: string;
-    readonly clientId: ClientId | null;
-  }>;
-  readonly projects: ReadonlyArray<{
-    readonly externalId: ExternalProjectId;
-    readonly name: string;
-    readonly externalClientId: ExternalClientId | null;
-    readonly projectId: ProjectId | null;
-  }>;
+  readonly clients: ReadonlyArray<
+    Pick<LinkedExternalClient, "name" | "clientId"> & {
+      readonly externalId: LinkedExternalClient["id"];
+    }
+  >;
+  readonly projects: ReadonlyArray<
+    Pick<LinkedExternalProject, "name" | "externalClientId" | "projectId"> & {
+      readonly externalId: LinkedExternalProject["id"];
+    }
+  >;
 }
 
 interface IntegrationQueriesShape {
@@ -48,7 +45,7 @@ interface IntegrationQueriesShape {
   readonly previewImport: (
     provider: ImportSource,
     credentials: ApiKeyCredentials
-  ) => Effect.Effect<ImportPreview, ProviderError>;
+  ) => Effect.Effect<ImportPreview, ProviderCredentialsRejectedError>;
 }
 
 export class IntegrationQueries extends Context.Service<

@@ -8,10 +8,15 @@ import {
   Schema,
   Stream,
 } from "effect";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import {
+  HttpClient,
+  HttpClientError,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 
 import type { ApiKeyCredentials } from "../api-key-credentials.ts";
-import { ProviderError } from "../provider.ts";
+import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 /**
  * Float caps a page at 200 records.
@@ -96,8 +101,16 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
             })
           ).pipe(
             Stream.runCollect,
-            Effect.mapError(
-              (cause) => new ProviderError({ provider: "float", cause })
+            Effect.catchIf(
+              (error) =>
+                HttpClientError.isHttpClientError(error) &&
+                (error.response?.status === 401 ||
+                  error.response?.status === 403),
+              () =>
+                Effect.fail(
+                  new ProviderCredentialsRejectedError({ provider: "float" })
+                ),
+              Effect.die
             ),
             Effect.withSpan("FloatApi.listAll", {
               attributes: { url: request.url },

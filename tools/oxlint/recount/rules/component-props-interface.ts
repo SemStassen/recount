@@ -47,7 +47,7 @@ export const componentPropsInterfaceRule = defineRule({
         return;
       }
 
-      // A component can take a library's props type, or a generic derivation such as `BaseProps<ComponentProps<"div">>`, as it is.
+      // A component can take a props type from another package, or a generic derivation such as `BaseProps<ComponentProps<"div">>`, as it is.
       const isBorrowedProps =
         propsType.type === "TSTypeReference" &&
         ((propsType.typeArguments !== undefined &&
@@ -73,8 +73,15 @@ export const componentPropsInterfaceRule = defineRule({
       Program() {
         importedNames.clear();
       },
-      ImportSpecifier(node) {
-        importedNames.add(node.local.name);
+      ImportDeclaration(node) {
+        // A props type from this package belongs to another component, which must not share it.
+        if (/^[.#]/u.test(node.source.value)) {
+          return;
+        }
+
+        for (const specifier of node.specifiers) {
+          importedNames.add(specifier.local.name);
+        }
       },
       FunctionDeclaration(node) {
         if (node.id !== null && isComponentName(node.id.name)) {

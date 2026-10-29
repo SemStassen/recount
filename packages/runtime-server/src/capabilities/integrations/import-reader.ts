@@ -7,7 +7,7 @@ import { IntegrationProviders } from "./providers/integration-providers.ts";
 import type {
   ExternalClient,
   ExternalProject,
-  ProviderError,
+  ProviderCredentialsRejectedError,
 } from "./providers/provider.ts";
 
 export interface ExternalRecords {
@@ -21,7 +21,7 @@ interface ImportReaderShape {
   readonly readExternalRecords: (
     provider: IntegrationProvider,
     credentials: ApiKeyCredentials
-  ) => Effect.Effect<ExternalRecords, ProviderError>;
+  ) => Effect.Effect<ExternalRecords, ProviderCredentialsRejectedError>;
 }
 
 export class ImportReader extends Context.Service<
