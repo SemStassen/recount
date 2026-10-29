@@ -1,12 +1,13 @@
 import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
-import type { IntegrationId, IntegrationProvider } from "@recount/kernel";
+import type { IntegrationId } from "@recount/kernel";
+import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Exit, Schema } from "effect";
+import { Exit, Redacted, Schema } from "effect";
 
 import {
   createIntegrationMutation,
@@ -40,18 +41,17 @@ export const Route = createFileRoute(
 
 const providerLabels = {
   linear: "Linear",
-  float: "Float",
-} satisfies Record<IntegrationProvider, string>;
+} satisfies Record<IntegrationSummary["provider"], string>;
 
 const CreateIntegrationSchema = Schema.Struct({
   apiKey: ApiKeyCredentialsValue.fields.apiKey,
 });
 
-function CreateIntegrationForm({
-  provider,
-}: {
-  provider: IntegrationProvider;
-}) {
+interface CreateIntegrationFormProps {
+  provider: IntegrationSummary["provider"];
+}
+
+function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
   const toastManager = useToastManager();
 
   const createIntegration = useWorkspaceAtomSet(createIntegrationMutation, {
@@ -76,9 +76,7 @@ function CreateIntegrationForm({
 
       const exit = await createIntegration({
         provider,
-        credentials: {
-          apiKey: input.apiKey,
-        },
+        credentials: Redacted.make({ apiKey: input.apiKey }),
       });
 
       Exit.match(exit, {
@@ -142,12 +140,6 @@ function RouteComponent() {
                 description="Connect Linear, then import its projects as editable copies."
               >
                 <CreateIntegrationForm provider="linear" />
-              </SettingsGroupRow>
-              <SettingsGroupRow
-                label="Float"
-                description="Connect Float, then import its projects and clients."
-              >
-                <CreateIntegrationForm provider="float" />
               </SettingsGroupRow>
             </SettingsGroup>
           </SettingsSection>

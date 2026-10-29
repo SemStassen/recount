@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, filesTable } from "@recount/db";
-import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
+import {
+  UpdateWorkspaceCommand,
+  WorkspaceOperations,
+  WorkspacePatch,
+} from "@recount/domain/workspace";
 import { Effect, Exit } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -79,7 +83,9 @@ describe("creating a File", () => {
       const exit = yield* WorkspaceOperations.pipe(
         Effect.flatMap((workspaceOperations) =>
           workspaceOperations.update(
-            WorkspacePatch.make({ logoFileId: file.id })
+            UpdateWorkspaceCommand.make({
+              patch: WorkspacePatch.make({ logoFileId: file.id }),
+            })
           )
         ),
         asMember(otherMember),

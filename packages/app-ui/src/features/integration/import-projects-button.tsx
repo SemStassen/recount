@@ -1,28 +1,24 @@
+import { plural } from "@recount/kernel";
 import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { importIntegrationProjectsMutation } from "#atoms/integrations.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
 
+interface ImportProjectsButtonProps {
+  integrationId: IntegrationId;
+}
+
 export function ImportProjectsButton({
   integrationId,
-}: {
-  integrationId: IntegrationId;
-}) {
+}: ImportProjectsButtonProps) {
   const toastManager = useToastManager();
 
-  const importProjectsResult = useWorkspaceAtomValue(
-    importIntegrationProjectsMutation
-  );
-
-  const importProjects = useWorkspaceAtomSet(
+  const [importProjectsResult, importProjects] = useWorkspaceAtom(
     importIntegrationProjectsMutation,
     { mode: "promiseExit" }
   );
@@ -35,10 +31,16 @@ export function ImportProjectsButton({
         track({ name: "projects_imported", count: result.imported });
         toastManager.add({
           type: "success",
-          title: `Imported ${result.imported} projects`,
+          title: plural(result.imported, {
+            one: "Imported 1 project",
+            other: `Imported ${result.imported} projects`,
+          }),
           description:
             result.skipped > 0
-              ? `${result.skipped} were already imported.`
+              ? plural(result.skipped, {
+                  one: "1 was already imported.",
+                  other: `${result.skipped} were already imported.`,
+                })
               : undefined,
         });
       },

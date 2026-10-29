@@ -20,9 +20,13 @@ export { ClientRpcs } from "./client.ts";
 export { FileRpcs } from "./file.ts";
 
 export {
+  ImportResult,
+  ClientImport,
+  ImportPreview,
+  ImportProjectsResult,
+  IntegrationProvider,
   IntegrationRpcs,
   IntegrationSummary,
-  ImportProjectsResult,
 } from "./integration.ts";
 
 export { ProjectRpcs } from "./project.ts";
