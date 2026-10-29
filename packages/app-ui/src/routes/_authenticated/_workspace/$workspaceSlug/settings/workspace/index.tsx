@@ -48,7 +48,7 @@ function RouteComponent() {
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
     const exit = await pushCommand(
-      UpdateWorkspaceCommand.make({ patch: { logoFileId } })
+      UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } })
     );
 
     Exit.match(exit, {
@@ -85,7 +85,9 @@ function RouteComponent() {
 
       const exit = await pushCommand(
         UpdateWorkspaceCommand.make({
-          patch: changedValues(workspace, input),
+          input: {
+            patch: changedValues(workspace, input),
+          },
         })
       );
 

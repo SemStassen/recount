@@ -6,7 +6,8 @@ export const UpdateWorkspaceCommand = TaggedCommand(
   "workspace/UpdateWorkspace",
   {
     patch: WorkspacePatch,
-  }
+  },
+  { rejects: [] }
 );
 
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;

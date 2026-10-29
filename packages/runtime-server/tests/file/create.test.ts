@@ -84,7 +84,7 @@ describe("creating a File", () => {
         Effect.flatMap((workspaceOperations) =>
           workspaceOperations.update(
             UpdateWorkspaceCommand.make({
-              patch: WorkspacePatch.make({ logoFileId: file.id }),
+              input: { patch: WorkspacePatch.make({ logoFileId: file.id }) },
             })
           )
         ),

@@ -42,14 +42,13 @@ export class ActivityOperations extends Context.Service<
       const transaction = yield* Transaction;
 
       return ActivityOperations.of({
-        create: Effect.fn("ActivityOperations.create")(function* (command) {
+        create: Effect.fn("ActivityOperations.create")(function* ({ input }) {
           return yield* transaction.run(
-            activityRepository.insert(Activity.make(command))
+            activityRepository.insert(Activity.make(input))
           );
         }),
         update: Effect.fn("ActivityOperations.update")(function* ({
-          id: activityId,
-          patch,
+          input: { id: activityId, patch },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -62,8 +61,7 @@ export class ActivityOperations extends Context.Service<
           );
         }),
         archive: Effect.fn("ActivityOperations.archive")(function* ({
-          id: activityId,
-          archivedAt,
+          input: { id: activityId, archivedAt },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -76,7 +74,7 @@ export class ActivityOperations extends Context.Service<
           );
         }),
         unarchive: Effect.fn("ActivityOperations.unarchive")(function* ({
-          id: activityId,
+          input: { id: activityId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -89,7 +87,7 @@ export class ActivityOperations extends Context.Service<
           );
         }),
         delete: Effect.fn("ActivityOperations.delete")(function* ({
-          id: activityId,
+          input: { id: activityId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
