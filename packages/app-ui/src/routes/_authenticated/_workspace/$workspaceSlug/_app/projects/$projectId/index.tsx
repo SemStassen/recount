@@ -118,7 +118,7 @@ function RouteComponent() {
   const handleArchiveProject = async () => {
     const exit = await pushCommand(
       ArchiveProjectCommand.make({
-        id: project.id,
+        input: { id: project.id },
       })
     );
 
@@ -142,7 +142,7 @@ function RouteComponent() {
   const handleUnarchiveProject = async () => {
     const exit = await pushCommand(
       UnarchiveProjectCommand.make({
-        id: project.id,
+        input: { id: project.id },
       })
     );
 
@@ -186,16 +186,16 @@ function RouteComponent() {
 
       const exit = await pushCommand(
         SaveProjectSettingsCommand.make({
-          project: UpdateProjectCommand.make({
-            id: project.id,
-            patch: changedValues(project, input),
-          }),
-          hourlyRate: isSameHourlyRate(projectRate, hourlyRate)
-            ? undefined
-            : SetHourlyRateCommand.make({
-                target: rateTarget,
-                amount: hourlyRate,
-              }),
+          input: {
+            project: UpdateProjectCommand.make({
+              input: { id: project.id, patch: changedValues(project, input) },
+            }),
+            hourlyRate: isSameHourlyRate(projectRate, hourlyRate)
+              ? undefined
+              : SetHourlyRateCommand.make({
+                  input: { target: rateTarget, amount: hourlyRate },
+                }),
+          },
         })
       );
 
