@@ -38,9 +38,11 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         const workspaceMemberQueries = yield* WorkspaceMemberQueries;
         const actor = yield* WorkspaceActor;
 
-        return yield* toWorkspaceMemberResponse(
-          yield* workspaceMemberQueries.getById(actor.workspaceMemberId)
+        const member = yield* workspaceMemberQueries.getById(
+          actor.workspaceMemberId
         );
+
+        return yield* toWorkspaceMemberResponse(member);
       },
       Effect.catchTags({
         "workspace-member/WorkspaceMemberNotFoundError": () =>
@@ -57,9 +59,11 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspaceMemberPatch)(payload),
         });
 
-        return yield* toWorkspaceMemberResponse(
-          yield* workspaceMemberOperations.updateSelf(command.patch)
+        const member = yield* workspaceMemberOperations.updateSelf(
+          command.patch
         );
+
+        return yield* toWorkspaceMemberResponse(member);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

@@ -27,17 +27,14 @@ export class FileOperations extends Context.Service<
 
       return FileOperations.of({
         create: Effect.fn("FileOperations.create")(function* (command) {
-          yield* fileRepository.insert(command);
+          const file = yield* fileRepository.insert(command);
 
           const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
-            key: fileKey({
-              workspaceId: actor.workspaceId,
-              fileId: command.id,
-            }),
-            contentType: command.contentType,
+            key: fileKey({ workspaceId: actor.workspaceId, fileId: file.id }),
+            contentType: file.contentType,
           });
 
-          return { id: command.id, signedUploadUrl };
+          return { id: file.id, signedUploadUrl };
         }),
       });
     })

@@ -9,6 +9,7 @@ import type { BetterAuthOptions } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { FileUrls } from "@recount/runtime-server/file";
+import type { FileUrlsOptions } from "@recount/runtime-server/file";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
 import { Layer } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
@@ -88,7 +89,7 @@ export const apiHttpLayer = (config: {
   readonly auth: BetterAuthOptions;
   readonly encryption: EncryptionOptions;
   readonly shouldServeUploads: boolean;
-  readonly uploadsUrl: string;
+  readonly fileUrls: FileUrlsOptions;
 }) => {
   const databaseLayer = Layer.merge(
     Database.layer(config.db),
@@ -102,7 +103,7 @@ export const apiHttpLayer = (config: {
   const configuredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),
     Encryption.layer(config.encryption),
-    FileUrls.layer(config.uploadsUrl),
+    FileUrls.layer(config.fileUrls),
     FetchHttpClient.layer
   );
 
