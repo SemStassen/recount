@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
+import { Logo } from "@recount/ui/logo";
 import { Spinner } from "@recount/ui/spinner";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -35,7 +35,7 @@ export function AcceptInvitationPage({
   return (
     <main {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.content)}>
-        <Icons.Logo size={80} />
+        <Logo size={80} />
         {AsyncResult.match(invitationResult, {
           onInitial: () => <Spinner aria-label="Loading invitation" />,
           onFailure: ({ cause }) => (
