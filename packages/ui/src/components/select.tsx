@@ -80,7 +80,11 @@ const styles = stylex.create({
 export type SelectProps<
   Value,
   Multiple extends boolean | undefined = false,
-> = BaseProps<SelectPrimitive.Root.Props<Value, Multiple>>;
+> = BaseProps<
+  Omit<SelectPrimitive.Root.Props<Value, Multiple>, "items"> & {
+    items?: ReadonlyArray<{ label: React.ReactNode; value: Value }>;
+  }
+>;
 
 export function Select<Value, Multiple extends boolean | undefined = false>(
   props: SelectProps<Value, Multiple>

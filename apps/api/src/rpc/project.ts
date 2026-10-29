@@ -4,7 +4,6 @@ import {
   CreateProjectCommand,
   DeleteProjectCommand,
   UpdateProjectCommand,
-  Project,
   ProjectOperations,
   ProjectName,
   ProjectPatch,
@@ -33,7 +32,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
           name: yield* Schema.decodeEffect(ProjectName)(payload.name),
         });
 
-        return yield* projectOperations.create(Project.make(command));
+        return yield* projectOperations.create(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -57,7 +56,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
           patch: yield* Schema.decodeEffect(ProjectPatch)(payload.patch),
         });
 
-        return yield* projectOperations.update(command.id, command.patch);
+        return yield* projectOperations.update(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -79,7 +78,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
         const projectOperations = yield* ProjectOperations;
         const command = yield* ArchiveProjectCommand.makeEffect(payload);
 
-        return yield* projectOperations.archive(command.id, command.archivedAt);
+        return yield* projectOperations.archive(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -96,7 +95,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
         const projectOperations = yield* ProjectOperations;
         const command = yield* UnarchiveProjectCommand.makeEffect(payload);
 
-        return yield* projectOperations.unarchive(command.id);
+        return yield* projectOperations.unarchive(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -113,7 +112,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
         const projectOperations = yield* ProjectOperations;
         const command = yield* DeleteProjectCommand.makeEffect(payload);
 
-        return yield* projectOperations.delete(command.id);
+        return yield* projectOperations.delete(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

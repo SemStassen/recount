@@ -27,7 +27,7 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
           patch: yield* Schema.decodeEffect(UserPreferencesPatch)(payload),
         });
 
-        return yield* userPreferencesOperations.update(command.patch);
+        return yield* userPreferencesOperations.update(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

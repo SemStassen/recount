@@ -67,10 +67,10 @@ describe("project archive and delete", () => {
           stoppedAt,
         });
 
-      const archived = yield* projectOperations.archive(
-        project.id,
-        archiveTime
-      );
+      const archived = yield* projectOperations.archive({
+        id: project.id,
+        archivedAt: archiveTime,
+      });
 
       expect(archived.archivedAt).toStrictEqual(archiveTime);
 
@@ -91,13 +91,16 @@ describe("project archive and delete", () => {
           .pipe(Effect.flip)
       ).toStrictEqual(new ProjectNotAssignableError({ projectId: project.id }));
 
-      yield* clientOperations.archive(client.id, archiveTime);
+      yield* clientOperations.archive({
+        id: client.id,
+        archivedAt: archiveTime,
+      });
 
       expect((yield* createEntry(clientProject.id)).projectId).toBe(
         clientProject.id
       );
 
-      yield* projectOperations.unarchive(project.id);
+      yield* projectOperations.unarchive({ id: project.id });
 
       expect((yield* createEntry(project.id)).projectId).toBe(project.id);
     }).pipe(Effect.provide(runtimeTestLayer))
@@ -124,12 +127,15 @@ describe("project archive and delete", () => {
           stoppedAt,
         });
 
-        yield* projectOperations.archive(project.id, archiveTime);
+        yield* projectOperations.archive({
+          id: project.id,
+          archivedAt: archiveTime,
+        });
 
-        const updated = yield* timeTrackingOperations.updateCompletedTimeEntry(
-          entry.id,
-          { stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z") }
-        );
+        const updated = yield* timeTrackingOperations.updateCompletedTimeEntry({
+          id: entry.id,
+          patch: { stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z") },
+        });
 
         expect(updated.projectId).toBe(project.id);
       }).pipe(Effect.provide(runtimeTestLayer))
@@ -151,10 +157,10 @@ describe("project archive and delete", () => {
       });
 
       expect(
-        yield* projectOperations.delete(project.id).pipe(Effect.flip)
+        yield* projectOperations.delete({ id: project.id }).pipe(Effect.flip)
       ).toStrictEqual(new ProjectInUseError({ projectId: project.id }));
 
-      yield* projectOperations.delete(clientProject.id);
+      yield* projectOperations.delete({ id: clientProject.id });
 
       expect(
         (yield* database.drizzle.select().from(projectsTable).execute()).map(

@@ -9,11 +9,13 @@ import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
+interface WorkspaceInvitationMenuProps {
+  invitation: WorkspaceInvitationView;
+}
+
 export function WorkspaceInvitationMenu({
   invitation,
-}: {
-  invitation: WorkspaceInvitationView;
-}) {
+}: WorkspaceInvitationMenuProps) {
   const toastManager = useToastManager();
 
   const revokeInvitation = useWorkspaceAtomSet(

@@ -3,19 +3,16 @@ import {
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
-import type { UserId, WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
+import type { CreateWorkspaceMemberCommand } from "./commands.ts";
 import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-repository.ts";
 
 /** The calling workflow authorizes admission and chooses the granted role. */
 interface WorkspaceMemberCreationOperationsShape {
-  readonly create: (params: {
-    workspaceId: WorkspaceId;
-    userId: UserId;
-    fullName: string;
-    role: WorkspaceRole;
-  }) => Effect.Effect<WorkspaceMember>;
+  readonly create: (
+    command: CreateWorkspaceMemberCommand
+  ) => Effect.Effect<WorkspaceMember>;
 }
 
 export class WorkspaceMemberCreationOperations extends Context.Service<
@@ -30,20 +27,20 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
 
       return WorkspaceMemberCreationOperations.of({
         create: Effect.fn("WorkspaceMemberCreationOperations.create")(
-          function* (params) {
+          function* (command) {
             const username = WorkspaceMemberUsername.make(
-              params.fullName.trim().split(/\s+/u)[0] ?? params.fullName
+              command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
             );
 
             const workspaceMember = WorkspaceMember.make({
               id: WorkspaceMemberId.make(generateUuid()),
-              userId: params.userId,
-              role: params.role,
+              userId: command.userId,
+              role: command.role,
               username,
             });
 
             return yield* workspaceMemberCreationRepository.insert({
-              workspaceId: params.workspaceId,
+              workspaceId: command.workspaceId,
               workspaceMember,
             });
           }
