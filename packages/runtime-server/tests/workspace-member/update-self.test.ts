@@ -90,9 +90,9 @@ describe("updating one's own Workspace membership", () => {
         .getById(otherWorkspaceMembership.member.id)
         .pipe(Effect.flip);
 
-      const readError = yield* workspaceMemberRepository
+      const readExit = yield* workspaceMemberRepository
         .getById(otherWorkspaceMembership.member.id)
-        .pipe(Effect.flip);
+        .pipe(Effect.exit);
 
       const updateExit = yield* workspaceMemberRepository
         .update({
@@ -102,13 +102,11 @@ describe("updating one's own Workspace membership", () => {
         })
         .pipe(Effect.exit);
 
-      for (const error of [queryError, readError]) {
-        expect(error).toBeInstanceOf(WorkspaceMemberNotFoundError);
-      }
+      expect(queryError).toBeInstanceOf(WorkspaceMemberNotFoundError);
 
-      expect(
-        Exit.isFailure(updateExit) && Cause.hasDies(updateExit.cause)
-      ).toBe(true);
+      for (const exit of [readExit, updateExit]) {
+        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+      }
 
       const stored = yield* database.drizzle
         .select()
@@ -130,9 +128,14 @@ describe("updating one's own Workspace membership", () => {
           .getById(actingMember.member.id)
           .pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
+
+      const updateSelfExit = yield* workspaceMemberOperations
+        .updateSelf({ patch })
+        .pipe(Effect.exit);
+
       expect(
-        yield* workspaceMemberOperations.updateSelf({ patch }).pipe(Effect.flip)
-      ).toBeInstanceOf(WorkspaceMemberNotFoundError);
+        Exit.isFailure(updateSelfExit) && Cause.hasDies(updateSelfExit.cause)
+      ).toBe(true);
     }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

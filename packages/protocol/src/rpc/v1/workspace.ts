@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { WorkspaceNotFoundError, WorkspaceSlugTakenError } from "./errors.ts";
+import { WorkspaceSlugTakenError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Workspace = Schema.Struct({
@@ -33,7 +33,6 @@ export class WorkspaceRpcs extends RpcGroup.make(
     }),
     success: Workspace,
     error: Schema.Union([
-      WorkspaceNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
