@@ -4,17 +4,19 @@ import * as stylex from "@stylexjs/stylex";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
+interface InvitationDetailsProps {
+  invitation: WorkspaceInvitation & { readonly workspaceName: string };
+  checkedAt: number;
+  user: { readonly email: string; readonly emailVerified: boolean } | null;
+  children: React.ReactNode;
+}
+
 export function InvitationDetails({
   invitation,
   checkedAt,
   user,
   children,
-}: {
-  invitation: WorkspaceInvitation & { readonly workspaceName: string };
-  checkedAt: number;
-  user: { readonly email: string; readonly emailVerified: boolean } | null;
-  children: React.ReactNode;
-}) {
+}: InvitationDetailsProps) {
   if (invitation.status === "revoked") {
     return (
       <AppEmptyState

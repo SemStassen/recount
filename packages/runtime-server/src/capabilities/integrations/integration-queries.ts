@@ -1,13 +1,51 @@
-import { Database, integrationsTable } from "@recount/db";
+import {
+  Database,
+  clientIntegrationsTable,
+  clientsTable,
+  integrationsTable,
+  projectIntegrationsTable,
+} from "@recount/db";
+import { ClientRow } from "@recount/domain/client/ports";
+import {
+  ClientIntegration,
+  ProjectIntegration,
+} from "@recount/domain/integrations";
+import type { ImportSource } from "@recount/domain/integrations";
 import { WorkspaceActor } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { linkExternalRecords } from "./import-links.ts";
+import type {
+  LinkedExternalClient,
+  LinkedExternalProject,
+} from "./import-links.ts";
+import { ImportReader } from "./import-reader.ts";
 import { Integration } from "./integration.ts";
+import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
+import type { ProviderCredentialsRejectedError } from "./providers/provider.ts";
+
+/** The Integration Provider's records, each with the local record an Import links it to. */
+interface ImportPreview {
+  readonly clients: ReadonlyArray<
+    Pick<LinkedExternalClient, "name" | "clientId"> & {
+      readonly externalId: LinkedExternalClient["id"];
+    }
+  >;
+  readonly projects: ReadonlyArray<
+    Pick<LinkedExternalProject, "name" | "externalClientId" | "projectId"> & {
+      readonly externalId: LinkedExternalProject["id"];
+    }
+  >;
+}
 
 interface IntegrationQueriesShape {
   readonly list: Effect.Effect<Array<Integration>>;
+  readonly previewImport: (
+    provider: ImportSource,
+    credentials: ApiKeyCredentials
+  ) => Effect.Effect<ImportPreview, ProviderCredentialsRejectedError>;
 }
 
 export class IntegrationQueries extends Context.Service<
@@ -18,8 +56,8 @@ export class IntegrationQueries extends Context.Service<
     IntegrationQueries,
     Effect.gen(function* () {
       const database = yield* Database;
-
       const workspaceActor = yield* WorkspaceActor;
+      const importReader = yield* ImportReader;
 
       const listIntegrations = SqlSchema.findAll({
         Request: Schema.Void,
@@ -33,10 +71,117 @@ export class IntegrationQueries extends Context.Service<
             ),
       });
 
+      const ImportScope = Schema.Struct({
+        provider: ClientIntegration.fields.provider,
+        externalScopeId: ClientIntegration.fields.externalScopeId,
+      });
+
+      const listClientLinks = SqlSchema.findAll({
+        Request: ImportScope,
+        Result: Schema.Struct({
+          externalClientId: ClientIntegration.fields.externalClientId,
+          client: ClientRow,
+        }),
+        execute: (scope) =>
+          database.drizzle
+            .select({
+              externalClientId: clientIntegrationsTable.externalClientId,
+              client: clientsTable,
+            })
+            .from(clientIntegrationsTable)
+            .innerJoin(
+              clientsTable,
+              and(
+                eq(clientsTable.id, clientIntegrationsTable.clientId),
+                eq(
+                  clientsTable.workspaceId,
+                  clientIntegrationsTable.workspaceId
+                )
+              )
+            )
+            .where(
+              and(
+                eq(
+                  clientIntegrationsTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(clientIntegrationsTable.provider, scope.provider),
+                eq(
+                  clientIntegrationsTable.externalScopeId,
+                  scope.externalScopeId
+                )
+              )
+            )
+            .execute(),
+      });
+
+      const listProjectLinks = SqlSchema.findAll({
+        Request: ImportScope,
+        Result: ProjectIntegration,
+        execute: (scope) =>
+          database.drizzle
+            .select()
+            .from(projectIntegrationsTable)
+            .where(
+              and(
+                eq(
+                  projectIntegrationsTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(projectIntegrationsTable.provider, scope.provider),
+                eq(
+                  projectIntegrationsTable.externalScopeId,
+                  scope.externalScopeId
+                )
+              )
+            )
+            .execute(),
+      });
+
       return IntegrationQueries.of({
         list: listIntegrations().pipe(
           Effect.orDie,
           Effect.withSpan("IntegrationQueries.list")
+        ),
+        previewImport: Effect.fn("IntegrationQueries.previewImport")(
+          function* (provider, credentials) {
+            const externalRecords = yield* importReader.readExternalRecords(
+              provider,
+              credentials
+            );
+
+            const scope = {
+              provider: externalRecords.provider,
+              externalScopeId: externalRecords.externalScopeId,
+            };
+
+            const links = yield* Effect.all(
+              {
+                clients: listClientLinks(scope),
+                projects: listProjectLinks(scope),
+              },
+              { concurrency: "unbounded" }
+            ).pipe(Effect.orDie);
+
+            const { clients, projects } = linkExternalRecords(
+              externalRecords,
+              links
+            );
+
+            return {
+              clients: clients.map((client) => ({
+                externalId: client.id,
+                name: client.name,
+                clientId: client.clientId,
+              })),
+              projects: projects.map((project) => ({
+                externalId: project.id,
+                name: project.name,
+                externalClientId: project.externalClientId,
+                projectId: project.projectId,
+              })),
+            };
+          }
         ),
       });
     })

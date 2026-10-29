@@ -1,3 +1,5 @@
+import { Button } from "@recount/ui/button";
+import { Icons } from "@recount/ui/icons";
 import {
   $color,
   $duration,
@@ -5,6 +7,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { Link } from "@tanstack/react-router";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
 
@@ -16,15 +19,48 @@ export function AppPage({ children }: AppPageProps) {
   return <section {...stylex.props(styles.root)}>{children}</section>;
 }
 
-export function AppPageHeader({ children }: AppPageProps) {
+interface AppPageBackLinkProps {
+  children: React.ReactNode;
+}
+
+/** Goes up one level in the route tree, so it also works when a link opened the page. */
+export function AppPageBackLink({ children }: AppPageBackLinkProps) {
+  return (
+    <Button
+      nativeButton={false}
+      variant="ghost"
+      xstyle={styles.backLink}
+      render={
+        <Link to="..">
+          <Icons.ChevronLeft />
+          {children}
+        </Link>
+      }
+    />
+  );
+}
+
+interface AppPageHeaderProps {
+  children: React.ReactNode;
+}
+
+export function AppPageHeader({ children }: AppPageHeaderProps) {
   return <header {...stylex.props(styles.header)}>{children}</header>;
 }
 
-export function AppPageHeaderStart({ children }: AppPageProps) {
+interface AppPageHeaderStartProps {
+  children: React.ReactNode;
+}
+
+export function AppPageHeaderStart({ children }: AppPageHeaderStartProps) {
   return <div {...stylex.props(styles.headerStart)}>{children}</div>;
 }
 
-export function AppPageHeaderEnd({ children }: AppPageProps) {
+interface AppPageHeaderEndProps {
+  children: React.ReactNode;
+}
+
+export function AppPageHeaderEnd({ children }: AppPageHeaderEndProps) {
   return <div {...stylex.props(styles.headerEnd)}>{children}</div>;
 }
 
@@ -52,7 +88,13 @@ const styles = stylex.create({
     flex: "auto",
     display: "flex",
     flexDirection: "column",
+    position: "relative",
     minHeight: 0,
+  },
+  backLink: {
+    insetBlockStart: $spacing[4],
+    insetInlineStart: $spacing[4],
+    position: "absolute",
   },
   header: {
     gap: $spacing[3],

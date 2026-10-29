@@ -11,7 +11,7 @@ interface TimeEntryRepositoryShape {
   readonly findActiveTimer: (
     workspaceMemberId: WorkspaceMemberId
   ) => Effect.Effect<Option.Option<TimeEntryRow>>;
-  readonly findByIdForUpdate: (
+  readonly findById: (
     timeEntryId: TimeEntryId
   ) => Effect.Effect<Option.Option<TimeEntryRow>>;
 }

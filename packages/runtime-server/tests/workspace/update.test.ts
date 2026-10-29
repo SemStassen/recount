@@ -26,7 +26,7 @@ describe("renaming a Workspace", () => {
         const update = (patch: WorkspacePatch) =>
           WorkspaceOperations.pipe(
             Effect.flatMap((workspaceOperations) =>
-              workspaceOperations.update(patch)
+              workspaceOperations.update({ patch })
             ),
             asMember(actingMember)
           );
