@@ -41,6 +41,7 @@ import {
 import {
   ClientIntegrationRepository,
   FloatApiClient,
+  ImportLock,
   FloatProvider,
   IntegrationProviders,
   IntegrationRepository,
@@ -94,7 +95,9 @@ const integrationSourcesLayer = Layer.mergeAll(
 );
 
 const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
+  IntegrationOperations.layer.pipe(
+    Layer.provide(Layer.mergeAll(IntegrationRepository.layer, ImportLock.layer))
+  ),
   IntegrationQueries.layer
 ).pipe(
   Layer.provide(ImportReader.layer),
