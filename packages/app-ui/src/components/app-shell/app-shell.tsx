@@ -187,19 +187,20 @@ const styles = stylex.create({
     flexDirection: "column",
     isolation: "isolate",
   },
-  // Pinned in the top-left corner, where the page header's content starts when the
-  // sidebar is closed. It is vertically centered in the header and positioned against the AppShell.
+  // Pinned in the top-left corner of the page, in a box the size of the page header's
+  // start, so the toggle lines up with header content. Positioned against the AppShell.
   toggle: {
-    insetBlockStart: {
-      default: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
-      [$breakpoint.mobile]: `calc((${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
-    },
+    paddingInline: $appPageHeader.paddingInline,
+    alignItems: "center",
+    display: "flex",
+    insetBlockStart: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
     insetInlineStart: {
-      default: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
-      [$breakpoint.mobile]: $appPageHeader.paddingInline,
+      default: $appShell.margin,
+      [$breakpoint.mobile]: "0px",
     },
     position: "absolute",
     zIndex: 1,
+    height: $appPageHeader.height,
   },
   // The sidebar keeps no gap on its right, where the page's margin provides one.
   sheet: {

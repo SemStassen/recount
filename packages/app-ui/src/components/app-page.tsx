@@ -2,7 +2,6 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
   $color,
-  $controlHeight,
   $duration,
   $easing,
   $spacing,
@@ -27,17 +26,18 @@ interface AppPageBackLinkProps {
 /** Goes up one level in the route tree, so it also works when a link opened the page. */
 export function AppPageBackLink({ children }: AppPageBackLinkProps) {
   return (
-    <Button
-      nativeButton={false}
-      variant="ghost"
-      xstyle={styles.backLink}
-      render={
-        <Link to="..">
-          <Icons.ChevronLeft />
-          {children}
-        </Link>
-      }
-    />
+    <div {...stylex.props(styles.header, styles.backLinkBar)}>
+      <Button
+        nativeButton={false}
+        variant="ghost"
+        render={
+          <Link to="..">
+            <Icons.ChevronLeft />
+            {children}
+          </Link>
+        }
+      />
+    </div>
   );
 }
 
@@ -92,11 +92,12 @@ const styles = stylex.create({
     position: "relative",
     minHeight: 0,
   },
-  // Sits where the page header's content starts, so it clears a pinned sidebar toggle.
-  backLink: {
-    insetBlockStart: `calc((${$appPageHeader.height} - ${$controlHeight.md}) / 2)`,
-    insetInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
+  // A header without its border, so the link clears a pinned sidebar toggle like header content.
+  backLinkBar: {
+    insetBlockStart: 0,
+    insetInlineStart: 0,
     position: "absolute",
+    borderBottomWidth: 0,
   },
   header: {
     gap: $spacing[3],
