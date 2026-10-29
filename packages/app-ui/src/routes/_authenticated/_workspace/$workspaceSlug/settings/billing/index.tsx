@@ -1,4 +1,9 @@
-import { CurrencyCode, HourlyRateTarget } from "@recount/domain/billing";
+import {
+  CurrencyCode,
+  HourlyRateTarget,
+  SetHourlyRateCommand,
+  UpdateBillingSettingsCommand,
+} from "@recount/domain/billing";
 import { WorkspaceMemberId } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
 import { useToastManager } from "@recount/ui/toast";
@@ -6,11 +11,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import {
-  getBillingQuery,
-  setHourlyRateMutation,
-  updateBillingSettingsMutation,
-} from "#atoms/billing.ts";
+import { getBillingQuery } from "#atoms/billing.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -19,10 +20,8 @@ import {
   isSameHourlyRate,
   ownHourlyRate,
 } from "#features/billing/hourly-rates.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage, sharedFailureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -68,13 +67,7 @@ function RouteComponent() {
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
 
-  const updateSettings = useWorkspaceAtomSet(updateBillingSettingsMutation, {
-    mode: "promiseExit",
-  });
-
-  const setHourlyRate = useWorkspaceAtomSet(setHourlyRateMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
@@ -114,17 +107,19 @@ function RouteComponent() {
       );
 
       const saveCurrency = async () => {
-        const exit = await updateSettings({ currency });
+        const exit = await pushCommand(
+          UpdateBillingSettingsCommand.make({ patch: { currency } })
+        );
 
         return Exit.isFailure(exit) ? sharedFailureMessage(exit.cause) : null;
       };
 
       const saveRate = async (change: (typeof changedRates)[number]) => {
-        const exit = await setHourlyRate(change);
+        const exit = await pushCommand(SetHourlyRateCommand.make(change));
 
         return Exit.isFailure(exit)
           ? failureMessage(exit.cause, {
-              "rpc/v1/WorkspaceMemberNotFoundError":
+              "workspace-member/WorkspaceMemberNotFoundError":
                 "A member is no longer in this workspace.",
             })
           : null;

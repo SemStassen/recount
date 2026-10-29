@@ -7,7 +7,7 @@ status: accepted
 Each capability has one public operation interface for its writes. It does not have separate paths for command handlers and derived work. Commands stay data that describe caller intent.
 
 - Each operation takes one Command. Entry points decode transport values and materialize the Command.
-- Derived internal actions (for example, integration imports that create Projects) materialize the same Command and call the same operation.
+- Derived internal actions (for example, integration imports that create Projects) materialize the same Command. When it is a Workspace Command, they dispatch it through `CommandDispatcher`, so the Command Log records it ([ADR-0012](0012-one-write-path-through-the-command-log.md)).
 
 Operation inputs follow the domain action, not generic CRUD or whole entities. For example, Time Tracking gets ownership from the trusted actor. It does not accept ownership as input.
 

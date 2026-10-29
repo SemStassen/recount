@@ -8,18 +8,7 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import {
-  ActivityNotFoundError,
-  ActivityNotAssignableError,
-  CompletedTimeEntryExpectedError,
-  InvalidTimeEntryIntervalError,
-  NoActiveTimerError,
-  ProjectNotAssignableError,
-  ProjectNotFoundError,
-  TimeEntryNotFoundError,
-  TimerAlreadyRunningError,
-  TimerExpectedError,
-} from "./errors.ts";
+import { TimeEntryNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const Timer = Schema.TaggedStruct("Timer", {
@@ -47,93 +36,6 @@ const TimeEntryTotal = Schema.Struct({
 }).annotate({ identifier: "RpcV1TimeEntryTotal" });
 
 export class TimeTrackingRpcs extends RpcGroup.make(
-  Rpc.make("v1/time-tracking/start-timer", {
-    payload: Schema.Struct({
-      id: Schema.optionalKey(TimeEntryId),
-      projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
-      activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
-      startedAt: Schema.DateTimeUtc,
-    }),
-    success: Timer,
-    error: Schema.Union([
-      TimerAlreadyRunningError,
-      ProjectNotFoundError,
-      ActivityNotFoundError,
-      ActivityNotAssignableError,
-      ProjectNotAssignableError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/time-tracking/stop-timer", {
-    payload: Schema.Struct({
-      id: TimeEntryId,
-      stoppedAt: Schema.DateTimeUtc,
-    }),
-    success: CompletedTimeEntry,
-    error: Schema.Union([
-      TimeEntryNotFoundError,
-      TimerExpectedError,
-      NoActiveTimerError,
-      InvalidTimeEntryIntervalError,
-      HttpApiError.Forbidden,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/time-tracking/create-time-entry", {
-    payload: Schema.Struct({
-      id: Schema.optionalKey(TimeEntryId),
-      projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
-      activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
-      startedAt: Schema.DateTimeUtc,
-      stoppedAt: Schema.DateTimeUtc,
-    }),
-    success: CompletedTimeEntry,
-    error: Schema.Union([
-      InvalidTimeEntryIntervalError,
-      ActivityNotFoundError,
-      ActivityNotAssignableError,
-      ProjectNotAssignableError,
-      ProjectNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/time-tracking/update-time-entry", {
-    payload: Schema.Struct({
-      id: TimeEntryId,
-      patch: Schema.Struct({
-        projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
-        activityId: Schema.optionalKey(Schema.NullOr(ActivityId)),
-        startedAt: Schema.optionalKey(Schema.DateTimeUtc),
-        stoppedAt: Schema.optionalKey(Schema.DateTimeUtc),
-      }),
-    }),
-    success: CompletedTimeEntry,
-    error: Schema.Union([
-      TimeEntryNotFoundError,
-      CompletedTimeEntryExpectedError,
-      InvalidTimeEntryIntervalError,
-      ProjectNotFoundError,
-      ActivityNotFoundError,
-      ActivityNotAssignableError,
-      ProjectNotAssignableError,
-      HttpApiError.Forbidden,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/time-tracking/delete-time-entry", {
-    payload: Schema.Struct({ id: TimeEntryId }),
-    success: Schema.Void,
-    error: Schema.Union([
-      TimeEntryNotFoundError,
-      HttpApiError.Forbidden,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
   Rpc.make("v1/time-tracking/get-active-timer", {
     payload: Schema.Void,
     success: Schema.NullOr(Timer),
