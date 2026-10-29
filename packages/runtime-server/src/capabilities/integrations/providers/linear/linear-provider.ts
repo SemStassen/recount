@@ -44,7 +44,7 @@ export class LinearProvider extends Context.Service<
                   name,
                   color,
                   summary: description,
-                  clientId: null,
+                  externalClientId: null,
                 })
               );
             });

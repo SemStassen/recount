@@ -2,8 +2,6 @@ import type { IntegrationProvider } from "@recount/domain/integrations";
 import type { ClientId, ExternalScopeId, ProjectId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ClientQueries } from "#capabilities/client";
-
 import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
@@ -51,7 +49,6 @@ export class ImportReader extends Context.Service<
       const integrationProviders = yield* IntegrationProviders;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
-      const clientQueries = yield* ClientQueries;
 
       return ImportReader.of({
         readExternalRecords: Effect.fn("ImportReader.readExternalRecords")(
@@ -77,38 +74,25 @@ export class ImportReader extends Context.Service<
           clients,
           projects,
         }) {
-          const [clientIntegrations, projectIntegrations, localClients] =
-            yield* Effect.all(
-              [
-                clientIntegrationRepository.listByScope({
-                  provider,
-                  externalScopeId,
-                }),
-                projectIntegrationRepository.listByScope({
-                  provider,
-                  externalScopeId,
-                }),
-                clientQueries.list,
-              ],
-              { concurrency: "unbounded" }
-            );
-
-          // An archived Client cannot get new Projects. An Import thus links its external client again.
-          const activeClientIds = new Set(
-            localClients
-              .filter((client) => client.archivedAt === null)
-              .map((client) => client.id)
+          const [clientIntegrations, projectIntegrations] = yield* Effect.all(
+            [
+              clientIntegrationRepository.listActiveByScope({
+                provider,
+                externalScopeId,
+              }),
+              projectIntegrationRepository.listByScope({
+                provider,
+                externalScopeId,
+              }),
+            ],
+            { concurrency: "unbounded" }
           );
 
           const clientIds = new Map(
-            clientIntegrations
-              .filter((clientIntegration) =>
-                activeClientIds.has(clientIntegration.clientId)
-              )
-              .map((clientIntegration) => [
-                clientIntegration.externalClientId,
-                clientIntegration.clientId,
-              ])
+            clientIntegrations.map((clientIntegration) => [
+              clientIntegration.externalClientId,
+              clientIntegration.clientId,
+            ])
           );
 
           const projectIds = new Map(
@@ -128,7 +112,7 @@ export class ImportReader extends Context.Service<
               projectId: projectIds.get(project.id) ?? null,
             })),
           };
-        }, Effect.orDie),
+        }),
       });
     })
   );
