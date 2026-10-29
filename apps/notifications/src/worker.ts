@@ -72,26 +72,42 @@ export default NotificationsWorker.make(
       );
 
     return NotificationsWorker.of({
-      sendSignInOtp: (params) =>
-        Mailer.use((mailer) => mailer.sendSignInOtp(params)).pipe(
-          provideMailer
-        ),
-      sendEmailVerificationOtp: (params) =>
-        Mailer.use((mailer) => mailer.sendEmailVerificationOtp(params)).pipe(
-          provideMailer
-        ),
-      sendPasswordResetOtp: (params) =>
-        Mailer.use((mailer) => mailer.sendPasswordResetOtp(params)).pipe(
-          provideMailer
-        ),
-      sendWorkspaceInvitation: (params) =>
-        Mailer.use((mailer) => mailer.sendWorkspaceInvitation(params)).pipe(
-          provideMailer
-        ),
-      sendSupportMessage: (params) =>
-        Mailer.use((mailer) => mailer.sendSupportMessage(params)).pipe(
-          provideMailer
-        ),
+      sendSignInOtp: Effect.fn("NotificationsWorker.sendSignInOtp")(function* (
+        params
+      ) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendSignInOtp(params);
+      }, provideMailer),
+      sendEmailVerificationOtp: Effect.fn(
+        "NotificationsWorker.sendEmailVerificationOtp"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendEmailVerificationOtp(params);
+      }, provideMailer),
+      sendPasswordResetOtp: Effect.fn(
+        "NotificationsWorker.sendPasswordResetOtp"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendPasswordResetOtp(params);
+      }, provideMailer),
+      sendWorkspaceInvitation: Effect.fn(
+        "NotificationsWorker.sendWorkspaceInvitation"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendWorkspaceInvitation(params);
+      }, provideMailer),
+      sendSupportMessage: Effect.fn("NotificationsWorker.sendSupportMessage")(
+        function* (params) {
+          const mailer = yield* Mailer;
+
+          return yield* mailer.sendSupportMessage(params);
+        },
+        provideMailer
+      ),
     });
   }).pipe(Effect.provide(Cloudflare.Email.SendBinding))
 );
