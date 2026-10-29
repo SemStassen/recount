@@ -1,7 +1,7 @@
 import type { WorkspaceCommand } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
-import { Effect } from "effect";
+import { Effect, Semaphore } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -10,10 +10,27 @@ import { allWorkspaceReactivityKeys } from "./reactivity-keys.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { workspaceHeaders } from "./workspace-rpc.ts";
 
+// One lane for each Workspace. The server applies the Commands of a Workspace in the order they
+// arrive, so a Command is sent only after the one before it has an outcome.
+const lanes = new Map<WorkspaceId, Semaphore.Semaphore>();
+
+const laneFor = (workspaceId: WorkspaceId) => {
+  const existing = lanes.get(workspaceId);
+
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const lane = Semaphore.makeUnsafe(1);
+  lanes.set(workspaceId, lane);
+
+  return lane;
+};
+
 /**
- * Pushes one Command and fails with the error of a rejected Command. Each call gets its own atom,
- * so concurrent writes do not interrupt each other. The atom runs in the RPC runtime, because
- * the Reactivity of that runtime refreshes the queries.
+ * Pushes one Command after the earlier Commands of its Workspace and fails with the error of a
+ * rejected Command. Each call gets its own atom, so concurrent writes do not interrupt each other.
+ * The atom runs in the RPC runtime, because the Reactivity of that runtime refreshes the queries.
  */
 export const pushCommand = (
   workspaceId: WorkspaceId,
@@ -42,4 +59,4 @@ export const pushCommand = (
         );
       })
     )
-  );
+  ).pipe(Semaphore.withPermit(laneFor(workspaceId)));
