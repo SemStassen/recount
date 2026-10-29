@@ -161,7 +161,7 @@ interface FormTextareaProps extends FormFieldProps {
   textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
 }
 
-function FormTextArea({ textarea, ...props }: FormTextareaProps) {
+function FormTextarea({ textarea, ...props }: FormTextareaProps) {
   const field = useFieldContext<string>();
 
   return (
@@ -355,7 +355,9 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   );
 }
 
-function FormColorPicker(props: FormFieldProps) {
+type FormColorPickerProps = FormFieldProps;
+
+function FormColorPicker(props: FormColorPickerProps) {
   const field = useFieldContext<string>();
 
   return (
@@ -408,7 +410,7 @@ function FormSubmitButton({
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
-    Textarea: FormTextArea,
+    Textarea: FormTextarea,
     Select: FormSelect,
     Combobox: FormCombobox,
     TimeCombobox: FormTimeCombobox,

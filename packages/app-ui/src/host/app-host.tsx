@@ -20,13 +20,12 @@ export interface AppHost {
 
 const AppHostContext = createContext<AppHost | null>(null);
 
-export function AppHostProvider({
-  host,
-  children,
-}: {
+interface AppHostProviderProps {
   readonly host: AppHost;
   readonly children: ReactNode;
-}) {
+}
+
+export function AppHostProvider({ host, children }: AppHostProviderProps) {
   return <AppHostContext value={host}>{children}</AppHostContext>;
 }
 

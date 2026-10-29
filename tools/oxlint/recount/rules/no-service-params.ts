@@ -1,7 +1,6 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-// `Context.Service.Shape<typeof X>`, or the `<Service>Shape` interface that every service declares.
 // An actor holds facts about the caller, not behavior, so pure rules can take it.
 function isServiceShape(node: ESTree.TSTypeReference): boolean {
   const { typeName } = node;
@@ -27,6 +26,11 @@ function isPassed(node: ESTree.Node): boolean {
   const { parent } = node;
 
   if (parent === null || parent === undefined) {
+    return false;
+  }
+
+  // A function that returns a service, such as a registry lookup, passes nothing in.
+  if ("returnType" in parent && parent.returnType === node) {
     return false;
   }
 

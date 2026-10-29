@@ -6,8 +6,8 @@ status: accepted
 
 Each capability has one public operation interface for its writes. It does not have separate paths for command handlers and derived work. Commands stay data that describe caller intent.
 
-- Entry points decode transport values, materialize Commands, and adapt them into canonical operation arguments.
-- Derived internal actions (for example, integration imports that create Projects) construct domain values and call the same operations.
+- Each operation takes one Command. Entry points decode transport values and materialize the Command.
+- Derived internal actions (for example, integration imports that create Projects) materialize the same Command and call the same operation.
 
 Operation inputs follow the domain action, not generic CRUD or whole entities. For example, Time Tracking gets ownership from the trusted actor. It does not accept ownership as input.
 

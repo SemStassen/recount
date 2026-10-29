@@ -1,13 +1,13 @@
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
+import type { UpdateUserPreferencesCommand } from "./commands.ts";
 import { UserPreferencesRepository } from "./user-preferences-repository.ts";
 import { UserPreferences } from "./user-preferences.ts";
-import type { UserPreferencesPatch } from "./user-preferences.ts";
 
 interface UserPreferencesOperationsShape {
   readonly update: (
-    patch: UserPreferencesPatch
+    command: UpdateUserPreferencesCommand
   ) => Effect.Effect<UserPreferences>;
 }
 
@@ -22,23 +22,23 @@ export class UserPreferencesOperations extends Context.Service<
       const transaction = yield* Transaction;
 
       return UserPreferencesOperations.of({
-        update: Effect.fn("UserPreferencesOperations.update")(
-          function* (patch) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                // A user who never chose anything has no stored preferences yet.
-                const preferences = Option.getOrElse(
-                  yield* userPreferencesRepository.find,
-                  () => UserPreferences.make({})
-                );
+        update: Effect.fn("UserPreferencesOperations.update")(function* ({
+          patch,
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              // A user who never chose anything has no stored preferences yet.
+              const preferences = Option.getOrElse(
+                yield* userPreferencesRepository.find,
+                () => UserPreferences.make({})
+              );
 
-                return yield* userPreferencesRepository.upsert(
-                  UserPreferences.make({ ...preferences, ...patch })
-                );
-              })
-            );
-          }
-        ),
+              return yield* userPreferencesRepository.upsert(
+                UserPreferences.make({ ...preferences, ...patch })
+              );
+            })
+          );
+        }),
       });
     })
   );

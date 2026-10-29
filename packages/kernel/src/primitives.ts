@@ -34,10 +34,6 @@ export const HexColor = Schema.NonEmptyString.check(
 
 export type HexColor = typeof HexColor.Type;
 
-export const IntegrationProvider = Schema.Literals(["linear", "float"]);
-
-export type IntegrationProvider = typeof IntegrationProvider.Type;
-
 export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceRole = typeof WorkspaceRole.Type;
