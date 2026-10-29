@@ -11,7 +11,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const at = DateTime.makeUnsafe;
 
@@ -98,6 +98,6 @@ describe("time-tracking totals", () => {
             },
           ])
         );
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

@@ -16,7 +16,7 @@ import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { workspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () =>
@@ -141,6 +141,6 @@ describe("updating one's own Workspace membership", () => {
           .updateSelf(UpdateSelfWorkspaceMemberCommand.make({ patch }))
           .pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

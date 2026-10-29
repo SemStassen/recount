@@ -173,6 +173,7 @@ const styles = stylex.create({
   toggleOverHeader: {
     [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
   },
+  // The page is one layer, so nothing it positions can cover the sidebar toggle.
   main: {
     margin: $appShell.margin,
     borderColor: $color.border,
@@ -182,6 +183,7 @@ const styles = stylex.create({
     flex: 1,
     display: "flex",
     flexDirection: "column",
+    isolation: "isolate",
   },
   // Pinned in the top-left corner, where the page header's content starts when the
   // sidebar is closed. It is vertically centered in the header and positioned against the AppShell.
@@ -189,6 +191,7 @@ const styles = stylex.create({
     insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
     insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
     position: "absolute",
+    zIndex: 1,
   },
   // The sidebar keeps no gap on its right, where the page's margin provides one.
   sheet: {

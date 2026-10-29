@@ -9,7 +9,7 @@ import { Effect } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("renaming a Workspace", () => {
   it.effect.each(["owner", "admin", "member"] as const)(
@@ -52,6 +52,6 @@ describe("renaming a Workspace", () => {
         expect(
           stored.find((row) => row.id === otherWorkspace.id)
         ).toMatchObject(otherWorkspace);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

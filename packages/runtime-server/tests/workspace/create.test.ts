@@ -9,7 +9,7 @@ import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asUser, runtimeTestLayer } from "../harness/runtime.ts";
+import { asUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("creating a Workspace", () => {
   it.effect.each([
@@ -57,6 +57,6 @@ describe("creating a Workspace", () => {
             .where(eq(workspaceMembersTable.userId, creator.id))
             .execute()
         ).toStrictEqual([]);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

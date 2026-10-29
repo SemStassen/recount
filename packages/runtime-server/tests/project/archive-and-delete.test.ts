@@ -24,7 +24,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
@@ -122,7 +122,7 @@ describe("project archive and delete", () => {
       );
 
       expect((yield* createEntry(project.id)).projectId).toBe(project.id);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -161,7 +161,7 @@ describe("project archive and delete", () => {
         );
 
         expect(updated.projectId).toBe(project.id);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("deletes only projects without time entries", () =>
@@ -194,6 +194,6 @@ describe("project archive and delete", () => {
           ({ id }) => id
         )
       ).toStrictEqual([project.id]);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
