@@ -24,26 +24,21 @@ type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
 const columns = columnHelper.columns([
-  columnHelper.accessor(
-    (row) => ("username" in row ? row.username : row.email),
-    {
-      id: "name",
-      header: "Name",
-      sortFn: "text",
-      cell: ({ getValue, row }) => (
-        <div {...stylex.props(styles.nameCell)}>
-          <AppAvatar
-            imageUrl={
-              "avatarUrl" in row.original ? row.original.avatarUrl : null
-            }
-            name={getValue()}
-          />
-          {getValue()}
-        </div>
-      ),
-    }
-  ),
-  columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
+  columnHelper.accessor((row) => ("email" in row ? row.email : row.username), {
+    id: "name",
+    header: "Name",
+    sortFn: "text",
+    cell: ({ getValue, row }) => (
+      <div {...stylex.props(styles.nameCell)}>
+        <AppAvatar
+          imageUrl={"email" in row.original ? null : row.original.avatarUrl}
+          name={getValue()}
+        />
+        {getValue()}
+      </div>
+    ),
+  }),
+  columnHelper.accessor((row) => ("email" in row ? undefined : row.role), {
     id: "role",
     header: "Role",
     sortFn: "text",
