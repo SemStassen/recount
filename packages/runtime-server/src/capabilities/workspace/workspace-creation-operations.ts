@@ -2,7 +2,7 @@ import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { UserActor, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { SessionRepository } from "#capabilities/identity/adapters";
+import { SessionOperations } from "#capabilities/identity";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
 import type { CreateWorkspaceCommand } from "./commands.ts";
@@ -37,7 +37,7 @@ export class WorkspaceCreationOperations extends Context.Service<
       const workspaceMemberCreationOperations =
         yield* WorkspaceMemberCreationOperations;
 
-      const sessionRepository = yield* SessionRepository;
+      const sessionOperations = yield* SessionOperations;
 
       return WorkspaceCreationOperations.of({
         create: Effect.fn("WorkspaceCreationOperations.create")(
@@ -62,9 +62,7 @@ export class WorkspaceCreationOperations extends Context.Service<
                   role: "owner",
                 });
 
-                yield* sessionRepository.updateLastActiveWorkspace({
-                  id: user.sessionId,
-                  userId: user.userId,
+                yield* sessionOperations.setLastActiveWorkspace({
                   workspaceId: createdWorkspace.id,
                 });
 

@@ -71,6 +71,7 @@ export const lintConfig = {
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "warn",
+    "recount/capability-roles": "error",
     "recount/component-props-interface": "error",
     "recount/operation-takes-command": "error",
     "recount/identifier-case": "error",
