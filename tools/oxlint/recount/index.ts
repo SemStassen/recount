@@ -2,8 +2,8 @@ import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
-import { effectAllRequiresConcurrencyRule } from "./rules/effect-all-requires-concurrency.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
+import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
@@ -29,7 +29,7 @@ export default eslintCompatPlugin({
   rules: {
     "boolean-naming": booleanNamingRule,
     "component-props-interface": componentPropsInterfaceRule,
-    "effect-all-requires-concurrency": effectAllRequiresConcurrencyRule,
+    "effect-requires-concurrency": effectRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
     "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,

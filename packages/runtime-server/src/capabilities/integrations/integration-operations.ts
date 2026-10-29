@@ -136,7 +136,7 @@ export class IntegrationOperations extends Context.Service<
 
                 clientIds.set(externalClient.id, client.id);
               }),
-              { discard: true }
+              { concurrency: 1, discard: true }
             );
 
             yield* Effect.forEach(
@@ -165,7 +165,7 @@ export class IntegrationOperations extends Context.Service<
                   })
                 );
               }),
-              { discard: true }
+              { concurrency: 1, discard: true }
             );
 
             return projectsToImport.length;
