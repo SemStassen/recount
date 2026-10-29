@@ -25,6 +25,7 @@ import type {
   ImportIntegrationProjectsCommand,
 } from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
+import { ImportLock } from "./import-lock.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 import type { IntegrationNotFoundError } from "./integration-errors.ts";
@@ -68,6 +69,7 @@ export class IntegrationOperations extends Context.Service<
       const clientOperations = yield* ClientOperations;
       const clientLookup = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
+      const importLock = yield* ImportLock;
 
       const importExternalRecords = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
@@ -77,6 +79,8 @@ export class IntegrationOperations extends Context.Service<
 
         return yield* transaction.run(
           Effect.gen(function* () {
+            yield* importLock.acquire({ provider, externalScopeId });
+
             const [clientIntegrations, projectIntegrations] = yield* Effect.all(
               [
                 clientIntegrationRepository.listByScope({
