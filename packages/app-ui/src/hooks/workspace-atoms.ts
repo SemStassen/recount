@@ -1,4 +1,4 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
 import { getRouteApi } from "@tanstack/react-router";
 import type { AsyncResult, Atom } from "effect/reactivity";
@@ -43,4 +43,15 @@ export function useWorkspaceAtomSet<
   options?: Parameters<typeof useAtomSet<R, W, Mode>>[1]
 ): ReturnType<typeof useAtomSet<R, W, Mode>> {
   return useAtomSet(useScopedAtom(atom), options);
+}
+
+export function useWorkspaceAtom<
+  R,
+  W,
+  const Mode extends "value" | "promise" | "promiseExit" = never,
+>(
+  atom: WorkspaceAtom<Atom.Writable<R, W>>,
+  options?: Parameters<typeof useAtom<R, W, Mode>>[1]
+): ReturnType<typeof useAtom<R, W, Mode>> {
+  return useAtom(useScopedAtom(atom), options);
 }

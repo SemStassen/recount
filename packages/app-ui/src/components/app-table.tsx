@@ -227,8 +227,12 @@ function TableRow<TData extends RowData>({
   );
 }
 
+interface ExpandableCellProps {
+  children: React.ReactNode;
+}
+
 /** Indents a cell by its row's depth and toggles the row's sub-rows; the content names the toggle. */
-function ExpandableCell({ children }: { children: React.ReactNode }) {
+function ExpandableCell({ children }: ExpandableCellProps) {
   const table = useTableContext();
   const { row } = useCellContext();
   const contentId = useId();
@@ -269,13 +273,12 @@ const stopRowClick = (event: React.MouseEvent) => {
   event.stopPropagation();
 };
 
-function MenuCell({
-  label,
-  children,
-}: {
+interface MenuCellProps {
   label: string;
   children: React.ReactNode;
-}) {
+}
+
+function MenuCell({ label, children }: MenuCellProps) {
   return (
     <Menu>
       <MenuTrigger

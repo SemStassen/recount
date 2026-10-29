@@ -1,5 +1,5 @@
 import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
+import { Logo } from "@recount/ui/logo";
 import { $color, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
@@ -9,7 +9,7 @@ export function Header() {
   return (
     <header {...stylex.props(styles.header)}>
       <a href="/" {...stylex.props(styles.brand)}>
-        <Icons.Logo size={20} />
+        <Logo size={20} />
         Recount
       </a>
       <div {...stylex.props(styles.actions)}>

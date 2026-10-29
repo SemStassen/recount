@@ -1,7 +1,7 @@
 import { Database, clientsTable, isConstraintError } from "@recount/db";
-import { ClientInUseError } from "@recount/domain/client";
+import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
 import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
-import { WorkspaceActor } from "@recount/kernel";
+import { ClientId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -11,6 +11,24 @@ export const clientRepositoryPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
+
+    const getClientById = SqlSchema.findOneOption({
+      Request: ClientId,
+      Result: ClientRow,
+      execute: (clientId) =>
+        database.drizzle
+          .select()
+          .from(clientsTable)
+          .where(
+            and(
+              eq(clientsTable.id, clientId),
+              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .limit(1)
+          .for("no key update")
+          .execute(),
+    });
 
     const insertClient = SqlSchema.findOne({
       Request: ClientRow,
@@ -66,6 +84,14 @@ export const clientRepositoryPgLayer = Layer.effect(
     });
 
     return ClientRepository.of({
+      getById: Effect.fn("ClientRepository.getById")(function* (id) {
+        return yield* getClientById(id).pipe(
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(() => new ClientNotFoundError({ clientId: id }))
+          )
+        );
+      }),
       insert: Effect.fn("ClientRepository.insert")(function* (client) {
         return yield* insertClient(client).pipe(Effect.orDie);
       }),

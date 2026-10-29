@@ -164,17 +164,17 @@ describe("client archival and project assignment", () => {
 
         const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
-        const archived = yield* clientOperations.archive(
-          workspaceClient.id,
-          firstArchivedAt
-        );
+        const archived = yield* clientOperations.archive({
+          id: workspaceClient.id,
+          archivedAt: firstArchivedAt,
+        });
 
         expect(archived.archivedAt).toStrictEqual(firstArchivedAt);
 
-        const repeated = yield* clientOperations.archive(
-          workspaceClient.id,
-          DateTime.makeUnsafe("2026-10-02T09:00:00Z")
-        );
+        const repeated = yield* clientOperations.archive({
+          id: workspaceClient.id,
+          archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+        });
 
         expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
         expect(
@@ -184,16 +184,17 @@ describe("client archival and project assignment", () => {
           (yield* clientQueries.list).map((entry) => entry.id)
         ).toStrictEqual([workspaceClient.id]);
 
-        const unarchived = yield* clientOperations.unarchive(
-          workspaceClient.id
-        );
+        const unarchived = yield* clientOperations.unarchive({
+          id: workspaceClient.id,
+        });
 
         expect(unarchived.archivedAt).toBeNull();
         expect(
           (yield* clientQueries.getById(workspaceClient.id)).archivedAt
         ).toBeNull();
         expect(
-          (yield* clientOperations.unarchive(workspaceClient.id)).archivedAt
+          (yield* clientOperations.unarchive({ id: workspaceClient.id }))
+            .archivedAt
         ).toBeNull();
       }).pipe(Effect.provide(runtimeTestLayer))
   );
@@ -221,10 +222,10 @@ describe("client archival and project assignment", () => {
           asMember(ownerMember)
         );
 
-        yield* clientOperations.archive(
-          workspaceClient.id,
-          DateTime.makeUnsafe("2026-10-01T09:00:00Z")
-        );
+        yield* clientOperations.archive({
+          id: workspaceClient.id,
+          archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+        });
 
         const rejectedCreate = yield* projectOperations
           .create(
@@ -260,9 +261,12 @@ describe("client archival and project assignment", () => {
         );
 
         const rejectedUpdate = yield* projectOperations
-          .update(projectWithoutClient.id, {
-            clientId: workspaceClient.id,
-            name: ProjectName.make("Should not persist"),
+          .update({
+            id: projectWithoutClient.id,
+            patch: {
+              clientId: workspaceClient.id,
+              name: ProjectName.make("Should not persist"),
+            },
           })
           .pipe(Effect.flip);
 
@@ -277,29 +281,38 @@ describe("client archival and project assignment", () => {
           (yield* projectQueries.getById(projectWithoutClient.id)).name
         ).toBe("Project without client");
 
-        const renamed = yield* projectOperations.update(projectWithClient.id, {
-          name: ProjectName.make("Renamed"),
+        const renamed = yield* projectOperations.update({
+          id: projectWithClient.id,
+          patch: {
+            name: ProjectName.make("Renamed"),
+          },
         });
 
         expect(renamed.clientId).toBe(workspaceClient.id);
 
-        const unchanged = yield* projectOperations.update(
-          projectWithClient.id,
-          {
+        const unchanged = yield* projectOperations.update({
+          id: projectWithClient.id,
+          patch: {
             clientId: workspaceClient.id,
-          }
-        );
+          },
+        });
 
         expect(unchanged.clientId).toBe(workspaceClient.id);
-        yield* projectOperations.update(projectWithClient.id, {
-          clientId: null,
+        yield* projectOperations.update({
+          id: projectWithClient.id,
+          patch: {
+            clientId: null,
+          },
         });
         expect(
           (yield* projectQueries.getById(projectWithClient.id)).clientId
         ).toBeNull();
-        yield* clientOperations.unarchive(workspaceClient.id);
-        yield* projectOperations.update(projectWithoutClient.id, {
-          clientId: workspaceClient.id,
+        yield* clientOperations.unarchive({ id: workspaceClient.id });
+        yield* projectOperations.update({
+          id: projectWithoutClient.id,
+          patch: {
+            clientId: workspaceClient.id,
+          },
         });
         expect(
           (yield* projectQueries.getById(projectWithoutClient.id)).clientId
@@ -328,11 +341,14 @@ describe("client archival and project assignment", () => {
         for (const id of [otherWorkspaceArchivedClient.id, missingId]) {
           expect(
             yield* clientOperations
-              .archive(id, DateTime.makeUnsafe("2026-10-01T09:00:00Z"))
+              .archive({
+                id,
+                archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+              })
               .pipe(Effect.flip)
           ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
           expect(
-            yield* clientOperations.unarchive(id).pipe(Effect.flip)
+            yield* clientOperations.unarchive({ id }).pipe(Effect.flip)
           ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
           expect(
             yield* projectOperations
@@ -370,10 +386,12 @@ describe("client archival and project assignment", () => {
       const unusedClient = yield* seedClient({ workspace, name: "Unused" });
 
       expect(
-        yield* clientOperations.delete(workspaceClient.id).pipe(Effect.flip)
+        yield* clientOperations
+          .delete({ id: workspaceClient.id })
+          .pipe(Effect.flip)
       ).toStrictEqual(new ClientInUseError({ clientId: workspaceClient.id }));
 
-      yield* clientOperations.delete(unusedClient.id);
+      yield* clientOperations.delete({ id: unusedClient.id });
 
       expect(
         (yield* clientQueries.list).map((client) => client.id)

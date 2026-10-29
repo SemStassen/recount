@@ -29,7 +29,6 @@ export const projectLookupRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
           .execute(),
     });
 

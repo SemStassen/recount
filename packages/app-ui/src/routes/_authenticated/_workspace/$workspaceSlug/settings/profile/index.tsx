@@ -83,7 +83,11 @@ function SignOutButton() {
   );
 }
 
-function UpdateWorkspaceMemberForm({ member }: { member: WorkspaceMember }) {
+interface UpdateWorkspaceMemberFormProps {
+  member: WorkspaceMember;
+}
+
+function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const toastManager = useToastManager();
 
   const updateMember = useWorkspaceAtomSet(updateSelfWorkspaceMemberMutation, {

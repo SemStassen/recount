@@ -65,7 +65,7 @@ describe("updating one's own Workspace membership", () => {
         username: "  Renamed  ",
       });
 
-      const updated = yield* workspaceMemberOperations.updateSelf(patch);
+      const updated = yield* workspaceMemberOperations.updateSelf({ patch });
       expect(updated).toMatchObject({
         id: actingMember.member.id,
         username: "Renamed",
@@ -81,9 +81,9 @@ describe("updating one's own Workspace membership", () => {
         username: "Same workspace member",
       });
       expect(
-        yield* workspaceMemberOperations.updateSelf(
-          WorkspaceMemberPatch.make({})
-        )
+        yield* workspaceMemberOperations.updateSelf({
+          patch: WorkspaceMemberPatch.make({}),
+        })
       ).toStrictEqual(updated);
 
       const queryError = yield* workspaceMemberQueries
@@ -131,7 +131,7 @@ describe("updating one's own Workspace membership", () => {
           .pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
       expect(
-        yield* workspaceMemberOperations.updateSelf(patch).pipe(Effect.flip)
+        yield* workspaceMemberOperations.updateSelf({ patch }).pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
     }).pipe(Effect.provide(runtimeTestLayer))
   );
