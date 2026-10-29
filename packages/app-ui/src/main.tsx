@@ -1,10 +1,7 @@
 import "./index.css";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { Spinner } from "@recount/ui/spinner";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
-import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { MotionConfig } from "motion/react";
@@ -19,7 +16,6 @@ import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import { Analytics } from "./runtime/analytics.ts";
-import { authClient } from "./runtime/auth-client.ts";
 import { appRuntime } from "./runtime/runtime.ts";
 
 const router = createRouter({
@@ -30,9 +26,6 @@ const router = createRouter({
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: RouteNotFound,
   defaultPendingComponent: RoutePending,
-  context: {
-    auth: null,
-  },
 });
 
 router.subscribe("onResolved", () => {
@@ -56,37 +49,18 @@ interface AppProps {
 }
 
 export function App({ host }: AppProps) {
-  const auth = authClient.useSession();
-
   return (
     <AppHostProvider host={host}>
       <RegistryContext.Provider value={appAtomRegistry}>
         <DocumentTheme />
-        {auth.isPending ? (
-          <div aria-busy="true" {...stylex.props(styles.loading)}>
-            <Spinner />
-            <span {...stylex.props(a11yStyles.visuallyHidden)}>
-              Loading Recount
-            </span>
-          </div>
-        ) : (
-          <MotionConfig reducedMotion="user">
-            <TooltipProvider delay={800}>
-              <ToastProvider>
-                <RouterProvider
-                  router={router}
-                  context={{
-                    auth: {
-                      data: auth.data,
-                      error: auth.error,
-                    },
-                  }}
-                />
-                <Toaster />
-              </ToastProvider>
-            </TooltipProvider>
-          </MotionConfig>
-        )}
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider delay={800}>
+            <ToastProvider>
+              <RouterProvider router={router} />
+              <Toaster />
+            </ToastProvider>
+          </TooltipProvider>
+        </MotionConfig>
       </RegistryContext.Provider>
     </AppHostProvider>
   );
@@ -108,13 +82,3 @@ function DocumentTheme() {
 
   return null;
 }
-
-const styles = stylex.create({
-  loading: {
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "center",
-    height: "100%",
-    width: "100%",
-  },
-});

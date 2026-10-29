@@ -21,7 +21,11 @@ import { seedProject } from "../../seed/project.ts";
 import { seedUser } from "../../seed/user.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, asUser, runtimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  asUser,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const amount = (value: string) =>
   Schema.decodeSync(HourlyRateAmount)(BigDecimal.fromStringUnsafe(value));
@@ -85,7 +89,7 @@ describe("hourly rates", () => {
         target: projectTarget,
         amount: amount("0.01"),
       });
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("cannot target a Project of another Workspace", () =>
@@ -115,7 +119,7 @@ describe("hourly rates", () => {
       );
 
       expect(error._tag).toBe("project/ProjectNotFoundError");
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("go away with their Project", () =>
@@ -147,7 +151,7 @@ describe("hourly rates", () => {
       expect(
         yield* database.drizzle.select().from(hourlyRatesTable).execute()
       ).toStrictEqual([]);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
 
@@ -189,6 +193,6 @@ describe("billing settings", () => {
 
       expect(created.settings.currency).toBe("EUR");
       expect(updated.settings.currency).toBe("USD");
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

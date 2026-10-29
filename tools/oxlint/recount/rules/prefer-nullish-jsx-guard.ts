@@ -15,23 +15,32 @@ function isNull(node: ESTree.Node): boolean {
   return node.type === "Literal" && node.value === null;
 }
 
+function isJsx(expression: ESTree.Expression): boolean {
+  const node = unwrap(expression);
+
+  return node.type === "JSXElement" || node.type === "JSXFragment";
+}
+
 export const preferNullishJsxGuardRule = defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      description: "Use != null for optional JSX content guards.",
+      description: "Use != null or == null for optional JSX content guards.",
     },
     schema: [],
     messages: {
       nullish:
-        "Use `value != null` to guard optional JSX content, excluding both null and undefined.",
+        "Use `value != null` (or `value == null`) to guard optional JSX content, so the guard covers both null and undefined.",
     },
   },
   createOnce(context) {
     function checkGuard(expression: ESTree.Expression): void {
       const node = unwrap(expression);
 
-      if (node.type === "LogicalExpression" && node.operator === "&&") {
+      if (
+        node.type === "LogicalExpression" &&
+        (node.operator === "&&" || node.operator === "||")
+      ) {
         checkGuard(node.left);
         checkGuard(node.right);
 
@@ -46,8 +55,9 @@ export const preferNullishJsxGuardRule = defineRule({
       const checksNull = isNull(node.left) || isNull(node.right);
 
       if (
-        (node.operator === "!==" && (checksUndefined || checksNull)) ||
-        (node.operator === "!=" && checksUndefined)
+        ((node.operator === "!==" || node.operator === "===") &&
+          (checksUndefined || checksNull)) ||
+        ((node.operator === "!=" || node.operator === "==") && checksUndefined)
       ) {
         context.report({ node, messageId: "nullish" });
       }
@@ -55,17 +65,14 @@ export const preferNullishJsxGuardRule = defineRule({
 
     return {
       LogicalExpression(node) {
-        if (node.operator !== "&&") {
-          return;
+        if (node.operator === "&&" && isJsx(node.right)) {
+          checkGuard(node.left);
         }
-
-        const content = unwrap(node.right);
-
-        if (content.type !== "JSXElement" && content.type !== "JSXFragment") {
-          return;
+      },
+      ConditionalExpression(node) {
+        if (isJsx(node.consequent) || isJsx(node.alternate)) {
+          checkGuard(node.test);
         }
-
-        checkGuard(node.left);
       },
     };
   },

@@ -94,7 +94,7 @@ export function ReportSummary({
       header: "Share",
       sortFn: "number",
       cell: ({ row }) =>
-        row.original.share === null ? null : (
+        row.original.share == null ? null : (
           <Meter value={row.original.share} max={1}>
             <MeterLabel xstyle={a11yStyles.visuallyHidden}>Share</MeterLabel>
             <MeterBar xstyle={styles.shareBar} />
