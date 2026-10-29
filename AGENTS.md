@@ -108,7 +108,7 @@ When review feedback names a pattern, search the full codebase and fix every ins
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
 - When two paths must agree, such as a preview and the write that it predicts, both call one function that owns the shared rules.
 - A function takes each fact once. If an argument already carries a value, do not also pass that value as a separate argument.
-- Each Operation takes one parameter: its Command. The client replays pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
+- Each Operation takes one parameter: its Command. A future client runtime will replay pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
 - Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one. Before you write code for a common need (sorting, upsert, form submit, redaction), read the library's docs and types for a built-in, and compile it before you recommend it.
 - Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime), including the states the change didn't target (desktop when building mobile, closed when building open).
 - A fix changes only what it fixes. Change the shape of an API as a separate step, with its own reason.

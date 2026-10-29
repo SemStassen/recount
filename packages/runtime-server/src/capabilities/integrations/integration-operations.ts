@@ -112,12 +112,10 @@ export class IntegrationOperations extends Context.Service<
             yield* Effect.forEach(
               clientsToLink,
               Effect.fnUntraced(function* (externalClient) {
-                const clientImport = clients[externalClient.id];
-
-                // If the Command has no ClientImport for a client, the client's Projects import without a Client.
-                if (clientImport === undefined) {
-                  return;
-                }
+                // The preview asked for a choice for each needed client. A missing one means the Integration Provider changed since then.
+                const clientImport = yield* Effect.fromNullishOr(
+                  clients[externalClient.id]
+                ).pipe(Effect.orDie);
 
                 const client = yield* ClientImport.match(clientImport, {
                   Create: () =>

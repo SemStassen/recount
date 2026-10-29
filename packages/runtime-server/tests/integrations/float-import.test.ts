@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ClientOperations } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import { DateTime, Effect, Layer, Redacted } from "effect";
+import { DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { seedClient } from "../../seed/client.ts";
@@ -104,7 +104,10 @@ describe("Float project import", () => {
         externalProjectIds: ["101", "102", "103"].map((id) =>
           ExternalProjectId.make(id)
         ),
-        clients: {},
+        clients: {
+          [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+          [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
+        },
       });
 
       expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
@@ -117,9 +120,8 @@ describe("Float project import", () => {
 
       expect(
         [...projectsByName.values()]
-          .map(({ name, clientId, color, summary, externalProject }) => ({
+          .map(({ name, color, summary, externalProject }) => ({
             name,
-            clientId,
             color,
             summary,
             externalProject,
@@ -128,21 +130,18 @@ describe("Float project import", () => {
       ).toStrictEqual([
         {
           name: "Acme website",
-          clientId: null,
           color: "#3b82f6",
           summary: "Marketing site",
           externalProject: { provider: "float" },
         },
         {
           name: "Globex app",
-          clientId: null,
           color: "#ffffff",
           summary: "",
           externalProject: { provider: "float" },
         },
         {
           name: "Internal",
-          clientId: null,
           color: "#ffffff",
           summary: "",
           externalProject: { provider: "float" },
@@ -179,6 +178,46 @@ describe("Float project import", () => {
         )
       )
     )
+  );
+
+  it.effect(
+    "imports nothing when a project gets a client after the preview",
+    () =>
+      Effect.gen(function* () {
+        const { ownerMember } = yield* setup;
+
+        const integrationOperations = yield* IntegrationOperations.pipe(
+          asMember(ownerMember)
+        );
+
+        const projectQueries = yield* ProjectQueries.pipe(
+          asMember(ownerMember)
+        );
+
+        const exit = yield* integrationOperations
+          .applyImport(
+            ApplyImportCommand.make({
+              provider: "float",
+              credentials: Redacted.make({ apiKey: "float-token" }),
+              externalProjectIds: [ExternalProjectId.make("103")],
+              clients: {},
+            })
+          )
+          .pipe(Effect.exit);
+
+        expect(Exit.isFailure(exit)).toBe(true);
+        expect(yield* projectQueries.list).toStrictEqual([]);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            runtimeTestLayer,
+            floatHttpClientLayer([
+              [{ project_id: 103, name: "Internal", client_id: 2, active: 1 }],
+            ]),
+            testEncryptionLayer
+          )
+        )
+      )
   );
 
   it.effect("imports the chosen Float projects with their clients once", () =>
