@@ -108,14 +108,16 @@ function RouteComponent() {
 
       const saveCurrency = async () => {
         const exit = await pushCommand(
-          UpdateBillingSettingsCommand.make({ patch: { currency } })
+          UpdateBillingSettingsCommand.make({ input: { patch: { currency } } })
         );
 
         return Exit.isFailure(exit) ? sharedFailureMessage(exit.cause) : null;
       };
 
       const saveRate = async (change: (typeof changedRates)[number]) => {
-        const exit = await pushCommand(SetHourlyRateCommand.make(change));
+        const exit = await pushCommand(
+          SetHourlyRateCommand.make({ input: change })
+        );
 
         return Exit.isFailure(exit)
           ? failureMessage(exit.cause, {

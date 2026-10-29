@@ -54,7 +54,7 @@ export function CreateClientDialog() {
         Schema.decodeEffect(CreateClientForm)(value)
       );
 
-      const command = CreateClientCommand.make(input);
+      const command = CreateClientCommand.make({ input });
       const exit = await pushCommand(command);
 
       Exit.match(exit, {
@@ -63,7 +63,7 @@ export function CreateClientDialog() {
           void navigate({
             to: "/$workspaceSlug/clients/$clientId",
             params: {
-              clientId: command.id,
+              clientId: command.input.id,
             },
           });
         },

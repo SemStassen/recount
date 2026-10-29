@@ -195,50 +195,46 @@ export class TimeTrackingOperations extends Context.Service<
       });
 
       return TimeTrackingOperations.of({
-        startTimer: Effect.fn("TimeTrackingOperations.startTimer")(
-          function* (input) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const maybeRow = yield* timeEntryRepository.findActiveTimer(
-                  workspaceActor.workspaceMemberId
-                );
+        startTimer: Effect.fn("TimeTrackingOperations.startTimer")(function* ({
+          input,
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const maybeRow = yield* timeEntryRepository.findActiveTimer(
+                workspaceActor.workspaceMemberId
+              );
 
-                if (Option.isSome(maybeRow)) {
-                  return yield* new TimerAlreadyRunningError({
-                    workspaceMemberId: workspaceActor.workspaceMemberId,
-                    timerId: maybeRow.value.id,
-                  });
-                }
-
-                if (input.projectId !== null) {
-                  yield* checkProjectAssignment(input.projectId);
-                }
-
-                if (input.activityId !== null) {
-                  yield* checkActivityAssignment(input.activityId);
-                }
-
-                const timer = Timer.make({
-                  id: input.id,
-                  projectId: input.projectId,
-                  activityId: input.activityId,
-                  startedAt: input.startedAt,
+              if (Option.isSome(maybeRow)) {
+                return yield* new TimerAlreadyRunningError({
                   workspaceMemberId: workspaceActor.workspaceMemberId,
+                  timerId: maybeRow.value.id,
                 });
+              }
 
-                return yield* timeEntryRepository
-                  .insert(timeEntryToRow(timer))
-                  .pipe(
-                    Effect.map(timeEntryFromRow),
-                    Effect.flatMap(expectTimer)
-                  );
-              })
-            );
-          }
-        ),
+              if (input.projectId !== null) {
+                yield* checkProjectAssignment(input.projectId);
+              }
+
+              if (input.activityId !== null) {
+                yield* checkActivityAssignment(input.activityId);
+              }
+
+              const timer = Timer.make({
+                ...input,
+                workspaceMemberId: workspaceActor.workspaceMemberId,
+              });
+
+              return yield* timeEntryRepository
+                .insert(timeEntryToRow(timer))
+                .pipe(
+                  Effect.map(timeEntryFromRow),
+                  Effect.flatMap(expectTimer)
+                );
+            })
+          );
+        }),
         stopTimer: Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
-          id: timeEntryId,
-          stoppedAt,
+          input: { id: timeEntryId, stoppedAt },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -275,15 +271,11 @@ export class TimeTrackingOperations extends Context.Service<
         }),
         createCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.createCompletedTimeEntry"
-        )(function* (input) {
+        )(function* ({ input }) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const completedTimeEntry = yield* makeCompletedTimeEntry({
-                id: input.id,
-                projectId: input.projectId,
-                activityId: input.activityId,
-                startedAt: input.startedAt,
-                stoppedAt: input.stoppedAt,
+                ...input,
                 workspaceMemberId: workspaceActor.workspaceMemberId,
               });
 
@@ -306,7 +298,7 @@ export class TimeTrackingOperations extends Context.Service<
         }),
         updateCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.updateCompletedTimeEntry"
-        )(function* ({ id: timeEntryId, patch }) {
+        )(function* ({ input: { id: timeEntryId, patch } }) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const completedTimeEntry =
@@ -351,7 +343,7 @@ export class TimeTrackingOperations extends Context.Service<
           );
         }),
         deleteTimeEntry: Effect.fn("TimeTrackingOperations.deleteTimeEntry")(
-          function* ({ id: timeEntryId }) {
+          function* ({ input: { id: timeEntryId } }) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 const timeEntry = yield* requireTimeEntry(timeEntryId);

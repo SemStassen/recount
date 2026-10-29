@@ -87,7 +87,9 @@ function RouteComponent() {
   const handleArchiveActivity = async () => {
     const exit = await pushCommand(
       ArchiveActivityCommand.make({
-        id: activity.id,
+        input: {
+          id: activity.id,
+        },
       })
     );
 
@@ -111,7 +113,9 @@ function RouteComponent() {
   const handleUnarchiveActivity = async () => {
     const exit = await pushCommand(
       UnarchiveActivityCommand.make({
-        id: activity.id,
+        input: {
+          id: activity.id,
+        },
       })
     );
 
@@ -152,8 +156,10 @@ function RouteComponent() {
 
       const exit = await pushCommand(
         UpdateActivityCommand.make({
-          id: activity.id,
-          patch,
+          input: {
+            id: activity.id,
+            patch,
+          },
         })
       );
 

@@ -95,7 +95,9 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
 
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
     const exit = await pushCommand(
-      UpdateSelfWorkspaceMemberCommand.make({ patch: { avatarFileId } })
+      UpdateSelfWorkspaceMemberCommand.make({
+        input: { patch: { avatarFileId } },
+      })
     );
 
     if (Exit.isFailure(exit)) {
@@ -125,7 +127,9 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
 
       const exit = await pushCommand(
         UpdateSelfWorkspaceMemberCommand.make({
-          patch: changedValues(member, input),
+          input: {
+            patch: changedValues(member, input),
+          },
         })
       );
 

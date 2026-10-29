@@ -60,8 +60,7 @@ export class BillingOperations extends Context.Service<
 
       return BillingOperations.of({
         setHourlyRate: Effect.fn("BillingOperations.setHourlyRate")(function* ({
-          target,
-          amount,
+          input: { target, amount },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -86,7 +85,7 @@ export class BillingOperations extends Context.Service<
           );
         }),
         updateSettings: Effect.fn("BillingOperations.updateSettings")(
-          function* ({ patch }) {
+          function* ({ input: { patch } }) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 const billingSettings = yield* billingSettingsRepository.get;

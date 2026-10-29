@@ -24,7 +24,9 @@ const createClient = withWorkspaceExecution(
     const clientOperations = yield* ClientOperations;
 
     const command = yield* CreateClientCommand.makeEffect({
-      name: ClientName.make(name),
+      input: {
+        name: ClientName.make(name),
+      },
     });
 
     return yield* clientOperations.create(command);

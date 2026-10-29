@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "fe4d4dc9-3a0e-4d1c-a6c9-8c8789fc75ba",
-  "prevIds": ["73e688c6-c90d-436d-a32f-29e1a44a9004"],
+  "id": "22c293b8-55bc-4deb-b785-fa2b025e67db",
+  "prevIds": ["d53a890e-0b39-434c-a62b-ecc01506f8f2"],
   "ddl": [
     {
       "values": [
@@ -63,6 +63,12 @@
     {
       "isRlsEnabled": false,
       "name": "command_log",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "files",
       "entityType": "tables",
       "schema": "public"
     },
@@ -707,7 +713,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "command",
+      "name": "input",
       "entityType": "columns",
       "schema": "public",
       "table": "command_log"
@@ -724,6 +730,71 @@
       "entityType": "columns",
       "schema": "public",
       "table": "command_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "files"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "files"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "content_type",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "files"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "files"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "files"
     },
     {
       "type": "uuid",
@@ -1818,6 +1889,19 @@
       "table": "workspace_members"
     },
     {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "avatar_file_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "workspace_members"
+    },
+    {
       "type": "timestamp(0) with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1878,6 +1962,19 @@
       "generated": null,
       "identity": null,
       "name": "slug",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "workspaces"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "logo_file_id",
       "entityType": "columns",
       "schema": "public",
       "table": "workspaces"
@@ -2054,6 +2151,34 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "command_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "workspace_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "files_id_workspace_id_key",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "files"
     },
     {
       "nameExplicit": true,
@@ -2454,6 +2579,19 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "files_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "files"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "hourly_rates_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2720,6 +2858,32 @@
       "table": "workspace_members"
     },
     {
+      "nameExplicit": true,
+      "columns": ["avatar_file_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "files",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "workspace_members_avatar_file_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "workspace_members"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["logo_file_id", "id"],
+      "schemaTo": "public",
+      "tableTo": "files",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "workspaces_logo_file_id_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "workspaces"
+    },
+    {
       "columns": ["id"],
       "nameExplicit": false,
       "name": "accounts_pkey",
@@ -2765,6 +2929,14 @@
       "name": "command_log_pkey",
       "schema": "public",
       "table": "command_log",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "files_pkey",
+      "schema": "public",
+      "table": "files",
       "entityType": "pks"
     },
     {
