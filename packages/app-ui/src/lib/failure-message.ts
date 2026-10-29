@@ -24,6 +24,7 @@ const sharedMessages = {
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
   tooManyRequests: "Too many requests. Wait a minute and try again.",
+  outdated: "This version of Recount is out of date. Restart it to update.",
   unexpected: "Something went wrong. Try again.",
 };
 
@@ -67,6 +68,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["InternalServerError", sharedMessages.unavailable],
   ["TimeoutError", sharedMessages.offline],
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
+  ["rpc/v1/ClientOutdatedError", sharedMessages.outdated],
 ]);
 
 const failureTag = (cause: Cause.Cause<unknown>) => {
