@@ -11,7 +11,7 @@ import {
   ClientImport,
 } from "../../src/capabilities/integrations/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integrations/integration-operations.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, postgresRuntimeTestLayer } from "../harness/runtime.ts";
 
 // Both Float projects belong to one Float client, so both Imports try to create its Client.
 const floatHttpClientLayer = Layer.succeed(
@@ -73,7 +73,9 @@ describe("Concurrent Float imports", () => {
         (yield* clientQueries.list).map((client) => client.name)
       ).toStrictEqual(["Acme"]);
     }).pipe(
-      Effect.provide(Layer.mergeAll(runtimeTestLayer, floatHttpClientLayer))
+      Effect.provide(
+        Layer.mergeAll(postgresRuntimeTestLayer, floatHttpClientLayer)
+      )
     )
   );
 });

@@ -69,12 +69,10 @@ A Map repository or an identity `Transaction.run` stub proves nothing about Work
 
 ### Native PostgreSQL: concurrent transactions
 
-PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. Put a test that needs several connections, such as a lock or a race between two operations, in a `*.pg.test.ts` file. The test itself does not change: it uses `runtimeTestLayer`, seeds and `asMember` as usual.
+PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. For a test that needs several connections, such as a lock or a race between two operations, provide `postgresRuntimeTestLayer` in place of `runtimeTestLayer`. Seeds, `asMember` and the production graph stay the same.
 
-- The file name selects the Vitest project. The `postgres` project runs only `*.pg.test.ts` files, and the `pglite` project runs all other test files.
-- [`testDatabaseLayer`](../../packages/db/tests/harness/database.ts) selects the engine from the global setup of the project. Thus a `*.pg.test.ts` file cannot run on PGlite by mistake.
 - [`postgres-setup.ts`](../../packages/db/tests/harness/postgres-setup.ts) starts a temporary PostgreSQL 18 container in Docker for each run, and migrates a template database once. Each test copies the template into a new database.
-- These tests need a running Docker daemon. Use them only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/integrations/concurrent-import.pg.test.ts).
+- The `runtime-server` tests need a running Docker daemon. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/integrations/concurrent-import.test.ts).
 
 ## Desktop: a harness for failure conditions
 
