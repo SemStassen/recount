@@ -6,7 +6,7 @@ import { SqlSchema } from "effect/sql";
 import { File } from "./file.ts";
 
 interface FileRepositoryShape {
-  readonly insert: (file: File) => Effect.Effect<void>;
+  readonly insert: (file: File) => Effect.Effect<File>;
 }
 
 export class FileRepository extends Context.Service<
@@ -19,20 +19,22 @@ export class FileRepository extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const insert = SqlSchema.void({
+      const insertFile = SqlSchema.findOne({
         Request: File,
+        Result: File,
         execute: (file) =>
           database.drizzle
             .insert(filesTable)
             .values({
-              workspaceId: workspaceActor.workspaceId,
               ...file,
+              workspaceId: workspaceActor.workspaceId,
             })
+            .returning()
             .execute(),
       });
 
       return FileRepository.of({
-        insert: (file) => insert(file).pipe(Effect.orDie),
+        insert: (file) => insertFile(file).pipe(Effect.orDie),
       });
     })
   );

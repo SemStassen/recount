@@ -47,11 +47,11 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
 
           const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-          return yield* toWorkspaceResponse(
-            yield* workspaceCreationOperations.create(
-              Workspace.make({ ...command, logoFileId: null })
-            )
+          const workspace = yield* workspaceCreationOperations.create(
+            Workspace.make({ ...command, logoFileId: null })
           );
+
+          return yield* toWorkspaceResponse(workspace);
         }),
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -71,9 +71,9 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspacePatch)(payload),
         });
 
-        return yield* toWorkspaceResponse(
-          yield* workspaceOperations.update(command.patch)
-        );
+        const workspace = yield* workspaceOperations.update(command.patch);
+
+        return yield* toWorkspaceResponse(workspace);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

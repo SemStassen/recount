@@ -4,7 +4,6 @@ import {
   uploadsDomainForStage,
 } from "@recount/deployment/domains";
 import { uploadsBucket } from "@recount/deployment/storage";
-import { HttpUrlString } from "@recount/kernel";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Http from "alchemy/Http";
@@ -93,9 +92,7 @@ export default ApiWorker.make(
 
             const uploadsUrl = isLocalDev
               ? `${url}${localUploadsPath}`
-              : yield* Config.schema(HttpUrlString, "UPLOADS_URL").pipe(
-                  Effect.orDie
-                );
+              : yield* Config.String("UPLOADS_URL").pipe(Effect.orDie);
 
             const trustedOrigins = [webAppOrigin];
 
@@ -110,7 +107,7 @@ export default ApiWorker.make(
                 key: encryptionKey,
               },
               shouldServeUploads: isLocalDev,
-              uploadsUrl,
+              fileUrls: { baseUrl: uploadsUrl },
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
