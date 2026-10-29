@@ -22,7 +22,7 @@ Command schemas, Operations and repository ports stay free of the database, HTTP
 ## Push
 
 - `CommandDispatcher` maps each tag to one Operation with `WorkspaceCommand.match`. The type check fails when a tag has no case, or when an Operation fails with an error its Command does not declare.
-- Each Command runs in its own transaction. The log row (`tag`, `command_id`, `input`) is inserted first, with `on conflict do nothing` on `command_id`. A Command that is already in the log is not applied again and returns `Duplicate` with its first `seq`. Thus a retry after a lost response is safe, also when two retries run at the same time.
+- Each Command runs in its own transaction. The log row (`tag`, `command_id`, `input`) is inserted first, with `on conflict do nothing` on `command_id`. A Command that is already in the log is not applied again and returns `Duplicate` with its first `seq`. Thus a retry after a lost response is safe, also when two retries run at the same time. The appends of one Workspace take an advisory lock until the transaction ends, so `seq` increases in commit order within a Workspace. A reader at a position in a Workspace never misses a row that commits later.
 - The outcome of each Command is `Accepted`, `Duplicate` or `Rejected`. A rejected Command writes nothing, and the Commands after it in the batch still run. `Rejected` carries the domain error as the Operation raised it, including `AuthorizationError`. Session and Workspace access failures fail the whole request.
 - A server-only coordinator that writes Workspace data dispatches the owner Commands through `CommandDispatcher`. For example, an Import pushes `client/CreateClient` and `project/CreateProject` for the importing member. Thus the log contains every change to Workspace data.
 
@@ -32,7 +32,7 @@ A save that spans two capabilities is a composition: a Command in `domain/compos
 
 ## Wire contract
 
-`v1/sync/push` uses the domain Command and error schemas directly, so protocol imports domain for that contract only. After the first desktop release, change a Workspace Command only in a way that an older client accepts: add an optional field or a new tag. When the meaning of a Command changes, add a new tag and keep the old case until no supported client sends it. Read RPCs keep their own protocol schemas.
+`v1/sync/push` uses the domain Command and error schemas directly, so protocol imports domain for that contract only. After the first desktop release, change a Workspace Command only in a way that an older client accepts: add an optional field or a new tag. When the meaning of a Command changes, add a new tag and keep the old case until no supported client sends it. Every request carries the protocol revision of the build that sends it. When the server retires a case, it raises its minimum revision and refuses older builds with `ClientOutdatedError`, so an old build fails in one clear way instead of many unclear ones. Read RPCs keep their own protocol schemas.
 
 ## Client queue
 
@@ -50,4 +50,4 @@ Workspace membership is the read boundary of the Command Log. Every member of a 
 
 ## Not decided here
 
-The client holds local rows, not a replay of the log. A pull sends row changes with a cursor, and the client runs an Operation against its local rows only for the optimistic result. The pulled row change that carries the `commandId` confirms a pushed Command, so `Accepted` carries only the `seq`. The row feed, `v1/sync/pull`, the queue, optimistic apply and log retention are not decided here. `seq` comes from a sequence, so two concurrent transactions can commit out of order. Before a client pulls by a position, make the pull see only committed, gap-free positions.
+The client holds local rows, not a replay of the log. A pull sends row changes with a cursor, and the client runs an Operation against its local rows only for the optimistic result. The pulled row change that carries the `commandId` confirms a pushed Command, so `Accepted` carries only the `seq`. The row feed, `v1/sync/pull`, the queue, optimistic apply and log retention are not decided here.

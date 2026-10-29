@@ -1,6 +1,10 @@
-import { AppRpcs } from "@recount/protocol/rpc/v1";
+import {
+  AppRpcs,
+  protocolRevision,
+  protocolRevisionHeader,
+} from "@recount/protocol/rpc/v1";
 import { Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomRpc } from "effect/reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 
@@ -8,6 +12,12 @@ import { env } from "#env.ts";
 
 const protocolHttpLayer = RpcClient.layerProtocolHttp({
   url: `${env.VITE_BACKEND_URL}/rpc`,
+  transformClient: HttpClient.mapRequest(
+    HttpClientRequest.setHeader(
+      protocolRevisionHeader,
+      String(protocolRevision)
+    )
+  ),
 }).pipe(
   Layer.provide(
     FetchHttpClient.layer.pipe(
