@@ -16,7 +16,7 @@ import {
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "@recount/runtime-server/workspace";
-import { Effect, Schema, SchemaIssue, Struct } from "effect";
+import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
@@ -26,7 +26,7 @@ const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
   const fileUrls = yield* FileUrls;
 
   return {
-    ...Struct.omit(workspace, ["logoFileId"]),
+    ...workspace,
     logoUrl:
       workspace.logoFileId === null
         ? null
