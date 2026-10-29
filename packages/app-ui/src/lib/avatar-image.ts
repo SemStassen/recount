@@ -1,3 +1,5 @@
+import type { Area } from "react-easy-crop";
+
 const avatarSidePx = 256;
 
 interface AvatarImage {
@@ -5,10 +7,12 @@ interface AvatarImage {
   readonly contentType: "image/png" | "image/webp";
 }
 
-/** Crops the image to its center square and scales it to the stored size. */
-export async function makeAvatarImage(file: Blob): Promise<AvatarImage> {
+/** Cuts the area out of the image and scales it to the stored size. */
+export async function makeAvatarImage(
+  file: Blob,
+  area: Area
+): Promise<AvatarImage> {
   const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
 
   const canvas = new OffscreenCanvas(avatarSidePx, avatarSidePx);
   const context = canvas.getContext("2d");
@@ -19,10 +23,10 @@ export async function makeAvatarImage(file: Blob): Promise<AvatarImage> {
 
   context.drawImage(
     bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
+    area.x,
+    area.y,
+    area.width,
+    area.height,
     0,
     0,
     avatarSidePx,

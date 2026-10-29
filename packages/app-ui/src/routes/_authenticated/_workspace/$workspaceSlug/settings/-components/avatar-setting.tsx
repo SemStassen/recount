@@ -4,13 +4,20 @@ import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import type { Area } from "react-easy-crop";
 
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useUploadFile } from "#hooks/use-upload-file.ts";
 import { makeAvatarImage } from "#lib/avatar-image.ts";
 
+import { EditAvatarDialog } from "./edit-avatar-dialog.tsx";
 import { SettingsGroupRow } from "./settings-group.tsx";
+
+interface PickedImage {
+  readonly file: File;
+  readonly url: string;
+}
 
 interface AvatarSettingProps {
   label: string;
@@ -32,10 +39,25 @@ export function AvatarSetting({
   const toastManager = useToastManager();
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadFile = useUploadFile();
+  const [picked, setPicked] = useState<PickedImage | null>(null);
 
-  const handleFile = async (file: File) => {
+  const closeEditor = () => {
+    if (picked !== null) {
+      URL.revokeObjectURL(picked.url);
+    }
+
+    setPicked(null);
+  };
+
+  const handleSave = async (area: Area) => {
+    if (picked === null) {
+      return;
+    }
+
     try {
-      onChange(await uploadFile(await makeAvatarImage(file)));
+      const fileId = await uploadFile(await makeAvatarImage(picked.file, area));
+      closeEditor();
+      onChange(fileId);
     } catch {
       toastManager.add({
         type: "error",
@@ -60,7 +82,7 @@ export function AvatarSetting({
             event.target.value = "";
 
             if (file !== undefined) {
-              void handleFile(file);
+              setPicked({ file, url: URL.createObjectURL(file) });
             }
           }}
         />
@@ -87,6 +109,13 @@ export function AvatarSetting({
           </Button>
         )}
       </div>
+      <EditAvatarDialog
+        imageUrl={picked?.url ?? null}
+        title={`Edit ${label.toLowerCase()}`}
+        shape={shape}
+        onCancel={closeEditor}
+        onSave={handleSave}
+      />
     </SettingsGroupRow>
   );
 }
