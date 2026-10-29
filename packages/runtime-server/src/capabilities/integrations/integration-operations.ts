@@ -79,19 +79,19 @@ export class IntegrationOperations extends Context.Service<
             const linkedRecords =
               yield* importReader.withLinks(externalRecords);
 
-            const plannedProjectIds = new Set(externalProjectIds);
+            const selectedProjectIds = new Set(externalProjectIds);
 
             const projectsToImport = linkedRecords.projects.filter(
               (externalProject) =>
-                plannedProjectIds.has(externalProject.id) &&
+                selectedProjectIds.has(externalProject.id) &&
                 externalProject.projectId === null
             );
 
             const neededClientIds = new Set(
               projectsToImport.flatMap((externalProject) =>
-                externalProject.clientId === null
+                externalProject.externalClientId === null
                   ? []
-                  : [externalProject.clientId]
+                  : [externalProject.externalClientId]
               )
             );
 
@@ -112,10 +112,10 @@ export class IntegrationOperations extends Context.Service<
             yield* Effect.forEach(
               clientsToLink,
               Effect.fnUntraced(function* (externalClient) {
-                // The preview asked for a choice for each needed client. A missing one means the Integration Provider changed since then.
+                // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
                 const clientImport = yield* Effect.fromNullishOr(
                   clients[externalClient.id]
-                ).pipe(Effect.orDie);
+                );
 
                 const client = yield* ClientImport.match(clientImport, {
                   Create: () =>
@@ -136,7 +136,7 @@ export class IntegrationOperations extends Context.Service<
 
                 clientIds.set(externalClient.id, client.id);
               }),
-              { concurrency: 1, discard: true }
+              { discard: true }
             );
 
             yield* Effect.forEach(
@@ -144,9 +144,11 @@ export class IntegrationOperations extends Context.Service<
               Effect.fnUntraced(function* (externalProject) {
                 const command = yield* CreateProjectCommand.makeEffect({
                   clientId:
-                    externalProject.clientId === null
+                    externalProject.externalClientId === null
                       ? null
-                      : (clientIds.get(externalProject.clientId) ?? null),
+                      : yield* Effect.fromNullishOr(
+                          clientIds.get(externalProject.externalClientId)
+                        ),
                   name: externalProject.name,
                   color: externalProject.color ?? projectDefaults.color,
                   summary: externalProject.summary ?? projectDefaults.summary,
@@ -163,7 +165,7 @@ export class IntegrationOperations extends Context.Service<
                   })
                 );
               }),
-              { concurrency: 1, discard: true }
+              { discard: true }
             );
 
             return projectsToImport.length;

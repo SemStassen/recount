@@ -97,7 +97,7 @@ const integrationsLayer = Layer.mergeAll(
   IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
   IntegrationQueries.layer
 ).pipe(
-  Layer.provide(ImportReader.layer.pipe(Layer.provide(ClientQueries.layer))),
+  Layer.provide(ImportReader.layer),
   Layer.provide(clientLookupRepositoryPgLayer),
   Layer.provide(integrationSourcesLayer)
 );

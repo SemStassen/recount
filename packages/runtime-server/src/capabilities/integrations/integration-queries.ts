@@ -86,7 +86,7 @@ export class IntegrationQueries extends Context.Service<
               projects: projects.map((project) => ({
                 externalId: project.id,
                 name: project.name,
-                externalClientId: project.clientId,
+                externalClientId: project.externalClientId,
                 projectId: project.projectId,
               })),
             };

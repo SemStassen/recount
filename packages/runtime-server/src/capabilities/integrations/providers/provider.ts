@@ -44,7 +44,7 @@ export const ExternalProject = Schema.Struct({
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Schema.NullOr(Project.fields.summary),
-  clientId: Schema.NullOr(ExternalClient.fields.id),
+  externalClientId: Schema.NullOr(ExternalClient.fields.id),
 });
 
 export type ExternalProject = typeof ExternalProject.Type;

@@ -51,7 +51,7 @@ export class FloatProvider extends Context.Service<
                   ? null
                   : `#${project.color}`,
                 summary: project.notes ?? null,
-                clientId: Predicate.isNullish(project.client_id)
+                externalClientId: Predicate.isNullish(project.client_id)
                   ? null
                   : String(project.client_id),
               }))
