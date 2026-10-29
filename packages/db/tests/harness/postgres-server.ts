@@ -1,6 +1,5 @@
 import { Redacted } from "effect";
 
-/** The throwaway PostgreSQL server that `postgres-setup.ts` starts for a test run. */
 export const postgresServer = {
   user: "recount",
   password: Redacted.make("password"),

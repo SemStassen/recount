@@ -95,11 +95,6 @@ const migrateTemplate = Effect.fnUntraced(function* (port: number) {
   );
 });
 
-/**
- * Vitest global setup. It starts a throwaway PostgreSQL 18 in Docker for each
- * run and migrates a template database once. Each test copies the template
- * into a database of its own. The container is removed at teardown.
- */
 export default async function setup(project: TestProject) {
   const scope = Scope.makeUnsafe();
 
