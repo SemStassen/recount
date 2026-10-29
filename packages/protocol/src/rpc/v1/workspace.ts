@@ -10,7 +10,6 @@ const Workspace = Schema.Struct({
   id: WorkspaceId,
   name: Schema.String,
   slug: Slug,
-  logoFileId: Schema.NullOr(FileId),
   logoUrl: Schema.NullOr(HttpUrlString),
 }).annotate({ identifier: "RpcV1Workspace" });
 
