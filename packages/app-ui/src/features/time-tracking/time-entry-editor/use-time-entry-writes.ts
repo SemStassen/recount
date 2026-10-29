@@ -1,14 +1,14 @@
 import type { TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import { Effect, Exit, Semaphore } from "effect";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import {
   createTimeEntryMutation,
   deleteTimeEntryMutation,
   updateTimeEntryMutation,
 } from "#atoms/time-tracking.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import type {
   FailureMessages,
@@ -40,38 +40,37 @@ export function useTimeEntryWrites() {
   // A mutation atom runs one call at a time. A second call interrupts the first, and both callers
   // get the result of the second. Thus each write waits for the write before it.
   const writeTurn = useRef(Semaphore.makeUnsafe(1));
-  const [writeCount, setWriteCount] = useState(0);
 
   const toast = useToastManager();
 
-  const createEntry = useWorkspaceAtomSet(createTimeEntryMutation, {
-    mode: "promiseExit",
-  });
+  const [createResult, createEntry] = useWorkspaceAtom(
+    createTimeEntryMutation,
+    {
+      mode: "promiseExit",
+    }
+  );
 
-  const updateEntry = useWorkspaceAtomSet(updateTimeEntryMutation, {
-    mode: "promiseExit",
-  });
+  const [updateResult, updateEntry] = useWorkspaceAtom(
+    updateTimeEntryMutation,
+    {
+      mode: "promiseExit",
+    }
+  );
 
-  const deleteEntry = useWorkspaceAtomSet(deleteTimeEntryMutation, {
-    mode: "promiseExit",
-  });
+  const [deleteResult, deleteEntry] = useWorkspaceAtom(
+    deleteTimeEntryMutation,
+    {
+      mode: "promiseExit",
+    }
+  );
 
   async function write<A, E, const M extends PartialFailureMessages<E>>(
     run: () => Promise<Exit.Exit<A, E>>,
     failureTitle: string,
     failureMessages: FailureMessages<E, M>
   ) {
-    setWriteCount((count) => count + 1);
-
     const exit = await Effect.runPromise(
-      Effect.promise(run).pipe(
-        Semaphore.withPermit(writeTurn.current),
-        Effect.ensuring(
-          Effect.sync(() => {
-            setWriteCount((count) => count - 1);
-          })
-        )
-      )
+      Effect.promise(run).pipe(Semaphore.withPermit(writeTurn.current))
     );
 
     if (Exit.isFailure(exit)) {
@@ -120,5 +119,11 @@ export function useTimeEntryWrites() {
     );
   }
 
-  return { isWriting: writeCount > 0, create, update, remove };
+  return {
+    isWriting:
+      createResult.waiting || updateResult.waiting || deleteResult.waiting,
+    create,
+    update,
+    remove,
+  };
 }
