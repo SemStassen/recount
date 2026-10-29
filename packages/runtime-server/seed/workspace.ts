@@ -18,7 +18,6 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
     id,
     name,
     slug: Slug.make(slug ?? `test-${id}`),
-    logoFileId: null,
   });
 
   yield* database.drizzle

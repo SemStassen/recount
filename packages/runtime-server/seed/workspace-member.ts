@@ -38,7 +38,6 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
     userId: user.id,
     role,
     username: WorkspaceMemberUsername.make(username),
-    avatarFileId: null,
   });
 
   yield* database.drizzle
