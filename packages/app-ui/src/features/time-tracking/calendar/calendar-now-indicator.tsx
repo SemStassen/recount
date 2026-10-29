@@ -15,6 +15,7 @@ import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { formatTimeWithMinutesParts } from "#lib/utils/date-time-format.ts";
 import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
+import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
@@ -88,7 +89,7 @@ const styles = stylex.create({
     insetInline: 0,
     pointerEvents: "none",
     position: "absolute",
-    zIndex: 3,
+    zIndex: $calendarLayer.nowIndicator,
   },
   lineHeight: {
     height: 1,

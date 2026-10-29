@@ -18,6 +18,7 @@ import {
   formatTimeWithMinutes,
 } from "#lib/utils/date-time-format.ts";
 
+import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
@@ -352,7 +353,7 @@ const styles = stylex.create({
   },
   preview: {
     opacity: 0.85,
-    zIndex: 3,
+    zIndex: $calendarLayer.preview,
   },
   suggested: {
     borderColor: $color.mutedForeground,
@@ -367,8 +368,8 @@ const styles = stylex.create({
     pointerEvents: "none",
     zIndex: {
       default: null,
-      ":focus-visible": 2,
-      ":hover": 2,
+      ":focus-visible": $calendarLayer.raisedEntry,
+      ":hover": $calendarLayer.raisedEntry,
     },
     marginRight: 0,
   },

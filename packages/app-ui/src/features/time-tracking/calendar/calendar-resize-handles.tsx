@@ -3,6 +3,7 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { getCalendarResizePieces } from "./interaction/calendar-interval-proposal.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
@@ -67,7 +68,7 @@ const styles = stylex.create({
     cursor: "ns-resize",
     position: "absolute",
     touchAction: "pan-y",
-    zIndex: 4,
+    zIndex: $calendarLayer.resizeHandle,
     marginRight: $spacing[1.5],
   },
   position: (
