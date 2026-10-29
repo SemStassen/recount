@@ -16,7 +16,6 @@ const WorkspaceMember = Schema.Struct({
   userId: UserId,
   role: WorkspaceRole,
   username: Schema.String,
-  avatarFileId: Schema.NullOr(FileId),
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1WorkspaceMember" });
@@ -45,7 +44,6 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       userId: UserId,
       role: WorkspaceRole,
       username: Schema.String,
-      avatarFileId: Schema.NullOr(FileId),
       avatarUrl: Schema.NullOr(HttpUrlString),
     }),
     error: Schema.Union([

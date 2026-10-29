@@ -1,6 +1,6 @@
 import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { HttpUrlString } from "@recount/kernel";
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
@@ -10,7 +10,7 @@ import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
 const WorkspaceMemberView = Schema.Struct({
-  ...WorkspaceMember.fields,
+  ...Struct.omit(WorkspaceMember.fields, ["avatarFileId"]),
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 });
