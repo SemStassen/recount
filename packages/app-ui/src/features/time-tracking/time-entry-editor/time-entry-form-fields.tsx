@@ -7,7 +7,9 @@ import { DateTime, Duration } from "effect";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
+import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { withForm } from "#components/app-form.tsx";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import {
   clockTimesAfter,
@@ -43,6 +45,8 @@ export const TimeEntryFormFields = withForm({
     const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
     const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+
+    const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
 
     const startedAt = useStore(form.store, (state) => state.values.startedAt);
 
@@ -116,7 +120,7 @@ export const TimeEntryFormFields = withForm({
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>
                       <span {...stylex.props(styles.stoppedAtLabelTime)}>
-                        {formatTimeWithMinutes(time)}
+                        {formatTimeWithMinutes(time, clockFormat)}
                       </span>
                       <span {...stylex.props(styles.stoppedAtLabelDuration)}>
                         {formatDuration(DateTime.distance(start, time))}
