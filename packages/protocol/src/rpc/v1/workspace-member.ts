@@ -1,5 +1,6 @@
 import {
   FileId,
+  HttpUrlString,
   UserId,
   WorkspaceMemberId,
   WorkspaceRole,
@@ -16,7 +17,7 @@ const WorkspaceMember = Schema.Struct({
   role: WorkspaceRole,
   username: Schema.String,
   avatarFileId: Schema.NullOr(FileId),
-  avatarUrl: Schema.NullOr(Schema.String),
+  avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1WorkspaceMember" });
 
@@ -45,7 +46,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       role: WorkspaceRole,
       username: Schema.String,
       avatarFileId: Schema.NullOr(FileId),
-      avatarUrl: Schema.NullOr(Schema.String),
+      avatarUrl: Schema.NullOr(HttpUrlString),
     }),
     error: Schema.Union([
       HttpApiError.BadRequest,

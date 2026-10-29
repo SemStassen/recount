@@ -1,4 +1,4 @@
-import { FileId } from "@recount/kernel";
+import { FileId, HttpUrlString } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -10,7 +10,7 @@ export class FileRpcs extends RpcGroup.make(
     payload: Schema.Struct({
       contentType: Schema.Literals(["image/png", "image/webp"]),
     }),
-    success: Schema.Struct({ id: FileId, signedUploadUrl: Schema.String }),
+    success: Schema.Struct({ id: FileId, signedUploadUrl: HttpUrlString }),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
