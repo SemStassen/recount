@@ -8,8 +8,8 @@ import { revalidated } from "./revalidation.ts";
 const betterAuthAtomRuntime = Atom.runtime(BetterAuthClient.layer);
 
 /** The signed-in session, or null. Revalidating keeps the current value, so routes stay mounted. */
-export const sessionAtom = revalidated(
-  betterAuthAtomRuntime.atom(
+export const sessionAtom = betterAuthAtomRuntime
+  .atom(
     Effect.gen(function* () {
       const auth = yield* BetterAuthClient;
 
@@ -20,4 +20,4 @@ export const sessionAtom = revalidated(
       return data;
     })
   )
-).pipe(Atom.keepAlive);
+  .pipe(revalidated, Atom.keepAlive);
