@@ -68,8 +68,6 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       ),
       Effect.catchTags({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
-        "workspace-member/WorkspaceMemberNotFoundError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
       })
     )
   ),

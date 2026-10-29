@@ -6,10 +6,7 @@ import {
 import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
-import {
-  WorkspaceNotFoundError,
-  WorkspaceSlugTakenError,
-} from "@recount/protocol/rpc/v1/errors";
+import { WorkspaceSlugTakenError } from "@recount/protocol/rpc/v1/errors";
 import { FileUrls } from "@recount/runtime-server/file";
 import {
   CreateWorkspaceCommand,
@@ -78,8 +75,6 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
       ),
       Effect.catchTags({
         SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
-        "workspace/WorkspaceNotFoundError": () =>
-          Effect.fail(new WorkspaceNotFoundError()),
       })
     )
   ),
