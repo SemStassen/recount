@@ -219,7 +219,10 @@ export class TimeTrackingOperations extends Context.Service<
                 }
 
                 const timer = Timer.make({
-                  ...input,
+                  id: input.id,
+                  projectId: input.projectId,
+                  activityId: input.activityId,
+                  startedAt: input.startedAt,
                   workspaceMemberId: workspaceActor.workspaceMemberId,
                 });
 
@@ -276,7 +279,11 @@ export class TimeTrackingOperations extends Context.Service<
           return yield* transaction.run(
             Effect.gen(function* () {
               const completedTimeEntry = yield* makeCompletedTimeEntry({
-                ...input,
+                id: input.id,
+                projectId: input.projectId,
+                activityId: input.activityId,
+                startedAt: input.startedAt,
+                stoppedAt: input.stoppedAt,
                 workspaceMemberId: workspaceActor.workspaceMemberId,
               });
 
