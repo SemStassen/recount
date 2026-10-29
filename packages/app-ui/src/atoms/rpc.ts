@@ -60,7 +60,8 @@ interface MutationInput<Payload> {
 
 /**
  * Decodes a mutation's wire response into a domain value. Binds its invalidation keys and
- * headers, so callers pass only the payload.
+ * headers, so callers pass only the payload. The atom runs one call at a time: a second call
+ * interrupts the first, and both callers get the result of the second.
  */
 export const rpcMutation = <Payload, Success, Failure, Decoded>(
   mutation: Atom.AtomResultFn<MutationInput<Payload>, Success, Failure>,

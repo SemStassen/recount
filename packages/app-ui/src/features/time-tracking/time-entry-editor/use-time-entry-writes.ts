@@ -1,7 +1,7 @@
 import type { TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
-import { Exit } from "effect";
-import { useState } from "react";
+import { Effect, Exit, Semaphore } from "effect";
+import { useRef, useState } from "react";
 
 import {
   createTimeEntryMutation,
@@ -37,8 +37,10 @@ const notFoundMessage = "This time entry no longer exists.";
  * toast reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
-  // One write at a time keeps a draft's saves in the order they were made.
-  const [isWriting, setIsWriting] = useState(false);
+  // A mutation atom runs one call at a time. A second call interrupts the first, and both callers
+  // get the result of the second. Thus each write waits for the write before it.
+  const writeTurn = useRef(Semaphore.makeUnsafe(1));
+  const [writeCount, setWriteCount] = useState(0);
 
   const toast = useToastManager();
 
@@ -59,11 +61,18 @@ export function useTimeEntryWrites() {
     failureTitle: string,
     failureMessages: FailureMessages<E, M>
   ) {
-    setIsWriting(true);
+    setWriteCount((count) => count + 1);
 
-    const exit = await run().finally(() => {
-      setIsWriting(false);
-    });
+    const exit = await Effect.runPromise(
+      Effect.promise(run).pipe(
+        Semaphore.withPermit(writeTurn.current),
+        Effect.ensuring(
+          Effect.sync(() => {
+            setWriteCount((count) => count - 1);
+          })
+        )
+      )
+    );
 
     if (Exit.isFailure(exit)) {
       toast.add({
@@ -111,5 +120,5 @@ export function useTimeEntryWrites() {
     );
   }
 
-  return { isWriting, create, update, remove };
+  return { isWriting: writeCount > 0, create, update, remove };
 }
