@@ -152,12 +152,14 @@ export class IntegrationOperations extends Context.Service<
                 const client = yield* ClientImport.match(clientImport, {
                   Create: Effect.fnUntraced(function* () {
                     const command = yield* CreateClientCommand.makeEffect({
-                      name: externalClient.name,
+                      input: {
+                        name: externalClient.name,
+                      },
                     });
 
                     yield* commandDispatcher.dispatch(command);
 
-                    return { id: command.id };
+                    return { id: command.input.id };
                   }),
                   Link: ({ clientId }) => clientLookup.getById(clientId),
                 });
@@ -199,10 +201,12 @@ export class IntegrationOperations extends Context.Service<
                 }
 
                 const command = yield* CreateProjectCommand.makeEffect({
-                  clientId,
-                  name: externalProject.name,
-                  color: externalProject.color ?? projectDefaults.color,
-                  summary: externalProject.summary ?? projectDefaults.summary,
+                  input: {
+                    clientId,
+                    name: externalProject.name,
+                    color: externalProject.color ?? projectDefaults.color,
+                    summary: externalProject.summary ?? projectDefaults.summary,
+                  },
                 });
 
                 yield* commandDispatcher.dispatch(command);
@@ -211,7 +215,7 @@ export class IntegrationOperations extends Context.Service<
                   ProjectIntegration.make({
                     provider,
                     externalScopeId,
-                    projectId: command.id,
+                    projectId: command.input.id,
                     externalProjectId: externalProject.id,
                   })
                 );

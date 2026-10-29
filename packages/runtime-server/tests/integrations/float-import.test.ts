@@ -465,8 +465,10 @@ describe("Float project import", () => {
 
         yield* clientOperations.archive(
           ArchiveClientCommand.make({
-            id: acmeGroup.id,
-            archivedAt: yield* DateTime.now,
+            input: {
+              id: acmeGroup.id,
+              archivedAt: yield* DateTime.now,
+            },
           })
         );
 

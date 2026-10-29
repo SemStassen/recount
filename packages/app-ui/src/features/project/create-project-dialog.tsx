@@ -60,7 +60,7 @@ export function CreateProjectDialog() {
         Schema.decodeEffect(CreateProjectForm)(value)
       );
 
-      const command = CreateProjectCommand.make(input);
+      const command = CreateProjectCommand.make({ input });
       const exit = await pushCommand(command);
 
       Exit.match(exit, {
@@ -69,7 +69,7 @@ export function CreateProjectDialog() {
           void navigate({
             to: "/$workspaceSlug/projects/$projectId",
             params: {
-              projectId: command.id,
+              projectId: command.input.id,
             },
           });
         },

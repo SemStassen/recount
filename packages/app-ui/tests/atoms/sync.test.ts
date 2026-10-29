@@ -18,7 +18,9 @@ vi.mock(import("../../src/env.ts"), () => ({
 const workspaceId = WorkspaceId.make(generateUuid());
 
 const command = () =>
-  DeleteActivityCommand.make({ id: ActivityId.make(generateUuid()) });
+  DeleteActivityCommand.make({
+    input: { id: ActivityId.make(generateUuid()) },
+  });
 
 describe(pushCommand, () => {
   afterEach(() => vi.restoreAllMocks());
