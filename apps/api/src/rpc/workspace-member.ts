@@ -8,7 +8,7 @@ import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
 import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
-import { Effect, Schema, SchemaIssue, Struct } from "effect";
+import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
@@ -20,7 +20,7 @@ const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   const fileUrls = yield* FileUrls;
 
   return {
-    ...Struct.omit(member, ["avatarFileId"]),
+    ...member,
     avatarUrl:
       member.avatarFileId === null
         ? null
