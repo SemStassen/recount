@@ -1,11 +1,24 @@
 import { generateUuid, TimeEntryId, TaggedCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
+import { ActivityNotFoundError } from "#activity";
+import { ProjectNotFoundError } from "#project";
+
 import {
   CompletedTimeEntry,
   CompletedTimeEntryPatch,
 } from "./time-entry/completed-time-entry.ts";
 import { Timer } from "./time-entry/timer.ts";
+import {
+  ActivityNotAssignableError,
+  CompletedTimeEntryExpectedError,
+  InvalidTimeEntryIntervalError,
+  NoActiveTimerError,
+  ProjectNotAssignableError,
+  TimeEntryNotFoundError,
+  TimerAlreadyRunningError,
+  TimerExpectedError,
+} from "./time-tracking-errors.ts";
 
 const GeneratedTimeEntryId = TimeEntryId.pipe(
   Schema.withConstructorDefault(
@@ -13,27 +26,50 @@ const GeneratedTimeEntryId = TimeEntryId.pipe(
   )
 );
 
-export const StartTimerCommand = TaggedCommand("time-tracking/StartTimer", {
-  id: GeneratedTimeEntryId,
-  projectId: Timer.fields.projectId.pipe(
-    Schema.withConstructorDefault(Effect.succeed(null))
-  ),
-  activityId: Timer.fields.activityId.pipe(
-    Schema.withConstructorDefault(Effect.succeed(null))
-  ),
-  startedAt: Timer.fields.startedAt.pipe(
-    Schema.withConstructorDefault(DateTime.now)
-  ),
-});
+export const StartTimerCommand = TaggedCommand(
+  "time-tracking/StartTimer",
+  {
+    id: GeneratedTimeEntryId,
+    projectId: Timer.fields.projectId.pipe(
+      Schema.withConstructorDefault(Effect.succeed(null))
+    ),
+    activityId: Timer.fields.activityId.pipe(
+      Schema.withConstructorDefault(Effect.succeed(null))
+    ),
+    startedAt: Timer.fields.startedAt.pipe(
+      Schema.withConstructorDefault(DateTime.now)
+    ),
+  },
+  {
+    rejects: [
+      TimerAlreadyRunningError,
+      ProjectNotFoundError,
+      ProjectNotAssignableError,
+      ActivityNotFoundError,
+      ActivityNotAssignableError,
+    ],
+  }
+);
 
 export type StartTimerCommand = typeof StartTimerCommand.Type;
 
-export const StopTimerCommand = TaggedCommand("time-tracking/StopTimer", {
-  id: Schema.optionalKey(TimeEntryId),
-  stoppedAt: CompletedTimeEntry.fields.stoppedAt.pipe(
-    Schema.withConstructorDefault(DateTime.now)
-  ),
-});
+export const StopTimerCommand = TaggedCommand(
+  "time-tracking/StopTimer",
+  {
+    id: Schema.optionalKey(TimeEntryId),
+    stoppedAt: CompletedTimeEntry.fields.stoppedAt.pipe(
+      Schema.withConstructorDefault(DateTime.now)
+    ),
+  },
+  {
+    rejects: [
+      TimeEntryNotFoundError,
+      TimerExpectedError,
+      NoActiveTimerError,
+      InvalidTimeEntryIntervalError,
+    ],
+  }
+);
 
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
@@ -49,6 +85,15 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
     ),
     startedAt: CompletedTimeEntry.fields.startedAt,
     stoppedAt: CompletedTimeEntry.fields.stoppedAt,
+  },
+  {
+    rejects: [
+      InvalidTimeEntryIntervalError,
+      ActivityNotFoundError,
+      ActivityNotAssignableError,
+      ProjectNotFoundError,
+      ProjectNotAssignableError,
+    ],
   }
 );
 
@@ -60,6 +105,17 @@ export const UpdateCompletedTimeEntryCommand = TaggedCommand(
   {
     id: TimeEntryId,
     patch: CompletedTimeEntryPatch,
+  },
+  {
+    rejects: [
+      TimeEntryNotFoundError,
+      CompletedTimeEntryExpectedError,
+      InvalidTimeEntryIntervalError,
+      ActivityNotFoundError,
+      ActivityNotAssignableError,
+      ProjectNotFoundError,
+      ProjectNotAssignableError,
+    ],
   }
 );
 
@@ -70,7 +126,8 @@ export const DeleteTimeEntryCommand = TaggedCommand(
   "time-tracking/DeleteTimeEntry",
   {
     id: TimeEntryId,
-  }
+  },
+  { rejects: [TimeEntryNotFoundError] }
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

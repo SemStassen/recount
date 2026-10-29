@@ -53,10 +53,12 @@ describe("time-tracking project assignment", () => {
           const error = yield* timeTrackingOperations
             .startTimer(
               StartTimerCommand.make({
-                id: TimeEntryId.make(generateUuid()),
-                projectId,
-                activityId: null,
-                startedAt,
+                input: {
+                  id: TimeEntryId.make(generateUuid()),
+                  projectId,
+                  activityId: null,
+                  startedAt,
+                },
               })
             )
             .pipe(Effect.flip);
@@ -70,10 +72,12 @@ describe("time-tracking project assignment", () => {
 
         const timer = yield* timeTrackingOperations.startTimer(
           StartTimerCommand.make({
-            id: TimeEntryId.make(generateUuid()),
-            projectId: workspaceProject.id,
-            activityId: null,
-            startedAt,
+            input: {
+              id: TimeEntryId.make(generateUuid()),
+              projectId: workspaceProject.id,
+              activityId: null,
+              startedAt,
+            },
           })
         );
 
@@ -98,11 +102,13 @@ describe("time-tracking project assignment", () => {
           const error = yield* timeTrackingOperations
             .createCompletedTimeEntry(
               CreateCompletedTimeEntryCommand.make({
-                id: TimeEntryId.make(generateUuid()),
-                projectId,
-                activityId: null,
-                startedAt,
-                stoppedAt,
+                input: {
+                  id: TimeEntryId.make(generateUuid()),
+                  projectId,
+                  activityId: null,
+                  startedAt,
+                  stoppedAt,
+                },
               })
             )
             .pipe(Effect.flip);
@@ -117,11 +123,13 @@ describe("time-tracking project assignment", () => {
         for (const projectId of [workspaceProject.id, null]) {
           const entry = yield* timeTrackingOperations.createCompletedTimeEntry(
             CreateCompletedTimeEntryCommand.make({
-              id: TimeEntryId.make(generateUuid()),
-              projectId,
-              activityId: null,
-              startedAt,
-              stoppedAt,
+              input: {
+                id: TimeEntryId.make(generateUuid()),
+                projectId,
+                activityId: null,
+                startedAt,
+                stoppedAt,
+              },
             })
           );
 
@@ -145,11 +153,13 @@ describe("time-tracking project assignment", () => {
 
         const entry = yield* timeTrackingOperations.createCompletedTimeEntry(
           CreateCompletedTimeEntryCommand.make({
-            id: TimeEntryId.make(generateUuid()),
-            projectId: null,
-            activityId: null,
-            startedAt,
-            stoppedAt,
+            input: {
+              id: TimeEntryId.make(generateUuid()),
+              projectId: null,
+              activityId: null,
+              startedAt,
+              stoppedAt,
+            },
           })
         );
 
@@ -157,8 +167,10 @@ describe("time-tracking project assignment", () => {
           const error = yield* timeTrackingOperations
             .updateCompletedTimeEntry(
               UpdateCompletedTimeEntryCommand.make({
-                id: entry.id,
-                patch: { projectId },
+                input: {
+                  id: entry.id,
+                  patch: { projectId },
+                },
               })
             )
             .pipe(Effect.flip);
@@ -175,9 +187,11 @@ describe("time-tracking project assignment", () => {
 
         const assigned = yield* timeTrackingOperations.updateCompletedTimeEntry(
           UpdateCompletedTimeEntryCommand.make({
-            id: entry.id,
-            patch: {
-              projectId: workspaceProject.id,
+            input: {
+              id: entry.id,
+              patch: {
+                projectId: workspaceProject.id,
+              },
             },
           })
         );
@@ -186,17 +200,21 @@ describe("time-tracking project assignment", () => {
         expect(
           yield* timeTrackingOperations.updateCompletedTimeEntry(
             UpdateCompletedTimeEntryCommand.make({
-              id: entry.id,
-              patch: {},
+              input: {
+                id: entry.id,
+                patch: {},
+              },
             })
           )
         ).toStrictEqual(assigned);
         expect(
           (yield* timeTrackingOperations.updateCompletedTimeEntry(
             UpdateCompletedTimeEntryCommand.make({
-              id: entry.id,
-              patch: {
-                projectId: null,
+              input: {
+                id: entry.id,
+                patch: {
+                  projectId: null,
+                },
               },
             })
           )).projectId

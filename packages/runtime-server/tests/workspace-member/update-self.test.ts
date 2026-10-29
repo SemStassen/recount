@@ -67,7 +67,7 @@ describe("updating one's own Workspace membership", () => {
       });
 
       const updated = yield* workspaceMemberOperations.updateSelf(
-        UpdateSelfWorkspaceMemberCommand.make({ patch })
+        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } })
       );
 
       expect(updated).toMatchObject({
@@ -87,7 +87,9 @@ describe("updating one's own Workspace membership", () => {
       expect(
         yield* workspaceMemberOperations.updateSelf(
           UpdateSelfWorkspaceMemberCommand.make({
-            patch: WorkspaceMemberPatch.make({}),
+            input: {
+              patch: WorkspaceMemberPatch.make({}),
+            },
           })
         )
       ).toStrictEqual(updated);
@@ -138,7 +140,9 @@ describe("updating one's own Workspace membership", () => {
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
       expect(
         yield* workspaceMemberOperations
-          .updateSelf(UpdateSelfWorkspaceMemberCommand.make({ patch }))
+          .updateSelf(
+            UpdateSelfWorkspaceMemberCommand.make({ input: { patch } })
+          )
           .pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

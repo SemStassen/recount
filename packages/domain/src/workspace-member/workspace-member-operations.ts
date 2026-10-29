@@ -25,7 +25,7 @@ export class WorkspaceMemberOperations extends Context.Service<
 
       return WorkspaceMemberOperations.of({
         updateSelf: Effect.fn("WorkspaceMemberOperations.updateSelf")(
-          function* ({ patch }) {
+          function* ({ input: { patch } }) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 const member = yield* workspaceMemberRepository.getById(
