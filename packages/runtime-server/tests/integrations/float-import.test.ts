@@ -17,7 +17,7 @@ import { IntegrationQueries } from "../../src/capabilities/integrations/integrat
 import { ProviderCredentialsRejectedError } from "../../src/capabilities/integrations/providers/provider.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const floatProjectPages = [
   [
@@ -161,7 +161,7 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          runtimeTestLayer,
+          pgliteRuntimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
           testEncryptionLayer
         )
@@ -204,7 +204,7 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          runtimeTestLayer,
+          pgliteRuntimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
           testEncryptionLayer
         )
@@ -246,7 +246,7 @@ describe("Float project import", () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
-            runtimeTestLayer,
+            pgliteRuntimeTestLayer,
             floatHttpClientLayer([
               [
                 {
@@ -289,7 +289,9 @@ describe("Float project import", () => {
         true
       );
     }).pipe(
-      Effect.provide(Layer.mergeAll(runtimeTestLayer, testEncryptionLayer))
+      Effect.provide(
+        Layer.mergeAll(pgliteRuntimeTestLayer, testEncryptionLayer)
+      )
     )
   );
 
@@ -405,7 +407,7 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          runtimeTestLayer,
+          pgliteRuntimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
           testEncryptionLayer
         )
@@ -502,7 +504,7 @@ describe("Float project import", () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
-            runtimeTestLayer,
+            pgliteRuntimeTestLayer,
             floatHttpClientLayer(floatProjectPages),
             testEncryptionLayer
           )
