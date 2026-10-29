@@ -29,7 +29,7 @@ export const unexpectedMailer = Mailer.of({
  * that expects one provides its own `Mailer`, `Encryption` or `HttpClient`
  * before the runtime layer.
  */
-const unexpectedServicesLayer = Layer.mergeAll(
+const unexpectedExternalServicesLayer = Layer.mergeAll(
   Layer.succeed(Mailer, unexpectedMailer),
   Layer.succeed(
     Encryption,
@@ -49,7 +49,7 @@ const unexpectedServicesLayer = Layer.mergeAll(
 /** Gives fresh PGlite storage on each provide, for seeds and for the actions under test. */
 export const pgliteRuntimeTestLayer = Layer.mergeAll(
   pgliteDatabaseLayer,
-  unexpectedServicesLayer
+  unexpectedExternalServicesLayer
 );
 
 /**
@@ -59,7 +59,7 @@ export const pgliteRuntimeTestLayer = Layer.mergeAll(
  */
 export const postgresRuntimeTestLayer = Layer.mergeAll(
   postgresDatabaseLayer,
-  unexpectedServicesLayer
+  unexpectedExternalServicesLayer
 );
 
 /**
