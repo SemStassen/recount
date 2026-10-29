@@ -1,4 +1,4 @@
-import { effectiveHourlyRate } from "@recount/domain/billing";
+import { HourlyRateTarget } from "@recount/domain/billing";
 import { Project } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
@@ -13,6 +13,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
+import { getBillingQuery, setHourlyRateMutation } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import {
   archiveProjectMutation,
@@ -31,6 +32,10 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
+import {
+  isSameHourlyRate,
+  ownHourlyRate,
+} from "#features/billing/hourly-rates.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import {
   useWorkspaceAtomSet,
@@ -86,7 +91,6 @@ const projectFailureMessages = {
 
 function RouteComponent() {
   const { projectId } = Route.useParams();
-  const { workspace } = Route.useRouteContext();
   const toastManager = useToastManager();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
@@ -94,8 +98,24 @@ function RouteComponent() {
   );
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+
+  const rateTarget = HourlyRateTarget.cases.Project.make({
+    projectId: project.id,
+  });
+
+  const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
+
+  const workspaceRate = ownHourlyRate(
+    billing.hourlyRates,
+    HourlyRateTarget.cases.Workspace.make({})
+  );
 
   const updateProject = useWorkspaceAtomSet(updateProjectMutation, {
+    mode: "promiseExit",
+  });
+
+  const setHourlyRate = useWorkspaceAtomSet(setHourlyRateMutation, {
     mode: "promiseExit",
   });
 
@@ -151,11 +171,19 @@ function RouteComponent() {
     });
   };
 
+  const showUpdateFailure = (description: string) => {
+    toastManager.add({
+      type: "error",
+      title: "Couldn't update project",
+      description,
+    });
+  };
+
   const defaultValues: typeof UpdateProjectForm.Encoded = {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(project.hourlyRate),
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectRate),
     color: project.color,
     summary: project.summary,
   };
@@ -168,37 +196,48 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const { hourlyRate, ...input } = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
-      const patch = changedValues(project, input);
-
-      const exit = await updateProject({
+      const projectExit = await updateProject({
         id: project.id,
-        patch,
+        patch: changedValues(project, input),
       });
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          toastManager.add({
-            type: "success",
-            title: "Project updated",
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't update project",
-            description: failureMessage(cause, {
-              ...projectFailureMessages,
-              "rpc/v1/ClientNotFoundError":
-                "The selected client no longer exists.",
-              "rpc/v1/ClientNotAssignableError":
-                "Archived clients can't be assigned to projects.",
-            }),
-          });
-        },
+      if (Exit.isFailure(projectExit)) {
+        showUpdateFailure(
+          failureMessage(projectExit.cause, {
+            ...projectFailureMessages,
+            "rpc/v1/ClientNotFoundError":
+              "The selected client no longer exists.",
+            "rpc/v1/ClientNotAssignableError":
+              "Archived clients can't be assigned to projects.",
+          })
+        );
+
+        return;
+      }
+
+      // Billing owns the rate, so it saves separately.
+      if (!isSameHourlyRate(projectRate, hourlyRate)) {
+        const rateExit = await setHourlyRate({
+          target: rateTarget,
+          amount: hourlyRate,
+        });
+
+        if (Exit.isFailure(rateExit)) {
+          showUpdateFailure(
+            failureMessage(rateExit.cause, projectFailureMessages)
+          );
+
+          return;
+        }
+      }
+
+      toastManager.add({
+        type: "success",
+        title: "Project updated",
       });
     },
   });
@@ -315,29 +354,18 @@ function RouteComponent() {
                 <field.Switch label={{ children: "Billable" }} />
               )}
             />
-            <form.Subscribe
-              selector={(state) => state.values.clientId}
-              children={(clientId) => (
-                <form.AppField
-                  name="hourlyRate"
-                  children={(field) => (
-                    <field.HourlyRate
-                      label={{ children: "Rate" }}
-                      description={{
-                        children:
-                          "Leave empty to use the client or workspace rate.",
-                      }}
-                      currency={workspace.currency}
-                      placeholder={Schema.encodeSync(HourlyRateInput)(
-                        effectiveHourlyRate({
-                          workspace,
-                          client: clients.find(
-                            (client) => client.id === clientId
-                          ),
-                          project: undefined,
-                        })
-                      )}
-                    />
+            <form.AppField
+              name="hourlyRate"
+              children={(field) => (
+                <field.HourlyRate
+                  label={{ children: "Rate" }}
+                  description={{
+                    children:
+                      "Leave empty to use the member or workspace rate.",
+                  }}
+                  currency={billing.settings.currency}
+                  placeholder={Schema.encodeSync(HourlyRateInput)(
+                    workspaceRate
                   )}
                 />
               )}

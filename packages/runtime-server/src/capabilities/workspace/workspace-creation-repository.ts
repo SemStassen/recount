@@ -1,7 +1,5 @@
 import { Database, workspacesTable } from "@recount/db";
-import { WorkspaceSlugTakenError } from "@recount/domain/workspace";
-import type { Workspace } from "@recount/domain/workspace";
-import { WorkspaceRow } from "@recount/domain/workspace/ports";
+import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -21,8 +19,8 @@ export class WorkspaceCreationRepository extends Context.Service<
       const database = yield* Database;
 
       const insertWorkspace = SqlSchema.findOneOption({
-        Request: WorkspaceRow,
-        Result: WorkspaceRow,
+        Request: Workspace,
+        Result: Workspace,
         execute: (workspace) =>
           database.drizzle
             .insert(workspacesTable)

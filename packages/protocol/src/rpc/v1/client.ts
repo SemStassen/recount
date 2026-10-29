@@ -9,7 +9,6 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 const Client = Schema.Struct({
   id: ClientId,
   name: Schema.String,
-  hourlyRate: Schema.NullOr(Schema.BigDecimal),
   archivedAt: Schema.NullOr(Schema.DateTimeUtc),
 }).annotate({ identifier: "RpcV1Client" });
 
@@ -30,7 +29,6 @@ export class ClientRpcs extends RpcGroup.make(
       id: ClientId,
       patch: Schema.Struct({
         name: Schema.optionalKey(Schema.String),
-        hourlyRate: Schema.optionalKey(Schema.NullOr(Schema.BigDecimal)),
       }),
     }),
     success: Client,

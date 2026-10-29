@@ -1,116 +1,194 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database, projectsTable } from "@recount/db";
-import { CurrencyCode, HourlyRate } from "@recount/domain/billing";
-import { ClientName, ClientOperations } from "@recount/domain/client";
-import { ProjectOperations } from "@recount/domain/project";
-import { WorkspaceOperations } from "@recount/domain/workspace";
-import { eq } from "drizzle-orm";
+import { Database, hourlyRatesTable } from "@recount/db";
+import {
+  BillingOperations,
+  CurrencyCode,
+  HourlyRateAmount,
+  HourlyRateTarget,
+} from "@recount/domain/billing";
+import {
+  DeleteProjectCommand,
+  ProjectOperations,
+} from "@recount/domain/project";
+import { Workspace } from "@recount/domain/workspace";
+import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { BigDecimal, Effect, Schema } from "effect";
 
-import { seedClient } from "../../seed/client.ts";
+import { BillingQueries } from "#capabilities/billing";
+import { WorkspaceCreationOperations } from "#capabilities/workspace";
+
 import { seedProject } from "../../seed/project.ts";
+import { seedUser } from "../../seed/user.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { WorkspaceQueries } from "../../src/capabilities/workspace/workspace-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, asUser, runtimeTestLayer } from "../harness/runtime.ts";
 
-const rate = (amount: string) =>
-  Schema.decodeSync(HourlyRate)(BigDecimal.fromStringUnsafe(amount));
+const amount = (value: string) =>
+  Schema.decodeSync(HourlyRateAmount)(BigDecimal.fromStringUnsafe(value));
+
+const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
 
 describe("hourly rates", () => {
-  it.effect("store exactly on the Workspace, its Clients and Projects", () =>
+  it.effect("are set, replaced and removed per target", () =>
     Effect.gen(function* () {
-      const database = yield* Database;
       const workspace = yield* seedWorkspace();
-      const client = yield* seedClient({ workspace });
-      const project = yield* seedProject({ workspace, client });
+      const project = yield* seedProject({ workspace });
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "owner",
       });
 
-      const stored = yield* Effect.gen(function* () {
-        const workspaceOperations = yield* WorkspaceOperations;
-        const clientOperations = yield* ClientOperations;
-        const projectOperations = yield* ProjectOperations;
-        const workspaceQueries = yield* WorkspaceQueries;
-        const clientQueries = yield* ClientQueries;
-        const projectQueries = yield* ProjectQueries;
+      const projectTarget = HourlyRateTarget.cases.Project.make({
+        projectId: project.id,
+      });
 
-        yield* workspaceOperations.update({
-          patch: {
-            currency: CurrencyCode.make("USD"),
-            hourlyRate: rate("95.10"),
-          },
+      const memberTarget = HourlyRateTarget.cases.WorkspaceMember.make({
+        workspaceMemberId: owner.member.id,
+      });
+
+      const billing = yield* Effect.gen(function* () {
+        const billingOperations = yield* BillingOperations;
+        const billingQueries = yield* BillingQueries;
+
+        yield* billingOperations.setHourlyRate({
+          target: workspaceTarget,
+          amount: amount("95.10"),
         });
-        yield* clientOperations.update({
-          id: client.id,
-          patch: { hourlyRate: rate("80") },
+        yield* billingOperations.setHourlyRate({
+          target: memberTarget,
+          amount: amount("80"),
         });
-        yield* projectOperations.update({
-          id: project.id,
-          patch: { hourlyRate: rate("0.01") },
+        yield* billingOperations.setHourlyRate({
+          target: projectTarget,
+          amount: amount("100"),
+        });
+        yield* billingOperations.setHourlyRate({
+          target: projectTarget,
+          amount: amount("0.01"),
+        });
+        yield* billingOperations.setHourlyRate({
+          target: memberTarget,
+          amount: null,
         });
 
-        return {
-          workspace: (yield* workspaceQueries.listForUser(member.user.id)).find(
-            (listed) => listed.id === workspace.id
-          ),
-          client: yield* clientQueries.getById(client.id),
-          project: yield* projectQueries.getById(project.id),
-        };
-      }).pipe(asMember(member));
+        return yield* billingQueries.get;
+      }).pipe(asMember(owner));
 
-      // PostgreSQL returns every rate with two decimals.
-      expect(stored.workspace?.currency).toBe("USD");
-      expect(stored.workspace?.hourlyRate).toStrictEqual(rate("95.10"));
-      expect(stored.client.hourlyRate).toStrictEqual(rate("80.00"));
-      expect(stored.project.hourlyRate).toStrictEqual(rate("0.01"));
-
-      const [row] = yield* database.drizzle
-        .select({ hourlyRate: projectsTable.hourlyRate })
-        .from(projectsTable)
-        .where(eq(projectsTable.id, project.id))
-        .execute();
-
-      expect(row?.hourlyRate).toBe("0.01");
+      // PostgreSQL returns every amount with two decimals.
+      expect(billing.hourlyRates).toHaveLength(2);
+      expect(billing.hourlyRates).toContainEqual({
+        target: workspaceTarget,
+        amount: amount("95.10"),
+      });
+      expect(billing.hourlyRates).toContainEqual({
+        target: projectTarget,
+        amount: amount("0.01"),
+      });
     }).pipe(Effect.provide(runtimeTestLayer))
   );
 
-  it.effect("stay when an update changes other fields", () =>
+  it.effect("cannot target a Project of another Workspace", () =>
     Effect.gen(function* () {
-      const workspace = yield* seedWorkspace({ hourlyRate: rate("95.00") });
+      const workspace = yield* seedWorkspace();
 
-      const client = yield* seedClient({
-        workspace,
-        hourlyRate: rate("80.00"),
+      const otherProject = yield* seedProject({
+        workspace: yield* seedWorkspace(),
       });
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "owner",
       });
 
-      const [updatedWorkspace, updatedClient] = yield* Effect.gen(function* () {
-        const workspaceOperations = yield* WorkspaceOperations;
-        const clientOperations = yield* ClientOperations;
+      const error = yield* BillingOperations.pipe(
+        Effect.flatMap((billingOperations) =>
+          billingOperations.setHourlyRate({
+            target: HourlyRateTarget.cases.Project.make({
+              projectId: otherProject.id,
+            }),
+            amount: amount("50"),
+          })
+        ),
+        asMember(owner),
+        Effect.flip
+      );
 
-        return [
-          yield* workspaceOperations.update({
-            patch: { currency: CurrencyCode.make("USD") },
-          }),
-          yield* clientOperations.update({
-            id: client.id,
-            patch: { name: ClientName.make("Renamed") },
-          }),
-        ] as const;
-      }).pipe(asMember(member));
+      expect(error._tag).toBe("project/ProjectNotFoundError");
+    }).pipe(Effect.provide(runtimeTestLayer))
+  );
 
-      expect(updatedWorkspace.hourlyRate).toStrictEqual(rate("95.00"));
-      expect(updatedClient.hourlyRate).toStrictEqual(rate("80.00"));
+  it.effect("go away with their Project", () =>
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspace = yield* seedWorkspace();
+      const project = yield* seedProject({ workspace });
+
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "owner",
+      });
+
+      yield* Effect.gen(function* () {
+        const billingOperations = yield* BillingOperations;
+        const projectOperations = yield* ProjectOperations;
+
+        yield* billingOperations.setHourlyRate({
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: project.id,
+          }),
+          amount: amount("50"),
+        });
+        yield* projectOperations.delete(
+          DeleteProjectCommand.make({ id: project.id })
+        );
+      }).pipe(asMember(owner));
+
+      expect(
+        yield* database.drizzle.select().from(hourlyRatesTable).execute()
+      ).toStrictEqual([]);
+    }).pipe(Effect.provide(runtimeTestLayer))
+  );
+});
+
+describe("billing settings", () => {
+  it.effect("start in euros and change currency", () =>
+    Effect.gen(function* () {
+      const creator = yield* seedUser();
+
+      const workspace = yield* WorkspaceCreationOperations.pipe(
+        Effect.flatMap((workspaceCreationOperations) =>
+          workspaceCreationOperations.create(
+            Workspace.make({
+              id: WorkspaceId.make(generateUuid()),
+              name: "New workspace",
+              slug: Slug.make(`new-${generateUuid()}`),
+            })
+          )
+        ),
+        asUser(creator)
+      );
+
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "owner",
+      });
+
+      const [created, updated] = yield* Effect.gen(function* () {
+        const billingOperations = yield* BillingOperations;
+        const billingQueries = yield* BillingQueries;
+
+        const before = yield* billingQueries.get;
+
+        yield* billingOperations.updateSettings({
+          patch: { currency: CurrencyCode.make("USD") },
+        });
+
+        return [before, yield* billingQueries.get] as const;
+      }).pipe(asMember(owner));
+
+      expect(created.settings.currency).toBe("EUR");
+      expect(updated.settings.currency).toBe("USD");
     }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

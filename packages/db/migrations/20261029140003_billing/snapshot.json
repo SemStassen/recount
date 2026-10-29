@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "a4834db4-e6d4-4adc-97dc-a0fd100619df",
-  "prevIds": ["5657d91a-a9a0-4193-bff2-11c3463bfb2b"],
+  "id": "43d26d57-397b-4ba9-b9fc-efbe3a41035e",
+  "prevIds": ["dda814e1-8fd8-4dae-b5bf-c8e05156167d"],
   "ddl": [
     {
       "values": [
@@ -44,6 +44,12 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "billing_settings",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "client_integrations",
       "entityType": "tables",
       "schema": "public"
@@ -51,6 +57,12 @@
     {
       "isRlsEnabled": false,
       "name": "clients",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "hourly_rates",
       "entityType": "tables",
       "schema": "public"
     },
@@ -378,6 +390,58 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "currency",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
       "default": "uuidv7()",
       "generated": null,
       "identity": null,
@@ -517,19 +581,6 @@
       "table": "clients"
     },
     {
-      "type": "numeric(12,2)",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "hourly_rate",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "clients"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": false,
@@ -567,6 +618,97 @@
       "entityType": "columns",
       "schema": "public",
       "table": "clients"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "numeric(12,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "amount",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
     },
     {
       "type": "uuid",
@@ -889,19 +1031,6 @@
       "generated": null,
       "identity": null,
       "name": "is_billable",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "projects"
-    },
-    {
-      "type": "numeric(12,2)",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "hourly_rate",
       "entityType": "columns",
       "schema": "public",
       "table": "projects"
@@ -1648,32 +1777,6 @@
       "table": "workspaces"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'EUR'",
-      "generated": null,
-      "identity": null,
-      "name": "currency",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspaces"
-    },
-    {
-      "type": "numeric(12,2)",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "hourly_rate",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspaces"
-    },
-    {
       "type": "timestamp(0) with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1745,12 +1848,12 @@
           "opclass": null
         }
       ],
-      "isUnique": true,
+      "isUnique": false,
       "where": null,
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "client_integrations_client_id_workspace_id_key",
+      "name": "client_integrations_client_id_workspace_id_idx",
       "entityType": "indexes",
       "schema": "public",
       "table": "client_integrations"
@@ -2146,6 +2249,19 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "billing_settings_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "client_integrations_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2176,6 +2292,45 @@
       "entityType": "fks",
       "schema": "public",
       "table": "clients"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "hourly_rates_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["project_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "projects",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "hourly_rates_project_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "hourly_rates_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "hourly_rates"
     },
     {
       "nameExplicit": true,
@@ -2428,6 +2583,14 @@
       "entityType": "pks"
     },
     {
+      "columns": ["workspace_id"],
+      "nameExplicit": false,
+      "name": "billing_settings_pkey",
+      "schema": "public",
+      "table": "billing_settings",
+      "entityType": "pks"
+    },
+    {
       "columns": ["id"],
       "nameExplicit": false,
       "name": "client_integrations_pkey",
@@ -2441,6 +2604,14 @@
       "name": "clients_pkey",
       "schema": "public",
       "table": "clients",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "hourly_rates_pkey",
+      "schema": "public",
+      "table": "hourly_rates",
       "entityType": "pks"
     },
     {
@@ -2541,12 +2712,28 @@
     },
     {
       "nameExplicit": true,
+      "columns": ["workspace_id", "project_id", "workspace_member_id"],
+      "nullsNotDistinct": true,
+      "name": "hourly_rates_target_key",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "nameExplicit": true,
       "columns": ["slug"],
       "nullsNotDistinct": false,
       "name": "workspaces_slug_key",
       "schema": "public",
       "table": "workspaces",
       "entityType": "uniques"
+    },
+    {
+      "value": "num_nonnulls(\"project_id\", \"workspace_member_id\") <= 1",
+      "name": "hourly_rates_one_target_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "hourly_rates"
     },
     {
       "value": "\"stopped_at\" is null or \"stopped_at\" >= \"started_at\"",

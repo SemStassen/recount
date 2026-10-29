@@ -1,18 +1,20 @@
 import { Activity } from "@recount/domain/activity";
-import { CurrencyCode, HourlyRate } from "@recount/domain/billing";
+import {
+  CurrencyCode,
+  HourlyRate,
+  HourlyRateAmount,
+  HourlyRateTarget,
+} from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { Workspace } from "@recount/domain/workspace";
 import {
   ActivityId,
   ClientId,
   generateUuid,
   HexColor,
   ProjectId,
-  Slug,
   TimeEntryId,
-  WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/kernel";
 import { BigDecimal, DateTime, Schema } from "effect";
@@ -24,7 +26,6 @@ import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
 const client = Client.make({
   id: ClientId.make(generateUuid()),
   name: Client.fields.name.make('Acme, "West"'),
-  hourlyRate: null,
 });
 
 const project = {
@@ -33,9 +34,6 @@ const project = {
     clientId: client.id,
     name: Project.fields.name.make("=HYPERLINK(1)"),
     isBillable: true,
-    hourlyRate: Schema.decodeSync(HourlyRate)(
-      BigDecimal.fromStringUnsafe("85.50")
-    ),
     color: HexColor.make("#ff8800"),
     summary: "",
   }),
@@ -48,13 +46,18 @@ const activity = Activity.make({
 });
 
 const catalog = makeReportCatalog({
-  workspace: Workspace.make({
-    id: WorkspaceId.make(generateUuid()),
-    name: "Studio",
-    slug: Slug.make("studio"),
-    currency: CurrencyCode.make("EUR"),
-    hourlyRate: null,
-  }),
+  billing: {
+    settings: { currency: CurrencyCode.make("EUR") },
+    hourlyRates: [
+      HourlyRate.make({
+        target: HourlyRateTarget.cases.Project.make({ projectId: project.id }),
+        amount: Schema.decodeSync(HourlyRateAmount)(
+          BigDecimal.fromStringUnsafe("85.50")
+        ),
+      }),
+    ],
+  },
+  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
   projects: [project],
   clients: [client],
   activities: [activity],

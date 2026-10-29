@@ -6,6 +6,7 @@ export const userPreferencesReactivityKeys = () => ["user-preferences"];
 
 type WorkspaceData =
   | "activities"
+  | "billing"
   | "clients"
   | "integrations"
   | "invitations"

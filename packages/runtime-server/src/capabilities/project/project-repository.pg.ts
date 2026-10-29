@@ -55,7 +55,6 @@ export const projectRepositoryPgLayer = Layer.effect(
           clientId: ProjectRow.fields.clientId,
           name: ProjectRow.fields.name,
           isBillable: ProjectRow.fields.isBillable,
-          hourlyRate: ProjectRow.fields.hourlyRate,
           color: ProjectRow.fields.color,
           summary: ProjectRow.fields.summary,
           archivedAt: ProjectRow.fields.archivedAt,
