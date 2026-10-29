@@ -28,6 +28,21 @@ export function owner(filename: string): Owner | undefined {
   return { kind, name, file: parts.slice(index + 2).join("/") };
 }
 
+// A capability has the same name in domain and in runtime-server, for example `client`.
+export function capability(source: Owner | undefined): string | undefined {
+  if (source?.name === "domain") {
+    return /^src\/(?<capability>[^/]+)\//u.exec(source.file)?.groups
+      ?.capability;
+  }
+
+  if (source?.name === "runtime-server") {
+    return /^src\/capabilities\/(?<capability>[^/]+)\//u.exec(source.file)
+      ?.groups?.capability;
+  }
+
+  return undefined;
+}
+
 const applications = new Set(
   readdirSync(new URL("../../../../apps", import.meta.url))
 );
@@ -54,10 +69,10 @@ export function importedFile(filename: string, specifier: string): string {
     const [name, ...parts] = specifier.slice("@recount/".length).split("/");
     const relative = parts.join("/");
 
-    const capability =
+    const file =
       name === "runtime-server" ? `capabilities/${relative}` : relative;
 
-    return `/${name !== undefined && applications.has(name) ? "apps" : "packages"}/${name}/src/${capability}`;
+    return `/${name !== undefined && applications.has(name) ? "apps" : "packages"}/${name}/src/${file}`;
   }
 
   return specifier;
@@ -76,15 +91,8 @@ function crossesPrivateCapability(
     return false;
   }
 
-  const prefix = source.name === "domain" ? "src/" : "src/capabilities/";
-
-  const sourceCapability = source.file.startsWith(prefix)
-    ? source.file.slice(prefix.length).split("/")[0]
-    : undefined;
-
-  const targetCapability = target.file.startsWith(prefix)
-    ? target.file.slice(prefix.length).split("/")[0]
-    : undefined;
+  const sourceCapability = capability(source);
+  const targetCapability = capability(target);
 
   const publicImport = specifier.startsWith("@recount/")
     ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:ports|adapters))?$/u.test(

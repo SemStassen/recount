@@ -1,23 +1,6 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
-import { importedFile, owner } from "./import-ownership.ts";
-
-// A capability has the same name in domain and in runtime-server, for example `client`.
-function capability(filename: string): string | undefined {
-  const source = owner(filename);
-
-  if (source?.name === "domain") {
-    return /^src\/(?<capability>[^/]+)\//u.exec(source.file)?.groups
-      ?.capability;
-  }
-
-  if (source?.name === "runtime-server") {
-    return /^src\/capabilities\/(?<capability>[^/]+)\//u.exec(source.file)
-      ?.groups?.capability;
-  }
-
-  return undefined;
-}
+import { capability, importedFile, owner } from "./import-ownership.ts";
 
 function role(filename: string): "operations" | "queries" | undefined {
   if (filename.endsWith("-operations.ts")) {
@@ -48,14 +31,14 @@ export const capabilityRolesRule = defineRule({
     return {
       ImportDeclaration(node) {
         const fileRole = role(context.filename);
-        const fileCapability = capability(context.filename);
+        const fileCapability = capability(owner(context.filename));
 
         if (fileRole === undefined || fileCapability === undefined) {
           return;
         }
 
         const targetCapability = capability(
-          importedFile(context.filename, node.source.value)
+          owner(importedFile(context.filename, node.source.value))
         );
 
         for (const specifier of node.specifiers) {
