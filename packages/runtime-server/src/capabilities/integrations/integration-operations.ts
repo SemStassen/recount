@@ -95,7 +95,6 @@ export class IntegrationOperations extends Context.Service<
               { concurrency: "unbounded" }
             );
 
-            // The lookup locks each linked Client, so it cannot be archived before ProjectOperations checks it.
             const clientLinks = yield* Effect.forEach(
               clientIntegrations,
               Effect.fnUntraced(function* (clientIntegration) {

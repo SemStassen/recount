@@ -5,7 +5,6 @@ import type {
   ActivityInUseError,
   ActivityNotFoundError,
 } from "./activity-errors.ts";
-import { ActivityLookupRepository } from "./activity-lookup-repository.ts";
 import { ActivityRepository } from "./activity-repository.ts";
 import { Activity, archiveActivity, unarchiveActivity } from "./activity.ts";
 import type {
@@ -40,7 +39,6 @@ export class ActivityOperations extends Context.Service<
     ActivityOperations,
     Effect.gen(function* () {
       const activityRepository = yield* ActivityRepository;
-      const activityLookup = yield* ActivityLookupRepository;
       const transaction = yield* Transaction;
 
       return ActivityOperations.of({
@@ -55,7 +53,7 @@ export class ActivityOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const activity = yield* activityLookup.getById(activityId);
+              const activity = yield* activityRepository.getById(activityId);
 
               const updated = Activity.make({ ...activity, ...patch });
 
@@ -69,7 +67,7 @@ export class ActivityOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const activity = yield* activityLookup.getById(activityId);
+              const activity = yield* activityRepository.getById(activityId);
 
               const archived = archiveActivity(activity, archivedAt);
 
@@ -82,7 +80,7 @@ export class ActivityOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const activity = yield* activityLookup.getById(activityId);
+              const activity = yield* activityRepository.getById(activityId);
 
               const unarchived = unarchiveActivity(activity);
 
@@ -95,7 +93,7 @@ export class ActivityOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const activity = yield* activityLookup.getById(activityId);
+              const activity = yield* activityRepository.getById(activityId);
 
               yield* activityRepository.delete(activity);
 

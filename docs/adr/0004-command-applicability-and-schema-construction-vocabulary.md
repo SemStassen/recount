@@ -4,7 +4,7 @@ status: accepted
 
 # Commands at every operation; decode at edges, make inside
 
-Each operation takes one Command ([ADR-0008](0008-authoritative-capability-operations.md)). Caller intent and system-derived work both materialize the Command of the operation that they call. Thus a future runtime can execute the same Commands.
+Each operation takes one Command ([ADR-0008](0008-authoritative-capability-operations.md)). Caller intent and system-derived work both materialize the Command of the operation that they call. Thus a future runtime can execute the same Commands. Server-only operations (invitations, imports) never run on a client. They take a Command too, so that each operation has one shape and one lint rule checks it.
 
 - Use `decodeUnknown` at untrusted edges, which include payloads and persisted rows.
 - Use `.make` for trusted canonical values. A failure is a defect.
