@@ -10,7 +10,6 @@ import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
-import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
 import { ApiWorker } from "../deployment.ts";
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
@@ -64,10 +63,7 @@ export default ApiWorker.make(
       applicationHyperdrive
     );
 
-    const notificationsBinding =
-      yield* Cloudflare.Workers.bindWorker(NotificationsWorker);
-
-    const mailerLayer = mailerViaWorkerLayer(notificationsBinding);
+    const mailerLayer = yield* mailerViaWorkerLayer;
 
     const rateLimitsLayer = yield* RateLimits.layer;
 

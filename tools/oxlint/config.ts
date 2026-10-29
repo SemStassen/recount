@@ -70,7 +70,7 @@ export const lintConfig = {
     "effecttsgo/unstable-api-usage": "off",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
-    "recount/boolean-naming": "warn",
+    "recount/boolean-naming": "error",
     "recount/capability-roles": "error",
     "recount/component-props-interface": "error",
     "recount/operation-takes-command": "error",
@@ -83,7 +83,7 @@ export const lintConfig = {
     "recount/no-error-as-success": "error",
     "recount/no-hand-plural": "error",
     "recount/no-inline-service-yield": "error",
-    "recount/no-instanceof-passthrough-remap": "error",
+    "recount/no-map-error-passthrough": "error",
     "recount/no-service-params": "error",
     "recount/prefer-effect-fn": "error",
     "recount/prefer-effect-gen": "error",

@@ -63,6 +63,7 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["Unauthorized", sharedMessages.signedOut],
   ["Forbidden", sharedMessages.forbidden],
+  ["authorization/AuthorizationError", sharedMessages.forbidden],
   ["InternalServerError", sharedMessages.unavailable],
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);

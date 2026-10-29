@@ -1,4 +1,5 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
@@ -25,13 +26,11 @@ export const unexpectedMailer = Mailer.of({
 });
 
 /**
- * Gives fresh storage on each provide, for seeds and for the actions under
- * test. Mail, file storage, encryption and outgoing HTTP fail immediately. A test that
- * expects them provides its own `Mailer`, `FileStorage`, `Encryption` or `HttpClient` before
- * this layer.
+ * Mail, file storage, encryption and outgoing HTTP, which die when a test calls
+ * them. A test that expects one provides its own `Mailer`, `FileStorage`,
+ * `Encryption` or `HttpClient` before the runtime layer.
  */
-export const runtimeTestLayer = Layer.mergeAll(
-  pgliteDatabaseLayer,
+const unexpectedExternalServicesLayer = Layer.mergeAll(
   Layer.succeed(
     FileStorage,
     FileStorage.of({
@@ -54,6 +53,22 @@ export const runtimeTestLayer = Layer.mergeAll(
       Effect.die(new Error(`Unexpected HTTP request to ${request.url}`))
     )
   )
+);
+
+/** Gives fresh PGlite storage on each provide, for seeds and for the actions under test. */
+export const pgliteRuntimeTestLayer = Layer.mergeAll(
+  pgliteDatabaseLayer,
+  unexpectedExternalServicesLayer
+);
+
+/**
+ * `pgliteRuntimeTestLayer` on native PostgreSQL. PGlite has one connection, so use
+ * this layer for a test that needs transactions at the same time, such as a
+ * lock or a race.
+ */
+export const postgresRuntimeTestLayer = Layer.mergeAll(
+  postgresDatabaseLayer,
+  unexpectedExternalServicesLayer
 );
 
 /**

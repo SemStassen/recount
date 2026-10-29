@@ -14,7 +14,7 @@ import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
 import { noHandPluralRule } from "./rules/no-hand-plural.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
-import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
+import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
@@ -42,7 +42,7 @@ export default eslintCompatPlugin({
     "no-error-as-success": noErrorAsSuccessRule,
     "no-hand-plural": noHandPluralRule,
     "no-inline-service-yield": noInlineServiceYieldRule,
-    "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
+    "no-map-error-passthrough": noMapErrorPassthroughRule,
     "no-service-params": noServiceParamsRule,
     "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,

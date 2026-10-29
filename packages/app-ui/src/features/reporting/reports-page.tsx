@@ -17,6 +17,7 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
+import { getBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -25,6 +26,7 @@ import {
   listTimeEntryTotalsQuery,
 } from "#atoms/time-tracking.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
   AppPage,
@@ -97,8 +99,16 @@ export function ReportsPage() {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
 
-  const catalog = makeReportCatalog({ projects, clients, activities });
+  const catalog = makeReportCatalog({
+    billing,
+    workspaceMemberId: self.id,
+    projects,
+    clients,
+    activities,
+  });
 
   const zone = DateTime.zoneMakeLocal();
   const today = startOfDayInZone(nowUtc, zone);

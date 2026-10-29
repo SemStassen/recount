@@ -1,9 +1,12 @@
-import { Database, workspacesTable } from "@recount/db";
+import { billingSettingsTable, Database, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 
-/** Store a Workspace with no members; people and authority are seeded explicitly. */
+/**
+ * Store a Workspace with no members and its Billing Settings. People and
+ * authority are seeded explicitly.
+ */
 export const seedWorkspace = Effect.fnUntraced(function* ({
   name = "Test workspace",
   slug,
@@ -28,6 +31,11 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
       slug: workspace.slug,
       logoFileId: workspace.logoFileId,
     } satisfies Workspace)
+    .execute();
+
+  yield* database.drizzle
+    .insert(billingSettingsTable)
+    .values({ workspaceId: workspace.id, currency: "EUR" })
     .execute();
 
   return workspace;

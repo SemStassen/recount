@@ -1,4 +1,7 @@
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import {
+  WorkspaceMember,
+  UpdateSelfWorkspaceMemberCommand,
+} from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -8,18 +11,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Cause, Exit, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import {
-  getSelfWorkspaceMemberQuery,
-  updateSelfWorkspaceMemberMutation,
-} from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -93,14 +91,12 @@ interface UpdateWorkspaceMemberFormProps {
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const toastManager = useToastManager();
 
-  const updateMember = useWorkspaceAtomSet(updateSelfWorkspaceMemberMutation, {
-    mode: "promiseExit",
-  });
-
-  const updateResult = useWorkspaceAtomValue(updateSelfWorkspaceMemberMutation);
+  const pushCommand = usePushCommand();
 
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
-    const exit = await updateMember({ avatarFileId });
+    const exit = await pushCommand(
+      UpdateSelfWorkspaceMemberCommand.make({ patch: { avatarFileId } })
+    );
 
     if (Exit.isFailure(exit)) {
       toastManager.add({
@@ -127,7 +123,11 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
       );
 
-      const exit = await updateMember(changedValues(member, input));
+      const exit = await pushCommand(
+        UpdateSelfWorkspaceMemberCommand.make({
+          patch: changedValues(member, input),
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -157,10 +157,7 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
           imageUrl={member.avatarUrl}
           name={member.username}
           shape="circle"
-          isSaving={updateResult.waiting}
-          onChange={(avatarFileId) => {
-            void handleAvatarChange(avatarFileId);
-          }}
+          onChange={handleAvatarChange}
         />
         <SettingsGroupRow>
           <form.AppField

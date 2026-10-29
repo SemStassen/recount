@@ -1,4 +1,4 @@
-import { IntegrationId, TimeEntryId } from "@recount/kernel";
+import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
@@ -71,72 +71,4 @@ export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFound
   "rpc/v1/TimeEntryNotFoundError",
   {},
   { httpApiStatus: 404 }
-) {}
-
-export class NoActiveTimerError extends Schema.TaggedError<NoActiveTimerError>()(
-  "rpc/v1/NoActiveTimerError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRunningError>()(
-  "rpc/v1/TimerAlreadyRunningError",
-  {
-    runningTimerId: Schema.optionalKey(TimeEntryId),
-  },
-  { httpApiStatus: 409 }
-) {}
-
-export class TimerExpectedError extends Schema.TaggedError<TimerExpectedError>()(
-  "rpc/v1/TimerExpectedError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class CompletedTimeEntryExpectedError extends Schema.TaggedError<CompletedTimeEntryExpectedError>()(
-  "rpc/v1/CompletedTimeEntryExpectedError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class InvalidTimeEntryIntervalError extends Schema.TaggedError<InvalidTimeEntryIntervalError>()(
-  "rpc/v1/InvalidTimeEntryIntervalError",
-  {},
-  { httpApiStatus: 422 }
-) {}
-
-export class ClientNotAssignableError extends Schema.TaggedError<ClientNotAssignableError>()(
-  "rpc/v1/ClientNotAssignableError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class ActivityNotAssignableError extends Schema.TaggedError<ActivityNotAssignableError>()(
-  "rpc/v1/ActivityNotAssignableError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class ActivityInUseError extends Schema.TaggedError<ActivityInUseError>()(
-  "rpc/v1/ActivityInUseError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class ClientInUseError extends Schema.TaggedError<ClientInUseError>()(
-  "rpc/v1/ClientInUseError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class ProjectInUseError extends Schema.TaggedError<ProjectInUseError>()(
-  "rpc/v1/ProjectInUseError",
-  {},
-  { httpApiStatus: 409 }
-) {}
-
-export class ProjectNotAssignableError extends Schema.TaggedError<ProjectNotAssignableError>()(
-  "rpc/v1/ProjectNotAssignableError",
-  {},
-  { httpApiStatus: 409 }
 ) {}

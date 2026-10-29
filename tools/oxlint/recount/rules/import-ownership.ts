@@ -125,6 +125,34 @@ function importsServerImplementation(
   );
 }
 
+// Compositions and the Workspace Command union sit above the capabilities that they combine.
+const commandTiers = ["compositions", "sync"];
+
+function importsHigherCommandTier(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  if (source.name !== "domain" || target?.name !== "domain") {
+    return false;
+  }
+
+  const sourceTier = commandTiers.indexOf(capability(source) ?? "");
+  const targetTier = commandTiers.indexOf(capability(target) ?? "");
+
+  return targetTier > sourceTier;
+}
+
+function importsDomainOutsideSync(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  return (
+    source.name === "protocol" &&
+    target?.name === "domain" &&
+    source.file !== "src/rpc/v1/sync.ts"
+  );
+}
+
 function dependsOnDeployment(
   source: Owner,
   target: Owner | undefined
@@ -181,6 +209,14 @@ export function importOwnershipViolation(
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";
     }
+  }
+
+  if (importsHigherCommandTier(source, target)) {
+    return "Capabilities do not import compositions, and compositions do not import the Workspace Command union.";
+  }
+
+  if (importsDomainOutsideSync(source, target)) {
+    return "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.";
   }
 
   if (importsServerImplementation(source, target, specifier)) {

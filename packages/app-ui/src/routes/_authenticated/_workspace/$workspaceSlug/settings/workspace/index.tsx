@@ -1,4 +1,4 @@
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import type { FileId } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
@@ -13,13 +13,9 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { updateWorkspaceMutation } from "#atoms/workspaces.ts";
 import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -48,14 +44,12 @@ function RouteComponent() {
   const router = useRouter();
   const toastManager = useToastManager();
 
-  const updateWorkspace = useWorkspaceAtomSet(updateWorkspaceMutation, {
-    mode: "promiseExit",
-  });
-
-  const updateResult = useWorkspaceAtomValue(updateWorkspaceMutation);
+  const pushCommand = usePushCommand();
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
-    const exit = await updateWorkspace({ logoFileId });
+    const exit = await pushCommand(
+      UpdateWorkspaceCommand.make({ patch: { logoFileId } })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -66,7 +60,8 @@ function RouteComponent() {
           type: "error",
           title: "Couldn't update logo",
           description: failureMessage(cause, {
-            "rpc/v1/WorkspaceNotFoundError": "This workspace no longer exists.",
+            "workspace/WorkspaceNotFoundError":
+              "This workspace no longer exists.",
           }),
         });
       },
@@ -91,7 +86,11 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
-      const exit = await updateWorkspace(changedValues(workspace, input));
+      const exit = await pushCommand(
+        UpdateWorkspaceCommand.make({
+          patch: changedValues(workspace, input),
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -107,7 +106,7 @@ function RouteComponent() {
             type: "error",
             title: "Couldn't update workspace",
             description: failureMessage(cause, {
-              "rpc/v1/WorkspaceNotFoundError":
+              "workspace/WorkspaceNotFoundError":
                 "This workspace no longer exists.",
             }),
           });
@@ -133,10 +132,7 @@ function RouteComponent() {
                   imageUrl={workspace.logoUrl}
                   name={workspace.name}
                   shape="square"
-                  isSaving={updateResult.waiting}
-                  onChange={(logoFileId) => {
-                    void handleLogoChange(logoFileId);
-                  }}
+                  onChange={handleLogoChange}
                 />
                 <SettingsGroupRow>
                   <form.AppField

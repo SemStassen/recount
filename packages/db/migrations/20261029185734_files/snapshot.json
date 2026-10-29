@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "7a2f6f3b-85f1-467a-94a6-6e4c0a14a3a9",
-  "prevIds": ["dda814e1-8fd8-4dae-b5bf-c8e05156167d"],
+  "id": "defe66e4-43bf-4737-8127-86bceaef31f2",
+  "prevIds": ["0f884a28-ef61-42f9-b869-20807093dbff"],
   "ddl": [
     {
       "values": [
@@ -44,6 +44,12 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "billing_settings",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "client_integrations",
       "entityType": "tables",
       "schema": "public"
@@ -56,7 +62,19 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "command_log",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "files",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "hourly_rates",
       "entityType": "tables",
       "schema": "public"
     },
@@ -384,6 +402,58 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "currency",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
       "default": "uuidv7()",
       "generated": null,
       "identity": null,
@@ -562,6 +632,106 @@
       "table": "clients"
     },
     {
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": {
+        "type": "always",
+        "name": "command_log_seq_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "9223372036854775807",
+        "cache": 1,
+        "cycle": false
+      },
+      "name": "seq",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "command_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tag",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "command",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "applied_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -625,6 +795,97 @@
       "entityType": "columns",
       "schema": "public",
       "table": "files"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "numeric(12,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "amount",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "hourly_rates"
     },
     {
       "type": "uuid",
@@ -1874,6 +2135,27 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "command_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "command_log_command_id_key",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "id",
           "isExpression": false,
           "asc": true,
@@ -2219,6 +2501,19 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "billing_settings_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "billing_settings"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "client_integrations_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2258,10 +2553,75 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "command_log_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "command_log_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "files_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "files"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "hourly_rates_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["project_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "projects",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "hourly_rates_project_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "hourly_rates_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "hourly_rates"
     },
     {
       "nameExplicit": true,
@@ -2540,6 +2900,14 @@
       "entityType": "pks"
     },
     {
+      "columns": ["workspace_id"],
+      "nameExplicit": false,
+      "name": "billing_settings_pkey",
+      "schema": "public",
+      "table": "billing_settings",
+      "entityType": "pks"
+    },
+    {
       "columns": ["id"],
       "nameExplicit": false,
       "name": "client_integrations_pkey",
@@ -2556,11 +2924,27 @@
       "entityType": "pks"
     },
     {
+      "columns": ["seq"],
+      "nameExplicit": false,
+      "name": "command_log_pkey",
+      "schema": "public",
+      "table": "command_log",
+      "entityType": "pks"
+    },
+    {
       "columns": ["id"],
       "nameExplicit": false,
       "name": "files_pkey",
       "schema": "public",
       "table": "files",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "hourly_rates_pkey",
+      "schema": "public",
+      "table": "hourly_rates",
       "entityType": "pks"
     },
     {
@@ -2661,12 +3045,28 @@
     },
     {
       "nameExplicit": true,
+      "columns": ["workspace_id", "project_id", "workspace_member_id"],
+      "nullsNotDistinct": true,
+      "name": "hourly_rates_target_key",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "hourly_rates"
+    },
+    {
+      "nameExplicit": true,
       "columns": ["slug"],
       "nullsNotDistinct": false,
       "name": "workspaces_slug_key",
       "schema": "public",
       "table": "workspaces",
       "entityType": "uniques"
+    },
+    {
+      "value": "num_nonnulls(\"project_id\", \"workspace_member_id\") <= 1",
+      "name": "hourly_rates_one_target_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "hourly_rates"
     },
     {
       "value": "\"stopped_at\" is null or \"stopped_at\" >= \"started_at\"",

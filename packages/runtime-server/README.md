@@ -10,4 +10,4 @@ Concrete server execution: SQL repositories (`*.pg.ts`), caller-facing queries, 
 
 Decisions are in [ADR-0009](../../docs/adr/0009-credential-independent-project-identity.md). A Linear connection only validates and stores credentials. An import fetches each accessible project page. In one transaction, it calls `ProjectOperations.create` for each new project and stores the private relationship. `project_integrations` stores only the source identity and the Project link. Queries expose `externalProject` as only the provider, or `null`.
 
-Tests use [seeds](seed) (preview deployments also use them), [runtimeTestLayer](tests/harness/runtime.ts), and `asMember` or `asUser`. Refer to [test support](../../docs/guides/testing.md).
+Tests use [seeds](seed) (preview deployments also use them), [pgliteRuntimeTestLayer](tests/harness/runtime.ts), and `asMember` or `asUser`. Refer to [test support](../../docs/guides/testing.md).

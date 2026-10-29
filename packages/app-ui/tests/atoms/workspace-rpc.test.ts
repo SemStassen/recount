@@ -1,7 +1,12 @@
 import { Activity } from "@recount/domain/activity";
-import { ActivityId, WorkspaceId, generateUuid } from "@recount/kernel";
+import {
+  ActivityId,
+  IntegrationId,
+  WorkspaceId,
+  generateUuid,
+} from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Duration, Effect, Layer } from "effect";
+import { Duration, Effect, Layer, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
@@ -22,8 +27,8 @@ import {
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 
 type FlatCall = (
-  tag: "v1/activity/update",
-  payload: RpcPayload<"v1/activity/update">,
+  tag: "v1/integration/delete",
+  payload: RpcPayload<"v1/integration/delete">,
   options: { readonly headers: Headers.Input | undefined }
 ) => Effect.Effect<unknown>;
 
@@ -40,6 +45,8 @@ const first = WorkspaceId.make(generateUuid());
 const second = WorkspaceId.make(generateUuid());
 
 const id = ActivityId.make(generateUuid());
+
+const integrationId = IntegrationId.make(generateUuid());
 
 describe("workspace RPC context", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -93,9 +100,7 @@ describe("workspace RPC context", () => {
   });
 
   it("binds each Workspace's mutation to its headers", async () => {
-    const call = vi.fn<FlatCall>(() =>
-      Effect.succeed({ id, name: "Design", archivedAt: null })
-    );
+    const call = vi.fn<FlatCall>(() => Effect.void);
 
     const registry = AtomRegistry.make({
       initialValues: [
@@ -115,10 +120,10 @@ describe("workspace RPC context", () => {
     });
 
     const mutation = workspaceMutation(
-      AppRpcClient.mutation("v1/activity/update"),
+      AppRpcClient.mutation("v1/integration/delete"),
       {
-        schema: Activity,
-        reactivityKeys: workspaceReactivityKeys("activities"),
+        schema: Schema.Void,
+        reactivityKeys: workspaceReactivityKeys("integrations"),
       }
     );
 
@@ -130,7 +135,7 @@ describe("workspace RPC context", () => {
 
       for (const workspaceId of workspaceIds) {
         registry.mount(mutation(workspaceId));
-        registry.set(mutation(workspaceId), { id, patch: { name: "Design" } });
+        registry.set(mutation(workspaceId), { id: integrationId });
       }
 
       await Effect.runPromise(
@@ -142,8 +147,8 @@ describe("workspace RPC context", () => {
       for (const [index, workspaceId] of workspaceIds.entries()) {
         expect(call).toHaveBeenNthCalledWith(
           index + 1,
-          "v1/activity/update",
-          { id, patch: { name: "Design" } },
+          "v1/integration/delete",
+          { id: integrationId },
           { headers: { [workspaceIdHeader]: workspaceId } }
         );
       }
