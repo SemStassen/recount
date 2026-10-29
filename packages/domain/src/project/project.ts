@@ -56,7 +56,7 @@ export function unarchiveProject(project: Project): Project {
   return Project.make({ ...project, archivedAt: null });
 }
 
-/** An archived Client keeps its Projects but gets no new ones. */
+/** An archived Client gets no new Projects. */
 export function canAssignClient(client: Client): boolean {
   return client.archivedAt === null;
 }
