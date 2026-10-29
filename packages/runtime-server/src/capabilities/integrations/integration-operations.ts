@@ -142,13 +142,27 @@ export class IntegrationOperations extends Context.Service<
             yield* Effect.forEach(
               projectsToImport,
               Effect.fnUntraced(function* (externalProject) {
+                const { externalClientId } = externalProject;
+
+                const clientId =
+                  externalClientId === null
+                    ? null
+                    : (clientIds.get(externalClientId) ?? null);
+
+                // The preview also shows this Project without a client, so the Import continues.
+                if (externalClientId !== null && clientId === null) {
+                  yield* Effect.logWarning(
+                    "The Import Source did not list the client of an imported Project",
+                    {
+                      provider,
+                      externalProjectId: externalProject.id,
+                      externalClientId,
+                    }
+                  );
+                }
+
                 const command = yield* CreateProjectCommand.makeEffect({
-                  clientId:
-                    externalProject.externalClientId === null
-                      ? null
-                      : yield* Effect.fromNullishOr(
-                          clientIds.get(externalProject.externalClientId)
-                        ),
+                  clientId,
                   name: externalProject.name,
                   color: externalProject.color ?? projectDefaults.color,
                   summary: externalProject.summary ?? projectDefaults.summary,
