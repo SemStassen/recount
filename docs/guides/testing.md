@@ -65,7 +65,15 @@ Operations capture their actor when they are built. Thus a test that acts as one
 
 A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(runtimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
 
-A Map repository or an identity `Transaction.run` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters. Pool, locking and deployment behavior need a specific native PostgreSQL test.
+A Map repository or an identity `Transaction.run` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
+
+### Native PostgreSQL: concurrent transactions
+
+PGlite is the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. Put a test that needs several connections, such as a lock or a race between two operations, in a `*.pg.test.ts` file. Use `postgresRuntimeTestLayer` in place of `runtimeTestLayer`. Everything else stays the same: seeds, `asMember` and the production graph.
+
+- [`postgres-setup.ts`](../../packages/db/tests/harness/postgres-setup.ts) is the global setup of the `postgres` Vitest project. For each run, it starts a throwaway PostgreSQL 18 container in Docker and migrates a template database once. Teardown removes the container.
+- [`postgresDatabaseLayer`](../../packages/db/tests/harness/postgres.ts) copies the template into a new database on each acquisition, and drops it when the scope closes. Tests share no state.
+- These tests need a running Docker daemon. Keep them for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/integrations/concurrent-import.pg.test.ts).
 
 ## Desktop: a harness for failure conditions
 

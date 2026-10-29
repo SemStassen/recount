@@ -1,4 +1,5 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
+import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
@@ -23,14 +24,8 @@ export const unexpectedMailer = Mailer.of({
   sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
-/**
- * Gives fresh storage on each provide, for seeds and for the actions under
- * test. Mail, encryption and outgoing HTTP fail immediately. A test that
- * expects them provides its own `Mailer`, `Encryption` or `HttpClient` before
- * this layer.
- */
-export const runtimeTestLayer = Layer.mergeAll(
-  pgliteDatabaseLayer,
+// Mail, encryption and outgoing HTTP fail immediately. A test that expects them provides its own `Mailer`, `Encryption` or `HttpClient` before the runtime layer.
+const unexpectedServicesLayer = Layer.mergeAll(
   Layer.succeed(Mailer, unexpectedMailer),
   Layer.succeed(
     Encryption,
@@ -45,6 +40,22 @@ export const runtimeTestLayer = Layer.mergeAll(
       Effect.die(new Error(`Unexpected HTTP request to ${request.url}`))
     )
   )
+);
+
+/** Gives fresh PGlite storage on each provide, for seeds and for the actions under test. */
+export const runtimeTestLayer = Layer.mergeAll(
+  pgliteDatabaseLayer,
+  unexpectedServicesLayer
+);
+
+/**
+ * Gives a fresh database on the native PostgreSQL server of the run on each
+ * provide. Only `*.pg.test.ts` files use it, for behavior that needs several
+ * connections at once, such as locks and concurrent transactions.
+ */
+export const postgresRuntimeTestLayer = Layer.mergeAll(
+  postgresDatabaseLayer,
+  unexpectedServicesLayer
 );
 
 /**
