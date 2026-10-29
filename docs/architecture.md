@@ -1,6 +1,6 @@
 # Architecture
 
-Capability modules do not depend on a runtime. The server runtime executes them and is authoritative. A future client replica will run the same Commands with its own adapters. Clients already write only through Commands, so keep this seam intact ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
+Capability modules do not depend on a runtime. The server runtime executes them and is authoritative. A future client will run the same Operations against local rows for optimistic results. Clients already write only through Commands, so keep this seam intact ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
 
 ```text
 kernel                  IDs, primitives, actors, Transaction, authorization errors
