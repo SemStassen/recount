@@ -73,12 +73,12 @@ export function ClockMenu() {
       />
       <MenuContent side="top">
         <MenuItem onClick={handleResetClock}>Now</MenuItem>
-        {nextBackwardTransitionPreset === null ? null : (
+        {nextBackwardTransitionPreset == null ? null : (
           <MenuItem onClick={handleBackwardTransition}>
             Clock moves backward — repeated time
           </MenuItem>
         )}
-        {nextForwardTransitionPreset === null ? null : (
+        {nextForwardTransitionPreset == null ? null : (
           <MenuItem onClick={handleForwardTransition}>
             Clock moves forward — skipped time
           </MenuItem>

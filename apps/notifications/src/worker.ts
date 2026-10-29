@@ -3,7 +3,6 @@ import {
   notificationSenderAddress,
 } from "@recount/deployment/email";
 import { Mailer } from "@recount/notifications-shared";
-import type { MailerShape } from "@recount/notifications-shared";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer } from "effect";
@@ -66,25 +65,49 @@ export default NotificationsWorker.make(
       }).pipe(Effect.orDie)
     );
 
-    const useMailer = Effect.fnUntraced(
-      function* <A>(use: (mailer: MailerShape) => Effect.Effect<A>) {
-        return yield* use(yield* Mailer);
-      },
-      Effect.provide(configuredMailerLayer),
-      Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
-    );
+    const provideMailer = <A>(effect: Effect.Effect<A, never, Mailer>) =>
+      effect.pipe(
+        Effect.provide(configuredMailerLayer),
+        Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
+      );
 
     return NotificationsWorker.of({
-      sendSignInOtp: (params) =>
-        useMailer((mailer) => mailer.sendSignInOtp(params)),
-      sendEmailVerificationOtp: (params) =>
-        useMailer((mailer) => mailer.sendEmailVerificationOtp(params)),
-      sendPasswordResetOtp: (params) =>
-        useMailer((mailer) => mailer.sendPasswordResetOtp(params)),
-      sendWorkspaceInvitation: (params) =>
-        useMailer((mailer) => mailer.sendWorkspaceInvitation(params)),
-      sendSupportMessage: (params) =>
-        useMailer((mailer) => mailer.sendSupportMessage(params)),
+      sendSignInOtp: Effect.fn("NotificationsWorker.sendSignInOtp")(function* (
+        params
+      ) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendSignInOtp(params);
+      }, provideMailer),
+      sendEmailVerificationOtp: Effect.fn(
+        "NotificationsWorker.sendEmailVerificationOtp"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendEmailVerificationOtp(params);
+      }, provideMailer),
+      sendPasswordResetOtp: Effect.fn(
+        "NotificationsWorker.sendPasswordResetOtp"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendPasswordResetOtp(params);
+      }, provideMailer),
+      sendWorkspaceInvitation: Effect.fn(
+        "NotificationsWorker.sendWorkspaceInvitation"
+      )(function* (params) {
+        const mailer = yield* Mailer;
+
+        return yield* mailer.sendWorkspaceInvitation(params);
+      }, provideMailer),
+      sendSupportMessage: Effect.fn("NotificationsWorker.sendSupportMessage")(
+        function* (params) {
+          const mailer = yield* Mailer;
+
+          return yield* mailer.sendSupportMessage(params);
+        },
+        provideMailer
+      ),
     });
   }).pipe(Effect.provide(Cloudflare.Email.SendBinding))
 );
