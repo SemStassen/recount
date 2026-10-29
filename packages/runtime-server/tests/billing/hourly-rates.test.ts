@@ -5,6 +5,8 @@ import {
   CurrencyCode,
   HourlyRateAmount,
   HourlyRateTarget,
+  SetHourlyRateCommand,
+  UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
 import {
   DeleteProjectCommand,
@@ -55,26 +57,36 @@ describe("hourly rates", () => {
         const billingOperations = yield* BillingOperations;
         const billingQueries = yield* BillingQueries;
 
-        yield* billingOperations.setHourlyRate({
-          target: workspaceTarget,
-          amount: amount("95.10"),
-        });
-        yield* billingOperations.setHourlyRate({
-          target: memberTarget,
-          amount: amount("80"),
-        });
-        yield* billingOperations.setHourlyRate({
-          target: projectTarget,
-          amount: amount("100"),
-        });
-        yield* billingOperations.setHourlyRate({
-          target: projectTarget,
-          amount: amount("0.01"),
-        });
-        yield* billingOperations.setHourlyRate({
-          target: memberTarget,
-          amount: null,
-        });
+        yield* billingOperations.setHourlyRate(
+          SetHourlyRateCommand.make({
+            target: workspaceTarget,
+            amount: amount("95.10"),
+          })
+        );
+        yield* billingOperations.setHourlyRate(
+          SetHourlyRateCommand.make({
+            target: memberTarget,
+            amount: amount("80"),
+          })
+        );
+        yield* billingOperations.setHourlyRate(
+          SetHourlyRateCommand.make({
+            target: projectTarget,
+            amount: amount("100"),
+          })
+        );
+        yield* billingOperations.setHourlyRate(
+          SetHourlyRateCommand.make({
+            target: projectTarget,
+            amount: amount("0.01"),
+          })
+        );
+        yield* billingOperations.setHourlyRate(
+          SetHourlyRateCommand.make({
+            target: memberTarget,
+            amount: null,
+          })
+        );
 
         return yield* billingQueries.get;
       }).pipe(asMember(owner));
@@ -107,12 +119,14 @@ describe("hourly rates", () => {
 
       const error = yield* BillingOperations.pipe(
         Effect.flatMap((billingOperations) =>
-          billingOperations.setHourlyRate({
-            target: HourlyRateTarget.cases.Project.make({
-              projectId: otherProject.id,
-            }),
-            amount: amount("50"),
-          })
+          billingOperations.setHourlyRate(
+            SetHourlyRateCommand.make({
+              target: HourlyRateTarget.cases.Project.make({
+                projectId: otherProject.id,
+              }),
+              amount: amount("50"),
+            })
+          )
         ),
         asMember(owner),
         Effect.flip
@@ -137,12 +151,14 @@ describe("hourly rates", () => {
         const billingOperations = yield* BillingOperations;
         const projectOperations = yield* ProjectOperations;
 
-        yield* billingOperations.setHourlyRate({
-          target: HourlyRateTarget.cases.Project.make({
-            projectId: project.id,
-          }),
-          amount: amount("50"),
-        });
+        yield* billingOperations.setHourlyRate(
+          SetHourlyRateCommand.make({
+            target: HourlyRateTarget.cases.Project.make({
+              projectId: project.id,
+            }),
+            amount: amount("50"),
+          })
+        );
         yield* projectOperations.delete(
           DeleteProjectCommand.make({ id: project.id })
         );
@@ -184,9 +200,11 @@ describe("billing settings", () => {
 
         const before = yield* billingQueries.get;
 
-        yield* billingOperations.updateSettings({
-          patch: { currency: CurrencyCode.make("USD") },
-        });
+        yield* billingOperations.updateSettings(
+          UpdateBillingSettingsCommand.make({
+            patch: { currency: CurrencyCode.make("USD") },
+          })
+        );
 
         return [before, yield* billingQueries.get] as const;
       }).pipe(asMember(owner));

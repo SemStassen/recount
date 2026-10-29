@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
-import { WorkspaceOperations, WorkspacePatch } from "@recount/domain/workspace";
+import {
+  WorkspaceOperations,
+  WorkspacePatch,
+  UpdateWorkspaceCommand,
+} from "@recount/domain/workspace";
 import { Effect } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -26,7 +30,7 @@ describe("renaming a Workspace", () => {
         const update = (patch: WorkspacePatch) =>
           WorkspaceOperations.pipe(
             Effect.flatMap((workspaceOperations) =>
-              workspaceOperations.update({ patch })
+              workspaceOperations.update(UpdateWorkspaceCommand.make({ patch }))
             ),
             asMember(actingMember)
           );

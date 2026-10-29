@@ -16,6 +16,7 @@ export const Button = ({ label }: ButtonProps) => <button>{label}</button>;`,
 export function RouteError({ error }: ErrorComponentProps) { return <p>{String(error)}</p>; }`,
           `export function Row(props: React.ComponentProps<"tr">) { return <tr {...props} />; }`,
           `function formatLabel({ label }: { label: string }) { return label; }`,
+          `export const TaggedCommand = <Tag extends string>(tag: Tag, fields: Fields) => Schema.TaggedStruct(tag, fields);`,
         ],
         rejected: [
           `export function Button({ label }: { label: string }) { return <button>{label}</button>; }`,
@@ -33,7 +34,7 @@ export function IconButton({ label }: ButtonProps) { return <button>{label}</but
       "case.tsx"
     );
 
-    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0]);
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0]);
     expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 1, 1]);
   });
 });
