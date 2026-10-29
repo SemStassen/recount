@@ -19,6 +19,7 @@ import { healthRouterLayer } from "#routes/health.ts";
 import { apiErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
+import { billingRpcHandlersLayer } from "./rpc/billing.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
@@ -26,6 +27,7 @@ import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
 import { supportRpcHandlersLayer } from "./rpc/support.ts";
+import { syncRpcHandlersLayer } from "./rpc/sync.ts";
 import { timeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
 import { userPreferencesRpcHandlersLayer } from "./rpc/user-preferences.ts";
 import { workspaceInvitationManagementRpcHandlersLayer } from "./rpc/workspace-invitation-management.ts";
@@ -36,10 +38,12 @@ import { workspaceRpcHandlersLayer } from "./rpc/workspace.ts";
 
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
+  billingRpcHandlersLayer,
   clientRpcHandlersLayer,
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,
   supportRpcHandlersLayer,
+  syncRpcHandlersLayer,
   timeTrackingRpcHandlersLayer,
   userPreferencesRpcHandlersLayer,
   workspaceRpcHandlersLayer,
