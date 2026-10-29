@@ -2,14 +2,13 @@ import { Transaction, WorkspaceActor } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
-import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 import { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
 import { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: (
     command: UpdateSelfWorkspaceMemberCommand
-  ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
+  ) => Effect.Effect<WorkspaceMember>;
 }
 
 export class WorkspaceMemberOperations extends Context.Service<
