@@ -86,7 +86,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                         status: "revoked",
                       })
                     ),
-                  { discard: true }
+                  { concurrency: 1, discard: true }
                 );
 
                 const now = yield* DateTime.now;
