@@ -8,12 +8,9 @@ interface AppAvatarProps extends Pick<AvatarProps, "shape" | "size"> {
 
 /** Decorative: show the name beside it. */
 export function AppAvatar({ imageUrl, name, ...props }: AppAvatarProps) {
-  const initials = name
-    .split(/\s+/u)
-    .slice(0, 2)
-    .map((word) => word.charAt(0))
-    .join("")
-    .toUpperCase();
+  const [first = "", ...rest] = name.trim().split(/\s+/u);
+  const last = rest.at(-1) ?? "";
+  const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
 
   return (
     <Avatar aria-hidden={true} {...props}>
