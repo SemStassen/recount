@@ -11,7 +11,7 @@ import { noDoWhileRule } from "./rules/no-do-while.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
-import { noInstanceofPassthroughRemapRule } from "./rules/no-instanceof-passthrough-remap.ts";
+import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
@@ -35,7 +35,7 @@ export default eslintCompatPlugin({
     "no-dynamic-import": noDynamicImportRule,
     "no-error-as-success": noErrorAsSuccessRule,
     "no-inline-service-yield": noInlineServiceYieldRule,
-    "no-instanceof-passthrough-remap": noInstanceofPassthroughRemapRule,
+    "no-map-error-passthrough": noMapErrorPassthroughRule,
     "no-service-params": noServiceParamsRule,
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
