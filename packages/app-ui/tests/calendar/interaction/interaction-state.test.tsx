@@ -67,7 +67,7 @@ vi.mock("#hooks/use-push-command.ts", () => ({
     if (
       WorkspaceCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
     ) {
-      const { startedAt, stoppedAt, projectId, activityId } = command;
+      const { startedAt, stoppedAt, projectId, activityId } = command.input;
 
       return await mutations.create({
         startedAt,
@@ -80,11 +80,11 @@ vi.mock("#hooks/use-push-command.ts", () => ({
     if (
       WorkspaceCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)
     ) {
-      return await mutations.update({ id: command.id, patch: command.patch });
+      return await mutations.update(command.input);
     }
 
     if (WorkspaceCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
-      return await mutations.delete({ id: command.id });
+      return await mutations.delete(command.input);
     }
 
     throw new Error(`The editor does not push ${command._tag}`);

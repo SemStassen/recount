@@ -58,8 +58,10 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const archived = yield* activityOperations.archive(
           ArchiveActivityCommand.make({
-            id: workspaceActivity.id,
-            archivedAt: firstArchivedAt,
+            input: {
+              id: workspaceActivity.id,
+              archivedAt: firstArchivedAt,
+            },
           })
         );
 
@@ -67,8 +69,10 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const repeated = yield* activityOperations.archive(
           ArchiveActivityCommand.make({
-            id: workspaceActivity.id,
-            archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+            input: {
+              id: workspaceActivity.id,
+              archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+            },
           })
         );
 
@@ -82,7 +86,9 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const unarchived = yield* activityOperations.unarchive(
           UnarchiveActivityCommand.make({
-            id: workspaceActivity.id,
+            input: {
+              id: workspaceActivity.id,
+            },
           })
         );
 
@@ -92,7 +98,9 @@ describe("activity lifecycle and workspace isolation", () => {
         ).toBeNull();
         expect(
           (yield* activityOperations.unarchive(
-            UnarchiveActivityCommand.make({ id: workspaceActivity.id })
+            UnarchiveActivityCommand.make({
+              input: { id: workspaceActivity.id },
+            })
           )).archivedAt
         ).toBeNull();
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -114,7 +122,9 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const created = yield* activityOperations.create(
           yield* CreateActivityCommand.makeEffect({
-            name: ActivityName.make("Research"),
+            input: {
+              name: ActivityName.make("Research"),
+            },
           })
         );
 
@@ -124,9 +134,11 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const renamed = yield* activityOperations.update(
           UpdateActivityCommand.make({
-            id: created.id,
-            patch: {
-              name: ActivityName.make("Development"),
+            input: {
+              id: created.id,
+              patch: {
+                name: ActivityName.make("Development"),
+              },
             },
           })
         );
@@ -137,11 +149,11 @@ describe("activity lifecycle and workspace isolation", () => {
         );
         expect(
           yield* activityOperations.update(
-            UpdateActivityCommand.make({ id: created.id, patch: {} })
+            UpdateActivityCommand.make({ input: { id: created.id, patch: {} } })
           )
         ).toStrictEqual(renamed);
         yield* activityOperations.delete(
-          DeleteActivityCommand.make({ id: created.id })
+          DeleteActivityCommand.make({ input: { id: created.id } })
         );
         expect(
           (yield* activityQueries.list).map((entry) => entry.id)
@@ -184,8 +196,10 @@ describe("activity lifecycle and workspace isolation", () => {
             yield* activityOperations
               .update(
                 UpdateActivityCommand.make({
-                  id,
-                  patch: { name: ActivityName.make("Changed") },
+                  input: {
+                    id,
+                    patch: { name: ActivityName.make("Changed") },
+                  },
                 })
               )
               .pipe(Effect.flip)
@@ -194,20 +208,22 @@ describe("activity lifecycle and workspace isolation", () => {
             yield* activityOperations
               .archive(
                 ArchiveActivityCommand.make({
-                  id,
-                  archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+                  input: {
+                    id,
+                    archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+                  },
                 })
               )
               .pipe(Effect.flip)
           ).toStrictEqual(expected);
           expect(
             yield* activityOperations
-              .unarchive(UnarchiveActivityCommand.make({ id }))
+              .unarchive(UnarchiveActivityCommand.make({ input: { id } }))
               .pipe(Effect.flip)
           ).toStrictEqual(expected);
           expect(
             yield* activityOperations
-              .delete(DeleteActivityCommand.make({ id }))
+              .delete(DeleteActivityCommand.make({ input: { id } }))
               .pipe(Effect.flip)
           ).toStrictEqual(expected);
         }
@@ -252,14 +268,16 @@ describe("activity lifecycle and workspace isolation", () => {
 
       expect(
         yield* activityOperations
-          .delete(DeleteActivityCommand.make({ id: workspaceActivity.id }))
+          .delete(
+            DeleteActivityCommand.make({ input: { id: workspaceActivity.id } })
+          )
           .pipe(Effect.flip)
       ).toStrictEqual(
         new ActivityInUseError({ activityId: workspaceActivity.id })
       );
 
       yield* activityOperations.delete(
-        DeleteActivityCommand.make({ id: unusedActivity.id })
+        DeleteActivityCommand.make({ input: { id: unusedActivity.id } })
       );
 
       expect(

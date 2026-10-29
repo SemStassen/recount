@@ -12,15 +12,17 @@ Command schemas, Operations and repository ports stay free of the database, HTTP
 
 ## Commands
 
-- A Workspace Command is a `TaggedCommand`. Its tag is `<capability>/<Verb><Entity>`, for example `project/UpdateProject`. Do not change a tag after a desktop release.
+- A Workspace Command is a `TaggedCommand`: an envelope (`_tag`, `commandId`) around an `input`. The envelope belongs to the sync protocol and can grow, for example with a client version. The `input` belongs to the owning capability, and an Operation reads only the `input`. Thus an entity with its own `_tag` never collides with the Command's.
+- The tag is `<capability>/<Verb><Entity>`, for example `project/UpdateProject`. Do not change a tag after a desktop release.
 - The client makes the `commandId` (UUIDv7) and every generated value: entity IDs, `archivedAt`, `startedAt`, `stoppedAt`. A Command in the log is complete, so a replay gives the same result on every device.
+- Each Command declares the errors it `rejects`. `WorkspaceCommandError` is the union of every declared rejection plus `AuthorizationError`, which every Command can fail with. The dispatcher's handler for a Command may fail only with its declared rejections, so a Command that under-declares does not compile. The declared set is part of the wire contract: add to it, never remove from it.
 - `WorkspaceCommand` in `domain/sync` lists the Commands that a client can push. Server-only Commands (Workspace creation, invitations, imports, support) keep their own RPCs, because a client never replays them.
 - A Command never carries the caller, the role or the Workspace ([ADR-0005](0005-request-scoped-workspace-execution.md)).
 
 ## Push
 
-- `CommandDispatcher` maps each tag to one Operation with `WorkspaceCommand.match`. The type check fails when a tag has no case.
-- Each Command runs in its own transaction. The log row is inserted first, with `on conflict do nothing` on `command_id`. A Command that is already in the log is not applied again and returns `Duplicate` with its first `seq`. Thus a retry after a lost response is safe, also when two retries run at the same time.
+- `CommandDispatcher` maps each tag to one Operation with `WorkspaceCommand.match`. The type check fails when a tag has no case, or when an Operation fails with an error its Command does not declare.
+- Each Command runs in its own transaction. The log row (`tag`, `command_id`, `input`) is inserted first, with `on conflict do nothing` on `command_id`. A Command that is already in the log is not applied again and returns `Duplicate` with its first `seq`. Thus a retry after a lost response is safe, also when two retries run at the same time.
 - The outcome of each Command is `Accepted`, `Duplicate` or `Rejected`. A rejected Command writes nothing, and the Commands after it in the batch still run. `Rejected` carries the domain error as the Operation raised it, including `AuthorizationError`. Session and Workspace access failures fail the whole request.
 - A server-only coordinator that writes Workspace data dispatches the owner Commands through `CommandDispatcher`. For example, an Import pushes `client/CreateClient` and `project/CreateProject` for the importing member. Thus the log contains every change that a replica needs.
 

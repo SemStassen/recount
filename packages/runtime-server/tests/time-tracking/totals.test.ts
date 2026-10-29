@@ -68,10 +68,12 @@ describe("time-tracking totals", () => {
 
           yield* timeTrackingOperations.startTimer(
             StartTimerCommand.make({
-              id: TimeEntryId.make(generateUuid()),
-              projectId: project.id,
-              activityId: null,
-              startedAt: at("2026-10-14T08:00:00Z"),
+              input: {
+                id: TimeEntryId.make(generateUuid()),
+                projectId: project.id,
+                activityId: null,
+                startedAt: at("2026-10-14T08:00:00Z"),
+              },
             })
           );
 
