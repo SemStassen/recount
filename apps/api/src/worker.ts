@@ -12,11 +12,11 @@ import { HttpRouter } from "effect/http";
 
 import { NotificationsWorker } from "../../notifications/deployment.ts";
 import { WebWorker } from "../../web/deployment.ts";
-import { ApiWorker, localUploadsPath } from "../deployment.ts";
+import { ApiWorker } from "../deployment.ts";
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";
-import { apiHttpLayer } from "./composition.ts";
+import { apiHttpLayer, UploadsHosting } from "./composition.ts";
 import { RateLimits } from "./rate-limits.ts";
 
 export default ApiWorker.make(
@@ -90,10 +90,6 @@ export default ApiWorker.make(
               Effect.orDie
             );
 
-            const uploadsUrl = isLocalDev
-              ? `${url}${localUploadsPath}`
-              : yield* Config.String("UPLOADS_URL").pipe(Effect.orDie);
-
             const trustedOrigins = [webAppOrigin];
 
             if (isLocalDev) {
@@ -106,8 +102,11 @@ export default ApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
-              shouldServeUploads: isLocalDev,
-              fileUrls: { baseUrl: uploadsUrl },
+              uploads: isLocalDev
+                ? UploadsHosting.Local({ apiUrl: url })
+                : UploadsHosting.Domain({
+                    url: yield* Config.String("UPLOADS_URL").pipe(Effect.orDie),
+                  }),
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
