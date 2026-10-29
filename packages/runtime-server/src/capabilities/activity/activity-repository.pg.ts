@@ -1,19 +1,40 @@
-import { Database, activitiesTable } from "@recount/db";
-import { ActivityNotFoundError } from "@recount/domain/activity";
+import { Database, activitiesTable, isConstraintError } from "@recount/db";
+import {
+  ActivityInUseError,
+  ActivityNotFoundError,
+} from "@recount/domain/activity";
 import {
   ActivityRepository,
   ActivityRow,
 } from "@recount/domain/activity/ports";
-import { WorkspaceActor } from "@recount/kernel";
+import { ActivityId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const ActivityRepositoryPgLayer = Layer.effect(
+export const activityRepositoryPgLayer = Layer.effect(
   ActivityRepository,
   Effect.gen(function* () {
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
+
+    const getActivityById = SqlSchema.findOneOption({
+      Request: ActivityId,
+      Result: ActivityRow,
+      execute: (activityId) =>
+        database.drizzle
+          .select()
+          .from(activitiesTable)
+          .where(
+            and(
+              eq(activitiesTable.id, activityId),
+              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
+            )
+          )
+          .limit(1)
+          .for("no key update")
+          .execute(),
+    });
 
     const insertActivity = SqlSchema.findOne({
       Request: ActivityRow,
@@ -30,7 +51,7 @@ export const ActivityRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateActivity = SqlSchema.findOneOption({
+    const updateActivity = SqlSchema.findOne({
       Request: Schema.Struct({
         activityId: ActivityRow.fields.id,
         values: Schema.Struct({
@@ -64,11 +85,20 @@ export const ActivityRepositoryPgLayer = Layer.effect(
               eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
-          .returning()
           .execute(),
     });
 
     return ActivityRepository.of({
+      getById: Effect.fn("ActivityRepository.getById")(function* (id) {
+        return yield* getActivityById(id).pipe(
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () => new ActivityNotFoundError({ activityId: id })
+            )
+          )
+        );
+      }),
       insert: Effect.fn("ActivityRepository.insert")(function* (activity) {
         return yield* insertActivity(activity).pipe(Effect.orDie);
       }),
@@ -76,17 +106,17 @@ export const ActivityRepositoryPgLayer = Layer.effect(
         return yield* updateActivity({
           activityId: activity.id,
           values: activity,
-        }).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new ActivityNotFoundError({ activityId: activity.id })
-            )
-          )
-        );
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
-        yield* deleteActivity(activity.id).pipe(Effect.orDie);
+        return yield* deleteActivity(activity.id).pipe(
+          Effect.catchIf(
+            isConstraintError,
+            () =>
+              Effect.fail(new ActivityInUseError({ activityId: activity.id })),
+            Effect.die
+          )
+        );
       }),
     });
   })

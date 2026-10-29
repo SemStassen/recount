@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -22,7 +22,7 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-export const deleteActivityDialogHandle = DialogCreateHandle<ActivityId>();
+export const deleteActivityDialogHandle = createDialogHandle<ActivityId>();
 
 export function DeleteActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
@@ -48,6 +48,8 @@ export function DeleteActivityDialog() {
           type: "error",
           title: "Couldn't delete activity",
           description: failureMessage(cause, {
+            "rpc/v1/ActivityInUseError":
+              "This activity has time entries. Archive it instead.",
             "rpc/v1/ActivityNotFoundError": "This activity no longer exists.",
           }),
         });

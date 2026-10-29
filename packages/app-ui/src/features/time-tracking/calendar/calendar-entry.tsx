@@ -200,15 +200,13 @@ function getEntryGeometry(
 
 type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;
 
-function EntrySurface({
-  surface,
-  isSuggested,
-  color,
-}: {
+interface EntrySurfaceProps {
   readonly surface: CalendarEntrySurface | null;
   readonly isSuggested: boolean;
   readonly color: HexColor;
-}) {
+}
+
+function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
   const clipId = useId();
 
   if (!surface) {
@@ -251,6 +249,17 @@ function EntrySurface({
   );
 }
 
+interface EntryContentProps {
+  readonly surface: CalendarEntrySurface | null;
+  readonly isSuggested: boolean;
+  readonly isSplit: boolean;
+  readonly hasOffsetTransition: boolean;
+  readonly duration: string;
+  readonly projectName: string;
+  readonly startTime: string;
+  readonly endTime: string;
+}
+
 function EntryContent({
   surface,
   isSuggested,
@@ -260,16 +269,7 @@ function EntryContent({
   projectName,
   startTime,
   endTime,
-}: {
-  readonly surface: CalendarEntrySurface | null;
-  readonly isSuggested: boolean;
-  readonly isSplit: boolean;
-  readonly hasOffsetTransition: boolean;
-  readonly duration: string;
-  readonly projectName: string;
-  readonly startTime: string;
-  readonly endTime: string;
-}) {
+}: EntryContentProps) {
   const isCompact = isSplit || hasOffsetTransition;
 
   return (

@@ -1,6 +1,5 @@
 import {
   UpdateWorkspaceCommand,
-  Workspace,
   WorkspaceOperations,
   WorkspacePatch,
 } from "@recount/domain/workspace";
@@ -21,7 +20,7 @@ import { HttpApiError } from "effect/http-api";
 import { withUserExecution } from "./with-user-execution.ts";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const WorkspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
+export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
   "v1/workspace/create": withUserExecution(
     Effect.fn("Rpc.Workspace.create")(
       (payload) =>
@@ -31,9 +30,7 @@ export const WorkspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
 
           const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-          return yield* workspaceCreationOperations.create(
-            Workspace.make(command)
-          );
+          return yield* workspaceCreationOperations.create(command);
         }),
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -53,7 +50,7 @@ export const WorkspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspacePatch)(payload),
         });
 
-        return yield* workspaceOperations.update(command.patch);
+        return yield* workspaceOperations.update(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

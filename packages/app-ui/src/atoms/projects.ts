@@ -47,6 +47,16 @@ export const updateProjectMutation = workspaceMutation(
   }
 );
 
+export const archiveProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/archive"),
+  { schema: Project, reactivityKeys: projectsReactivityKeys }
+);
+
+export const unarchiveProjectMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/project/unarchive"),
+  { schema: Project, reactivityKeys: projectsReactivityKeys }
+);
+
 export const deleteProjectMutation = workspaceMutation(
   AppRpcClient.mutation("v1/project/delete"),
   {

@@ -9,7 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const ActivityLookupRepositoryPgLayer = Layer.effect(
+export const activityLookupRepositoryPgLayer = Layer.effect(
   ActivityLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
@@ -29,7 +29,6 @@ export const ActivityLookupRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
           .execute(),
     });
 

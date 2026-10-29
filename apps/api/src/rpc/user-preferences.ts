@@ -10,7 +10,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
 
-export const UserPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
+export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
   "v1/user-preferences/get": withUserExecution(
     Effect.fn("Rpc.UserPreferences.get")(function* () {
       const userPreferencesQueries = yield* UserPreferencesQueries;
@@ -27,7 +27,7 @@ export const UserPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
           patch: yield* Schema.decodeEffect(UserPreferencesPatch)(payload),
         });
 
-        return yield* userPreferencesOperations.update(command.patch);
+        return yield* userPreferencesOperations.update(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

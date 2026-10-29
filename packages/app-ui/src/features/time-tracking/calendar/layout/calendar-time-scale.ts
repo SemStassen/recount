@@ -13,12 +13,12 @@ import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
 import type { CalendarInterval } from "./calendar-interval-layout.ts";
 
 /** A single day follows elapsed time; several days share fixed wall-clock rows. */
-const CALENDAR_HOURS = 24;
+const calendarHours = 24;
 
-export const CALENDAR_MIN_HOUR_HEIGHT = 64;
+export const calendarMinHourHeight = 64;
 
 /** Render short entries as 20 elapsed minutes; stored intervals stay unchanged. */
-const CALENDAR_MIN_VISUAL_DURATION = Duration.minutes(20);
+const calendarMinVisualDuration = Duration.minutes(20);
 
 /** Seven days show the week of the focused day; fewer days start at the focused day. */
 export function getCalendarDays(
@@ -63,7 +63,7 @@ export function makeCalendarScale(
   const bands = getCalendarWallTimeBands(day);
 
   const totalScaleMinutes = isMultiDay
-    ? CALENDAR_HOURS * 60
+    ? calendarHours * 60
     : (endUtc.epochMilliseconds - start.epochMilliseconds) / 60_000;
 
   const minutesToPercent = (minutes: number) =>
@@ -248,7 +248,7 @@ export function makeCalendarScale(
               interval.stoppedAt,
               DateTime.addDuration(
                 interval.startedAt,
-                CALENDAR_MIN_VISUAL_DURATION
+                calendarMinVisualDuration
               )
             ),
           },
@@ -379,15 +379,15 @@ function getCalendarWallTimeBands(
   const boundaries = [
     ...new Set([
       0,
-      CALENDAR_HOURS * 60,
+      calendarHours * 60,
       ...periods.flatMap((period) => [period.startMinute, period.endMinute]),
     ]),
   ]
-    .filter((minute) => minute >= 0 && minute <= CALENDAR_HOURS * 60)
+    .filter((minute) => minute >= 0 && minute <= calendarHours * 60)
     .toSorted((a, b) => a - b);
 
   return boundaries.slice(0, -1).map((startMinute, index) => {
-    const endMinute = boundaries[index + 1] ?? CALENDAR_HOURS * 60;
+    const endMinute = boundaries[index + 1] ?? calendarHours * 60;
 
     return {
       startMinute,

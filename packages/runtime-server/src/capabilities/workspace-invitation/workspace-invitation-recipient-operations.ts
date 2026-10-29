@@ -8,17 +8,18 @@ import {
   WorkspaceInvitationExpiredError,
 } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
-import type { WorkspaceId, WorkspaceInvitationId } from "@recount/kernel";
+import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
+import type { AcceptWorkspaceInvitationCommand } from "./commands.ts";
 import { WorkspaceInvitationRecipientRepository } from "./workspace-invitation-recipient-repository.ts";
 
 interface WorkspaceInvitationRecipientOperationsShape {
   readonly accept: (
-    id: WorkspaceInvitationId
+    command: AcceptWorkspaceInvitationCommand
   ) => Effect.Effect<
     { readonly workspaceId: WorkspaceId; readonly workspaceSlug: string },
     | AuthorizationError
@@ -50,7 +51,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
       return WorkspaceInvitationRecipientOperations.of({
         accept: Effect.fn("WorkspaceInvitationRecipientOperations.accept")(
-          function* (id: WorkspaceInvitationId) {
+          function* ({ id }) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 if (!actor.emailVerified) {

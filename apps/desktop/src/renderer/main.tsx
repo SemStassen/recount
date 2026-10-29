@@ -7,6 +7,7 @@ import { desktopRecordedActivity } from "./recorded-activity.ts";
 import { desktopWorkSuggestions } from "./work-suggestions.ts";
 
 const host: AppHost = {
+  platform: "desktop",
   workSuggestions: {
     kind: "supported",
     operations: desktopWorkSuggestions,

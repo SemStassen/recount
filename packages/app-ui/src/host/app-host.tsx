@@ -6,6 +6,7 @@ import type { WorkSuggestions } from "./work-suggestions.ts";
 
 /** Browser-safe capabilities supplied by the application host. */
 export interface AppHost {
+  readonly platform: "web" | "desktop";
   readonly workSuggestions:
     | { readonly kind: "unsupported" }
     | { readonly kind: "supported"; readonly operations: WorkSuggestions };
@@ -19,13 +20,12 @@ export interface AppHost {
 
 const AppHostContext = createContext<AppHost | null>(null);
 
-export function AppHostProvider({
-  host,
-  children,
-}: {
+interface AppHostProviderProps {
   readonly host: AppHost;
   readonly children: ReactNode;
-}) {
+}
+
+export function AppHostProvider({ host, children }: AppHostProviderProps) {
   return <AppHostContext value={host}>{children}</AppHostContext>;
 }
 

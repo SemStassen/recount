@@ -4,7 +4,7 @@ import {
   DialogBody,
   DialogClose,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -20,9 +20,9 @@ import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-const supportMessageSchema = Schema.Struct({ message: Schema.NonEmptyString });
+const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
 
-export const supportDialogHandle = DialogCreateHandle();
+export const supportDialogHandle = createDialogHandle();
 
 export function SupportDialog() {
   const toastManager = useToastManager();
@@ -31,14 +31,14 @@ export function SupportDialog() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof supportMessageSchema.Encoded = { message: "" };
+  const defaultValues: typeof SupportMessageForm.Encoded = { message: "" };
 
   const form = useAppForm({
     formId: "support-message",
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(supportMessageSchema),
+      onDynamic: Schema.toStandardSchemaV1(SupportMessageForm),
     },
     onSubmit: async ({ value }) => {
       const exit = await sendSupportMessage(value);

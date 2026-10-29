@@ -3,6 +3,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { Effect } from "effect";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 
@@ -14,6 +15,8 @@ import { RoutePending } from "./components/route-fallback/route-pending.tsx";
 import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
+import { Analytics } from "./runtime/analytics.ts";
+import { appRuntime } from "./runtime/runtime.ts";
 
 const router = createRouter({
   routeTree,
@@ -25,13 +28,27 @@ const router = createRouter({
   defaultPendingComponent: RoutePending,
 });
 
+router.subscribe("onResolved", () => {
+  const route = router.state.matches.at(-1)?.fullPath;
+
+  if (route !== undefined) {
+    appRuntime.runFork(
+      Analytics.pipe(Effect.flatMap((analytics) => analytics.page(route)))
+    );
+  }
+});
+
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
 }
 
-export function App({ host }: { readonly host: AppHost }) {
+interface AppProps {
+  readonly host: AppHost;
+}
+
+export function App({ host }: AppProps) {
   return (
     <AppHostProvider host={host}>
       <RegistryContext.Provider value={appAtomRegistry}>

@@ -2,7 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Cause, ConfigProvider, Effect, Exit, Latch, Layer } from "effect";
 import { app } from "electron";
 
-import { DesktopLayer } from "./composition.ts";
+import { desktopLayer } from "./composition.ts";
 import { desktopLifecycle } from "./lifecycle.ts";
 import { desktopDataDirectory } from "./paths.ts";
 
@@ -45,7 +45,7 @@ const program = Effect.gen(function* () {
     yield* Effect.tryPromise(async () => {
       await app.whenReady();
     });
-    yield* desktopLifecycle.pipe(Effect.provide(DesktopLayer));
+    yield* desktopLifecycle.pipe(Effect.provide(desktopLayer));
   }).pipe(Effect.raceFirst(quitting.await));
 }).pipe(
   Effect.scoped,

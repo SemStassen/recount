@@ -14,11 +14,10 @@ export {
   EmailAddress,
   Slug,
   HexColor,
-  IntegrationProvider,
   WorkspaceRole,
   Weekday,
   HttpUrlString,
   HttpUrlFromString,
 } from "./primitives.ts";
 
-export { generateUUID } from "./utils.ts";
+export { generateUuid, plural } from "./utils.ts";
