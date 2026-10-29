@@ -11,11 +11,11 @@ import { DateTime } from "effect";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
-interface CalendarDayHeader {
+interface CalendarDayHeaderProps {
   readonly day: DateTime.Zoned;
 }
 
-export function CalendarDayHeader({ day }: CalendarDayHeader) {
+export function CalendarDayHeader({ day }: CalendarDayHeaderProps) {
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
 

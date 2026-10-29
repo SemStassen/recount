@@ -443,7 +443,10 @@ export const Tray = FakeTray;
 export const BrowserWindow = FakeBrowserWindow;
 
 export const nativeImage = {
-  createFromBitmap: () => ({
+  createEmpty: () => ({
+    addRepresentation: () => {
+      // Tray icons are not rendered.
+    },
     setTemplateImage: () => {
       // Tray icons are not rendered.
     },

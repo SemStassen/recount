@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 import { HourlyRate } from "#billing";
+import type { Client } from "#client";
 
 export const ProjectName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("ProjectName")
@@ -60,4 +61,9 @@ export function archiveProject(
 
 export function unarchiveProject(project: Project): Project {
   return Project.make({ ...project, archivedAt: null });
+}
+
+/** An archived Client gets no new Projects. */
+export function canAssignClient(client: Client): boolean {
+  return client.archivedAt === null;
 }

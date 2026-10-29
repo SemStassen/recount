@@ -41,12 +41,18 @@ describe("hourly rates", () => {
         const projectQueries = yield* ProjectQueries;
 
         yield* workspaceOperations.update({
-          currency: CurrencyCode.make("USD"),
-          hourlyRate: rate("95.10"),
+          patch: {
+            currency: CurrencyCode.make("USD"),
+            hourlyRate: rate("95.10"),
+          },
         });
-        yield* clientOperations.update(client.id, { hourlyRate: rate("80") });
-        yield* projectOperations.update(project.id, {
-          hourlyRate: rate("0.01"),
+        yield* clientOperations.update({
+          id: client.id,
+          patch: { hourlyRate: rate("80") },
+        });
+        yield* projectOperations.update({
+          id: project.id,
+          patch: { hourlyRate: rate("0.01") },
         });
 
         return {
@@ -94,10 +100,11 @@ describe("hourly rates", () => {
 
         return [
           yield* workspaceOperations.update({
-            currency: CurrencyCode.make("USD"),
+            patch: { currency: CurrencyCode.make("USD") },
           }),
-          yield* clientOperations.update(client.id, {
-            name: ClientName.make("Renamed"),
+          yield* clientOperations.update({
+            id: client.id,
+            patch: { name: ClientName.make("Renamed") },
           }),
         ] as const;
       }).pipe(asMember(member));

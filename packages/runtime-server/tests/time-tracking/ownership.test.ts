@@ -154,12 +154,12 @@ describe("time-tracking ownership in one Workspace", () => {
             );
             expect(
               yield* timeTrackingOperations
-                .stopTimer(timer.id, stoppedAt)
+                .stopTimer({ id: timer.id, stoppedAt })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
               yield* timeTrackingOperations
-                .deleteTimeEntry(timer.id)
+                .deleteTimeEntry({ id: timer.id })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(asMember(nonOwner));
@@ -167,7 +167,7 @@ describe("time-tracking ownership in one Workspace", () => {
 
         const completed = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.stopTimer(timer.id, stoppedAt)
+            timeTrackingOperations.stopTimer({ id: timer.id, stoppedAt })
           ),
           asTimerOwner
         );
@@ -180,14 +180,17 @@ describe("time-tracking ownership in one Workspace", () => {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             expect(
               yield* timeTrackingOperations
-                .updateCompletedTimeEntry(completed.id, {
-                  stoppedAt: startedAt,
+                .updateCompletedTimeEntry({
+                  id: completed.id,
+                  patch: {
+                    stoppedAt: startedAt,
+                  },
                 })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
               yield* timeTrackingOperations
-                .deleteTimeEntry(completed.id)
+                .deleteTimeEntry({ id: completed.id })
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(asMember(nonOwner));
@@ -204,19 +207,19 @@ describe("time-tracking ownership in one Workspace", () => {
           );
 
           const updated =
-            yield* timeTrackingOperations.updateCompletedTimeEntry(
-              completed.id,
-              {
+            yield* timeTrackingOperations.updateCompletedTimeEntry({
+              id: completed.id,
+              patch: {
                 stoppedAt: startedAt,
-              }
-            );
+              },
+            });
 
           expect(updated.id).toBe(completed.id);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
             updated,
           ]);
-          yield* timeTrackingOperations.deleteTimeEntry(completed.id);
+          yield* timeTrackingOperations.deleteTimeEntry({ id: completed.id });
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asTimerOwner);
       }).pipe(Effect.provide(runtimeTestLayer))

@@ -1,5 +1,5 @@
 import { User } from "@recount/domain/identity";
-import { Icons } from "@recount/ui/icons";
+import { Logo } from "@recount/ui/logo";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
@@ -23,7 +23,7 @@ function RouteComponent() {
   return (
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.content)}>
-        <Icons.Logo size={80} />
+        <Logo size={80} />
         <Outlet />
       </div>
     </div>

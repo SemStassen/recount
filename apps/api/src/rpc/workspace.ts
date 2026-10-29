@@ -1,6 +1,5 @@
 import {
   UpdateWorkspaceCommand,
-  Workspace,
   WorkspaceOperations,
   WorkspacePatch,
 } from "@recount/domain/workspace";
@@ -31,9 +30,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
 
           const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-          return yield* workspaceCreationOperations.create(
-            Workspace.make(command)
-          );
+          return yield* workspaceCreationOperations.create(command);
         }),
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -53,7 +50,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspacePatch)(payload),
         });
 
-        return yield* workspaceOperations.update(command.patch);
+        return yield* workspaceOperations.update(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

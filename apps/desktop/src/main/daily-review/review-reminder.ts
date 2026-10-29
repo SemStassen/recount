@@ -1,4 +1,5 @@
 import { workSuggestionDayRange } from "@recount/app-ui/host";
+import { plural } from "@recount/kernel";
 import { DateTime, Effect, Layer, Result, Schedule } from "effect";
 import { Notification } from "electron";
 
@@ -79,7 +80,7 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
 
   const notification = new Notification({
     title: "Review your day",
-    body: `${pending.length} ${pending.length === 1 ? "suggestion is" : "suggestions are"} waiting, ${Math.floor(pendingMinutes / 60)}h ${String(pendingMinutes % 60).padStart(2, "0")}m in total.`,
+    body: `${plural(pending.length, { one: "1 suggestion is", other: `${pending.length} suggestions are` })} waiting, ${Math.floor(pendingMinutes / 60)}h ${String(pendingMinutes % 60).padStart(2, "0")}m in total.`,
   });
 
   shown.add(notification);

@@ -12,3 +12,5 @@ export const WorkspaceInvitation = Schema.Struct({
   status: Schema.Literals(["pending", "accepted", "revoked"]),
   expiresAt: Schema.DateTimeUtc,
 });
+
+export type WorkspaceInvitation = typeof WorkspaceInvitation.Type;
