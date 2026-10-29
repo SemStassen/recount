@@ -7,7 +7,7 @@ import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
-import { revalidated } from "./revalidation.ts";
+import { withRevalidation } from "./revalidation.ts";
 
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
 
@@ -36,7 +36,7 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     const query = source.pipe(
       Atom.mapResult(Schema.decodeUnknownExit(schema)),
       Atom.map(flattenDecoded),
-      revalidated
+      withRevalidation
     );
 
     return idleTTL === undefined ? query : Atom.setIdleTTL(query, idleTTL);
