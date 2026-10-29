@@ -67,10 +67,34 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-vi.mock("#hooks/workspace-atoms.ts", () => ({
-  useWorkspaceAtomSet: (name: "create" | "update" | "delete") =>
-    mutations[name],
-}));
+// Like a mutation atom, each mutation reports `waiting` while a call is in flight.
+vi.mock("#hooks/workspace-atoms.ts", async () => {
+  const { useState } = await import("react");
+
+  return {
+    useWorkspaceAtom: (name: "create" | "update" | "delete") => {
+      const [waiting, setWaiting] = useState(false);
+
+      const mutate: (
+        payload: never
+      ) => Promise<Exit.Exit<CompletedTimeEntry | null, string>> =
+        mutations[name];
+
+      return [
+        { waiting },
+        async (payload: never) => {
+          setWaiting(true);
+
+          try {
+            return await mutate(payload);
+          } finally {
+            setWaiting(false);
+          }
+        },
+      ];
+    },
+  };
+});
 
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
