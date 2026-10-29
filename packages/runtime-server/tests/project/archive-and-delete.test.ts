@@ -1,10 +1,19 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, projectsTable } from "@recount/db";
-import { ClientOperations } from "@recount/domain/client";
-import { ProjectInUseError, ProjectOperations } from "@recount/domain/project";
+import { ClientOperations, ArchiveClientCommand } from "@recount/domain/client";
+import {
+  ProjectInUseError,
+  ProjectOperations,
+  ArchiveProjectCommand,
+  DeleteProjectCommand,
+  UnarchiveProjectCommand,
+} from "@recount/domain/project";
 import {
   ProjectNotAssignableError,
   TimeTrackingOperations,
+  CreateCompletedTimeEntryCommand,
+  StartTimerCommand,
+  UpdateCompletedTimeEntryCommand,
 } from "@recount/domain/time-tracking";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
@@ -15,7 +24,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
@@ -59,18 +68,22 @@ describe("project archive and delete", () => {
       );
 
       const createEntry = (projectId: typeof project.id) =>
-        timeTrackingOperations.createCompletedTimeEntry({
-          id: TimeEntryId.make(generateUuid()),
-          projectId,
-          activityId: null,
-          startedAt,
-          stoppedAt,
-        });
+        timeTrackingOperations.createCompletedTimeEntry(
+          CreateCompletedTimeEntryCommand.make({
+            id: TimeEntryId.make(generateUuid()),
+            projectId,
+            activityId: null,
+            startedAt,
+            stoppedAt,
+          })
+        );
 
-      const archived = yield* projectOperations.archive({
-        id: project.id,
-        archivedAt: archiveTime,
-      });
+      const archived = yield* projectOperations.archive(
+        ArchiveProjectCommand.make({
+          id: project.id,
+          archivedAt: archiveTime,
+        })
+      );
 
       expect(archived.archivedAt).toStrictEqual(archiveTime);
 
@@ -82,28 +95,34 @@ describe("project archive and delete", () => {
       );
       expect(
         yield* timeTrackingOperations
-          .startTimer({
-            id: TimeEntryId.make(generateUuid()),
-            projectId: project.id,
-            activityId: null,
-            startedAt,
-          })
+          .startTimer(
+            StartTimerCommand.make({
+              id: TimeEntryId.make(generateUuid()),
+              projectId: project.id,
+              activityId: null,
+              startedAt,
+            })
+          )
           .pipe(Effect.flip)
       ).toStrictEqual(new ProjectNotAssignableError({ projectId: project.id }));
 
-      yield* clientOperations.archive({
-        id: client.id,
-        archivedAt: archiveTime,
-      });
+      yield* clientOperations.archive(
+        ArchiveClientCommand.make({
+          id: client.id,
+          archivedAt: archiveTime,
+        })
+      );
 
       expect((yield* createEntry(clientProject.id)).projectId).toBe(
         clientProject.id
       );
 
-      yield* projectOperations.unarchive({ id: project.id });
+      yield* projectOperations.unarchive(
+        UnarchiveProjectCommand.make({ id: project.id })
+      );
 
       expect((yield* createEntry(project.id)).projectId).toBe(project.id);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -127,18 +146,22 @@ describe("project archive and delete", () => {
           stoppedAt,
         });
 
-        yield* projectOperations.archive({
-          id: project.id,
-          archivedAt: archiveTime,
-        });
+        yield* projectOperations.archive(
+          ArchiveProjectCommand.make({
+            id: project.id,
+            archivedAt: archiveTime,
+          })
+        );
 
-        const updated = yield* timeTrackingOperations.updateCompletedTimeEntry({
-          id: entry.id,
-          patch: { stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z") },
-        });
+        const updated = yield* timeTrackingOperations.updateCompletedTimeEntry(
+          UpdateCompletedTimeEntryCommand.make({
+            id: entry.id,
+            patch: { stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z") },
+          })
+        );
 
         expect(updated.projectId).toBe(project.id);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("deletes only projects without time entries", () =>
@@ -157,16 +180,20 @@ describe("project archive and delete", () => {
       });
 
       expect(
-        yield* projectOperations.delete({ id: project.id }).pipe(Effect.flip)
+        yield* projectOperations
+          .delete(DeleteProjectCommand.make({ id: project.id }))
+          .pipe(Effect.flip)
       ).toStrictEqual(new ProjectInUseError({ projectId: project.id }));
 
-      yield* projectOperations.delete({ id: clientProject.id });
+      yield* projectOperations.delete(
+        DeleteProjectCommand.make({ id: clientProject.id })
+      );
 
       expect(
         (yield* database.drizzle.select().from(projectsTable).execute()).map(
           ({ id }) => id
         )
       ).toStrictEqual([project.id]);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

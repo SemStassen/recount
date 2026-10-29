@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { TimeTrackingOperations } from "@recount/domain/time-tracking";
+import {
+  TimeTrackingOperations,
+  StartTimerCommand,
+} from "@recount/domain/time-tracking";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Duration, Effect } from "effect";
 
@@ -8,7 +11,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const at = DateTime.makeUnsafe;
 
@@ -63,12 +66,14 @@ describe("time-tracking totals", () => {
           const timeTrackingOperations = yield* TimeTrackingOperations;
           const timeTrackingQueries = yield* TimeTrackingQueries;
 
-          yield* timeTrackingOperations.startTimer({
-            id: TimeEntryId.make(generateUuid()),
-            projectId: project.id,
-            activityId: null,
-            startedAt: at("2026-10-14T08:00:00Z"),
-          });
+          yield* timeTrackingOperations.startTimer(
+            StartTimerCommand.make({
+              id: TimeEntryId.make(generateUuid()),
+              projectId: project.id,
+              activityId: null,
+              startedAt: at("2026-10-14T08:00:00Z"),
+            })
+          );
 
           return yield* timeTrackingQueries.listTimeEntryTotals({
             start: at("2026-10-12T00:00:00Z"),
@@ -93,6 +98,6 @@ describe("time-tracking totals", () => {
             },
           ])
         );
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

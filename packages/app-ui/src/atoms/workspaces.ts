@@ -6,7 +6,6 @@ import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 import { workspacesReactivityKeys } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
-import { workspaceMutation } from "./workspace-rpc.ts";
 
 const WorkspaceView = Schema.Struct({
   ...Struct.omit(Workspace.fields, ["logoFileId"]),
@@ -25,13 +24,5 @@ export const createWorkspaceMutation = rpcMutation(
   {
     schema: WorkspaceView,
     reactivityKeys: workspacesReactivityKeys(),
-  }
-);
-
-export const updateWorkspaceMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace/update"),
-  {
-    schema: WorkspaceView,
-    reactivityKeys: workspacesReactivityKeys,
   }
 );

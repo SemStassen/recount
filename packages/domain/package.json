@@ -5,27 +5,35 @@
   "imports": {
     "#*": "./src/*",
     "#activity": "./src/activity/index.ts",
+    "#billing": "./src/billing/index.ts",
     "#client": "./src/client/index.ts",
+    "#compositions": "./src/compositions/index.ts",
     "#project": "./src/project/index.ts",
-    "#time-tracking": "./src/time-tracking/index.ts"
+    "#time-tracking": "./src/time-tracking/index.ts",
+    "#workspace": "./src/workspace/index.ts",
+    "#workspace-member": "./src/workspace-member/index.ts"
   },
   "exports": {
     "./activity": "./src/activity/index.ts",
     "./activity/ports": "./src/activity/ports.ts",
+    "./billing": "./src/billing/index.ts",
+    "./billing/ports": "./src/billing/ports.ts",
     "./client": "./src/client/index.ts",
     "./client/ports": "./src/client/ports.ts",
+    "./compositions": "./src/compositions/index.ts",
     "./identity": "./src/identity/index.ts",
     "./identity/ports": "./src/identity/ports.ts",
     "./integrations": "./src/integrations/index.ts",
     "./project": "./src/project/index.ts",
     "./project/ports": "./src/project/ports.ts",
+    "./sync": "./src/sync/index.ts",
     "./time-tracking": "./src/time-tracking/index.ts",
     "./time-tracking/ports": "./src/time-tracking/ports.ts",
     "./workspace": "./src/workspace/index.ts",
-    "./workspace/ports": "./src/workspace/ports.ts",
     "./workspace-invitation": "./src/workspace-invitation/index.ts",
     "./workspace-member": "./src/workspace-member/index.ts",
-    "./workspace-member/ports": "./src/workspace-member/ports.ts"
+    "./workspace-member/ports": "./src/workspace-member/ports.ts",
+    "./workspace/ports": "./src/workspace/ports.ts"
   },
   "scripts": {
     "test": "vp test run"

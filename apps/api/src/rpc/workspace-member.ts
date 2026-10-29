@@ -1,14 +1,9 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
-import {
-  UpdateSelfWorkspaceMemberCommand,
-  WorkspaceMemberOperations,
-  WorkspaceMemberPatch,
-} from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
 import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
-import { Effect, Schema, SchemaIssue } from "effect";
+import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
@@ -45,29 +40,6 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         return yield* toWorkspaceMemberResponse(member);
       },
       Effect.catchTags({
-        "workspace-member/WorkspaceMemberNotFoundError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
-    )
-  ),
-  "v1/workspace-member/update-self": withWorkspaceExecution(
-    Effect.fn("Rpc.WorkspaceMember.updateSelf")(
-      function* (payload) {
-        const workspaceMemberOperations = yield* WorkspaceMemberOperations;
-
-        const command = yield* UpdateSelfWorkspaceMemberCommand.makeEffect({
-          patch: yield* Schema.decodeEffect(WorkspaceMemberPatch)(payload),
-        });
-
-        const member = yield* workspaceMemberOperations.updateSelf(command);
-
-        return yield* toWorkspaceMemberResponse(member);
-      },
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
         "workspace-member/WorkspaceMemberNotFoundError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
       })

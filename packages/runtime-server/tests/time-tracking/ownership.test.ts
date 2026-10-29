@@ -1,6 +1,12 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
-import { TimeTrackingOperations } from "@recount/domain/time-tracking";
+import {
+  TimeTrackingOperations,
+  DeleteTimeEntryCommand,
+  StartTimerCommand,
+  StopTimerCommand,
+  UpdateCompletedTimeEntryCommand,
+} from "@recount/domain/time-tracking";
 import {
   AuthorizationError,
   generateUuid,
@@ -14,7 +20,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -105,7 +111,7 @@ describe("time-tracking ownership in one Workspace", () => {
         );
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       );
     }
   );
@@ -135,12 +141,14 @@ describe("time-tracking ownership in one Workspace", () => {
 
         const timer = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.startTimer({
-              id: TimeEntryId.make(generateUuid()),
-              projectId: null,
-              activityId: null,
-              startedAt,
-            })
+            timeTrackingOperations.startTimer(
+              StartTimerCommand.make({
+                id: TimeEntryId.make(generateUuid()),
+                projectId: null,
+                activityId: null,
+                startedAt,
+              })
+            )
           ),
           asTimerOwner
         );
@@ -154,12 +162,12 @@ describe("time-tracking ownership in one Workspace", () => {
             );
             expect(
               yield* timeTrackingOperations
-                .stopTimer({ id: timer.id, stoppedAt })
+                .stopTimer(StopTimerCommand.make({ id: timer.id, stoppedAt }))
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
               yield* timeTrackingOperations
-                .deleteTimeEntry({ id: timer.id })
+                .deleteTimeEntry(DeleteTimeEntryCommand.make({ id: timer.id }))
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(asMember(nonOwner));
@@ -167,7 +175,9 @@ describe("time-tracking ownership in one Workspace", () => {
 
         const completed = yield* TimeTrackingOperations.pipe(
           Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.stopTimer({ id: timer.id, stoppedAt })
+            timeTrackingOperations.stopTimer(
+              StopTimerCommand.make({ id: timer.id, stoppedAt })
+            )
           ),
           asTimerOwner
         );
@@ -180,17 +190,21 @@ describe("time-tracking ownership in one Workspace", () => {
             const timeTrackingOperations = yield* TimeTrackingOperations;
             expect(
               yield* timeTrackingOperations
-                .updateCompletedTimeEntry({
-                  id: completed.id,
-                  patch: {
-                    stoppedAt: startedAt,
-                  },
-                })
+                .updateCompletedTimeEntry(
+                  UpdateCompletedTimeEntryCommand.make({
+                    id: completed.id,
+                    patch: {
+                      stoppedAt: startedAt,
+                    },
+                  })
+                )
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
               yield* timeTrackingOperations
-                .deleteTimeEntry({ id: completed.id })
+                .deleteTimeEntry(
+                  DeleteTimeEntryCommand.make({ id: completed.id })
+                )
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(asMember(nonOwner));
@@ -207,22 +221,26 @@ describe("time-tracking ownership in one Workspace", () => {
           );
 
           const updated =
-            yield* timeTrackingOperations.updateCompletedTimeEntry({
-              id: completed.id,
-              patch: {
-                stoppedAt: startedAt,
-              },
-            });
+            yield* timeTrackingOperations.updateCompletedTimeEntry(
+              UpdateCompletedTimeEntryCommand.make({
+                id: completed.id,
+                patch: {
+                  stoppedAt: startedAt,
+                },
+              })
+            );
 
           expect(updated.id).toBe(completed.id);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
             updated,
           ]);
-          yield* timeTrackingOperations.deleteTimeEntry({ id: completed.id });
+          yield* timeTrackingOperations.deleteTimeEntry(
+            DeleteTimeEntryCommand.make({ id: completed.id })
+          );
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
         }).pipe(asTimerOwner);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("refuses to delete a member who has time entries", () =>
@@ -244,6 +262,6 @@ describe("time-tracking ownership in one Workspace", () => {
         .pipe(Effect.exit);
 
       expect(exit._tag).toBe("Failure");
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

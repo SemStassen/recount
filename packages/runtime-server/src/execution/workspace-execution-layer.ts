@@ -1,4 +1,5 @@
 import { ActivityOperations } from "@recount/domain/activity";
+import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
@@ -7,6 +8,11 @@ import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
+import { BillingQueries } from "#capabilities/billing";
+import {
+  billingSettingsRepositoryPgLayer,
+  hourlyRateRepositoryPgLayer,
+} from "#capabilities/billing/adapters";
 import { ClientQueries } from "#capabilities/client";
 import { FileOperations } from "#capabilities/file";
 import {
@@ -30,6 +36,7 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
+import { CommandDispatcher, CommandLogRepository } from "#sync";
 
 import {
   activityLookupRepositoryPgLayer,
@@ -62,6 +69,8 @@ import { userExecutionLayer } from "./user-execution-layer.ts";
 const repositoriesLayer = Layer.mergeAll(
   activityRepositoryPgLayer,
   activityLookupRepositoryPgLayer,
+  billingSettingsRepositoryPgLayer,
+  hourlyRateRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
   FileRepository.layer,
@@ -77,6 +86,7 @@ const repositoriesLayer = Layer.mergeAll(
 
 const operationsLayer = Layer.mergeAll(
   ActivityOperations.layer,
+  BillingOperations.layer,
   ClientOperations.layer,
   ProjectOperations.layer,
   TimeTrackingOperations.layer,
@@ -86,6 +96,11 @@ const operationsLayer = Layer.mergeAll(
   SupportOperations.layer,
   FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
+
+const syncLayer = CommandDispatcher.layer.pipe(
+  Layer.provide(operationsLayer),
+  Layer.provideMerge(CommandLogRepository.layer)
+);
 
 const integrationSourcesLayer = Layer.mergeAll(
   ClientIntegrationRepository.layer,
@@ -105,6 +120,7 @@ const integrationsLayer = Layer.mergeAll(
   IntegrationQueries.layer
 ).pipe(
   Layer.provide(ImportReader.layer),
+  Layer.provide(syncLayer),
   Layer.provide(clientLookupRepositoryPgLayer),
   Layer.provide(integrationSourcesLayer)
 );
@@ -115,7 +131,9 @@ const integrationsLayer = Layer.mergeAll(
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
   integrationsLayer,
+  syncLayer,
   ActivityQueries.layer,
+  BillingQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
   TimeTrackingQueries.layer,

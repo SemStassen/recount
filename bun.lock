@@ -253,6 +253,7 @@
     "packages/protocol": {
       "name": "@recount/protocol",
       "dependencies": {
+        "@recount/domain": "workspace:*",
         "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },

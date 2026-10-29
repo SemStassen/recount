@@ -31,7 +31,7 @@ Add tests when asked, or when substantial domain logic, security, data integrity
 The [task map](docs/README.md) points to the code, guide and tests for each kind of change. [CONTEXT.md](CONTEXT.md) defines domain terms. Before changing ownership, Commands, ports, queries, transport, execution scope or host interfaces, read [architecture](docs/architecture.md) and the ADRs it links.
 
 - **Vendors.** Lock-in is acceptable when it makes the system simpler. Before you build infrastructure, look for a Cloudflare product that the pinned Alchemy version supports. Then look at the other Alchemy providers. Keep vendor SDKs at application and infrastructure edges. Add portability abstractions only for a specific requirement.
-- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client runtime can execute the same workflows with its own adapters. Today the server is the only executor. Prediction, queues, retries and reconciliation wait for the decisions in [ADR-0003](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md).
+- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client replica can execute the same Commands with its own adapters. Today the server is the only executor. Clients write only by pushing Workspace Commands ([ADR-0012](docs/adr/0012-one-write-path-through-the-command-log.md)). The replica, the queue and optimistic apply are not built yet.
 
 ## Conventions
 
@@ -92,7 +92,7 @@ When review feedback names a pattern, search the full codebase and fix every ins
 - Declare the props of a component as `interface <Component>Props` above the component. Do not write the props type inline, and do not share one props interface between components. A component can take a library props type or a generic derivation (`BaseProps<ComponentProps<"div">>`) as it is. (lint: `recount/component-props-interface`)
 - A service owns its layer as `static readonly layer` on its class (`Store.layer`). Do not put a `storeLayer` const next to it. A layer for a contract from a different file, such as a `<service>.pg.ts` adapter, is a `<token><Implementation>Layer` const. (lint: `recount/service-static-layer`)
 - A layer returns `Service.of({...})`, with each member written inline. Thus the parameters get their types from the shape. Make a member a const first only if the layer also uses it. (lint: `recount/service-layer-of`)
-- Read Effect services from context (`yield* Service`, or provide them to a scope). Do not pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)
+- Read Effect services from context (`yield* Service`, or provide them to a scope). Do not pass a service's Shape as a parameter or field. To run one call against a service, use `Service.use`. An actor holds facts about the caller, so pure rules can take it. (lint: `recount/no-service-params`)
 - Yield each service into a named const at the top of the generator (`const store = yield* Store;`). Do not write `yield* (yield* Store).get`. (lint: `recount/no-inline-service-yield`)
 - Type a failure only if the interface shows a specific message for it, or a caller recovers from it. All other failures die (`Effect.orDie`, `Effect.die`), and the interface shows its generic retry. Do not log an error and then replace it with a generic one.
 - Write Effect logic with more than one inline step as `Effect.gen` or `Effect.fn`. Use pipes only for short operators such as `orDie` and `withSpan`. (lint: `recount/prefer-effect-gen`)

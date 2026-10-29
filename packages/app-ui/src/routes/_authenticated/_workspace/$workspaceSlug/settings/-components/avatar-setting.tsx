@@ -24,8 +24,7 @@ interface AvatarSettingProps {
   imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  isSaving: boolean;
-  onChange: (fileId: FileId | null) => void;
+  onChange: (fileId: FileId | null) => Promise<void>;
 }
 
 export function AvatarSetting({
@@ -33,13 +32,23 @@ export function AvatarSetting({
   imageUrl,
   name,
   shape,
-  isSaving,
   onChange,
 }: AvatarSettingProps) {
   const toastManager = useToastManager();
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadFile = useUploadFile();
   const [picked, setPicked] = useState<PickedImage | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const save = async (fileId: FileId | null) => {
+    setIsSaving(true);
+
+    try {
+      await onChange(fileId);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const closeEditor = () => {
     if (picked !== null) {
@@ -57,7 +66,7 @@ export function AvatarSetting({
     try {
       const fileId = await uploadFile(await makeAvatarImage(picked.file, area));
       closeEditor();
-      onChange(fileId);
+      void save(fileId);
     } catch {
       toastManager.add({
         type: "error",
@@ -102,7 +111,7 @@ export function AvatarSetting({
             variant="ghost"
             disabled={isSaving}
             onClick={() => {
-              onChange(null);
+              void save(null);
             }}
           >
             Remove

@@ -5,6 +5,7 @@ import {
   WorkspaceMemberPatch,
   WorkspaceMemberNotFoundError,
   WorkspaceMemberUsername,
+  UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { eq } from "drizzle-orm";
@@ -15,7 +16,7 @@ import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { workspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () =>
@@ -65,7 +66,10 @@ describe("updating one's own Workspace membership", () => {
         username: "  Renamed  ",
       });
 
-      const updated = yield* workspaceMemberOperations.updateSelf({ patch });
+      const updated = yield* workspaceMemberOperations.updateSelf(
+        UpdateSelfWorkspaceMemberCommand.make({ patch })
+      );
+
       expect(updated).toMatchObject({
         id: actingMember.member.id,
         username: "Renamed",
@@ -81,9 +85,11 @@ describe("updating one's own Workspace membership", () => {
         username: "Same workspace member",
       });
       expect(
-        yield* workspaceMemberOperations.updateSelf({
-          patch: WorkspaceMemberPatch.make({}),
-        })
+        yield* workspaceMemberOperations.updateSelf(
+          UpdateSelfWorkspaceMemberCommand.make({
+            patch: WorkspaceMemberPatch.make({}),
+          })
+        )
       ).toStrictEqual(updated);
 
       const queryError = yield* workspaceMemberQueries
@@ -131,8 +137,10 @@ describe("updating one's own Workspace membership", () => {
           .pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
       expect(
-        yield* workspaceMemberOperations.updateSelf({ patch }).pipe(Effect.flip)
+        yield* workspaceMemberOperations
+          .updateSelf(UpdateSelfWorkspaceMemberCommand.make({ patch }))
+          .pipe(Effect.flip)
       ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

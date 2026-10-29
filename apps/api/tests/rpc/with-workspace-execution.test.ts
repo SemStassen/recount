@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import {
-  Client,
   ClientOperations,
   ClientName,
   CreateClientCommand,
@@ -11,7 +10,7 @@ import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
-import { runtimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
+import { pgliteRuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
 import { Context, Effect } from "effect";
 
 import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";
@@ -28,7 +27,7 @@ const createClient = withWorkspaceExecution(
       name: ClientName.make(name),
     });
 
-    return yield* clientOperations.create(Client.make(command));
+    return yield* clientOperations.create(command);
   })
 );
 
@@ -109,6 +108,6 @@ describe(withWorkspaceExecution, () => {
 
           expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
         }).pipe(Effect.provideService(UserActor, makeUserActor(sharedUser)));
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

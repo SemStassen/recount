@@ -1,4 +1,14 @@
-import { Project } from "@recount/domain/project";
+import {
+  HourlyRateTarget,
+  SetHourlyRateCommand,
+} from "@recount/domain/billing";
+import { SaveProjectSettingsCommand } from "@recount/domain/compositions";
+import {
+  Project,
+  ArchiveProjectCommand,
+  UnarchiveProjectCommand,
+  UpdateProjectCommand,
+} from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -12,13 +22,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
+import { getBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
-import {
-  archiveProjectMutation,
-  getProjectQuery,
-  unarchiveProjectMutation,
-  updateProjectMutation,
-} from "#atoms/projects.ts";
+import { getProjectQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -29,11 +35,14 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
+import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+  isSameHourlyRate,
+  ownHourlyRate,
+} from "#features/billing/hourly-rates.ts";
+import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
+import { usePushCommand } from "#hooks/use-push-command.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -42,6 +51,7 @@ const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
+  hourlyRate: HourlyRateInput,
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -78,7 +88,7 @@ export const Route = createFileRoute(
 });
 
 const projectFailureMessages = {
-  "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+  "project/ProjectNotFoundError": "This project no longer exists.",
 };
 
 function RouteComponent() {
@@ -90,23 +100,27 @@ function RouteComponent() {
   );
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const billing = useWorkspaceAtomSuspense(getBillingQuery);
 
-  const updateProject = useWorkspaceAtomSet(updateProjectMutation, {
-    mode: "promiseExit",
+  const rateTarget = HourlyRateTarget.cases.Project.make({
+    projectId: project.id,
   });
 
-  const archiveProject = useWorkspaceAtomSet(archiveProjectMutation, {
-    mode: "promiseExit",
-  });
+  const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const unarchiveProject = useWorkspaceAtomSet(unarchiveProjectMutation, {
-    mode: "promiseExit",
-  });
+  const workspaceRate = ownHourlyRate(
+    billing.hourlyRates,
+    HourlyRateTarget.cases.Workspace.make({})
+  );
+
+  const pushCommand = usePushCommand();
 
   const handleArchiveProject = async () => {
-    const exit = await archiveProject({
-      id: project.id,
-    });
+    const exit = await pushCommand(
+      ArchiveProjectCommand.make({
+        id: project.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -126,9 +140,11 @@ function RouteComponent() {
   };
 
   const handleUnarchiveProject = async () => {
-    const exit = await unarchiveProject({
-      id: project.id,
-    });
+    const exit = await pushCommand(
+      UnarchiveProjectCommand.make({
+        id: project.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -151,6 +167,7 @@ function RouteComponent() {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectRate),
     color: project.color,
     summary: project.summary,
   };
@@ -163,16 +180,24 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const { hourlyRate, ...input } = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
-      const patch = changedValues(project, input);
-
-      const exit = await updateProject({
-        id: project.id,
-        patch,
-      });
+      const exit = await pushCommand(
+        SaveProjectSettingsCommand.make({
+          project: UpdateProjectCommand.make({
+            id: project.id,
+            patch: changedValues(project, input),
+          }),
+          hourlyRate: isSameHourlyRate(projectRate, hourlyRate)
+            ? undefined
+            : SetHourlyRateCommand.make({
+                target: rateTarget,
+                amount: hourlyRate,
+              }),
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -187,9 +212,9 @@ function RouteComponent() {
             title: "Couldn't update project",
             description: failureMessage(cause, {
               ...projectFailureMessages,
-              "rpc/v1/ClientNotFoundError":
+              "client/ClientNotFoundError":
                 "The selected client no longer exists.",
-              "rpc/v1/ClientNotAssignableError":
+              "project/ClientNotAssignableError":
                 "Archived clients can't be assigned to projects.",
             }),
           });
@@ -308,6 +333,22 @@ function RouteComponent() {
               name="isBillable"
               children={(field) => (
                 <field.Switch label={{ children: "Billable" }} />
+              )}
+            />
+            <form.AppField
+              name="hourlyRate"
+              children={(field) => (
+                <field.HourlyRate
+                  label={{ children: "Rate" }}
+                  description={{
+                    children:
+                      "Leave empty to use the member or workspace rate.",
+                  }}
+                  currency={billing.settings.currency}
+                  placeholder={Schema.encodeSync(HourlyRateInput)(
+                    workspaceRate
+                  )}
+                />
               )}
             />
           </div>

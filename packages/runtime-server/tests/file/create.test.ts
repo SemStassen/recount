@@ -14,7 +14,7 @@ import {
   FileOperations,
 } from "../../src/capabilities/file/index.ts";
 import { FileStorage } from "../../src/file-storage/file-storage.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const fileStorage = FileStorage.of({
   createSignedUploadUrl: ({ key }) =>
@@ -52,7 +52,7 @@ describe("creating a File", () => {
       ]);
     }).pipe(
       Effect.provideService(FileStorage, fileStorage),
-      Effect.provide(runtimeTestLayer)
+      Effect.provide(pgliteRuntimeTestLayer)
     )
   );
 
@@ -95,7 +95,7 @@ describe("creating a File", () => {
       expect(Exit.hasDies(exit)).toBe(true);
     }).pipe(
       Effect.provideService(FileStorage, fileStorage),
-      Effect.provide(runtimeTestLayer)
+      Effect.provide(pgliteRuntimeTestLayer)
     )
   );
 });

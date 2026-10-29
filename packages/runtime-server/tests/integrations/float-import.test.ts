@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ClientOperations } from "@recount/domain/client";
+import { ClientOperations, ArchiveClientCommand } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -17,7 +17,7 @@ import { IntegrationQueries } from "../../src/capabilities/integrations/integrat
 import { ProviderCredentialsRejectedError } from "../../src/capabilities/integrations/providers/provider.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const floatProjectPages = [
   [
@@ -161,7 +161,7 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          runtimeTestLayer,
+          pgliteRuntimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
           testEncryptionLayer
         )
@@ -204,7 +204,7 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          runtimeTestLayer,
+          pgliteRuntimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
           testEncryptionLayer
         )
@@ -246,7 +246,7 @@ describe("Float project import", () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
-            runtimeTestLayer,
+            pgliteRuntimeTestLayer,
             floatHttpClientLayer([
               [
                 {
@@ -289,7 +289,9 @@ describe("Float project import", () => {
         true
       );
     }).pipe(
-      Effect.provide(Layer.mergeAll(runtimeTestLayer, testEncryptionLayer))
+      Effect.provide(
+        Layer.mergeAll(pgliteRuntimeTestLayer, testEncryptionLayer)
+      )
     )
   );
 
@@ -405,7 +407,7 @@ describe("Float project import", () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          runtimeTestLayer,
+          pgliteRuntimeTestLayer,
           floatHttpClientLayer(floatProjectPages),
           testEncryptionLayer
         )
@@ -461,10 +463,12 @@ describe("Float project import", () => {
           (yield* projectQueries.list).map((project) => project.clientId)
         ).toStrictEqual([acmeGroup.id, acmeGroup.id]);
 
-        yield* clientOperations.archive({
-          id: acmeGroup.id,
-          archivedAt: yield* DateTime.now,
-        });
+        yield* clientOperations.archive(
+          ArchiveClientCommand.make({
+            id: acmeGroup.id,
+            archivedAt: yield* DateTime.now,
+          })
+        );
 
         expect(
           (yield* integrationQueries.previewImport(
@@ -502,7 +506,7 @@ describe("Float project import", () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
-            runtimeTestLayer,
+            pgliteRuntimeTestLayer,
             floatHttpClientLayer(floatProjectPages),
             testEncryptionLayer
           )
