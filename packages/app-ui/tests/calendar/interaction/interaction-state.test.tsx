@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
+import { WorkspaceCommand } from "@recount/domain/sync";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
@@ -34,12 +35,6 @@ vi.mock("#components/app-form.tsx", async () => {
   return { useAppForm: useForm };
 });
 
-vi.mock("#atoms/time-tracking.ts", () => ({
-  createTimeEntryMutation: "create",
-  updateTimeEntryMutation: "update",
-  deleteTimeEntryMutation: "delete",
-}));
-
 type EditableFields = Pick<
   CompletedTimeEntry,
   "startedAt" | "stoppedAt" | "projectId" | "activityId"
@@ -67,34 +62,34 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-// Like a mutation atom, each mutation reports `waiting` while a call is in flight.
-vi.mock("#hooks/workspace-atoms.ts", async () => {
-  const { useState } = await import("react");
+vi.mock("#hooks/use-push-command.ts", () => ({
+  usePushCommand: () => async (command: WorkspaceCommand) => {
+    if (
+      WorkspaceCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
+    ) {
+      const { startedAt, stoppedAt, projectId, activityId } = command;
 
-  return {
-    useWorkspaceAtom: (name: "create" | "update" | "delete") => {
-      const [waiting, setWaiting] = useState(false);
+      return await mutations.create({
+        startedAt,
+        stoppedAt,
+        projectId,
+        activityId,
+      });
+    }
 
-      const mutate: (
-        payload: never
-      ) => Promise<Exit.Exit<CompletedTimeEntry | null, string>> =
-        mutations[name];
+    if (
+      WorkspaceCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)
+    ) {
+      return await mutations.update({ id: command.id, patch: command.patch });
+    }
 
-      return [
-        { waiting },
-        async (payload: never) => {
-          setWaiting(true);
+    if (WorkspaceCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+      return await mutations.delete({ id: command.id });
+    }
 
-          try {
-            return await mutate(payload);
-          } finally {
-            setWaiting(false);
-          }
-        },
-      ];
-    },
-  };
-});
+    throw new Error(`The editor does not push ${command._tag}`);
+  },
+}));
 
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
@@ -582,7 +577,12 @@ describe("form-owned calendar editing", () => {
     await act(async () => {
       writes = Promise.all([
         c.editor.writes.update(entry.id, { projectId: chosenProjectId }),
-        c.editor.writes.create(entry),
+        c.editor.writes.create({
+          startedAt: entry.startedAt,
+          stoppedAt: entry.stoppedAt,
+          projectId: entry.projectId,
+          activityId: entry.activityId,
+        }),
       ]);
       await Promise.resolve();
     });

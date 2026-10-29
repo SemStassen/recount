@@ -24,6 +24,12 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
+**Hourly Rate**: The amount of the Workspace currency for one hour of billable work. Billing owns Hourly Rates. The Workspace, each Workspace Member and each Project can have one. The most specific one applies to a Time Entry: the rate of its Project, then of its Workspace Member, then of the Workspace.
+
+**Billing Settings**: The billing choices of one Workspace, such as its currency. Each Workspace has them from its creation.
+
+**Billable Amount**: The value of the billable time in a Time Entry: its duration multiplied by the Hourly Rate that applies. It always uses the current rates. Time Entries without a Project are not billable.
+
 **Project Assignment**: The relationship assigning a Time Entry to one Project in the same Workspace.
 
 **Activity**: A reusable classification of the kind of work, such as Design, Development, or Project Management. It belongs to one Workspace and is available across its Projects. A Time Entry can have one Activity. This classification is different from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task
@@ -47,3 +53,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 
 **Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
+
+**Command Log**: The ordered record of every Workspace Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once. It is the history that a client replays, not the source of truth for current data. _Avoid_: Event log, Sync feed
+
+**Composition**: One user action that changes the data of two capabilities, such as saving a Project and its Hourly Rate. It expands into the owners' Commands, which apply together or not at all.

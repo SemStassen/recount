@@ -54,6 +54,6 @@ export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     });
 };
 
-const workspaceHeaders = (workspaceId: WorkspaceId) => ({
+export const workspaceHeaders = (workspaceId: WorkspaceId) => ({
   [workspaceIdHeader]: workspaceId,
 });

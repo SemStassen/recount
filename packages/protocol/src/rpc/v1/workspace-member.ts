@@ -28,20 +28,6 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMember),
     error: HttpApiError.InternalServerError,
-  }),
-  Rpc.make("v1/workspace-member/update-self", {
-    payload: Schema.Struct({ username: Schema.optionalKey(Schema.String) }),
-    success: Schema.Struct({
-      id: WorkspaceMemberId,
-      userId: UserId,
-      role: WorkspaceRole,
-      username: Schema.String,
-    }),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)
