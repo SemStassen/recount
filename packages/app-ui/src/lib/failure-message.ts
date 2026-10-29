@@ -65,6 +65,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["Forbidden", sharedMessages.forbidden],
   ["authorization/AuthorizationError", sharedMessages.forbidden],
   ["InternalServerError", sharedMessages.unavailable],
+  ["TimeoutError", sharedMessages.offline],
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 

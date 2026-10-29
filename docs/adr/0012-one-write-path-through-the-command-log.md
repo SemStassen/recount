@@ -34,6 +34,20 @@ A save that spans two capabilities is a composition: a Command in `domain/compos
 
 `v1/sync/push` uses the domain Command and error schemas directly, so protocol imports domain for that contract only. After the first desktop release, change a Workspace Command only in a way that an older client accepts: add an optional field or a new tag. When the meaning of a Command changes, add a new tag and keep the old case until no supported client sends it. Read RPCs keep their own protocol schemas.
 
+## Client queue
+
+- The client sends the Commands of a Workspace one at a time, in order, so the server applies them in the order the user made them.
+- A temporary failure stops the queue: a transport failure, an `InternalServerError` or a push that takes more than 30 seconds. The Command can still apply on the server, so the replica queue keeps it and sends it again with the same `commandId`. Until the replica, the push fails and the user sends the form again. A push that hangs fails with a timeout, so it does not block the Commands after it.
+- A rejection drops only that Command. The client shows the error, and the Commands after it still go.
+
+## Conflicts
+
+An update Command carries a sparse `Patch`: only the fields that the user changed. The last Command to reach the server wins for each field. A Command does not carry an expected version.
+
+## Visibility
+
+Workspace membership is the read boundary of the Command Log. Every member of a Workspace can read all log rows of that Workspace, because the replica must replay all of them. Do not put data in a Command that a member must not see.
+
 ## Not decided here
 
-The client replica, `v1/sync/pull`, the pending Command queue, optimistic apply and log retention come with the replica. Until then the client pushes one Command for each user action and reads again through the server queries. It sends the Commands of a Workspace one at a time, in order, so the server applies them in the order the user made them. `seq` comes from a sequence, so two concurrent transactions can commit out of order. Before a client pulls by `seq`, make the pull see only committed, gap-free positions.
+The client replica, `v1/sync/pull`, optimistic apply and log retention come with the replica. Until then the client reads again through the server queries after each push. A pulled log row is the confirmation of a pushed Command, so `Accepted` carries only the `seq`. `seq` comes from a sequence, so two concurrent transactions can commit out of order. Before a client pulls by `seq`, make the pull see only committed, gap-free positions.
