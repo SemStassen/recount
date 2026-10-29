@@ -6,6 +6,10 @@ import {
   ActivityNotFoundError,
   ActivityOperations,
   CreateActivityCommand,
+  ArchiveActivityCommand,
+  DeleteActivityCommand,
+  UnarchiveActivityCommand,
+  UpdateActivityCommand,
 } from "@recount/domain/activity";
 import { ActivityId, generateUuid } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
@@ -52,17 +56,21 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
-        const archived = yield* activityOperations.archive({
-          id: workspaceActivity.id,
-          archivedAt: firstArchivedAt,
-        });
+        const archived = yield* activityOperations.archive(
+          ArchiveActivityCommand.make({
+            id: workspaceActivity.id,
+            archivedAt: firstArchivedAt,
+          })
+        );
 
         expect(archived.archivedAt).toStrictEqual(firstArchivedAt);
 
-        const repeated = yield* activityOperations.archive({
-          id: workspaceActivity.id,
-          archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
-        });
+        const repeated = yield* activityOperations.archive(
+          ArchiveActivityCommand.make({
+            id: workspaceActivity.id,
+            archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+          })
+        );
 
         expect(repeated.archivedAt).toStrictEqual(archived.archivedAt);
         expect(
@@ -72,17 +80,20 @@ describe("activity lifecycle and workspace isolation", () => {
           (yield* activityQueries.list).map((entry) => entry.id)
         ).toStrictEqual([workspaceActivity.id]);
 
-        const unarchived = yield* activityOperations.unarchive({
-          id: workspaceActivity.id,
-        });
+        const unarchived = yield* activityOperations.unarchive(
+          UnarchiveActivityCommand.make({
+            id: workspaceActivity.id,
+          })
+        );
 
         expect(unarchived.archivedAt).toBeNull();
         expect(
           (yield* activityQueries.getById(workspaceActivity.id)).archivedAt
         ).toBeNull();
         expect(
-          (yield* activityOperations.unarchive({ id: workspaceActivity.id }))
-            .archivedAt
+          (yield* activityOperations.unarchive(
+            UnarchiveActivityCommand.make({ id: workspaceActivity.id })
+          )).archivedAt
         ).toBeNull();
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -111,21 +122,27 @@ describe("activity lifecycle and workspace isolation", () => {
           created
         );
 
-        const renamed = yield* activityOperations.update({
-          id: created.id,
-          patch: {
-            name: ActivityName.make("Development"),
-          },
-        });
+        const renamed = yield* activityOperations.update(
+          UpdateActivityCommand.make({
+            id: created.id,
+            patch: {
+              name: ActivityName.make("Development"),
+            },
+          })
+        );
 
         expect(renamed.name).toBe("Development");
         expect(yield* activityQueries.getById(created.id)).toStrictEqual(
           renamed
         );
         expect(
-          yield* activityOperations.update({ id: created.id, patch: {} })
+          yield* activityOperations.update(
+            UpdateActivityCommand.make({ id: created.id, patch: {} })
+          )
         ).toStrictEqual(renamed);
-        yield* activityOperations.delete({ id: created.id });
+        yield* activityOperations.delete(
+          DeleteActivityCommand.make({ id: created.id })
+        );
         expect(
           (yield* activityQueries.list).map((entry) => entry.id)
         ).toStrictEqual([workspaceActivity.id]);
@@ -165,22 +182,33 @@ describe("activity lifecycle and workspace isolation", () => {
           ).toStrictEqual(expected);
           expect(
             yield* activityOperations
-              .update({ id, patch: { name: ActivityName.make("Changed") } })
+              .update(
+                UpdateActivityCommand.make({
+                  id,
+                  patch: { name: ActivityName.make("Changed") },
+                })
+              )
               .pipe(Effect.flip)
           ).toStrictEqual(expected);
           expect(
             yield* activityOperations
-              .archive({
-                id,
-                archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-              })
+              .archive(
+                ArchiveActivityCommand.make({
+                  id,
+                  archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+                })
+              )
               .pipe(Effect.flip)
           ).toStrictEqual(expected);
           expect(
-            yield* activityOperations.unarchive({ id }).pipe(Effect.flip)
+            yield* activityOperations
+              .unarchive(UnarchiveActivityCommand.make({ id }))
+              .pipe(Effect.flip)
           ).toStrictEqual(expected);
           expect(
-            yield* activityOperations.delete({ id }).pipe(Effect.flip)
+            yield* activityOperations
+              .delete(DeleteActivityCommand.make({ id }))
+              .pipe(Effect.flip)
           ).toStrictEqual(expected);
         }
 
@@ -224,13 +252,15 @@ describe("activity lifecycle and workspace isolation", () => {
 
       expect(
         yield* activityOperations
-          .delete({ id: workspaceActivity.id })
+          .delete(DeleteActivityCommand.make({ id: workspaceActivity.id }))
           .pipe(Effect.flip)
       ).toStrictEqual(
         new ActivityInUseError({ activityId: workspaceActivity.id })
       );
 
-      yield* activityOperations.delete({ id: unusedActivity.id });
+      yield* activityOperations.delete(
+        DeleteActivityCommand.make({ id: unusedActivity.id })
+      );
 
       expect(
         (yield* activityQueries.list).map((activity) => activity.id)

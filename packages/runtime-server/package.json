@@ -18,7 +18,8 @@
     "#capabilities/workspace-invitation/adapters": "./src/capabilities/workspace-invitation/adapters.ts",
     "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
     "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
-    "#capabilities/workspace-invitation": "./src/capabilities/workspace-invitation/index.ts"
+    "#capabilities/workspace-invitation": "./src/capabilities/workspace-invitation/index.ts",
+    "#sync": "./src/sync/index.ts"
   },
   "exports": {
     "./user-execution-layer": "./src/execution/user-execution-layer.ts",
@@ -33,6 +34,7 @@
     "./integrations": "./src/capabilities/integrations/index.ts",
     "./project": "./src/capabilities/project/index.ts",
     "./support": "./src/capabilities/support/index.ts",
+    "./sync": "./src/sync/index.ts",
     "./time-tracking": "./src/capabilities/time-tracking/index.ts",
     "./workspace": "./src/capabilities/workspace/index.ts",
     "./workspace/adapters": "./src/capabilities/workspace/adapters.ts",

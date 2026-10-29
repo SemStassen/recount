@@ -1,19 +1,16 @@
 import {
   ClientLookupRepository,
-  ClientOperations,
   CreateClientCommand,
 } from "@recount/domain/client";
 import {
   ClientIntegration,
   ProjectIntegration,
 } from "@recount/domain/integrations";
-import {
-  CreateProjectCommand,
-  ProjectOperations,
-  projectDefaults,
-} from "@recount/domain/project";
+import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
+
+import { CommandDispatcher } from "#sync";
 
 import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
 import { ClientImport } from "./commands.ts";
@@ -63,10 +60,9 @@ export class IntegrationOperations extends Context.Service<
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const integrationProviders = yield* IntegrationProviders;
-      const projectOperations = yield* ProjectOperations;
+      const commandDispatcher = yield* CommandDispatcher;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
-      const clientOperations = yield* ClientOperations;
       const clientLookup = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
@@ -154,10 +150,15 @@ export class IntegrationOperations extends Context.Service<
                 );
 
                 const client = yield* ClientImport.match(clientImport, {
-                  Create: () =>
-                    CreateClientCommand.makeEffect({
+                  Create: Effect.fnUntraced(function* () {
+                    const command = yield* CreateClientCommand.makeEffect({
                       name: externalClient.name,
-                    }).pipe(Effect.flatMap(clientOperations.create)),
+                    });
+
+                    yield* commandDispatcher.dispatch(command);
+
+                    return { id: command.id };
+                  }),
                   Link: ({ clientId }) => clientLookup.getById(clientId),
                 });
 
@@ -204,13 +205,13 @@ export class IntegrationOperations extends Context.Service<
                   summary: externalProject.summary ?? projectDefaults.summary,
                 });
 
-                const project = yield* projectOperations.create(command);
+                yield* commandDispatcher.dispatch(command);
 
                 yield* projectIntegrationRepository.insert(
                   ProjectIntegration.make({
                     provider,
                     externalScopeId,
-                    projectId: project.id,
+                    projectId: command.id,
                     externalProjectId: externalProject.id,
                   })
                 );

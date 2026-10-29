@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ClientOperations } from "@recount/domain/client";
+import { ClientOperations, ArchiveClientCommand } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -463,10 +463,12 @@ describe("Float project import", () => {
           (yield* projectQueries.list).map((project) => project.clientId)
         ).toStrictEqual([acmeGroup.id, acmeGroup.id]);
 
-        yield* clientOperations.archive({
-          id: acmeGroup.id,
-          archivedAt: yield* DateTime.now,
-        });
+        yield* clientOperations.archive(
+          ArchiveClientCommand.make({
+            id: acmeGroup.id,
+            archivedAt: yield* DateTime.now,
+          })
+        );
 
         expect(
           (yield* integrationQueries.previewImport(

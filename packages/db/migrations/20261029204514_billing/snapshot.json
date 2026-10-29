@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "43d26d57-397b-4ba9-b9fc-efbe3a41035e",
-  "prevIds": ["dda814e1-8fd8-4dae-b5bf-c8e05156167d"],
+  "id": "fe4d4dc9-3a0e-4d1c-a6c9-8c8789fc75ba",
+  "prevIds": ["73e688c6-c90d-436d-a32f-29e1a44a9004"],
   "ddl": [
     {
       "values": [
@@ -57,6 +57,12 @@
     {
       "isRlsEnabled": false,
       "name": "clients",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "command_log",
       "entityType": "tables",
       "schema": "public"
     },
@@ -618,6 +624,106 @@
       "entityType": "columns",
       "schema": "public",
       "table": "clients"
+    },
+    {
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": {
+        "type": "always",
+        "name": "command_log_seq_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "9223372036854775807",
+        "cache": 1,
+        "cycle": false
+      },
+      "name": "seq",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "command_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tag",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "command",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "applied_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "command_log"
     },
     {
       "type": "uuid",
@@ -1932,6 +2038,27 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "command_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "command_log_command_id_key",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "integration_id",
           "isExpression": false,
           "asc": true,
@@ -2301,6 +2428,32 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "command_log_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "command_log_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "command_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "hourly_rates_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -2604,6 +2757,14 @@
       "name": "clients_pkey",
       "schema": "public",
       "table": "clients",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["seq"],
+      "nameExplicit": false,
+      "name": "command_log_pkey",
+      "schema": "public",
+      "table": "command_log",
       "entityType": "pks"
     },
     {

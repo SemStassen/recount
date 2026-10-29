@@ -35,6 +35,7 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
+import { CommandDispatcher, CommandLogRepository } from "#sync";
 
 import {
   activityLookupRepositoryPgLayer,
@@ -92,6 +93,11 @@ const operationsLayer = Layer.mergeAll(
   SupportOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
+const syncLayer = CommandDispatcher.layer.pipe(
+  Layer.provide(operationsLayer),
+  Layer.provideMerge(CommandLogRepository.layer)
+);
+
 const integrationSourcesLayer = Layer.mergeAll(
   ClientIntegrationRepository.layer,
   ProjectIntegrationRepository.layer,
@@ -110,6 +116,7 @@ const integrationsLayer = Layer.mergeAll(
   IntegrationQueries.layer
 ).pipe(
   Layer.provide(ImportReader.layer),
+  Layer.provide(syncLayer),
   Layer.provide(clientLookupRepositoryPgLayer),
   Layer.provide(integrationSourcesLayer)
 );
@@ -120,6 +127,7 @@ const integrationsLayer = Layer.mergeAll(
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
   integrationsLayer,
+  syncLayer,
   ActivityQueries.layer,
   BillingQueries.layer,
   ClientQueries.layer,

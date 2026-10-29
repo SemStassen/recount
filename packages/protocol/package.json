@@ -12,6 +12,7 @@
     "./workspace": "./src/workspace.ts"
   },
   "dependencies": {
+    "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
     "effect": "catalog:effect"
   },

@@ -27,6 +27,7 @@ import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
 import { supportRpcHandlersLayer } from "./rpc/support.ts";
+import { syncRpcHandlersLayer } from "./rpc/sync.ts";
 import { timeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
 import { userPreferencesRpcHandlersLayer } from "./rpc/user-preferences.ts";
 import { workspaceInvitationManagementRpcHandlersLayer } from "./rpc/workspace-invitation-management.ts";
@@ -42,6 +43,7 @@ const rpcImplementationsLayer = Layer.mergeAll(
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,
   supportRpcHandlersLayer,
+  syncRpcHandlersLayer,
   timeTrackingRpcHandlersLayer,
   userPreferencesRpcHandlersLayer,
   workspaceRpcHandlersLayer,
