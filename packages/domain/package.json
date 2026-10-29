@@ -7,7 +7,9 @@
     "#activity": "./src/activity/index.ts",
     "#client": "./src/client/index.ts",
     "#project": "./src/project/index.ts",
-    "#time-tracking": "./src/time-tracking/index.ts"
+    "#time-tracking": "./src/time-tracking/index.ts",
+    "#workspace": "./src/workspace/index.ts",
+    "#workspace-member": "./src/workspace-member/index.ts"
   },
   "exports": {
     "./activity": "./src/activity/index.ts",
@@ -19,13 +21,14 @@
     "./integrations": "./src/integrations/index.ts",
     "./project": "./src/project/index.ts",
     "./project/ports": "./src/project/ports.ts",
+    "./sync": "./src/sync/index.ts",
     "./time-tracking": "./src/time-tracking/index.ts",
     "./time-tracking/ports": "./src/time-tracking/ports.ts",
     "./workspace": "./src/workspace/index.ts",
-    "./workspace/ports": "./src/workspace/ports.ts",
     "./workspace-invitation": "./src/workspace-invitation/index.ts",
     "./workspace-member": "./src/workspace-member/index.ts",
-    "./workspace-member/ports": "./src/workspace-member/ports.ts"
+    "./workspace-member/ports": "./src/workspace-member/ports.ts",
+    "./workspace/ports": "./src/workspace/ports.ts"
   },
   "scripts": {
     "test": "vp test run"

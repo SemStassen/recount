@@ -47,3 +47,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 
 **Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
+
+**Command Log**: The ordered record of every Workspace Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once. It is the history that a client replays, not the source of truth for current data. _Avoid_: Event log, Sync feed
+
+**Composition**: One user action that changes the data of two capabilities, such as saving a Project and its Hourly Rate. It expands into the owners' Commands, which apply together or not at all.

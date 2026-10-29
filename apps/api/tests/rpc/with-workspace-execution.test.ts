@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import {
-  Client,
   ClientOperations,
   ClientName,
   CreateClientCommand,
@@ -28,7 +27,7 @@ const createClient = withWorkspaceExecution(
       name: ClientName.make(name),
     });
 
-    return yield* clientOperations.create(Client.make(command));
+    return yield* clientOperations.create(command);
   })
 );
 
