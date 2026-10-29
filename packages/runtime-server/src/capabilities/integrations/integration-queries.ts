@@ -1,4 +1,15 @@
-import { Database, integrationsTable } from "@recount/db";
+import {
+  Database,
+  clientIntegrationsTable,
+  clientsTable,
+  integrationsTable,
+  projectIntegrationsTable,
+} from "@recount/db";
+import { ClientRow } from "@recount/domain/client/ports";
+import {
+  ClientIntegration,
+  ProjectIntegration,
+} from "@recount/domain/integrations";
 import type { ImportSource } from "@recount/domain/integrations";
 import type {
   ClientId,
@@ -7,10 +18,11 @@ import type {
   ProjectId,
 } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { linkExternalRecords } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import { Integration } from "./integration.ts";
 import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
@@ -62,6 +74,73 @@ export class IntegrationQueries extends Context.Service<
             ),
       });
 
+      const ImportScope = Schema.Struct({
+        provider: ClientIntegration.fields.provider,
+        externalScopeId: ClientIntegration.fields.externalScopeId,
+      });
+
+      const listClientLinks = SqlSchema.findAll({
+        Request: ImportScope,
+        Result: Schema.Struct({
+          externalClientId: ClientIntegration.fields.externalClientId,
+          client: ClientRow,
+        }),
+        execute: (scope) =>
+          database.drizzle
+            .select({
+              externalClientId: clientIntegrationsTable.externalClientId,
+              client: clientsTable,
+            })
+            .from(clientIntegrationsTable)
+            .innerJoin(
+              clientsTable,
+              and(
+                eq(clientsTable.id, clientIntegrationsTable.clientId),
+                eq(
+                  clientsTable.workspaceId,
+                  clientIntegrationsTable.workspaceId
+                )
+              )
+            )
+            .where(
+              and(
+                eq(
+                  clientIntegrationsTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(clientIntegrationsTable.provider, scope.provider),
+                eq(
+                  clientIntegrationsTable.externalScopeId,
+                  scope.externalScopeId
+                )
+              )
+            )
+            .execute(),
+      });
+
+      const listProjectLinks = SqlSchema.findAll({
+        Request: ImportScope,
+        Result: ProjectIntegration,
+        execute: (scope) =>
+          database.drizzle
+            .select()
+            .from(projectIntegrationsTable)
+            .where(
+              and(
+                eq(
+                  projectIntegrationsTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(projectIntegrationsTable.provider, scope.provider),
+                eq(
+                  projectIntegrationsTable.externalScopeId,
+                  scope.externalScopeId
+                )
+              )
+            )
+            .execute(),
+      });
+
       return IntegrationQueries.of({
         list: listIntegrations().pipe(
           Effect.orDie,
@@ -74,8 +153,23 @@ export class IntegrationQueries extends Context.Service<
               credentials
             );
 
-            const { clients, projects } =
-              yield* importReader.withLinks(externalRecords);
+            const scope = {
+              provider: externalRecords.provider,
+              externalScopeId: externalRecords.externalScopeId,
+            };
+
+            const links = yield* Effect.all(
+              {
+                clients: listClientLinks(scope),
+                projects: listProjectLinks(scope),
+              },
+              { concurrency: "unbounded" }
+            ).pipe(Effect.orDie);
+
+            const { clients, projects } = linkExternalRecords(
+              externalRecords,
+              links
+            );
 
             return {
               clients: clients.map((client) => ({

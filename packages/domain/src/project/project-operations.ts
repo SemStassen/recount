@@ -19,7 +19,12 @@ import type {
 import { ClientNotAssignableError } from "./project-errors.ts";
 import { ProjectLookupRepository } from "./project-lookup-repository.ts";
 import { ProjectRepository } from "./project-repository.ts";
-import { archiveProject, Project, unarchiveProject } from "./project.ts";
+import {
+  archiveProject,
+  canAssignClient,
+  Project,
+  unarchiveProject,
+} from "./project.ts";
 
 interface ProjectOperationsShape {
   readonly create: (
@@ -60,7 +65,7 @@ export class ProjectOperations extends Context.Service<
       )(function* (clientId: ClientId) {
         const client = yield* clientLookup.getById(clientId);
 
-        if (client.archivedAt !== null) {
+        if (!canAssignClient(client)) {
           return yield* new ClientNotAssignableError({ clientId: client.id });
         }
 

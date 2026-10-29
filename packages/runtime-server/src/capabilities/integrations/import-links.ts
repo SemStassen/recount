@@ -1,0 +1,57 @@
+import type { Client } from "@recount/domain/client";
+import type { ProjectIntegration } from "@recount/domain/integrations";
+import { canAssignClient } from "@recount/domain/project";
+import type { ClientId, ExternalClientId, ProjectId } from "@recount/kernel";
+
+import type { ExternalRecords } from "./import-reader.ts";
+import type { ExternalClient, ExternalProject } from "./providers/provider.ts";
+
+/** The local records that an Import Source's records are linked to. */
+export interface ImportLinks {
+  readonly clients: ReadonlyArray<{
+    readonly externalClientId: ExternalClientId;
+    readonly client: Client;
+  }>;
+  readonly projects: ReadonlyArray<ProjectIntegration>;
+}
+
+/** External records with the local record an Import links each one to. */
+interface LinkedExternalRecords {
+  readonly clients: ReadonlyArray<
+    ExternalClient & { clientId: ClientId | null }
+  >;
+  readonly projects: ReadonlyArray<
+    ExternalProject & { projectId: ProjectId | null }
+  >;
+}
+
+/** Preview and apply both decide link state here, so they agree. */
+export function linkExternalRecords(
+  { clients, projects }: ExternalRecords,
+  links: ImportLinks
+): LinkedExternalRecords {
+  // A link to a Client that cannot get new Projects counts as no link, so the user maps that client again.
+  const clientIds = new Map(
+    links.clients
+      .filter(({ client }) => canAssignClient(client))
+      .map(({ externalClientId, client }) => [externalClientId, client.id])
+  );
+
+  const projectIds = new Map(
+    links.projects.map((projectIntegration) => [
+      projectIntegration.externalProjectId,
+      projectIntegration.projectId,
+    ])
+  );
+
+  return {
+    clients: clients.map((client) => ({
+      ...client,
+      clientId: clientIds.get(client.id) ?? null,
+    })),
+    projects: projects.map((project) => ({
+      ...project,
+      projectId: projectIds.get(project.id) ?? null,
+    })),
+  };
+}
