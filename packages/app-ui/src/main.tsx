@@ -7,7 +7,7 @@ import { TooltipProvider } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
 import { themePreferenceAtom } from "./atoms/settings.ts";
@@ -40,19 +40,20 @@ declare module "@tanstack/react-router" {
 
 export function App({ host }: { readonly host: AppHost }) {
   const auth = authClient.useSession();
+  // Better Auth sets isPending again on every refetch while signed out (for example on
+  // window focus). Gating on it after the first load would unmount the router and reset
+  // in-progress state such as the login code step.
+  const [hasLoadedSession, setHasLoadedSession] = useState(false);
+
+  if (!hasLoadedSession && !auth.isPending) {
+    setHasLoadedSession(true);
+  }
 
   return (
     <AppHostProvider host={host}>
       <RegistryContext.Provider value={appAtomRegistry}>
         <DocumentTheme />
-        {auth.isPending ? (
-          <div aria-busy="true" {...stylex.props(styles.loading)}>
-            <Spinner />
-            <span {...stylex.props(a11yStyles.visuallyHidden)}>
-              Loading Recount
-            </span>
-          </div>
-        ) : (
+        {hasLoadedSession ? (
           <MotionConfig reducedMotion="user">
             <TooltipProvider delay={800}>
               <ToastProvider>
@@ -69,6 +70,13 @@ export function App({ host }: { readonly host: AppHost }) {
               </ToastProvider>
             </TooltipProvider>
           </MotionConfig>
+        ) : (
+          <div aria-busy="true" {...stylex.props(styles.loading)}>
+            <Spinner />
+            <span {...stylex.props(a11yStyles.visuallyHidden)}>
+              Loading Recount
+            </span>
+          </div>
         )}
       </RegistryContext.Provider>
     </AppHostProvider>

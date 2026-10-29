@@ -123,6 +123,8 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           emailOTP({
             disableSignUp: false,
             sendVerificationOnSignUp: true,
+            // Sending a code again resends the valid one, so an earlier email still works.
+            resendStrategy: "reuse",
             sendVerificationOTP: async ({ email: plainEmail, otp, type }) => {
               await runPromise(
                 Effect.gen(function* () {
