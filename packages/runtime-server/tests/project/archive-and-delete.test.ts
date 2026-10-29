@@ -70,18 +70,22 @@ describe("project archive and delete", () => {
       const createEntry = (projectId: typeof project.id) =>
         timeTrackingOperations.createCompletedTimeEntry(
           CreateCompletedTimeEntryCommand.make({
-            id: TimeEntryId.make(generateUuid()),
-            projectId,
-            activityId: null,
-            startedAt,
-            stoppedAt,
+            input: {
+              id: TimeEntryId.make(generateUuid()),
+              projectId,
+              activityId: null,
+              startedAt,
+              stoppedAt,
+            },
           })
         );
 
       const archived = yield* projectOperations.archive(
         ArchiveProjectCommand.make({
-          id: project.id,
-          archivedAt: archiveTime,
+          input: {
+            id: project.id,
+            archivedAt: archiveTime,
+          },
         })
       );
 
@@ -97,10 +101,12 @@ describe("project archive and delete", () => {
         yield* timeTrackingOperations
           .startTimer(
             StartTimerCommand.make({
-              id: TimeEntryId.make(generateUuid()),
-              projectId: project.id,
-              activityId: null,
-              startedAt,
+              input: {
+                id: TimeEntryId.make(generateUuid()),
+                projectId: project.id,
+                activityId: null,
+                startedAt,
+              },
             })
           )
           .pipe(Effect.flip)
@@ -108,8 +114,10 @@ describe("project archive and delete", () => {
 
       yield* clientOperations.archive(
         ArchiveClientCommand.make({
-          id: client.id,
-          archivedAt: archiveTime,
+          input: {
+            id: client.id,
+            archivedAt: archiveTime,
+          },
         })
       );
 
@@ -118,7 +126,7 @@ describe("project archive and delete", () => {
       );
 
       yield* projectOperations.unarchive(
-        UnarchiveProjectCommand.make({ id: project.id })
+        UnarchiveProjectCommand.make({ input: { id: project.id } })
       );
 
       expect((yield* createEntry(project.id)).projectId).toBe(project.id);
@@ -148,15 +156,19 @@ describe("project archive and delete", () => {
 
         yield* projectOperations.archive(
           ArchiveProjectCommand.make({
-            id: project.id,
-            archivedAt: archiveTime,
+            input: {
+              id: project.id,
+              archivedAt: archiveTime,
+            },
           })
         );
 
         const updated = yield* timeTrackingOperations.updateCompletedTimeEntry(
           UpdateCompletedTimeEntryCommand.make({
-            id: entry.id,
-            patch: { stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z") },
+            input: {
+              id: entry.id,
+              patch: { stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z") },
+            },
           })
         );
 
@@ -181,12 +193,12 @@ describe("project archive and delete", () => {
 
       expect(
         yield* projectOperations
-          .delete(DeleteProjectCommand.make({ id: project.id }))
+          .delete(DeleteProjectCommand.make({ input: { id: project.id } }))
           .pipe(Effect.flip)
       ).toStrictEqual(new ProjectInUseError({ projectId: project.id }));
 
       yield* projectOperations.delete(
-        DeleteProjectCommand.make({ id: clientProject.id })
+        DeleteProjectCommand.make({ input: { id: clientProject.id } })
       );
 
       expect(
