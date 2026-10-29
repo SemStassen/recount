@@ -33,7 +33,10 @@ export function CalendarNowIndicator({
   const dayCount = useAtomValue(calendarDayCountAtom);
   const scale = useAtomValue(calendarScaleAtom(day));
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
+
+  const { weekStartsOn, clockFormat } = useQuerySuspense(
+    getUserPreferencesQuery
+  );
 
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
 
@@ -50,7 +53,8 @@ export function CalendarNowIndicator({
 
   if (placement === "time-axis") {
     const { clock, offset } = formatTimeWithMinutesParts(
-      DateTime.setZone(nowUtc, day.zone)
+      DateTime.setZone(nowUtc, day.zone),
+      clockFormat
     );
 
     return (

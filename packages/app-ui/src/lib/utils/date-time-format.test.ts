@@ -5,6 +5,7 @@ import {
   formatDuration,
   formatTimeWithMinutes,
   formatUtcOffset,
+  formatWallClock,
 } from "./date-time-format.ts";
 
 describe("clock labels", () => {
@@ -21,11 +22,34 @@ describe("clock labels", () => {
       timeZone: "Europe/Amsterdam",
     });
 
-    expect(formatTimeWithMinutes(first)).toContain("UTC+2");
-    expect(formatTimeWithMinutes(first)).not.toContain("UTC+02:00");
-    expect(formatTimeWithMinutes(second)).toContain("UTC+1");
-    expect(formatTimeWithMinutes(ordinary)).not.toContain("UTC");
+    expect(formatTimeWithMinutes(first, "24h")).toContain("UTC+2");
+    expect(formatTimeWithMinutes(first, "24h")).not.toContain("UTC+02:00");
+    expect(formatTimeWithMinutes(second, "24h")).toContain("UTC+1");
+    expect(formatTimeWithMinutes(ordinary, "24h")).not.toContain("UTC");
   });
+
+  it("follows the chosen clock format", () => {
+    const afternoon = DateTime.makeZonedUnsafe("2026-10-25T13:05:00Z", {
+      timeZone: "UTC",
+    });
+
+    expect(formatTimeWithMinutes(afternoon, "12h")).toMatch(/^1:05\spm$/u);
+    expect(formatTimeWithMinutes(afternoon, "24h")).toBe("13:05");
+  });
+
+  it.each([
+    [0, 0, "12h", /^12\sam$/u],
+    [13, 0, "12h", /^1\spm$/u],
+    [2, 30, "12h", /^2:30\sam$/u],
+    [0, 0, "24h", /^00:00$/u],
+    [13, 0, "24h", /^13:00$/u],
+    [2, 30, "24h", /^02:30$/u],
+  ] as const)(
+    "formats wall clock %i:%i on the %s clock",
+    (hour, minute, clockFormat, expected) => {
+      expect(formatWallClock(hour, minute, clockFormat)).toMatch(expected);
+    }
+  );
 
   it.each([
     ["+05:30", "UTC+5:30"],
