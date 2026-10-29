@@ -1,6 +1,7 @@
 import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
+import { capabilityRolesRule } from "./rules/capability-roles.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
@@ -28,6 +29,7 @@ export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
     "boolean-naming": booleanNamingRule,
+    "capability-roles": capabilityRolesRule,
     "component-props-interface": componentPropsInterfaceRule,
     "effect-requires-concurrency": effectRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,

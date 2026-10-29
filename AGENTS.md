@@ -106,6 +106,7 @@ When review feedback names a pattern, search the full codebase and fix every ins
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
 - Define each type once. Import or derive it (`typeof X.Type`, the schema's fields) instead of declaring its fields again. The only exception is a contract seam: a protocol schema and the server Command that it maps to are deliberate copies.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
+- Operations read through their own repositories and other capabilities' lookup ports, and write to another capability through its Operations. Queries read with their own SQL and use no repositories, lookup ports or Operations. See docs/architecture.md. (lint: `recount/capability-roles`)
 - When two paths must agree, such as a preview and the write that it predicts, both call one function that owns the shared rules.
 - A function takes each fact once. If an argument already carries a value, do not also pass that value as a separate argument.
 - Each Operation takes one parameter: its Command. A future client runtime will replay pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)

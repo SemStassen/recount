@@ -5,13 +5,13 @@ import path from "node:path";
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-interface Owner {
+export interface Owner {
   readonly kind: string;
   readonly name: string;
   readonly file: string;
 }
 
-function owner(filename: string): Owner | undefined {
+export function owner(filename: string): Owner | undefined {
   const parts = filename.replaceAll("\\", "/").split("/");
 
   const index = parts.findIndex(
@@ -32,7 +32,7 @@ const applications = new Set(
   readdirSync(new URL("../../../../apps", import.meta.url))
 );
 
-function importedFile(filename: string, specifier: string): string {
+export function importedFile(filename: string, specifier: string): string {
   if (specifier.startsWith(".")) {
     return path.resolve(path.dirname(filename), specifier);
   }
