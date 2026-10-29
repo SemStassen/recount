@@ -24,6 +24,7 @@ import type {
   DeleteIntegrationCommand,
   ImportIntegrationProjectsCommand,
 } from "./commands.ts";
+import { linkExternalRecords } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 import type { IntegrationNotFoundError } from "./integration-errors.ts";
@@ -76,8 +77,40 @@ export class IntegrationOperations extends Context.Service<
 
         return yield* transaction.run(
           Effect.gen(function* () {
-            const linkedRecords =
-              yield* importReader.withLinks(externalRecords);
+            const [clientIntegrations, projectIntegrations] = yield* Effect.all(
+              [
+                clientIntegrationRepository.listByScope({
+                  provider,
+                  externalScopeId,
+                }),
+                projectIntegrationRepository.listByScope({
+                  provider,
+                  externalScopeId,
+                }),
+              ],
+              { concurrency: "unbounded" }
+            );
+
+            // The lookup locks each linked Client, so it cannot be archived before ProjectOperations checks it.
+            const clientLinks = yield* Effect.forEach(
+              clientIntegrations,
+              Effect.fnUntraced(function* (clientIntegration) {
+                const client = yield* clientLookup.getById(
+                  clientIntegration.clientId
+                );
+
+                return {
+                  externalClientId: clientIntegration.externalClientId,
+                  client,
+                };
+              }),
+              { concurrency: 1 }
+            );
+
+            const linkedRecords = linkExternalRecords(externalRecords, {
+              clients: clientLinks,
+              projects: projectIntegrations,
+            });
 
             const selectedProjectIds = new Set(externalProjectIds);
 
