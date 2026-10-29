@@ -13,10 +13,11 @@ describe("operation-takes-command", () => {
         `interface ClientOperationsShape { readonly archive: (id: ClientId, archivedAt: Date) => void }`,
         `interface ClientOperationsShape { readonly create: (client: Client) => void }`,
         `interface SupportOperationsShape { readonly sendMessage: (message: string) => void }`,
+        `interface ClientOperationsShape { archive(id: ClientId): void }`,
       ],
     });
 
     expect(reports.allowed).toStrictEqual([0, 0]);
-    expect(reports.rejected).toStrictEqual([1, 1, 1]);
+    expect(reports.rejected).toStrictEqual([1, 1, 1, 1]);
   });
 });

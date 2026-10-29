@@ -157,11 +157,11 @@ function FormInput({ input, ...props }: FormInputProps) {
   );
 }
 
-interface FormTextareaProps extends FormFieldProps {
+interface FormTextAreaProps extends FormFieldProps {
   textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
 }
 
-function FormTextArea({ textarea, ...props }: FormTextareaProps) {
+function FormTextArea({ textarea, ...props }: FormTextAreaProps) {
   const field = useFieldContext<string>();
 
   return (
@@ -355,7 +355,9 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   );
 }
 
-function FormColorPicker(props: FormFieldProps) {
+type FormColorPickerProps = FormFieldProps;
+
+function FormColorPicker(props: FormColorPickerProps) {
   const field = useFieldContext<string>();
 
   return (

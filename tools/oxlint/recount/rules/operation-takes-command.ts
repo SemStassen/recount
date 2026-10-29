@@ -38,11 +38,17 @@ export const operationTakesCommandRule = defineRule({
           const type =
             member.type === "TSPropertySignature"
               ? member.typeAnnotation?.typeAnnotation
+              : member;
+
+          const params =
+            type?.type === "TSMethodSignature" ||
+            type?.type === "TSFunctionType"
+              ? type.params
               : undefined;
 
           if (
-            type?.type === "TSFunctionType" &&
-            (type.params.length !== 1 || !isCommandParameter(type.params[0]))
+            params !== undefined &&
+            (params.length !== 1 || !isCommandParameter(params[0]))
           ) {
             context.report({ node: member, messageId: "notCommand" });
           }
