@@ -40,7 +40,6 @@ Management repositories capture Workspace authority. Recipient persistence has a
 
 - Workspace lookup reports not-found.
 - Membership lookup returns optional facts, because absence is expected during admission.
-- These ports do not have the protected-read locks of the Project, Client and Activity lookups.
 
 Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
 

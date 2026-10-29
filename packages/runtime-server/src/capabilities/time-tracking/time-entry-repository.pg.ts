@@ -33,7 +33,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
+          .for("no key update")
           .execute(),
     });
 
@@ -52,7 +52,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
+          .for("no key update")
           .execute(),
     });
 
@@ -134,7 +134,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           return yield* findActiveTimer(workspaceMemberId).pipe(Effect.orDie);
         }
       ),
-      findByIdForUpdate: Effect.fn("TimeEntryRepository.findByIdForUpdate")(
+      findById: Effect.fn("TimeEntryRepository.findById")(
         function* (timeEntryId) {
           return yield* findTimeEntryById(timeEntryId).pipe(Effect.orDie);
         }

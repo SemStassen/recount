@@ -147,21 +147,19 @@ export class TimeTrackingOperations extends Context.Service<
       const requireTimeEntry = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
-        const row = yield* timeEntryRepository
-          .findByIdForUpdate(timeEntryId)
-          .pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () =>
-                  Effect.fail(
-                    new TimeEntryNotFoundError({
-                      timeEntryId,
-                    })
-                  ),
-                onSome: Effect.succeed,
-              })
-            )
-          );
+        const row = yield* timeEntryRepository.findById(timeEntryId).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () =>
+                Effect.fail(
+                  new TimeEntryNotFoundError({
+                    timeEntryId,
+                  })
+                ),
+              onSome: Effect.succeed,
+            })
+          )
+        );
 
         const timeEntry = timeEntryFromRow(row);
 

@@ -2,7 +2,6 @@ import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
-import { ClientLookupRepository } from "./client-lookup-repository.ts";
 import { ClientRepository } from "./client-repository.ts";
 import { archiveClient, Client, unarchiveClient } from "./client.ts";
 import type {
@@ -37,7 +36,6 @@ export class ClientOperations extends Context.Service<
     ClientOperations,
     Effect.gen(function* () {
       const clientRepository = yield* ClientRepository;
-      const clientLookup = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
       return ClientOperations.of({
@@ -52,7 +50,7 @@ export class ClientOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const client = yield* clientLookup.getById(clientId);
+              const client = yield* clientRepository.getById(clientId);
 
               const updated = Client.make({ ...client, ...patch });
 
@@ -66,7 +64,7 @@ export class ClientOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const client = yield* clientLookup.getById(clientId);
+              const client = yield* clientRepository.getById(clientId);
 
               const archived = archiveClient(client, archivedAt);
 
@@ -79,7 +77,7 @@ export class ClientOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const client = yield* clientLookup.getById(clientId);
+              const client = yield* clientRepository.getById(clientId);
 
               const unarchived = unarchiveClient(client);
 
@@ -92,7 +90,7 @@ export class ClientOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const client = yield* clientLookup.getById(clientId);
+              const client = yield* clientRepository.getById(clientId);
 
               yield* clientRepository.delete(client);
 

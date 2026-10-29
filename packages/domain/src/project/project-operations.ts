@@ -17,7 +17,6 @@ import type {
   ProjectNotFoundError,
 } from "./project-errors.ts";
 import { ClientNotAssignableError } from "./project-errors.ts";
-import { ProjectLookupRepository } from "./project-lookup-repository.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import {
   archiveProject,
@@ -56,7 +55,6 @@ export class ProjectOperations extends Context.Service<
     ProjectOperations,
     Effect.gen(function* () {
       const projectRepository = yield* ProjectRepository;
-      const projectLookup = yield* ProjectLookupRepository;
       const clientLookup = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
@@ -92,7 +90,7 @@ export class ProjectOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const project = yield* projectLookup.getById(projectId);
+              const project = yield* projectRepository.getById(projectId);
 
               const updated = Project.make({ ...project, ...patch });
 
@@ -114,7 +112,7 @@ export class ProjectOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const project = yield* projectLookup.getById(projectId);
+              const project = yield* projectRepository.getById(projectId);
 
               const archived = archiveProject(project, archivedAt);
 
@@ -127,7 +125,7 @@ export class ProjectOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const project = yield* projectLookup.getById(projectId);
+              const project = yield* projectRepository.getById(projectId);
 
               const unarchived = unarchiveProject(project);
 
@@ -140,7 +138,7 @@ export class ProjectOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const project = yield* projectLookup.getById(projectId);
+              const project = yield* projectRepository.getById(projectId);
 
               yield* projectRepository.delete(project);
 
