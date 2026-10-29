@@ -124,7 +124,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
             disableSignUp: false,
             sendVerificationOnSignUp: true,
             // Sending a code again resends the valid one, so an earlier email still works.
+            // Reuse needs a recoverable code; encryption keeps it unreadable in the database.
             resendStrategy: "reuse",
+            storeOTP: "encrypted",
             sendVerificationOTP: async ({ email: plainEmail, otp, type }) => {
               await runPromise(
                 Effect.gen(function* () {
