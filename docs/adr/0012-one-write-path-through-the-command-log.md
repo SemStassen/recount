@@ -34,4 +34,4 @@ A save that spans two capabilities is a composition: a Command in `domain/compos
 
 ## Not decided here
 
-The client replica, `v1/sync/pull`, the pending Command queue, optimistic apply and log retention come with the replica. Until then the client pushes one Command for each user action and reads again through the server queries. `seq` comes from a sequence, so two concurrent transactions can commit out of order. Before a client pulls by `seq`, make the pull see only committed, gap-free positions.
+The client replica, `v1/sync/pull`, the pending Command queue, optimistic apply and log retention come with the replica. Until then the client pushes one Command for each user action and reads again through the server queries. It sends the Commands of a Workspace one at a time, in order, so the server applies them in the order the user made them. `seq` comes from a sequence, so two concurrent transactions can commit out of order. Before a client pulls by `seq`, make the pull see only committed, gap-free positions.
