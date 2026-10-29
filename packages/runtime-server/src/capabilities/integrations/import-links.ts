@@ -15,14 +15,18 @@ export interface ImportLinks {
   readonly projects: ReadonlyArray<ProjectIntegration>;
 }
 
+export type LinkedExternalClient = ExternalClient & {
+  readonly clientId: ClientId | null;
+};
+
+export type LinkedExternalProject = ExternalProject & {
+  readonly projectId: ProjectId | null;
+};
+
 /** External records with the local record an Import links each one to. */
 interface LinkedExternalRecords {
-  readonly clients: ReadonlyArray<
-    ExternalClient & { clientId: ClientId | null }
-  >;
-  readonly projects: ReadonlyArray<
-    ExternalProject & { projectId: ProjectId | null }
-  >;
+  readonly clients: ReadonlyArray<LinkedExternalClient>;
+  readonly projects: ReadonlyArray<LinkedExternalProject>;
 }
 
 /** Preview and apply both decide link state here, so they agree. */

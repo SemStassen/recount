@@ -24,12 +24,16 @@ export function RouteError({ error }: ErrorComponentProps) { return <p>{String(e
           `interface LabelProps { label: string }
 export function Button({ label }: LabelProps) { return <button>{label}</button>; }`,
           `type ButtonProps = { label: string };`,
+          `import type { ButtonProps } from "./button.tsx";
+export function IconButton({ label }: ButtonProps) { return <button>{label}</button>; }`,
+          `import type { ButtonProps } from "#components/button.tsx";
+export function IconButton({ label }: ButtonProps) { return <button>{label}</button>; }`,
         ],
       },
       "case.tsx"
     );
 
     expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0]);
-    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1]);
+    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 1, 1]);
   });
 });

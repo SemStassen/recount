@@ -32,12 +32,12 @@ import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 import { IntegrationProviders } from "./providers/integration-providers.ts";
-import type { ProviderError } from "./providers/provider.ts";
+import type { ProviderCredentialsRejectedError } from "./providers/provider.ts";
 
 interface IntegrationOperationsShape {
   createIntegration: (
     command: CreateIntegrationCommand
-  ) => Effect.Effect<Integration, ProviderError>;
+  ) => Effect.Effect<Integration, ProviderCredentialsRejectedError>;
   deleteIntegration: (
     command: DeleteIntegrationCommand
   ) => Effect.Effect<void, IntegrationNotFoundError>;

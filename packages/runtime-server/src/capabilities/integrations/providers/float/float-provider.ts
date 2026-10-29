@@ -2,7 +2,7 @@ import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Predicate, Schema } from "effect";
 
 import type { ProviderShape } from "../provider.ts";
-import { ExternalClient, ExternalProject, ProviderError } from "../provider.ts";
+import { ExternalClient, ExternalProject } from "../provider.ts";
 import { FloatApiClient } from "./float-api-client.ts";
 
 export class FloatProvider extends Context.Service<
@@ -33,11 +33,7 @@ export class FloatProvider extends Context.Service<
                 id: String(client.client_id),
                 name: client.name,
               }))
-            ).pipe(
-              Effect.mapError(
-                (cause) => new ProviderError({ provider: "float", cause })
-              )
-            );
+            ).pipe(Effect.orDie);
           }).pipe(Effect.withSpan("FloatProvider.listClients")),
           listProjects: Effect.gen(function* () {
             const projects = yield* float.listActiveProjects;
@@ -55,11 +51,7 @@ export class FloatProvider extends Context.Service<
                   ? null
                   : String(project.client_id),
               }))
-            ).pipe(
-              Effect.mapError(
-                (cause) => new ProviderError({ provider: "float", cause })
-              )
-            );
+            ).pipe(Effect.orDie);
           }).pipe(Effect.withSpan("FloatProvider.listProjects")),
         };
       });
