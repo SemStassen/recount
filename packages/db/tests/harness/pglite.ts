@@ -10,47 +10,54 @@ import { Effect, FileSystem, Layer, Path } from "effect";
 import { Database } from "../../src/database.ts";
 import { transactionPgLayer } from "../../src/transaction.pg.ts";
 
+const source = inject("pgliteDataDirectory");
+
 // Read once for each test file. Each database copies these bytes into its own filesystem.
-const migratedData = await Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const source = inject("pgliteDataDirectory");
+// A test project without the PGlite setup (the PostgreSQL project) can still import this file.
+const migratedData =
+  source === undefined
+    ? undefined
+    : await Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
 
-  if (source === undefined) {
-    return yield* Effect.die(
-      new Error(
-        "List @recount/db/tests/harness/pglite-setup as globalSetup in this package's vite.config.ts."
-      )
-    );
-  }
+        const directories = ["/pglite/data"];
 
-  const directories = ["/pglite/data"];
+        const files: Array<{
+          readonly path: string;
+          readonly bytes: Uint8Array;
+        }> = [];
 
-  const files: Array<{ readonly path: string; readonly bytes: Uint8Array }> =
-    [];
+        for (const entry of yield* fs.readDirectory(source, {
+          recursive: true,
+        })) {
+          const target = `/pglite/data/${entry}`;
+          const info = yield* fs.stat(path.join(source, entry));
 
-  for (const entry of yield* fs.readDirectory(source, { recursive: true })) {
-    const target = `/pglite/data/${entry}`;
-    const info = yield* fs.stat(path.join(source, entry));
+          if (info.type === "Directory") {
+            directories.push(target);
+          } else {
+            files.push({
+              path: target,
+              bytes: yield* fs.readFile(path.join(source, entry)),
+            });
+          }
+        }
 
-    if (info.type === "Directory") {
-      directories.push(target);
-    } else {
-      files.push({
-        path: target,
-        bytes: yield* fs.readFile(path.join(source, entry)),
-      });
-    }
-  }
-
-  return { directories, files };
-}).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);
+        return { directories, files };
+      }).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);
 
 /** An in-memory filesystem of its own, starting with the migrated data files. */
 class MigratedMemoryFS extends MemoryFS {
   override async initialSyncFs() {
     if (this.pg === undefined) {
       throw new Error("PGlite restores its filesystem only after mounting it.");
+    }
+
+    if (migratedData === undefined) {
+      throw new Error(
+        "List @recount/db/tests/harness/pglite-setup as globalSetup in this package's vite.config.ts."
+      );
     }
 
     const fs = this.pg.Module.FS;
