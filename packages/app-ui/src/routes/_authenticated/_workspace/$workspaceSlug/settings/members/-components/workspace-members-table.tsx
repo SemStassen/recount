@@ -1,3 +1,4 @@
+import type { WorkspaceRole } from "@recount/kernel";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
@@ -19,33 +20,36 @@ const roleLabels = {
   member: "Member",
 };
 
-type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
+/** Members and pending invitations in one shape; only invitation rows carry `invitation`. */
+interface WorkspaceMemberRow {
+  readonly key: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+  readonly role: WorkspaceRole | null;
+  readonly createdAt: DateTime.Utc;
+  readonly invitation: WorkspaceInvitationView | null;
+}
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
 const columns = columnHelper.columns([
-  columnHelper.accessor((row) => ("email" in row ? row.email : row.username), {
-    id: "name",
+  columnHelper.accessor("name", {
     header: "Name",
     sortFn: "text",
     cell: ({ getValue, row }) => (
       <div {...stylex.props(styles.nameCell)}>
-        <AppAvatar
-          imageUrl={"email" in row.original ? null : row.original.avatarUrl}
-          name={getValue()}
-        />
+        <AppAvatar imageUrl={row.original.avatarUrl} name={getValue()} />
         {getValue()}
       </div>
     ),
   }),
-  columnHelper.accessor((row) => ("email" in row ? undefined : row.role), {
-    id: "role",
+  columnHelper.accessor("role", {
     header: "Role",
     sortFn: "text",
     cell: ({ getValue }) => {
       const role = getValue();
 
-      return role === undefined ? "—" : roleLabels[role];
+      return role === null ? "—" : roleLabels[role];
     },
   }),
   columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
@@ -64,9 +68,9 @@ const columns = columnHelper.columns([
     id: "actions",
     header: "",
     cell: ({ row }) =>
-      "email" in row.original ? (
-        <WorkspaceInvitationMenu invitation={row.original} />
-      ) : null,
+      row.original.invitation === null ? null : (
+        <WorkspaceInvitationMenu invitation={row.original.invitation} />
+      ),
   }),
 ]);
 
@@ -84,7 +88,24 @@ export function WorkspaceMembersTable({
   onSearchChange,
 }: WorkspaceMembersTableProps) {
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
-    () => [...members, ...invitations],
+    () => [
+      ...members.map((member) => ({
+        key: `member:${member.id}`,
+        name: member.username,
+        avatarUrl: member.avatarUrl,
+        role: member.role,
+        createdAt: member.createdAt,
+        invitation: null,
+      })),
+      ...invitations.map((invitation) => ({
+        key: `invitation:${invitation.id}`,
+        name: invitation.email,
+        avatarUrl: null,
+        role: null,
+        createdAt: invitation.createdAt,
+        invitation,
+      })),
+    ],
     [members, invitations]
   );
 
@@ -97,8 +118,7 @@ export function WorkspaceMembersTable({
       globalFilterFn: "includesString",
       getColumnCanGlobalFilter: (column) =>
         column.id === "name" || column.id === "role",
-      getRowId: (row) =>
-        `${"username" in row ? "member" : "invitation"}:${row.id}`,
+      getRowId: (row) => row.key,
     },
     () => null
   );
@@ -119,7 +139,7 @@ export function WorkspaceMembersTable({
                 {() =>
                   table
                     .getRowModel()
-                    .rows.filter((row) => "username" in row.original)
+                    .rows.filter((row) => row.original.invitation === null)
                     .map((row) => <table.Row key={row.id} row={row} />)
                 }
               </table.Group>
@@ -127,7 +147,7 @@ export function WorkspaceMembersTable({
                 {() =>
                   table
                     .getRowModel()
-                    .rows.filter((row) => "email" in row.original)
+                    .rows.filter((row) => row.original.invitation !== null)
                     .map((row) => <table.Row key={row.id} row={row} />)
                 }
               </table.Group>
