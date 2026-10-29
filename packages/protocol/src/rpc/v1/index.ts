@@ -2,7 +2,10 @@ import { ActivityRpcs } from "./activity.ts";
 import { BillingRpcs } from "./billing.ts";
 import { ClientRpcs } from "./client.ts";
 import { IntegrationRpcs } from "./integration.ts";
-import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
+import {
+  ProtocolRevisionRpcMiddleware,
+  RpcErrorBoundaryMiddleware,
+} from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
 import { SupportRpcs } from "./support.ts";
 import { SyncRpcs } from "./sync.ts";
@@ -17,6 +20,13 @@ import { WorkspaceRpcs } from "./workspace.ts";
 export { ActivityRpcs } from "./activity.ts";
 
 export { BillingRpcs } from "./billing.ts";
+
+export {
+  minimumProtocolRevision,
+  protocolRevision,
+  protocolRevisionHeader,
+  ProtocolRevision,
+} from "./compatibility.ts";
 
 export { ClientRpcs } from "./client.ts";
 
@@ -64,4 +74,6 @@ export class AppRpcs extends ClientRpcs.merge(
   WorkspaceInvitationManagementRpcs,
   WorkspaceInvitationPublicRpcs,
   WorkspaceInvitationRecipientRpcs
-).middleware(RpcErrorBoundaryMiddleware) {}
+)
+  .middleware(RpcErrorBoundaryMiddleware)
+  .middleware(ProtocolRevisionRpcMiddleware) {}
