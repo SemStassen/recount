@@ -10,7 +10,7 @@ import { postgresServer, postgresUrl } from "./postgres-server.ts";
 
 const port = inject("postgresPort");
 
-const adminSql = Effect.fnUntraced(
+const maintenanceSql = Effect.fnUntraced(
   function* (statement: string) {
     const sql = yield* SqlClient.SqlClient;
 
@@ -20,17 +20,30 @@ const adminSql = Effect.fnUntraced(
   Effect.orDie
 );
 
+/**
+ * Provides a `Database` on its own copy of the migrated template database on
+ * native PostgreSQL, and the real SQL `Transaction`. The copy is dropped when
+ * the surrounding scope closes.
+ */
 export const postgresDatabaseLayer = transactionPgLayer.pipe(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.gen(function* () {
+        if (port === undefined) {
+          return yield* Effect.die(
+            new Error(
+              "List @recount/db/tests/harness/postgres-setup as globalSetup in this package's vite.config.ts."
+            )
+          );
+        }
+
         const database = `test_${generateUuid().replaceAll("-", "")}`;
 
         yield* Effect.acquireRelease(
-          adminSql(
+          maintenanceSql(
             `create database ${database} template ${postgresServer.templateDatabase}`
           ),
-          () => adminSql(`drop database ${database} with (force)`)
+          () => maintenanceSql(`drop database ${database} with (force)`)
         );
 
         return Database.layer({

@@ -71,6 +71,8 @@ A Map repository or an identity `Transaction.run` stub proves nothing about Work
 
 PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. For a test that needs several connections, such as a lock or a race between two operations, provide `postgresRuntimeTestLayer` in place of `pgliteRuntimeTestLayer`. Seeds, `asMember` and the production graph stay the same. On `pgliteRuntimeTestLayer`, a test that starts a transaction while another one is open fails, so a race test cannot pass on PGlite by mistake.
 
+A race test must not depend on timing. Two forked operations can still run one after the other. Hold the lock in the test, start the operations, and check in `pg_locks` that all of them wait before you release it.
+
 - [`postgres-setup.ts`](../../packages/db/tests/harness/postgres-setup.ts) starts a temporary PostgreSQL 18 container in Docker for each run, and migrates a template database once. Each test copies the template into a new database.
 - The `runtime-server` tests need a running Docker daemon. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/integrations/concurrent-import.test.ts).
 

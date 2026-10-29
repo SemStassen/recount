@@ -94,7 +94,7 @@ const pgliteTransactionLayer = Layer.effect(
         if (hasOpenTransaction) {
           return yield* Effect.die(
             new Error(
-              "This test runs transactions at the same time, which PGlite cannot do. Provide postgresRuntimeTestLayer."
+              "This test runs transactions at the same time, which PGlite cannot do. Run it on postgresDatabaseLayer."
             )
           );
         }

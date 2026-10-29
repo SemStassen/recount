@@ -84,24 +84,24 @@ describe("Concurrent Float imports", () => {
           Effect.provideService(WorkspaceActor, ownerMember.actor)
         );
 
-        const isLockHeld = yield* Latch.make();
-        const release = yield* Latch.make();
+        const lockHeld = yield* Latch.make();
+        const releaseLock = yield* Latch.make();
 
         // Hold the lock, so that both Imports must be waiting before either one reads its links.
-        const holder = yield* Effect.forkScoped(
+        const lockHolder = yield* Effect.forkScoped(
           transaction.run(
             Effect.gen(function* () {
               yield* importLock.acquire({
                 provider: "float",
                 externalScopeId: ExternalScopeId.make("float"),
               });
-              yield* isLockHeld.open;
-              yield* release.await;
+              yield* lockHeld.open;
+              yield* releaseLock.await;
             })
           )
         );
 
-        yield* isLockHeld.await;
+        yield* lockHeld.await;
 
         const imports = yield* Effect.forkScoped(
           Effect.all([importProject("101"), importProject("102")], {
@@ -133,8 +133,8 @@ describe("Concurrent Float imports", () => {
             })
           );
 
-        yield* release.open;
-        yield* Fiber.join(holder);
+        yield* releaseLock.open;
+        yield* Fiber.join(lockHolder);
         yield* Fiber.join(imports);
 
         const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
