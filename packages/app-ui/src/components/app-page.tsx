@@ -2,6 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
   $color,
+  $controlHeight,
   $duration,
   $easing,
   $spacing,
@@ -91,9 +92,10 @@ const styles = stylex.create({
     position: "relative",
     minHeight: 0,
   },
+  // Sits where the page header's content starts, so it clears a pinned sidebar toggle.
   backLink: {
-    insetBlockStart: $spacing[4],
-    insetInlineStart: $spacing[4],
+    insetBlockStart: `calc((${$appPageHeader.height} - ${$controlHeight.md}) / 2)`,
+    insetInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
     position: "absolute",
   },
   header: {

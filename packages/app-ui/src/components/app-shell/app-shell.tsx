@@ -3,6 +3,7 @@ import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import {
+  $breakpoint,
   $color,
   $controlHeight,
   $radius,
@@ -174,12 +175,13 @@ const styles = stylex.create({
     [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
   },
   // The page is one layer, so nothing it positions can cover the sidebar toggle.
+  // On mobile the page fills the screen, so the page header's border is its only edge.
   main: {
-    margin: $appShell.margin,
+    margin: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
     borderColor: $color.border,
-    borderRadius: $radius.lg,
+    borderRadius: { default: $radius.lg, [$breakpoint.mobile]: "0px" },
     borderStyle: "solid",
-    borderWidth: "0.5px",
+    borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
     flex: 1,
     display: "flex",
     flexDirection: "column",
@@ -188,8 +190,14 @@ const styles = stylex.create({
   // Pinned in the top-left corner, where the page header's content starts when the
   // sidebar is closed. It is vertically centered in the header and positioned against the AppShell.
   toggle: {
-    insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
-    insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
+    insetBlockStart: {
+      default: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
+      [$breakpoint.mobile]: `calc((${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
+    },
+    insetInlineStart: {
+      default: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
+      [$breakpoint.mobile]: $appPageHeader.paddingInline,
+    },
     position: "absolute",
     zIndex: 1,
   },
