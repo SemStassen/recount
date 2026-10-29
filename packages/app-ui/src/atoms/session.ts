@@ -3,7 +3,7 @@ import { Atom } from "effect/reactivity";
 
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 
-import { revalidated } from "./revalidation.ts";
+import { withRevalidation } from "./revalidation.ts";
 
 const betterAuthAtomRuntime = Atom.runtime(BetterAuthClient.layer);
 
@@ -20,4 +20,4 @@ export const sessionAtom = betterAuthAtomRuntime
       return data;
     })
   )
-  .pipe(revalidated, Atom.keepAlive);
+  .pipe(withRevalidation, Atom.keepAlive);

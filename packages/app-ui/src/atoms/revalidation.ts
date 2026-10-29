@@ -36,7 +36,7 @@ const appFocusSignal = Atom.readable((get) => {
  */
 const staleTime = "10 seconds";
 
-export const revalidated = <
+export const withRevalidation = <
   A extends Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>,
 >(
   query: A
