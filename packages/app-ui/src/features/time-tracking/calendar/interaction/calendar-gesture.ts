@@ -1,5 +1,5 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { generateUUID, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { DateTime } from "effect";
 
 import type {
@@ -90,7 +90,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     rangeEnd: options.range.end,
   };
 
-  const previewId = source?.id ?? TimeEntryId.make(generateUUID());
+  const previewId = source?.id ?? TimeEntryId.make(generateUuid());
 
   let point: DragPoint = options.press;
   let lastProposal: TimeEntryInterval | null = null;

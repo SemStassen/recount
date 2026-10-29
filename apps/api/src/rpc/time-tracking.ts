@@ -13,6 +13,7 @@ import {
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
   NoActiveTimerError,
+  ProjectNotAssignableError,
   ProjectNotFoundError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
@@ -24,7 +25,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
+export const timeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
   "v1/time-tracking/start-timer": withWorkspaceExecution(
     Effect.fn("Rpc.TimeTracking.startTimer")(
       function* (payload) {
@@ -50,6 +51,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ActivityNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
+        "time-tracking/ProjectNotAssignableError": () =>
+          Effect.fail(new ProjectNotAssignableError()),
       })
     )
   ),
@@ -59,10 +62,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const timeTrackingOperations = yield* TimeTrackingOperations;
         const command = yield* StopTimerCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.stopTimer(
-          command.id,
-          command.stoppedAt
-        );
+        return yield* timeTrackingOperations.stopTimer(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -103,6 +103,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ProjectNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
+        "time-tracking/ProjectNotAssignableError": () =>
+          Effect.fail(new ProjectNotAssignableError()),
       })
     )
   ),
@@ -114,10 +116,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const command =
           yield* UpdateCompletedTimeEntryCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.updateCompletedTimeEntry(
-          command.id,
-          command.patch
-        );
+        return yield* timeTrackingOperations.updateCompletedTimeEntry(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
@@ -135,6 +134,8 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
           Effect.fail(new ActivityNotFoundError()),
         "time-tracking/ActivityNotAssignableError": () =>
           Effect.fail(new ActivityNotAssignableError()),
+        "time-tracking/ProjectNotAssignableError": () =>
+          Effect.fail(new ProjectNotAssignableError()),
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
       })
@@ -146,7 +147,7 @@ export const TimeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
         const timeTrackingOperations = yield* TimeTrackingOperations;
         const command = yield* DeleteTimeEntryCommand.makeEffect(payload);
 
-        return yield* timeTrackingOperations.deleteTimeEntry(command.id);
+        return yield* timeTrackingOperations.deleteTimeEntry(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

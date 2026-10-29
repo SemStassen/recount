@@ -11,7 +11,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
-export const WorkspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
+export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/get-self": withWorkspaceExecution(
     Effect.fn("Rpc.WorkspaceMember.getSelf")(
       function* () {
@@ -35,7 +35,7 @@ export const WorkspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
           patch: yield* Schema.decodeEffect(WorkspaceMemberPatch)(payload),
         });
 
-        return yield* workspaceMemberOperations.updateSelf(command.patch);
+        return yield* workspaceMemberOperations.updateSelf(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())

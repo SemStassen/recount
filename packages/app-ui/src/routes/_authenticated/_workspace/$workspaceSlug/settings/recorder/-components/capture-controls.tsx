@@ -154,11 +154,11 @@ export function CaptureControls() {
   );
 }
 
-function ActionError({
-  result,
-}: {
+interface ActionErrorProps {
   result: AsyncResult.AsyncResult<RecordedActivityStatus>;
-}) {
+}
+
+function ActionError({ result }: ActionErrorProps) {
   if (result.waiting || !AsyncResult.isFailure(result)) {
     return null;
   }

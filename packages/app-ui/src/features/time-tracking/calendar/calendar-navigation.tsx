@@ -1,4 +1,5 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
+import { plural } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import * as stylex from "@stylexjs/stylex";
@@ -18,7 +19,7 @@ export function CalendarNavigation() {
   const dayCount = useAtomValue(calendarDayCountAtom);
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const isToday = isSameDayInZone(nowUtc, focusedDay, focusedDay.zone);
-  const stepLabel = dayCount === 1 ? "day" : `${dayCount} days`;
+  const stepLabel = plural(dayCount, { one: "day", other: `${dayCount} days` });
 
   return (
     <div {...stylex.props(styles.container)}>

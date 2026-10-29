@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -17,7 +17,7 @@ import { deleteClientMutation } from "#atoms/clients.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
-export const deleteClientDialogHandle = DialogCreateHandle<ClientId>();
+export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
 export function DeleteClientDialog() {
   const toastManager = useToastManager();
@@ -40,6 +40,8 @@ export function DeleteClientDialog() {
           type: "error",
           title: "Couldn't delete client",
           description: failureMessage(cause, {
+            "rpc/v1/ClientInUseError":
+              "This client has projects. Archive it instead.",
             "rpc/v1/ClientNotFoundError": "This client no longer exists.",
           }),
         });

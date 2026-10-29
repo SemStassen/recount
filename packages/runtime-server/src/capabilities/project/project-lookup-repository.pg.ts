@@ -1,15 +1,15 @@
 import { Database, projectsTable } from "@recount/db";
 import {
   ProjectLookupRepository,
-  Project,
   ProjectNotFoundError,
 } from "@recount/domain/project";
+import { ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export const ProjectLookupRepositoryPgLayer = Layer.effect(
+export const projectLookupRepositoryPgLayer = Layer.effect(
   ProjectLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
@@ -17,7 +17,7 @@ export const ProjectLookupRepositoryPgLayer = Layer.effect(
 
     const getProjectById = SqlSchema.findOneOption({
       Request: ProjectId,
-      Result: Project,
+      Result: ProjectRow,
       execute: (projectId) =>
         database.drizzle
           .select()
@@ -29,7 +29,6 @@ export const ProjectLookupRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("update")
           .execute(),
     });
 

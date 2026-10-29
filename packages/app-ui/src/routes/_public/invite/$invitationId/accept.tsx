@@ -1,6 +1,6 @@
 import { WorkspaceInvitationId } from "@recount/kernel";
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Effect, Schema } from "effect";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
@@ -13,9 +13,9 @@ import { AcceptInvitationPage } from "./-components/accept-invitation-page.tsx";
 export const Route = createFileRoute("/invite/$invitationId/accept")({
   params: {
     parse: (params) =>
-      Schema.decodeSync(Schema.Struct({ invitationId: WorkspaceInvitationId }))(
-        params
-      ),
+      Schema.decodeOption(
+        Schema.Struct({ invitationId: WorkspaceInvitationId })
+      )(params).pipe(Option.getOrThrowWith(() => notFound())),
   },
   loader: async ({ params, context: { auth } }) => {
     const invitation = await appRuntime.runPromise(

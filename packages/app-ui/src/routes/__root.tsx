@@ -1,13 +1,14 @@
 import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { sessionAtom } from "#atoms/session.ts";
-import { PostHogProvider } from "#lib/integrations/posthog.tsx";
+import { useAppHost } from "#host/app-host.tsx";
+import { Analytics } from "#runtime/analytics.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 // React Scan hooks into React on import, so it loads before the app renders.
@@ -46,19 +47,32 @@ export const Route = createRootRoute({
 });
 
 function RootLayout() {
+  const userId = Route.useRouteContext({ select: ({ auth }) => auth?.user.id });
+  const host = useAppHost();
+
+  useEffect(() => {
+    if (userId !== undefined) {
+      appRuntime.runFork(
+        Analytics.pipe(
+          Effect.flatMap((analytics) =>
+            analytics.identify({ id: userId, platform: host.platform })
+          )
+        )
+      );
+    }
+  }, [userId, host]);
+
   return (
     <>
       <HeadContent />
-      <PostHogProvider>
-        <div {...stylex.props(styles.content)}>
-          <Outlet />
-          {DeveloperTools && (
-            <Suspense fallback={null}>
-              <DeveloperTools />
-            </Suspense>
-          )}
-        </div>
-      </PostHogProvider>
+      <div {...stylex.props(styles.content)}>
+        <Outlet />
+        {DeveloperTools && (
+          <Suspense fallback={null}>
+            <DeveloperTools />
+          </Suspense>
+        )}
+      </div>
     </>
   );
 }

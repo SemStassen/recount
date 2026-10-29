@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  DialogCreateHandle,
+  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
@@ -26,12 +26,12 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
-const createProjectSchema = Schema.Struct({
+const CreateProjectForm = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
 });
 
-export const createProjectDialogHandle = DialogCreateHandle();
+export const createProjectDialogHandle = createDialogHandle();
 
 export function CreateProjectDialog() {
   const navigate = workspaceRoute.useNavigate();
@@ -42,7 +42,7 @@ export function CreateProjectDialog() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof createProjectSchema.Encoded = {
+  const defaultValues: typeof CreateProjectForm.Encoded = {
     name: "",
     isBillable: projectDefaults.isBillable,
   };
@@ -52,11 +52,11 @@ export function CreateProjectDialog() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(createProjectSchema),
+      onDynamic: Schema.toStandardSchemaV1(CreateProjectForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(createProjectSchema)(value)
+        Schema.decodeEffect(CreateProjectForm)(value)
       );
 
       const exit = await createProject(input);

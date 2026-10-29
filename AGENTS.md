@@ -36,7 +36,7 @@ The [task map](docs/README.md) points to the code, guide and tests for each kind
 ## Conventions
 
 - Bind operation services as `<entity>Operations` (`workspaceMemberOperations`) and lookups as `<entity>Lookup` (`workspaceLookup`).
-- Layer constants are `<Token>[Implementation]Layer`, Layer factories `<token>[Implementation]Layer(...)`, colocated defaults `.layer` or `.layer(options)`. PostgreSQL adapters use `PgLayer`.
+- Layer constants are `<token>[Implementation]Layer`, Layer factories `<token>[Implementation]Layer(...)`, colocated defaults `.layer` or `.layer(options)`. PostgreSQL adapters use `PgLayer`.
 - Each service has its own file named after it, with its Shape and implementation together. PostgreSQL implementations of shared contracts are `<service>.pg.ts` in runtime-server, beside the contract's `<service>.ts`.
 - Entry points: a capability's `index.ts` serves consumers, `ports.ts` exports executor-supplied contracts and codecs, runtime `adapters.ts` exports concrete implementations, and `composition.ts` wires dependencies in execution roots and test setup.
 - Imports between capabilities use public entry points, `/ports` or `/adapters`. Production modules do not import test support. `recount/import-ownership` enforces this.
@@ -73,16 +73,24 @@ Write docs, comments and PR text in [Simplified Technical English](https://en.wi
 
 ## Review standards
 
-Check each change against these rules before you send it. `recount/*` Oxlint rules enforce the rules marked (lint). When a new rule can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/`. Do not only write it down.
+Check each change against these rules before you send it. `recount/*` Oxlint rules enforce the rules marked (lint). When a rule is broken more than once and can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/`. Do not add a lint rule for a one-off mistake.
+
+When review feedback names a pattern, search the full codebase and fix every instance in the same change. Say how many instances you fixed.
 
 - Every new file, helper, hook, option, test or plugin serves a caller or failure that exists today. Delete the rest.
 - Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
 - Names say what a thing is, not where it came from or a sample value. One function does one thing. Do not add "creates X unless you pass one" options.
 - `make…` builds a value, directly or as an Effect, and saves nothing (`makeCompletedTimeEntry`, `makeReportCatalog`). `create…` is a domain operation that persists (`TimeTrackingOperations.createCompletedTimeEntry`, `createProjectMutation`).
 - Repository Shape methods start with a storage verb: `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
-- Variables that hold a Layer end in `Layer`. (lint: `recount/layer-naming`)
+- Use PascalCase for a name that is a type: you can use it after `:`, with `new`, as `<X />` or as `typeof X.Type`. This includes classes, interfaces, type aliases, schemas, branded ids, service tags, errors and components. A schema and its type share one name (`const Project`, `type Project`). Use PascalCase also for an object that groups such names like a module (`Icons.Check`, `TimeTrackingPolicy.canStopTimer`). (lint: `recount/identifier-case` for schemas)
+- Use camelCase for all other names: functions, hooks, layers, atoms, tables, resources and constants. Do not use SCREAMING_CASE, because `const` already marks a fixed value. Put the unit in the name of a plain number (`edgePixels`). Use a `Duration` for a span of time where the code can (`Duration.days(14)`). (lint: `recount/identifier-case`)
+- Property names follow the data they describe (`Project.fields.name`). A name that a library requires stays as the library wants it (`export const Route`).
+- Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`. (lint: `recount/identifier-case`)
+- Name files in kebab-case.
+- Variables that hold a Layer are camelCase and end in `Layer`. (lint: `recount/layer-naming`)
 - Declare the shape of a service as `interface <Service>Shape` above the class. Pass it to `Context.Service<Service, ServiceShape>()`. (lint: `recount/service-shape-interface`)
-- A service owns its layer as `static readonly layer` on its class (`Store.layer`). Do not put a `StoreLayer` const next to it. A layer for a contract from a different file, such as a `<service>.pg.ts` adapter, is a `<Token><Implementation>Layer` const. (lint: `recount/service-static-layer`)
+- Declare the props of a component as `interface <Component>Props` above the component. Do not write the props type inline, and do not share one props interface between components. A component can take a library props type or a generic derivation (`BaseProps<ComponentProps<"div">>`) as it is. (lint: `recount/component-props-interface`)
+- A service owns its layer as `static readonly layer` on its class (`Store.layer`). Do not put a `storeLayer` const next to it. A layer for a contract from a different file, such as a `<service>.pg.ts` adapter, is a `<token><Implementation>Layer` const. (lint: `recount/service-static-layer`)
 - A layer returns `Service.of({...})`, with each member written inline. Thus the parameters get their types from the shape. Make a member a const first only if the layer also uses it. (lint: `recount/service-layer-of`)
 - Read Effect services from context (`yield* Service`, or provide them to a scope). Do not pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)
 - Yield each service into a named const at the top of the generator (`const store = yield* Store;`). Do not write `yield* (yield* Store).get`. (lint: `recount/no-inline-service-yield`)
@@ -96,8 +104,13 @@ Check each change against these rules before you send it. `recount/*` Oxlint rul
   - Test: if the handling at the end also catches failures that already have the correct error, put it on the step. For example, a `mapError` to `ProviderError` at the end wraps a `ProviderError` from a step in a second `ProviderError`.
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
+- Define each type once. Import or derive it (`typeof X.Type`, the schema's fields) instead of declaring its fields again. The only exception is a contract seam: a protocol schema and the server Command that it maps to are deliberate copies.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
-- Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one.
+- Operations read through their own repositories and other capabilities' lookup ports, and write to another capability through its Operations. Queries read with their own SQL and use no repositories, lookup ports or Operations. See docs/architecture.md. (lint: `recount/capability-roles`)
+- When two paths must agree, such as a preview and the write that it predicts, both call one function that owns the shared rules.
+- A function takes each fact once. If an argument already carries a value, do not also pass that value as a separate argument.
+- Each Operation takes one parameter: its Command. A future client runtime will replay pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
+- Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one. Before you write code for a common need (sorting, upsert, form submit, redaction), read the library's docs and types for a built-in, and compile it before you recommend it.
 - Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime), including the states the change didn't target (desktop when building mobile, closed when building open).
 - A fix changes only what it fixes. Change the shape of an API as a separate step, with its own reason.
 - Do not mention other apps or projects in code, docs or pull request text. Give the reason itself.

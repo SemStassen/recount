@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { UserPreferencesQueries } from "#capabilities/identity";
 
 import { seedUser } from "../../seed/user.ts";
-import { asUser, RuntimeTestLayer } from "../harness/runtime.ts";
+import { asUser, runtimeTestLayer } from "../harness/runtime.ts";
 
 describe("user preferences", () => {
   it.effect("change only the acting user's week start", () =>
@@ -18,7 +18,7 @@ describe("user preferences", () => {
 
       const update = (patch: UserPreferencesPatch) =>
         UserPreferencesOperations.pipe(
-          Effect.flatMap((operations) => operations.update(patch)),
+          Effect.flatMap((operations) => operations.update({ patch })),
           asUser(actingUser)
         );
 
@@ -40,6 +40,6 @@ describe("user preferences", () => {
 
       expect(yield* get(actingUser)).toStrictEqual({ weekStartsOn: "sunday" });
       expect(yield* get(otherUser)).toStrictEqual({ weekStartsOn: "monday" });
-    }).pipe(Effect.provide(RuntimeTestLayer))
+    }).pipe(Effect.provide(runtimeTestLayer))
   );
 });

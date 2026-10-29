@@ -13,7 +13,7 @@ interface PreviewUrls {
  * GitHub Actions. The fixed logical ID keeps one comment for each pull
  * request. Each push edits that comment.
  */
-export const PreviewComment = Effect.fn(function* ({
+export const previewComment = Effect.fn(function* ({
   landingUrl,
   webUrl,
   apiUrl,

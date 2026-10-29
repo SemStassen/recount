@@ -1,5 +1,5 @@
 import { WorkspaceId } from "@recount/kernel";
-import { Context, Effect, Layer, Path, Schema } from "effect";
+import { Context, Duration, Effect, Layer, Path, Schema } from "effect";
 
 import { makeJsonDocument } from "../json-document.ts";
 import {
@@ -8,7 +8,7 @@ import {
 } from "./work-suggestion-timeline.ts";
 
 /** The store keeps suggestions no longer than the local recording history that they come from. */
-const RETENTION_MILLIS = 14 * 24 * 60 * 60_000;
+const retention = Duration.days(14);
 
 interface WorkSuggestionStoreShape {
   readonly get: (
@@ -71,10 +71,10 @@ export class WorkSuggestionStore extends Context.Service<
                     workspaceId,
                     {
                       covered: timeline.covered.filter(
-                        ({ end }) => end >= now - RETENTION_MILLIS
+                        ({ end }) => end >= now - Duration.toMillis(retention)
                       ),
                       suggestions: timeline.suggestions.filter(
-                        ({ end }) => end >= now - RETENTION_MILLIS
+                        ({ end }) => end >= now - Duration.toMillis(retention)
                       ),
                     },
                   ])

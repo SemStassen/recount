@@ -41,11 +41,11 @@ type EmailCodeStep =
   | { step: "enter-email" }
   | { email: EmailAddress; step: "confirm-email" };
 
-export function EmailCodeFlow({
-  intent,
-}: {
+interface EmailCodeFlowProps {
   readonly intent: EmailCodeIntent;
-}) {
+}
+
+export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   const [state, setState] = useState<EmailCodeStep>({
     step: "choose-method",
   });
@@ -153,7 +153,7 @@ function ChooseMethodStep({ intent, onChooseEmail }: ChooseMethodStepProps) {
   );
 }
 
-const sendVerificationOtpSchema = Schema.Struct({
+const SendVerificationOtpForm = Schema.Struct({
   email: User.fields.email,
 });
 
@@ -171,7 +171,7 @@ function EnterEmailStep({
   const { email } = authRoute.useSearch();
   const toastManager = useToastManager();
 
-  const defaultValues: typeof sendVerificationOtpSchema.Encoded = {
+  const defaultValues: typeof SendVerificationOtpForm.Encoded = {
     email: email ?? "",
   };
 
@@ -179,12 +179,12 @@ function EnterEmailStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(sendVerificationOtpSchema),
+      onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
     },
     onSubmit: async ({ value }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(sendVerificationOtpSchema)(
+          const input = yield* Schema.decodeEffect(SendVerificationOtpForm)(
             value
           );
 
@@ -253,7 +253,7 @@ function EnterEmailStep({
   );
 }
 
-const checkVerificationOtpSchema = Schema.Struct({
+const CheckVerificationOtpForm = Schema.Struct({
   otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
 });
 
@@ -275,7 +275,7 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
   const toastManager = useToastManager();
 
-  const defaultValues: typeof checkVerificationOtpSchema.Encoded = {
+  const defaultValues: typeof CheckVerificationOtpForm.Encoded = {
     otp: "",
   };
 
@@ -283,12 +283,12 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(checkVerificationOtpSchema),
+      onDynamic: Schema.toStandardSchemaV1(CheckVerificationOtpForm),
     },
     onSubmit: async ({ value }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(checkVerificationOtpSchema)(
+          const input = yield* Schema.decodeEffect(CheckVerificationOtpForm)(
             value
           );
 

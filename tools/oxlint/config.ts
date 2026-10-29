@@ -71,12 +71,17 @@ export const lintConfig = {
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "warn",
+    "recount/capability-roles": "error",
+    "recount/component-props-interface": "error",
+    "recount/operation-takes-command": "error",
+    "recount/identifier-case": "error",
     "recount/import-ownership": "error",
     "recount/layer-naming": "error",
     "recount/no-direct-env": "error",
     "recount/no-do-while": "error",
     "recount/no-dynamic-import": "error",
     "recount/no-error-as-success": "error",
+    "recount/no-hand-plural": "error",
     "recount/no-inline-service-yield": "error",
     "recount/no-instanceof-passthrough-remap": "error",
     "recount/no-service-params": "error",
@@ -156,7 +161,7 @@ export const lintConfig = {
       rules: {
         // Effect logging is configurable and testable; UI packages and tests are exempt below.
         "eslint/no-console": "error",
-        "recount/effect-all-requires-concurrency": "error",
+        "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
       },
     },
@@ -187,7 +192,7 @@ export const lintConfig = {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
         "eslint/no-console": "off",
-        "recount/effect-all-requires-concurrency": "off",
+        "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
       },
     },

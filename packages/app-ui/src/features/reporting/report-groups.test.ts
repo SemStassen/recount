@@ -4,7 +4,7 @@ import { Project } from "@recount/domain/project";
 import {
   ActivityId,
   ClientId,
-  generateUUID,
+  generateUuid,
   HexColor,
   ProjectId,
 } from "@recount/kernel";
@@ -16,13 +16,13 @@ import { groupTotals } from "./report-groups.ts";
 import type { ReportGroup } from "./report-groups.ts";
 
 const client = Client.make({
-  id: ClientId.make(generateUUID()),
+  id: ClientId.make(generateUuid()),
   name: Client.fields.name.make("Acme"),
 });
 
 const billableProject = {
   ...Project.make({
-    id: ProjectId.make(generateUUID()),
+    id: ProjectId.make(generateUuid()),
     clientId: client.id,
     name: Project.fields.name.make("Website"),
     isBillable: true,
@@ -33,12 +33,12 @@ const billableProject = {
 };
 
 const design = Activity.make({
-  id: ActivityId.make(generateUUID()),
+  id: ActivityId.make(generateUuid()),
   name: Activity.fields.name.make("Design"),
 });
 
 const development = Activity.make({
-  id: ActivityId.make(generateUUID()),
+  id: ActivityId.make(generateUuid()),
   name: Activity.fields.name.make("Development"),
 });
 

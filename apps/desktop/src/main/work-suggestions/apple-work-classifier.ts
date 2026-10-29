@@ -15,7 +15,7 @@ import { Classification } from "./work-suggestion-generation.ts";
 import { compactEvidence } from "./work-suggestion-preparation.ts";
 import type { Candidate } from "./work-suggestion-preparation.ts";
 
-const nativeReply = Schema.Union([
+const NativeReply = Schema.Union([
   Schema.Struct({
     version: Schema.Literal(1),
     requestId: Schema.String,
@@ -34,7 +34,7 @@ const nativeReply = Schema.Union([
   }),
 ]);
 
-type NativeReply = typeof nativeReply.Type;
+type NativeReply = typeof NativeReply.Type;
 
 const encoder = new TextEncoder();
 
@@ -109,7 +109,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
         pending = undefined;
         yield* Deferred.complete(
           response,
-          Schema.decodeEffect(Schema.fromJsonString(nativeReply))(line).pipe(
+          Schema.decodeEffect(Schema.fromJsonString(NativeReply))(line).pipe(
             Effect.mapError(
               () => new WorkSuggestionError({ reason: "invalidResult" })
             )
