@@ -1,4 +1,4 @@
-import { HourlyRateFromString } from "@recount/domain/billing";
+import { HourlyRateAmountFromString } from "@recount/domain/billing";
 import { Schema, SchemaTransformation } from "effect";
 
 const NoHourlyRate = Schema.Literal("").pipe(
@@ -16,4 +16,6 @@ export const HourlyRateInput = Schema.Trim.check(
   Schema.isPattern(/^(?:\d+(?:\.\d+)?)?$/u, {
     message: "Enter an amount such as 85.50",
   })
-).pipe(Schema.decodeTo(Schema.Union([NoHourlyRate, HourlyRateFromString])));
+).pipe(
+  Schema.decodeTo(Schema.Union([NoHourlyRate, HourlyRateAmountFromString]))
+);

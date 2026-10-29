@@ -19,6 +19,7 @@ import { healthRouterLayer } from "#routes/health.ts";
 import { apiErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
+import { billingRpcHandlersLayer } from "./rpc/billing.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
@@ -36,6 +37,7 @@ import { workspaceRpcHandlersLayer } from "./rpc/workspace.ts";
 
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
+  billingRpcHandlersLayer,
   clientRpcHandlersLayer,
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,

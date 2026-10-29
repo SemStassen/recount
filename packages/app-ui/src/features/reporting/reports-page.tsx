@@ -13,11 +13,11 @@ import {
 import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { getRouteApi } from "@tanstack/react-router";
 import { DateTime, Effect, Option, Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
+import { getBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -26,6 +26,7 @@ import {
   listTimeEntryTotalsQuery,
 } from "#atoms/time-tracking.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
   AppPage,
@@ -49,10 +50,6 @@ import { makeReportCatalog } from "./report-catalog.ts";
 import { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
 import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
-
-const workspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
-);
 
 const ReportPeriod = Schema.Literals(["week", "month"]);
 
@@ -98,14 +95,16 @@ export function ReportsPage() {
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const toastManager = useToastManager();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
-  const { workspace } = workspaceRoute.useRouteContext();
 
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
 
   const catalog = makeReportCatalog({
-    workspace,
+    billing,
+    workspaceMemberId: self.id,
     projects,
     clients,
     activities,

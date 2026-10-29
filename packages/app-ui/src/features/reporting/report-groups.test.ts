@@ -1,16 +1,19 @@
 import { Activity } from "@recount/domain/activity";
-import { CurrencyCode, HourlyRate } from "@recount/domain/billing";
+import {
+  CurrencyCode,
+  HourlyRate,
+  HourlyRateAmount,
+  HourlyRateTarget,
+} from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
-import { Workspace } from "@recount/domain/workspace";
 import {
   ActivityId,
   ClientId,
   generateUuid,
   HexColor,
   ProjectId,
-  Slug,
-  WorkspaceId,
+  WorkspaceMemberId,
 } from "@recount/kernel";
 import { BigDecimal, Duration, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
@@ -19,21 +22,24 @@ import { makeReportCatalog } from "./report-catalog.ts";
 import { groupTotals } from "./report-groups.ts";
 import type { ReportGroup } from "./report-groups.ts";
 
-const rate = (amount: string) =>
-  Schema.decodeSync(HourlyRate)(BigDecimal.fromStringUnsafe(amount));
+const rate = (target: HourlyRateTarget, amount: string) =>
+  HourlyRate.make({
+    target,
+    amount: Schema.decodeSync(HourlyRateAmount)(
+      BigDecimal.fromStringUnsafe(amount)
+    ),
+  });
 
-const workspace = Workspace.make({
-  id: WorkspaceId.make(generateUuid()),
-  name: "Studio",
-  slug: Slug.make("studio"),
-  currency: CurrencyCode.make("EUR"),
-  hourlyRate: rate("100"),
-});
+const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
+
+const billing = {
+  settings: { currency: CurrencyCode.make("EUR") },
+  hourlyRates: [rate(HourlyRateTarget.cases.Workspace.make({}), "100")],
+};
 
 const client = Client.make({
   id: ClientId.make(generateUuid()),
   name: Client.fields.name.make("Acme"),
-  hourlyRate: null,
 });
 
 const billableProject = {
@@ -42,7 +48,6 @@ const billableProject = {
     clientId: client.id,
     name: Project.fields.name.make("Website"),
     isBillable: true,
-    hourlyRate: null,
     color: HexColor.make("#ff8800"),
     summary: "",
   }),
@@ -60,7 +65,8 @@ const development = Activity.make({
 });
 
 const catalog = makeReportCatalog({
-  workspace,
+  billing,
+  workspaceMemberId,
   projects: [billableProject],
   clients: [client],
   activities: [design, development],
@@ -95,6 +101,18 @@ const outline = (groups: ReadonlyArray<ReportGroup>): Array<unknown> =>
     share: group.share,
     subGroups: outline(group.subGroups),
   }));
+
+const ratedProject = (name: string, isBillable = true) => ({
+  ...Project.make({
+    id: ProjectId.make(generateUuid()),
+    clientId: null,
+    name: Project.fields.name.make(name),
+    isBillable,
+    color: HexColor.make("#ff8800"),
+    summary: "",
+  }),
+  externalProject: null,
+});
 
 describe("report groups", () => {
   it("nests Projects and Activities under Clients, largest first, with shares on top-level rows only", () => {
@@ -162,60 +180,65 @@ describe("report groups", () => {
   );
 
   it("prices billable time at the most specific hourly rate", () => {
-    const ratedClient = Client.make({
-      id: ClientId.make(generateUuid()),
-      name: Client.fields.name.make("Globex"),
-      hourlyRate: rate("80"),
-    });
+    const memberRateProject = ratedProject("Member rate");
+    const ownRateProject = ratedProject("Own rate");
+    const notBillableProject = ratedProject("Not billable", false);
+    const projects = [memberRateProject, ownRateProject, notBillableProject];
 
-    const project = (name: string, overrides: Partial<Project>) => ({
-      ...Project.make({
-        id: ProjectId.make(generateUuid()),
-        clientId: ratedClient.id,
-        name: Project.fields.name.make(name),
-        isBillable: true,
-        hourlyRate: null,
-        color: HexColor.make("#ff8800"),
-        summary: "",
-        ...overrides,
-      }),
-      externalProject: null,
-    });
+    const ratedBilling = {
+      ...billing,
+      hourlyRates: [
+        ...billing.hourlyRates,
+        rate(
+          HourlyRateTarget.cases.WorkspaceMember.make({ workspaceMemberId }),
+          "80"
+        ),
+        rate(
+          HourlyRateTarget.cases.Project.make({ projectId: ownRateProject.id }),
+          "120.50"
+        ),
+      ],
+    };
 
-    const projects = [
-      project("Client rate", {}),
-      project("Own rate", { hourlyRate: rate("120.50") }),
-      project("Workspace rate", { clientId: null }),
-      project("Not billable", { isBillable: false }),
-    ];
+    const reportFor = (memberId: WorkspaceMemberId) =>
+      groupTotals(
+        projects.map((rated) => ({
+          projectId: rated.id,
+          activityId: null,
+          duration: Duration.minutes(90),
+          timeEntryCount: 1,
+        })),
+        "project",
+        makeReportCatalog({
+          billing: ratedBilling,
+          workspaceMemberId: memberId,
+          projects,
+          clients: [],
+          activities: [],
+        })
+      );
 
-    const report = groupTotals(
-      projects.map((rated) => ({
-        projectId: rated.id,
-        activityId: null,
-        duration: Duration.minutes(90),
-        timeEntryCount: 1,
-      })),
-      "project",
-      makeReportCatalog({
-        workspace,
-        projects,
-        clients: [ratedClient],
-        activities: [],
-      })
-    );
-
-    expect(
+    const amounts = (report: ReturnType<typeof reportFor>) =>
       report.groups.map((group) => [
         group.name,
         BigDecimal.format(group.billableAmount),
-      ])
-    ).toStrictEqual([
-      ["Client rate", "120"],
+      ]);
+
+    const report = reportFor(workspaceMemberId);
+
+    expect(amounts(report)).toStrictEqual([
+      ["Member rate", "120"],
       ["Own rate", "180.75"],
-      ["Workspace rate", "150"],
       ["Not billable", "0"],
     ]);
-    expect(BigDecimal.format(report.billableAmount)).toBe("450.75");
+    expect(BigDecimal.format(report.billableAmount)).toBe("300.75");
+
+    expect(
+      amounts(reportFor(WorkspaceMemberId.make(generateUuid())))
+    ).toStrictEqual([
+      ["Member rate", "150"],
+      ["Own rate", "180.75"],
+      ["Not billable", "0"],
+    ]);
   });
 });

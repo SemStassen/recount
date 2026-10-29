@@ -1,11 +1,12 @@
 import { Database } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
-import { HourlyRate } from "@recount/domain/billing";
+import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
 import { Weekday } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
+import { seedHourlyRate } from "@recount/runtime-server/seed/hourly-rate";
 import { seedProject } from "@recount/runtime-server/seed/project";
 import { seedCompletedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
@@ -13,7 +14,7 @@ import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
 import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
-import { BigDecimal, DateTime, Duration, Effect, Random } from "effect";
+import { DateTime, Duration, Effect, Random } from "effect";
 
 import { previewViewers } from "./preview-access.ts";
 
@@ -25,9 +26,15 @@ const members: ReadonlyArray<{
   readonly email: string;
   readonly fullName: string;
   readonly role: WorkspaceRole;
+  readonly hourlyRate?: string;
 }> = [
   ...previewViewers.map((viewer) => ({ ...viewer, role: "owner" as const })),
-  { email: "ava@example.com", fullName: "Ava Jansen", role: "admin" },
+  {
+    email: "ava@example.com",
+    fullName: "Ava Jansen",
+    role: "admin",
+    hourlyRate: "110",
+  },
   { email: "liam@example.com", fullName: "Liam de Vries", role: "member" },
   { email: "noor@example.com", fullName: "Noor Bakker", role: "member" },
 ];
@@ -110,9 +117,6 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
   }
 });
 
-const rate = (amount: string) =>
-  HourlyRate.make(BigDecimal.fromStringUnsafe(amount));
-
 /**
  * Fills a new preview database with a demo Workspace. The Workspace has:
  * - the preview viewers as owners, and three other members
@@ -127,15 +131,15 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     const workspace = yield* seedWorkspace({
       name: "Northwind Studio",
       slug: "northwind-studio",
-      hourlyRate: rate("95"),
     });
 
-    const acme = yield* seedClient({
+    yield* seedHourlyRate({
       workspace,
-      name: "Acme Corp",
-      hourlyRate: rate("110"),
+      target: HourlyRateTarget.cases.Workspace.make({}),
+      amount: "95",
     });
 
+    const acme = yield* seedClient({ workspace, name: "Acme Corp" });
     const globex = yield* seedClient({ workspace, name: "Globex" });
     const initech = yield* seedClient({ workspace, name: "Initech" });
     yield* seedClient({ workspace, name: "Hooli", archivedAt });
@@ -151,8 +155,13 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       workspace,
       client: acme,
       name: "Mobile app",
-      hourlyRate: rate("125"),
       color: "#7c3aed",
+    });
+
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Project.make({ projectId: mobileApp.id }),
+      amount: "125",
     });
 
     const brandRefresh = yield* seedProject({
@@ -203,13 +212,23 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     const firstDay = DateTime.subtract(today, { weeks: weeksOfHistory });
 
-    for (const { email, fullName, role } of members) {
+    for (const { email, fullName, role, hourlyRate } of members) {
       const member = yield* seedWorkspaceMember({
         user: yield* seedUser({ email, fullName }),
         workspace,
         role,
         username: email.slice(0, email.indexOf("@")),
       });
+
+      if (hourlyRate !== undefined) {
+        yield* seedHourlyRate({
+          workspace,
+          target: HourlyRateTarget.cases.WorkspaceMember.make({
+            workspaceMemberId: member.member.id,
+          }),
+          amount: hourlyRate,
+        });
+      }
 
       // Each person does a few kinds of client work. Each person also has
       // internal meetings and some entries with no Project.

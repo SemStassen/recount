@@ -61,6 +61,12 @@ export class ProjectNotFoundError extends Schema.TaggedError<ProjectNotFoundErro
   { httpApiStatus: 404 }
 ) {}
 
+export class WorkspaceMemberNotFoundError extends Schema.TaggedError<WorkspaceMemberNotFoundError>()(
+  "rpc/v1/WorkspaceMemberNotFoundError",
+  {},
+  { httpApiStatus: 404 }
+) {}
+
 export class IntegrationNotFoundError extends Schema.TaggedError<IntegrationNotFoundError>()(
   "rpc/v1/IntegrationNotFoundError",
   { integrationId: IntegrationId },

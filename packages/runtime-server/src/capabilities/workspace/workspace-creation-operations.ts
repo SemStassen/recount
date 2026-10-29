@@ -2,6 +2,10 @@ import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { UserActor, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
+import {
+  BillingSettingsCreationOperations,
+  CreateBillingSettingsCommand,
+} from "#capabilities/billing";
 import { SessionOperations } from "#capabilities/identity";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
@@ -39,6 +43,9 @@ export class WorkspaceCreationOperations extends Context.Service<
 
       const sessionOperations = yield* SessionOperations;
 
+      const billingSettingsCreationOperations =
+        yield* BillingSettingsCreationOperations;
+
       return WorkspaceCreationOperations.of({
         create: Effect.fn("WorkspaceCreationOperations.create")(
           function* (command) {
@@ -61,6 +68,12 @@ export class WorkspaceCreationOperations extends Context.Service<
                   fullName: user.fullName,
                   role: "owner",
                 });
+
+                yield* billingSettingsCreationOperations.create(
+                  CreateBillingSettingsCommand.make({
+                    workspaceId: createdWorkspace.id,
+                  })
+                );
 
                 yield* sessionOperations.setLastActiveWorkspace({
                   workspaceId: createdWorkspace.id,

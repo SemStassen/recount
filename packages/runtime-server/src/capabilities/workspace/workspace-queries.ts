@@ -1,6 +1,5 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
-import type { Workspace } from "@recount/domain/workspace";
-import { WorkspaceRow } from "@recount/domain/workspace/ports";
+import { Workspace } from "@recount/domain/workspace";
 import { UserId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
@@ -23,15 +22,13 @@ export class WorkspaceQueries extends Context.Service<
 
       const listWorkspacesForUser = SqlSchema.findAll({
         Request: UserId,
-        Result: WorkspaceRow,
+        Result: Workspace,
         execute: (userId) =>
           database.drizzle
             .select({
               id: workspacesTable.id,
               name: workspacesTable.name,
               slug: workspacesTable.slug,
-              currency: workspacesTable.currency,
-              hourlyRate: workspacesTable.hourlyRate,
             })
             .from(workspacesTable)
             .innerJoin(

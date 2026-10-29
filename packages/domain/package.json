@@ -8,12 +8,14 @@
     "#billing": "./src/billing/index.ts",
     "#client": "./src/client/index.ts",
     "#project": "./src/project/index.ts",
-    "#time-tracking": "./src/time-tracking/index.ts"
+    "#time-tracking": "./src/time-tracking/index.ts",
+    "#workspace-member": "./src/workspace-member/index.ts"
   },
   "exports": {
     "./activity": "./src/activity/index.ts",
     "./activity/ports": "./src/activity/ports.ts",
     "./billing": "./src/billing/index.ts",
+    "./billing/ports": "./src/billing/ports.ts",
     "./client": "./src/client/index.ts",
     "./client/ports": "./src/client/ports.ts",
     "./identity": "./src/identity/index.ts",

@@ -2,7 +2,6 @@ import { ClientId, HexColor, ProjectId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
-import { HourlyRate } from "#billing";
 import type { Client } from "#client";
 
 export const ProjectName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
@@ -16,7 +15,6 @@ export const Project = Schema.Struct({
   clientId: Schema.NullOr(ClientId),
   name: ProjectName,
   isBillable: Schema.Boolean,
-  hourlyRate: Schema.NullOr(HourlyRate),
   color: HexColor,
   summary: Schema.String,
   archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
@@ -30,19 +28,14 @@ export type Project = typeof Project.Type;
 export const projectDefaults = {
   clientId: null,
   isBillable: true,
-  hourlyRate: null,
   color: HexColor.make("#ffffff"),
   summary: "",
-} satisfies Pick<
-  Project,
-  "clientId" | "isBillable" | "hourlyRate" | "color" | "summary"
->;
+} satisfies Pick<Project, "clientId" | "isBillable" | "color" | "summary">;
 
 export const ProjectPatch = Schema.Struct({
   clientId: Schema.optionalKey(Project.fields.clientId),
   name: Schema.optionalKey(Project.fields.name),
   isBillable: Schema.optionalKey(Project.fields.isBillable),
-  hourlyRate: Schema.optionalKey(Project.fields.hourlyRate),
   color: Schema.optionalKey(Project.fields.color),
   summary: Schema.optionalKey(Project.fields.summary),
 });
