@@ -2,5 +2,6 @@
 
 export {
   planSaveProjectSettings,
+  SaveProjectSettingsPart,
   SaveProjectSettingsCommand,
 } from "./save-project-settings.ts";

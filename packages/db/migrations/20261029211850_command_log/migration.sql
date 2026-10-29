@@ -4,7 +4,7 @@ CREATE TABLE "command_log" (
 	"command_id" uuid NOT NULL,
 	"workspace_member_id" uuid NOT NULL,
 	"tag" text NOT NULL,
-	"command" jsonb NOT NULL,
+	"input" jsonb NOT NULL,
 	"applied_at" timestamp(3) with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

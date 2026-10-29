@@ -59,32 +59,42 @@ describe("hourly rates", () => {
 
         yield* billingOperations.setHourlyRate(
           SetHourlyRateCommand.make({
-            target: workspaceTarget,
-            amount: amount("95.10"),
+            input: {
+              target: workspaceTarget,
+              amount: amount("95.10"),
+            },
           })
         );
         yield* billingOperations.setHourlyRate(
           SetHourlyRateCommand.make({
-            target: memberTarget,
-            amount: amount("80"),
+            input: {
+              target: memberTarget,
+              amount: amount("80"),
+            },
           })
         );
         yield* billingOperations.setHourlyRate(
           SetHourlyRateCommand.make({
-            target: projectTarget,
-            amount: amount("100"),
+            input: {
+              target: projectTarget,
+              amount: amount("100"),
+            },
           })
         );
         yield* billingOperations.setHourlyRate(
           SetHourlyRateCommand.make({
-            target: projectTarget,
-            amount: amount("0.01"),
+            input: {
+              target: projectTarget,
+              amount: amount("0.01"),
+            },
           })
         );
         yield* billingOperations.setHourlyRate(
           SetHourlyRateCommand.make({
-            target: memberTarget,
-            amount: null,
+            input: {
+              target: memberTarget,
+              amount: null,
+            },
           })
         );
 
@@ -121,10 +131,12 @@ describe("hourly rates", () => {
         Effect.flatMap((billingOperations) =>
           billingOperations.setHourlyRate(
             SetHourlyRateCommand.make({
-              target: HourlyRateTarget.cases.Project.make({
-                projectId: otherProject.id,
-              }),
-              amount: amount("50"),
+              input: {
+                target: HourlyRateTarget.cases.Project.make({
+                  projectId: otherProject.id,
+                }),
+                amount: amount("50"),
+              },
             })
           )
         ),
@@ -153,14 +165,16 @@ describe("hourly rates", () => {
 
         yield* billingOperations.setHourlyRate(
           SetHourlyRateCommand.make({
-            target: HourlyRateTarget.cases.Project.make({
-              projectId: project.id,
-            }),
-            amount: amount("50"),
+            input: {
+              target: HourlyRateTarget.cases.Project.make({
+                projectId: project.id,
+              }),
+              amount: amount("50"),
+            },
           })
         );
         yield* projectOperations.delete(
-          DeleteProjectCommand.make({ id: project.id })
+          DeleteProjectCommand.make({ input: { id: project.id } })
         );
       }).pipe(asMember(owner));
 
@@ -202,7 +216,9 @@ describe("billing settings", () => {
 
         yield* billingOperations.updateSettings(
           UpdateBillingSettingsCommand.make({
-            patch: { currency: CurrencyCode.make("USD") },
+            input: {
+              patch: { currency: CurrencyCode.make("USD") },
+            },
           })
         );
 
