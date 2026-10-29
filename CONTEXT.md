@@ -50,6 +50,6 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
 
-**Command Log**: The ordered record of every Workspace Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once, as its tag, its Command ID and its input. It is the history that a client replays, not the source of truth for current data. _Avoid_: Event log, Sync feed
+**Command Log**: The ordered record of every Workspace Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once, as its tag, its Command ID and its input. It is the history of the Workspace and the source for undo, not the source of truth for current data. _Avoid_: Event log, Sync feed
 
 **Composition**: One user action that changes the data of two capabilities, such as saving a Project and its Hourly Rate. It expands into the owners' Commands, which apply together or not at all.

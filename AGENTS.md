@@ -31,7 +31,7 @@ Add tests when asked, or when substantial domain logic, security, data integrity
 The [task map](docs/README.md) points to the code, guide and tests for each kind of change. [CONTEXT.md](CONTEXT.md) defines domain terms. Before changing ownership, Commands, ports, queries, transport, execution scope or host interfaces, read [architecture](docs/architecture.md) and the ADRs it links.
 
 - **Vendors.** Lock-in is acceptable when it makes the system simpler. Before you build infrastructure, look for a Cloudflare product that the pinned Alchemy version supports. Then look at the other Alchemy providers. Keep vendor SDKs at application and infrastructure edges. Add portability abstractions only for a specific requirement.
-- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client replica can execute the same Commands with its own adapters. Today the server is the only executor. Clients write only by pushing Workspace Commands ([ADR-0012](docs/adr/0012-one-write-path-through-the-command-log.md)). The replica, the queue and optimistic apply are not built yet.
+- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client can run the same Operations against local rows for optimistic results. Today the server is the only executor. Clients write only by pushing Workspace Commands ([ADR-0012](docs/adr/0012-one-write-path-through-the-command-log.md)). The local rows, the queue and optimistic apply are not built yet.
 
 ## Conventions
 
@@ -109,7 +109,7 @@ When review feedback names a pattern, search the full codebase and fix every ins
 - Operations read through their own repositories and other capabilities' lookup ports, and write to another capability through its Operations. Queries read with their own SQL and use no repositories, lookup ports or Operations. See docs/architecture.md. (lint: `recount/capability-roles`)
 - When two paths must agree, such as a preview and the write that it predicts, both call one function that owns the shared rules.
 - A function takes each fact once. If an argument already carries a value, do not also pass that value as a separate argument.
-- Each Operation takes one parameter: its Command. A future client runtime will replay pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
+- Each Operation takes one parameter: its Command. A future client runtime will run pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
 - Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one. Before you write code for a common need (sorting, upsert, form submit, redaction), read the library's docs and types for a built-in, and compile it before you recommend it.
 - Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime), including the states the change didn't target (desktop when building mobile, closed when building open).
 - A fix changes only what it fixes. Change the shape of an API as a separate step, with its own reason.
