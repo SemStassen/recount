@@ -89,7 +89,7 @@ When review feedback names a pattern, search the full codebase and fix every ins
 - Name files in kebab-case.
 - Variables that hold a Layer are camelCase and end in `Layer`. (lint: `recount/layer-naming`)
 - Declare the shape of a service as `interface <Service>Shape` above the class. Pass it to `Context.Service<Service, ServiceShape>()`. (lint: `recount/service-shape-interface`)
-- Declare the props of a component as `interface <Component>Props` above the component. Do not write the props type inline. (lint: `recount/component-props-interface`)
+- Declare the props of a component as `interface <Component>Props` above the component. Do not write the props type inline, and do not share one props interface between components. A component can take a library props type or a generic derivation (`BaseProps<ComponentProps<"div">>`) as it is. (lint: `recount/component-props-interface`)
 - A service owns its layer as `static readonly layer` on its class (`Store.layer`). Do not put a `storeLayer` const next to it. A layer for a contract from a different file, such as a `<service>.pg.ts` adapter, is a `<token><Implementation>Layer` const. (lint: `recount/service-static-layer`)
 - A layer returns `Service.of({...})`, with each member written inline. Thus the parameters get their types from the shape. Make a member a const first only if the layer also uses it. (lint: `recount/service-layer-of`)
 - Read Effect services from context (`yield* Service`, or provide them to a scope). Do not pass a `Context.Service.Shape` as a parameter or field. (lint: `recount/no-service-params`)

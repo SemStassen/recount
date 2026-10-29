@@ -19,8 +19,12 @@ export function AppPage({ children }: AppPageProps) {
   return <section {...stylex.props(styles.root)}>{children}</section>;
 }
 
+interface AppPageBackLinkProps {
+  children: React.ReactNode;
+}
+
 /** Goes up one level in the route tree, so it also works when a link opened the page. */
-export function AppPageBackLink({ children }: AppPageProps) {
+export function AppPageBackLink({ children }: AppPageBackLinkProps) {
   return (
     <Button
       nativeButton={false}
@@ -36,15 +40,27 @@ export function AppPageBackLink({ children }: AppPageProps) {
   );
 }
 
-export function AppPageHeader({ children }: AppPageProps) {
+interface AppPageHeaderProps {
+  children: React.ReactNode;
+}
+
+export function AppPageHeader({ children }: AppPageHeaderProps) {
   return <header {...stylex.props(styles.header)}>{children}</header>;
 }
 
-export function AppPageHeaderStart({ children }: AppPageProps) {
+interface AppPageHeaderStartProps {
+  children: React.ReactNode;
+}
+
+export function AppPageHeaderStart({ children }: AppPageHeaderStartProps) {
   return <div {...stylex.props(styles.headerStart)}>{children}</div>;
 }
 
-export function AppPageHeaderEnd({ children }: AppPageProps) {
+interface AppPageHeaderEndProps {
+  children: React.ReactNode;
+}
+
+export function AppPageHeaderEnd({ children }: AppPageHeaderEndProps) {
   return <div {...stylex.props(styles.headerEnd)}>{children}</div>;
 }
 
