@@ -40,7 +40,7 @@ import { makeUserActor } from "../fixtures/user-actor.ts";
 import {
   asMember,
   asUser,
-  runtimeTestLayer,
+  pgliteRuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -151,7 +151,7 @@ describe("workspace invitation lifecycle", () => {
         expect(yield* membershipsFor(seeded.invitedUser.id)).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -192,7 +192,7 @@ describe("workspace invitation lifecycle", () => {
         expect(memberships).toHaveLength(1);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -232,7 +232,7 @@ describe("workspace invitation lifecycle", () => {
         expect(stored[0]?.status).toBe("pending");
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -331,7 +331,7 @@ describe("workspace invitation lifecycle", () => {
         );
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -380,7 +380,7 @@ describe("workspace invitation lifecycle", () => {
       );
     }).pipe(
       Effect.provideService(Mailer, invitationMailer),
-      Effect.provide(runtimeTestLayer)
+      Effect.provide(pgliteRuntimeTestLayer)
     )
   );
 
@@ -402,7 +402,7 @@ describe("workspace invitation lifecycle", () => {
       );
     }).pipe(
       Effect.provideService(Mailer, invitationMailer),
-      Effect.provide(runtimeTestLayer)
+      Effect.provide(pgliteRuntimeTestLayer)
     )
   );
 
@@ -434,7 +434,7 @@ describe("workspace invitation lifecycle", () => {
         expect(members).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -487,7 +487,7 @@ describe("workspace invitation lifecycle", () => {
         expect(members).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
@@ -516,7 +516,7 @@ describe("workspace invitation lifecycle", () => {
         }
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       );
     }
   );
@@ -587,7 +587,7 @@ describe("workspace invitation lifecycle", () => {
         expect(stored[0]?.status).toBe("pending");
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
-        Effect.provide(runtimeTestLayer)
+        Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 });

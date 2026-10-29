@@ -1,16 +1,14 @@
 import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import {
-  HeadContent,
-  Outlet,
-  createRootRouteWithContext,
-} from "@tanstack/react-router";
+import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
+import { AtomRegistry } from "effect/reactivity";
 import { Suspense, lazy, useEffect } from "react";
 
+import { appAtomRegistry } from "#atoms/registry.ts";
+import { sessionAtom } from "#atoms/session.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { Analytics } from "#runtime/analytics.ts";
-import type { authClient } from "#runtime/auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 // React Scan hooks into React on import, so it loads before the app renders.
@@ -30,12 +28,7 @@ const DeveloperTools = import.meta.env.DEV
     })
   : null;
 
-export const Route = createRootRouteWithContext<{
-  auth: {
-    data: ReturnType<typeof authClient.useSession>["data"];
-    error: ReturnType<typeof authClient.useSession>["error"];
-  } | null;
-}>()({
+export const Route = createRootRoute({
   validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
     Schema.decodeUnknownOption(
       Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
@@ -45,19 +38,11 @@ export const Route = createRootRouteWithContext<{
         onSome: (redirect) => ({ redirect }),
       })
     ),
-  beforeLoad: ({ context: { auth } }) => {
-    if (!auth) {
-      throw new Error("Auth context cannot be null");
-    }
-
-    if (auth.error) {
-      throw auth.error;
-    }
-
-    return {
-      auth: auth.data,
-    };
-  },
+  beforeLoad: async () => ({
+    auth: await appRuntime.runPromise(
+      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
+    ),
+  }),
   component: RootLayout,
 });
 
