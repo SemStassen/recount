@@ -9,15 +9,15 @@ import type { BetterAuthOptions } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { FileUrls } from "@recount/runtime-server/file";
-import type { FileUrlsOptions } from "@recount/runtime-server/file";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
-import { Layer } from "effect";
+import { Data, Layer } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
 import { healthRouterLayer } from "#routes/health.ts";
 
+import { localUploadsPath } from "../deployment.ts";
 import { apiErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
@@ -84,13 +84,25 @@ const applicationServicesLayer = Layer.mergeAll(
   WorkspaceActorResolver.layer
 );
 
+/** Local dev serves uploads from the API, as local R2 has no public domain. */
+export type UploadsHosting = Data.TaggedEnum<{
+  Local: { readonly apiUrl: string };
+  Domain: { readonly url: string };
+}>;
+
+export const UploadsHosting = Data.taggedEnum<UploadsHosting>();
+
 export const apiHttpLayer = (config: {
   readonly db: DatabaseOptions;
   readonly auth: BetterAuthOptions;
   readonly encryption: EncryptionOptions;
-  readonly shouldServeUploads: boolean;
-  readonly fileUrls: FileUrlsOptions;
+  readonly uploads: UploadsHosting;
 }) => {
+  const uploadsUrl = UploadsHosting.$match(config.uploads, {
+    Local: ({ apiUrl }) => `${apiUrl}${localUploadsPath}`,
+    Domain: ({ url }) => url,
+  });
+
   const databaseLayer = Layer.merge(
     Database.layer(config.db),
     PgPool.layer(config.db)
@@ -103,11 +115,11 @@ export const apiHttpLayer = (config: {
   const configuredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),
     Encryption.layer(config.encryption),
-    FileUrls.layer(config.fileUrls),
+    FileUrls.layer({ baseUrl: uploadsUrl }),
     FetchHttpClient.layer
   );
 
-  const routesLayer = config.shouldServeUploads
+  const routesLayer = UploadsHosting.$is("Local")(config.uploads)
     ? Layer.merge(httpRoutesLayer, localUploadsRouterLayer)
     : httpRoutesLayer;
 
