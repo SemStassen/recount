@@ -21,7 +21,21 @@ function isServiceShape(node: ESTree.TSTypeReference): boolean {
   );
 }
 
-/** Whether the type sits in a parameter's annotation or in a field of an object type. */
+// Nodes between a type reference and the parameter or field that it types.
+function isTypePosition(node: ESTree.Node): boolean {
+  return (
+    (node.type.startsWith("TS") &&
+      node.type !== "TSAsExpression" &&
+      node.type !== "TSSatisfiesExpression") ||
+    node.type === "Identifier" ||
+    node.type === "ObjectPattern" ||
+    node.type === "ArrayPattern" ||
+    node.type === "AssignmentPattern" ||
+    node.type === "RestElement"
+  );
+}
+
+/** Whether the type sits in a parameter's annotation or in a field of an object type or class. */
 function isPassed(node: ESTree.Node): boolean {
   const { parent } = node;
 
@@ -34,7 +48,11 @@ function isPassed(node: ESTree.Node): boolean {
     return false;
   }
 
-  if (parent.type === "TSPropertySignature") {
+  if (
+    (parent.type === "TSPropertySignature" ||
+      parent.type === "PropertyDefinition") &&
+    parent.typeAnnotation === node
+  ) {
     return true;
   }
 
@@ -45,7 +63,7 @@ function isPassed(node: ESTree.Node): boolean {
     Array.isArray(parent.params) &&
     parent.params.some((param: ESTree.Node) => param === node);
 
-  return isParameter || isPassed(parent);
+  return isParameter || (isTypePosition(parent) && isPassed(parent));
 }
 
 export const noServiceParamsRule = defineRule({
