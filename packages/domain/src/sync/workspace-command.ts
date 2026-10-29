@@ -46,7 +46,7 @@ import {
   TimerExpectedError,
   UpdateCompletedTimeEntryCommand,
 } from "#time-tracking";
-import { UpdateWorkspaceCommand, WorkspaceNotFoundError } from "#workspace";
+import { UpdateWorkspaceCommand } from "#workspace";
 import {
   UpdateSelfWorkspaceMemberCommand,
   WorkspaceMemberNotFoundError,
@@ -104,7 +104,6 @@ export const WorkspaceCommandError = Schema.Union([
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
   TimerExpectedError,
-  WorkspaceNotFoundError,
   WorkspaceMemberNotFoundError,
 ]);
 
