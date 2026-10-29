@@ -33,6 +33,14 @@ export const postgresDatabaseLayer = transactionPgLayer.pipe(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.gen(function* () {
+        if (port === undefined) {
+          return yield* Effect.die(
+            new Error(
+              "List @recount/db/tests/harness/postgres-setup as globalSetup in this package's vite.config.ts."
+            )
+          );
+        }
+
         const database = `test_${generateUuid().replaceAll("-", "")}`;
 
         yield* Effect.acquireRelease(

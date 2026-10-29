@@ -114,7 +114,12 @@ export default async function setup(project: TestProject) {
       yield* migrateTemplate(port);
 
       return port;
-    }).pipe(Scope.provide(scope), Effect.provide(NodeServices.layer))
+    }).pipe(
+      Scope.provide(scope),
+      // Vitest runs no teardown after a failed setup, so remove the container here.
+      Effect.onError(() => Scope.close(scope, Exit.void)),
+      Effect.provide(NodeServices.layer)
+    )
   );
 
   project.provide("postgresPort", publishedPort);
