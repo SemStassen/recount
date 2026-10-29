@@ -15,7 +15,7 @@ import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -84,7 +84,7 @@ describe("activity lifecycle and workspace isolation", () => {
           (yield* activityOperations.unarchive({ id: workspaceActivity.id }))
             .archivedAt
         ).toBeNull();
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -132,7 +132,7 @@ describe("activity lifecycle and workspace isolation", () => {
         expect(
           yield* activityQueries.getById(created.id).pipe(Effect.flip)
         ).toStrictEqual(new ActivityNotFoundError({ activityId: created.id }));
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -198,7 +198,7 @@ describe("activity lifecycle and workspace isolation", () => {
           name: "Other workspace activity",
           archivedAt: null,
         });
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("deletes only activities without time entries", () =>
@@ -235,6 +235,6 @@ describe("activity lifecycle and workspace isolation", () => {
       expect(
         (yield* activityQueries.list).map((activity) => activity.id)
       ).toStrictEqual([workspaceActivity.id]);
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
