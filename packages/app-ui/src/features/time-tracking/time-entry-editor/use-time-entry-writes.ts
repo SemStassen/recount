@@ -70,7 +70,7 @@ export function useTimeEntryWrites() {
   async function create(input: TimeEntryFields) {
     const isCreated = await write(
       async () =>
-        await pushCommand(CreateCompletedTimeEntryCommand.make(input)),
+        await pushCommand(CreateCompletedTimeEntryCommand.make({ input })),
       "Couldn't save time entry",
       fieldFailureMessages
     );
@@ -85,7 +85,9 @@ export function useTimeEntryWrites() {
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
     return await write(
       async () =>
-        await pushCommand(UpdateCompletedTimeEntryCommand.make({ id, patch })),
+        await pushCommand(
+          UpdateCompletedTimeEntryCommand.make({ input: { id, patch } })
+        ),
       "Couldn't save time entry",
       {
         ...fieldFailureMessages,
@@ -98,7 +100,8 @@ export function useTimeEntryWrites() {
 
   async function remove(id: TimeEntryId) {
     return await write(
-      async () => await pushCommand(DeleteTimeEntryCommand.make({ id })),
+      async () =>
+        await pushCommand(DeleteTimeEntryCommand.make({ input: { id } })),
       "Couldn't delete time entry",
       { "time-tracking/TimeEntryNotFoundError": notFoundMessage }
     );

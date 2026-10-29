@@ -108,7 +108,9 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
 
       const exit = await pushCommand(
         UpdateSelfWorkspaceMemberCommand.make({
-          patch: changedValues(member, input),
+          input: {
+            patch: changedValues(member, input),
+          },
         })
       );
 
