@@ -10,7 +10,7 @@ import {
 } from "@recount/kernel";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
-import { runtimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
+import { pgliteRuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
 import { Effect } from "effect";
 
@@ -113,6 +113,6 @@ describe(withUserExecution, () => {
             }),
           ])
         );
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

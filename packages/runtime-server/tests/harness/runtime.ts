@@ -47,13 +47,13 @@ const unexpectedServicesLayer = Layer.mergeAll(
  * expects them provides its own `Mailer`, `Encryption` or `HttpClient` before
  * this layer.
  */
-export const runtimeTestLayer = Layer.mergeAll(
+export const pgliteRuntimeTestLayer = Layer.mergeAll(
   pgliteDatabaseLayer,
   unexpectedServicesLayer
 );
 
 /**
- * `runtimeTestLayer` on native PostgreSQL. PGlite has one connection, so use
+ * `pgliteRuntimeTestLayer` on native PostgreSQL. PGlite has one connection, so use
  * this layer for a test that needs transactions at the same time, such as a
  * lock or a race.
  */

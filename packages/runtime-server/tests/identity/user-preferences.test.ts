@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { UserPreferencesQueries } from "#capabilities/identity";
 
 import { seedUser } from "../../seed/user.ts";
-import { asUser, runtimeTestLayer } from "../harness/runtime.ts";
+import { asUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("user preferences", () => {
   it.effect("change only the acting user's week start", () =>
@@ -40,6 +40,6 @@ describe("user preferences", () => {
 
       expect(yield* get(actingUser)).toStrictEqual({ weekStartsOn: "sunday" });
       expect(yield* get(otherUser)).toStrictEqual({ weekStartsOn: "monday" });
-    }).pipe(Effect.provide(runtimeTestLayer))
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

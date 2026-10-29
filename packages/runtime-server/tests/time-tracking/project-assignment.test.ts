@@ -8,7 +8,7 @@ import { DateTime, Effect } from "effect";
 import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, runtimeTestLayer } from "../harness/runtime.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const missingProjectId = ProjectId.make(generateUuid());
 
@@ -69,7 +69,7 @@ describe("time-tracking project assignment", () => {
         });
 
         expect(timer.projectId).toBe(workspaceProject.id);
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -114,7 +114,7 @@ describe("time-tracking project assignment", () => {
 
           expect(entry.projectId).toBe(projectId);
         }
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
@@ -177,6 +177,6 @@ describe("time-tracking project assignment", () => {
             },
           })).projectId
         ).toBeNull();
-      }).pipe(Effect.provide(runtimeTestLayer))
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
