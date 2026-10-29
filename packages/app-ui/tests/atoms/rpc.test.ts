@@ -1,5 +1,6 @@
 import { Activity } from "@recount/domain/activity";
-import { ActivityId, generateUuid } from "@recount/kernel";
+import { Workspace } from "@recount/domain/workspace";
+import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Cause, Effect, Layer, Option, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
@@ -17,8 +18,8 @@ import type { RpcPayload } from "../../src/atoms/rpc.ts";
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 
 type FlatCall = (
-  tag: "v1/activity/create",
-  payload: RpcPayload<"v1/activity/create">,
+  tag: "v1/workspace/create",
+  payload: RpcPayload<"v1/workspace/create">,
   options: { readonly headers: Headers.Input | undefined }
 ) => Effect.Effect<unknown>;
 
@@ -34,6 +35,12 @@ const response = {
   id: ActivityId.make(generateUuid()),
   name: "Design",
   archivedAt: null,
+};
+
+const workspace = {
+  id: WorkspaceId.make(generateUuid()),
+  name: "Design",
+  slug: Slug.make("design"),
 };
 
 const decode = <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
@@ -140,7 +147,7 @@ describe("unscoped RPC wrappers", () => {
   });
 
   it("decodes mutation responses", async () => {
-    const call = vi.fn<FlatCall>(() => Effect.succeed(response));
+    const call = vi.fn<FlatCall>(() => Effect.succeed(workspace));
 
     const registry = AtomRegistry.make({
       initialValues: [
@@ -159,24 +166,24 @@ describe("unscoped RPC wrappers", () => {
       ],
     });
 
-    const mutation = rpcMutation(AppRpcClient.mutation("v1/activity/create"), {
-      schema: Activity,
-      reactivityKeys: ["activities"],
+    const mutation = rpcMutation(AppRpcClient.mutation("v1/workspace/create"), {
+      schema: Workspace,
+      reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
 
     try {
       registry.mount(mutation);
-      registry.set(mutation, { name: "Design" });
+      registry.set(mutation, { name: "Design", slug: workspace.slug });
 
-      const decoded = Schema.decodeSync(Activity)(response);
+      const decoded = Schema.decodeSync(Workspace)(workspace);
 
       await expect(
         Effect.runPromise(AtomRegistry.getResult(registry, mutation))
       ).resolves.toStrictEqual(decoded);
       expect(call).toHaveBeenCalledExactlyOnceWith(
-        "v1/activity/create",
-        { name: "Design" },
+        "v1/workspace/create",
+        { name: "Design", slug: workspace.slug },
         { headers: { "x-test": "value" } }
       );
     } finally {

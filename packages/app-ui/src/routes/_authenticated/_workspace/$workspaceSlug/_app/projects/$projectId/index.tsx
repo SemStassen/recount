@@ -1,5 +1,14 @@
-import { HourlyRateTarget } from "@recount/domain/billing";
-import { Project } from "@recount/domain/project";
+import {
+  HourlyRateTarget,
+  SetHourlyRateCommand,
+} from "@recount/domain/billing";
+import { SaveProjectSettingsCommand } from "@recount/domain/compositions";
+import {
+  Project,
+  ArchiveProjectCommand,
+  UnarchiveProjectCommand,
+  UpdateProjectCommand,
+} from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -13,14 +22,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import { getBillingQuery, setHourlyRateMutation } from "#atoms/billing.ts";
+import { getBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
-import {
-  archiveProjectMutation,
-  getProjectQuery,
-  unarchiveProjectMutation,
-  updateProjectMutation,
-} from "#atoms/projects.ts";
+import { getProjectQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -37,10 +41,8 @@ import {
   ownHourlyRate,
 } from "#features/billing/hourly-rates.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -86,7 +88,7 @@ export const Route = createFileRoute(
 });
 
 const projectFailureMessages = {
-  "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+  "project/ProjectNotFoundError": "This project no longer exists.",
 };
 
 function RouteComponent() {
@@ -111,26 +113,14 @@ function RouteComponent() {
     HourlyRateTarget.cases.Workspace.make({})
   );
 
-  const updateProject = useWorkspaceAtomSet(updateProjectMutation, {
-    mode: "promiseExit",
-  });
-
-  const setHourlyRate = useWorkspaceAtomSet(setHourlyRateMutation, {
-    mode: "promiseExit",
-  });
-
-  const archiveProject = useWorkspaceAtomSet(archiveProjectMutation, {
-    mode: "promiseExit",
-  });
-
-  const unarchiveProject = useWorkspaceAtomSet(unarchiveProjectMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleArchiveProject = async () => {
-    const exit = await archiveProject({
-      id: project.id,
-    });
+    const exit = await pushCommand(
+      ArchiveProjectCommand.make({
+        id: project.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -150,9 +140,11 @@ function RouteComponent() {
   };
 
   const handleUnarchiveProject = async () => {
-    const exit = await unarchiveProject({
-      id: project.id,
-    });
+    const exit = await pushCommand(
+      UnarchiveProjectCommand.make({
+        id: project.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -168,14 +160,6 @@ function RouteComponent() {
           description: failureMessage(cause, projectFailureMessages),
         });
       },
-    });
-  };
-
-  const showUpdateFailure = (description: string) => {
-    toastManager.add({
-      type: "error",
-      title: "Couldn't update project",
-      description,
     });
   };
 
@@ -200,44 +184,41 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
-      const projectExit = await updateProject({
-        id: project.id,
-        patch: changedValues(project, input),
-      });
+      const exit = await pushCommand(
+        SaveProjectSettingsCommand.make({
+          project: UpdateProjectCommand.make({
+            id: project.id,
+            patch: changedValues(project, input),
+          }),
+          hourlyRate: isSameHourlyRate(projectRate, hourlyRate)
+            ? undefined
+            : SetHourlyRateCommand.make({
+                target: rateTarget,
+                amount: hourlyRate,
+              }),
+        })
+      );
 
-      if (Exit.isFailure(projectExit)) {
-        showUpdateFailure(
-          failureMessage(projectExit.cause, {
-            ...projectFailureMessages,
-            "rpc/v1/ClientNotFoundError":
-              "The selected client no longer exists.",
-            "rpc/v1/ClientNotAssignableError":
-              "Archived clients can't be assigned to projects.",
-          })
-        );
-
-        return;
-      }
-
-      // Billing owns the rate, so it saves separately.
-      if (!isSameHourlyRate(projectRate, hourlyRate)) {
-        const rateExit = await setHourlyRate({
-          target: rateTarget,
-          amount: hourlyRate,
-        });
-
-        if (Exit.isFailure(rateExit)) {
-          showUpdateFailure(
-            failureMessage(rateExit.cause, projectFailureMessages)
-          );
-
-          return;
-        }
-      }
-
-      toastManager.add({
-        type: "success",
-        title: "Project updated",
+      Exit.match(exit, {
+        onSuccess: () => {
+          toastManager.add({
+            type: "success",
+            title: "Project updated",
+          });
+        },
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't update project",
+            description: failureMessage(cause, {
+              ...projectFailureMessages,
+              "client/ClientNotFoundError":
+                "The selected client no longer exists.",
+              "project/ClientNotAssignableError":
+                "Archived clients can't be assigned to projects.",
+            }),
+          });
+        },
       });
     },
   });

@@ -1,4 +1,9 @@
-import { Activity } from "@recount/domain/activity";
+import {
+  Activity,
+  ArchiveActivityCommand,
+  UnarchiveActivityCommand,
+  UpdateActivityCommand,
+} from "@recount/domain/activity";
 import { ActivityId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -12,12 +17,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import {
-  archiveActivityMutation,
-  getActivityQuery,
-  unarchiveActivityMutation,
-  updateActivityMutation,
-} from "#atoms/activities.ts";
+import { getActivityQuery } from "#atoms/activities.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -29,10 +29,8 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -73,7 +71,7 @@ export const Route = createFileRoute(
 });
 
 const activityFailureMessages = {
-  "rpc/v1/ActivityNotFoundError": "This activity no longer exists.",
+  "activity/ActivityNotFoundError": "This activity no longer exists.",
 };
 
 function RouteComponent() {
@@ -84,22 +82,14 @@ function RouteComponent() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const updateActivity = useWorkspaceAtomSet(updateActivityMutation, {
-    mode: "promiseExit",
-  });
-
-  const archiveActivity = useWorkspaceAtomSet(archiveActivityMutation, {
-    mode: "promiseExit",
-  });
-
-  const unarchiveActivity = useWorkspaceAtomSet(unarchiveActivityMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleArchiveActivity = async () => {
-    const exit = await archiveActivity({
-      id: activity.id,
-    });
+    const exit = await pushCommand(
+      ArchiveActivityCommand.make({
+        id: activity.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -119,9 +109,11 @@ function RouteComponent() {
   };
 
   const handleUnarchiveActivity = async () => {
-    const exit = await unarchiveActivity({
-      id: activity.id,
-    });
+    const exit = await pushCommand(
+      UnarchiveActivityCommand.make({
+        id: activity.id,
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -158,10 +150,12 @@ function RouteComponent() {
 
       const patch = changedValues(activity, input);
 
-      const exit = await updateActivity({
-        id: activity.id,
-        patch,
-      });
+      const exit = await pushCommand(
+        UpdateActivityCommand.make({
+          id: activity.id,
+          patch,
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {

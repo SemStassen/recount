@@ -28,8 +28,16 @@ export const componentPropsInterfaceRule = defineRule({
   createOnce(context) {
     const importedNames = new Set<string>();
 
-    const checkProps = (name: string, parameter: ESTree.Node | undefined) => {
-      const annotation = propsAnnotation(parameter);
+    const checkProps = (
+      name: string,
+      parameters: ReadonlyArray<ESTree.Node>
+    ) => {
+      // A component takes only its props. A PascalCase function with more parameters builds a schema or a type.
+      if (parameters.length > 1) {
+        return;
+      }
+
+      const annotation = propsAnnotation(parameters[0]);
 
       if (annotation === undefined || annotation === null) {
         return;
@@ -85,7 +93,7 @@ export const componentPropsInterfaceRule = defineRule({
       },
       FunctionDeclaration(node) {
         if (node.id !== null && isComponentName(node.id.name)) {
-          checkProps(node.id.name, node.params[0]);
+          checkProps(node.id.name, node.params);
         }
       },
       VariableDeclarator(node) {
@@ -95,7 +103,7 @@ export const componentPropsInterfaceRule = defineRule({
           (node.init?.type === "ArrowFunctionExpression" ||
             node.init?.type === "FunctionExpression")
         ) {
-          checkProps(node.id.name, node.init.params[0]);
+          checkProps(node.id.name, node.init.params);
         }
       },
       TSTypeAliasDeclaration(node) {

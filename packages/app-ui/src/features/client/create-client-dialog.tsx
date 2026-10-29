@@ -1,4 +1,4 @@
-import { Client } from "@recount/domain/client";
+import { Client, CreateClientCommand } from "@recount/domain/client";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -16,9 +16,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { createClientMutation } from "#atoms/clients.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -37,9 +36,7 @@ export function CreateClientDialog() {
 
   const toastManager = useToastManager();
 
-  const createClient = useWorkspaceAtomSet(createClientMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const defaultValues: typeof CreateClientForm.Encoded = {
     name: "",
@@ -57,15 +54,16 @@ export function CreateClientDialog() {
         Schema.decodeEffect(CreateClientForm)(value)
       );
 
-      const exit = await createClient(input);
+      const command = CreateClientCommand.make(input);
+      const exit = await pushCommand(command);
 
       Exit.match(exit, {
-        onSuccess: (client) => {
+        onSuccess: () => {
           createClientDialogHandle.close();
           void navigate({
             to: "/$workspaceSlug/clients/$clientId",
             params: {
-              clientId: client.id,
+              clientId: command.id,
             },
           });
         },
