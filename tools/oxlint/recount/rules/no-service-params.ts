@@ -1,8 +1,16 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
+// `Context.Service.Shape<typeof X>`, or the `<Service>Shape` interface that every service declares.
+// An actor holds facts about the caller, not behavior, so pure rules can take it.
 function isServiceShape(node: ESTree.TSTypeReference): boolean {
   const { typeName } = node;
+
+  if (typeName.type === "Identifier") {
+    return (
+      typeName.name.endsWith("Shape") && !typeName.name.endsWith("ActorShape")
+    );
+  }
 
   return (
     typeName.type === "TSQualifiedName" &&
@@ -26,7 +34,9 @@ function isPassed(node: ESTree.Node): boolean {
     return true;
   }
 
+  // Type arguments, as in `Context.Service<Mailer, MailerShape>`, also sit in `params`.
   const isParameter =
+    parent.type !== "TSTypeParameterInstantiation" &&
     "params" in parent &&
     Array.isArray(parent.params) &&
     parent.params.some((param: ESTree.Node) => param === node);

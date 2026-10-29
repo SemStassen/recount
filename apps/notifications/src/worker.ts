@@ -3,7 +3,6 @@ import {
   notificationSenderAddress,
 } from "@recount/deployment/email";
 import { Mailer } from "@recount/notifications-shared";
-import type { MailerShape } from "@recount/notifications-shared";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer } from "effect";
@@ -66,25 +65,33 @@ export default NotificationsWorker.make(
       }).pipe(Effect.orDie)
     );
 
-    const useMailer = Effect.fnUntraced(
-      function* <A>(use: (mailer: MailerShape) => Effect.Effect<A>) {
-        return yield* use(yield* Mailer);
-      },
-      Effect.provide(configuredMailerLayer),
-      Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
-    );
+    const provideMailer = <A>(effect: Effect.Effect<A, never, Mailer>) =>
+      effect.pipe(
+        Effect.provide(configuredMailerLayer),
+        Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
+      );
 
     return NotificationsWorker.of({
       sendSignInOtp: (params) =>
-        useMailer((mailer) => mailer.sendSignInOtp(params)),
+        Mailer.use((mailer) => mailer.sendSignInOtp(params)).pipe(
+          provideMailer
+        ),
       sendEmailVerificationOtp: (params) =>
-        useMailer((mailer) => mailer.sendEmailVerificationOtp(params)),
+        Mailer.use((mailer) => mailer.sendEmailVerificationOtp(params)).pipe(
+          provideMailer
+        ),
       sendPasswordResetOtp: (params) =>
-        useMailer((mailer) => mailer.sendPasswordResetOtp(params)),
+        Mailer.use((mailer) => mailer.sendPasswordResetOtp(params)).pipe(
+          provideMailer
+        ),
       sendWorkspaceInvitation: (params) =>
-        useMailer((mailer) => mailer.sendWorkspaceInvitation(params)),
+        Mailer.use((mailer) => mailer.sendWorkspaceInvitation(params)).pipe(
+          provideMailer
+        ),
       sendSupportMessage: (params) =>
-        useMailer((mailer) => mailer.sendSupportMessage(params)),
+        Mailer.use((mailer) => mailer.sendSupportMessage(params)).pipe(
+          provideMailer
+        ),
     });
   }).pipe(Effect.provide(Cloudflare.Email.SendBinding))
 );
