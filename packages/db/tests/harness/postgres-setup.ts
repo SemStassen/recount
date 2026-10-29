@@ -2,7 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { PgClient } from "@effect/sql-pg";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import { migrate } from "drizzle-orm/effect-postgres/migrator";
-import { Effect, Exit, Path, Redacted, Schedule, Scope, Stream } from "effect";
+import { Effect, Exit, Path, Schedule, Scope, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { SqlClient } from "effect/sql";
 import type { TestProject } from "vite-plus/test/node";
@@ -52,7 +52,7 @@ const startPostgres = Effect.acquireRelease(
     "--env",
     `POSTGRES_USER=${postgresServer.user}`,
     "--env",
-    `POSTGRES_PASSWORD=${Redacted.value(postgresServer.password)}`,
+    `POSTGRES_PASSWORD=${postgresServer.password}`,
     "--env",
     `POSTGRES_DB=${postgresServer.templateDatabase}`,
     "--publish",
@@ -62,37 +62,23 @@ const startPostgres = Effect.acquireRelease(
   (containerId) => docker(["rm", "--force", containerId])
 );
 
-const migrateTemplate = Effect.fnUntraced(function* (port: number) {
+const migrateTemplate = Effect.gen(function* () {
   const path = yield* Path.Path;
+  const sql = yield* SqlClient.SqlClient;
 
   // The server restarts once while the image initializes, so the first connections can fail.
-  yield* Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-
-    yield* sql`select 1`;
-  }).pipe(
-    Effect.provide(
-      PgClient.layer({
-        url: postgresUrl(port, postgresServer.templateDatabase),
-      })
-    ),
+  yield* sql`select 1`.pipe(
     Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 150 })
   );
 
-  yield* PgDrizzle.make().pipe(
-    Effect.provide(PgDrizzle.DefaultServices),
-    Effect.flatMap((database) =>
-      migrate(database, {
-        migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
-        migrationsTable,
-      })
-    ),
-    Effect.provide(
-      PgClient.layer({
-        url: postgresUrl(port, postgresServer.templateDatabase),
-      })
-    )
+  const database = yield* PgDrizzle.make().pipe(
+    Effect.provide(PgDrizzle.DefaultServices)
   );
+
+  yield* migrate(database, {
+    migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
+    migrationsTable,
+  });
 });
 
 export default async function setup(project: TestProject) {
@@ -106,7 +92,13 @@ export default async function setup(project: TestProject) {
 
       const port = Number(address.slice(address.lastIndexOf(":") + 1));
 
-      yield* migrateTemplate(port);
+      yield* migrateTemplate.pipe(
+        Effect.provide(
+          PgClient.layer({
+            url: postgresUrl(port, postgresServer.templateDatabase),
+          })
+        )
+      );
 
       return port;
     }).pipe(

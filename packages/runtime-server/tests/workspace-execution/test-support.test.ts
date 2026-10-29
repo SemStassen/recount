@@ -88,7 +88,7 @@ describe("runtime test harness", () => {
   );
 
   it.effect(
-    "fails a test that runs transactions at the same time on PGlite",
+    "joins nested transactions and fails concurrent ones on PGlite",
     () =>
       Effect.gen(function* () {
         const transaction = yield* Transaction;
