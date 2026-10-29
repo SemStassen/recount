@@ -36,7 +36,6 @@ Typed errors are failures that a caller can act on: validation, authorization, a
 
 - Adapters turn SQL failures, row-decoding failures and impossible states into defects. A missing row keeps its domain meaning.
 - `Transaction` adds no infrastructure error. Typed failures and defects both roll back.
-- A decryption failure stays typed, so the integration repository can report `IntegrationCredentialsUnreadableError`. The user must then replace the credentials.
 - RPC handlers map domain failures to wire errors with ordinary catches. The RPC defect middleware logs the defect and returns a sanitized `InternalServerError`.
 
 ## Server execution
