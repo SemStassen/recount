@@ -31,7 +31,9 @@ describe(CommandDispatcher, () => {
       });
 
       const command = CreateClientCommand.make({
-        name: ClientName.make("Acme"),
+        input: {
+          name: ClientName.make("Acme"),
+        },
       });
 
       const [first, retry] = yield* Effect.gen(function* () {
@@ -55,7 +57,7 @@ describe(CommandDispatcher, () => {
         workspaceMemberId: owner.member.id,
         commandId: command.commandId,
         tag: "client/CreateClient",
-        command: { commandId: command.commandId, name: "Acme" },
+        input: { id: command.input.id, name: "Acme" },
       });
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -72,7 +74,9 @@ describe(CommandDispatcher, () => {
       const error = yield* CommandDispatcher.pipe(
         Effect.flatMap((commandDispatcher) =>
           commandDispatcher.dispatch(
-            DeleteProjectCommand.make({ id: ProjectId.make(generateUuid()) })
+            DeleteProjectCommand.make({
+              input: { id: ProjectId.make(generateUuid()) },
+            })
           )
         ),
         Effect.flip,

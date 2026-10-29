@@ -64,7 +64,9 @@ function RouteComponent() {
 
       const exit = await pushCommand(
         UpdateWorkspaceCommand.make({
-          patch: changedValues(workspace, input),
+          input: {
+            patch: changedValues(workspace, input),
+          },
         })
       );
 
