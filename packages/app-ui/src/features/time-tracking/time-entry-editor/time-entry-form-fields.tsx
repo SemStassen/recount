@@ -7,19 +7,15 @@ import { DateTime, Duration } from "effect";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { withForm } from "#components/app-form.tsx";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import {
   clockTimesAfter,
   clockTimesOnDay,
   timesAfterDuration,
 } from "#lib/time-text.ts";
-import {
-  formatDuration,
-  formatTimeWithMinutes,
-} from "#lib/utils/date-time-format.ts";
+import { formatDuration } from "#lib/utils/date-time-format.ts";
 import {
   instantsEvery,
   zonedDayBounds,
@@ -46,7 +42,7 @@ export const TimeEntryFormFields = withForm({
 
     const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
-    const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
+    const timeFormat = useTimeFormat();
 
     const startedAt = useStore(form.store, (state) => state.values.startedAt);
 
@@ -120,7 +116,7 @@ export const TimeEntryFormFields = withForm({
                   itemLabel: (time) => (
                     <div {...stylex.props(styles.stoppedAtLabel)}>
                       <span {...stylex.props(styles.stoppedAtLabelTime)}>
-                        {formatTimeWithMinutes(time, clockFormat)}
+                        {timeFormat.time(time)}
                       </span>
                       <span {...stylex.props(styles.stoppedAtLabelDuration)}>
                         {formatDuration(DateTime.distance(start, time))}

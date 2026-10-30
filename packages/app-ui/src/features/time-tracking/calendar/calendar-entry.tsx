@@ -12,12 +12,10 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useCallback, useId, useState } from "react";
 
-import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import { useTimeFormat } from "#hooks/use-time-format.ts";
 import {
   formatDuration,
   formatUtcOffset,
-  formatTimeWithMinutes,
 } from "#lib/utils/date-time-format.ts";
 
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
@@ -61,7 +59,7 @@ export function CalendarEntry({
   zone,
   onClick,
 }: CalendarEntryProps) {
-  const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
+  const timeFormat = useTimeFormat();
 
   const [surfaceSize, setSurfaceSize] = useState({
     width: 0,
@@ -105,8 +103,8 @@ export function CalendarEntry({
 
   const startZoned = DateTime.setZone(startedAt, zone);
   const endZoned = DateTime.setZone(stoppedAt, zone);
-  const startTime = formatTimeWithMinutes(startZoned, clockFormat);
-  const endTime = formatTimeWithMinutes(endZoned, clockFormat);
+  const startTime = timeFormat.time(startZoned);
+  const endTime = timeFormat.time(endZoned);
   const projectName = project?.name ?? "Unassigned";
   const color = project?.color ?? HexColor.make("#737373");
   const isSuggested = variant === "suggested";

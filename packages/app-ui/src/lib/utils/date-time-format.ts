@@ -7,31 +7,6 @@ export function formatLocalDate(date: DateTime.DateTime) {
   return DateTime.formatLocal(date, { dateStyle: "medium" });
 }
 
-const hourCycles = {
-  "12h": "h12",
-  "24h": "h23",
-} as const satisfies Record<
-  ClockFormat,
-  Intl.DateTimeFormatOptions["hourCycle"]
->;
-
-/** Formats a wall-clock time without needing a date or time zone. The 12-hour clock leaves out zero minutes. */
-export function formatWallClock(
-  hour: number,
-  minute: number,
-  clockFormat: ClockFormat
-) {
-  return DateTime.format(
-    DateTime.makeUnsafe(Date.UTC(1970, 0, 1, hour, minute)),
-    {
-      hour: "numeric",
-      minute: clockFormat === "12h" && minute === 0 ? undefined : "2-digit",
-      hourCycle: hourCycles[clockFormat],
-      timeZone: "UTC",
-    }
-  ).toLowerCase();
-}
-
 /** Compact display for a canonical ±HH:mm offset from DateTime.zonedOffsetIso. */
 export function formatUtcOffset(offsetIso: string) {
   const hours = Number(offsetIso.slice(1, 3));
@@ -40,31 +15,56 @@ export function formatUtcOffset(offsetIso: string) {
   return `UTC${offsetIso[0]}${hours}${minutes === "00" ? "" : `:${minutes}`}`;
 }
 
-export function formatTimeWithMinutesParts(
-  time: DateTime.Zoned,
-  clockFormat: ClockFormat
-) {
-  const clock = DateTime.format(time, {
-    hour: "numeric",
-    minute: "2-digit",
-    hourCycle: hourCycles[clockFormat],
-  }).toLowerCase();
+const hourCycles = {
+  "12h": "h12",
+  // h23 runs 0:00 to 23:59. h24 would show midnight as 24:00.
+  "24h": "h23",
+} as const satisfies Record<
+  ClockFormat,
+  Intl.DateTimeFormatOptions["hourCycle"]
+>;
 
-  return {
-    clock,
+/** How the viewer reads clock times, like a locale for the clock. */
+export interface TimeFormat {
+  /** Adds the UTC offset when the clock time happens twice on that day. */
+  readonly time: (time: DateTime.Zoned) => string;
+  readonly timeParts: (time: DateTime.Zoned) => {
+    readonly clock: string;
+    readonly offset: string | null;
+  };
+  /** A clock time without a date or time zone. The 12-hour clock leaves out zero minutes. */
+  readonly wallClock: (hour: number, minute: number) => string;
+}
+
+export function makeTimeFormat(clockFormat: ClockFormat): TimeFormat {
+  const hourCycle = hourCycles[clockFormat];
+
+  const timeParts = (time: DateTime.Zoned) => ({
+    clock: DateTime.format(time, {
+      hour: "numeric",
+      minute: "2-digit",
+      hourCycle,
+    }).toLowerCase(),
     offset: isAmbiguousLocalTime(time)
       ? formatUtcOffset(DateTime.zonedOffsetIso(time))
       : null,
+  });
+
+  return {
+    time: (time) => {
+      const { clock, offset } = timeParts(time);
+
+      return offset === null ? clock : `${clock} ${offset}`;
+    },
+    timeParts,
+    wallClock: (hour, minute) =>
+      DateTime.format(DateTime.makeUnsafe(Date.UTC(1970, 0, 1, hour, minute)), {
+        hour: "numeric",
+        minute: clockFormat === "12h" && minute === 0 ? undefined : "2-digit",
+        hourCycle,
+        timeZone: "UTC",
+      }).toLowerCase(),
   };
-}
-
-export function formatTimeWithMinutes(
-  time: DateTime.Zoned,
-  clockFormat: ClockFormat
-) {
-  const { clock, offset } = formatTimeWithMinutesParts(time, clockFormat);
-
-  return offset === null ? clock : `${clock} ${offset}`;
 }
 
 export function formatDuration(duration: Duration.Duration) {
