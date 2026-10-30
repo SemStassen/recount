@@ -1,7 +1,7 @@
 import type { WorkspaceCommand } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
-import { Duration, Effect, Semaphore } from "effect";
+import { Duration, Effect, Schedule, Semaphore } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -27,43 +27,62 @@ const laneFor = (workspaceId: WorkspaceId) => {
   return lane;
 };
 
-// A push that hangs would hold its Workspace's lane. A timeout is a temporary failure: the
-// Command may still apply on the server, and a retry with the same Command id is safe.
+// A push that hangs would hold its Workspace's lane.
 const pushTimeout = Duration.seconds(30);
+
+// After these failures the Command may or may not have applied on the server. Only the same
+// Command answers that: the server applies a Command id once.
+const outcomeUnknownTags: ReadonlySet<string> = new Set([
+  "RpcClientError",
+  "InternalServerError",
+  "TimeoutError",
+]);
+
+const isOutcomeUnknown = (error: { readonly _tag: string }) =>
+  outcomeUnknownTags.has(error._tag);
+
+const resendSchedule = Schedule.exponential(Duration.seconds(1));
 
 /**
  * Pushes one Command after the earlier Commands of its Workspace and fails with the error of a
- * rejected Command. Each call gets its own atom, so concurrent writes do not interrupt each other.
+ * rejected Command. A push whose outcome is unknown goes again with the same Command before the
+ * lane moves on. Each attempt gets its own atom, so concurrent writes do not interrupt each other.
  * The atom runs in the RPC runtime, because the Reactivity of that runtime refreshes the queries.
  */
 export const pushCommand = (
   workspaceId: WorkspaceId,
   command: WorkspaceCommand
 ) =>
-  AtomRegistry.getResult(
-    appAtomRegistry,
-    AppRpcClient.runtime.atom(
-      Effect.gen(function* () {
-        const appRpcClient = yield* AppRpcClient;
+  Effect.suspend(() =>
+    AtomRegistry.getResult(
+      appAtomRegistry,
+      AppRpcClient.runtime.atom(
+        Effect.gen(function* () {
+          const appRpcClient = yield* AppRpcClient;
 
-        const outcomes = yield* appRpcClient(
-          "v1/sync/push",
-          { commands: [command] },
-          { headers: workspaceHeaders(workspaceId) }
-        );
+          const outcomes = yield* appRpcClient(
+            "v1/sync/push",
+            { commands: [command] },
+            { headers: workspaceHeaders(workspaceId) }
+          );
 
-        const rejected = outcomes.find(CommandOutcome.guards.Rejected);
+          const rejected = outcomes.find(CommandOutcome.guards.Rejected);
 
-        if (rejected !== undefined) {
-          return yield* rejected.error;
-        }
+          if (rejected !== undefined) {
+            return yield* rejected.error;
+          }
 
-        return yield* Reactivity.invalidate(
-          allWorkspaceReactivityKeys(workspaceId)
-        );
-      })
-    )
+          return yield* Reactivity.invalidate(
+            allWorkspaceReactivityKeys(workspaceId)
+          );
+        })
+      )
+    ).pipe(Effect.timeout(pushTimeout))
   ).pipe(
-    Effect.timeout(pushTimeout),
+    Effect.retry({
+      schedule: resendSchedule,
+      times: 3,
+      while: isOutcomeUnknown,
+    }),
     Semaphore.withPermit(laneFor(workspaceId))
   );

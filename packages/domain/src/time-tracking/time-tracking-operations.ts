@@ -36,7 +36,6 @@ import type { InvalidTimeEntryIntervalError } from "./time-tracking-errors.ts";
 import {
   ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
-  NoActiveTimerError,
   ProjectNotAssignableError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
@@ -70,7 +69,6 @@ interface TimeTrackingOperationsShape {
     CompletedTimeEntry,
     | TimeEntryNotFoundError
     | TimerExpectedError
-    | NoActiveTimerError
     | InvalidTimeEntryIntervalError
     | AuthorizationError
   >;
@@ -238,21 +236,7 @@ export class TimeTrackingOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const timer = timeEntryId
-                ? yield* requireTimer(timeEntryId)
-                : yield* Effect.gen(function* () {
-                    const maybeRow = yield* timeEntryRepository.findActiveTimer(
-                      workspaceActor.workspaceMemberId
-                    );
-
-                    if (Option.isNone(maybeRow)) {
-                      return yield* new NoActiveTimerError({
-                        workspaceMemberId: workspaceActor.workspaceMemberId,
-                      });
-                    }
-
-                    return yield* expectTimer(timeEntryFromRow(maybeRow.value));
-                  });
+              const timer = yield* requireTimer(timeEntryId);
 
               if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
                 return yield* new AuthorizationError();

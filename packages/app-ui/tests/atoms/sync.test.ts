@@ -1,6 +1,9 @@
-import { DeleteActivityCommand } from "@recount/domain/activity";
+import {
+  ActivityNotFoundError,
+  DeleteActivityCommand,
+} from "@recount/domain/activity";
 import { ActivityId, WorkspaceId, generateUuid } from "@recount/kernel";
-import { Cause, Effect, Exit, Fiber, Latch, Option } from "effect";
+import { Effect, Fiber, Latch } from "effect";
 import { Atom } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -71,7 +74,7 @@ describe(pushCommand, () => {
     );
   });
 
-  it("fails a push that hangs and lets the next Command go", async () => {
+  it("sends a Command again after a push that hangs, before the next Command", async () => {
     const sent: Array<string> = [];
 
     await Effect.runPromise(
@@ -83,6 +86,13 @@ describe(pushCommand, () => {
                 sent.push("first");
 
                 return yield* Effect.never;
+              })
+            )
+          )
+          .mockReturnValueOnce(
+            Atom.make(
+              Effect.sync(() => {
+                sent.push("first again");
               })
             )
           )
@@ -103,19 +113,44 @@ describe(pushCommand, () => {
         );
 
         yield* Effect.yieldNow;
-        yield* TestClock.adjust("30 seconds");
+        yield* TestClock.adjust("31 seconds");
 
-        const firstExit = yield* Fiber.await(firstPush);
+        yield* Fiber.join(firstPush);
         yield* Fiber.join(secondPush);
 
-        expect(
-          Exit.isFailure(firstExit) &&
-            Cause.findErrorOption(firstExit.cause).pipe(
-              Option.exists(Cause.isTimeoutError)
-            )
-        ).toBe(true);
-        expect(sent).toStrictEqual(["first", "second"]);
+        expect(sent).toStrictEqual(["first", "first again", "second"]);
       }).pipe(Effect.provide(TestClock.layer()))
+    );
+  });
+
+  it("does not send a rejected Command again", async () => {
+    const sent: Array<string> = [];
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const deleteActivity = command();
+
+        const rejection = new ActivityNotFoundError({
+          activityId: deleteActivity.input.id,
+        });
+
+        vi.spyOn(AppRpcClient.runtime, "atom").mockReturnValue(
+          Atom.make(
+            Effect.gen(function* () {
+              sent.push("delete");
+
+              return yield* rejection;
+            })
+          )
+        );
+
+        const error = yield* Effect.flip(
+          pushCommand(workspaceId, deleteActivity)
+        );
+
+        expect(error).toBe(rejection);
+        expect(sent).toStrictEqual(["delete"]);
+      })
     );
   });
 });
