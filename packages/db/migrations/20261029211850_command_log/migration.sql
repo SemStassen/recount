@@ -8,6 +8,6 @@ CREATE TABLE "command_log" (
 	"applied_at" timestamp(3) with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX "command_log_command_id_key" ON "command_log" ("command_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "command_log_workspace_id_command_id_key" ON "command_log" ("workspace_id","command_id");--> statement-breakpoint
 ALTER TABLE "command_log" ADD CONSTRAINT "command_log_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "command_log" ADD CONSTRAINT "command_log_workspace_member_id_workspace_id_fkey" FOREIGN KEY ("workspace_member_id","workspace_id") REFERENCES "workspace_members"("id","workspace_id");

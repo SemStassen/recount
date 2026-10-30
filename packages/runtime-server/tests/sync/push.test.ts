@@ -20,6 +20,11 @@ const loggedCommands = Effect.fnUntraced(function* () {
   return yield* database.drizzle.select().from(commandLogTable).execute();
 });
 
+const dispatch = (command: CreateClientCommand) =>
+  CommandDispatcher.pipe(
+    Effect.flatMap((commandDispatcher) => commandDispatcher.dispatch(command))
+  );
+
 describe(CommandDispatcher, () => {
   it.effect("applies a Command once and logs it for the acting member", () =>
     Effect.gen(function* () {
@@ -59,6 +64,43 @@ describe(CommandDispatcher, () => {
         tag: "client/CreateClient",
         input: { id: command.input.id, name: "Acme" },
       });
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("keeps the Command ids of each Workspace apart", () =>
+    Effect.gen(function* () {
+      const [first, second] = yield* Effect.all([
+        seedWorkspace(),
+        seedWorkspace(),
+      ]);
+
+      const [firstOwner, secondOwner] = yield* Effect.all([
+        seedUserWithWorkspaceMembership({ workspace: first, role: "owner" }),
+        seedUserWithWorkspaceMembership({ workspace: second, role: "owner" }),
+      ]);
+
+      const command = CreateClientCommand.make({
+        input: { name: ClientName.make("Acme") },
+      });
+
+      // A client of the second Workspace sends a Command id that the first Workspace holds.
+      const reused = CreateClientCommand.make({
+        commandId: command.commandId,
+        input: { name: ClientName.make("Globex") },
+      });
+
+      yield* dispatch(command).pipe(asMember(firstOwner));
+
+      const receipt = yield* dispatch(reused).pipe(asMember(secondOwner));
+
+      expect(receipt.isDuplicate).toBe(false);
+
+      const logged = yield* loggedCommands();
+
+      expect(logged.map(({ workspaceId }) => workspaceId)).toStrictEqual([
+        first.id,
+        second.id,
+      ]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
