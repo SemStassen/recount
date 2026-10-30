@@ -1,8 +1,4 @@
-import {
-  HourlyRateTarget,
-  SetHourlyRateCommand,
-} from "@recount/domain/billing";
-import { SaveProjectSettingsCommand } from "@recount/domain/compositions";
+import { HourlyRateTarget } from "@recount/domain/billing";
 import {
   Project,
   ArchiveProjectCommand,
@@ -11,13 +7,11 @@ import {
 } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -27,7 +21,6 @@ import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -35,23 +28,20 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { HourlyRateField } from "#features/billing/hourly-rate-field.tsx";
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import {
-  isSameHourlyRate,
-  ownHourlyRate,
-} from "#features/billing/hourly-rates.ts";
+import { ownHourlyRate } from "#features/billing/hourly-rates.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
+import { useCommitForm } from "#hooks/use-commit-form.ts";
 import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const UpdateProjectForm = Schema.Struct({
+const ProjectFields = Schema.Struct({
   clientId: Project.fields.clientId,
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
-  hourlyRate: HourlyRateInput,
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -101,12 +91,6 @@ function RouteComponent() {
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
-
-  const rateTarget = HourlyRateTarget.cases.Project.make({
-    projectId: project.id,
-  });
-
-  const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
   const workspaceRate = ownHourlyRate(
     billing.hourlyRates,
@@ -163,63 +147,18 @@ function RouteComponent() {
     });
   };
 
-  const defaultValues: typeof UpdateProjectForm.Encoded = {
-    clientId: project.clientId,
-    name: project.name,
-    isBillable: project.isBillable,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectRate),
-    color: project.color,
-    summary: project.summary,
-  };
-
-  const form = useAppForm({
+  const form = useCommitForm({
     formId: "update-project",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
-    },
-    onSubmit: async ({ value }) => {
-      const { hourlyRate, ...input } = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateProjectForm)(value)
-      );
-
-      const exit = await pushCommand(
-        SaveProjectSettingsCommand.make({
-          input: {
-            project: UpdateProjectCommand.make({
-              input: { id: project.id, patch: changedValues(project, input) },
-            }),
-            hourlyRate: isSameHourlyRate(projectRate, hourlyRate)
-              ? undefined
-              : SetHourlyRateCommand.make({
-                  input: { target: rateTarget, amount: hourlyRate },
-                }),
-          },
-        })
-      );
-
-      Exit.match(exit, {
-        onSuccess: () => {
-          toastManager.add({
-            type: "success",
-            title: "Project updated",
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't update project",
-            description: failureMessage(cause, {
-              ...projectFailureMessages,
-              "client/ClientNotFoundError":
-                "The selected client no longer exists.",
-              "project/ClientNotAssignableError":
-                "Archived clients can't be assigned to projects.",
-            }),
-          });
-        },
-      });
+    schema: ProjectFields,
+    value: project,
+    toCommand: (patch) =>
+      UpdateProjectCommand.make({ input: { id: project.id, patch } }),
+    failureTitle: "Couldn't update project",
+    failureMessages: {
+      ...projectFailureMessages,
+      "client/ClientNotFoundError": "The selected client no longer exists.",
+      "project/ClientNotAssignableError":
+        "Archived clients can't be assigned to projects.",
     },
   });
 
@@ -264,13 +203,7 @@ function RouteComponent() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">
-        <Form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-          {...stylex.props(styles.form)}
-        >
+        <div {...stylex.props(styles.fields)}>
           <div {...stylex.props(styles.projectHeading)}>
             <form.AppField
               name="color"
@@ -335,36 +268,27 @@ function RouteComponent() {
                 <field.Switch label={{ children: "Billable" }} />
               )}
             />
-            <form.AppField
-              name="hourlyRate"
-              children={(field) => (
-                <field.HourlyRate
-                  label={{ children: "Rate" }}
-                  description={{
-                    children:
-                      "Leave empty to use the member or workspace rate.",
-                  }}
-                  currency={billing.settings.currency}
-                  placeholder={Schema.encodeSync(HourlyRateInput)(
-                    workspaceRate
-                  )}
-                />
-              )}
+            <HourlyRateField
+              target={HourlyRateTarget.cases.Project.make({
+                projectId: project.id,
+              })}
+              hourlyRates={billing.hourlyRates}
+              currency={billing.settings.currency}
+              label={{ children: "Rate" }}
+              description={{
+                children: "Leave empty to use the member or workspace rate.",
+              }}
+              placeholder={Schema.encodeSync(HourlyRateInput)(workspaceRate)}
             />
           </div>
-          <form.AppForm>
-            <form.SubmitButton variant="primary">
-              Update project
-            </form.SubmitButton>
-          </form.AppForm>
-        </Form>
+        </div>
       </AppPageContent>
     </AppPage>
   );
 }
 
 const styles = stylex.create({
-  form: {
+  fields: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
