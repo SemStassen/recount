@@ -80,8 +80,6 @@ export function TimerControls() {
               "This timer no longer exists.",
             "time-tracking/TimerExpectedError":
               "This timer was already stopped.",
-            "time-tracking/NoActiveTimerError":
-              "There's no running timer to stop.",
             "time-tracking/InvalidTimeEntryIntervalError":
               "The timer must run for a moment before it stops.",
           }),

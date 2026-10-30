@@ -34,7 +34,10 @@ export const commandLogTable = pgTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("command_log_command_id_key").on(table.commandId),
+    uniqueIndex("command_log_workspace_id_command_id_key").on(
+      table.workspaceId,
+      table.commandId
+    ),
     foreignKey({
       name: "command_log_workspace_member_id_workspace_id_fkey",
       columns: [table.workspaceMemberId, table.workspaceId],
