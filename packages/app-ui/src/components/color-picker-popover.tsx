@@ -28,11 +28,14 @@ const colorPresets = [
 export interface ColorPickerPopoverProps {
   value: HexColor;
   onValueChange: (value: HexColor) => void;
+  /** A drag changes the value many times, so a caller that saves listens for the close. */
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
 export function ColorPickerPopover({
   value,
   onValueChange,
+  onOpenChange,
 }: ColorPickerPopoverProps) {
   const [editingColor, setEditingColor] = useState(() =>
     colorPicker.parse(value).toFormat("hsba")
@@ -64,7 +67,7 @@ export function ColorPickerPopover({
   const hueSlider = { channel: "hue", orientation: "vertical" } as const;
 
   return (
-    <Popover>
+    <Popover onOpenChange={onOpenChange}>
       <FieldControl
         value={value}
         render={

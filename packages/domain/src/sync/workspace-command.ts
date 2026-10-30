@@ -16,7 +16,6 @@ import {
   UnarchiveClientCommand,
   UpdateClientCommand,
 } from "#client";
-import { SaveProjectSettingsCommand } from "#compositions";
 import {
   ArchiveProjectCommand,
   CreateProjectCommand,
@@ -63,7 +62,6 @@ export const WorkspaceCommand = Schema.Union([
   DeleteTimeEntryCommand,
   UpdateWorkspaceCommand,
   UpdateSelfWorkspaceMemberCommand,
-  SaveProjectSettingsCommand,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type WorkspaceCommand = typeof WorkspaceCommand.Type;
