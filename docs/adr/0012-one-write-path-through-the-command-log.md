@@ -28,7 +28,7 @@ Command schemas, Operations and repository ports stay free of the database, HTTP
 
 ## Compositions
 
-A save that spans two capabilities is a composition: a Command in `domain/compositions` with a pure planner that returns owner Commands. The dispatcher runs them in plan order in one transaction, so the first failure rolls back all of them. A planner reads only its Command, and it never returns a composition. The log stores the composition, not its plan. A capability never imports a composition (`recount/import-ownership`).
+The unit of a write is the user's intent, not the page. An edit page has no save button: each field commits its owner's Command with a Patch of that field, so a page can show the fields of two capabilities without a composition. A field whose rule couples it to another field of the same owner commits with that field. A composition is only for one intent that must change two owners together or not at all. It is a Command in `domain/compositions` with a pure planner that returns owner Commands. The dispatcher runs them in plan order in one transaction, so the first failure rolls back all of them. A planner reads only its Command, and it never returns a composition. The log stores the composition, not its plan. A capability never imports a composition (`recount/import-ownership`).
 
 ## Wire contract
 
@@ -37,7 +37,7 @@ A save that spans two capabilities is a composition: a Command in `domain/compos
 ## Client queue
 
 - The client sends the Commands of a Workspace one at a time, in order, so the server applies them in the order the user made them.
-- A temporary failure stops the queue: a transport failure, an `InternalServerError` or a push that takes more than 30 seconds. The Command can still apply on the server, so the client queue keeps it and sends it again with the same `commandId`. Until the queue, the push fails and the user sends the form again. A push that hangs fails with a timeout, so it does not block the Commands after it.
+- A temporary failure stops the queue: a transport failure, an `InternalServerError` or a push that takes more than 30 seconds. The Command can still apply on the server, so the client queue keeps it and sends it again with the same `commandId`. Until the queue, the push fails, the field keeps the edit, and the next commit of the field sends it again. A push that hangs fails with a timeout, so it does not block the Commands after it.
 - A rejection drops only that Command. The client shows the error, and the Commands after it still go.
 
 ## Conflicts
