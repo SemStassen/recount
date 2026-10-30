@@ -11,12 +11,18 @@
     "./rpc/v1/middleware": "./src/rpc/v1/middleware.ts",
     "./workspace": "./src/workspace.ts"
   },
+  "scripts": {
+    "test": "vp test run",
+    "snapshot:surface": "bun tests/compatibility/write-snapshot.ts"
+  },
   "dependencies": {
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/platform-bun": "catalog:effect",
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }
