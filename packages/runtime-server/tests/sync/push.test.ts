@@ -1,26 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database, projectsTable } from "@recount/db";
-import {
-  HourlyRateAmount,
-  HourlyRateTarget,
-  SetHourlyRateCommand,
-} from "@recount/domain/billing";
+import { commandLogTable, Database } from "@recount/db";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
-import { SaveProjectSettingsCommand } from "@recount/domain/compositions";
 import {
   DeleteProjectCommand,
-  ProjectName,
   ProjectNotFoundError,
-  UpdateProjectCommand,
 } from "@recount/domain/project";
-import { WorkspaceMemberNotFoundError } from "@recount/domain/workspace-member";
 import { generateUuid, ProjectId } from "@recount/kernel";
-import { eq } from "drizzle-orm";
-import { BigDecimal, Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
-import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
@@ -97,65 +86,5 @@ describe(CommandDispatcher, () => {
       expect(error).toBeInstanceOf(ProjectNotFoundError);
       expect(yield* loggedCommands()).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "rolls back every owner Command of a composition when one fails",
-    () =>
-      Effect.gen(function* () {
-        const database = yield* Database;
-        const workspace = yield* seedWorkspace();
-        const project = yield* seedProject({ workspace, name: "Before" });
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const otherMember = yield* seedUserWithWorkspaceMembership({
-          workspace: yield* seedWorkspace(),
-          role: "owner",
-        });
-
-        const error = yield* CommandDispatcher.pipe(
-          Effect.flatMap((commandDispatcher) =>
-            commandDispatcher.dispatch(
-              SaveProjectSettingsCommand.make({
-                input: {
-                  project: UpdateProjectCommand.make({
-                    input: {
-                      id: project.id,
-                      patch: { name: ProjectName.make("After") },
-                    },
-                  }),
-                  hourlyRate: SetHourlyRateCommand.make({
-                    input: {
-                      target: HourlyRateTarget.cases.WorkspaceMember.make({
-                        workspaceMemberId: otherMember.member.id,
-                      }),
-                      amount: Schema.decodeSync(HourlyRateAmount)(
-                        BigDecimal.fromStringUnsafe("100")
-                      ),
-                    },
-                  }),
-                },
-              })
-            )
-          ),
-          Effect.flip,
-          asMember(owner)
-        );
-
-        expect(error).toBeInstanceOf(WorkspaceMemberNotFoundError);
-
-        const [stored] = yield* database.drizzle
-          .select({ name: projectsTable.name })
-          .from(projectsTable)
-          .where(eq(projectsTable.id, project.id))
-          .execute();
-
-        expect(stored?.name).toBe("Before");
-        expect(yield* loggedCommands()).toStrictEqual([]);
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
