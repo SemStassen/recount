@@ -3,9 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   formatDuration,
-  formatTimeWithMinutes,
   formatUtcOffset,
-  formatWallClock,
+  makeTimeFormat,
 } from "./date-time-format.ts";
 
 describe("clock labels", () => {
@@ -22,10 +21,10 @@ describe("clock labels", () => {
       timeZone: "Europe/Amsterdam",
     });
 
-    expect(formatTimeWithMinutes(first, "24h")).toContain("UTC+2");
-    expect(formatTimeWithMinutes(first, "24h")).not.toContain("UTC+02:00");
-    expect(formatTimeWithMinutes(second, "24h")).toContain("UTC+1");
-    expect(formatTimeWithMinutes(ordinary, "24h")).not.toContain("UTC");
+    expect(makeTimeFormat("24h").time(first)).toContain("UTC+2");
+    expect(makeTimeFormat("24h").time(first)).not.toContain("UTC+02:00");
+    expect(makeTimeFormat("24h").time(second)).toContain("UTC+1");
+    expect(makeTimeFormat("24h").time(ordinary)).not.toContain("UTC");
   });
 
   it("follows the chosen clock format", () => {
@@ -33,8 +32,8 @@ describe("clock labels", () => {
       timeZone: "UTC",
     });
 
-    expect(formatTimeWithMinutes(afternoon, "12h")).toMatch(/^1:05\spm$/u);
-    expect(formatTimeWithMinutes(afternoon, "24h")).toBe("13:05");
+    expect(makeTimeFormat("12h").time(afternoon)).toMatch(/^1:05\spm$/u);
+    expect(makeTimeFormat("24h").time(afternoon)).toBe("13:05");
   });
 
   it.each([
@@ -47,7 +46,9 @@ describe("clock labels", () => {
   ] as const)(
     "formats wall clock %i:%i on the %s clock",
     (hour, minute, clockFormat, expected) => {
-      expect(formatWallClock(hour, minute, clockFormat)).toMatch(expected);
+      expect(makeTimeFormat(clockFormat).wallClock(hour, minute)).toMatch(
+        expected
+      );
     }
   );
 

@@ -12,7 +12,7 @@ import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { formatTimeWithMinutesParts } from "#lib/utils/date-time-format.ts";
+import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { isSameDayInZone } from "#lib/utils/date-time.ts";
 
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
@@ -34,9 +34,8 @@ export function CalendarNowIndicator({
   const scale = useAtomValue(calendarScaleAtom(day));
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
 
-  const { weekStartsOn, clockFormat } = useQuerySuspense(
-    getUserPreferencesQuery
-  );
+  const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
+  const timeFormat = useTimeFormat();
 
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
 
@@ -52,9 +51,8 @@ export function CalendarNowIndicator({
     scale.getInstantPosition(nowUtc);
 
   if (placement === "time-axis") {
-    const { clock, offset } = formatTimeWithMinutesParts(
-      DateTime.setZone(nowUtc, day.zone),
-      clockFormat
+    const { clock, offset } = timeFormat.timeParts(
+      DateTime.setZone(nowUtc, day.zone)
     );
 
     return (

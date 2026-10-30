@@ -13,9 +13,7 @@ import { DateTime } from "effect";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { formatTimeWithMinutes } from "#lib/utils/date-time-format.ts";
+import { useTimeFormat } from "#hooks/use-time-format.ts";
 
 export interface TimeComboboxProps extends Pick<
   ComboboxProps<DateTime.Zoned>,
@@ -43,13 +41,10 @@ export function TimeCombobox({
   disabled,
   onOpenChange,
 }: TimeComboboxProps) {
-  const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
+  const timeFormat = useTimeFormat();
   const [query, setQuery] = useState("");
 
-  const formatTime = (time: DateTime.Zoned) =>
-    formatTimeWithMinutes(time, clockFormat);
-
-  const label = itemLabel ?? formatTime;
+  const label = itemLabel ?? timeFormat.time;
 
   const options =
     query.trim() === ""
@@ -73,7 +68,7 @@ export function TimeCombobox({
       onOpenChange={onOpenChange}
       autoHighlight={true}
       isItemEqualToValue={DateTime.Equivalence}
-      itemToStringLabel={formatTime}
+      itemToStringLabel={timeFormat.time}
       filter={null}
       disabled={disabled}
     >
