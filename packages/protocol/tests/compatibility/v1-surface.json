@@ -2033,7 +2033,7 @@
                             "type": "string"
                           }
                         },
-                        "required": ["stoppedAt"],
+                        "required": ["id", "stoppedAt"],
                         "additionalProperties": true
                       }
                     },
@@ -2373,9 +2373,6 @@
                         "$ref": "#/$defs/time-tracking~1TimerExpectedErrorEncoded"
                       },
                       {
-                        "$ref": "#/$defs/time-tracking~1NoActiveTimerErrorEncoded"
-                      },
-                      {
                         "$ref": "#/$defs/time-tracking~1InvalidTimeEntryIntervalErrorEncoded"
                       },
                       {
@@ -2603,22 +2600,6 @@
               }
             },
             "required": ["_tag", "timeEntryId"],
-            "additionalProperties": true
-          },
-          "time-tracking/NoActiveTimerErrorEncoded": {
-            "type": "object",
-            "properties": {
-              "_tag": {
-                "type": "string",
-                "enum": ["time-tracking/NoActiveTimerError"]
-              },
-              "workspaceMemberId": {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              }
-            },
-            "required": ["_tag", "workspaceMemberId"],
             "additionalProperties": true
           },
           "time-tracking/InvalidTimeEntryIntervalErrorEncoded": {
