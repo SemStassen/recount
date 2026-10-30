@@ -27,6 +27,7 @@ import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { fileRpcHandlersLayer } from "./rpc/file.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
+import { protocolRevisionRpcMiddlewareLayer } from "./rpc/middleware/protocol-revision.ts";
 import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
@@ -59,6 +60,7 @@ const rpcImplementationsLayer = Layer.mergeAll(
     Layer.provide(WorkspaceInvitationRecipientQueries.layer)
   ),
   errorBoundaryRpcMiddlewareLayer,
+  protocolRevisionRpcMiddlewareLayer,
   sessionRpcMiddlewareLayer,
   workspaceRpcMiddlewareLayer
 );
