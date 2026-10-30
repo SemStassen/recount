@@ -1,10 +1,6 @@
 import { ActivityOperations } from "@recount/domain/activity";
 import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
-import {
-  planSaveProjectSettings,
-  SaveProjectSettingsPart,
-} from "@recount/domain/compositions";
 import { ProjectOperations } from "@recount/domain/project";
 import { WorkspaceCommand } from "@recount/domain/sync";
 import type { WorkspaceCommandError } from "@recount/domain/sync";
@@ -91,17 +87,6 @@ export class CommandDispatcher extends Context.Service<
         "workspace/UpdateWorkspace": workspaceOperations.update,
         "workspace-member/UpdateSelfWorkspaceMember":
           workspaceMemberOperations.updateSelf,
-        // The owners run in plan order. The first failure rolls back all of them.
-        "compositions/SaveProjectSettings": (composition) =>
-          Effect.forEach(
-            planSaveProjectSettings(composition),
-            (part) =>
-              SaveProjectSettingsPart.match(part, {
-                "project/UpdateProject": handlers["project/UpdateProject"],
-                "billing/SetHourlyRate": handlers["billing/SetHourlyRate"],
-              }),
-            { concurrency: 1, discard: true }
-          ),
       };
 
       const execute = (
