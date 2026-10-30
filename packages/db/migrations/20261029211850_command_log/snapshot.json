@@ -1883,6 +1883,13 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "workspace_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
           "value": "command_id",
           "isExpression": false,
           "asc": true,
@@ -1895,7 +1902,7 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "command_log_command_id_key",
+      "name": "command_log_workspace_id_command_id_key",
       "entityType": "indexes",
       "schema": "public",
       "table": "command_log"
