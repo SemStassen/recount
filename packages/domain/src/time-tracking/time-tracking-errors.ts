@@ -21,13 +21,6 @@ export class CompletedTimeEntryExpectedError extends Schema.TaggedError<Complete
   { timeEntryId: TimeEntryId }
 ) {}
 
-export class NoActiveTimerError extends Schema.TaggedError<NoActiveTimerError>()(
-  "time-tracking/NoActiveTimerError",
-  {
-    workspaceMemberId: WorkspaceMemberId,
-  }
-) {}
-
 export class TimerAlreadyRunningError extends Schema.TaggedError<TimerAlreadyRunningError>()(
   "time-tracking/TimerAlreadyRunningError",
   {

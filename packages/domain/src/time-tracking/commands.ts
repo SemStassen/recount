@@ -13,7 +13,6 @@ import {
   ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
   InvalidTimeEntryIntervalError,
-  NoActiveTimerError,
   ProjectNotAssignableError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
@@ -56,7 +55,7 @@ export type StartTimerCommand = typeof StartTimerCommand.Type;
 export const StopTimerCommand = TaggedCommand(
   "time-tracking/StopTimer",
   {
-    id: Schema.optionalKey(TimeEntryId),
+    id: TimeEntryId,
     stoppedAt: CompletedTimeEntry.fields.stoppedAt.pipe(
       Schema.withConstructorDefault(DateTime.now)
     ),
@@ -65,7 +64,6 @@ export const StopTimerCommand = TaggedCommand(
     rejects: [
       TimeEntryNotFoundError,
       TimerExpectedError,
-      NoActiveTimerError,
       InvalidTimeEntryIntervalError,
     ],
   }
