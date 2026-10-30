@@ -1,6 +1,18 @@
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 
+import { ProtocolRevision } from "./compatibility.ts";
+
+/** The request came from a build whose protocol revision the server no longer serves. */
+export class ClientOutdatedError extends Schema.TaggedError<ClientOutdatedError>()(
+  "rpc/v1/ClientOutdatedError",
+  {
+    protocolRevision: Schema.Option(ProtocolRevision),
+    minimumProtocolRevision: ProtocolRevision,
+  },
+  { httpApiStatus: 426 }
+) {}
+
 export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
   "rpc/v1/TooManyRequestsError",
   {},
