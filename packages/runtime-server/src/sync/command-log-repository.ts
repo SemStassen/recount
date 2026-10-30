@@ -10,7 +10,7 @@ const CommandLogSeq = Schema.Struct({ seq: Schema.Int });
 interface CommandLogRepositoryShape {
   /**
    * Appends a Command for the acting member. Returns none when its `commandId` is already in the
-   * log. The appends of one Workspace run one at a time until their transactions end, so `seq`
+   * log of the Workspace. The appends of one Workspace run one at a time until their transactions end, so `seq`
    * increases in commit order within a Workspace and a reader at a position misses nothing.
    */
   readonly insert: (
@@ -42,7 +42,9 @@ export class CommandLogRepository extends Context.Service<
               tag: command._tag,
               input: command.input,
             })
-            .onConflictDoNothing({ target: commandLogTable.commandId })
+            .onConflictDoNothing({
+              target: [commandLogTable.workspaceId, commandLogTable.commandId],
+            })
             .returning({ seq: commandLogTable.seq })
             .execute(),
       });
