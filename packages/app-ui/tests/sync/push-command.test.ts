@@ -8,8 +8,8 @@ import { Atom } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { pushCommand } from "../../src/atoms/sync.ts";
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
+import { pushCommand } from "../../src/sync/push-command.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
