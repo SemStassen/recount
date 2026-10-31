@@ -14,10 +14,10 @@ import { AsyncResult } from "effect/reactivity";
 
 import { nowEpochSecondsAtom } from "#atoms/clock.ts";
 import { getActiveTimerQuery } from "#atoms/time-tracking.ts";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 const formatDuration = (seconds: number) => {
   const parts = Duration.parts(Duration.seconds(seconds));

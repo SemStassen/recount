@@ -21,9 +21,9 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
