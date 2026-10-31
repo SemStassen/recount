@@ -2,7 +2,6 @@
   "rpcs": {
     "v1/activity/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -61,10 +60,40 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/rpc~1v1~1ActivityNotFoundErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rpc~1v1~1ActivityNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -104,13 +133,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/activity/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -163,7 +213,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -192,13 +272,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/billing/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -304,7 +405,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -333,13 +464,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/client/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -398,10 +550,40 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/rpc~1v1~1ClientNotFoundErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rpc~1v1~1ClientNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -441,13 +623,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/client/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -500,7 +703,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -525,6 +758,28 @@
               "_tag": {
                 "type": "string",
                 "enum": ["InternalServerError"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
               }
             },
             "required": ["_tag"],
@@ -614,7 +869,6 @@
     },
     "v1/integration/applyImport": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -686,7 +940,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -715,13 +999,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/integration/create": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -789,7 +1094,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -818,13 +1153,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/integration/delete": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -857,10 +1213,40 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -905,13 +1291,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/integration/importProjects": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -958,10 +1365,40 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1006,13 +1443,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/integration/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1060,7 +1518,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1089,13 +1577,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/integration/previewImport": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1224,7 +1733,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1253,13 +1792,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/project/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1368,10 +1928,40 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/rpc~1v1~1ProjectNotFoundErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rpc~1v1~1ProjectNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1411,13 +2001,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/project/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1520,7 +2131,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1549,13 +2190,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/support/send-message": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1587,13 +2249,43 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1TooManyRequestsErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-            },
-            {
-              "$ref": "#/$defs/rpc~1v1~1TooManyRequestsErrorEncoded"
             }
           ]
         },
@@ -1630,13 +2322,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/sync/push": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3005,7 +3718,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3034,13 +3777,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/time-tracking/get-active-timer": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3127,7 +3891,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3156,13 +3950,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/time-tracking/get-time-entry": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3255,10 +4070,40 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/rpc~1v1~1TimeEntryNotFoundErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rpc~1v1~1TimeEntryNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3298,13 +4143,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/time-tracking/list-time-entries": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3391,7 +4257,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3420,13 +4316,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/time-tracking/list-time-entry-totals": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3516,7 +4433,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3545,13 +4492,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/user-preferences/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -3594,6 +4562,23 @@
         "schema": {
           "anyOf": [
             {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
             }
           ]
@@ -3609,13 +4594,23 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/user-preferences/update": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -3673,7 +4668,24 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3702,13 +4714,23 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace-invitation/accept": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -3752,25 +4774,42 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationExpiredErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-            },
-            {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-            },
-            {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceNotFoundErrorEncoded"
-            },
-            {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
-            },
-            {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
-            },
-            {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationExpiredErrorEncoded"
             }
           ]
         },
@@ -3855,15 +4894,23 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace-invitation/get": {
-      "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
-        "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware"
-      ],
+      "middlewares": ["@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware"],
       "payload": {
         "dialect": "draft-2020-12",
         "schema": {
@@ -3926,10 +4973,17 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+              "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
             }
           ]
         },
@@ -3961,7 +5015,6 @@
     },
     "v1/workspace-invitation/invite": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -4016,10 +5069,40 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -4059,13 +5142,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace-invitation/list-pending": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -4124,7 +5228,37 @@
       "error": {
         "dialect": "draft-2020-12",
         "schema": {
-          "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+            }
+          ]
         },
         "definitions": {
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -4137,13 +5271,45 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/BadRequestEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["BadRequest"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace-invitation/revoke": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -4176,13 +5342,43 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -4237,13 +5433,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace-member/get-self": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -4312,7 +5529,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -4341,13 +5588,34 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/BadRequestEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["BadRequest"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace-member/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -4417,7 +5685,37 @@
       "error": {
         "dialect": "draft-2020-12",
         "schema": {
-          "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+            }
+          ]
         },
         "definitions": {
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -4430,13 +5728,45 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/BadRequestEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["BadRequest"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace/create": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -4502,10 +5832,27 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/rpc~1v1~1WorkspaceSlugTakenErrorEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rpc~1v1~1WorkspaceSlugTakenErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -4545,13 +5892,23 @@
             },
             "required": ["_tag"],
             "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -4608,6 +5965,23 @@
         "schema": {
           "anyOf": [
             {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
             }
           ]
@@ -4619,6 +5993,17 @@
               "_tag": {
                 "type": "string",
                 "enum": ["InternalServerError"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
               }
             },
             "required": ["_tag"],

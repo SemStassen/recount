@@ -1,7 +1,7 @@
 import { commandLogTable, Database } from "@recount/db";
 import { WorkspaceCommand } from "@recount/domain/sync";
 import { CommandId, WorkspaceActor } from "@recount/kernel";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -10,8 +10,7 @@ const CommandLogSeq = Schema.Struct({ seq: Schema.Int });
 interface CommandLogRepositoryShape {
   /**
    * Appends a Command for the acting member. Returns none when its `commandId` is already in the
-   * log of the Workspace. The appends of one Workspace run one at a time until their transactions end, so `seq`
-   * increases in commit order within a Workspace and a reader at a position misses nothing.
+   * log of the Workspace. The caller holds the Workspace's `CommandOrderLock`.
    */
   readonly insert: (
     command: WorkspaceCommand
@@ -65,17 +64,9 @@ export class CommandLogRepository extends Context.Service<
             .execute(),
       });
 
-      // The lock is released when the transaction ends.
-      const lockWorkspaceLog = database.drizzle
-        .execute(
-          sql`select pg_advisory_xact_lock(hashtextextended(${`command-log:${actor.workspaceId}`}, 0))`
-        )
-        .pipe(Effect.orDie);
-
       return CommandLogRepository.of({
         insert: (command) =>
-          lockWorkspaceLog.pipe(
-            Effect.andThen(insert(command)),
+          insert(command).pipe(
             Effect.map(Option.map(({ seq }) => seq)),
             Effect.orDie
           ),

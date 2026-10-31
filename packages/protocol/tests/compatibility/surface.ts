@@ -93,7 +93,13 @@ export const makeSurface = (): Surface =>
               .toSorted(),
             payload: Schema.toJsonSchemaDocument(rpc.payloadSchema),
             success: Schema.toJsonSchemaDocument(rpc.successSchema),
-            error: Schema.toJsonSchemaDocument(rpc.errorSchema),
+            // A client decodes the errors of the RPC's middleware too.
+            error: Schema.toJsonSchemaDocument(
+              Schema.Union([
+                rpc.errorSchema,
+                ...[...rpc.middlewares].map((middleware) => middleware.error),
+              ])
+            ),
           },
         ])
     ),

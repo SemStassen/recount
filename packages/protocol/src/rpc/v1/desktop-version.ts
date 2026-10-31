@@ -12,3 +12,9 @@ export type DesktopVersion = typeof DesktopVersion.Type;
  * its minimum. A browser always runs the latest deploy and sends no version.
  */
 export const desktopVersionHeader = "x-recount-desktop-version" as const;
+
+/**
+ * The server answers a desktop build below its minimum with this HTTP status, before it reads the
+ * request. A payload that the server no longer decodes then still gets this one clear answer.
+ */
+export const outdatedDesktopStatus = 426;
