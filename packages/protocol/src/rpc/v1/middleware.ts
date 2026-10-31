@@ -3,14 +3,6 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { RpcMiddleware } from "effect/rpc";
 
-import { ClientOutdatedError } from "./errors.ts";
-
-/** Refuses a desktop build whose version is below the server's minimum. */
-export class DesktopVersionRpcMiddleware extends RpcMiddleware.Service<DesktopVersionRpcMiddleware>()(
-  "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
-  { error: ClientOutdatedError }
-) {}
-
 export class RpcErrorBoundaryMiddleware extends RpcMiddleware.Service<RpcErrorBoundaryMiddleware>()(
   "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
   { error: HttpApiError.InternalServerError }

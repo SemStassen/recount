@@ -1,18 +1,6 @@
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { DesktopVersion } from "./desktop-version.ts";
-
-/** The request came from a desktop build that the server no longer serves. */
-export class ClientOutdatedError extends Schema.TaggedError<ClientOutdatedError>()(
-  "rpc/v1/ClientOutdatedError",
-  {
-    desktopVersion: DesktopVersion,
-    minimumDesktopVersion: DesktopVersion,
-  },
-  { httpApiStatus: 426 }
-) {}
-
 export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
   "rpc/v1/TooManyRequestsError",
   {},

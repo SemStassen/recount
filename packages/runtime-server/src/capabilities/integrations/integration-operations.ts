@@ -73,7 +73,7 @@ export class IntegrationOperations extends Context.Service<
       ) {
         const { provider, externalScopeId } = externalRecords;
 
-        return yield* transaction.run(
+        return yield* commandDispatcher.runInCommandOrder(
           Effect.gen(function* () {
             yield* importLock.acquire({ provider, externalScopeId });
 
