@@ -4,14 +4,14 @@ import { Equal, Exit, Option, Predicate, Schema } from "effect";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
-import type { PushCommandError } from "#hooks/use-push-command.ts";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import type {
   FailureMessages,
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
+import type { PushCommandError } from "#sync/use-push-command.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 interface UseCommitFormOptions<
   T extends object,
