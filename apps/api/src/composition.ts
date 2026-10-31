@@ -22,7 +22,7 @@ import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
-import { desktopVersionRpcMiddlewareLayer } from "./rpc/middleware/desktop-version.ts";
+import { desktopVersionMiddleware } from "./rpc/middleware/desktop-version.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
 import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
@@ -60,7 +60,6 @@ const rpcImplementationsLayer = Layer.mergeAll(
     Layer.provide(WorkspaceInvitationRecipientQueries.layer)
   ),
   errorBoundaryRpcMiddlewareLayer,
-  desktopVersionRpcMiddlewareLayer(minimumDesktopVersion),
   sessionRpcMiddlewareLayer,
   workspaceRpcMiddlewareLayer
 );
@@ -70,6 +69,7 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
   path: "/rpc",
   protocol: "http",
 }).pipe(
+  Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer),
   Layer.provide(RpcSerialization.layerNdjson),
   Layer.provide(rpcImplementationsLayer)
 );
