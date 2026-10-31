@@ -790,7 +790,6 @@
     },
     "v1/file/create": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -834,7 +833,37 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
             },
             {
               "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -859,6 +888,28 @@
               "_tag": {
                 "type": "string",
                 "enum": ["InternalServerError"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/ForbiddenEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Forbidden"]
+              }
+            },
+            "required": ["_tag"],
+            "additionalProperties": true
+          },
+          "effect/HttpApiError/UnauthorizedEncoded": {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["Unauthorized"]
               }
             },
             "required": ["_tag"],
