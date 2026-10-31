@@ -8,6 +8,7 @@ import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurren
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
+import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDoWhileRule } from "./rules/no-do-while.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
@@ -36,6 +37,7 @@ export default eslintCompatPlugin({
     "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
+    "no-bound-schema-codec": noBoundSchemaCodecRule,
     "no-direct-env": noDirectEnvRule,
     "no-do-while": noDoWhileRule,
     "no-dynamic-import": noDynamicImportRule,
