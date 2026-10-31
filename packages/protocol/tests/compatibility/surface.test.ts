@@ -8,7 +8,9 @@ import snapshot from "./v1-surface.json" with { type: "json" };
 
 describe("v1 surface", () => {
   it("serves at least the current revision", () => {
-    expect(minimumProtocolRevision).toBeLessThanOrEqual(protocolRevision);
+    expect(
+      minimumProtocolRevision.localeCompare(protocolRevision)
+    ).toBeLessThanOrEqual(0);
   });
 
   it("stays compatible with the snapshot of its revision", () => {

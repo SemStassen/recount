@@ -7,9 +7,7 @@ import { ClientOutdatedError } from "@recount/protocol/rpc/v1/errors";
 import { ProtocolRevisionRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
 import { Effect, Layer, Option, Schema } from "effect";
 
-const decodeRevision = Schema.decodeUnknownOption(
-  Schema.FiniteFromString.pipe(Schema.decodeTo(ProtocolRevision))
-);
+const decodeRevision = Schema.decodeUnknownOption(ProtocolRevision);
 
 export const protocolRevisionRpcMiddlewareLayer = Layer.succeed(
   ProtocolRevisionRpcMiddleware,
