@@ -1,9 +1,8 @@
 {
-  "protocolRevision": "2026-10-31",
   "rpcs": {
     "v1/activity/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -111,7 +110,7 @@
     },
     "v1/activity/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -199,7 +198,7 @@
     },
     "v1/client/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -307,7 +306,7 @@
     },
     "v1/client/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -395,7 +394,7 @@
     },
     "v1/integration/applyImport": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -502,7 +501,7 @@
     },
     "v1/integration/create": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -605,7 +604,7 @@
     },
     "v1/integration/delete": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -692,7 +691,7 @@
     },
     "v1/integration/importProjects": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -793,7 +792,7 @@
     },
     "v1/integration/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -876,7 +875,7 @@
     },
     "v1/integration/previewImport": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1040,7 +1039,7 @@
     },
     "v1/project/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1198,7 +1197,7 @@
     },
     "v1/project/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1336,7 +1335,7 @@
     },
     "v1/support/send-message": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -1417,7 +1416,7 @@
     },
     "v1/sync/push": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -2703,7 +2702,7 @@
     },
     "v1/time-tracking/get-active-timer": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -2825,7 +2824,7 @@
     },
     "v1/time-tracking/get-time-entry": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -2967,7 +2966,7 @@
     },
     "v1/time-tracking/list-time-entries": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3089,7 +3088,7 @@
     },
     "v1/time-tracking/list-time-entry-totals": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3214,7 +3213,7 @@
     },
     "v1/user-preferences/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -3278,7 +3277,7 @@
     },
     "v1/user-preferences/update": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -3371,7 +3370,7 @@
     },
     "v1/workspace-invitation/accept": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -3524,7 +3523,7 @@
     },
     "v1/workspace-invitation/get": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware"
       ],
       "payload": {
@@ -3624,7 +3623,7 @@
     },
     "v1/workspace-invitation/invite": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3728,7 +3727,7 @@
     },
     "v1/workspace-invitation/list-pending": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3806,7 +3805,7 @@
     },
     "v1/workspace-invitation/revoke": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3906,7 +3905,7 @@
     },
     "v1/workspace-member/get-self": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -3993,7 +3992,7 @@
     },
     "v1/workspace-member/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",
         "@recount/protocol/rpc/v1/WorkspaceRpcMiddleware"
@@ -4065,7 +4064,7 @@
     },
     "v1/workspace/create": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],
@@ -4170,7 +4169,7 @@
     },
     "v1/workspace/list": {
       "middlewares": [
-        "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+        "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware"
       ],

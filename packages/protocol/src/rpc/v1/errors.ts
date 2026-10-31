@@ -1,14 +1,14 @@
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { ProtocolRevision } from "./compatibility.ts";
+import { DesktopVersion } from "./desktop-version.ts";
 
-/** The request came from a build whose protocol revision the server no longer serves. */
+/** The request came from a desktop build that the server no longer serves. */
 export class ClientOutdatedError extends Schema.TaggedError<ClientOutdatedError>()(
   "rpc/v1/ClientOutdatedError",
   {
-    protocolRevision: Schema.Option(ProtocolRevision),
-    minimumProtocolRevision: ProtocolRevision,
+    desktopVersion: DesktopVersion,
+    minimumDesktopVersion: DesktopVersion,
   },
   { httpApiStatus: 426 }
 ) {}
