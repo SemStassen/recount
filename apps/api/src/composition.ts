@@ -1,6 +1,7 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
 import { AppRpcs } from "@recount/protocol/rpc/v1";
+import type { DesktopVersion } from "@recount/protocol/rpc/v1";
 import {
   BetterAuth,
   WorkspaceActorResolver,
@@ -9,7 +10,7 @@ import type { BetterAuthOptions } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
-import { Layer } from "effect";
+import { Layer, Option } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
@@ -22,8 +23,8 @@ import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { billingRpcHandlersLayer } from "./rpc/billing.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
+import { desktopVersionRpcMiddlewareLayer } from "./rpc/middleware/desktop-version.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
-import { protocolRevisionRpcMiddlewareLayer } from "./rpc/middleware/protocol-revision.ts";
 import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
@@ -36,6 +37,12 @@ import { workspaceInvitationPublicRpcHandlersLayer } from "./rpc/workspace-invit
 import { workspaceInvitationRecipientRpcHandlersLayer } from "./rpc/workspace-invitation-recipient.ts";
 import { workspaceMemberRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { workspaceRpcHandlersLayer } from "./rpc/workspace.ts";
+
+/**
+ * The oldest desktop build the server serves. Raise it after a release that older builds cannot
+ * follow, or to retire a faulty build. A server deploy applies it; no desktop release is needed.
+ */
+const minimumDesktopVersion: Option.Option<DesktopVersion> = Option.none();
 
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
@@ -55,7 +62,7 @@ const rpcImplementationsLayer = Layer.mergeAll(
     Layer.provide(WorkspaceInvitationRecipientQueries.layer)
   ),
   errorBoundaryRpcMiddlewareLayer,
-  protocolRevisionRpcMiddlewareLayer,
+  desktopVersionRpcMiddlewareLayer(minimumDesktopVersion),
   sessionRpcMiddlewareLayer,
   workspaceRpcMiddlewareLayer
 );
