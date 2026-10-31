@@ -7,7 +7,7 @@ import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
-import { isDesktopOutdated } from "#lib/rpc-failure.ts";
+import { isDesktopOutdated } from "#runtime/desktop-version.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 // One lane for each Workspace. The server applies the Commands of a Workspace in the order they
