@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { AppRpcs, protocolRevision } from "#rpc/v1/index.ts";
+import { AppRpcs, protocolRevision, ProtocolRevision } from "#rpc/v1/index.ts";
 
 /**
  * The JSON Schema keywords that the schemas of `v1` produce. A document with another keyword
@@ -63,7 +63,7 @@ export type SurfaceDocument = typeof SurfaceDocument.Type;
 
 /** Everything a `v1` client and server agree on, as the schemas describe it on the wire. */
 export const Surface = Schema.Struct({
-  protocolRevision: Schema.Int,
+  protocolRevision: ProtocolRevision,
   rpcs: Schema.Record(
     Schema.String,
     Schema.Struct({

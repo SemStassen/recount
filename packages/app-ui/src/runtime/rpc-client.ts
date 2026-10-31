@@ -13,10 +13,7 @@ import { env } from "#env.ts";
 const protocolHttpLayer = RpcClient.layerProtocolHttp({
   url: `${env.VITE_BACKEND_URL}/rpc`,
   transformClient: HttpClient.mapRequest(
-    HttpClientRequest.setHeader(
-      protocolRevisionHeader,
-      String(protocolRevision)
-    )
+    HttpClientRequest.setHeader(protocolRevisionHeader, protocolRevision)
   ),
 }).pipe(
   Layer.provide(
