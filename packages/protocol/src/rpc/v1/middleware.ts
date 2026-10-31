@@ -5,12 +5,9 @@ import { RpcMiddleware } from "effect/rpc";
 
 import { ClientOutdatedError } from "./errors.ts";
 
-/**
- * Refuses a build whose protocol revision is below the server's minimum. The client sends its
- * revision with every request through its HTTP protocol layer.
- */
-export class ProtocolRevisionRpcMiddleware extends RpcMiddleware.Service<ProtocolRevisionRpcMiddleware>()(
-  "@recount/protocol/rpc/v1/ProtocolRevisionRpcMiddleware",
+/** Refuses a desktop build whose version is below the server's minimum. */
+export class DesktopVersionRpcMiddleware extends RpcMiddleware.Service<DesktopVersionRpcMiddleware>()(
+  "@recount/protocol/rpc/v1/DesktopVersionRpcMiddleware",
   { error: ClientOutdatedError }
 ) {}
 
