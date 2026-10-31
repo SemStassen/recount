@@ -1,5 +1,5 @@
 {
-  "protocolRevision": 1,
+  "protocolRevision": "2026-10-31",
   "rpcs": {
     "v1/activity/get": {
       "middlewares": [

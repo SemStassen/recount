@@ -7,7 +7,7 @@ import {
 } from "@recount/protocol/rpc/v1/compatibility";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
 // Publishes the macOS build that `vp run @recount/desktop#package:macos` left
 // in apps/desktop/dist/package. Deploying is releasing: the upload reruns only
@@ -30,10 +30,10 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     // A released revision cannot change in a breaking way, so the build must say it is released.
-    if (releasedProtocolRevision !== protocolRevision) {
+    if (!Option.contains(releasedProtocolRevision, protocolRevision)) {
       return yield* Effect.die(
         new Error(
-          `Set releasedProtocolRevision to ${protocolRevision} in packages/protocol before you release this build.`
+          `Set releasedProtocolRevision to Option.some("${protocolRevision}") in packages/protocol before you release this build.`
         )
       );
     }

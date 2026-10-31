@@ -12,6 +12,8 @@ import { Rpc, RpcMessage } from "effect/rpc";
 
 import { protocolRevisionRpcMiddlewareLayer } from "./protocol-revision.ts";
 
+const outdatedRevision = "2000-01-01";
+
 // The handler dies with this marker, so a served request surfaces it as the defect.
 const served = Symbol("served");
 
@@ -33,7 +35,7 @@ describe("Protocol revision floor", () => {
   it.effect("serves the current build", () =>
     Effect.gen(function* () {
       const defect = yield* serve({
-        [protocolRevisionHeader]: String(protocolRevision),
+        [protocolRevisionHeader]: protocolRevision,
       }).pipe(Effect.catchDefect(Effect.succeed));
 
       expect(defect).toBe(served);
@@ -43,12 +45,12 @@ describe("Protocol revision floor", () => {
   it.effect("refuses a build below the minimum revision", () =>
     Effect.gen(function* () {
       const error = yield* serve({
-        [protocolRevisionHeader]: String(minimumProtocolRevision - 1),
+        [protocolRevisionHeader]: outdatedRevision,
       }).pipe(Effect.flip);
 
       expect(error).toStrictEqual(
         new ClientOutdatedError({
-          protocolRevision: Option.some(minimumProtocolRevision - 1),
+          protocolRevision: Option.some(outdatedRevision),
           minimumProtocolRevision,
         })
       );

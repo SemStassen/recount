@@ -1,5 +1,5 @@
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
 import { releasedProtocolRevision } from "#rpc/v1/index.ts";
 
@@ -26,14 +26,17 @@ const writeSnapshot = Effect.gen(function* () {
 
   const breaks =
     recorded.protocolRevision === surface.protocolRevision &&
-    surface.protocolRevision <= releasedProtocolRevision
+    Option.exists(
+      releasedProtocolRevision,
+      (released) => surface.protocolRevision <= released
+    )
       ? incompatibilities(recorded, surface)
       : [];
 
   if (breaks.length > 0) {
     return yield* Effect.die(
       new Error(
-        `Revision ${surface.protocolRevision} is released. Raise protocolRevision before you record a breaking change:\n${breaks.join("\n")}`
+        `Revision ${surface.protocolRevision} is released. Set a new protocolRevision before you record a breaking change:\n${breaks.join("\n")}`
       )
     );
   }

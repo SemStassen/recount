@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { Option } from "effect";
 
 import {
   minimumProtocolRevision,
@@ -12,8 +13,15 @@ import snapshot from "./v1-surface.json" with { type: "json" };
 
 describe("v1 surface", () => {
   it("serves at least the current revision", () => {
-    expect(minimumProtocolRevision).toBeLessThanOrEqual(protocolRevision);
-    expect(releasedProtocolRevision).toBeLessThanOrEqual(protocolRevision);
+    expect(
+      minimumProtocolRevision.localeCompare(protocolRevision)
+    ).toBeLessThanOrEqual(0);
+    expect(
+      Option.exists(
+        releasedProtocolRevision,
+        (released) => released > protocolRevision
+      )
+    ).toBe(false);
   });
 
   it("stays compatible with the snapshot of its revision", () => {
