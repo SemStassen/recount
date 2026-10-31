@@ -1,7 +1,7 @@
 import { Cause, Option, Predicate } from "effect";
 import { RpcClientError } from "effect/rpc";
 
-import { isDesktopOutdated } from "./rpc-failure.ts";
+import { isDesktopOutdated } from "#runtime/desktop-version.ts";
 
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
