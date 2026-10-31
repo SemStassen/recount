@@ -27,10 +27,10 @@ import {
 } from "#components/app-page.tsx";
 import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
 import { useCommitForm } from "#hooks/use-commit-form.ts";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 const ActivityFields = Schema.Struct({
   name: Activity.fields.name,

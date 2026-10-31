@@ -33,10 +33,10 @@ import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import { ownHourlyRate } from "#features/billing/hourly-rates.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import { useCommitForm } from "#hooks/use-commit-form.ts";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 const ProjectFields = Schema.Struct({
   clientId: Project.fields.clientId,

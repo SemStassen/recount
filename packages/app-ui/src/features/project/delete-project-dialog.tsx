@@ -14,8 +14,8 @@ import {
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 

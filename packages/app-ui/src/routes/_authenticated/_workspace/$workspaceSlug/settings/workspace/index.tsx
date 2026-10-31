@@ -13,8 +13,8 @@ import { Exit, Schema } from "effect";
 import { FieldLayout } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useCommitForm } from "#hooks/use-commit-form.ts";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 import { AvatarSetting } from "../-components/avatar-setting.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";

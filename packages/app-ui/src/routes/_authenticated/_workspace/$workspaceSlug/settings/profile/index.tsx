@@ -13,10 +13,10 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useCommitForm } from "#hooks/use-commit-form.ts";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 import { AvatarSetting } from "../-components/avatar-setting.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
