@@ -8,8 +8,8 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 /** What the server did with one pushed Command. */
 export const CommandOutcome = Schema.Union([
-  Schema.TaggedStruct("Accepted", { commandId: CommandId, seq: Schema.Int }),
-  Schema.TaggedStruct("Duplicate", { commandId: CommandId, seq: Schema.Int }),
+  Schema.TaggedStruct("Accepted", { commandId: CommandId }),
+  Schema.TaggedStruct("Duplicate", { commandId: CommandId }),
   Schema.TaggedStruct("Rejected", {
     commandId: CommandId,
     error: WorkspaceCommandError,

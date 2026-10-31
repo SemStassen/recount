@@ -19,10 +19,10 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
           );
 
           return Result.match(result, {
-            onSuccess: ({ seq, isDuplicate }) =>
-              isDuplicate
-                ? CommandOutcome.cases.Duplicate.make({ commandId, seq })
-                : CommandOutcome.cases.Accepted.make({ commandId, seq }),
+            onSuccess: (receipt) =>
+              receipt === "Applied"
+                ? CommandOutcome.cases.Accepted.make({ commandId })
+                : CommandOutcome.cases.Duplicate.make({ commandId }),
             onFailure: (error) =>
               CommandOutcome.cases.Rejected.make({ commandId, error }),
           });

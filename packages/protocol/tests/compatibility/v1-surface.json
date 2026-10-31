@@ -2949,14 +2949,9 @@
                     "type": "string",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                     "format": "uuid"
-                  },
-                  "seq": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
                   }
                 },
-                "required": ["_tag", "commandId", "seq"],
+                "required": ["_tag", "commandId"],
                 "additionalProperties": true
               },
               {
@@ -2970,14 +2965,9 @@
                     "type": "string",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                     "format": "uuid"
-                  },
-                  "seq": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
                   }
                 },
-                "required": ["_tag", "commandId", "seq"],
+                "required": ["_tag", "commandId"],
                 "additionalProperties": true
               },
               {
@@ -3041,9 +3031,6 @@
                       },
                       {
                         "$ref": "#/$defs/workspace~1WorkspaceNotFoundErrorEncoded"
-                      },
-                      {
-                        "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                       }
                     ]
                   }
@@ -3304,22 +3291,6 @@
               }
             },
             "required": ["_tag", "workspaceId"],
-            "additionalProperties": true
-          },
-          "workspace-member/WorkspaceMemberNotFoundErrorEncoded": {
-            "type": "object",
-            "properties": {
-              "_tag": {
-                "type": "string",
-                "enum": ["workspace-member/WorkspaceMemberNotFoundError"]
-              },
-              "workspaceMemberId": {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              }
-            },
-            "required": ["_tag", "workspaceMemberId"],
             "additionalProperties": true
           }
         }

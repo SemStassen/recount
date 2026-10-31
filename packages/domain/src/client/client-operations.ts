@@ -1,7 +1,7 @@
+import type { CommandRejection } from "@recount/kernel";
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
 import { ClientRepository } from "./client-repository.ts";
 import { archiveClient, Client, unarchiveClient } from "./client.ts";
 import type {
@@ -16,16 +16,16 @@ interface ClientOperationsShape {
   readonly create: (command: CreateClientCommand) => Effect.Effect<Client>;
   readonly update: (
     command: UpdateClientCommand
-  ) => Effect.Effect<Client, ClientNotFoundError>;
+  ) => Effect.Effect<Client, CommandRejection<typeof UpdateClientCommand>>;
   readonly archive: (
     command: ArchiveClientCommand
-  ) => Effect.Effect<Client, ClientNotFoundError>;
+  ) => Effect.Effect<Client, CommandRejection<typeof ArchiveClientCommand>>;
   readonly unarchive: (
     command: UnarchiveClientCommand
-  ) => Effect.Effect<Client, ClientNotFoundError>;
+  ) => Effect.Effect<Client, CommandRejection<typeof UnarchiveClientCommand>>;
   readonly delete: (
     command: DeleteClientCommand
-  ) => Effect.Effect<void, ClientInUseError | ClientNotFoundError>;
+  ) => Effect.Effect<void, CommandRejection<typeof DeleteClientCommand>>;
 }
 
 export class ClientOperations extends Context.Service<

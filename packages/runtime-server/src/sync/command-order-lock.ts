@@ -5,9 +5,8 @@ import { Context, Effect, Layer } from "effect";
 
 interface CommandOrderLockShape {
   /**
-   * Holds the Command order of the acting Workspace until the transaction ends. Command Log
-   * appends of one Workspace thus run one at a time, so `seq` increases in commit order and a
-   * reader at a position misses nothing.
+   * Holds the write order of the acting Workspace until the transaction ends. The Commands of
+   * one Workspace thus commit one at a time, so `seq` increases in commit order.
    */
   readonly acquire: Effect.Effect<void>;
 }

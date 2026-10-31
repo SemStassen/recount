@@ -1,4 +1,9 @@
-import type { ActivityId, ProjectId, TimeEntryId } from "@recount/kernel";
+import type {
+  ActivityId,
+  CommandRejection,
+  ProjectId,
+  TimeEntryId,
+} from "@recount/kernel";
 import {
   AuthorizationError,
   Transaction,
@@ -6,9 +11,7 @@ import {
 } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
-import type { ActivityNotFoundError } from "#activity";
 import { ActivityLookupRepository } from "#activity";
-import type { ProjectNotFoundError } from "#project";
 import { ProjectLookupRepository } from "#project";
 
 import type {
@@ -32,7 +35,6 @@ import {
 import { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
 import type { TimeEntry } from "./time-entry/time-entry.ts";
 import { stopTimer, Timer } from "./time-entry/timer.ts";
-import type { InvalidTimeEntryIntervalError } from "./time-tracking-errors.ts";
 import {
   ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
@@ -55,49 +57,32 @@ const expectCompletedTimeEntry = (timeEntry: TimeEntry) =>
 interface TimeTrackingOperationsShape {
   readonly startTimer: (
     command: StartTimerCommand
-  ) => Effect.Effect<
-    Timer,
-    | TimerAlreadyRunningError
-    | ProjectNotFoundError
-    | ProjectNotAssignableError
-    | ActivityNotFoundError
-    | ActivityNotAssignableError
-  >;
+  ) => Effect.Effect<Timer, CommandRejection<typeof StartTimerCommand>>;
   readonly stopTimer: (
     command: StopTimerCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    | TimeEntryNotFoundError
-    | TimerExpectedError
-    | InvalidTimeEntryIntervalError
-    | AuthorizationError
+    CommandRejection<typeof StopTimerCommand> | AuthorizationError
   >;
   readonly createCompletedTimeEntry: (
     command: CreateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    | InvalidTimeEntryIntervalError
-    | ActivityNotFoundError
-    | ActivityNotAssignableError
-    | ProjectNotFoundError
-    | ProjectNotAssignableError
+    CommandRejection<typeof CreateCompletedTimeEntryCommand>
   >;
   readonly updateCompletedTimeEntry: (
     command: UpdateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    | TimeEntryNotFoundError
-    | CompletedTimeEntryExpectedError
-    | InvalidTimeEntryIntervalError
-    | ActivityNotFoundError
-    | ActivityNotAssignableError
+    | CommandRejection<typeof UpdateCompletedTimeEntryCommand>
     | AuthorizationError
-    | ProjectNotFoundError
-    | ProjectNotAssignableError
   >;
   readonly deleteTimeEntry: (
     command: DeleteTimeEntryCommand
-  ) => Effect.Effect<void, TimeEntryNotFoundError | AuthorizationError>;
+  ) => Effect.Effect<
+    void,
+    CommandRejection<typeof DeleteTimeEntryCommand> | AuthorizationError
+  >;
 }
 
 export class TimeTrackingOperations extends Context.Service<

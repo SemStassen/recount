@@ -14,6 +14,7 @@ export function usePushCommand() {
     select: ({ workspace }) => workspace.id,
   });
 
-  return async (command: WorkspaceCommand) =>
+  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The inferred failure type narrows to this Command.
+  return async <Command extends WorkspaceCommand>(command: Command) =>
     await appRuntime.runPromiseExit(pushCommand(workspaceId, command));
 }
