@@ -26,6 +26,7 @@ export {
   protocolRevision,
   protocolRevisionHeader,
   ProtocolRevision,
+  releasedProtocolRevision,
 } from "./compatibility.ts";
 
 export { ClientRpcs } from "./client.ts";

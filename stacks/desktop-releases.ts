@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 
 import { productionReleasesDomain } from "@recount/deployment/domains";
+import {
+  protocolRevision,
+  releasedProtocolRevision,
+} from "@recount/protocol/rpc/v1/compatibility";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Effect, FileSystem, Path, Schema } from "effect";
@@ -25,6 +29,15 @@ export default Alchemy.Stack(
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
+    // A released revision cannot change in a breaking way, so the build must say it is released.
+    if (releasedProtocolRevision !== protocolRevision) {
+      return yield* Effect.die(
+        new Error(
+          `Set releasedProtocolRevision to ${protocolRevision} in packages/protocol before you release this build.`
+        )
+      );
+    }
+
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const desktop = path.resolve(import.meta.dirname, "../apps/desktop");
