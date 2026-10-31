@@ -34,9 +34,15 @@ describe(changedValues, () => {
   });
 
   it("omits Effect values that are equal but not the same object", () => {
-    const decodeDate = Schema.decodeSync(Schema.DateTimeUtcFromMillis);
-    const baseline = { at: decodeDate(0), projectId: "project-1" };
-    const values = { at: decodeDate(0), projectId: "project-1" };
+    const baseline = {
+      at: Schema.decodeSync(Schema.DateTimeUtcFromMillis)(0),
+      projectId: "project-1",
+    };
+
+    const values = {
+      at: Schema.decodeSync(Schema.DateTimeUtcFromMillis)(0),
+      projectId: "project-1",
+    };
 
     expect(baseline.at).not.toBe(values.at);
     expect(DateTime.toEpochMillis(baseline.at)).toBe(
