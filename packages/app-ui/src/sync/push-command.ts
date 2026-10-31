@@ -1,8 +1,15 @@
-import type { WorkspaceCommand } from "@recount/domain/sync";
+import type {
+  WorkspaceCommand,
+  WorkspaceCommandFailure,
+} from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
-import { Duration, Effect, Schedule, Semaphore } from "effect";
+import type { SyncRpcs } from "@recount/protocol/rpc/v1";
+import { Cause, Duration, Effect, Schedule, Semaphore } from "effect";
+import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
+import { RpcClientError } from "effect/rpc";
+import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
@@ -30,30 +37,22 @@ const laneFor = (workspaceId: WorkspaceId) => {
 // A push that hangs would hold its Workspace's lane.
 const pushTimeout = Duration.seconds(30);
 
-// After these failures the Command may or may not have applied on the server. Only the same
-// Command answers that: the server applies a Command id once.
-const outcomeUnknownTags: ReadonlySet<string> = new Set([
-  "RpcClientError",
-  "InternalServerError",
-  "TimeoutError",
-]);
-
-const isOutcomeUnknown = (error: { readonly _tag: string }) =>
-  outcomeUnknownTags.has(error._tag) &&
-  !appAtomRegistry.get(isDesktopOutdatedAtom);
-
-const resendSchedule = Schedule.exponential(Duration.seconds(1));
-
 /**
  * Pushes one Command after the earlier Commands of its Workspace and fails with the error of a
  * rejected Command. A push whose outcome is unknown goes again with the same Command before the
  * lane moves on. Each attempt gets its own atom, so concurrent writes do not interrupt each other.
  * The atom runs in the RPC runtime, because the Reactivity of that runtime refreshes the queries.
  */
-export const pushCommand = (
+export const pushCommand = <Command extends WorkspaceCommand>(
   workspaceId: WorkspaceId,
-  command: WorkspaceCommand
-) =>
+  command: Command
+): Effect.Effect<
+  void,
+  | WorkspaceCommandFailure<Command>
+  | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "v1/sync/push">>
+  | RpcClientError.RpcClientError
+  | Cause.TimeoutError
+> =>
   Effect.suspend(() =>
     AtomRegistry.getResult(
       appAtomRegistry,
@@ -69,6 +68,7 @@ export const pushCommand = (
 
           const rejected = outcomes.find(CommandOutcome.guards.Rejected);
 
+          // The server rejects a Command only with that Command's declared failures.
           if (rejected !== undefined) {
             return yield* rejected.error;
           }
@@ -81,9 +81,15 @@ export const pushCommand = (
     ).pipe(Effect.timeout(pushTimeout))
   ).pipe(
     Effect.retry({
-      schedule: resendSchedule,
+      schedule: Schedule.exponential(Duration.seconds(1)),
       times: 3,
-      while: isOutcomeUnknown,
+      // After these failures the Command may or may not have applied on the server. Only the
+      // same Command answers that: the server applies a Command id once.
+      while: (error) =>
+        (error instanceof RpcClientError.RpcClientError ||
+          error instanceof HttpApiError.InternalServerError ||
+          Cause.isTimeoutError(error)) &&
+        !appAtomRegistry.get(isDesktopOutdatedAtom),
     }),
     Semaphore.withPermit(laneFor(workspaceId))
   );

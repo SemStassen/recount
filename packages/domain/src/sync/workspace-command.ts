@@ -34,7 +34,7 @@ import { UpdateSelfWorkspaceMemberCommand } from "#workspace-member";
 
 /**
  * The Commands that a client pushes. Server-only Commands, such as invitations, imports and
- * Workspace creation, keep their own RPCs, because a client never replays them.
+ * Workspace creation, keep their own RPCs, because a client never applies them locally.
  */
 export const WorkspaceCommand = Schema.Union([
   CreateActivityCommand,

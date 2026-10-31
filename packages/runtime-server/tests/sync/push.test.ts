@@ -12,18 +12,17 @@ import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  dispatchAs,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const loggedCommands = Effect.fnUntraced(function* () {
   const database = yield* Database;
 
   return yield* database.drizzle.select().from(commandLogTable).execute();
 });
-
-const dispatch = (command: CreateClientCommand) =>
-  CommandDispatcher.pipe(
-    Effect.flatMap((commandDispatcher) => commandDispatcher.dispatch(command))
-  );
 
 describe(CommandDispatcher, () => {
   it.effect("applies a Command once and logs it for the acting member", () =>
@@ -44,20 +43,19 @@ describe(CommandDispatcher, () => {
       const [first, retry] = yield* Effect.gen(function* () {
         const commandDispatcher = yield* CommandDispatcher;
 
-        return [
-          yield* commandDispatcher.dispatch(command),
-          yield* commandDispatcher.dispatch(command),
-        ];
+        return yield* Effect.all([
+          commandDispatcher.dispatch(command),
+          commandDispatcher.dispatch(command),
+        ]);
       }).pipe(asMember(owner));
 
-      expect(first?.isDuplicate).toBe(false);
-      expect(retry).toStrictEqual({ seq: first?.seq, isDuplicate: true });
+      expect(first).toBe("Applied");
+      expect(retry).toBe("Duplicate");
 
       const logged = yield* loggedCommands();
 
       expect(logged).toHaveLength(1);
       expect(logged[0]).toMatchObject({
-        seq: first?.seq,
         workspaceId: workspace.id,
         workspaceMemberId: owner.member.id,
         commandId: command.commandId,
@@ -89,11 +87,11 @@ describe(CommandDispatcher, () => {
         input: { name: ClientName.make("Globex") },
       });
 
-      yield* dispatch(command).pipe(asMember(firstOwner));
+      yield* dispatchAs(firstOwner)(command);
 
-      const receipt = yield* dispatch(reused).pipe(asMember(secondOwner));
+      const receipt = yield* dispatchAs(secondOwner)(reused);
 
-      expect(receipt.isDuplicate).toBe(false);
+      expect(receipt).toBe("Applied");
 
       const logged = yield* loggedCommands();
 
@@ -113,17 +111,11 @@ describe(CommandDispatcher, () => {
         role: "owner",
       });
 
-      const error = yield* CommandDispatcher.pipe(
-        Effect.flatMap((commandDispatcher) =>
-          commandDispatcher.dispatch(
-            DeleteProjectCommand.make({
-              input: { id: ProjectId.make(generateUuid()) },
-            })
-          )
-        ),
-        Effect.flip,
-        asMember(owner)
-      );
+      const error = yield* dispatchAs(owner)(
+        DeleteProjectCommand.make({
+          input: { id: ProjectId.make(generateUuid()) },
+        })
+      ).pipe(Effect.flip);
 
       expect(error).toBeInstanceOf(ProjectNotFoundError);
       expect(yield* loggedCommands()).toStrictEqual([]);
