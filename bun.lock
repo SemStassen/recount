@@ -9,7 +9,6 @@
         "@effect/platform-node": "catalog:effect",
         "@effect/sql-pg": "catalog:effect",
         "@recount/deployment": "workspace:*",
-        "@recount/protocol": "workspace:*",
         "alchemy": "catalog:",
         "effect": "catalog:effect",
         "pg": "catalog:",

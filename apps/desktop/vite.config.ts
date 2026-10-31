@@ -4,11 +4,18 @@ import interfaceViteConfig from "@recount/app-ui/vite.config.ts";
 import electron from "vite-plugin-electron/simple";
 import { defineConfig, mergeConfig } from "vite-plus";
 
+import desktopPackage from "./package.json" with { type: "json" };
+
 export default defineConfig(
   mergeConfig(interfaceViteConfig, {
     root: import.meta.dirname,
     base: "./",
     build: { outDir: "dist/renderer" },
+    define: {
+      "import.meta.env.VITE_DESKTOP_VERSION": JSON.stringify(
+        desktopPackage.version
+      ),
+    },
     test: {
       // Main-process code runs against one modelled Electron, never the real binary.
       alias: {
