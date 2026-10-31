@@ -4,13 +4,12 @@ import {
   outdatedDesktopStatus,
 } from "@recount/protocol/rpc/v1";
 import { Effect, Option, Schema } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-
-const decodeVersion = Schema.decodeUnknownOption(DesktopVersion);
-
-// Numeric collation compares each digit run as a number, so 0.4.9 sorts below 0.4.10.
-const isBelow = (version: DesktopVersion, minimum: DesktopVersion) =>
-  version.localeCompare(minimum, "en", { numeric: true }) < 0;
+import {
+  Headers,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
 
 /**
  * Refuses a desktop build below the minimum before the RPC server decodes the request, so a
@@ -24,13 +23,17 @@ export const desktopVersionMiddleware = (
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
 
-      const desktopVersion = decodeVersion(
-        request.headers[desktopVersionHeader]
+      const desktopVersion = Option.flatMap(
+        Headers.get(request.headers, desktopVersionHeader),
+        Schema.decodeOption(DesktopVersion)
       );
 
+      // Numeric collation compares each digit run as a number, so 0.4.9 sorts below 0.4.10.
       if (
         Option.isSome(desktopVersion) &&
-        isBelow(desktopVersion.value, minimumDesktopVersion)
+        desktopVersion.value.localeCompare(minimumDesktopVersion, "en", {
+          numeric: true,
+        }) < 0
       ) {
         return HttpServerResponse.empty({ status: outdatedDesktopStatus });
       }
