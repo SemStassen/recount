@@ -1,8 +1,6 @@
 import { Cause, Option, Predicate } from "effect";
 import { RpcClientError } from "effect/rpc";
 
-import { isDesktopOutdated } from "#runtime/desktop-version.ts";
-
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
@@ -26,7 +24,6 @@ const sharedMessages = {
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
   tooManyRequests: "Too many requests. Wait a minute and try again.",
-  outdated: "This version of Recount is out of date. Restart it to update.",
   unexpected: "Something went wrong. Try again.",
 };
 
@@ -50,10 +47,6 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
     Option.isSome(error) &&
     error.value instanceof RpcClientError.RpcClientError
   ) {
-    if (isDesktopOutdated(error.value)) {
-      return sharedMessages.outdated;
-    }
-
     return isTransportFailure(error.value)
       ? sharedMessages.offline
       : sharedMessages.unavailable;
