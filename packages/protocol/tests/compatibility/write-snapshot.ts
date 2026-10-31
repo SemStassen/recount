@@ -3,7 +3,7 @@ import { Effect, FileSystem, Path } from "effect";
 
 import { makeSurface } from "./surface.ts";
 
-/** Records the `v1` surface of the current protocol revision. Run it when the revision changes. */
+/** Records the `v1` surface that the oldest served desktop build expects. Run it when the minimum desktop version changes. */
 const writeSnapshot = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
