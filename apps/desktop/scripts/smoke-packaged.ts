@@ -207,32 +207,30 @@ const program = Effect.gen(function* () {
   const replies = new Map<number, Deferred.Deferred<unknown>>();
   const rendererErrors: Array<string> = [];
 
-  const decodeMessage = Schema.decodeUnknownEffect(
-    Schema.fromJsonString(
-      Schema.Struct({
-        id: Schema.optional(Schema.Finite),
-        result: Schema.optional(Schema.Unknown),
-        error: Schema.optional(Schema.Struct({ message: Schema.String })),
-        method: Schema.optional(Schema.String),
-        params: Schema.optional(
-          Schema.Struct({
-            exceptionDetails: Schema.optional(
-              Schema.Struct({
-                text: Schema.String,
-                exception: Schema.optional(
-                  Schema.Struct({ description: Schema.optional(Schema.String) })
-                ),
-              })
-            ),
-          })
-        ),
-      })
-    )
+  const CdpMessage = Schema.fromJsonString(
+    Schema.Struct({
+      id: Schema.optional(Schema.Finite),
+      result: Schema.optional(Schema.Unknown),
+      error: Schema.optional(Schema.Struct({ message: Schema.String })),
+      method: Schema.optional(Schema.String),
+      params: Schema.optional(
+        Schema.Struct({
+          exceptionDetails: Schema.optional(
+            Schema.Struct({
+              text: Schema.String,
+              exception: Schema.optional(
+                Schema.Struct({ description: Schema.optional(Schema.String) })
+              ),
+            })
+          ),
+        })
+      ),
+    })
   );
 
   yield* Effect.gen(function* () {
     for (const raw of yield* read) {
-      const message = yield* decodeMessage(raw);
+      const message = yield* Schema.decodeEffect(CdpMessage)(raw);
 
       if (message.method === "Runtime.exceptionThrown") {
         const details = message.params?.exceptionDetails;
