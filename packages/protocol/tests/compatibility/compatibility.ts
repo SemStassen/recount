@@ -25,14 +25,14 @@ const dereference = (side: Side): Side => {
   return at(side, side.definitions[name] ?? {});
 };
 
-const isTypeList = Schema.is(Schema.Array(Schema.String));
-
 const types = (node: SurfaceNode): ReadonlyArray<string> => {
   if (node.type === undefined) {
     return [];
   }
 
-  return isTypeList(node.type) ? node.type : [node.type];
+  return Schema.is(Schema.Array(Schema.String))(node.type)
+    ? node.type
+    : [node.type];
 };
 
 const acceptsType = (wide: SurfaceNode, narrow: SurfaceNode) => {
