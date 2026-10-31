@@ -10,7 +10,7 @@ import type { BetterAuthOptions } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
-import { Layer, Option } from "effect";
+import { Layer } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
@@ -41,7 +41,7 @@ import { workspaceRpcHandlersLayer } from "./rpc/workspace.ts";
  * The oldest desktop build the server serves. Raise it after a release that older builds cannot
  * follow, or to retire a faulty build. A server deploy applies it; no desktop release is needed.
  */
-const minimumDesktopVersion: Option.Option<DesktopVersion> = Option.none();
+const minimumDesktopVersion: DesktopVersion = "0.1.0";
 
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,

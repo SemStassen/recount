@@ -11,7 +11,7 @@ const isBelow = (version: DesktopVersion, minimum: DesktopVersion) =>
 
 /** A request without a readable desktop version comes from a browser, which is always current. */
 export const desktopVersionRpcMiddlewareLayer = (
-  minimumDesktopVersion: Option.Option<DesktopVersion>
+  minimumDesktopVersion: DesktopVersion
 ) =>
   Layer.succeed(
     DesktopVersionRpcMiddleware,
@@ -24,12 +24,11 @@ export const desktopVersionRpcMiddlewareLayer = (
 
         if (
           Option.isSome(desktopVersion) &&
-          Option.isSome(minimumDesktopVersion) &&
-          isBelow(desktopVersion.value, minimumDesktopVersion.value)
+          isBelow(desktopVersion.value, minimumDesktopVersion)
         ) {
           return yield* new ClientOutdatedError({
             desktopVersion: desktopVersion.value,
-            minimumDesktopVersion: minimumDesktopVersion.value,
+            minimumDesktopVersion,
           });
         }
 
