@@ -37,10 +37,6 @@ export const FakeScreenpipeLogEntry = Schema.Union([
 
 export type FakeScreenpipeLogEntry = typeof FakeScreenpipeLogEntry.Type;
 
-const decodeLog = Schema.decodeUnknownSync(
-  Schema.Array(Schema.fromJsonString(FakeScreenpipeLogEntry))
-);
-
 const fakeScreenpipeScript = new URL(
   "fake-screenpipe-process.ts",
   import.meta.url
@@ -131,7 +127,9 @@ export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
   const log = fs.readFileString(logPath).pipe(
     Effect.orDie,
     Effect.map((contents) =>
-      decodeLog(contents.split("\n").filter((line) => line !== ""))
+      Schema.decodeSync(
+        Schema.Array(Schema.fromJsonString(FakeScreenpipeLogEntry))
+      )(contents.split("\n").filter((line) => line !== ""))
     )
   );
 
