@@ -76,12 +76,8 @@ export const Surface = Schema.Struct({
 
 export type Surface = typeof Surface.Type;
 
-export const decodeSurface = Schema.decodeUnknownSync(Surface, {
-  onExcessProperty: "error",
-});
-
 export const makeSurface = (): Surface =>
-  decodeSurface({
+  Schema.decodeSync(Surface, { onExcessProperty: "error" })({
     rpcs: Object.fromEntries(
       [...AppRpcs.requests.values()]
         .toSorted((left, right) => left._tag.localeCompare(right._tag))
