@@ -1,32 +1,40 @@
 import { describe, expect, it } from "@effect/vitest";
-import { desktopVersionHeader } from "@recount/protocol/rpc/v1";
-import type { DesktopVersion } from "@recount/protocol/rpc/v1";
-import { ClientOutdatedError } from "@recount/protocol/rpc/v1/errors";
-import { DesktopVersionRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
-import { Effect, Schema } from "effect";
-import { Headers } from "effect/http";
-import { Rpc, RpcMessage } from "effect/rpc";
+import {
+  desktopVersionHeader,
+  outdatedDesktopStatus,
+} from "@recount/protocol/rpc/v1";
+import { Effect, Layer } from "effect";
+import { HttpRouter, HttpServerResponse } from "effect/http";
 
-import { desktopVersionRpcMiddlewareLayer } from "./desktop-version.ts";
+import { desktopVersionMiddleware } from "./desktop-version.ts";
 
-// The handler dies with this marker, so a served request surfaces it as the defect.
-const served = Symbol("served");
+const served = 204;
 
-const serve = (minimumDesktopVersion: DesktopVersion, headers: Headers.Input) =>
-  DesktopVersionRpcMiddleware.pipe(
-    Effect.flatMap((middleware) =>
-      middleware(Effect.die(served), {
-        client: new Rpc.ServerClient(1),
-        requestId: RpcMessage.RequestId(1),
-        rpc: Rpc.make("test", { success: Schema.Void }),
-        payload: undefined,
-        headers: Headers.fromInput(headers),
-      })
+const statusFor = (headers: Record<string, string>) =>
+  Effect.acquireUseRelease(
+    Effect.sync(() =>
+      HttpRouter.toWebHandler(
+        HttpRouter.add(
+          "POST",
+          "/rpc",
+          HttpServerResponse.empty({ status: served })
+        ).pipe(Layer.provide(desktopVersionMiddleware("0.4.10").layer)),
+        { disableLogger: true }
+      )
     ),
-    Effect.provide(desktopVersionRpcMiddlewareLayer(minimumDesktopVersion))
-  );
+    ({ handler }) =>
+      Effect.promise(async () => {
+        const response = await handler(
+          new Request("http://localhost/rpc", { method: "POST", headers })
+        );
 
-const minimum = "0.4.10";
+        return response.status;
+      }),
+    ({ dispose }) =>
+      Effect.promise(async () => {
+        await dispose();
+      })
+  );
 
 describe("Desktop version floor", () => {
   it.effect("serves a desktop build at or above the minimum", () =>
@@ -34,38 +42,27 @@ describe("Desktop version floor", () => {
       const versions = ["0.4.10", "0.4.11", "0.10.0", "1.0.0"];
 
       // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes a function, not a thisArg.
-      const defects = yield* Effect.forEach(versions, (version) =>
-        serve(minimum, { [desktopVersionHeader]: version }).pipe(
-          Effect.catchDefect(Effect.succeed)
-        )
+      const statuses = yield* Effect.forEach(versions, (version) =>
+        statusFor({ [desktopVersionHeader]: version })
       );
 
-      expect(defects).toStrictEqual(versions.map(() => served));
+      expect(statuses).toStrictEqual(versions.map(() => served));
     })
   );
 
   it.effect("refuses a desktop build below the minimum", () =>
     Effect.gen(function* () {
-      const error = yield* serve(minimum, {
-        [desktopVersionHeader]: "0.4.9",
-      }).pipe(Effect.flip);
+      const status = yield* statusFor({ [desktopVersionHeader]: "0.4.9" });
 
-      expect(error).toStrictEqual(
-        new ClientOutdatedError({
-          desktopVersion: "0.4.9",
-          minimumDesktopVersion: "0.4.10",
-        })
-      );
+      expect(status).toBe(outdatedDesktopStatus);
     })
   );
 
   it.effect("serves a browser, which sends no version", () =>
     Effect.gen(function* () {
-      const defect = yield* serve(minimum, {}).pipe(
-        Effect.catchDefect(Effect.succeed)
-      );
+      const status = yield* statusFor({});
 
-      expect(defect).toBe(served);
+      expect(status).toBe(served);
     })
   );
 });

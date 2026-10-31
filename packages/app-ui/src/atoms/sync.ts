@@ -4,6 +4,7 @@ import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import { Duration, Effect, Schedule, Semaphore } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
+import { isDesktopOutdated } from "#lib/rpc-failure.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 import { allWorkspaceReactivityKeys } from "./reactivity-keys.ts";
@@ -39,7 +40,7 @@ const outcomeUnknownTags: ReadonlySet<string> = new Set([
 ]);
 
 const isOutcomeUnknown = (error: { readonly _tag: string }) =>
-  outcomeUnknownTags.has(error._tag);
+  outcomeUnknownTags.has(error._tag) && !isDesktopOutdated(error);
 
 const resendSchedule = Schedule.exponential(Duration.seconds(1));
 

@@ -12,6 +12,7 @@ import type { AuthorizationError, CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { CommandLogRepository } from "./command-log-repository.ts";
+import { CommandOrderLock } from "./command-order-lock.ts";
 
 interface CommandReceipt {
   readonly seq: number;
@@ -39,6 +40,14 @@ interface CommandDispatcherShape {
   readonly dispatch: (
     command: WorkspaceCommand
   ) => Effect.Effect<CommandReceipt, WorkspaceCommandError>;
+  /**
+   * Runs work that dispatches several Commands in one transaction, all or nothing. It holds the
+   * Workspace's Command order before the work takes any row lock, so it cannot deadlock with a
+   * push that holds the order and waits for one of those rows.
+   */
+  readonly runInCommandOrder: <A, E, R>(
+    work: Effect.Effect<A, E, R>
+  ) => Effect.Effect<A, E, R>;
 }
 
 /** The one place that maps each Workspace Command to the Operation that owns it. */
@@ -51,6 +60,7 @@ export class CommandDispatcher extends Context.Service<
     Effect.gen(function* () {
       const transaction = yield* Transaction;
       const commandLogRepository = yield* CommandLogRepository;
+      const commandOrderLock = yield* CommandOrderLock;
       const activityOperations = yield* ActivityOperations;
       const billingOperations = yield* BillingOperations;
       const clientOperations = yield* ClientOperations;
@@ -95,9 +105,13 @@ export class CommandDispatcher extends Context.Service<
         WorkspaceCommand.match(command, handlers);
 
       return CommandDispatcher.of({
+        runInCommandOrder: (work) =>
+          transaction.run(commandOrderLock.acquire.pipe(Effect.andThen(work))),
         dispatch: Effect.fn("CommandDispatcher.dispatch")(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
+              yield* commandOrderLock.acquire;
+
               const seq = yield* commandLogRepository.insert(command);
 
               if (Option.isNone(seq)) {
