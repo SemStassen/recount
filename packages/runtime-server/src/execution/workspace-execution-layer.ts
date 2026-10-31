@@ -35,7 +35,8 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { CommandDispatcher, CommandLogRepository } from "#sync";
+import { CommandDispatcher } from "#sync";
+import { CommandLogRepository, CommandOrderLock } from "#sync/adapters";
 
 import {
   activityLookupRepositoryPgLayer,
@@ -95,7 +96,8 @@ const operationsLayer = Layer.mergeAll(
 
 const syncLayer = CommandDispatcher.layer.pipe(
   Layer.provide(operationsLayer),
-  Layer.provideMerge(CommandLogRepository.layer)
+  Layer.provideMerge(CommandLogRepository.layer),
+  Layer.provideMerge(CommandOrderLock.layer)
 );
 
 const integrationSourcesLayer = Layer.mergeAll(

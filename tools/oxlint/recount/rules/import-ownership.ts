@@ -125,21 +125,17 @@ function importsServerImplementation(
   );
 }
 
-// Compositions and the Workspace Command union sit above the capabilities that they combine.
-const commandTiers = ["compositions", "sync"];
-
-function importsHigherCommandTier(
+// The Workspace Command union sits above the capabilities that it combines.
+function importsWorkspaceCommandUnion(
   source: Owner,
   target: Owner | undefined
 ): boolean {
-  if (source.name !== "domain" || target?.name !== "domain") {
-    return false;
-  }
-
-  const sourceTier = commandTiers.indexOf(capability(source) ?? "");
-  const targetTier = commandTiers.indexOf(capability(target) ?? "");
-
-  return targetTier > sourceTier;
+  return (
+    source.name === "domain" &&
+    target?.name === "domain" &&
+    capability(target) === "sync" &&
+    capability(source) !== "sync"
+  );
 }
 
 function importsDomainOutsideSync(
@@ -211,8 +207,8 @@ export function importOwnershipViolation(
     }
   }
 
-  if (importsHigherCommandTier(source, target)) {
-    return "Capabilities do not import compositions, and compositions do not import the Workspace Command union.";
+  if (importsWorkspaceCommandUnion(source, target)) {
+    return "Capabilities do not import the Workspace Command union.";
   }
 
   if (importsDomainOutsideSync(source, target)) {

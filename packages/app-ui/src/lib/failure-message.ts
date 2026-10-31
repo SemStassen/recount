@@ -1,6 +1,8 @@
 import { Cause, Option, Predicate } from "effect";
 import { RpcClientError } from "effect/rpc";
 
+import { isDesktopOutdated } from "./rpc-failure.ts";
+
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
@@ -48,6 +50,10 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
     Option.isSome(error) &&
     error.value instanceof RpcClientError.RpcClientError
   ) {
+    if (isDesktopOutdated(error.value)) {
+      return sharedMessages.outdated;
+    }
+
     return isTransportFailure(error.value)
       ? sharedMessages.offline
       : sharedMessages.unavailable;
@@ -68,7 +74,6 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["InternalServerError", sharedMessages.unavailable],
   ["TimeoutError", sharedMessages.offline],
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
-  ["rpc/v1/ClientOutdatedError", sharedMessages.outdated],
 ]);
 
 const failureTag = (cause: Cause.Cause<unknown>) => {
