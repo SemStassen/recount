@@ -52,4 +52,6 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Command Log**: The ordered record of every Workspace Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once, as its tag, its Command ID and its input. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
 
+**Sync**: How a client and the server keep the data of a Workspace the same. It has two directions. A push sends Workspace Commands to the server. A pull, which comes with the row feed, gets the changed rows from the server. Only this meaning uses the word. _Avoid_: Sync for an Integration or an Import
+
 **Composition**: One user intent that must change the data of two capabilities together or not at all. It expands into the owners' Commands. A page that only shows fields of two capabilities is not a composition: each field commits its owner's Command.
