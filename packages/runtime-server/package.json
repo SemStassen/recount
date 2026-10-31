@@ -20,7 +20,8 @@
     "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
     "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "#capabilities/workspace-invitation": "./src/capabilities/workspace-invitation/index.ts",
-    "#sync": "./src/sync/index.ts"
+    "#sync": "./src/sync/index.ts",
+    "#sync/adapters": "./src/sync/adapters.ts"
   },
   "exports": {
     "./user-execution-layer": "./src/execution/user-execution-layer.ts",
