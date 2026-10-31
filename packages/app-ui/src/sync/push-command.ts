@@ -4,12 +4,11 @@ import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import { Duration, Effect, Schedule, Semaphore } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
+import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
+import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
 import { isDesktopOutdated } from "#lib/rpc-failure.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
-
-import { allWorkspaceReactivityKeys } from "./reactivity-keys.ts";
-import { appAtomRegistry } from "./registry.ts";
-import { workspaceHeaders } from "./workspace-rpc.ts";
 
 // One lane for each Workspace. The server applies the Commands of a Workspace in the order they
 // arrive, so a Command is sent only after the one before it has an outcome.

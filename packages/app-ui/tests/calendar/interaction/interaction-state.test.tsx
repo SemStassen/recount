@@ -62,7 +62,7 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-vi.mock("#hooks/use-push-command.ts", () => ({
+vi.mock("#sync/use-push-command.ts", () => ({
   usePushCommand: () => async (command: WorkspaceCommand) => {
     if (
       WorkspaceCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
