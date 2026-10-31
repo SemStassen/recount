@@ -3,7 +3,7 @@ import { desktopVersionHeader } from "@recount/protocol/rpc/v1";
 import type { DesktopVersion } from "@recount/protocol/rpc/v1";
 import { ClientOutdatedError } from "@recount/protocol/rpc/v1/errors";
 import { DesktopVersionRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { Headers } from "effect/http";
 import { Rpc, RpcMessage } from "effect/rpc";
 
@@ -12,10 +12,7 @@ import { desktopVersionRpcMiddlewareLayer } from "./desktop-version.ts";
 // The handler dies with this marker, so a served request surfaces it as the defect.
 const served = Symbol("served");
 
-const serve = (
-  minimumDesktopVersion: Option.Option<DesktopVersion>,
-  headers: Headers.Input
-) =>
+const serve = (minimumDesktopVersion: DesktopVersion, headers: Headers.Input) =>
   DesktopVersionRpcMiddleware.pipe(
     Effect.flatMap((middleware) =>
       middleware(Effect.die(served), {
@@ -29,7 +26,7 @@ const serve = (
     Effect.provide(desktopVersionRpcMiddlewareLayer(minimumDesktopVersion))
   );
 
-const minimum = Option.some("0.4.10");
+const minimum = "0.4.10";
 
 describe("Desktop version floor", () => {
   it.effect("serves a desktop build at or above the minimum", () =>
@@ -67,16 +64,6 @@ describe("Desktop version floor", () => {
       const defect = yield* serve(minimum, {}).pipe(
         Effect.catchDefect(Effect.succeed)
       );
-
-      expect(defect).toBe(served);
-    })
-  );
-
-  it.effect("serves every desktop build without a minimum", () =>
-    Effect.gen(function* () {
-      const defect = yield* serve(Option.none(), {
-        [desktopVersionHeader]: "0.0.1",
-      }).pipe(Effect.catchDefect(Effect.succeed));
 
       expect(defect).toBe(served);
     })
