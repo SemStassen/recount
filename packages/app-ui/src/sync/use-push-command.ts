@@ -1,8 +1,8 @@
 import type { WorkspaceCommand } from "@recount/domain/sync";
 import { getRouteApi } from "@tanstack/react-router";
 
-import { pushCommand } from "#atoms/sync.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { pushCommand } from "#sync/push-command.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"

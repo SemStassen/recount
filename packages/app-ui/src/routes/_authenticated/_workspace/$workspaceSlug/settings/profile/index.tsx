@@ -13,12 +13,12 @@ import { AsyncResult } from "effect/reactivity";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { usePushCommand } from "#hooks/use-push-command.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
