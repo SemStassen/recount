@@ -9,7 +9,7 @@ import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { $fontFamily, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration, Exit, Option } from "effect";
+import { Duration, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { nowEpochSecondsAtom } from "#atoms/clock.ts";
@@ -66,10 +66,7 @@ export function TimerControls() {
     if (activeTimer) {
       const exit = await pushCommand(
         StopTimerCommand.make({
-          input: {
-            id: activeTimer.id,
-            stoppedAt: DateTime.nowUnsafe(),
-          },
+          input: { id: activeTimer.id },
         })
       );
 
@@ -91,9 +88,7 @@ export function TimerControls() {
       return;
     }
 
-    const exit = await pushCommand(
-      StartTimerCommand.make({ input: { startedAt: DateTime.nowUnsafe() } })
-    );
+    const exit = await pushCommand(StartTimerCommand.make({ input: {} }));
 
     exitToast(exit, {
       failure: "Couldn't start timer",

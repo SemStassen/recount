@@ -89,7 +89,6 @@ export const lintConfig = {
     "recount/no-inline-service-yield": "error",
     "recount/no-map-error-passthrough": "error",
     "recount/no-service-params": "error",
-    "recount/no-shared-waiters": "error",
     "recount/prefer-effect-fn": "error",
     "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
@@ -202,7 +201,6 @@ export const lintConfig = {
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
         // Each test owns the coordination state that it builds.
-        "recount/no-shared-waiters": "off",
       },
     },
     {

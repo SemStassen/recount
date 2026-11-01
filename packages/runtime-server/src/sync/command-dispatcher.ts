@@ -1,10 +1,10 @@
-import { SyncCommandOperations } from "@recount/domain/sync";
-import type { SyncCommand, SyncCommandFailure } from "@recount/domain/sync";
-import { Transaction } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
-
-import { CommandLogRepository } from "./command-log-repository.ts";
-import { CommandOrderLock } from "./command-order-lock.ts";
+import { commandLogTable, Database } from "@recount/db";
+import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
+import type { SyncCommandRejection } from "@recount/domain/sync";
+import { Transaction, WorkspaceActor } from "@recount/kernel";
+import { sql } from "drizzle-orm";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import { SqlSchema } from "effect/sql";
 
 // `Duplicate` means an earlier push already applied the Command.
 type CommandReceipt = "Applied" | "Duplicate";
@@ -16,7 +16,7 @@ interface CommandDispatcherShape {
    */
   readonly dispatch: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<CommandReceipt, SyncCommandFailure<Command>>;
+  ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
    * Runs work that dispatches several Commands in one transaction, all or nothing. It takes the
    * Workspace's write order before the work takes any row lock, so it cannot deadlock with a
@@ -36,19 +36,48 @@ export class CommandDispatcher extends Context.Service<
     CommandDispatcher,
     Effect.gen(function* () {
       const transaction = yield* Transaction;
-      const commandLogRepository = yield* CommandLogRepository;
-      const commandOrderLock = yield* CommandOrderLock;
+      const database = yield* Database;
+      const workspaceActor = yield* WorkspaceActor;
       const syncCommandOperations = yield* SyncCommandOperations;
+
+      // Holds the write order of the Workspace until the transaction ends, so its Commands commit
+      // one at a time and `seq` increases in commit order.
+      const acquireCommandOrder = database.drizzle
+        .execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`command-log:${workspaceActor.workspaceId}`}, 0))`
+        )
+        .pipe(Effect.asVoid, Effect.orDie);
+
+      // No row when the Command id is already in the log of the Workspace.
+      const insertLogEntry = SqlSchema.findOneOption({
+        Request: SyncCommand,
+        Result: Schema.Struct({ seq: Schema.Int }),
+        execute: (command) =>
+          database.drizzle
+            .insert(commandLogTable)
+            .values({
+              workspaceId: workspaceActor.workspaceId,
+              workspaceMemberId: workspaceActor.workspaceMemberId,
+              commandId: command.commandId,
+              tag: command._tag,
+              input: command.input,
+            })
+            .onConflictDoNothing({
+              target: [commandLogTable.workspaceId, commandLogTable.commandId],
+            })
+            .returning({ seq: commandLogTable.seq })
+            .execute(),
+      });
 
       return CommandDispatcher.of({
         runInCommandOrder: (work) =>
-          transaction.run(commandOrderLock.acquire.pipe(Effect.andThen(work))),
+          transaction.run(acquireCommandOrder.pipe(Effect.andThen(work))),
         dispatch: Effect.fn("CommandDispatcher.dispatch")(function* (command) {
-          yield* commandOrderLock.acquire;
+          yield* acquireCommandOrder;
 
-          const inserted = yield* commandLogRepository.insert(command);
+          const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
 
-          if (!inserted) {
+          if (Option.isNone(logEntry)) {
             return "Duplicate";
           }
 

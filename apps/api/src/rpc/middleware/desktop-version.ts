@@ -31,8 +31,8 @@ const desktopVersionOrder = Order.mapInput(
 
 /**
  * Refuses a desktop build below the minimum before the RPC server decodes the request, so a
- * Command that the server no longer knows still gets this answer. A request without a readable
- * desktop version comes from a browser, which is always current.
+ * Command that the server no longer knows still gets this answer. A request without the header
+ * comes from a browser, which is always current.
  */
 export const desktopVersionMiddleware = (
   minimumDesktopVersion: DesktopVersion
@@ -41,18 +41,23 @@ export const desktopVersionMiddleware = (
     Effect.gen(function* () {
       const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
-      const desktopVersion = Option.flatMap(
+      const isOutdated = Option.match(
         Headers.get(httpServerRequest.headers, desktopVersionHeader),
-        Schema.decodeOption(DesktopVersion)
+        {
+          onNone: () => false,
+          onSome: (header) =>
+            Option.match(Schema.decodeOption(DesktopVersion)(header), {
+              onNone: () => true,
+              onSome: (desktopVersion) =>
+                Order.isLessThan(desktopVersionOrder)(
+                  desktopVersion,
+                  minimumDesktopVersion
+                ),
+            }),
+        }
       );
 
-      if (
-        Option.isSome(desktopVersion) &&
-        Order.isLessThan(desktopVersionOrder)(
-          desktopVersion.value,
-          minimumDesktopVersion
-        )
-      ) {
+      if (isOutdated) {
         return HttpServerResponse.empty({ status: outdatedDesktopStatus });
       }
 
