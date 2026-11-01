@@ -9,15 +9,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
-import { useToastManager } from "@recount/ui/toast";
-import { DateTime, Exit } from "effect";
+import { DateTime } from "effect";
 
 import {
   getUserPreferencesQuery,
   updateUserPreferencesMutation,
 } from "#atoms/user-preferences.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { weekdayIndex } from "#lib/utils/date-time.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
@@ -30,7 +29,7 @@ const weekStartItems = Weekday.literals.map((weekday) => ({
 }));
 
 export function WeekStartSelect() {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   const updatePreferences = useAtomSet(updateUserPreferencesMutation, {
@@ -40,13 +39,7 @@ export function WeekStartSelect() {
   const handleChange = async (value: Weekday) => {
     const exit = await updatePreferences({ weekStartsOn: value });
 
-    if (Exit.isFailure(exit)) {
-      toastManager.add({
-        type: "error",
-        title: "Couldn't change your week start",
-        description: failureMessage(exit.cause),
-      });
-    }
+    exitToast(exit, { failure: "Couldn't change your week start" });
   };
 
   return (

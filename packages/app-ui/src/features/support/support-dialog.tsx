@@ -11,7 +11,6 @@ import {
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
@@ -26,7 +25,6 @@ const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
 export const supportDialogHandle = createDialogHandle();
 
 export function SupportDialog() {
-  const toastManager = useToastManager();
   const exitToast = useExitToast();
 
   const sendSupportMessage = useWorkspaceAtomSet(sendSupportMessageMutation, {
@@ -46,13 +44,13 @@ export function SupportDialog() {
       const exit = await sendSupportMessage(value);
 
       exitToast(exit, {
+        success: "Message sent",
         failure: "Couldn't send message",
       });
 
       if (Exit.isSuccess(exit)) {
         supportDialogHandle.close();
         form.reset();
-        toastManager.add({ type: "success", title: "Message sent" });
       }
     },
   });

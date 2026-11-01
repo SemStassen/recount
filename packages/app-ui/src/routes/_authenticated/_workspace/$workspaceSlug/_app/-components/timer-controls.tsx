@@ -6,7 +6,6 @@ import {
 import type { Timer } from "@recount/domain/time-tracking";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import { useToastManager } from "@recount/ui/toast";
 import { $fontFamily, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Duration, Exit, Option } from "effect";
@@ -16,7 +15,6 @@ import { nowEpochSecondsAtom } from "#atoms/clock.ts";
 import { findActiveTimerQuery } from "#atoms/time-tracking.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
@@ -52,7 +50,6 @@ function TimerDuration({ timer }: TimerDurationProps) {
 }
 
 export function TimerControls() {
-  const toastManager = useToastManager();
   const exitToast = useExitToast();
 
   // Until the active timer is known, the button cannot tell starting from stopping.
@@ -70,20 +67,16 @@ export function TimerControls() {
         })
       );
 
-      if (Exit.isFailure(exit)) {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't stop timer",
-          description: failureMessage(exit.cause, {
-            "time-tracking/TimeEntryNotFoundError":
-              "This timer no longer exists.",
-            "time-tracking/TimerExpectedError":
-              "This timer was already stopped.",
-            "time-tracking/InvalidTimeEntryIntervalError":
-              "The timer must run for a moment before it stops.",
-          }),
-        });
-      }
+      exitToast(exit, {
+        failure: "Couldn't stop timer",
+        errorMessages: {
+          "time-tracking/TimeEntryNotFoundError":
+            "This timer no longer exists.",
+          "time-tracking/TimerExpectedError": "This timer was already stopped.",
+          "time-tracking/InvalidTimeEntryIntervalError":
+            "The timer must run for a moment before it stops.",
+        },
+      });
 
       return;
     }
