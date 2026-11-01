@@ -25,10 +25,9 @@ export class WorkspaceMemberOperations extends Context.Service<
       return WorkspaceMemberOperations.of({
         updateSelf: Effect.fn("WorkspaceMemberOperations.updateSelf")(
           function* ({ input: { patch } }) {
-            // The Workspace middleware verified the acting membership.
-            const member = yield* workspaceMemberRepository
-              .getById(workspaceActor.workspaceMemberId)
-              .pipe(Effect.orDie);
+            const member = yield* workspaceMemberRepository.getById(
+              workspaceActor.workspaceMemberId
+            );
 
             return yield* workspaceMemberRepository.update(
               WorkspaceMember.make({ ...member, ...patch })
