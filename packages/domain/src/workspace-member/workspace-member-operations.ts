@@ -27,10 +27,9 @@ export class WorkspaceMemberOperations extends Context.Service<
           function* ({ input: { patch } }) {
             return yield* transaction.run(
               Effect.gen(function* () {
-                // The Workspace middleware verified the acting membership.
-                const member = yield* workspaceMemberRepository
-                  .getById(actor.workspaceMemberId)
-                  .pipe(Effect.orDie);
+                const member = yield* workspaceMemberRepository.getById(
+                  actor.workspaceMemberId
+                );
 
                 return yield* workspaceMemberRepository.update(
                   WorkspaceMember.make({ ...member, ...patch })

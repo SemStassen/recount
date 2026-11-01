@@ -27,9 +27,7 @@ export class WorkspaceOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              // The Workspace middleware verified the acting Workspace.
-              const workspace =
-                yield* workspaceRepository.getByWorkspaceId.pipe(Effect.orDie);
+              const workspace = yield* workspaceRepository.getByWorkspaceId;
 
               return yield* workspaceRepository.update(
                 Workspace.make({ ...workspace, ...patch })
