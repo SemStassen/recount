@@ -49,7 +49,6 @@ const applied = (pushed: DeleteActivityCommand) => [
   CommandOutcome.cases.Applied.make({ commandId: pushed.commandId }),
 ];
 
-/** The outbox over a fake RPC client, with its own registry. */
 const outboxLayer = (call: PushCall) =>
   CommandOutbox.layer.pipe(
     Layer.provideMerge(

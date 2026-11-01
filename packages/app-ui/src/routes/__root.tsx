@@ -71,7 +71,6 @@ function RootLayout() {
     <>
       <HeadContent />
       <div {...stylex.props(styles.content)}>
-        {/* A screen, not a toast: the server refuses every request from this build. */}
         {isDesktopOutdated ? (
           <RouteFallback>
             <AppEmptyState
