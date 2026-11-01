@@ -1,4 +1,4 @@
-import { Weekday } from "@recount/kernel";
+import { ClockFormat, Weekday } from "@recount/kernel";
 import {
   boolean,
   pgEnum,
@@ -12,6 +12,8 @@ import { primaryIdColumn, metadataColumns } from "../snippets.ts";
 import { workspacesTable } from "./workspace.ts";
 
 export const weekdayEnum = pgEnum("weekday", Weekday.literals);
+
+export const clockFormatEnum = pgEnum("clock_format", ClockFormat.literals);
 
 export const usersTable = pgTable("users", {
   ...primaryIdColumn(),
@@ -31,6 +33,7 @@ export const userPreferencesTable = pgTable("user_preferences", {
       onDelete: "cascade",
     }),
   weekStartsOn: weekdayEnum("week_starts_on").notNull(),
+  clockFormat: clockFormatEnum("clock_format").notNull(),
   ...metadataColumns(),
 });
 
