@@ -1,5 +1,4 @@
-import type { Schema } from "effect";
-import { Data, Effect, FiberSet, Layer, Record } from "effect";
+import { Effect, FiberSet, Layer, Record, Schema } from "effect";
 
 import type { DesktopIpcOperation } from "../ipc/contracts.ts";
 import {
@@ -9,7 +8,10 @@ import {
 import type { DesktopIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
 
-class DesktopIpcError extends Data.TaggedError("desktop/IpcError") {
+class DesktopIpcError extends Schema.TaggedError<DesktopIpcError>()(
+  "desktop/IpcError",
+  {}
+) {
   override readonly message = "Desktop request failed.";
 }
 
