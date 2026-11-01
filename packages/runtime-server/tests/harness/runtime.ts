@@ -1,10 +1,13 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
+import type { SyncCommand } from "@recount/domain/sync";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
+
+import { CommandDispatcher } from "#sync";
 
 import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
@@ -82,6 +85,14 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
       Effect.flatMap((context) => Effect.provide(effect, context))
     );
 };
+
+/** Dispatches one Command as a seeded member, through the production capability graph. */
+export const dispatchAs = (member: WorkspaceMemberSeed) =>
+  Effect.fnUntraced(function* <Command extends SyncCommand>(command: Command) {
+    const commandDispatcher = yield* CommandDispatcher;
+
+    return yield* commandDispatcher.dispatch(command);
+  }, asMember(member));
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asMember` does. */
 export const asUser = (user: User) => {

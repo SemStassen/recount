@@ -5,10 +5,11 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { notarize } from "@electron/notarize";
 import { productionApiDomain } from "@recount/deployment/domains";
-import { Config, Effect, FileSystem, Path, Schema, Stream } from "effect";
+import { Config, Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
+import desktopPackage from "../package.json" with { type: "json" };
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
@@ -24,16 +25,9 @@ const program = Effect.gen(function* () {
   const desktop = path.resolve(import.meta.dirname, "..");
 
   // The desktop package version is the release version: the update feed,
-  // artifact names and bundle version all come from it.
-  const { version } = yield* fileSystem
-    .readFileString(path.join(desktop, "package.json"))
-    .pipe(
-      Effect.flatMap(
-        Schema.decodeEffect(
-          Schema.fromJsonString(Schema.Struct({ version: Schema.String }))
-        )
-      )
-    );
+  // artifact names and bundle version all come from it. The renderer sends the
+  // same version to the API, so the installed app reports it too.
+  const { version } = desktopPackage;
 
   // `xcrun notarytool store-credentials recount-notary` keeps the App Store
   // Connect API key in the login keychain, so no credential lives in the repo.

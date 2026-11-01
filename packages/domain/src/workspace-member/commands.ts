@@ -1,6 +1,5 @@
 import { TaggedCommand } from "@recount/kernel";
 
-import { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 import { WorkspaceMemberPatch } from "./workspace-member.ts";
 
 export const UpdateSelfWorkspaceMemberCommand = TaggedCommand(
@@ -8,7 +7,7 @@ export const UpdateSelfWorkspaceMemberCommand = TaggedCommand(
   {
     patch: WorkspaceMemberPatch,
   },
-  { rejects: [WorkspaceMemberNotFoundError] }
+  { rejects: [] }
 );
 
 export type UpdateSelfWorkspaceMemberCommand =

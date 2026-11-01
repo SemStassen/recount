@@ -1,4 +1,4 @@
-import type { WorkspaceCommand } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/sync";
 import { useToastManager } from "@recount/ui/toast";
 import { Equal, Exit, Option, Predicate, Schema } from "effect";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -10,24 +10,25 @@ import type {
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
-import type { PushCommandError } from "#sync/use-push-command.ts";
+import type { PushCommandFailure } from "#sync/command-outbox.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
 interface UseCommitFormOptions<
   T extends object,
   E extends object,
-  M extends PartialFailureMessages<PushCommandError>,
+  Command extends SyncCommand,
+  M extends PartialFailureMessages<PushCommandFailure<Command>>,
 > {
   readonly formId: string;
   /** The editable fields. Each field commits on its own, as a Patch with only that field. */
   readonly schema: Schema.Codec<T, E>;
   /** The committed values. A field that the user does not edit follows them. */
   readonly value: T;
-  readonly toCommand: (patch: Partial<T>) => WorkspaceCommand;
+  readonly toCommand: (patch: Partial<T>) => Command;
   /** For a value that a query refresh does not reach, such as route context. */
   readonly onCommitted?: () => void;
   readonly failureTitle: string;
-  readonly failureMessages: FailureMessages<PushCommandError, M>;
+  readonly failureMessages: FailureMessages<PushCommandFailure<Command>, M>;
 }
 
 /**
@@ -39,7 +40,8 @@ interface UseCommitFormOptions<
 export function useCommitForm<
   T extends object,
   E extends object,
-  const M extends PartialFailureMessages<PushCommandError>,
+  Command extends SyncCommand,
+  const M extends PartialFailureMessages<PushCommandFailure<Command>>,
 >({
   formId,
   schema,
@@ -48,7 +50,7 @@ export function useCommitForm<
   onCommitted,
   failureTitle,
   failureMessages,
-}: UseCommitFormOptions<T, E, M>) {
+}: UseCommitFormOptions<T, E, Command, M>) {
   const toastManager = useToastManager();
   const pushCommand = usePushCommand();
 
