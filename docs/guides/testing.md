@@ -39,13 +39,11 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
       workspace: yield* seedWorkspace(),
     });
 
-    const activityOperations = yield* ActivityOperations.pipe(
-      asMember(actingMember)
-    );
-
-    const error = yield* activityOperations
-      .archive(otherWorkspaceActivity.id)
-      .pipe(Effect.flip);
+    const error = yield* dispatchAs(actingMember)(
+      ArchiveActivityCommand.make({
+        input: { id: otherWorkspaceActivity.id },
+      })
+    ).pipe(Effect.flip);
 
     expect(error).toStrictEqual(
       new ActivityNotFoundError({ activityId: otherWorkspaceActivity.id })
@@ -61,7 +59,7 @@ Seeds write rows directly, with no actor. They do not call operations, for these
 - A test of `archive` must not depend on `create`.
 - One actor cannot get to some starting states, such as the rows of a different Workspace.
 
-Operations capture their actor when they are built. Thus a test that acts as one person binds its services once (`yield* ClientOperations.pipe(asMember(ownerMember))`). A test that changes between people wraps each effect (`read.pipe(asMember(memberWithEntry))`). `asMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-tracking/ownership.test.ts).
+A test writes through `dispatchAs(member)(command)`, the same path as a push. Only the dispatcher reaches the Operations of synced data, so a test does not get `ActivityOperations` or `ClientOperations` from `asMember`. Services capture their actor when they are built. Thus a test that acts as one person binds its services once (`yield* CommandDispatcher.pipe(asMember(ownerMember))`). A test that changes between people wraps each effect (`read.pipe(asMember(memberWithEntry))`). `asMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-tracking/ownership.test.ts).
 
 A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
 

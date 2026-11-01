@@ -33,12 +33,17 @@ const deploymentProvidersLayer = Layer.mergeAll(
   GitHub.providers()
 );
 
-const secretsFileForStage = (stage: string, isLocalDevelopment: boolean) => {
-  if (isLocalDevelopment) {
-    return ".env.development";
+const secretsFilesForStage = (stage: string, isLocalDevelopment: boolean) => {
+  // Provider inspection (`alchemy provider check-env`) has no stage and reads no secrets.
+  if (stage === PLACEHOLDER_STAGE) {
+    return [];
   }
 
-  return isPreviewStage(stage) ? ".env.preview" : ".env.production";
+  if (isLocalDevelopment) {
+    return [".env.development"];
+  }
+
+  return [isPreviewStage(stage) ? ".env.preview" : ".env.production"];
 };
 
 export default Alchemy.Stack(
@@ -46,7 +51,7 @@ export default Alchemy.Stack(
   {
     providers: deploymentProvidersLayer,
     secrets: Secrets.DotEnv(({ stage, alchemyContext }) => ({
-      path: secretsFileForStage(stage, alchemyContext.dev),
+      path: secretsFilesForStage(stage, alchemyContext.dev),
     })),
     state: Layer.unwrap(
       Effect.gen(function* () {
