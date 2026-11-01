@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 export const DesktopVersion = Schema.String.check(
-  Schema.isPattern(/^\d+\.\d+\.\d+$/u)
+  Schema.isPattern(/^\d{1,9}\.\d{1,9}\.\d{1,9}$/u)
 );
 
 export type DesktopVersion = typeof DesktopVersion.Type;
