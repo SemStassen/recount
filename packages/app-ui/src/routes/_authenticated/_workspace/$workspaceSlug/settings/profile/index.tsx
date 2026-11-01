@@ -4,10 +4,9 @@ import {
 } from "@recount/domain/workspace-member";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
-import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Cause, Exit, Schema } from "effect";
+import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
@@ -86,7 +85,6 @@ interface UpdateWorkspaceMemberFormProps {
 }
 
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
-  const toastManager = useToastManager();
   const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
@@ -116,12 +114,9 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
       );
 
       exitToast(exit, {
+        success: "Username updated",
         failure: "Couldn't update username",
       });
-
-      if (Exit.isSuccess(exit)) {
-        toastManager.add({ type: "success", title: "Username updated" });
-      }
     },
   });
 

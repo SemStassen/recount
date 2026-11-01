@@ -2,18 +2,17 @@ import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
 import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
-import { useToastManager } from "@recount/ui/toast";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration, Effect, Exit } from "effect";
+import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { TimeCombobox } from "#components/time-combobox.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import type {
   DailyReviewSettings as Settings,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { clockTimesOnDay } from "#lib/time-text.ts";
 import { instantsEvery } from "#lib/utils/date-time.ts";
 
@@ -66,18 +65,12 @@ export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
     mode: "promiseExit",
   });
 
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const save = async (next: Settings) => {
     const exit = await setSettings(next);
 
-    if (Exit.isFailure(exit)) {
-      toastManager.add({
-        type: "error",
-        title: "Couldn't save your daily review settings",
-        description: failureMessage(exit.cause),
-      });
-    }
+    exitToast(exit, { failure: "Couldn't save your daily review settings" });
   };
 
   return (
