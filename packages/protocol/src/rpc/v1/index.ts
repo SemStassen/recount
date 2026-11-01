@@ -18,6 +18,7 @@ export { ActivityRpcs } from "./activity.ts";
 export {
   DesktopVersion,
   desktopVersionHeader,
+  desktopVersionOrder,
   outdatedDesktopStatus,
 } from "./desktop-version.ts";
 

@@ -126,7 +126,7 @@ function importsServerImplementation(
 }
 
 // The Sync Command union sits above the capabilities that it combines.
-function importsWorkspaceCommandUnion(
+function importsSyncCommandUnion(
   source: Owner,
   target: Owner | undefined
 ): boolean {
@@ -207,7 +207,7 @@ export function importOwnershipViolation(
     }
   }
 
-  if (importsWorkspaceCommandUnion(source, target)) {
+  if (importsSyncCommandUnion(source, target)) {
     return "Capabilities do not import the Sync Command union.";
   }
 

@@ -45,6 +45,6 @@ export const commandLogTable = pgTable(
         workspaceMembersTable.id,
         workspaceMembersTable.workspaceId,
       ],
-    }),
+    }).onDelete("restrict"),
   ]
 );

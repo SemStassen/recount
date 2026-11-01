@@ -17,7 +17,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -50,7 +52,11 @@
                 ]
               }
             },
-            "required": ["id", "name", "archivedAt"],
+            "required": [
+              "id",
+              "name",
+              "archivedAt"
+            ],
             "additionalProperties": true
           }
         }
@@ -106,10 +112,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/ActivityNotFoundError"]
+                "enum": [
+                  "rpc/v1/ActivityNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -117,10 +127,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -128,10 +142,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -139,10 +157,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -150,10 +172,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -203,7 +229,11 @@
                 ]
               }
             },
-            "required": ["id", "name", "archivedAt"],
+            "required": [
+              "id",
+              "name",
+              "archivedAt"
+            ],
             "additionalProperties": true
           }
         }
@@ -256,10 +286,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -267,10 +301,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -278,10 +316,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -289,10 +331,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -315,7 +361,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -348,7 +396,11 @@
                 ]
               }
             },
-            "required": ["id", "name", "archivedAt"],
+            "required": [
+              "id",
+              "name",
+              "archivedAt"
+            ],
             "additionalProperties": true
           }
         }
@@ -404,10 +456,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/ClientNotFoundError"]
+                "enum": [
+                  "rpc/v1/ClientNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -415,10 +471,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -426,10 +486,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -437,10 +501,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -448,10 +516,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -501,7 +573,11 @@
                 ]
               }
             },
-            "required": ["id", "name", "archivedAt"],
+            "required": [
+              "id",
+              "name",
+              "archivedAt"
+            ],
             "additionalProperties": true
           }
         }
@@ -554,10 +630,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -565,10 +645,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -576,10 +660,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -587,10 +675,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -611,7 +703,9 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "enum": ["float"]
+                  "enum": [
+                    "float"
+                  ]
                 }
               ]
             },
@@ -623,7 +717,9 @@
                   "minLength": 1
                 }
               },
-              "required": ["apiKey"],
+              "required": [
+                "apiKey"
+              ],
               "additionalProperties": true
             },
             "externalProjectIds": {
@@ -659,7 +755,9 @@
               "maximum": 9007199254740991
             }
           },
-          "required": ["imported"],
+          "required": [
+            "imported"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -712,10 +810,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -723,10 +825,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -734,10 +840,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -745,10 +855,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -769,7 +883,9 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "enum": ["linear"]
+                  "enum": [
+                    "linear"
+                  ]
                 }
               ]
             },
@@ -781,11 +897,16 @@
                   "minLength": 1
                 }
               },
-              "required": ["apiKey"],
+              "required": [
+                "apiKey"
+              ],
               "additionalProperties": true
             }
           },
-          "required": ["provider", "credentials"],
+          "required": [
+            "provider",
+            "credentials"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -808,12 +929,17 @@
                 "anyOf": [
                   {
                     "type": "string",
-                    "enum": ["linear"]
+                    "enum": [
+                      "linear"
+                    ]
                   }
                 ]
               }
             },
-            "required": ["id", "provider"],
+            "required": [
+              "id",
+              "provider"
+            ],
             "additionalProperties": true
           }
         }
@@ -866,10 +992,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -877,10 +1007,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -888,10 +1022,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -899,10 +1037,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -925,7 +1067,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -988,7 +1132,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/IntegrationNotFoundError"]
+                "enum": [
+                  "rpc/v1/IntegrationNotFoundError"
+                ]
               },
               "integrationId": {
                 "type": "string",
@@ -996,7 +1142,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "integrationId"],
+            "required": [
+              "_tag",
+              "integrationId"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -1004,10 +1153,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -1015,10 +1168,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -1026,10 +1183,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -1037,10 +1198,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -1063,7 +1228,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -1084,7 +1251,10 @@
               "maximum": 9007199254740991
             }
           },
-          "required": ["imported", "skipped"],
+          "required": [
+            "imported",
+            "skipped"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -1140,7 +1310,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/IntegrationNotFoundError"]
+                "enum": [
+                  "rpc/v1/IntegrationNotFoundError"
+                ]
               },
               "integrationId": {
                 "type": "string",
@@ -1148,7 +1320,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "integrationId"],
+            "required": [
+              "_tag",
+              "integrationId"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -1156,10 +1331,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -1167,10 +1346,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -1178,10 +1361,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -1189,10 +1376,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -1232,12 +1423,17 @@
                 "anyOf": [
                   {
                     "type": "string",
-                    "enum": ["linear"]
+                    "enum": [
+                      "linear"
+                    ]
                   }
                 ]
               }
             },
-            "required": ["id", "provider"],
+            "required": [
+              "id",
+              "provider"
+            ],
             "additionalProperties": true
           }
         }
@@ -1290,10 +1486,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -1301,10 +1501,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -1312,10 +1516,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -1323,10 +1531,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -1347,7 +1559,9 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "enum": ["float"]
+                  "enum": [
+                    "float"
+                  ]
                 }
               ]
             },
@@ -1359,11 +1573,16 @@
                   "minLength": 1
                 }
               },
-              "required": ["apiKey"],
+              "required": [
+                "apiKey"
+              ],
               "additionalProperties": true
             }
           },
-          "required": ["provider", "credentials"],
+          "required": [
+            "provider",
+            "credentials"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -1402,7 +1621,11 @@
                       ]
                     }
                   },
-                  "required": ["externalId", "name", "clientId"],
+                  "required": [
+                    "externalId",
+                    "name",
+                    "clientId"
+                  ],
                   "additionalProperties": true
                 }
               },
@@ -1452,7 +1675,10 @@
                 }
               }
             },
-            "required": ["clients", "projects"],
+            "required": [
+              "clients",
+              "projects"
+            ],
             "additionalProperties": true
           }
         }
@@ -1505,10 +1731,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -1516,10 +1746,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -1527,10 +1761,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -1538,10 +1776,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -1564,7 +1806,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -1626,10 +1870,15 @@
                     "properties": {
                       "provider": {
                         "type": "string",
-                        "enum": ["linear", "float"]
+                        "enum": [
+                          "linear",
+                          "float"
+                        ]
                       }
                     },
-                    "required": ["provider"],
+                    "required": [
+                      "provider"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -1703,10 +1952,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/ProjectNotFoundError"]
+                "enum": [
+                  "rpc/v1/ProjectNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -1714,10 +1967,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -1725,10 +1982,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -1736,10 +1997,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -1747,10 +2012,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -1829,10 +2098,15 @@
                     "properties": {
                       "provider": {
                         "type": "string",
-                        "enum": ["linear", "float"]
+                        "enum": [
+                          "linear",
+                          "float"
+                        ]
                       }
                     },
-                    "required": ["provider"],
+                    "required": [
+                      "provider"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -1903,10 +2177,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -1914,10 +2192,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -1925,10 +2207,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -1936,10 +2222,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -1961,7 +2251,9 @@
               "minLength": 1
             }
           },
-          "required": ["message"],
+          "required": [
+            "message"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -2024,10 +2316,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -2035,10 +2331,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/TooManyRequestsErrorEncoded": {
@@ -2046,10 +2346,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/TooManyRequestsError"]
+                "enum": [
+                  "rpc/v1/TooManyRequestsError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -2057,10 +2361,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -2068,10 +2376,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -2097,7 +2409,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["activity/CreateActivity"]
+                        "enum": [
+                          "activity/CreateActivity"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2116,11 +2430,18 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "name"],
+                        "required": [
+                          "id",
+                          "name"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2128,7 +2449,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["activity/UpdateActivity"]
+                        "enum": [
+                          "activity/UpdateActivity"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2153,11 +2476,18 @@
                             "additionalProperties": true
                           }
                         },
-                        "required": ["id", "patch"],
+                        "required": [
+                          "id",
+                          "patch"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2165,7 +2495,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["activity/ArchiveActivity"]
+                        "enum": [
+                          "activity/ArchiveActivity"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2184,11 +2516,18 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "archivedAt"],
+                        "required": [
+                          "id",
+                          "archivedAt"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2196,7 +2535,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["activity/UnarchiveActivity"]
+                        "enum": [
+                          "activity/UnarchiveActivity"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2212,11 +2553,17 @@
                             "format": "uuid"
                           }
                         },
-                        "required": ["id"],
+                        "required": [
+                          "id"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2224,7 +2571,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["activity/DeleteActivity"]
+                        "enum": [
+                          "activity/DeleteActivity"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2240,11 +2589,17 @@
                             "format": "uuid"
                           }
                         },
-                        "required": ["id"],
+                        "required": [
+                          "id"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2252,7 +2607,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["client/CreateClient"]
+                        "enum": [
+                          "client/CreateClient"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2271,11 +2628,18 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "name"],
+                        "required": [
+                          "id",
+                          "name"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2283,7 +2647,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["client/UpdateClient"]
+                        "enum": [
+                          "client/UpdateClient"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2308,11 +2674,18 @@
                             "additionalProperties": true
                           }
                         },
-                        "required": ["id", "patch"],
+                        "required": [
+                          "id",
+                          "patch"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2320,7 +2693,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["client/ArchiveClient"]
+                        "enum": [
+                          "client/ArchiveClient"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2339,11 +2714,18 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "archivedAt"],
+                        "required": [
+                          "id",
+                          "archivedAt"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2351,7 +2733,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["client/UnarchiveClient"]
+                        "enum": [
+                          "client/UnarchiveClient"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2367,11 +2751,17 @@
                             "format": "uuid"
                           }
                         },
-                        "required": ["id"],
+                        "required": [
+                          "id"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2379,7 +2769,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["client/DeleteClient"]
+                        "enum": [
+                          "client/DeleteClient"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2395,11 +2787,17 @@
                             "format": "uuid"
                           }
                         },
-                        "required": ["id"],
+                        "required": [
+                          "id"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2407,7 +2805,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["project/CreateProject"]
+                        "enum": [
+                          "project/CreateProject"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2460,7 +2860,11 @@
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2468,7 +2872,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["project/UpdateProject"]
+                        "enum": [
+                          "project/UpdateProject"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2516,11 +2922,18 @@
                             "additionalProperties": true
                           }
                         },
-                        "required": ["id", "patch"],
+                        "required": [
+                          "id",
+                          "patch"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2528,7 +2941,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["project/ArchiveProject"]
+                        "enum": [
+                          "project/ArchiveProject"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2547,11 +2962,18 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "archivedAt"],
+                        "required": [
+                          "id",
+                          "archivedAt"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2559,7 +2981,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["project/UnarchiveProject"]
+                        "enum": [
+                          "project/UnarchiveProject"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2575,11 +2999,17 @@
                             "format": "uuid"
                           }
                         },
-                        "required": ["id"],
+                        "required": [
+                          "id"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2587,7 +3017,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["project/DeleteProject"]
+                        "enum": [
+                          "project/DeleteProject"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2603,11 +3035,17 @@
                             "format": "uuid"
                           }
                         },
-                        "required": ["id"],
+                        "required": [
+                          "id"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2615,7 +3053,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["time-tracking/StartTimer"]
+                        "enum": [
+                          "time-tracking/StartTimer"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2667,7 +3107,11 @@
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2675,7 +3119,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["time-tracking/StopTimer"]
+                        "enum": [
+                          "time-tracking/StopTimer"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2694,11 +3140,18 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "stoppedAt"],
+                        "required": [
+                          "id",
+                          "stoppedAt"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2706,7 +3159,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["time-tracking/CreateCompletedTimeEntry"]
+                        "enum": [
+                          "time-tracking/CreateCompletedTimeEntry"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2762,7 +3217,11 @@
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2770,7 +3229,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["time-tracking/UpdateCompletedTimeEntry"]
+                        "enum": [
+                          "time-tracking/UpdateCompletedTimeEntry"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2822,11 +3283,18 @@
                             "additionalProperties": true
                           }
                         },
-                        "required": ["id", "patch"],
+                        "required": [
+                          "id",
+                          "patch"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2834,7 +3302,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["time-tracking/DeleteTimeEntry"]
+                        "enum": [
+                          "time-tracking/DeleteTimeEntry"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2850,11 +3320,17 @@
                             "format": "uuid"
                           }
                         },
-                        "required": ["id"],
+                        "required": [
+                          "id"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2862,7 +3338,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["workspace/UpdateWorkspace"]
+                        "enum": [
+                          "workspace/UpdateWorkspace"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2884,11 +3362,17 @@
                             "additionalProperties": true
                           }
                         },
-                        "required": ["patch"],
+                        "required": [
+                          "patch"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   },
                   {
@@ -2896,7 +3380,9 @@
                     "properties": {
                       "_tag": {
                         "type": "string",
-                        "enum": ["workspace-member/UpdateSelfWorkspaceMember"]
+                        "enum": [
+                          "workspace-member/UpdateSelfWorkspaceMember"
+                        ]
                       },
                       "commandId": {
                         "type": "string",
@@ -2916,18 +3402,26 @@
                             "additionalProperties": true
                           }
                         },
-                        "required": ["patch"],
+                        "required": [
+                          "patch"
+                        ],
                         "additionalProperties": true
                       }
                     },
-                    "required": ["_tag", "commandId", "input"],
+                    "required": [
+                      "_tag",
+                      "commandId",
+                      "input"
+                    ],
                     "additionalProperties": true
                   }
                 ]
               }
             }
           },
-          "required": ["commands"],
+          "required": [
+            "commands"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -2943,7 +3437,9 @@
                 "properties": {
                   "_tag": {
                     "type": "string",
-                    "enum": ["Applied"]
+                    "enum": [
+                      "Applied"
+                    ]
                   },
                   "commandId": {
                     "type": "string",
@@ -2951,7 +3447,10 @@
                     "format": "uuid"
                   }
                 },
-                "required": ["_tag", "commandId"],
+                "required": [
+                  "_tag",
+                  "commandId"
+                ],
                 "additionalProperties": true
               },
               {
@@ -2959,7 +3458,9 @@
                 "properties": {
                   "_tag": {
                     "type": "string",
-                    "enum": ["Duplicate"]
+                    "enum": [
+                      "Duplicate"
+                    ]
                   },
                   "commandId": {
                     "type": "string",
@@ -2967,7 +3468,10 @@
                     "format": "uuid"
                   }
                 },
-                "required": ["_tag", "commandId"],
+                "required": [
+                  "_tag",
+                  "commandId"
+                ],
                 "additionalProperties": true
               },
               {
@@ -2975,7 +3479,9 @@
                 "properties": {
                   "_tag": {
                     "type": "string",
-                    "enum": ["Rejected"]
+                    "enum": [
+                      "Rejected"
+                    ]
                   },
                   "commandId": {
                     "type": "string",
@@ -3032,7 +3538,11 @@
                     ]
                   }
                 },
-                "required": ["_tag", "commandId", "error"],
+                "required": [
+                  "_tag",
+                  "commandId",
+                  "error"
+                ],
                 "additionalProperties": true
               }
             ]
@@ -3044,10 +3554,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["authorization/AuthorizationError"]
+                "enum": [
+                  "authorization/AuthorizationError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "activity/ActivityNotFoundErrorEncoded": {
@@ -3055,7 +3569,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["activity/ActivityNotFoundError"]
+                "enum": [
+                  "activity/ActivityNotFoundError"
+                ]
               },
               "activityId": {
                 "type": "string",
@@ -3063,7 +3579,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "activityId"],
+            "required": [
+              "_tag",
+              "activityId"
+            ],
             "additionalProperties": true
           },
           "activity/ActivityInUseErrorEncoded": {
@@ -3071,7 +3590,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["activity/ActivityInUseError"]
+                "enum": [
+                  "activity/ActivityInUseError"
+                ]
               },
               "activityId": {
                 "type": "string",
@@ -3079,7 +3600,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "activityId"],
+            "required": [
+              "_tag",
+              "activityId"
+            ],
             "additionalProperties": true
           },
           "client/ClientNotFoundErrorEncoded": {
@@ -3087,7 +3611,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["client/ClientNotFoundError"]
+                "enum": [
+                  "client/ClientNotFoundError"
+                ]
               },
               "clientId": {
                 "type": "string",
@@ -3095,7 +3621,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "clientId"],
+            "required": [
+              "_tag",
+              "clientId"
+            ],
             "additionalProperties": true
           },
           "client/ClientInUseErrorEncoded": {
@@ -3103,7 +3632,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["client/ClientInUseError"]
+                "enum": [
+                  "client/ClientInUseError"
+                ]
               },
               "clientId": {
                 "type": "string",
@@ -3111,7 +3642,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "clientId"],
+            "required": [
+              "_tag",
+              "clientId"
+            ],
             "additionalProperties": true
           },
           "project/ClientNotAssignableErrorEncoded": {
@@ -3119,7 +3653,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["project/ClientNotAssignableError"]
+                "enum": [
+                  "project/ClientNotAssignableError"
+                ]
               },
               "clientId": {
                 "type": "string",
@@ -3127,7 +3663,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "clientId"],
+            "required": [
+              "_tag",
+              "clientId"
+            ],
             "additionalProperties": true
           },
           "project/ProjectNotFoundErrorEncoded": {
@@ -3135,7 +3674,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["project/ProjectNotFoundError"]
+                "enum": [
+                  "project/ProjectNotFoundError"
+                ]
               },
               "projectId": {
                 "type": "string",
@@ -3143,7 +3684,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "projectId"],
+            "required": [
+              "_tag",
+              "projectId"
+            ],
             "additionalProperties": true
           },
           "project/ProjectInUseErrorEncoded": {
@@ -3151,7 +3695,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["project/ProjectInUseError"]
+                "enum": [
+                  "project/ProjectInUseError"
+                ]
               },
               "projectId": {
                 "type": "string",
@@ -3159,7 +3705,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "projectId"],
+            "required": [
+              "_tag",
+              "projectId"
+            ],
             "additionalProperties": true
           },
           "time-tracking/TimerAlreadyRunningErrorEncoded": {
@@ -3167,7 +3716,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["time-tracking/TimerAlreadyRunningError"]
+                "enum": [
+                  "time-tracking/TimerAlreadyRunningError"
+                ]
               },
               "workspaceMemberId": {
                 "type": "string",
@@ -3180,7 +3731,11 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "workspaceMemberId", "timerId"],
+            "required": [
+              "_tag",
+              "workspaceMemberId",
+              "timerId"
+            ],
             "additionalProperties": true
           },
           "time-tracking/ProjectNotAssignableErrorEncoded": {
@@ -3188,7 +3743,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["time-tracking/ProjectNotAssignableError"]
+                "enum": [
+                  "time-tracking/ProjectNotAssignableError"
+                ]
               },
               "projectId": {
                 "type": "string",
@@ -3196,7 +3753,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "projectId"],
+            "required": [
+              "_tag",
+              "projectId"
+            ],
             "additionalProperties": true
           },
           "time-tracking/ActivityNotAssignableErrorEncoded": {
@@ -3204,7 +3764,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["time-tracking/ActivityNotAssignableError"]
+                "enum": [
+                  "time-tracking/ActivityNotAssignableError"
+                ]
               },
               "activityId": {
                 "type": "string",
@@ -3212,7 +3774,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "activityId"],
+            "required": [
+              "_tag",
+              "activityId"
+            ],
             "additionalProperties": true
           },
           "time-tracking/TimeEntryNotFoundErrorEncoded": {
@@ -3220,7 +3785,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["time-tracking/TimeEntryNotFoundError"]
+                "enum": [
+                  "time-tracking/TimeEntryNotFoundError"
+                ]
               },
               "timeEntryId": {
                 "type": "string",
@@ -3228,7 +3795,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "timeEntryId"],
+            "required": [
+              "_tag",
+              "timeEntryId"
+            ],
             "additionalProperties": true
           },
           "time-tracking/TimerExpectedErrorEncoded": {
@@ -3236,7 +3806,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["time-tracking/TimerExpectedError"]
+                "enum": [
+                  "time-tracking/TimerExpectedError"
+                ]
               },
               "timeEntryId": {
                 "type": "string",
@@ -3244,7 +3816,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "timeEntryId"],
+            "required": [
+              "_tag",
+              "timeEntryId"
+            ],
             "additionalProperties": true
           },
           "time-tracking/InvalidTimeEntryIntervalErrorEncoded": {
@@ -3252,10 +3827,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["time-tracking/InvalidTimeEntryIntervalError"]
+                "enum": [
+                  "time-tracking/InvalidTimeEntryIntervalError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "time-tracking/CompletedTimeEntryExpectedErrorEncoded": {
@@ -3263,7 +3842,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["time-tracking/CompletedTimeEntryExpectedError"]
+                "enum": [
+                  "time-tracking/CompletedTimeEntryExpectedError"
+                ]
               },
               "timeEntryId": {
                 "type": "string",
@@ -3271,7 +3852,10 @@
                 "format": "uuid"
               }
             },
-            "required": ["_tag", "timeEntryId"],
+            "required": [
+              "_tag",
+              "timeEntryId"
+            ],
             "additionalProperties": true
           }
         }
@@ -3324,10 +3908,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -3335,10 +3923,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -3346,10 +3938,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -3357,10 +3953,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -3397,7 +3997,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Timer"]
+                "enum": [
+                  "Timer"
+                ]
               },
               "id": {
                 "type": "string",
@@ -3497,10 +4099,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -3508,10 +4114,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -3519,10 +4129,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -3530,10 +4144,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -3556,7 +4174,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -3572,7 +4192,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["CompletedTimeEntry"]
+                "enum": [
+                  "CompletedTimeEntry"
+                ]
               },
               "id": {
                 "type": "string",
@@ -3679,10 +4301,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/TimeEntryNotFoundError"]
+                "enum": [
+                  "rpc/v1/TimeEntryNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -3690,10 +4316,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -3701,10 +4331,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -3712,10 +4346,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -3723,10 +4361,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -3759,7 +4401,9 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["CompletedTimeEntry"]
+                "enum": [
+                  "CompletedTimeEntry"
+                ]
               },
               "id": {
                 "type": "string",
@@ -3863,10 +4507,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -3874,10 +4522,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -3885,10 +4537,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -3896,10 +4552,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -3923,7 +4583,10 @@
               "type": "string"
             }
           },
-          "required": ["start", "end"],
+          "required": [
+            "start",
+            "end"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -3971,7 +4634,11 @@
                   },
                   {
                     "type": "string",
-                    "enum": ["Infinity", "-Infinity", "NaN"]
+                    "enum": [
+                      "Infinity",
+                      "-Infinity",
+                      "NaN"
+                    ]
                   }
                 ]
               },
@@ -4039,10 +4706,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -4050,10 +4721,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -4061,10 +4736,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -4072,10 +4751,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -4115,7 +4798,9 @@
                 ]
               }
             },
-            "required": ["weekStartsOn"],
+            "required": [
+              "weekStartsOn"
+            ],
             "additionalProperties": true
           }
         }
@@ -4152,10 +4837,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -4163,10 +4852,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -4221,7 +4914,9 @@
                 ]
               }
             },
-            "required": ["weekStartsOn"],
+            "required": [
+              "weekStartsOn"
+            ],
             "additionalProperties": true
           }
         }
@@ -4261,10 +4956,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -4272,10 +4971,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -4283,10 +4986,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -4308,7 +5015,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -4327,7 +5036,10 @@
               "type": "string"
             }
           },
-          "required": ["workspaceId", "workspaceSlug"],
+          "required": [
+            "workspaceId",
+            "workspaceSlug"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -4382,10 +5094,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -4393,10 +5109,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -4404,10 +5124,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceNotFoundErrorEncoded": {
@@ -4415,10 +5139,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceNotFoundError"]
+                "enum": [
+                  "rpc/v1/WorkspaceNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceInvitationNotFoundErrorEncoded": {
@@ -4426,10 +5154,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceInvitationNotFoundError"]
+                "enum": [
+                  "rpc/v1/WorkspaceInvitationNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceInvitationNotPendingErrorEncoded": {
@@ -4437,14 +5169,22 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceInvitationNotPendingError"]
+                "enum": [
+                  "rpc/v1/WorkspaceInvitationNotPendingError"
+                ]
               },
               "status": {
                 "type": "string",
-                "enum": ["accepted", "revoked"]
+                "enum": [
+                  "accepted",
+                  "revoked"
+                ]
               }
             },
-            "required": ["_tag", "status"],
+            "required": [
+              "_tag",
+              "status"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceInvitationExpiredErrorEncoded": {
@@ -4452,10 +5192,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceInvitationExpiredError"]
+                "enum": [
+                  "rpc/v1/WorkspaceInvitationExpiredError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -4463,17 +5207,23 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
       }
     },
     "v1/workspace-invitation/get": {
-      "middlewares": ["@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware"],
+      "middlewares": [
+        "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware"
+      ],
       "payload": {
         "dialect": "draft-2020-12",
         "schema": {
@@ -4485,7 +5235,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -4510,7 +5262,11 @@
             },
             "status": {
               "type": "string",
-              "enum": ["pending", "accepted", "revoked"]
+              "enum": [
+                "pending",
+                "accepted",
+                "revoked"
+              ]
             },
             "expiresAt": {
               "type": "string"
@@ -4556,10 +5312,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceInvitationNotFoundErrorEncoded": {
@@ -4567,10 +5327,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceInvitationNotFoundError"]
+                "enum": [
+                  "rpc/v1/WorkspaceInvitationNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -4591,7 +5355,9 @@
               "type": "string"
             }
           },
-          "required": ["email"],
+          "required": [
+            "email"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -4616,13 +5382,23 @@
             },
             "status": {
               "type": "string",
-              "enum": ["pending", "accepted", "revoked"]
+              "enum": [
+                "pending",
+                "accepted",
+                "revoked"
+              ]
             },
             "expiresAt": {
               "type": "string"
             }
           },
-          "required": ["id", "workspaceId", "email", "status", "expiresAt"],
+          "required": [
+            "id",
+            "workspaceId",
+            "email",
+            "status",
+            "expiresAt"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -4678,10 +5454,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceInvitationAlreadyMemberErrorEncoded": {
@@ -4689,10 +5469,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceInvitationAlreadyMemberError"]
+                "enum": [
+                  "rpc/v1/WorkspaceInvitationAlreadyMemberError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -4700,10 +5484,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -4711,10 +5499,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -4722,10 +5514,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -4766,7 +5562,11 @@
               },
               "status": {
                 "type": "string",
-                "enum": ["pending", "accepted", "revoked"]
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "revoked"
+                ]
               },
               "expiresAt": {
                 "type": "string"
@@ -4829,10 +5629,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -4840,10 +5644,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -4851,10 +5659,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -4862,10 +5674,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -4888,7 +5704,9 @@
               "format": "uuid"
             }
           },
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -4954,10 +5772,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceInvitationNotFoundErrorEncoded": {
@@ -4965,10 +5787,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceInvitationNotFoundError"]
+                "enum": [
+                  "rpc/v1/WorkspaceInvitationNotFoundError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "rpc/v1/WorkspaceInvitationNotPendingErrorEncoded": {
@@ -4976,14 +5802,22 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceInvitationNotPendingError"]
+                "enum": [
+                  "rpc/v1/WorkspaceInvitationNotPendingError"
+                ]
               },
               "status": {
                 "type": "string",
-                "enum": ["accepted", "revoked"]
+                "enum": [
+                  "accepted",
+                  "revoked"
+                ]
               }
             },
-            "required": ["_tag", "status"],
+            "required": [
+              "_tag",
+              "status"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -4991,10 +5825,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -5002,10 +5840,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -5013,10 +5855,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -5056,7 +5902,11 @@
               },
               "role": {
                 "type": "string",
-                "enum": ["owner", "admin", "member"]
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member"
+                ]
               },
               "username": {
                 "type": "string"
@@ -5065,7 +5915,13 @@
                 "type": "string"
               }
             },
-            "required": ["id", "userId", "role", "username", "createdAt"],
+            "required": [
+              "id",
+              "userId",
+              "role",
+              "username",
+              "createdAt"
+            ],
             "additionalProperties": true
           }
         }
@@ -5118,10 +5974,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -5129,10 +5989,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -5140,10 +6004,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -5151,10 +6019,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -5197,7 +6069,11 @@
               },
               "role": {
                 "type": "string",
-                "enum": ["owner", "admin", "member"]
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member"
+                ]
               },
               "username": {
                 "type": "string"
@@ -5206,7 +6082,13 @@
                 "type": "string"
               }
             },
-            "required": ["id", "userId", "role", "username", "createdAt"],
+            "required": [
+              "id",
+              "userId",
+              "role",
+              "username",
+              "createdAt"
+            ],
             "additionalProperties": true
           }
         }
@@ -5252,10 +6134,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -5263,10 +6149,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/ForbiddenEncoded": {
@@ -5274,10 +6164,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Forbidden"]
+                "enum": [
+                  "Forbidden"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -5285,10 +6179,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -5313,7 +6211,10 @@
               "minLength": 1
             }
           },
-          "required": ["name", "slug"],
+          "required": [
+            "name",
+            "slug"
+          ],
           "additionalProperties": true
         },
         "definitions": {}
@@ -5341,7 +6242,11 @@
                 "minLength": 1
               }
             },
-            "required": ["id", "name", "slug"],
+            "required": [
+              "id",
+              "name",
+              "slug"
+            ],
             "additionalProperties": true
           }
         }
@@ -5384,10 +6289,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["rpc/v1/WorkspaceSlugTakenError"]
+                "enum": [
+                  "rpc/v1/WorkspaceSlugTakenError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/BadRequestEncoded": {
@@ -5395,10 +6304,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["BadRequest"]
+                "enum": [
+                  "BadRequest"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/InternalServerErrorEncoded": {
@@ -5406,10 +6319,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -5417,10 +6334,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }
@@ -5464,7 +6385,11 @@
                 "minLength": 1
               }
             },
-            "required": ["id", "name", "slug"],
+            "required": [
+              "id",
+              "name",
+              "slug"
+            ],
             "additionalProperties": true
           }
         }
@@ -5501,10 +6426,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["InternalServerError"]
+                "enum": [
+                  "InternalServerError"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           },
           "effect/HttpApiError/UnauthorizedEncoded": {
@@ -5512,10 +6441,14 @@
             "properties": {
               "_tag": {
                 "type": "string",
-                "enum": ["Unauthorized"]
+                "enum": [
+                  "Unauthorized"
+                ]
               }
             },
-            "required": ["_tag"],
+            "required": [
+              "_tag"
+            ],
             "additionalProperties": true
           }
         }

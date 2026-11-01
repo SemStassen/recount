@@ -1,9 +1,10 @@
 import {
   DesktopVersion,
   desktopVersionHeader,
+  desktopVersionOrder,
   outdatedDesktopStatus,
 } from "@recount/protocol/rpc/v1";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Order, Schema } from "effect";
 import {
   Headers,
   HttpRouter,
@@ -28,12 +29,12 @@ export const desktopVersionMiddleware = (
         Schema.decodeOption(DesktopVersion)
       );
 
-      // Numeric collation compares each digit run as a number, so 0.4.9 sorts below 0.4.10.
       if (
         Option.isSome(desktopVersion) &&
-        desktopVersion.value.localeCompare(minimumDesktopVersion, "en", {
-          numeric: true,
-        }) < 0
+        Order.isLessThan(desktopVersionOrder)(
+          desktopVersion.value,
+          minimumDesktopVersion
+        )
       ) {
         return HttpServerResponse.empty({ status: outdatedDesktopStatus });
       }

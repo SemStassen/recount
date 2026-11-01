@@ -2,13 +2,19 @@ import {
   ActivityNotFoundError,
   DeleteActivityCommand,
 } from "@recount/domain/activity";
-import { ActivityId, WorkspaceId, generateUuid } from "@recount/kernel";
-import { Effect, Fiber, Latch, Layer } from "effect";
-import { Atom } from "effect/reactivity";
+import { ProjectNotFoundError } from "@recount/domain/project";
+import {
+  ActivityId,
+  ProjectId,
+  WorkspaceId,
+  generateUuid,
+} from "@recount/kernel";
+import { CommandOutcome } from "@recount/protocol/rpc/v1";
+import { Effect, Exit, Fiber, Latch, Layer } from "effect";
+import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { appAtomRegistry } from "../../src/atoms/registry.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/desktop-version.ts";
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
@@ -21,11 +27,14 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
+type PushCall = (
+  tag: "v1/sync/push",
+  payload: { readonly commands: ReadonlyArray<DeleteActivityCommand> }
+) => Effect.Effect<ReadonlyArray<CommandOutcome>, unknown>;
+
 const workspaceId = WorkspaceId.make(generateUuid());
 
-const push = Effect.fnUntraced(function* (
-  command: ReturnType<typeof DeleteActivityCommand.make>
-) {
+const push = Effect.fnUntraced(function* (command: DeleteActivityCommand) {
   const commandOutbox = yield* CommandOutbox;
 
   return yield* commandOutbox.push(workspaceId, command);
@@ -36,11 +45,30 @@ const command = () =>
     input: { id: ActivityId.make(generateUuid()) },
   });
 
+const applied = (pushed: DeleteActivityCommand) => [
+  CommandOutcome.cases.Applied.make({ commandId: pushed.commandId }),
+];
+
+/** The outbox over a fake RPC client, with its own registry. */
+const outboxLayer = (call: PushCall) =>
+  CommandOutbox.layer.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Layer.succeed(
+          AppRpcClient,
+          // SAFETY: the tests call only `v1/sync/push`, with the matching payload.
+          // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
+          call as unknown as AppRpcClient["Service"]
+        ),
+        Reactivity.layer,
+        AtomRegistry.layer
+      )
+    )
+  );
+
 describe(CommandOutbox, () => {
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    appAtomRegistry.set(isDesktopOutdatedAtom, false);
   });
 
   it("sends a Command only after the Command before it has an outcome", async () => {
@@ -50,70 +78,71 @@ describe(CommandOutbox, () => {
       Effect.gen(function* () {
         const releaseFirst = yield* Latch.make();
 
-        // Each push runs its own RPC atom. These stand in for the two requests.
-        vi.spyOn(AppRpcClient.runtime, "atom")
-          .mockReturnValueOnce(
-            Atom.make(
-              Effect.gen(function* () {
-                sent.push("first");
-                yield* releaseFirst.await;
-              })
-            )
+        const call = vi
+          .fn<PushCall>()
+          .mockImplementationOnce((_tag, { commands }) =>
+            Effect.gen(function* () {
+              sent.push("first");
+              yield* releaseFirst.await;
+
+              return commands.flatMap(applied);
+            })
           )
-          .mockReturnValueOnce(
-            Atom.make(
-              Effect.sync(() => {
-                sent.push("second");
-              })
-            )
+          .mockImplementationOnce((_tag, { commands }) =>
+            Effect.sync(() => {
+              sent.push("second");
+
+              return commands.flatMap(applied);
+            })
           );
 
-        const firstPush = yield* Effect.forkChild(push(command()));
+        yield* Effect.gen(function* () {
+          const firstPush = yield* Effect.forkChild(push(command()));
 
-        const secondPush = yield* Effect.forkChild(push(command()));
+          const secondPush = yield* Effect.forkChild(push(command()));
 
-        yield* Effect.yieldNow;
-        expect(sent).toStrictEqual(["first"]);
+          yield* Effect.yieldNow;
+          expect(sent).toStrictEqual(["first"]);
 
-        yield* releaseFirst.open;
-        yield* Fiber.join(firstPush);
-        yield* Fiber.join(secondPush);
+          yield* releaseFirst.open;
+          yield* Fiber.join(firstPush);
+          yield* Fiber.join(secondPush);
 
-        expect(sent).toStrictEqual(["first", "second"]);
-      }).pipe(Effect.provide(CommandOutbox.layer))
+          expect(sent).toStrictEqual(["first", "second"]);
+        }).pipe(Effect.provide(outboxLayer(call)));
+      })
     );
   });
 
   it("sends a Command again after a push that hangs, before the next Command", async () => {
     const sent: Array<string> = [];
 
+    const call = vi
+      .fn<PushCall>()
+      .mockReturnValueOnce(
+        Effect.gen(function* () {
+          sent.push("first");
+
+          return yield* Effect.never;
+        })
+      )
+      .mockImplementationOnce((_tag, { commands }) =>
+        Effect.sync(() => {
+          sent.push("first again");
+
+          return commands.flatMap(applied);
+        })
+      )
+      .mockImplementationOnce((_tag, { commands }) =>
+        Effect.sync(() => {
+          sent.push("second");
+
+          return commands.flatMap(applied);
+        })
+      );
+
     await Effect.runPromise(
       Effect.gen(function* () {
-        vi.spyOn(AppRpcClient.runtime, "atom")
-          .mockReturnValueOnce(
-            Atom.make(
-              Effect.gen(function* () {
-                sent.push("first");
-
-                return yield* Effect.never;
-              })
-            )
-          )
-          .mockReturnValueOnce(
-            Atom.make(
-              Effect.sync(() => {
-                sent.push("first again");
-              })
-            )
-          )
-          .mockReturnValueOnce(
-            Atom.make(
-              Effect.sync(() => {
-                sent.push("second");
-              })
-            )
-          );
-
         const firstPush = yield* Effect.forkChild(push(command()));
 
         const secondPush = yield* Effect.forkChild(push(command()));
@@ -125,39 +154,53 @@ describe(CommandOutbox, () => {
         yield* Fiber.join(secondPush);
 
         expect(sent).toStrictEqual(["first", "first again", "second"]);
-      }).pipe(
-        Effect.provide(Layer.merge(CommandOutbox.layer, TestClock.layer()))
-      )
+      }).pipe(Effect.provide(Layer.merge(outboxLayer(call), TestClock.layer())))
     );
   });
 
   it("does not send a rejected Command again", async () => {
-    const sent: Array<string> = [];
+    const deleteActivity = command();
 
-    await Effect.runPromise(
-      Effect.gen(function* () {
-        const deleteActivity = command();
+    const rejection = new ActivityNotFoundError({
+      activityId: deleteActivity.input.id,
+    });
 
-        const rejection = new ActivityNotFoundError({
-          activityId: deleteActivity.input.id,
-        });
-
-        vi.spyOn(AppRpcClient.runtime, "atom").mockReturnValue(
-          Atom.make(
-            Effect.gen(function* () {
-              sent.push("delete");
-
-              return yield* rejection;
-            })
-          )
-        );
-
-        const error = yield* Effect.flip(push(deleteActivity));
-
-        expect(error).toBe(rejection);
-        expect(sent).toStrictEqual(["delete"]);
-      }).pipe(Effect.provide(CommandOutbox.layer))
+    const call = vi.fn<PushCall>(() =>
+      Effect.succeed([
+        CommandOutcome.cases.Rejected.make({
+          commandId: deleteActivity.commandId,
+          error: rejection,
+        }),
+      ])
     );
+
+    const error = await Effect.runPromise(
+      Effect.flip(push(deleteActivity)).pipe(Effect.provide(outboxLayer(call)))
+    );
+
+    expect(error).toStrictEqual(rejection);
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  it("dies when the server rejects a Command with a failure the Command does not declare", async () => {
+    const deleteActivity = command();
+
+    const call = vi.fn<PushCall>(() =>
+      Effect.succeed([
+        CommandOutcome.cases.Rejected.make({
+          commandId: deleteActivity.commandId,
+          error: new ProjectNotFoundError({
+            projectId: ProjectId.make(generateUuid()),
+          }),
+        }),
+      ])
+    );
+
+    const exit = await Effect.runPromiseExit(
+      push(deleteActivity).pipe(Effect.provide(outboxLayer(call)))
+    );
+
+    expect(Exit.hasDies(exit)).toBe(true);
   });
 
   it("does not send a Command again after the server refuses an outdated build", async () => {
@@ -167,11 +210,26 @@ describe(CommandOutbox, () => {
 
     vi.stubGlobal("fetch", fetch);
 
-    await Effect.runPromiseExit(
-      push(command()).pipe(Effect.provide(CommandOutbox.layer))
+    const isDesktopOutdated = await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* Effect.exit(push(command()));
+
+        const atomRegistry = yield* AtomRegistry.AtomRegistry;
+
+        return atomRegistry.get(isDesktopOutdatedAtom);
+      }).pipe(
+        Effect.provide(
+          CommandOutbox.layer.pipe(
+            Layer.provideMerge(AppRpcClient.layer),
+            Layer.provideMerge(
+              Layer.mergeAll(Reactivity.layer, AtomRegistry.layer)
+            )
+          )
+        )
+      )
     );
 
     expect(fetch).toHaveBeenCalledOnce();
-    expect(appAtomRegistry.get(isDesktopOutdatedAtom)).toBe(true);
+    expect(isDesktopOutdated).toBe(true);
   });
 });
