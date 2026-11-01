@@ -72,7 +72,6 @@ function RouteComponent() {
       exitToast(exit, {
         success: "Workspace updated",
         failure: "Couldn't update workspace",
-        messages: {},
       });
 
       if (Exit.isSuccess(exit)) {

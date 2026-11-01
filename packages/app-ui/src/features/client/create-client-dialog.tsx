@@ -58,7 +58,6 @@ export function CreateClientDialog() {
 
       exitToast(exit, {
         failure: "Couldn't create client",
-        messages: {},
       });
 
       if (Exit.isSuccess(exit)) {

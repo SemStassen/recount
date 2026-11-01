@@ -58,7 +58,6 @@ export function CreateActivityDialog() {
 
       exitToast(exit, {
         failure: "Couldn't create activity",
-        messages: {},
       });
 
       if (Exit.isSuccess(exit)) {

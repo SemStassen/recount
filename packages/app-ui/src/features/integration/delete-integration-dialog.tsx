@@ -33,7 +33,7 @@ export function DeleteIntegrationDialog() {
 
     exitToast(exit, {
       failure: "Couldn't delete integration",
-      messages: {
+      errorMessages: {
         "rpc/v1/IntegrationNotFoundError": "This integration no longer exists.",
       },
     });

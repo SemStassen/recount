@@ -44,7 +44,7 @@ export function WeekStartSelect() {
       toastManager.add({
         type: "error",
         title: "Couldn't change your week start",
-        description: failureMessage(exit.cause, {}),
+        description: failureMessage(exit.cause),
       });
     }
   };
