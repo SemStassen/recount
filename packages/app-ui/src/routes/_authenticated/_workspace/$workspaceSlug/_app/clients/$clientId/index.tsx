@@ -5,7 +5,9 @@ import {
   UpdateClientCommand,
 } from "@recount/domain/client";
 import { ClientId } from "@recount/kernel";
+import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
+import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -25,7 +27,6 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { EntityPageActions } from "#components/entity-page-actions.tsx";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -161,14 +162,26 @@ function RouteComponent() {
           />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <EntityPageActions
-            isArchived={client.archivedAt !== null}
-            onArchive={handleArchiveClient}
-            onUnarchive={handleUnarchiveClient}
-            onDelete={() => {
+          {client.archivedAt == null ? (
+            <Button variant="ghost" onClick={handleArchiveClient}>
+              <Icons.Archive />
+              Archive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleUnarchiveClient}>
+              <Icons.Unarchive />
+              Unarchive
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            onClick={() => {
               deleteClientDialogHandle.openWithPayload(client.id);
             }}
-          />
+          >
+            <Icons.Delete />
+            Delete
+          </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">

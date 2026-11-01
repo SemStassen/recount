@@ -14,27 +14,23 @@ import { app } from "electron";
 import { desktopLayer } from "./composition.ts";
 import { desktopLifecycle } from "./lifecycle.ts";
 
-/** Electron's profile and local capture data share one directory. Tests isolate it. */
-const desktopDataDirectory = Effect.fn("desktopDataDirectory")(function* (
-  appData: string
-) {
-  const path = yield* Path.Path;
-
-  const configured = yield* Config.NonEmptyString(
-    "RECOUNT_DESKTOP_DATA_DIR"
-  ).pipe(Config.withDefault(null));
-
-  if (configured !== null) {
-    return path.resolve(configured);
-  }
-
-  return path.join(appData, "Recount");
-});
-
 const program = Effect.gen(function* () {
   // Profile and singleton setup must finish synchronously, before Electron readiness.
   app.setName("Recount");
-  app.setPath("userData", yield* desktopDataDirectory(app.getPath("appData")));
+
+  const path = yield* Path.Path;
+
+  const dataDirectory = yield* Config.NonEmptyString(
+    "RECOUNT_DESKTOP_DATA_DIR"
+  ).pipe(Config.withDefault(null));
+
+  // Electron's profile and local capture data share one directory. Tests isolate it.
+  app.setPath(
+    "userData",
+    dataDirectory === null
+      ? path.join(app.getPath("appData"), "Recount")
+      : path.resolve(dataDirectory)
+  );
 
   if (!app.requestSingleInstanceLock()) {
     return;
