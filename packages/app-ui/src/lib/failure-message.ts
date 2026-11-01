@@ -1,4 +1,4 @@
-import { Cause, Option, Predicate } from "effect";
+import { Cause, Option, Predicate, Schema } from "effect";
 import { RpcClientError } from "effect/rpc";
 
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
@@ -48,7 +48,7 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
 
   if (
     Option.isSome(error) &&
-    error.value instanceof RpcClientError.RpcClientError
+    Schema.is(RpcClientError.RpcClientError)(error.value)
   ) {
     return isTransportFailure(error.value)
       ? sharedMessages.offline

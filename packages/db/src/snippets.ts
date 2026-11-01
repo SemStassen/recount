@@ -19,6 +19,7 @@ export const metadataColumns = () => ({
     precision: 0,
   })
     .defaultNow()
+    // oxlint-disable-next-line effecttsgo/global-date -- Drizzle runs this hook outside Effect.
     .$onUpdate(() => new Date())
     .notNull(),
 });

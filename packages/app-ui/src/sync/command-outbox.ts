@@ -31,8 +31,8 @@ export type PushCommandFailure<Command extends SyncCommand> =
 
 // After these failures the Command may or may not have applied on the server.
 const isUnknownOutcome = (error: PushCommandFailure<SyncCommand>) =>
-  error instanceof RpcClientError.RpcClientError ||
-  error instanceof HttpApiError.InternalServerError ||
+  Schema.is(RpcClientError.RpcClientError)(error) ||
+  Schema.is(HttpApiError.InternalServerError)(error) ||
   Cause.isTimeoutError(error);
 
 // A push that hangs would hold up the later Commands.

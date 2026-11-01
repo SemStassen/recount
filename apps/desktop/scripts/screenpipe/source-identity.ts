@@ -1,3 +1,4 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect Crypto digests one buffer; this hash streams a whole source tree.
 import { createHash } from "node:crypto";
 
 import type { PlatformError } from "effect";

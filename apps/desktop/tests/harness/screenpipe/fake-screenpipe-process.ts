@@ -4,6 +4,7 @@
 // capture routes, but it captures nothing. It appends each start and request to
 // FAKE_SCREENPIPE_LOG as a JSON line, so the test can see what crossed the boundary.
 
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer takes node:http createServer.
 import { createServer } from "node:http";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
