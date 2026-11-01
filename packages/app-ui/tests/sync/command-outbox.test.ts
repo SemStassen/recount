@@ -147,7 +147,7 @@ describe(CommandOutbox, () => {
         const secondPush = yield* Effect.forkChild(push(command()));
 
         yield* Effect.yieldNow;
-        yield* TestClock.adjust("31 seconds");
+        yield* TestClock.adjust("11 seconds");
 
         yield* Fiber.join(firstPush);
         yield* Fiber.join(secondPush);
