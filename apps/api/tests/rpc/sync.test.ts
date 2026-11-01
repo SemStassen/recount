@@ -61,7 +61,7 @@ describe("v1/sync/push", () => {
           input: { id: ClientId.make(generateUuid()) },
         });
 
-        const [rejected, accepted] = yield* client["v1/sync/push"]({
+        const [rejected, applied] = yield* client["v1/sync/push"]({
           commands: [
             rejectedCommand,
             CreateClientCommand.make({
@@ -78,7 +78,7 @@ describe("v1/sync/push", () => {
             }),
           })
         );
-        expect(accepted?._tag).toBe("Accepted");
+        expect(applied?._tag).toBe("Applied");
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 });
