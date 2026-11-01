@@ -5,7 +5,9 @@ import {
   UpdateProjectCommand,
 } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
+import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
+import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -26,7 +28,6 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { EntityPageActions } from "#components/entity-page-actions.tsx";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -175,14 +176,26 @@ function RouteComponent() {
           />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <EntityPageActions
-            isArchived={project.archivedAt !== null}
-            onArchive={handleArchiveProject}
-            onUnarchive={handleUnarchiveProject}
-            onDelete={() => {
+          {project.archivedAt == null ? (
+            <Button variant="ghost" onClick={handleArchiveProject}>
+              <Icons.Archive />
+              Archive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleUnarchiveProject}>
+              <Icons.Unarchive />
+              Unarchive
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            onClick={() => {
               deleteProjectDialogHandle.openWithPayload(project.id);
             }}
-          />
+          >
+            <Icons.Delete />
+            Delete
+          </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">

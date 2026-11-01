@@ -76,7 +76,7 @@ Check each change against these rules before you send it. `recount/*` Oxlint rul
 
 When review feedback names a pattern, search the full codebase and fix every instance in the same change. Say how many instances you fixed.
 
-Before you add a name, a helper or a page, search for how the codebase already does the same thing. Use the existing form, or replace every instance in the same change. Do not copy a sibling file and rename its words: extract the shared part first.
+Before you add a name, a helper or a page, search for how the codebase already does the same thing. Use the existing form, or replace every instance in the same change. Repetition is fine: extract a shared part only when it names a shared concept or guards an invariant.
 
 - Every new file, helper, hook, option, test or plugin serves a caller or failure that exists today. Delete the rest.
 - Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
