@@ -1,4 +1,4 @@
-import { Transaction, WorkspaceActor } from "@recount/kernel";
+import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
@@ -20,14 +20,11 @@ export class WorkspaceMemberOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceMemberRepository = yield* WorkspaceMemberRepository;
       const transaction = yield* Transaction;
-      const workspaceActor = yield* WorkspaceActor;
 
       return WorkspaceMemberOperations.of({
         updateSelf: Effect.fn("WorkspaceMemberOperations.updateSelf")(
           function* ({ input: { patch } }) {
-            const member = yield* workspaceMemberRepository.getById(
-              workspaceActor.workspaceMemberId
-            );
+            const member = yield* workspaceMemberRepository.getActingMember;
 
             return yield* workspaceMemberRepository.update(
               WorkspaceMember.make({ ...member, ...patch })
