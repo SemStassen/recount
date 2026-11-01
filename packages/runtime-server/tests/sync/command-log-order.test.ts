@@ -111,6 +111,7 @@ describe("Command Log order", () => {
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer)),
     { timeout: 15_000 }
   );
+
   it.live(
     "applies one of two concurrent pushes of the same Command",
     () =>
