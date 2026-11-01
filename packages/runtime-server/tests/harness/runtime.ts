@@ -1,7 +1,7 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
-import type { WorkspaceCommand } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/sync";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
@@ -88,9 +88,7 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
 
 /** Dispatches one Command as a seeded member, through the production capability graph. */
 export const dispatchAs = (member: WorkspaceMemberSeed) =>
-  Effect.fnUntraced(function* <Command extends WorkspaceCommand>(
-    command: Command
-  ) {
+  Effect.fnUntraced(function* <Command extends SyncCommand>(command: Command) {
     const commandDispatcher = yield* CommandDispatcher;
 
     return yield* commandDispatcher.dispatch(command);

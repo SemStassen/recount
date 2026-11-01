@@ -1,7 +1,4 @@
-import type {
-  WorkspaceCommand,
-  WorkspaceCommandFailure,
-} from "@recount/domain/sync";
+import type { SyncCommand, SyncCommandFailure } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import type { SyncRpcs } from "@recount/protocol/rpc/v1";
@@ -27,8 +24,8 @@ import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 /** Why a push of this Command failed: its rejection, or an outcome that stayed unknown. */
-export type PushCommandFailure<Command extends WorkspaceCommand> =
-  | WorkspaceCommandFailure<Command>
+export type PushCommandFailure<Command extends SyncCommand> =
+  | SyncCommandFailure<Command>
   | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "v1/sync/push">>
   | RpcClientError.RpcClientError
   | Cause.TimeoutError;
@@ -38,7 +35,7 @@ const pushTimeout = Duration.seconds(30);
 
 // Each attempt gets its own atom, so concurrent writes do not interrupt each other. The atom runs
 // in the RPC runtime, because the Reactivity of that runtime refreshes the queries.
-const send = <Command extends WorkspaceCommand>(
+const send = <Command extends SyncCommand>(
   workspaceId: WorkspaceId,
   command: Command
 ): Effect.Effect<void, PushCommandFailure<Command>> =>
@@ -76,7 +73,7 @@ interface CommandOutboxShape {
    * rejected Command. A push whose outcome is unknown goes again with the same Command before the
    * lane moves on.
    */
-  readonly push: <Command extends WorkspaceCommand>(
+  readonly push: <Command extends SyncCommand>(
     workspaceId: WorkspaceId,
     command: Command
   ) => Effect.Effect<void, PushCommandFailure<Command>>;

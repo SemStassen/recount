@@ -1,8 +1,5 @@
-import { WorkspaceCommandOperations } from "@recount/domain/sync";
-import type {
-  WorkspaceCommand,
-  WorkspaceCommandFailure,
-} from "@recount/domain/sync";
+import { SyncCommandOperations } from "@recount/domain/sync";
+import type { SyncCommand, SyncCommandFailure } from "@recount/domain/sync";
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -17,9 +14,9 @@ interface CommandDispatcherShape {
    * Applies a Command and appends it to the Command Log in one transaction. A Command that is
    * already in the log does not run again.
    */
-  readonly dispatch: <Command extends WorkspaceCommand>(
+  readonly dispatch: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<CommandReceipt, WorkspaceCommandFailure<Command>>;
+  ) => Effect.Effect<CommandReceipt, SyncCommandFailure<Command>>;
   /**
    * Runs work that dispatches several Commands in one transaction, all or nothing. It takes the
    * Workspace's write order before the work takes any row lock, so it cannot deadlock with a
@@ -30,7 +27,7 @@ interface CommandDispatcherShape {
   ) => Effect.Effect<A, E, R>;
 }
 
-/** The only writer of Workspace data: it orders, logs and applies each Workspace Command. */
+/** The only writer of Workspace data: it orders, logs and applies each Sync Command. */
 export class CommandDispatcher extends Context.Service<
   CommandDispatcher,
   CommandDispatcherShape
@@ -41,7 +38,7 @@ export class CommandDispatcher extends Context.Service<
       const transaction = yield* Transaction;
       const commandLogRepository = yield* CommandLogRepository;
       const commandOrderLock = yield* CommandOrderLock;
-      const workspaceCommandOperations = yield* WorkspaceCommandOperations;
+      const syncCommandOperations = yield* SyncCommandOperations;
 
       return CommandDispatcher.of({
         runInCommandOrder: (work) =>
@@ -57,7 +54,7 @@ export class CommandDispatcher extends Context.Service<
                 return "Duplicate";
               }
 
-              yield* workspaceCommandOperations.apply(command);
+              yield* syncCommandOperations.apply(command);
 
               return "Applied";
             })

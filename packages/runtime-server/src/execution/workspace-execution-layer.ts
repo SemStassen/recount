@@ -1,7 +1,7 @@
 import { ActivityOperations } from "@recount/domain/activity";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
-import { WorkspaceCommandOperations } from "@recount/domain/sync";
+import { SyncCommandOperations } from "@recount/domain/sync";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import { WorkspaceOperations } from "@recount/domain/workspace";
 import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
@@ -79,7 +79,7 @@ const repositoriesLayer = Layer.mergeAll(
 // Command Log.
 const syncLayer = CommandDispatcher.layer.pipe(
   Layer.provide(
-    WorkspaceCommandOperations.layer.pipe(
+    SyncCommandOperations.layer.pipe(
       Layer.provide(
         Layer.mergeAll(
           ActivityOperations.layer,

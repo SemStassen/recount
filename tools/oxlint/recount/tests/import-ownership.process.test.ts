@@ -49,7 +49,7 @@ describe("import ownership", () => {
     ["apps/api/src/worker.ts", "@recount/deployment/database"],
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
-    ["packages/domain/src/sync/workspace-command.ts", "#project"],
+    ["packages/domain/src/sync/sync-command.ts", "#project"],
     ["packages/protocol/src/rpc/v1/sync.ts", "@recount/domain/sync"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
