@@ -17,9 +17,7 @@ const scopeOverrides = (
 
 // Effect's barrels tree-shake under Rolldown and load only installed code. The
 // platform barrels re-export every adapter, including ones whose optional peers
-// (such as redis) are not installed, so those import per module. Effect's
-// FileSystem, Path and ChildProcess replace the Node modules: they put failures
-// in the error channel and tie processes and temporary files to a Scope.
+// (such as redis) are not installed, so those import per module.
 const restrictedImportPatterns = [
   {
     regex: "^effect/([A-Z]|[a-z-]+/)",
@@ -30,11 +28,6 @@ const restrictedImportPatterns = [
     regex: "^@effect/platform-[a-z]+$",
     message:
       'Import platform modules per module, e.g. "@effect/platform-node/NodeRuntime".',
-  },
-  {
-    regex: "^(node:)?(fs|fs/promises|child_process|path)$",
-    message:
-      'Use FileSystem and Path from "effect", and ChildProcess from "effect/process".',
   },
 ];
 
@@ -69,8 +62,12 @@ export const lintConfig = {
   rules: {
     // These APIs are intentionally used and pinned; per-call warnings add no signal.
     "effecttsgo/unstable-api-usage": "off",
+    // Each error's literal `_tag` already makes its type distinct.
+    "effecttsgo/schema-class-missing-brand": "off",
+    "effecttsgo/any-unknown-in-error-context": "error",
     "effecttsgo/crypto-random-uuid": "error",
     "effecttsgo/crypto-random-uuid-in-effect": "error",
+    "effecttsgo/effect-do-notation": "error",
     "effecttsgo/global-console": "error",
     "effecttsgo/global-console-in-effect": "error",
     "effecttsgo/global-date": "error",
@@ -82,7 +79,16 @@ export const lintConfig = {
     "effecttsgo/global-timers": "error",
     "effecttsgo/global-timers-in-effect": "error",
     "effecttsgo/instance-of-schema": "error",
+    "effecttsgo/map-map-error-to-map-both": "error",
+    "effecttsgo/missing-effect-service-dependency": "error",
+    "effecttsgo/nested-effect-gen-yield": "error",
     "effecttsgo/node-builtin-import": "error",
+    "effecttsgo/prefer-schema-tagged-error": "error",
+    "effecttsgo/prefer-schema-type-property": "error",
+    "effecttsgo/schema-union-of-literals": "error",
+    "effecttsgo/service-not-as-class": "error",
+    "effecttsgo/unnecessary-arrow-block": "error",
+    "effecttsgo/unsafe-effect-type-assertion": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
@@ -183,20 +189,31 @@ export const lintConfig = {
     {
       files: ["apps/**", "packages/**"],
       rules: {
-        // Effect logging is configurable and testable; UI packages and tests are exempt below.
-        "eslint/no-console": "error",
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
       },
     },
     {
-      files: ["packages/app-ui/**", "packages/ui/**"],
+      files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
-        "eslint/no-console": "off",
+        "recount/effect-requires-concurrency": "off",
+        "recount/no-dynamic-import": "off",
+        "recount/no-manual-effect-runtime-in-tests": "error",
+        // Fixtures build fixed dates; tests control "now" through TestClock.
+        "effecttsgo/global-date": "off",
+        "effecttsgo/global-date-in-effect": "off",
+      },
+    },
+    {
+      files: ["packages/app-ui/**", "packages/ui/**"],
+      plugins: reactLint.plugins,
+      rules: {
+        ...reactLint.rules,
         // React code runs outside Effect, so these globals have no Effect service to use.
         "effecttsgo/global-console": "off",
         "effecttsgo/global-timers": "off",
-        // Frontend tests exercise plain functions and components, so they use plain Vitest.
+        // Frontend tests exercise plain functions and components with plain Vitest.
+        "recount/no-manual-effect-runtime-in-tests": "off",
         "eslint/no-restricted-imports": [
           "error",
           {
@@ -216,23 +233,6 @@ export const lintConfig = {
       },
     },
     {
-      files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
-      rules: {
-        "eslint/no-console": "off",
-        "recount/effect-requires-concurrency": "off",
-        "recount/no-dynamic-import": "off",
-        "recount/no-manual-effect-runtime-in-tests": "error",
-        // Fixtures build fixed dates; tests control "now" through TestClock.
-        "effecttsgo/global-date": "off",
-        "effecttsgo/global-date-in-effect": "off",
-      },
-    },
-    {
-      // Frontend tests exercise plain functions and components with plain Vitest.
-      files: ["packages/app-ui/**", "packages/ui/**"],
-      rules: { "recount/no-manual-effect-runtime-in-tests": "off" },
-    },
-    {
       // Package entry points are barrels by design.
       files: [
         "packages/*/src/**/index.ts",
@@ -250,10 +250,6 @@ export const lintConfig = {
       files: ["**/*.ts", "**/*.tsx"],
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.
       rules: { "eslint/no-redeclare": "off" },
-    },
-    {
-      files: ["packages/app-ui/**", "packages/ui/**"],
-      ...reactLint,
     },
     ...scopeOverrides(
       "packages/app-ui",
