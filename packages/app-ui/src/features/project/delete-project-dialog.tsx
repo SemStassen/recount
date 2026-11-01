@@ -11,16 +11,15 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
 export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 
 export function DeleteProjectDialog() {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -33,22 +32,18 @@ export function DeleteProjectDialog() {
       })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        deleteProjectDialogHandle.close();
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't delete project",
-          description: failureMessage(cause, {
-            "project/ProjectInUseError":
-              "This project has time entries. Archive it instead.",
-            "project/ProjectNotFoundError": "This project no longer exists.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't delete project",
+      messages: {
+        "project/ProjectInUseError":
+          "This project has time entries. Archive it instead.",
+        "project/ProjectNotFoundError": "This project no longer exists.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      deleteProjectDialogHandle.close();
+    }
   };
 
   return (

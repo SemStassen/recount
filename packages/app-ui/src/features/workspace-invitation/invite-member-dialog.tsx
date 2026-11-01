@@ -19,8 +19,8 @@ import { Exit, Schema } from "effect";
 
 import { inviteWorkspaceMemberMutation } from "#atoms/workspace-invitations.ts";
 import { useAppForm } from "#components/app-form.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
 
 const InviteMemberForm = Schema.Struct({
@@ -31,6 +31,7 @@ const inviteMemberDialogHandle = createDialogHandle();
 
 export function InviteMemberDialog() {
   const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const inviteMember = useWorkspaceAtomSet(inviteWorkspaceMemberMutation, {
     mode: "promiseExit",
@@ -52,27 +53,23 @@ export function InviteMemberDialog() {
 
       const exit = await inviteMember(input);
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          track({ name: "member_invited" });
-          inviteMemberDialogHandle.close();
-          toastManager.add({
-            type: "success",
-            title: "Invitation created",
-            description: `An invitation for ${input.email} has been created.`,
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't invite member",
-            description: failureMessage(cause, {
-              "rpc/v1/WorkspaceInvitationAlreadyMemberError":
-                "This user is already a member of the workspace.",
-            }),
-          });
+      exitToast(exit, {
+        failure: "Couldn't invite member",
+        messages: {
+          "rpc/v1/WorkspaceInvitationAlreadyMemberError":
+            "This user is already a member of the workspace.",
         },
       });
+
+      if (Exit.isSuccess(exit)) {
+        track({ name: "member_invited" });
+        inviteMemberDialogHandle.close();
+        toastManager.add({
+          type: "success",
+          title: "Invitation created",
+          description: `An invitation for ${input.email} has been created.`,
+        });
+      }
     },
   });
 

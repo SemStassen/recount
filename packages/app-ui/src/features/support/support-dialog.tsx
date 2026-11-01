@@ -16,8 +16,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 
 import { sendSupportMessageMutation } from "./support-message-mutation.ts";
 
@@ -27,6 +27,7 @@ export const supportDialogHandle = createDialogHandle();
 
 export function SupportDialog() {
   const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const sendSupportMessage = useWorkspaceAtomSet(sendSupportMessageMutation, {
     mode: "promiseExit",
@@ -44,20 +45,16 @@ export function SupportDialog() {
     onSubmit: async ({ value }) => {
       const exit = await sendSupportMessage(value);
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          supportDialogHandle.close();
-          form.reset();
-          toastManager.add({ type: "success", title: "Message sent" });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't send message",
-            description: failureMessage(cause, {}),
-          });
-        },
+      exitToast(exit, {
+        failure: "Couldn't send message",
+        messages: {},
       });
+
+      if (Exit.isSuccess(exit)) {
+        supportDialogHandle.close();
+        form.reset();
+        toastManager.add({ type: "success", title: "Message sent" });
+      }
     },
   });
 
