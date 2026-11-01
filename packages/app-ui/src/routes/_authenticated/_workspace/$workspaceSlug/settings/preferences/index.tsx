@@ -8,6 +8,7 @@ import {
   SettingsGroupRow,
 } from "../-components/settings-group.tsx";
 import { SettingsSection } from "../-components/settings-section.tsx";
+import { ClockFormatSelect } from "./-components/clock-format-select.tsx";
 import { ThemeSelect } from "./-components/theme-select.tsx";
 import { WeekStartSelect } from "./-components/week-start-select.tsx";
 
@@ -32,13 +33,16 @@ function RouteComponent() {
               </SettingsGroupRow>
             </SettingsGroup>
           </SettingsSection>
-          <SettingsSection title="Calendar">
+          <SettingsSection
+            title="Date and time"
+            description="Applies in every workspace and on every device."
+          >
             <SettingsGroup>
-              <SettingsGroupRow
-                label="Week starts on"
-                description="Applies in every workspace and on every device."
-              >
+              <SettingsGroupRow label="Week starts on">
                 <WeekStartSelect />
+              </SettingsGroupRow>
+              <SettingsGroupRow label="Time format">
+                <ClockFormatSelect />
               </SettingsGroupRow>
             </SettingsGroup>
           </SettingsSection>
