@@ -3,6 +3,7 @@ import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import {
+  $breakpoint,
   $color,
   $controlHeight,
   $radius,
@@ -11,12 +12,28 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
-
-import { useIsMobile } from "#hooks/use-media-query.ts";
+import { useState, useSyncExternalStore } from "react";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
+
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mediaQueryList = window.matchMedia(query);
+      mediaQueryList.addEventListener("change", onChange);
+
+      return () => {
+        mediaQueryList.removeEventListener("change", onChange);
+      };
+    },
+    () => window.matchMedia(query).matches
+  );
+}
+
+function useIsMobile(): boolean {
+  return useMediaQuery($breakpoint.mobile.slice("@media ".length));
+}
 
 interface AppShellProps {
   /** Whether the sidebar is open beside the page on desktop. If not, its toggle sits over the page header. */

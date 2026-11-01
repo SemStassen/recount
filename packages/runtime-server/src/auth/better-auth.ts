@@ -6,7 +6,11 @@ import { bearer, customSession, emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { Layer, Context, Effect, Redacted, Schema } from "effect";
 
-import { HttpOrigin } from "./origins.ts";
+const HttpOrigin = HttpUrlString.check(
+  Schema.makeFilter((value) => URL.parse(value)?.origin === value, {
+    message: "Expected an HTTP(S) origin without a path or trailing slash",
+  })
+);
 
 const BetterAuthOptions = Schema.Struct({
   secret: Schema.Redacted(Schema.NonEmptyString.check(Schema.isMinLength(32))),

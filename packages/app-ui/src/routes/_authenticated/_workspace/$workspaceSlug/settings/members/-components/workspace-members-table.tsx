@@ -6,7 +6,6 @@ import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { formatLocalDate } from "#lib/utils/date-time-format.ts";
 
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 
@@ -47,7 +46,9 @@ const columns = columnHelper.columns([
       const date = row.original.createdAt;
 
       return (
-        <time dateTime={DateTime.formatIso(date)}>{formatLocalDate(date)}</time>
+        <time dateTime={DateTime.formatIso(date)}>
+          {DateTime.formatLocal(date, { dateStyle: "medium" })}
+        </time>
       );
     },
   }),

@@ -3,7 +3,6 @@ import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import type { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
 import {
   WorkspaceInvitation,
-  isWorkspaceInvitationExpired,
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
 } from "@recount/domain/workspace-invitation";
@@ -94,7 +93,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               });
             }
 
-            if (isWorkspaceInvitationExpired(invitation, now)) {
+            if (DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)) {
               return yield* new WorkspaceInvitationExpiredError({
                 invitationId: id,
               });

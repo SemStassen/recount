@@ -1,10 +1,35 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Cause, ConfigProvider, Effect, Exit, Latch, Layer } from "effect";
+import {
+  Cause,
+  Config,
+  ConfigProvider,
+  Effect,
+  Exit,
+  Latch,
+  Layer,
+  Path,
+} from "effect";
 import { app } from "electron";
 
 import { desktopLayer } from "./composition.ts";
 import { desktopLifecycle } from "./lifecycle.ts";
-import { desktopDataDirectory } from "./paths.ts";
+
+/** Electron's profile and local capture data share one directory. Tests isolate it. */
+const desktopDataDirectory = Effect.fn("desktopDataDirectory")(function* (
+  appData: string
+) {
+  const path = yield* Path.Path;
+
+  const configured = yield* Config.NonEmptyString(
+    "RECOUNT_DESKTOP_DATA_DIR"
+  ).pipe(Config.withDefault(null));
+
+  if (configured !== null) {
+    return path.resolve(configured);
+  }
+
+  return path.join(appData, "Recount");
+});
 
 const program = Effect.gen(function* () {
   // Profile and singleton setup must finish synchronously, before Electron readiness.
