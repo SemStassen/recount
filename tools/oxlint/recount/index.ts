@@ -2,6 +2,7 @@ import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
+import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
@@ -17,6 +18,7 @@ import { noHandPluralRule } from "./rules/no-hand-plural.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { noSharedWaitersRule } from "./rules/no-shared-waiters.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
@@ -31,6 +33,7 @@ export default eslintCompatPlugin({
   rules: {
     "boolean-naming": booleanNamingRule,
     "capability-roles": capabilityRolesRule,
+    "command-tag-matches-binding": commandTagMatchesBindingRule,
     "component-props-interface": componentPropsInterfaceRule,
     "effect-requires-concurrency": effectRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
@@ -46,6 +49,7 @@ export default eslintCompatPlugin({
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-map-error-passthrough": noMapErrorPassthroughRule,
     "no-service-params": noServiceParamsRule,
+    "no-shared-waiters": noSharedWaitersRule,
     "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
