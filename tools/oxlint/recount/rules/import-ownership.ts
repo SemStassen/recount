@@ -125,7 +125,7 @@ function importsServerImplementation(
   );
 }
 
-// The Workspace Command union sits above the capabilities that it combines.
+// The Sync Command union sits above the capabilities that it combines.
 function importsWorkspaceCommandUnion(
   source: Owner,
   target: Owner | undefined
@@ -208,7 +208,7 @@ export function importOwnershipViolation(
   }
 
   if (importsWorkspaceCommandUnion(source, target)) {
-    return "Capabilities do not import the Workspace Command union.";
+    return "Capabilities do not import the Sync Command union.";
   }
 
   if (importsDomainOutsideSync(source, target)) {

@@ -8,39 +8,39 @@ import { TimeTrackingOperations } from "#time-tracking";
 import { WorkspaceOperations } from "#workspace";
 import { WorkspaceMemberOperations } from "#workspace-member";
 
-import { WorkspaceCommand } from "./workspace-command.ts";
+import { SyncCommand } from "./sync-command.ts";
 
-/** What a Workspace Command can fail with: its declared rejections and authorization. */
-export type WorkspaceCommandFailure<Command extends WorkspaceCommand> =
-  | CommandRejection<(typeof WorkspaceCommand.cases)[Command["_tag"]]>
+/** What a Sync Command can fail with: its declared rejections and authorization. */
+export type SyncCommandFailure<Command extends SyncCommand> =
+  | CommandRejection<(typeof SyncCommand.cases)[Command["_tag"]]>
   | AuthorizationError;
 
 /**
- * One Operation for each Workspace Command. A handler may fail only with the rejections its
+ * One Operation for each Sync Command. A handler may fail only with the rejections its
  * Command declares, so a Command that under-declares does not compile.
  */
 type CommandHandlers = {
-  readonly [Tag in WorkspaceCommand["_tag"]]: (
-    command: Extract<WorkspaceCommand, { readonly _tag: Tag }>
+  readonly [Tag in SyncCommand["_tag"]]: (
+    command: Extract<SyncCommand, { readonly _tag: Tag }>
   ) => Effect.Effect<
     unknown,
-    WorkspaceCommandFailure<Extract<WorkspaceCommand, { readonly _tag: Tag }>>
+    SyncCommandFailure<Extract<SyncCommand, { readonly _tag: Tag }>>
   >;
 };
 
-interface WorkspaceCommandOperationsShape {
-  readonly apply: <Command extends WorkspaceCommand>(
+interface SyncCommandOperationsShape {
+  readonly apply: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<unknown, WorkspaceCommandFailure<Command>>;
+  ) => Effect.Effect<unknown, SyncCommandFailure<Command>>;
 }
 
-/** Applies a Workspace Command with the Operation that owns it, on the server or on a client. */
-export class WorkspaceCommandOperations extends Context.Service<
-  WorkspaceCommandOperations,
-  WorkspaceCommandOperationsShape
->()("@recount/sync/WorkspaceCommandOperations") {
+/** Applies a Sync Command with the Operation that owns it, on the server or on a client. */
+export class SyncCommandOperations extends Context.Service<
+  SyncCommandOperations,
+  SyncCommandOperationsShape
+>()("@recount/sync/SyncCommandOperations") {
   static readonly layer = Layer.effect(
-    WorkspaceCommandOperations,
+    SyncCommandOperations,
     Effect.gen(function* () {
       const activityOperations = yield* ActivityOperations;
       const clientOperations = yield* ClientOperations;
@@ -77,8 +77,8 @@ export class WorkspaceCommandOperations extends Context.Service<
           workspaceMemberOperations.updateSelf,
       };
 
-      return WorkspaceCommandOperations.of({
-        apply: (command) => WorkspaceCommand.match(command, handlers),
+      return SyncCommandOperations.of({
+        apply: (command) => SyncCommand.match(command, handlers),
       });
     })
   );

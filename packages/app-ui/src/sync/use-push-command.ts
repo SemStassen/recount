@@ -1,4 +1,4 @@
-import type { WorkspaceCommand } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/sync";
 import { getRouteApi } from "@tanstack/react-router";
 import { Effect } from "effect";
 import type { Exit } from "effect";
@@ -17,7 +17,7 @@ export function usePushCommand() {
     select: ({ workspace }) => workspace.id,
   });
 
-  return async <Command extends WorkspaceCommand>(
+  return async <Command extends SyncCommand>(
     command: Command
   ): Promise<Exit.Exit<void, PushCommandFailure<Command>>> =>
     await appRuntime.runPromiseExit(

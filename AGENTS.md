@@ -31,7 +31,7 @@ Add tests when asked, or when substantial domain logic, security, data integrity
 The [task map](docs/README.md) points to the code, guide and tests for each kind of change. [CONTEXT.md](CONTEXT.md) defines domain terms. Before changing ownership, Commands, ports, queries, transport, execution scope or host interfaces, read [architecture](docs/architecture.md) and the ADRs it links.
 
 - **Vendors.** Lock-in is acceptable when it makes the system simpler. Before you build infrastructure, look for a Cloudflare product that the pinned Alchemy version supports. Then look at the other Alchemy providers. Keep vendor SDKs at application and infrastructure edges. Add portability abstractions only for a specific requirement.
-- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client can run the same Operations against local rows for optimistic results. Today the server is the only executor. Clients write only by pushing Workspace Commands ([ADR-0012](docs/adr/0012-one-write-path-through-the-command-log.md)). The local rows, the queue and optimistic apply are not built yet.
+- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client can run the same Operations against local rows for optimistic results. Today the server is the only executor. Clients write only by pushing Sync Commands ([ADR-0012](docs/adr/0012-one-write-path-through-the-command-log.md)). The local rows, the queue and optimistic apply are not built yet.
 
 ## Conventions
 
