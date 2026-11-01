@@ -1,6 +1,5 @@
 import { TaggedCommand } from "@recount/kernel";
 
-import { WorkspaceNotFoundError } from "./workspace-errors.ts";
 import { WorkspacePatch } from "./workspace.ts";
 
 export const UpdateWorkspaceCommand = TaggedCommand(
@@ -8,7 +7,7 @@ export const UpdateWorkspaceCommand = TaggedCommand(
   {
     patch: WorkspacePatch,
   },
-  { rejects: [WorkspaceNotFoundError] }
+  { rejects: [] }
 );
 
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;

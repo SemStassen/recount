@@ -12,7 +12,6 @@ import {
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
-/** Every Workspace Command that the server applied, in the order it applied them. */
 export const commandLogTable = pgTable(
   "command_log",
   {
@@ -45,6 +44,6 @@ export const commandLogTable = pgTable(
         workspaceMembersTable.id,
         workspaceMembersTable.workspaceId,
       ],
-    }),
+    }).onDelete("restrict"),
   ]
 );

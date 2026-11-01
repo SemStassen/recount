@@ -43,9 +43,7 @@ function RouteComponent() {
       void router.invalidate();
     },
     failureTitle: "Couldn't update workspace",
-    failureMessages: {
-      "workspace/WorkspaceNotFoundError": "This workspace no longer exists.",
-    },
+    failureMessages: {},
   });
 
   return (

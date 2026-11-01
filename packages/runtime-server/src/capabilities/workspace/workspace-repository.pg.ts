@@ -1,5 +1,5 @@
 import { Database, workspacesTable } from "@recount/db";
-import { Workspace, WorkspaceNotFoundError } from "@recount/domain/workspace";
+import { Workspace } from "@recount/domain/workspace";
 import { WorkspaceRepository } from "@recount/domain/workspace/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
@@ -12,7 +12,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const actor = yield* WorkspaceActor;
 
-    const getWorkspace = SqlSchema.findOneOption({
+    const getWorkspace = SqlSchema.findOne({
       Request: Schema.Void,
       Result: Workspace,
       execute: () =>
@@ -42,14 +42,8 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceRepository.of({
-      getByWorkspaceId: getWorkspace().pipe(
-        Effect.orDie,
-        Effect.flatMap(
-          Effect.fromOption(
-            () => new WorkspaceNotFoundError({ workspaceId: actor.workspaceId })
-          )
-        )
-      ),
+      // The Workspace middleware verified the acting Workspace, so a missing row is a defect.
+      getActingWorkspace: getWorkspace().pipe(Effect.orDie),
       update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
         return yield* updateWorkspace({
           values: workspace,

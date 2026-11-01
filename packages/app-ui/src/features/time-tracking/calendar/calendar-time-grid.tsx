@@ -3,7 +3,8 @@ import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { formatHour, formatUtcOffset } from "#lib/utils/date-time-format.ts";
+import { useTimeFormat } from "#hooks/use-time-format.ts";
+import { formatUtcOffset } from "#lib/utils/date-time-format.ts";
 
 import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
@@ -18,6 +19,7 @@ interface CalendarTimeGridProps {
 export function CalendarTimeGrid({ children }: CalendarTimeGridProps) {
   const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
   const scale = useAtomValue(calendarScaleAtom(day));
+  const timeFormat = useTimeFormat();
 
   return (
     <div
@@ -37,9 +39,7 @@ export function CalendarTimeGrid({ children }: CalendarTimeGridProps) {
               styles.hourPosition(tick.topPercent)
             )}
           >
-            {tick.clockMinute === 0
-              ? formatHour(tick.hour)
-              : `${tick.hour}:${String(tick.clockMinute).padStart(2, "0")}`}
+            {timeFormat.wallClock(tick.hour, tick.clockMinute)}
             {tick.offset != null && (
               <span {...stylex.props(styles.offset)}>
                 {formatUtcOffset(tick.offset)}

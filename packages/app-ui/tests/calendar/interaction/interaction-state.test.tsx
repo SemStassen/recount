@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
-import { WorkspaceCommand } from "@recount/domain/sync";
+import { SyncCommand } from "@recount/domain/sync";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
@@ -63,10 +63,8 @@ const mutations = vi.hoisted(() => ({
 }));
 
 vi.mock("#sync/use-push-command.ts", () => ({
-  usePushCommand: () => async (command: WorkspaceCommand) => {
-    if (
-      WorkspaceCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
-    ) {
+  usePushCommand: () => async (command: SyncCommand) => {
+    if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
       const { startedAt, stoppedAt, projectId, activityId } = command.input;
 
       return await mutations.create({
@@ -77,13 +75,11 @@ vi.mock("#sync/use-push-command.ts", () => ({
       });
     }
 
-    if (
-      WorkspaceCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)
-    ) {
+    if (SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)) {
       return await mutations.update(command.input);
     }
 
-    if (WorkspaceCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+    if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
       return await mutations.delete(command.input);
     }
 
