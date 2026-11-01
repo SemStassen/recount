@@ -60,11 +60,14 @@ describe("Desktop version floor", () => {
 
   it.effect("refuses a desktop build whose version it cannot read", () =>
     Effect.gen(function* () {
-      const status = yield* statusFor({
-        [desktopVersionHeader]: "0.5.0-beta.1",
-      });
+      const versions = ["0.5.0-beta.1", "9007199254740992.1.0"];
 
-      expect(status).toBe(outdatedDesktopStatus);
+      // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes a function, not a thisArg.
+      const statuses = yield* Effect.forEach(versions, (version) =>
+        statusFor({ [desktopVersionHeader]: version })
+      );
+
+      expect(statuses).toStrictEqual(versions.map(() => outdatedDesktopStatus));
     })
   );
 
