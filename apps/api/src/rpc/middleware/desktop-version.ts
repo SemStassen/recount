@@ -22,10 +22,10 @@ export const desktopVersionMiddleware = (
 ) =>
   HttpRouter.middleware((httpEffect) =>
     Effect.gen(function* () {
-      const request = yield* HttpServerRequest.HttpServerRequest;
+      const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
       const desktopVersion = Option.flatMap(
-        Headers.get(request.headers, desktopVersionHeader),
+        Headers.get(httpServerRequest.headers, desktopVersionHeader),
         Schema.decodeOption(DesktopVersion)
       );
 

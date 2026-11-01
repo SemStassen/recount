@@ -38,14 +38,17 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
   static readonly layer = Layer.effect(
     WorkspaceInvitationManagementOperations,
     Effect.gen(function* () {
-      const actor = yield* WorkspaceActor;
-      const user = yield* UserActor;
+      const workspaceActor = yield* WorkspaceActor;
+      const userActor = yield* UserActor;
 
       const workspaceInvitationRepository =
         yield* WorkspaceInvitationRepository;
 
-      const workspaceLookup = yield* WorkspaceLookupRepository;
-      const workspaceMemberLookup = yield* WorkspaceMemberLookupRepository;
+      const workspaceLookupRepository = yield* WorkspaceLookupRepository;
+
+      const workspaceMemberLookupRepository =
+        yield* WorkspaceMemberLookupRepository;
+
       const transaction = yield* Transaction;
       const mailer = yield* Mailer;
 
@@ -54,8 +57,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           function* (command) {
             const { invitation, workspace } = yield* transaction.run(
               Effect.gen(function* () {
-                const targetWorkspace = yield* workspaceLookup
-                  .getById(actor.workspaceId)
+                const targetWorkspace = yield* workspaceLookupRepository
+                  .getById(workspaceActor.workspaceId)
                   .pipe(
                     Effect.catchTag(
                       "workspace/WorkspaceNotFoundError",
@@ -63,10 +66,11 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                     )
                   );
 
-                const member = yield* workspaceMemberLookup.findByEmail({
-                  workspaceId: actor.workspaceId,
-                  email: command.email,
-                });
+                const member =
+                  yield* workspaceMemberLookupRepository.findByEmail({
+                    workspaceId: workspaceActor.workspaceId,
+                    email: command.email,
+                  });
 
                 if (Option.isSome(member)) {
                   return yield* new WorkspaceInvitationAlreadyMemberError();
@@ -93,7 +97,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
                 const freshInvitation = WorkspaceInvitation.make({
                   id: command.id,
-                  workspaceId: actor.workspaceId,
+                  workspaceId: workspaceActor.workspaceId,
                   email: command.email,
                   status: "pending",
                   expiresAt: DateTime.add(now, { days: 7 }),
@@ -114,7 +118,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
               .sendWorkspaceInvitation({
                 email: invitation.email,
                 workspace,
-                inviterName: user.fullName,
+                inviterName: userActor.fullName,
                 invitationId: invitation.id,
               })
               .pipe(

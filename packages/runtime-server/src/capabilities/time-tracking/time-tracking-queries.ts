@@ -21,7 +21,7 @@ import { Context, Duration, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface TimeTrackingQueriesShape {
-  readonly getActiveTimer: Effect.Effect<Option.Option<Timer>>;
+  readonly findActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly getTimeEntry: (
     id: TimeEntryId
   ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
@@ -162,23 +162,23 @@ export class TimeTrackingQueries extends Context.Service<
       });
 
       return TimeTrackingQueries.of({
-        getActiveTimer: Effect.gen(function* () {
-          const maybeRow = yield* findActiveTimer().pipe(Effect.orDie);
+        findActiveTimer: Effect.gen(function* () {
+          const timerRow = yield* findActiveTimer().pipe(Effect.orDie);
 
-          if (Option.isNone(maybeRow)) {
+          if (Option.isNone(timerRow)) {
             return Option.none();
           }
 
-          const timeEntry = timeEntryFromRow(maybeRow.value);
+          const timeEntry = timeEntryFromRow(timerRow.value);
 
           if (!isTimer(timeEntry)) {
             return yield* Effect.die(
-              new Error("getActiveTimer returned a completed time entry")
+              new Error("findActiveTimer returned a completed time entry")
             );
           }
 
           return Option.some(timeEntry);
-        }).pipe(Effect.withSpan("TimeTrackingQueries.getActiveTimer")),
+        }).pipe(Effect.withSpan("TimeTrackingQueries.findActiveTimer")),
         getTimeEntry: Effect.fn("TimeTrackingQueries.getTimeEntry")(
           function* (id) {
             const timeEntryRow = yield* getCompletedTimeEntry(id).pipe(

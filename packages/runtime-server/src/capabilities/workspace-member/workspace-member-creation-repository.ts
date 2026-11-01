@@ -14,7 +14,7 @@ interface WorkspaceMemberCreationRepositoryShape {
 export class WorkspaceMemberCreationRepository extends Context.Service<
   WorkspaceMemberCreationRepository,
   WorkspaceMemberCreationRepositoryShape
->()("@recount/workspace-member/WorkspaceMemberCreationRepository") {
+>()("@recount/runtime-server/WorkspaceMemberCreationRepository") {
   static readonly layer = Layer.effect(
     WorkspaceMemberCreationRepository,
     Effect.gen(function* () {

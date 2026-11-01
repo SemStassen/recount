@@ -51,7 +51,7 @@ interface CommandOutboxShape {
 export class CommandOutbox extends Context.Service<
   CommandOutbox,
   CommandOutboxShape
->()("@recount/CommandOutbox") {
+>()("@recount/app-ui/CommandOutbox") {
   static readonly layer = Layer.effect(
     CommandOutbox,
     Effect.gen(function* () {

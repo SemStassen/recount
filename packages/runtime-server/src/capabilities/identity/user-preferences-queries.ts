@@ -17,7 +17,7 @@ export class UserPreferencesQueries extends Context.Service<
     UserPreferencesQueries,
     Effect.gen(function* () {
       const database = yield* Database;
-      const user = yield* UserActor;
+      const userActor = yield* UserActor;
 
       const findPreferences = SqlSchema.findOneOption({
         Request: Schema.Void,
@@ -26,7 +26,7 @@ export class UserPreferencesQueries extends Context.Service<
           database.drizzle
             .select({ weekStartsOn: userPreferencesTable.weekStartsOn })
             .from(userPreferencesTable)
-            .where(eq(userPreferencesTable.userId, user.userId))
+            .where(eq(userPreferencesTable.userId, userActor.userId))
             .limit(1)
             .execute(),
       });

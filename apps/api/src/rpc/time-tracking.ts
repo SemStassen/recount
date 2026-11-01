@@ -6,12 +6,12 @@ import { Effect, Option } from "effect";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const timeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
-  "v1/time-tracking/get-active-timer": withWorkspaceExecution(
-    Effect.fn("Rpc.TimeTracking.getActiveTimer")(function* () {
+  "v1/time-tracking/find-active-timer": withWorkspaceExecution(
+    Effect.fn("Rpc.TimeTracking.findActiveTimer")(function* () {
       const timeTrackingQueries = yield* TimeTrackingQueries;
-      const maybeTimer = yield* timeTrackingQueries.getActiveTimer;
+      const timer = yield* timeTrackingQueries.findActiveTimer;
 
-      return Option.getOrNull(maybeTimer);
+      return Option.getOrNull(timer);
     })
   ),
   "v1/time-tracking/get-time-entry": withWorkspaceExecution(

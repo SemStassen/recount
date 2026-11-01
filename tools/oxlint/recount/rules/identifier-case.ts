@@ -5,6 +5,9 @@ const screamingCase = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;
 
 const capitalizedAcronym = /[A-Z]{3,}/u;
 
+// `maybeRow`, `optionUser`: the type already says the value may be missing.
+const typePrefix = /^(?:maybe|option|opt|nullable)[A-Z]/u;
+
 // `Schema.Struct`, `Schema.Finite`: Schema names its schema constructors in
 // PascalCase and its other functions (`decodeSync`) in camelCase.
 function isSchemaMember(node: ESTree.Node): boolean {
@@ -55,6 +58,8 @@ export const identifierCaseRule = defineRule({
         "Name `{{name}}` in camelCase. `const` already marks a fixed value.",
       schema: "Name `{{name}}` in PascalCase; a schema defines a type.",
       acronym: "Write the acronym in `{{name}}` as a word (`Uuid`, `Http`).",
+      typePrefix:
+        "Name `{{name}}` for what it holds. Its type already says that it may be missing.",
     },
   },
   createOnce(context) {
@@ -72,11 +77,33 @@ export const identifierCaseRule = defineRule({
       }
     }
 
+    function checkTypePrefix(node: ESTree.Node | null | undefined) {
+      if (node?.type === "Identifier" && typePrefix.test(node.name)) {
+        context.report({
+          node,
+          messageId: "typePrefix",
+          data: { name: node.name },
+        });
+      }
+    }
+
+    function checkParams(
+      node: ESTree.Function | ESTree.ArrowFunctionExpression
+    ) {
+      for (const param of node.params) {
+        checkTypePrefix(
+          param.type === "AssignmentPattern" ? param.left : param
+        );
+      }
+    }
+
     return {
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier") {
           return;
         }
+
+        checkTypePrefix(node.id);
 
         const { name } = node.id;
 
@@ -106,7 +133,10 @@ export const identifierCaseRule = defineRule({
       },
       FunctionDeclaration(node) {
         checkAcronym(node.id);
+        checkParams(node);
       },
+      FunctionExpression: checkParams,
+      ArrowFunctionExpression: checkParams,
       ClassDeclaration(node) {
         checkAcronym(node.id);
       },

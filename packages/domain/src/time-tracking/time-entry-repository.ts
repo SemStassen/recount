@@ -19,4 +19,4 @@ interface TimeEntryRepositoryShape {
 export class TimeEntryRepository extends Context.Service<
   TimeEntryRepository,
   TimeEntryRepositoryShape
->()("@recount/time-tracking/TimeEntryRepository") {}
+>()("@recount/domain/TimeEntryRepository") {}

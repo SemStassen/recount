@@ -20,7 +20,7 @@ export class CommandLogRepository extends Context.Service<
     CommandLogRepository,
     Effect.gen(function* () {
       const database = yield* Database;
-      const actor = yield* WorkspaceActor;
+      const workspaceActor = yield* WorkspaceActor;
 
       const insert = SqlSchema.findOneOption({
         Request: SyncCommand,
@@ -29,8 +29,8 @@ export class CommandLogRepository extends Context.Service<
           database.drizzle
             .insert(commandLogTable)
             .values({
-              workspaceId: actor.workspaceId,
-              workspaceMemberId: actor.workspaceMemberId,
+              workspaceId: workspaceActor.workspaceId,
+              workspaceMemberId: workspaceActor.workspaceMemberId,
               commandId: command.commandId,
               tag: command._tag,
               input: command.input,

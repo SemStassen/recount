@@ -39,9 +39,9 @@ function RouteComponent() {
         Effect.gen(function* () {
           const input = yield* Schema.decodeEffect(UpdateUserForm)(value);
 
-          const auth = yield* BetterAuthClient;
+          const betterAuthClient = yield* BetterAuthClient;
 
-          yield* auth.use(
+          yield* betterAuthClient.use(
             async (client) =>
               await client.updateUser({
                 name: input.fullName,

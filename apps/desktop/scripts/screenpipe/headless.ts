@@ -15,11 +15,11 @@ import { buildStamp, screenpipePaths } from "./config.ts";
 export const acquireHeadlessScreenpipe = Effect.fnUntraced(function* (options: {
   readonly disableVision: boolean;
 }) {
-  const fs = yield* FileSystem.FileSystem;
+  const fileSystem = yield* FileSystem.FileSystem;
   const { executablePath, buildStampPath } = yield* screenpipePaths;
 
   if (
-    (yield* fs.readFileString(buildStampPath)) !==
+    (yield* fileSystem.readFileString(buildStampPath)) !==
     (yield* buildStamp("release"))
   ) {
     return yield* Effect.die(
@@ -27,7 +27,7 @@ export const acquireHeadlessScreenpipe = Effect.fnUntraced(function* (options: {
     );
   }
 
-  const dataDirectory = yield* fs.makeTempDirectoryScoped({
+  const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
     prefix: "recount-recording-engine-check-",
   });
 

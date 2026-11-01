@@ -55,16 +55,16 @@ export default Alchemy.Stack(
     })),
     state: Layer.unwrap(
       Effect.gen(function* () {
-        const alchemyStage = yield* Alchemy.Stage;
+        const stage = yield* Alchemy.Stage;
         const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
 
         // Native profile/provider inspection builds layers without deploying a stage.
-        if (alchemyStage === PLACEHOLDER_STAGE) {
+        if (stage === PLACEHOLDER_STAGE) {
           return Alchemy.localState();
         }
 
         const isRemoteStage =
-          alchemyStage === productionStage || isPreviewStage(alchemyStage);
+          stage === productionStage || isPreviewStage(stage);
 
         if (isLocalDevelopment === isRemoteStage) {
           throw new Error(

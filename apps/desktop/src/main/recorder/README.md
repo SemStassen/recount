@@ -2,7 +2,7 @@
 
 Start at [recorder.ts](recorder.ts). The Recorder keeps two things apart:
 
-- What the user wants: `captureEnabled`.
+- What the user wants: `isCaptureEnabled`.
 - What the machine does: sleep, lock and the engine state.
 
 One state lock serializes all transitions. Thus disable, wake and recovery cannot each decide to restart capture. Consent, readiness waits, child termination and query results run outside the lock. Thus a slow history read never blocks pause or shutdown. A separate intent lock serializes the preference writes.

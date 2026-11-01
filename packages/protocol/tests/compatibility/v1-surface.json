@@ -3966,7 +3966,7 @@
         }
       }
     },
-    "v1/time-tracking/get-active-timer": {
+    "v1/time-tracking/find-active-timer": {
       "middlewares": [
         "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
         "@recount/protocol/rpc/v1/SessionRpcMiddleware",

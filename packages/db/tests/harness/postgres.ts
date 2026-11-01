@@ -12,9 +12,9 @@ const port = inject("postgresPort");
 
 const maintenanceSql = Effect.fnUntraced(
   function* (statement: string) {
-    const sql = yield* SqlClient.SqlClient;
+    const sqlClient = yield* SqlClient.SqlClient;
 
-    yield* sql.unsafe(statement);
+    yield* sqlClient.unsafe(statement);
   },
   Effect.provide(PgClient.layer({ url: postgresUrl(port, "postgres") })),
   Effect.orDie

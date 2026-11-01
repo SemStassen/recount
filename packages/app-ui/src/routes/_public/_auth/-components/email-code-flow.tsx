@@ -188,9 +188,9 @@ function EnterEmailStep({
             value
           );
 
-          const auth = yield* BetterAuthClient;
+          const betterAuthClient = yield* BetterAuthClient;
 
-          yield* auth.use(
+          yield* betterAuthClient.use(
             async (client) =>
               await client.emailOtp.sendVerificationOtp({
                 email: input.email,
@@ -292,9 +292,9 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
             value
           );
 
-          const auth = yield* BetterAuthClient;
+          const betterAuthClient = yield* BetterAuthClient;
 
-          yield* auth.use(
+          yield* betterAuthClient.use(
             async (client) =>
               await client.signIn.emailOtp({
                 otp: input.otp,

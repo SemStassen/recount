@@ -38,7 +38,7 @@ interface SyncCommandOperationsShape {
 export class SyncCommandOperations extends Context.Service<
   SyncCommandOperations,
   SyncCommandOperationsShape
->()("@recount/sync/SyncCommandOperations") {
+>()("@recount/domain/SyncCommandOperations") {
   static readonly layer = Layer.effect(
     SyncCommandOperations,
     Effect.gen(function* () {

@@ -18,7 +18,7 @@ interface ClientIntegrationRepositoryShape {
 export class ClientIntegrationRepository extends Context.Service<
   ClientIntegrationRepository,
   ClientIntegrationRepositoryShape
->()("@recount/integrations/ClientIntegrationRepository") {
+>()("@recount/runtime-server/ClientIntegrationRepository") {
   static readonly layer = Layer.effect(
     ClientIntegrationRepository,
     Effect.gen(function* () {

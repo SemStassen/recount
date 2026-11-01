@@ -34,7 +34,7 @@ interface ActivityOperationsShape {
 export class ActivityOperations extends Context.Service<
   ActivityOperations,
   ActivityOperationsShape
->()("@recount/activity/ActivityOperations") {
+>()("@recount/domain/ActivityOperations") {
   static readonly layer = Layer.effect(
     ActivityOperations,
     Effect.gen(function* () {
@@ -50,55 +50,39 @@ export class ActivityOperations extends Context.Service<
         update: Effect.fn("ActivityOperations.update")(function* ({
           input: { id: activityId, patch },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const activity = yield* activityRepository.getById(activityId);
+          const activity = yield* activityRepository.getById(activityId);
 
-              const updated = Activity.make({ ...activity, ...patch });
+          const updated = Activity.make({ ...activity, ...patch });
 
-              return yield* activityRepository.update(updated);
-            })
-          );
-        }),
+          return yield* activityRepository.update(updated);
+        }, transaction.run),
         archive: Effect.fn("ActivityOperations.archive")(function* ({
           input: { id: activityId, archivedAt },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const activity = yield* activityRepository.getById(activityId);
+          const activity = yield* activityRepository.getById(activityId);
 
-              const archived = archiveActivity(activity, archivedAt);
+          const archived = archiveActivity(activity, archivedAt);
 
-              return yield* activityRepository.update(archived);
-            })
-          );
-        }),
+          return yield* activityRepository.update(archived);
+        }, transaction.run),
         unarchive: Effect.fn("ActivityOperations.unarchive")(function* ({
           input: { id: activityId },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const activity = yield* activityRepository.getById(activityId);
+          const activity = yield* activityRepository.getById(activityId);
 
-              const unarchived = unarchiveActivity(activity);
+          const unarchived = unarchiveActivity(activity);
 
-              return yield* activityRepository.update(unarchived);
-            })
-          );
-        }),
+          return yield* activityRepository.update(unarchived);
+        }, transaction.run),
         delete: Effect.fn("ActivityOperations.delete")(function* ({
           input: { id: activityId },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const activity = yield* activityRepository.getById(activityId);
+          const activity = yield* activityRepository.getById(activityId);
 
-              yield* activityRepository.delete(activity);
+          yield* activityRepository.delete(activity);
 
-              return yield* Effect.void;
-            })
-          );
-        }),
+          return yield* Effect.void;
+        }, transaction.run),
       });
     })
   );
