@@ -1,6 +1,5 @@
 import { Order, Schema } from "effect";
 
-/** The `MAJOR.MINOR.PATCH` version of a desktop build, as its update feed names it. */
 export const DesktopVersion = Schema.String.check(
   Schema.isPattern(/^\d+\.\d+\.\d+$/u)
 );

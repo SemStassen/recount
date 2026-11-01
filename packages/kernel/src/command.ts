@@ -31,7 +31,6 @@ export const TaggedCommand = <
     { rejects: options.rejects }
   );
 
-/** The declared rejections of a Command, as the error type an Operation fails with. */
 export type CommandRejection<
   Command extends { readonly rejects: ReadonlyArray<Schema.Top> },
 > = Command["rejects"][number]["Type"];

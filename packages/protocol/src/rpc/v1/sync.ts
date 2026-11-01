@@ -6,7 +6,6 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-/** What the server did with one pushed Command. */
 export const CommandOutcome = Schema.Union([
   Schema.TaggedStruct("Applied", { commandId: CommandId }),
   Schema.TaggedStruct("Duplicate", { commandId: CommandId }),
