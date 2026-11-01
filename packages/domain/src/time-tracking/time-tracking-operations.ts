@@ -62,7 +62,7 @@ interface TimeTrackingOperationsShape {
     command: StopTimerCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    CommandRejection<typeof StopTimerCommand> | AuthorizationError
+    CommandRejection<typeof StopTimerCommand>
   >;
   readonly createCompletedTimeEntry: (
     command: CreateCompletedTimeEntryCommand
@@ -74,15 +74,11 @@ interface TimeTrackingOperationsShape {
     command: UpdateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    | CommandRejection<typeof UpdateCompletedTimeEntryCommand>
-    | AuthorizationError
+    CommandRejection<typeof UpdateCompletedTimeEntryCommand>
   >;
   readonly deleteTimeEntry: (
     command: DeleteTimeEntryCommand
-  ) => Effect.Effect<
-    void,
-    CommandRejection<typeof DeleteTimeEntryCommand> | AuthorizationError
-  >;
+  ) => Effect.Effect<void, CommandRejection<typeof DeleteTimeEntryCommand>>;
 }
 
 export class TimeTrackingOperations extends Context.Service<
