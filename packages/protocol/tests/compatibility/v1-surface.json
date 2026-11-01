@@ -2943,7 +2943,7 @@
                 "properties": {
                   "_tag": {
                     "type": "string",
-                    "enum": ["Accepted"]
+                    "enum": ["Applied"]
                   },
                   "commandId": {
                     "type": "string",
@@ -3028,9 +3028,6 @@
                       },
                       {
                         "$ref": "#/$defs/time-tracking~1CompletedTimeEntryExpectedErrorEncoded"
-                      },
-                      {
-                        "$ref": "#/$defs/workspace~1WorkspaceNotFoundErrorEncoded"
                       }
                     ]
                   }
@@ -3275,22 +3272,6 @@
               }
             },
             "required": ["_tag", "timeEntryId"],
-            "additionalProperties": true
-          },
-          "workspace/WorkspaceNotFoundErrorEncoded": {
-            "type": "object",
-            "properties": {
-              "_tag": {
-                "type": "string",
-                "enum": ["workspace/WorkspaceNotFoundError"]
-              },
-              "workspaceId": {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              }
-            },
-            "required": ["_tag", "workspaceId"],
             "additionalProperties": true
           }
         }

@@ -1,4 +1,3 @@
-import type { CommandRejection } from "@recount/kernel";
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -9,10 +8,7 @@ import { Workspace } from "./workspace.ts";
 interface WorkspaceOperationsShape {
   readonly update: (
     command: UpdateWorkspaceCommand
-  ) => Effect.Effect<
-    Workspace,
-    CommandRejection<typeof UpdateWorkspaceCommand>
-  >;
+  ) => Effect.Effect<Workspace>;
 }
 
 export class WorkspaceOperations extends Context.Service<
@@ -31,7 +27,9 @@ export class WorkspaceOperations extends Context.Service<
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const workspace = yield* workspaceRepository.getByWorkspaceId;
+              // The Workspace middleware verified the acting Workspace.
+              const workspace =
+                yield* workspaceRepository.getByWorkspaceId.pipe(Effect.orDie);
 
               return yield* workspaceRepository.update(
                 Workspace.make({ ...workspace, ...patch })

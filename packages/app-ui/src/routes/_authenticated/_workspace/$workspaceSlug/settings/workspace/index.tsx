@@ -83,10 +83,7 @@ function RouteComponent() {
           toastManager.add({
             type: "error",
             title: "Couldn't update workspace",
-            description: failureMessage(cause, {
-              "workspace/WorkspaceNotFoundError":
-                "This workspace no longer exists.",
-            }),
+            description: failureMessage(cause, {}),
           });
         },
       });

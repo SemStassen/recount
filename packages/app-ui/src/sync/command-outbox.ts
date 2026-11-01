@@ -30,7 +30,7 @@ export type PushCommandFailure<Command extends SyncCommand> =
   | RpcClientError.RpcClientError
   | Cause.TimeoutError;
 
-// A push that hangs would hold its Workspace's lane.
+// A push that hangs would hold up the later Commands of its Workspace.
 const pushTimeout = Duration.seconds(30);
 
 // Each attempt gets its own atom, so concurrent writes do not interrupt each other. The atom runs
@@ -71,7 +71,7 @@ interface CommandOutboxShape {
   /**
    * Pushes one Command after the earlier Commands of its Workspace and fails with the error of a
    * rejected Command. A push whose outcome is unknown goes again with the same Command before the
-   * lane moves on.
+   * next Command of the Workspace goes.
    */
   readonly push: <Command extends SyncCommand>(
     workspaceId: WorkspaceId,
@@ -79,7 +79,7 @@ interface CommandOutboxShape {
   ) => Effect.Effect<void, PushCommandFailure<Command>>;
 }
 
-/** Sends the Commands of this client to the server, one Workspace lane at a time. */
+/** Sends the Commands of this client to the server, one at a time for each Workspace. */
 export class CommandOutbox extends Context.Service<
   CommandOutbox,
   CommandOutboxShape
@@ -89,7 +89,7 @@ export class CommandOutbox extends Context.Service<
     Effect.gen(function* () {
       // The server applies the Commands of a Workspace in the order they arrive, so a Command is
       // sent only after the one before it has an outcome.
-      const lanes = yield* RcMap.make({
+      const workspaceLocks = yield* RcMap.make({
         lookup: (_workspaceId: WorkspaceId) => Semaphore.make(1),
       });
 
@@ -108,8 +108,10 @@ export class CommandOutbox extends Context.Service<
                 !appAtomRegistry.get(isDesktopOutdatedAtom),
             }),
             (attempts) =>
-              RcMap.get(lanes, workspaceId).pipe(
-                Effect.flatMap((lane) => lane.withPermit(attempts)),
+              RcMap.get(workspaceLocks, workspaceId).pipe(
+                Effect.flatMap((workspaceLock) =>
+                  workspaceLock.withPermit(attempts)
+                ),
                 Effect.scoped
               )
           ),
