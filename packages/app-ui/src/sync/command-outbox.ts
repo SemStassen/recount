@@ -29,7 +29,13 @@ export type PushCommandFailure<Command extends SyncCommand> =
   | RpcClientError.RpcClientError
   | Cause.TimeoutError;
 
-// A push that hangs would hold up the later Commands of its Workspace.
+// After these failures the Command may or may not have applied on the server.
+const isUnknownOutcome = (error: PushCommandFailure<SyncCommand>) =>
+  error instanceof RpcClientError.RpcClientError ||
+  error instanceof HttpApiError.InternalServerError ||
+  Cause.isTimeoutError(error);
+
+// A push that hangs would hold up the later Commands.
 const pushTimeout = Duration.seconds(30);
 
 interface CommandOutboxShape {
@@ -89,11 +95,6 @@ export class CommandOutbox extends Context.Service<
         );
       });
 
-      const isUnknownOutcome = (error: unknown) =>
-        error instanceof RpcClientError.RpcClientError ||
-        error instanceof HttpApiError.InternalServerError ||
-        Cause.isTimeoutError(error);
-
       return CommandOutbox.of({
         push: (workspaceId, command) =>
           send(workspaceId, command).pipe(
@@ -101,8 +102,7 @@ export class CommandOutbox extends Context.Service<
             Effect.retry({
               schedule: Schedule.exponential(Duration.seconds(1)),
               times: 3,
-              // After these failures the Command may or may not have applied on the server. Only
-              // the same Command answers that: the server applies a Command id once.
+              // Only the same Command tells whether it applied: the server applies a Command id once.
               while: (error) =>
                 isUnknownOutcome(error) &&
                 !atomRegistry.get(isDesktopOutdatedAtom),
@@ -113,7 +113,7 @@ export class CommandOutbox extends Context.Service<
                 ? reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
                 : Effect.void
             ),
-            pushLock.withPermit
+            (attempts) => pushLock.withPermit(attempts)
           ),
       });
     })
