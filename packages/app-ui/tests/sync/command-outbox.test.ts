@@ -11,10 +11,12 @@ import {
 } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import { Effect, Exit, Fiber, Latch, Layer } from "effect";
+import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/desktop-version.ts";
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
@@ -48,6 +50,28 @@ const command = () =>
 const applied = (pushed: DeleteActivityCommand) => [
   CommandOutcome.cases.Applied.make({ commandId: pushed.commandId }),
 ];
+
+// Counts the refreshes of one kind of Workspace data while `effect` runs.
+const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>
+) {
+  const reactivity = yield* Reactivity.Reactivity;
+
+  let refreshes = 0;
+
+  const unregister = reactivity.registerUnsafe(
+    workspaceReactivityKeys("clients")(workspaceId),
+    () => {
+      refreshes += 1;
+    }
+  );
+
+  const exit = yield* Effect.exit(effect);
+
+  unregister();
+
+  return { exit, refreshes };
+});
 
 const outboxLayer = (call: PushCall) =>
   CommandOutbox.layer.pipe(
@@ -173,12 +197,50 @@ describe(CommandOutbox, () => {
       ])
     );
 
-    const error = await Effect.runPromise(
-      Effect.flip(push(deleteActivity)).pipe(Effect.provide(outboxLayer(call)))
+    const { exit, refreshes } = await Effect.runPromise(
+      countRefreshes(push(deleteActivity)).pipe(
+        Effect.provide(outboxLayer(call))
+      )
     );
 
-    expect(error).toStrictEqual(rejection);
+    expect(exit).toStrictEqual(Exit.fail(rejection));
     expect(call).toHaveBeenCalledOnce();
+    expect(refreshes).toBe(0);
+  });
+
+  it("refreshes the Workspace's data after an applied push", async () => {
+    const call = vi.fn<PushCall>((_tag, { commands }) =>
+      Effect.succeed(commands.flatMap(applied))
+    );
+
+    const { exit, refreshes } = await Effect.runPromise(
+      countRefreshes(push(command())).pipe(Effect.provide(outboxLayer(call)))
+    );
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    expect(refreshes).toBe(1);
+  });
+
+  it("refreshes the Workspace's data when a push's outcome stays unknown", async () => {
+    const call = vi.fn<PushCall>(() =>
+      Effect.fail(new HttpApiError.InternalServerError())
+    );
+
+    const { exit, refreshes } = await Effect.runPromise(
+      Effect.gen(function* () {
+        const counted = yield* Effect.forkChild(
+          countRefreshes(push(command()))
+        );
+
+        yield* TestClock.adjust("1 minute");
+
+        return yield* Fiber.join(counted);
+      }).pipe(Effect.provide(Layer.merge(outboxLayer(call), TestClock.layer())))
+    );
+
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(call).toHaveBeenCalledTimes(4);
+    expect(refreshes).toBe(1);
   });
 
   it("dies when the server rejects a Command with a failure the Command does not declare", async () => {
