@@ -26,9 +26,8 @@ export const workspaceReactivityKeys =
     data.map((kind) => `workspace:${workspaceId}:${kind}`);
 
 /**
- * Keys for all data of a Workspace. The server decides which tables a Command changes, for
- * example when a delete removes the Hourly Rates of a Project, so a Command refreshes them all.
- * Only mounted queries read again.
+ * Keys for all data of a Workspace. The server decides which data a Command changes, so a
+ * Command refreshes all of it. Only mounted queries read again.
  */
 export const allWorkspaceReactivityKeys = (workspaceId: WorkspaceId) => [
   ...workspaceReactivityKeys(...workspaceData)(workspaceId),

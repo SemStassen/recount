@@ -36,7 +36,7 @@ const isUnknownOutcome = (error: PushCommandFailure<SyncCommand>) =>
   Cause.isTimeoutError(error);
 
 // A push that hangs would hold up the later Commands.
-const pushTimeout = Duration.seconds(30);
+const pushTimeout = Duration.seconds(10);
 
 interface CommandOutboxShape {
   /**
@@ -112,6 +112,14 @@ export class CommandOutbox extends Context.Service<
               isUnknownOutcome(error)
                 ? reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
                 : Effect.void
+            ),
+            Effect.tapDefect((defect) =>
+              Effect.logError("Command push failed unexpectedly", defect).pipe(
+                Effect.annotateLogs({
+                  commandTag: command._tag,
+                  commandId: command.commandId,
+                })
+              )
             ),
             (attempts) => pushLock.withPermit(attempts)
           ),
