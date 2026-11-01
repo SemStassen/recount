@@ -13,4 +13,4 @@ interface UserPreferencesRepositoryShape {
 export class UserPreferencesRepository extends Context.Service<
   UserPreferencesRepository,
   UserPreferencesRepositoryShape
->()("@recount/identity/UserPreferencesRepository") {}
+>()("@recount/domain/UserPreferencesRepository") {}

@@ -49,7 +49,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           yield* fileSystem.writeFileString(
             path.join(dataDirectory, "recorder-preferences.json"),
             JSON.stringify({
-              captureEnabled: true,
+              isCaptureEnabled: true,
             })
           );
 
@@ -97,7 +97,7 @@ describe.skipIf(process.env.RUN_SCREENPIPE_SMOKE !== "1")(
           const disabled = yield* recorder.setCaptureEnabled(false);
 
           expect(disabled).toMatchObject({
-            captureEnabled: false,
+            isCaptureEnabled: false,
             capture: { phase: "stopped" },
             historyAvailability: "available",
           });

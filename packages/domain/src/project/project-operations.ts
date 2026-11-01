@@ -42,18 +42,18 @@ interface ProjectOperationsShape {
 export class ProjectOperations extends Context.Service<
   ProjectOperations,
   ProjectOperationsShape
->()("@recount/project/ProjectOperations") {
+>()("@recount/domain/ProjectOperations") {
   static readonly layer = Layer.effect(
     ProjectOperations,
     Effect.gen(function* () {
       const projectRepository = yield* ProjectRepository;
-      const clientLookup = yield* ClientLookupRepository;
+      const clientLookupRepository = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
       const checkClientAssignment = Effect.fn(
         "ProjectOperations.checkClientAssignment"
       )(function* (clientId: ClientId) {
-        const client = yield* clientLookup.getById(clientId);
+        const client = yield* clientLookupRepository.getById(clientId);
 
         if (!canAssignClient(client)) {
           return yield* new ClientNotAssignableError({ clientId: client.id });
@@ -79,63 +79,47 @@ export class ProjectOperations extends Context.Service<
         update: Effect.fn("ProjectOperations.update")(function* ({
           input: { id: projectId, patch },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const project = yield* projectRepository.getById(projectId);
+          const project = yield* projectRepository.getById(projectId);
 
-              const updated = Project.make({ ...project, ...patch });
+          const updated = Project.make({ ...project, ...patch });
 
-              // When a Client is archived, its existing links stay valid.
-              if (
-                updated.clientId !== null &&
-                updated.clientId !== project.clientId
-              ) {
-                yield* checkClientAssignment(updated.clientId);
-              }
+          // When a Client is archived, its existing links stay valid.
+          if (
+            updated.clientId !== null &&
+            updated.clientId !== project.clientId
+          ) {
+            yield* checkClientAssignment(updated.clientId);
+          }
 
-              return yield* projectRepository.update(updated);
-            })
-          );
-        }),
+          return yield* projectRepository.update(updated);
+        }, transaction.run),
         archive: Effect.fn("ProjectOperations.archive")(function* ({
           input: { id: projectId, archivedAt },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const project = yield* projectRepository.getById(projectId);
+          const project = yield* projectRepository.getById(projectId);
 
-              const archived = archiveProject(project, archivedAt);
+          const archived = archiveProject(project, archivedAt);
 
-              return yield* projectRepository.update(archived);
-            })
-          );
-        }),
+          return yield* projectRepository.update(archived);
+        }, transaction.run),
         unarchive: Effect.fn("ProjectOperations.unarchive")(function* ({
           input: { id: projectId },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const project = yield* projectRepository.getById(projectId);
+          const project = yield* projectRepository.getById(projectId);
 
-              const unarchived = unarchiveProject(project);
+          const unarchived = unarchiveProject(project);
 
-              return yield* projectRepository.update(unarchived);
-            })
-          );
-        }),
+          return yield* projectRepository.update(unarchived);
+        }, transaction.run),
         delete: Effect.fn("ProjectOperations.delete")(function* ({
           input: { id: projectId },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const project = yield* projectRepository.getById(projectId);
+          const project = yield* projectRepository.getById(projectId);
 
-              yield* projectRepository.delete(project);
+          yield* projectRepository.delete(project);
 
-              return yield* Effect.void;
-            })
-          );
-        }),
+          return yield* Effect.void;
+        }, transaction.run),
       });
     })
   );

@@ -1,3 +1,4 @@
+import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { Effect, FileSystem, Path } from "effect";
 import sharp from "sharp";
@@ -115,4 +116,4 @@ const generateIcons = Effect.gen(function* () {
   );
 });
 
-await Effect.runPromise(generateIcons.pipe(Effect.provide(BunServices.layer)));
+BunRuntime.runMain(generateIcons.pipe(Effect.provide(BunServices.layer)));

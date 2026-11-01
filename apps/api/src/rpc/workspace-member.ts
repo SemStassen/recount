@@ -11,9 +11,11 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     Effect.fn("Rpc.WorkspaceMember.getSelf")(
       function* () {
         const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-        const actor = yield* WorkspaceActor;
+        const workspaceActor = yield* WorkspaceActor;
 
-        return yield* workspaceMemberQueries.getById(actor.workspaceMemberId);
+        return yield* workspaceMemberQueries.getById(
+          workspaceActor.workspaceMemberId
+        );
       },
       Effect.catchTags({
         "workspace-member/WorkspaceMemberNotFoundError": () =>

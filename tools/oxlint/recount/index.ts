@@ -5,6 +5,7 @@ import { capabilityRolesRule } from "./rules/capability-roles.ts";
 import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
+import { effectFnWrapperPipeableRule } from "./rules/effect-fn-wrapper-pipeable.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
@@ -23,7 +24,10 @@ import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
+import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
+import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
+import { serviceKeyRule } from "./rules/service-key.ts";
 import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
 import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
 import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
@@ -42,7 +46,9 @@ export default eslintCompatPlugin({
     "layer-naming": layerNamingRule,
     "no-bound-schema-codec": noBoundSchemaCodecRule,
     "no-direct-env": noDirectEnvRule,
+    "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
     "no-do-while": noDoWhileRule,
+    "prefer-run-main": preferRunMainRule,
     "no-dynamic-import": noDynamicImportRule,
     "no-error-as-success": noErrorAsSuccessRule,
     "no-hand-plural": noHandPluralRule,
@@ -55,6 +61,8 @@ export default eslintCompatPlugin({
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
+    "service-binding-name": serviceBindingNameRule,
+    "service-key": serviceKeyRule,
     "service-layer-of": serviceLayerOfRule,
     "service-shape-interface": serviceShapeInterfaceRule,
     "service-static-layer": serviceStaticLayerRule,

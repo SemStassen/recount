@@ -1,3 +1,4 @@
+import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import type { PlatformError } from "effect";
 import { Effect, FileSystem, Path } from "effect";
@@ -155,7 +156,19 @@ const checkDocs = Effect.gen(function* () {
     concurrency: "unbounded",
   });
 
-  const failures = documentResults.flat();
+  // A replaced ADR stays, marked superseded, so the README must still list every ADR.
+  const adrDirectory = path.join(root, "docs", "adr");
+
+  const adrIndex = yield* fileSystem.readFileString(
+    path.join(adrDirectory, "README.md")
+  );
+
+  const unlistedAdrs = (yield* fileSystem.readDirectory(adrDirectory))
+    .filter((name) => /^\d{4}-.+\.md$/u.test(name))
+    .filter((name) => !adrIndex.includes(`(${name})`))
+    .map((name) => `docs/adr/README.md: list ${name}`);
+
+  const failures = [...documentResults.flat(), ...unlistedAdrs];
 
   if (failures.length > 0) {
     console.error(failures.join("\n"));
@@ -165,4 +178,4 @@ const checkDocs = Effect.gen(function* () {
   }
 });
 
-await Effect.runPromise(checkDocs.pipe(Effect.provide(BunServices.layer)));
+BunRuntime.runMain(checkDocs.pipe(Effect.provide(BunServices.layer)));

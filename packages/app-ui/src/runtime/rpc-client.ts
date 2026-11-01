@@ -58,7 +58,7 @@ const protocolHttpLayer = RpcClient.layerProtocolHttp({
 );
 
 export class AppRpcClient extends AtomRpc.Service<AppRpcClient>()(
-  "@recount/AppRpcClient",
+  "@recount/app-ui/AppRpcClient",
   {
     group: AppRpcs,
     protocol: (get) =>

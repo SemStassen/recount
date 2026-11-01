@@ -35,7 +35,7 @@ interface IpcRegistration {
 export const desktopIpcLayer = (registration: IpcRegistration) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
-      const window = yield* MainWindow;
+      const mainWindow = yield* MainWindow;
       const run = yield* FiberSet.makeRuntimePromise();
 
       const handlers = {
@@ -47,7 +47,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
         yield* Effect.acquireRelease(
           Effect.sync(() => {
             registration.handle(channel, async (event, ...args) => {
-              if (!window.isTrustedSender(event.sender.id)) {
+              if (!mainWindow.isTrustedSender(event.sender.id)) {
                 throw new Error(
                   "Desktop IPC is only available to the main window."
                 );
@@ -58,7 +58,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
               return await run(
                 (handler.lifetime === "process"
                   ? operation
-                  : window.withRenderer(operation)
+                  : mainWindow.withRenderer(operation)
                 ).pipe(
                   Effect.catchDefect((cause) =>
                     Effect.logError("[desktop] IPC defect.", cause).pipe(

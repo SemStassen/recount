@@ -13,7 +13,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
   WorkspaceMemberRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const actor = yield* WorkspaceActor;
+    const workspaceActor = yield* WorkspaceActor;
 
     const getById = SqlSchema.findOneOption({
       Request: WorkspaceMemberId,
@@ -24,7 +24,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .from(workspaceMembersTable)
           .where(
             and(
-              eq(workspaceMembersTable.workspaceId, actor.workspaceId),
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
               eq(workspaceMembersTable.id, id)
             )
           )
@@ -45,7 +45,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .set({ username })
           .where(
             and(
-              eq(workspaceMembersTable.workspaceId, actor.workspaceId),
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
               eq(workspaceMembersTable.id, id)
             )
           )

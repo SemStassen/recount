@@ -15,6 +15,7 @@ describe("identifier-case", () => {
         `const x = 1;`,
         `function generateUuid() {}`,
         `interface HttpRequestShape {}`,
+        `const optionalField = Schema.optionalKey(Schema.String);`,
       ],
       rejected: [
         `const RETENTION_MILLIS = 1_000;`,
@@ -24,10 +25,13 @@ describe("identifier-case", () => {
         `const key = Schema.String.check(isKey);`,
         `function generateUUID() {}`,
         `type HTTPHeaders = {};`,
+        `const maybeRow = yield* findRow();`,
+        `const timer = (maybeTimer) => maybeTimer;`,
+        `function load(optionUser = Option.none()) {}`,
       ],
     });
 
-    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(reports.allowed).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(reports.rejected).toStrictEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   });
 });

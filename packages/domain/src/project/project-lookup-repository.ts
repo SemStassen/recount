@@ -18,4 +18,4 @@ interface ProjectLookupRepositoryShape {
 export class ProjectLookupRepository extends Context.Service<
   ProjectLookupRepository,
   ProjectLookupRepositoryShape
->()("@recount/project/ProjectLookupRepository") {}
+>()("@recount/domain/ProjectLookupRepository") {}

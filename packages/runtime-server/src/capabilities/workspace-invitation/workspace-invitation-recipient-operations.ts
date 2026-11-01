@@ -37,7 +37,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
   static readonly layer = Layer.effect(
     WorkspaceInvitationRecipientOperations,
     Effect.gen(function* () {
-      const actor = yield* UserActor;
+      const userActor = yield* UserActor;
 
       const workspaceInvitationRecipientRepository =
         yield* WorkspaceInvitationRecipientRepository;
@@ -45,84 +45,84 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
       const workspaceMemberCreationOperations =
         yield* WorkspaceMemberCreationOperations;
 
-      const workspaceMemberLookup = yield* WorkspaceMemberLookupRepository;
-      const workspaceLookup = yield* WorkspaceLookupRepository;
+      const workspaceMemberLookupRepository =
+        yield* WorkspaceMemberLookupRepository;
+
+      const workspaceLookupRepository = yield* WorkspaceLookupRepository;
       const transaction = yield* Transaction;
 
       return WorkspaceInvitationRecipientOperations.of({
         accept: Effect.fn("WorkspaceInvitationRecipientOperations.accept")(
           function* ({ id }) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                if (!actor.emailVerified) {
-                  return yield* new AuthorizationError();
-                }
+            if (!userActor.emailVerified) {
+              return yield* new AuthorizationError();
+            }
 
-                const invitation =
-                  yield* workspaceInvitationRecipientRepository.getById(id);
+            const invitation =
+              yield* workspaceInvitationRecipientRepository.getById(id);
 
-                if (actor.email !== invitation.email) {
-                  return yield* new AuthorizationError();
-                }
+            if (userActor.email !== invitation.email) {
+              return yield* new AuthorizationError();
+            }
 
-                const workspace = yield* workspaceLookup.getById(
-                  invitation.workspaceId
-                );
-
-                const existingMember = yield* workspaceMemberLookup.findByUser({
-                  workspaceId: invitation.workspaceId,
-                  userId: actor.userId,
-                });
-
-                if (
-                  invitation.status === "accepted" &&
-                  Option.isSome(existingMember)
-                ) {
-                  return {
-                    workspaceId: invitation.workspaceId,
-                    workspaceSlug: workspace.slug,
-                  };
-                }
-
-                const now = yield* DateTime.now;
-
-                if (invitation.status !== "pending") {
-                  return yield* new WorkspaceInvitationNotPendingError({
-                    invitationId: id,
-                    status: invitation.status,
-                  });
-                }
-
-                if (isWorkspaceInvitationExpired(invitation, now)) {
-                  return yield* new WorkspaceInvitationExpiredError({
-                    invitationId: id,
-                  });
-                }
-
-                if (Option.isNone(existingMember)) {
-                  yield* workspaceMemberCreationOperations.create({
-                    workspaceId: invitation.workspaceId,
-                    userId: actor.userId,
-                    fullName: actor.fullName,
-                    role: "member",
-                  });
-                }
-
-                const acceptedInvitation =
-                  yield* workspaceInvitationRecipientRepository.update(
-                    WorkspaceInvitation.make({
-                      ...invitation,
-                      status: "accepted",
-                    })
-                  );
-
-                return {
-                  workspaceId: acceptedInvitation.workspaceId,
-                  workspaceSlug: workspace.slug,
-                };
-              })
+            const workspace = yield* workspaceLookupRepository.getById(
+              invitation.workspaceId
             );
-          }
+
+            const existingMember =
+              yield* workspaceMemberLookupRepository.findByUser({
+                workspaceId: invitation.workspaceId,
+                userId: userActor.userId,
+              });
+
+            if (
+              invitation.status === "accepted" &&
+              Option.isSome(existingMember)
+            ) {
+              return {
+                workspaceId: invitation.workspaceId,
+                workspaceSlug: workspace.slug,
+              };
+            }
+
+            const now = yield* DateTime.now;
+
+            if (invitation.status !== "pending") {
+              return yield* new WorkspaceInvitationNotPendingError({
+                invitationId: id,
+                status: invitation.status,
+              });
+            }
+
+            if (isWorkspaceInvitationExpired(invitation, now)) {
+              return yield* new WorkspaceInvitationExpiredError({
+                invitationId: id,
+              });
+            }
+
+            if (Option.isNone(existingMember)) {
+              yield* workspaceMemberCreationOperations.create({
+                workspaceId: invitation.workspaceId,
+                userId: userActor.userId,
+                fullName: userActor.fullName,
+                role: "member",
+              });
+            }
+
+            const acceptedInvitation =
+              yield* workspaceInvitationRecipientRepository.update(
+                WorkspaceInvitation.make({
+                  ...invitation,
+                  status: "accepted",
+                })
+              );
+
+            return {
+              workspaceId: acceptedInvitation.workspaceId,
+              workspaceSlug: workspace.slug,
+            };
+          },
+          transaction.run
         ),
       });
     })

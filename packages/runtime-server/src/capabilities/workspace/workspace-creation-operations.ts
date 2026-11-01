@@ -30,7 +30,7 @@ export class WorkspaceCreationOperations extends Context.Service<
     WorkspaceCreationOperations,
     Effect.gen(function* () {
       const transaction = yield* Transaction;
-      const user = yield* UserActor;
+      const userActor = yield* UserActor;
 
       const workspaceCreationRepository = yield* WorkspaceCreationRepository;
 
@@ -57,8 +57,8 @@ export class WorkspaceCreationOperations extends Context.Service<
 
                 yield* workspaceMemberCreationOperations.create({
                   workspaceId: createdWorkspace.id,
-                  userId: user.userId,
-                  fullName: user.fullName,
+                  userId: userActor.userId,
+                  fullName: userActor.fullName,
                   role: "owner",
                 });
 

@@ -12,7 +12,7 @@ interface IntegrationProvidersShape {
 export class IntegrationProviders extends Context.Service<
   IntegrationProviders,
   IntegrationProvidersShape
->()("@recount/integrations/IntegrationProviders") {
+>()("@recount/runtime-server/IntegrationProviders") {
   static readonly layer = Layer.effect(
     IntegrationProviders,
     Effect.gen(function* () {

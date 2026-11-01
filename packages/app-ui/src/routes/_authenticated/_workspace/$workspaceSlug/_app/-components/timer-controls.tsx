@@ -13,7 +13,7 @@ import { DateTime, Duration, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { nowEpochSecondsAtom } from "#atoms/clock.ts";
-import { getActiveTimerQuery } from "#atoms/time-tracking.ts";
+import { findActiveTimerQuery } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
@@ -54,7 +54,7 @@ export function TimerControls() {
   const toastManager = useToastManager();
 
   // Until the active timer is known, the button cannot tell starting from stopping.
-  const timer = useWorkspaceAtomValue(getActiveTimerQuery).pipe(
+  const timer = useWorkspaceAtomValue(findActiveTimerQuery).pipe(
     AsyncResult.value
   );
 

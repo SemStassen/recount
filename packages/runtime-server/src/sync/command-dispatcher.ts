@@ -44,22 +44,18 @@ export class CommandDispatcher extends Context.Service<
         runInCommandOrder: (work) =>
           transaction.run(commandOrderLock.acquire.pipe(Effect.andThen(work))),
         dispatch: Effect.fn("CommandDispatcher.dispatch")(function* (command) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              yield* commandOrderLock.acquire;
+          yield* commandOrderLock.acquire;
 
-              const inserted = yield* commandLogRepository.insert(command);
+          const inserted = yield* commandLogRepository.insert(command);
 
-              if (!inserted) {
-                return "Duplicate";
-              }
+          if (!inserted) {
+            return "Duplicate";
+          }
 
-              yield* syncCommandOperations.apply(command);
+          yield* syncCommandOperations.apply(command);
 
-              return "Applied";
-            })
-          );
-        }),
+          return "Applied";
+        }, transaction.run),
       });
     })
   );
