@@ -43,7 +43,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
 
     return WorkspaceRepository.of({
       // The Workspace middleware verified the acting Workspace, so a missing row is a defect.
-      getByWorkspaceId: getWorkspace().pipe(Effect.orDie),
+      getActingWorkspace: getWorkspace().pipe(Effect.orDie),
       update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
         return yield* updateWorkspace({
           values: workspace,
