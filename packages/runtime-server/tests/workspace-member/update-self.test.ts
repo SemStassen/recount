@@ -70,9 +70,7 @@ describe("updating one's own Workspace membership", () => {
         UpdateSelfWorkspaceMemberCommand.make({ input: { patch } })
       );
 
-      const updated = yield* workspaceMemberRepository.getById(
-        actingMember.member.id
-      );
+      const updated = yield* workspaceMemberRepository.getActingMember;
 
       expect(updated).toMatchObject({
         id: actingMember.member.id,
@@ -95,17 +93,13 @@ describe("updating one's own Workspace membership", () => {
           },
         })
       );
-      expect(
-        yield* workspaceMemberRepository.getById(actingMember.member.id)
-      ).toStrictEqual(updated);
+      expect(yield* workspaceMemberRepository.getActingMember).toStrictEqual(
+        updated
+      );
 
       const queryError = yield* workspaceMemberQueries
         .getById(otherWorkspaceMembership.member.id)
         .pipe(Effect.flip);
-
-      const readExit = yield* workspaceMemberRepository
-        .getById(otherWorkspaceMembership.member.id)
-        .pipe(Effect.exit);
 
       const updateExit = yield* workspaceMemberRepository
         .update({
@@ -117,9 +111,9 @@ describe("updating one's own Workspace membership", () => {
 
       expect(queryError).toBeInstanceOf(WorkspaceMemberNotFoundError);
 
-      for (const exit of [readExit, updateExit]) {
-        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
-      }
+      expect(
+        Exit.isFailure(updateExit) && Cause.hasDies(updateExit.cause)
+      ).toBe(true);
 
       const stored = yield* database.drizzle
         .select()
