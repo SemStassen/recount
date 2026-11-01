@@ -1,10 +1,7 @@
+import type { CommandRejection } from "@recount/kernel";
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type {
-  ActivityInUseError,
-  ActivityNotFoundError,
-} from "./activity-errors.ts";
 import { ActivityRepository } from "./activity-repository.ts";
 import { Activity, archiveActivity, unarchiveActivity } from "./activity.ts";
 import type {
@@ -19,16 +16,19 @@ interface ActivityOperationsShape {
   readonly create: (command: CreateActivityCommand) => Effect.Effect<Activity>;
   readonly update: (
     command: UpdateActivityCommand
-  ) => Effect.Effect<Activity, ActivityNotFoundError>;
+  ) => Effect.Effect<Activity, CommandRejection<typeof UpdateActivityCommand>>;
   readonly archive: (
     command: ArchiveActivityCommand
-  ) => Effect.Effect<Activity, ActivityNotFoundError>;
+  ) => Effect.Effect<Activity, CommandRejection<typeof ArchiveActivityCommand>>;
   readonly unarchive: (
     command: UnarchiveActivityCommand
-  ) => Effect.Effect<Activity, ActivityNotFoundError>;
+  ) => Effect.Effect<
+    Activity,
+    CommandRejection<typeof UnarchiveActivityCommand>
+  >;
   readonly delete: (
     command: DeleteActivityCommand
-  ) => Effect.Effect<void, ActivityInUseError | ActivityNotFoundError>;
+  ) => Effect.Effect<void, CommandRejection<typeof DeleteActivityCommand>>;
 }
 
 export class ActivityOperations extends Context.Service<

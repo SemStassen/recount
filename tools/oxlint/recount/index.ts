@@ -2,6 +2,7 @@ import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
+import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
@@ -31,6 +32,7 @@ export default eslintCompatPlugin({
   rules: {
     "boolean-naming": booleanNamingRule,
     "capability-roles": capabilityRolesRule,
+    "command-tag-matches-binding": commandTagMatchesBindingRule,
     "component-props-interface": componentPropsInterfaceRule,
     "effect-requires-concurrency": effectRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,

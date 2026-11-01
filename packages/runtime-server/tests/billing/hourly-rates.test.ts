@@ -1,17 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, hourlyRatesTable } from "@recount/db";
 import {
-  BillingOperations,
   CurrencyCode,
   HourlyRateAmount,
   HourlyRateTarget,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
-import {
-  DeleteProjectCommand,
-  ProjectOperations,
-} from "@recount/domain/project";
+import { DeleteProjectCommand } from "@recount/domain/project";
 import { Workspace } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { BigDecimal, Effect, Schema } from "effect";
@@ -26,6 +22,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asMember,
   asUser,
+  dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -53,53 +50,53 @@ describe("hourly rates", () => {
         workspaceMemberId: owner.member.id,
       });
 
-      const billing = yield* Effect.gen(function* () {
-        const billingOperations = yield* BillingOperations;
-        const billingQueries = yield* BillingQueries;
+      const dispatch = dispatchAs(owner);
 
-        yield* billingOperations.setHourlyRate(
-          SetHourlyRateCommand.make({
-            input: {
-              target: workspaceTarget,
-              amount: amount("95.10"),
-            },
-          })
-        );
-        yield* billingOperations.setHourlyRate(
-          SetHourlyRateCommand.make({
-            input: {
-              target: memberTarget,
-              amount: amount("80"),
-            },
-          })
-        );
-        yield* billingOperations.setHourlyRate(
-          SetHourlyRateCommand.make({
-            input: {
-              target: projectTarget,
-              amount: amount("100"),
-            },
-          })
-        );
-        yield* billingOperations.setHourlyRate(
-          SetHourlyRateCommand.make({
-            input: {
-              target: projectTarget,
-              amount: amount("0.01"),
-            },
-          })
-        );
-        yield* billingOperations.setHourlyRate(
-          SetHourlyRateCommand.make({
-            input: {
-              target: memberTarget,
-              amount: null,
-            },
-          })
-        );
+      yield* dispatch(
+        SetHourlyRateCommand.make({
+          input: {
+            target: workspaceTarget,
+            amount: amount("95.10"),
+          },
+        })
+      );
+      yield* dispatch(
+        SetHourlyRateCommand.make({
+          input: {
+            target: memberTarget,
+            amount: amount("80"),
+          },
+        })
+      );
+      yield* dispatch(
+        SetHourlyRateCommand.make({
+          input: {
+            target: projectTarget,
+            amount: amount("100"),
+          },
+        })
+      );
+      yield* dispatch(
+        SetHourlyRateCommand.make({
+          input: {
+            target: projectTarget,
+            amount: amount("0.01"),
+          },
+        })
+      );
+      yield* dispatch(
+        SetHourlyRateCommand.make({
+          input: {
+            target: memberTarget,
+            amount: null,
+          },
+        })
+      );
 
-        return yield* billingQueries.get;
-      }).pipe(asMember(owner));
+      const billing = yield* BillingQueries.pipe(
+        Effect.flatMap((billingQueries) => billingQueries.get),
+        asMember(owner)
+      );
 
       // PostgreSQL returns every amount with two decimals.
       expect(billing.hourlyRates).toHaveLength(2);
@@ -127,22 +124,16 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const error = yield* BillingOperations.pipe(
-        Effect.flatMap((billingOperations) =>
-          billingOperations.setHourlyRate(
-            SetHourlyRateCommand.make({
-              input: {
-                target: HourlyRateTarget.cases.Project.make({
-                  projectId: otherProject.id,
-                }),
-                amount: amount("50"),
-              },
-            })
-          )
-        ),
-        asMember(owner),
-        Effect.flip
-      );
+      const error = yield* dispatchAs(owner)(
+        SetHourlyRateCommand.make({
+          input: {
+            target: HourlyRateTarget.cases.Project.make({
+              projectId: otherProject.id,
+            }),
+            amount: amount("50"),
+          },
+        })
+      ).pipe(Effect.flip);
 
       expect(error._tag).toBe("project/ProjectNotFoundError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -159,24 +150,19 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      yield* Effect.gen(function* () {
-        const billingOperations = yield* BillingOperations;
-        const projectOperations = yield* ProjectOperations;
+      const dispatch = dispatchAs(owner);
 
-        yield* billingOperations.setHourlyRate(
-          SetHourlyRateCommand.make({
-            input: {
-              target: HourlyRateTarget.cases.Project.make({
-                projectId: project.id,
-              }),
-              amount: amount("50"),
-            },
-          })
-        );
-        yield* projectOperations.delete(
-          DeleteProjectCommand.make({ input: { id: project.id } })
-        );
-      }).pipe(asMember(owner));
+      yield* dispatch(
+        SetHourlyRateCommand.make({
+          input: {
+            target: HourlyRateTarget.cases.Project.make({
+              projectId: project.id,
+            }),
+            amount: amount("50"),
+          },
+        })
+      );
+      yield* dispatch(DeleteProjectCommand.make({ input: { id: project.id } }));
 
       expect(
         yield* database.drizzle.select().from(hourlyRatesTable).execute()
@@ -208,22 +194,22 @@ describe("billing settings", () => {
         role: "owner",
       });
 
-      const [created, updated] = yield* Effect.gen(function* () {
-        const billingOperations = yield* BillingOperations;
-        const billingQueries = yield* BillingQueries;
+      const getBilling = BillingQueries.pipe(
+        Effect.flatMap((billingQueries) => billingQueries.get),
+        asMember(owner)
+      );
 
-        const before = yield* billingQueries.get;
+      const created = yield* getBilling;
 
-        yield* billingOperations.updateSettings(
-          UpdateBillingSettingsCommand.make({
-            input: {
-              patch: { currency: CurrencyCode.make("USD") },
-            },
-          })
-        );
+      yield* dispatchAs(owner)(
+        UpdateBillingSettingsCommand.make({
+          input: {
+            patch: { currency: CurrencyCode.make("USD") },
+          },
+        })
+      );
 
-        return [before, yield* billingQueries.get] as const;
-      }).pipe(asMember(owner));
+      const updated = yield* getBilling;
 
       expect(created.settings.currency).toBe("EUR");
       expect(updated.settings.currency).toBe("USD");

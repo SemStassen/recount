@@ -2,6 +2,7 @@ import { ActivityOperations } from "@recount/domain/activity";
 import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
+import { SyncCommandOperations } from "@recount/domain/sync";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import { WorkspaceOperations } from "@recount/domain/workspace";
 import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
@@ -36,7 +37,6 @@ import {
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
 import { CommandDispatcher } from "#sync";
-import { CommandLogRepository, CommandOrderLock } from "#sync/adapters";
 
 import {
   activityLookupRepositoryPgLayer,
@@ -82,23 +82,31 @@ const repositoriesLayer = Layer.mergeAll(
   workspaceMemberLookupRepositoryPgLayer
 );
 
-const operationsLayer = Layer.mergeAll(
-  ActivityOperations.layer,
-  BillingOperations.layer,
-  ClientOperations.layer,
-  ProjectOperations.layer,
-  TimeTrackingOperations.layer,
-  WorkspaceOperations.layer,
-  WorkspaceMemberOperations.layer,
+// Only the dispatcher reaches the Operations of synced data, so every change to it is in the
+// Command Log.
+const syncLayer = CommandDispatcher.layer.pipe(
+  Layer.provide(
+    SyncCommandOperations.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          ActivityOperations.layer,
+          BillingOperations.layer,
+          ClientOperations.layer,
+          ProjectOperations.layer,
+          TimeTrackingOperations.layer,
+          WorkspaceOperations.layer,
+          WorkspaceMemberOperations.layer
+        )
+      )
+    )
+  ),
+  Layer.provide(repositoriesLayer)
+);
+
+const serverOnlyOperationsLayer = Layer.mergeAll(
   WorkspaceInvitationManagementOperations.layer,
   SupportOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
-
-const syncLayer = CommandDispatcher.layer.pipe(
-  Layer.provide(operationsLayer),
-  Layer.provideMerge(CommandLogRepository.layer),
-  Layer.provideMerge(CommandOrderLock.layer)
-);
 
 const integrationSourcesLayer = Layer.mergeAll(
   ClientIntegrationRepository.layer,
@@ -138,6 +146,6 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   WorkspaceMemberQueries.layer,
   WorkspaceInvitationManagementQueries.layer
 ).pipe(
-  Layer.provideMerge(operationsLayer),
+  Layer.provideMerge(serverOnlyOperationsLayer),
   Layer.provideMerge(userExecutionLayer)
 );

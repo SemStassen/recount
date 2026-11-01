@@ -1,6 +1,8 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
-const codec = /^(?:decode|encode|validate|is$|asserts$)/u;
+// Parsers and guards only. Combinators such as `decodeTo` and `encodeKeys` build schemas.
+const codec =
+  /^(?:(?:decode|encode)(?:Unknown)?(?:Effect|Exit|Option|Promise|Result|Sync)?|is|asserts)$/u;
 
 export const noBoundSchemaCodecRule = defineRule({
   meta: {

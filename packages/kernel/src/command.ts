@@ -6,9 +6,8 @@ import { generateUuid } from "./utils.ts";
 /**
  * A Command that a client can push: an envelope around an `input`. The tag names the Command on
  * the wire and in the Command Log, so it never changes after a release. The client makes the
- * `commandId`, so a retry is deduplicated. `rejects` lists the errors the owning Operation can
- * refuse the Command with. Authorization is not listed, because every Command can be refused for
- * it.
+ * `commandId`, so a retry is deduplicated. `rejects` lists every error the owning Operation can
+ * refuse the Command with, including `AuthorizationError` when a policy can refuse it.
  */
 export const TaggedCommand = <
   const Tag extends string,
@@ -31,7 +30,6 @@ export const TaggedCommand = <
     { rejects: options.rejects }
   );
 
-/** The declared rejections of a Command, as the error type an Operation fails with. */
 export type CommandRejection<
   Command extends { readonly rejects: ReadonlyArray<Schema.Top> },
 > = Command["rejects"][number]["Type"];
