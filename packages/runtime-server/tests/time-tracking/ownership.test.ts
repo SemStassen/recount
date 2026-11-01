@@ -1,7 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  TimeTrackingOperations,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   StopTimerCommand,
@@ -16,11 +15,17 @@ import {
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Option } from "effect";
 
+import { CommandDispatcher } from "#sync";
+
 import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  dispatchAs,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "tests/time-tracking/RequestLabel"
@@ -137,66 +142,63 @@ describe("time-tracking ownership in one Workspace", () => {
           role: "admin",
         });
 
-        const asTimerOwner = asMember(timerOwner);
+        const timerId = TimeEntryId.make(generateUuid());
 
-        const timer = yield* TimeTrackingOperations.pipe(
-          Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.startTimer(
-              StartTimerCommand.make({
-                input: {
-                  id: TimeEntryId.make(generateUuid()),
-                  projectId: null,
-                  activityId: null,
-                  startedAt,
-                },
-              })
-            )
-          ),
-          asTimerOwner
+        yield* dispatchAs(timerOwner)(
+          StartTimerCommand.make({
+            input: {
+              id: timerId,
+              projectId: null,
+              activityId: null,
+              startedAt,
+            },
+          })
         );
 
         for (const nonOwner of [otherMember, adminMember]) {
           yield* Effect.gen(function* () {
-            const timeTrackingOperations = yield* TimeTrackingOperations;
+            const commandDispatcher = yield* CommandDispatcher;
             const timeTrackingQueries = yield* TimeTrackingQueries;
             expect(yield* timeTrackingQueries.getActiveTimer).toStrictEqual(
               Option.none()
             );
             expect(
-              yield* timeTrackingOperations
-                .stopTimer(
-                  StopTimerCommand.make({ input: { id: timer.id, stoppedAt } })
+              yield* commandDispatcher
+                .dispatch(
+                  StopTimerCommand.make({ input: { id: timerId, stoppedAt } })
                 )
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
-              yield* timeTrackingOperations
-                .deleteTimeEntry(
-                  DeleteTimeEntryCommand.make({ input: { id: timer.id } })
+              yield* commandDispatcher
+                .dispatch(
+                  DeleteTimeEntryCommand.make({ input: { id: timerId } })
                 )
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
           }).pipe(asMember(nonOwner));
         }
 
-        const completed = yield* TimeTrackingOperations.pipe(
-          Effect.flatMap((timeTrackingOperations) =>
-            timeTrackingOperations.stopTimer(
-              StopTimerCommand.make({ input: { id: timer.id, stoppedAt } })
-            )
-          ),
-          asTimerOwner
+        yield* dispatchAs(timerOwner)(
+          StopTimerCommand.make({ input: { id: timerId, stoppedAt } })
         );
 
-        expect(completed.id).toBe(timer.id);
+        const completed = yield* TimeTrackingQueries.pipe(
+          Effect.flatMap((timeTrackingQueries) =>
+            timeTrackingQueries.getTimeEntry(timerId)
+          ),
+          asMember(timerOwner)
+        );
+
+        expect(completed.id).toBe(timerId);
         expect(completed.workspaceMemberId).toBe(timerOwner.member.id);
 
         for (const nonOwner of [otherMember, adminMember]) {
           yield* Effect.gen(function* () {
-            const timeTrackingOperations = yield* TimeTrackingOperations;
+            const commandDispatcher = yield* CommandDispatcher;
             expect(
-              yield* timeTrackingOperations
-                .updateCompletedTimeEntry(
+              yield* commandDispatcher
+                .dispatch(
                   UpdateCompletedTimeEntryCommand.make({
                     input: {
                       id: completed.id,
@@ -209,8 +211,8 @@ describe("time-tracking ownership in one Workspace", () => {
                 .pipe(Effect.flip)
             ).toBeInstanceOf(AuthorizationError);
             expect(
-              yield* timeTrackingOperations
-                .deleteTimeEntry(
+              yield* commandDispatcher
+                .dispatch(
                   DeleteTimeEntryCommand.make({ input: { id: completed.id } })
                 )
                 .pipe(Effect.flip)
@@ -220,7 +222,7 @@ describe("time-tracking ownership in one Workspace", () => {
 
         yield* Effect.gen(function* () {
           const timeTrackingQueries = yield* TimeTrackingQueries;
-          const timeTrackingOperations = yield* TimeTrackingOperations;
+          const commandDispatcher = yield* CommandDispatcher;
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
             completed,
           ]);
@@ -228,28 +230,29 @@ describe("time-tracking ownership in one Workspace", () => {
             Option.none()
           );
 
-          const updated =
-            yield* timeTrackingOperations.updateCompletedTimeEntry(
-              UpdateCompletedTimeEntryCommand.make({
-                input: {
-                  id: completed.id,
-                  patch: {
-                    stoppedAt: startedAt,
-                  },
+          yield* commandDispatcher.dispatch(
+            UpdateCompletedTimeEntryCommand.make({
+              input: {
+                id: completed.id,
+                patch: {
+                  stoppedAt: startedAt,
                 },
-              })
-            );
+              },
+            })
+          );
+
+          const updated = yield* timeTrackingQueries.getTimeEntry(completed.id);
 
           expect(updated.id).toBe(completed.id);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
             updated,
           ]);
-          yield* timeTrackingOperations.deleteTimeEntry(
+          yield* commandDispatcher.dispatch(
             DeleteTimeEntryCommand.make({ input: { id: completed.id } })
           );
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([]);
-        }).pipe(asTimerOwner);
+        }).pipe(asMember(timerOwner));
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

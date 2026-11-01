@@ -2279,7 +2279,7 @@
       "tableTo": "workspace_members",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "command_log_workspace_member_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
