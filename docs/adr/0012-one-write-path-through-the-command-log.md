@@ -16,7 +16,7 @@ Command schemas, Operations and repository ports stay free of the database, HTTP
 - The tag is `<capability>/<Verb><Entity>`, for example `project/UpdateProject`. Do not change a tag after a desktop release.
 - The client makes the `commandId` (UUIDv7) and every generated value: entity IDs, `archivedAt`, `startedAt`, `stoppedAt`. A Command in the log is complete, so the client and the server compute the same result from it.
 - A Command names each entity that it changes by its ID. It never selects an entity with a query, such as "the running timer", because the answer can change before the Command applies.
-- Each Command declares the errors it `rejects`. A Command that a policy can refuse lists `AuthorizationError` too. `SyncCommandError` is the union of every declared rejection. The dispatcher's handler for a Command may fail only with its declared rejections, so a Command that under-declares does not compile. The declared set is part of the wire contract: add to it, never remove from it.
+- Each Command declares the errors it `rejects`. A Command that a policy can refuse lists `AuthorizationError` too. A `Rejected` outcome carries one of the union of every declared rejection. The dispatcher's handler for a Command may fail only with its declared rejections, so a Command that under-declares does not compile. The declared set is part of the wire contract: add to it, never remove from it.
 - `SyncCommand` in `domain/sync` lists the Commands that a client can push. Server-only Commands (Workspace creation, invitations, imports, support) keep their own RPCs, because a client never applies them locally.
 - A Command never carries the caller, the role or the Workspace ([ADR-0005](0005-request-scoped-workspace-execution.md)).
 
