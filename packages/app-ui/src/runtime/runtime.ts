@@ -1,6 +1,7 @@
 import { Effect, Layer, ManagedRuntime } from "effect";
 
 import { env } from "#env.ts";
+import { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { Analytics } from "./analytics.ts";
@@ -11,6 +12,7 @@ import { tracerLayer } from "./telemetry.ts";
 const appRuntimeLayer = Layer.mergeAll(
   AppRpcClient.layer,
   BetterAuthClient.layer,
+  CommandOutbox.layer,
   env.VITE_POSTHOG_KEY === undefined || env.VITE_POSTHOG_HOST === undefined
     ? Analytics.noopLayer
     : Analytics.posthogLayer({
