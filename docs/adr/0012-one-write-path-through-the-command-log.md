@@ -37,7 +37,7 @@ One intent that must change two capabilities together or not at all becomes a co
 
 ## Command Outbox
 
-- The client's `CommandOutbox` sends the Commands of a Workspace one at a time, in order, so the server applies them in the order the user made them.
+- The client's `CommandOutbox` sends Commands one at a time, in order, so the server applies them in the order the user made them.
 - After a transport failure, an `InternalServerError` or a push that takes more than 30 seconds, the outcome is unknown: the Command can still apply on the server. Only the same Command answers that, so the client sends it again with the same `commandId`, with backoff, before the next Command of the Workspace goes. Until the outbox persists Commands, the push fails after three more attempts, and the user commits again, which makes a new Command. A persistent outbox will keep the Command instead.
 - A rejection drops only that Command. The client shows the error, and the Commands after it still go.
 

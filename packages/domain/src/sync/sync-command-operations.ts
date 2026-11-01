@@ -10,7 +10,7 @@ import { WorkspaceMemberOperations } from "#workspace-member";
 
 import { SyncCommand } from "./sync-command.ts";
 
-export type SyncCommandFailure<Command extends SyncCommand> = CommandRejection<
+export type SyncCommandRejection<Command extends SyncCommand> = CommandRejection<
   (typeof SyncCommand.cases)[Command["_tag"]]
 >;
 
@@ -23,14 +23,14 @@ type CommandHandlers = {
     command: Extract<SyncCommand, { readonly _tag: Tag }>
   ) => Effect.Effect<
     unknown,
-    SyncCommandFailure<Extract<SyncCommand, { readonly _tag: Tag }>>
+    SyncCommandRejection<Extract<SyncCommand, { readonly _tag: Tag }>>
   >;
 };
 
 interface SyncCommandOperationsShape {
   readonly apply: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<unknown, SyncCommandFailure<Command>>;
+  ) => Effect.Effect<unknown, SyncCommandRejection<Command>>;
 }
 
 export class SyncCommandOperations extends Context.Service<

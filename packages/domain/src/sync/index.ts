@@ -4,5 +4,5 @@ export { SyncCommand } from "./sync-command.ts";
 
 export {
   SyncCommandOperations,
-  type SyncCommandFailure,
+  type SyncCommandRejection,
 } from "./sync-command-operations.ts";

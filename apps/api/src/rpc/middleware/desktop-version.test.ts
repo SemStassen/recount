@@ -58,6 +58,14 @@ describe("Desktop version floor", () => {
     })
   );
 
+  it.effect("refuses a desktop build whose version it cannot read", () =>
+    Effect.gen(function* () {
+      const status = yield* statusFor({ [desktopVersionHeader]: "0.5.0-beta.1" });
+
+      expect(status).toBe(outdatedDesktopStatus);
+    })
+  );
+
   it.effect("serves a browser, which sends no version", () =>
     Effect.gen(function* () {
       const status = yield* statusFor({});

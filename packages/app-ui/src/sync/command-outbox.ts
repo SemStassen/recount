@@ -1,5 +1,5 @@
 import { SyncCommand } from "@recount/domain/sync";
-import type { SyncCommandFailure } from "@recount/domain/sync";
+import type { SyncCommandRejection } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import type { SyncRpcs } from "@recount/protocol/rpc/v1";
@@ -9,7 +9,6 @@ import {
   Duration,
   Effect,
   Layer,
-  RcMap,
   Schedule,
   Schema,
   Semaphore,
@@ -25,7 +24,7 @@ import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 export type PushCommandFailure<Command extends SyncCommand> =
-  | SyncCommandFailure<Command>
+  | SyncCommandRejection<Command>
   | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "v1/sync/push">>
   | RpcClientError.RpcClientError
   | Cause.TimeoutError;
@@ -56,11 +55,9 @@ export class CommandOutbox extends Context.Service<
       const reactivity = yield* Reactivity.Reactivity;
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-      // The server applies the Commands of a Workspace in the order they arrive, so a Command is
-      // sent only after the one before it has an outcome.
-      const workspaceLocks = yield* RcMap.make({
-        lookup: (_workspaceId: WorkspaceId) => Semaphore.make(1),
-      });
+      // The server applies Commands in the order they arrive, so a Command is sent only after the
+      // one before it has an outcome.
+      const pushLock = yield* Semaphore.make(1);
 
       const send = Effect.fnUntraced(function* (
         workspaceId: WorkspaceId,
@@ -75,7 +72,7 @@ export class CommandOutbox extends Context.Service<
         const rejected = outcomes.find(CommandOutcome.guards.Rejected);
 
         if (rejected !== undefined) {
-          // The server rejects a Command only with the failures that the Command declares.
+          // Any rejection outside the ones this Command declares is a server bug.
           if (
             !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejects))(
               rejected.error
@@ -92,6 +89,11 @@ export class CommandOutbox extends Context.Service<
         );
       });
 
+      const isUnknownOutcome = (error: unknown) =>
+        error instanceof RpcClientError.RpcClientError ||
+        error instanceof HttpApiError.InternalServerError ||
+        Cause.isTimeoutError(error);
+
       return CommandOutbox.of({
         push: (workspaceId, command) =>
           send(workspaceId, command).pipe(
@@ -102,18 +104,16 @@ export class CommandOutbox extends Context.Service<
               // After these failures the Command may or may not have applied on the server. Only
               // the same Command answers that: the server applies a Command id once.
               while: (error) =>
-                (error instanceof RpcClientError.RpcClientError ||
-                  error instanceof HttpApiError.InternalServerError ||
-                  Cause.isTimeoutError(error)) &&
+                isUnknownOutcome(error) &&
                 !atomRegistry.get(isDesktopOutdatedAtom),
             }),
-            (attempts) =>
-              RcMap.get(workspaceLocks, workspaceId).pipe(
-                Effect.flatMap((workspaceLock) =>
-                  workspaceLock.withPermit(attempts)
-                ),
-                Effect.scoped
-              )
+            // The Command may have applied after all, so the screens read the server again.
+            Effect.tapError((error) =>
+              isUnknownOutcome(error)
+                ? reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
+                : Effect.void
+            ),
+            pushLock.withPermit
           ),
       });
     })
