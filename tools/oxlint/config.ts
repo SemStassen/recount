@@ -72,6 +72,7 @@ export const lintConfig = {
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
     "recount/capability-roles": "error",
+    "recount/command-tag-matches-binding": "error",
     "recount/component-props-interface": "error",
     "recount/operation-takes-command": "error",
     "recount/identifier-case": "error",
@@ -86,6 +87,7 @@ export const lintConfig = {
     "recount/no-inline-service-yield": "error",
     "recount/no-map-error-passthrough": "error",
     "recount/no-service-params": "error",
+    "recount/no-shared-waiters": "error",
     "recount/prefer-effect-fn": "error",
     "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
@@ -195,6 +197,8 @@ export const lintConfig = {
         "eslint/no-console": "off",
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
+        // Each test owns the coordination state that it builds.
+        "recount/no-shared-waiters": "off",
       },
     },
     {
