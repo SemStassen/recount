@@ -4,6 +4,7 @@ import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
 import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
+import { directiveReasonRule } from "./rules/directive-reason.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectFnWrapperPipeableRule } from "./rules/effect-fn-wrapper-pipeable.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
@@ -18,7 +19,9 @@ import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
 import { noHandPluralRule } from "./rules/no-hand-plural.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
+import { noManualEffectRuntimeInTestsRule } from "./rules/no-manual-effect-runtime-in-tests.ts";
 import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
+import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-state.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
@@ -47,7 +50,10 @@ export default eslintCompatPlugin({
     "no-bound-schema-codec": noBoundSchemaCodecRule,
     "no-direct-env": noDirectEnvRule,
     "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
+    "directive-reason": directiveReasonRule,
     "no-await-in-arguments": noAwaitInArgumentsRule,
+    "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
+    "no-module-level-mutable-state": noModuleLevelMutableStateRule,
     "no-do-while": noDoWhileRule,
     "prefer-run-main": preferRunMainRule,
     "no-dynamic-import": noDynamicImportRule,

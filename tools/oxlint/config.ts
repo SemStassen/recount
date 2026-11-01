@@ -1,4 +1,5 @@
-import { recommended as effectLint } from "@effect/tsgo/oxlint-presets";
+// `strict` is `recommended` with every rule as an error: warnings do not fail `vp check`.
+import { strict as effectLint } from "@effect/tsgo/oxlint-presets";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
@@ -68,6 +69,20 @@ export const lintConfig = {
   rules: {
     // These APIs are intentionally used and pinned; per-call warnings add no signal.
     "effecttsgo/unstable-api-usage": "off",
+    "effecttsgo/crypto-random-uuid": "error",
+    "effecttsgo/crypto-random-uuid-in-effect": "error",
+    "effecttsgo/global-console": "error",
+    "effecttsgo/global-console-in-effect": "error",
+    "effecttsgo/global-date": "error",
+    "effecttsgo/global-date-in-effect": "error",
+    "effecttsgo/global-fetch": "error",
+    "effecttsgo/global-fetch-in-effect": "error",
+    "effecttsgo/global-random": "error",
+    "effecttsgo/global-random-in-effect": "error",
+    "effecttsgo/global-timers": "error",
+    "effecttsgo/global-timers-in-effect": "error",
+    "effecttsgo/instance-of-schema": "error",
+    "effecttsgo/node-builtin-import": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
@@ -81,7 +96,9 @@ export const lintConfig = {
     "recount/no-bound-schema-codec": "error",
     "recount/no-direct-env": "error",
     "recount/effect-fn-wrapper-pipeable": "error",
+    "recount/directive-reason": "error",
     "recount/no-await-in-arguments": "error",
+    "recount/no-module-level-mutable-state": "error",
     "recount/no-do-while": "error",
     "recount/prefer-run-main": "error",
     "recount/no-dynamic-import": "error",
@@ -176,6 +193,9 @@ export const lintConfig = {
       files: ["packages/app-ui/**", "packages/ui/**"],
       rules: {
         "eslint/no-console": "off",
+        // React code runs outside Effect, so these globals have no Effect service to use.
+        "effecttsgo/global-console": "off",
+        "effecttsgo/global-timers": "off",
         // Frontend tests exercise plain functions and components, so they use plain Vitest.
         "eslint/no-restricted-imports": [
           "error",
@@ -201,8 +221,30 @@ export const lintConfig = {
         "eslint/no-console": "off",
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
-        // Each test owns the coordination state that it builds.
+        "recount/no-manual-effect-runtime-in-tests": "error",
+        // Fixtures build fixed dates; tests control "now" through TestClock.
+        "effecttsgo/global-date": "off",
+        "effecttsgo/global-date-in-effect": "off",
       },
+    },
+    {
+      // Frontend tests exercise plain functions and components with plain Vitest.
+      files: ["packages/app-ui/**", "packages/ui/**"],
+      rules: { "recount/no-manual-effect-runtime-in-tests": "off" },
+    },
+    {
+      // Package entry points are barrels by design.
+      files: [
+        "packages/*/src/**/index.ts",
+        "packages/*/src/**/ports.ts",
+        "packages/*/src/**/adapters.ts",
+      ],
+      rules: { "oxc/no-barrel-file": "off" },
+    },
+    {
+      // Oxlint runs plugin rules synchronously, outside an Effect runtime.
+      files: ["tools/oxlint/**"],
+      rules: { "effecttsgo/node-builtin-import": "off" },
     },
     {
       files: ["**/*.ts", "**/*.tsx"],

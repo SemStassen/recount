@@ -1,7 +1,7 @@
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import type { PlatformError } from "effect";
-import { Effect, FileSystem, Path } from "effect";
+import { Console, Effect, FileSystem, Path } from "effect";
 
 const skippedDirectories = new Set([
   ".git",
@@ -171,10 +171,12 @@ const checkDocs = Effect.gen(function* () {
   const failures = [...documentResults.flat(), ...unlistedAdrs];
 
   if (failures.length > 0) {
-    console.error(failures.join("\n"));
+    yield* Console.error(failures.join("\n"));
     process.exitCode = 1;
   } else {
-    console.log(`Checked local Markdown links in ${files.length} documents.`);
+    yield* Console.log(
+      `Checked local Markdown links in ${files.length} documents.`
+    );
   }
 });
 

@@ -110,6 +110,10 @@ Before you add a name, a helper or a page, search for how the codebase already d
 - Run a script or process entry point with `NodeRuntime.runMain` or `BunRuntime.runMain`. It interrupts on SIGINT and SIGTERM, runs finalizers and sets the exit code. Do not write `await Effect.runPromise(program)` at the top level, or handle signals by hand. (lint: `recount/prefer-run-main`)
 - In the interface, report the result of an operation with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
+- Give every lint disable directive a reason: `// oxlint-disable-next-line <rule> -- <reason>`. Name the invariant or boundary that makes the override safe. (lint: `recount/directive-reason`)
+- Do not keep state in a module-level `let` or `var`. It is shared by every caller and every test; hold it in a service, a `Ref` or an atom. (lint: `recount/no-module-level-mutable-state`)
+- In backend tests, run Effects through `it.effect` or `it.layer`, not `Effect.runPromise`. Frontend tests use plain Vitest. (lint: `recount/no-manual-effect-runtime-in-tests`)
+- Use Effect's services for time, randomness, ids, logging, timers and HTTP inside Effect code: `Clock` or `DateTime`, `Random`, `generateUuid`, `Effect.log`, `Effect.sleep`, `HttpClient`. Check a Schema class with `Schema.is`, not `instanceof`. (lint: Effect's `strict` preset with its native rules)
 - Bind an awaited value to a const before you pass it on: `const exit = await pushCommand(command);`, then `exitToast(exit, {...})`. Do not write `exitToast(await pushCommand(command), {...})`. (lint: `recount/no-await-in-arguments`)
 - Call a Schema decoder, encoder or guard where it is used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind it to a name such as `decodeVersion`. If the schema is long, name the schema. (lint: `recount/no-bound-schema-codec`)
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.

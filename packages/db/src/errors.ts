@@ -1,10 +1,10 @@
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
-import { Cause, Predicate } from "effect";
+import { Cause, Predicate, Schema } from "effect";
 import { SqlError } from "effect/sql";
 
 export const isConstraintError = (error: Cause.YieldableError) => {
   if (
-    !(error instanceof EffectDrizzleQueryError) ||
+    !Schema.is(EffectDrizzleQueryError)(error) ||
     !Cause.isCause(error.cause)
   ) {
     return false;

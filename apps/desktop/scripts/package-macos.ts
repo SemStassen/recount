@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { productionApiDomain } from "@recount/deployment/domains";
-import { Effect, FileSystem, Path, Stream } from "effect";
+import { Crypto, Effect, FileSystem, Path, Stream } from "effect";
+import { Hex } from "effect/encoding";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
@@ -12,6 +12,7 @@ import desktopPackage from "../package.json" with { type: "json" };
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
+  const crypto = yield* Crypto.Crypto;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -169,9 +170,9 @@ const program = Effect.gen(function* () {
         return {
           path: relativePath,
           architecture,
-          buildInputSha256: createHash("sha256")
-            .update(yield* fileSystem.readFile(binary))
-            .digest("hex"),
+          buildInputSha256: Hex.encode(
+            yield* crypto.digest("SHA-256", yield* fileSystem.readFile(binary))
+          ),
         };
       }),
     { concurrency: 1 }
