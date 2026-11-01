@@ -1,4 +1,4 @@
-import type { AuthorizationError, CommandRejection } from "@recount/kernel";
+import type { CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity";
@@ -10,9 +10,9 @@ import { WorkspaceMemberOperations } from "#workspace-member";
 
 import { SyncCommand } from "./sync-command.ts";
 
-export type SyncCommandFailure<Command extends SyncCommand> =
-  | CommandRejection<(typeof SyncCommand.cases)[Command["_tag"]]>
-  | AuthorizationError;
+export type SyncCommandFailure<Command extends SyncCommand> = CommandRejection<
+  (typeof SyncCommand.cases)[Command["_tag"]]
+>;
 
 /**
  * One Operation for each Sync Command. A handler may fail only with the rejections its

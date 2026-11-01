@@ -1,6 +1,5 @@
 import { SyncCommand } from "@recount/domain/sync";
 import type { SyncCommandFailure } from "@recount/domain/sync";
-import { AuthorizationError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import type { SyncRpcs } from "@recount/protocol/rpc/v1";
@@ -78,12 +77,9 @@ export class CommandOutbox extends Context.Service<
         if (rejected !== undefined) {
           // The server rejects a Command only with the failures that the Command declares.
           if (
-            !Schema.is(
-              Schema.Union([
-                AuthorizationError,
-                ...SyncCommand.cases[command._tag].rejects,
-              ])
-            )(rejected.error)
+            !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejects))(
+              rejected.error
+            )
           ) {
             return yield* Effect.die(rejected.error);
           }
